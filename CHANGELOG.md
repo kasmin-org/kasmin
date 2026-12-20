@@ -370,6 +370,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Removed (N11)
 
+- **BREAKING: the second factor** (authenticator app), which only the line `KASMIN_SECOND_FACTOR` in `.env` could switch on, is gone. Kasmin has
+  one way to log in: the link or the code in a mail. Every login with an administrative role is still reported to all administrators, and
+  saving the key still asks for a code by mail. REST `GET /people/{id}/login` and MCP `get_login` have no `second_factor` any more
+  ([Login](docs/admin/login.md)).
 - **Saved views of lists** (the button *Views*) are gone. Search, filters and sorting of a list stay while somebody is logged in; a lasting
   selection of people is a group with rules ([Lists](docs/admin/lists.md#filters)).
 - **The tick *Edit single mails before sending* of a mailing**: it was saved and had no effect. A single mail is edited in the list of mails of its mailing, as before.
@@ -488,8 +492,6 @@ G32–G34).
 
 ### Dependencies
 
-- `pragmarx/google2fa` and `pragmarx/google2fa-qrcode` are required by Kasmin itself: the login with a second factor calls them, and they were
-  installed only because Filament needs them. The installed versions stay.
 - Updated Laravel 13.47, Filament 5.12.6, Livewire 4.4.13, laravel/mcp 1.4.0, ImapEngine 1.28.0, Larastan 3.16.0,
   Rector 2.9.4, Vite 8.4.2 and Playwright 1.66.0 (minor and patch updates, no security fixes). Larastan 3.16 knows the
   types better: the PHPStan baseline shrank accordingly.

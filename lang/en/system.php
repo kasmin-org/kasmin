@@ -216,7 +216,7 @@ return [
         'no_sodium' => 'needs the PHP extension sodium, which this server does not have',
         'password' => 'Password for the file', 'password_again' => 'Password again', 'password_hint' => 'At least :min characters. Keep it apart from the file: without it the file cannot be opened – also not by us.',
         'mail_hint' => 'Confirm with a code that Kasmin sends to the address of your login (valid for 10 minutes).', 'send_code' => 'Send the code by mail', 'code_sent' => 'The code was sent to :address.',
-        'code' => 'code', 'code_totp' => 'Code of your authenticator app', 'code_mail' => 'Code from the mail',
+        'code' => 'code', 'code_mail' => 'Code from the mail',
         'submit' => 'Confirm and save the key',
         'wrong_code' => 'The code is wrong or no longer valid.', 'locked' => 'Too many wrong codes. Please try again in 15 minutes.',
         'not_api' => 'The key is deliberately not available through the REST API or MCP.',

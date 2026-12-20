@@ -25,8 +25,6 @@ return new class extends Migration
             $table->string('postal_code', 16)->nullable();
             $table->string('city', 120)->nullable();
             $table->string('country', 2)->nullable();
-            $table->text('two_factor_secret')->nullable();
-            $table->dateTime('two_factor_confirmed_at')->nullable();
             $table->dateTime('last_login_at')->nullable();
             $table->dateTime('login_locked_at')->nullable();
             $table->string('login_locked_reason', 500)->nullable();

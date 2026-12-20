@@ -38,9 +38,9 @@ class Overview
 
     /**
      * The login of the person (0.34): may it log in now or why not, its login addresses (confirmed or not yet), the last
-     * login and the second factor. The reason of a lock only for administrators.
+     * login. The reason of a lock only for administrators.
      *
-     * @return array{allowed: bool, refusal: string|null, addresses: list<array{address: string, confirmed: bool}>, last: Carbon|null, second_factor: bool, locked: array{at: Carbon, reason: string|null, by: string|null}|null, early: Carbon|null}
+     * @return array{allowed: bool, refusal: string|null, addresses: list<array{address: string, confirmed: bool}>, last: Carbon|null, locked: array{at: Carbon, reason: string|null, by: string|null}|null, early: Carbon|null}
      */
     public static function login(Person $person, Person $viewer): array
     {
@@ -54,7 +54,7 @@ class Overview
         return [
             'allowed' => $refusal === null, 'refusal' => $refusal,
             'addresses' => array_values(Logins::addresses($person)->map(fn ($c) => ['address' => (string) $c->value, 'confirmed' => $c->getAttribute('verified_at') !== null])->all()),
-            'last' => $person->last_login_at, 'second_factor' => $person->two_factor_confirmed_at !== null,
+            'last' => $person->last_login_at,
             'locked' => $locked, 'early' => $person->early_login_allowed_at,
         ];
     }

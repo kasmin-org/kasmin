@@ -14,7 +14,6 @@ use App\Support\Audit\AuditCategories;
  * @property array<string, string>|null $permissions
  * @property list<string>|null $audit_categories categories of the audit log its permission counts for; null = all
  * @property string|null $scope
- * @property bool $requires_second_factor
  * @property bool $create_own_events may enter events with itself as organiser and edit the ones it organises
  */
 class Role extends BaseModel
@@ -33,7 +32,7 @@ class Role extends BaseModel
 
     protected function casts(): array
     {
-        return ['is_admin' => 'boolean', 'requires_second_factor' => 'boolean', 'create_own_events' => 'boolean', 'permissions' => 'array', 'audit_categories' => 'array'];
+        return ['is_admin' => 'boolean', 'create_own_events' => 'boolean', 'permissions' => 'array', 'audit_categories' => 'array'];
     }
 
     /**

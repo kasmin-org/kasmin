@@ -73,12 +73,6 @@ class UpgradeController extends Controller
 
             return to_route('login')->withErrors(['email' => __('system.upgrade.only_administrators')]);
         }
-        // An administrator who needs a second factor enters it before the upgrade, as for the admin interface.
-        if ($person->requiresSecondFactor() && ! $request->session()->get('two_factor_passed')) {
-            $request->session()->put('url.intended', route('system.upgrade'));
-
-            return to_route('two-factor');
-        }
 
         return null;
     }

@@ -37,8 +37,8 @@ anmelden darf, ergibt sich aus den Daten der Person – ihren E-Mail-Adressen, i
   Anmeldungen brauchen einen neuen Link oder Code („Anmeldung bestätigen“).
 - Das Postfach ist der Schlüssel: Wer die E-Mails einer Administratorin oder eines Administrators lesen kann, kann sich als diese
   Person anmelden. Schützen Sie diese Postfächer gut (starkes Passwort, zweiter Faktor beim Mailanbieter).
-- Kasmin hat standardmäßig **keinen zweiten Faktor**. `KASMIN_SECOND_FACTOR=true` schaltet für Verwaltungsrollen eine
-  Authenticator-App ein. Ihr Geheimnis ist verschlüsselt bei der Person gespeichert.
+- Kasmin kennt **einen Weg der Anmeldung**: den Link oder den Code in einer Mail. Es gibt kein Passwort und keinen zweiten Faktor;
+  jede Anmeldung mit einer Verwaltungsrolle wird allen Administrator:innen per Mail gemeldet.
 - Jede Anmeldung, fehlgeschlagene Anmeldung, Abmeldung und Bestätigung wird im **Audit-Protokoll** festgehalten, mit der Art der
   Anmeldung und der ID des verwendeten Tokens (nie mit dem Token selbst).
 
@@ -187,7 +187,6 @@ Kasmin führt neben den Personen keine Konten. Jede Person kann der Zugang sein,
 
 | Feld der Person | Was darin steht |
 |---|---|
-| Zweiter Faktor | das Geheimnis der Authenticator-App (verschlüsselt) und wann er bestätigt wurde |
 | Letzte Anmeldung | wann sich die Person zuletzt angemeldet hat |
 | Notfall-Sperre | seit wann, die Begründung und wer die Anmeldung gesperrt hat |
 | Frühe Anmeldung eines Kindes | seit wann und von wem ein Kind sich vor dem Mindestalter anmelden darf |
@@ -254,7 +253,7 @@ erziehungsberechtigten Person, die Rechnungen eines Mitglieds, die Verwaltung ü
  angemeldet mit einer neuen Sitzung; die Adresse gilt ab jetzt als bestätigt
           │
           ▼
- Verwaltungsrolle? ── ja ──► zweiter Faktor (wo eingeschaltet), Mail an alle Administrator:innen, nie gemerkt
+ Verwaltungsrolle? ── ja ──► Mail an alle Administrator:innen, nie gemerkt
           │ nein
           ▼
  Portal (auf dem Gerät gemerkt, 30 Tage ab der letzten Verwendung)
@@ -518,7 +517,7 @@ Der **Überblick** auf der Seite der Person hat eine Zeile *Anmeldung*:
 - jede Anmelde-Adresse mit *bestätigt* oder *noch nicht bestätigt (mit der ersten Anmeldung)*;
 - eine Sperre: *Gesperrt seit …*, für Administrator:innen mit der Person, die gesperrt hat, und der Begründung;
 - eine frühe Anmeldung eines Kindes: *Darf sich vor dem Mindestalter anmelden (seit …)*;
-- die letzte Anmeldung (oder *nie*) und ob die Person einen zweiten Faktor verwendet.
+- die letzte Anmeldung (oder *nie*).
 
 Die Aktionen auf der Seite der Person: *Anmeldelink senden* (*Personen – Bearbeiten*, nur solange sich die Person anmelden darf; der
 Link geht an ihre Anmelde-Adresse), *Links in Mails ungültig machen*, *Anmeldung vor dem Mindestalter erlauben* und *Frühe Anmeldung
@@ -529,13 +528,13 @@ REST `GET /people/{id}/login` (Scope `people:read`), MCP `get_login`:
 ```json
 {"data": {"may_log_in": false, "refusal": "too_young",
   "addresses": [{"address": "kim@example.org", "confirmed": false}],
-  "last_login_at": null, "second_factor": false, "locked": null,
+  "last_login_at": null, "locked": null,
   "early_login_allowed_at": null, "minimum_age": 14}}
 ```
 
 `refusal` ist `null` oder eines von `anonymised`, `locked`, `no_address`, `too_young`; `locked` ist `null` oder hat `at`, `reason` und
 `by`. Die Kopie der Daten einer Person hat einen Abschnitt `login` mit denselben Angaben (Adressen mit dem Zeitpunkt der Bestätigung,
-letzte Anmeldung, zweiter Faktor, Sperre mit Begründung, frühe Anmeldung).
+letzte Anmeldung, Sperre mit Begründung, frühe Anmeldung).
 
 ## Das Portal für alle, die sich anmelden dürfen
 
@@ -556,10 +555,10 @@ Startseite) und ihre Rechnungen; **Erziehungsberechtigte** ihre Kinder. Die Verw
 
 ## Anonymisieren und doppelte Einträge
 
-- **Anonymisieren** leert jedes Feld der Anmeldung (gemerkte Geräte, zweiter Faktor, letzte Anmeldung, Sperre, frühe Anmeldung) und
+- **Anonymisieren** leert jedes Feld der Anmeldung (gemerkte Geräte, letzte Anmeldung, Sperre, frühe Anmeldung) und
   beendet alle Sitzungen, Links und Tokens; die E-Mail-Adressen werden ohnehin gelöscht ([Datenschutz](privacy.md)).
-- **Doppelte Einträge zusammenführen**: Der doppelte Eintrag wird überall abgemeldet, seine Links und Tokens enden. Die behaltene
-  Person behält ihren zweiten Faktor oder übernimmt den des doppelten Eintrags; eine Sperre einer der beiden bleibt; die spätere
+- **Doppelte Einträge zusammenführen**: Der doppelte Eintrag wird überall abgemeldet, seine Links und Tokens enden. Eine
+  Sperre einer der beiden bleibt; die spätere
   letzte Anmeldung zählt. Die **E-Mail-Adresse** des doppelten Eintrags kommt nur mit, wenn sie im Dialog des Zusammenführens
   gewählt ist (und dann als nicht bestätigt; der Dialog wählt bei der Adresse nichts vor); sonst steht sie danach in den Notizen der behaltenen Person: Ein Eintrag, den jemand
   anderer angelegt hat – z. B. eine Registrierung mit dem Namen der Person –, darf nie von selbst zu einem Weg in die behaltene
@@ -581,8 +580,8 @@ Startseite) und ihre Rechnungen; **Erziehungsberechtigte** ihre Kinder. Die Verw
 
 ## Grenzen
 
-- **Das Postfach ist der Schlüssel.** Wer die Mails einer Person liest, kann sich als diese Person anmelden. Einen zweiten Faktor gibt
-  es nur für Verwaltungsrollen und nur mit `KASMIN_SECOND_FACTOR=true`.
+- **Das Postfach ist der Schlüssel.** Wer die Mails einer Person liest, kann sich als diese Person anmelden. Schützen Sie die
+  Postfächer der Administrator:innen mit einem starken Passwort und dem zweiten Faktor des Mailanbieters.
 - **Eine Adresse, eine Person.** In einer Familie mit einem gemeinsamen Postfach meldet sich nur eine Person damit an.
 - **Eine falsche Adresse erreicht jemand anderen.** Mails mit persönlichen Links geben dieser Person eine eingeschränkte Sitzung. Sagt
   jemand, dass keine Mails ankommen, prüfen Sie die Adresse – *noch nicht bestätigt* ist ein Hinweis, dass sich damit noch niemand

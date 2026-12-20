@@ -371,7 +371,7 @@ Demos). Kasmin sieht dann jede Verbindung vom Proxy kommen, nicht von den Besuch
 (vollständige Konfigurationen jeder Art, Schritt für Schritt: [Proxy-Konfigurationen](../admin/proxies.md)):
 
 - **Grenzen je Adresse** gelten für alle gemeinsam: Anmeldecodes senden (5 je Minute), Codes eingeben und Anmeldelinks öffnen
-  (je 10 je Minute), öffentliche Formulare und Anmeldungen (5 je Minute), der Installer, der zweite Faktor, die REST-API ohne
+  (je 10 je Minute), öffentliche Formulare und Anmeldungen (5 je Minute), der Installer, der Code beim Sichern des Schlüssels, die REST-API ohne
   Token. Hinter Cloudflare teilt sich eine ganze Region einen oder wenige Server von Cloudflare – wer zehnmal einen falschen
   Code tippt, sperrt die anderen.
 - Das **Audit-Log**, die Mail zu jeder Anmeldung einer Administratorin oder eines Administrators und die Sitzungen zeigen die

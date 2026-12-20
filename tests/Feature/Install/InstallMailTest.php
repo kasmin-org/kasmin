@@ -2,13 +2,11 @@
 
 namespace Tests\Feature\Install;
 
-use App\Http\Controllers\Auth\LoginController;
 use App\Mail\LoginLinkMail;
 use App\Models\AuditEvent;
 use App\Models\MailAccount;
 use App\Models\OutgoingMail;
 use App\Models\Person;
-use App\Models\Role;
 use App\Models\SenderProfile;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
@@ -253,7 +251,7 @@ class InstallMailTest extends TestCase
         Notification::assertNotified('The mail to admin@example.org could not be sent.');
     }
 
-    public function test_the_login_after_the_installation_ends_after_an_hour_and_skips_no_second_factor(): void
+    public function test_the_login_after_the_installation_ends_after_an_hour_and_only_the_link_of_the_installer_opens_it(): void
     {
         Mail::fake();
         $link = self::openLink($this->installInSteps());
@@ -262,14 +260,7 @@ class InstallMailTest extends TestCase
         $this->assertGuest();
 
         $admin = Person::query()->sole();
-        config(['kasmin.second_factor' => true]);
-        Role::query()->where('key', 'administrator')->update(['requires_second_factor' => true]);
-        $this->assertTrue($admin->requiresSecondFactor());
-        $token = app(LoginLinks::class)->issue($admin, LoginController::INSTALLATION, minutes: 60)['token'];
-        $this->get('/install/open/'.$token)->assertRedirect(route('two-factor'));
-        $this->get('/admin')->assertRedirect(route('two-factor'));
         // Only the link of the installer opens this way, no link of a mail.
-        Auth::logout();
         $this->flushSession()->get('/install/open/'.app(LoginLinks::class)->issue($admin)['token'])->assertRedirect('/login');
         $this->assertGuest();
     }

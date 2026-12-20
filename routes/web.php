@@ -4,7 +4,6 @@ use App\Http\Controllers\ApiDescriptionController;
 use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\StepUpController;
-use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DocumentTemplateController;
 use App\Http\Controllers\EventListController;
@@ -40,7 +39,6 @@ use App\Http\Controllers\System\UpgradeController;
 use App\Http\Controllers\ViewAsController;
 use App\Http\Middleware\ReadOnlyPortalPreview;
 use App\Http\Middleware\RequireFullLogin;
-use App\Http\Middleware\RequireSecondFactor;
 use App\Models\Event;
 use App\Models\Person;
 use App\Models\PublicForm;
@@ -135,32 +133,30 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
     Route::get('/login/confirm', [StepUpController::class, 'show'])->name('step-up');
     Route::post('/login/confirm', [StepUpController::class, 'send'])->middleware('throttle:login-send')->name('step-up.send');
-    Route::get('/two-factor', [TwoFactorController::class, 'show'])->name('two-factor');
-    Route::post('/two-factor', [TwoFactorController::class, 'verify'])->middleware('throttle:two-factor')->name('two-factor.verify');
-    Route::get('/admin/participations/{participation}/confirmation.pdf', [ParticipationPdfController::class, 'admin'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->whereNumber('participation')->name('admin.participation.confirmation');
-    Route::get('/admin/system/phpinfo', [BackupController::class, 'phpinfo'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->name('admin.phpinfo');
-    Route::middleware([RequireSecondFactor::class, RequireFullLogin::class])->prefix('admin/system/backups')->group(function () {
+    Route::get('/admin/participations/{participation}/confirmation.pdf', [ParticipationPdfController::class, 'admin'])->middleware(RequireFullLogin::class)->whereNumber('participation')->name('admin.participation.confirmation');
+    Route::get('/admin/system/phpinfo', [BackupController::class, 'phpinfo'])->middleware(RequireFullLogin::class)->name('admin.phpinfo');
+    Route::middleware(RequireFullLogin::class)->prefix('admin/system/backups')->group(function () {
         Route::post('/', [BackupController::class, 'create'])->middleware('throttle:install')->name('admin.backups.create');
         Route::post('/decrypt', [BackupController::class, 'decrypt'])->name('admin.backups.decrypt');
         Route::post('/restore', [BackupController::class, 'restore'])->middleware('throttle:install')->name('admin.backups.restore');
         // Save the key, on the backups page.
         Route::post('/key/code', [KeyBackupController::class, 'code'])->middleware('throttle:login-send')->name('admin.backups.key.code');
-        Route::post('/key', [KeyBackupController::class, 'store'])->middleware('throttle:two-factor')->name('admin.backups.key');
+        Route::post('/key', [KeyBackupController::class, 'store'])->middleware('throttle:confirm-code')->name('admin.backups.key');
         Route::get('/{name}', [BackupController::class, 'download'])->where('name', '[A-Za-z0-9_.-]+')->name('admin.backups.download');
     });
     // System page (0.34): tables to InnoDB, disclaimer.
-    Route::middleware([RequireSecondFactor::class, RequireFullLogin::class])->prefix('admin/system')->group(function () {
+    Route::middleware(RequireFullLogin::class)->prefix('admin/system')->group(function () {
         Route::post('/tables', [SystemPageController::class, 'convertTables'])->middleware('throttle:install')->name('admin.system.tables');
         Route::post('/disclaimer', [SystemPageController::class, 'acceptDisclaimer'])->name('admin.system.disclaimer');
     });
-    Route::get('/admin/invoice-archive/{archived}/pdf', [InvoicePdfController::class, 'archived'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->whereNumber('archived')->name('admin.invoice-archive.pdf');
-    Route::get('/admin/invoices/{invoice}/pdf', [InvoicePdfController::class, 'admin'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->name('admin.invoices.pdf');
+    Route::get('/admin/invoice-archive/{archived}/pdf', [InvoicePdfController::class, 'archived'])->middleware(RequireFullLogin::class)->whereNumber('archived')->name('admin.invoice-archive.pdf');
+    Route::get('/admin/invoices/{invoice}/pdf', [InvoicePdfController::class, 'admin'])->middleware(RequireFullLogin::class)->name('admin.invoices.pdf');
     // The live preview of the editor of templates and the sample PDF of a template (made-up data only).
-    Route::get('/admin/document-template-pdf/preview/{token}', [DocumentTemplateController::class, 'preview'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->where('token', '[A-Za-z0-9]{40}')->name('admin.document-templates.preview');
-    Route::get('/admin/document-template-pdf/{template}/sample', [DocumentTemplateController::class, 'sample'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->whereNumber('template')->name('admin.document-templates.sample');
+    Route::get('/admin/document-template-pdf/preview/{token}', [DocumentTemplateController::class, 'preview'])->middleware(RequireFullLogin::class)->where('token', '[A-Za-z0-9]{40}')->name('admin.document-templates.preview');
+    Route::get('/admin/document-template-pdf/{template}/sample', [DocumentTemplateController::class, 'sample'])->middleware(RequireFullLogin::class)->whereNumber('template')->name('admin.document-templates.sample');
     // 0.46: a letters PDF made in the background (private file, only for who may see all its letters).
-    Route::get('/admin/print-jobs/{job}/download', [PrintJobController::class, 'download'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->whereNumber('job')->name('admin.print-jobs.download');
-    Route::middleware([RequireSecondFactor::class, RequireFullLogin::class])->group(function () {
+    Route::get('/admin/print-jobs/{job}/download', [PrintJobController::class, 'download'])->middleware(RequireFullLogin::class)->whereNumber('job')->name('admin.print-jobs.download');
+    Route::middleware(RequireFullLogin::class)->group(function () {
         Route::get('/admin/events/{event}/lists/{key}.{format}', [EventListController::class, 'list'])->whereNumber('event')->where('key', '[a-z_]+|\d+')->where('format', 'pdf|xlsx|csv')->name('admin.lists.export');
         Route::get('/admin/reports/events/{event}/age-groups.{format}', [StatisticsExportController::class, 'ageGroups'])->whereNumber('event')->where('format', 'pdf|xlsx|csv')->name('admin.reports.age-groups');
         Route::get('/admin/events/{event}/folder/{person?}', [EventListController::class, 'folder'])->whereNumber(['event', 'person'])->name('admin.lists.folder');
@@ -171,7 +167,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/supplier-invoices/{invoice}/receipt', [SupplierInvoiceReceiptController::class, 'show'])->whereNumber('invoice')->name('admin.supplier-invoices.receipt');
     });
     Route::post('/portal/view-as/end', [ViewAsController::class, 'end'])->name('portal.view-as.end');
-    Route::middleware([RequireSecondFactor::class, ReadOnlyPortalPreview::class])->prefix('portal')->group(function () {
+    Route::middleware(ReadOnlyPortalPreview::class)->prefix('portal')->group(function () {
         Route::get('/', [PortalController::class, 'index'])->name('portal');
         Route::middleware(RequireFullLogin::class)->prefix('profile')->group(function () {
             Route::get('/', [PortalProfileController::class, 'edit'])->name('portal.profile');

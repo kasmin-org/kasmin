@@ -23,29 +23,4 @@ class ComposerMetadataTest extends TestCase
         $workflow = (string) file_get_contents(dirname(__DIR__, 3).'/.github/workflows/ci.yml');
         $this->assertStringContainsString('composer validate --strict', $workflow);
     }
-
-    /**
-     * The login with a second factor calls the PragmaRX packages itself. They came along only because Filament needs them; if
-     * Filament dropped one, that login would break. So Kasmin requires them, in versions the locked ones fulfil.
-     */
-    public function test_the_libraries_of_the_second_factor_are_required_by_kasmin_itself(): void
-    {
-        $root = dirname(__DIR__, 3);
-        $composer = (array) json_decode((string) file_get_contents($root.'/composer.json'), true);
-        $locked = array_column((array) data_get(json_decode((string) file_get_contents($root.'/composer.lock'), true), 'packages'), 'version', 'name');
-        foreach (['pragmarx/google2fa' => ['^9.1', '/^v?9\.([1-9]|\d\d)\./'], 'pragmarx/google2fa-qrcode' => ['^4.0', '/^v?4\./']] as $package => [$constraint, $fulfils]) {
-            $this->assertSame($constraint, ((array) ($composer['require'] ?? []))[$package] ?? null, $package);
-            $version = $locked[$package] ?? null;
-            $this->assertIsString($version, $package);
-            $this->assertMatchesRegularExpression($fulfils, $version, $package);
-        }
-        $used = [];
-        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/app', \FilesystemIterator::SKIP_DOTS)) as $file) {
-            $this->assertInstanceOf(\SplFileInfo::class, $file);
-            preg_match_all('/^use PragmaRX\\\\(\w+)\\\\/m', (string) file_get_contents($file->getPathname()), $found);
-            $used = [...$used, ...$found[1]];
-        }
-        sort($used);
-        $this->assertSame(['Google2FA', 'Google2FAQRCode'], array_values(array_unique($used)), 'a package of PragmaRX that the code calls is in composer.json');
-    }
 }

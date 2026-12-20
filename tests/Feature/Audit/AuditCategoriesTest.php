@@ -275,7 +275,7 @@ class AuditCategoriesTest extends TestCase
     public function test_the_role_auditor_with_audit_log(): void
     {
         $role = Role::query()->where('key', 'auditor_with_log')->firstOrFail();
-        $this->assertSame(['Auditor with audit log', true, true, ['finance']], [$role->label(), $role->is_admin, $role->requires_second_factor, $role->audit_categories]);
+        $this->assertSame(['Auditor with audit log', true, ['finance']], [$role->label(), $role->is_admin, $role->audit_categories]);
         $this->assertSame(['finance' => 'view', 'audit' => 'view'], Permissions::ofRole($role));
         $this->assertSame(['finance' => 'view'], Permissions::ofRole(Role::query()->where('key', 'auditor')->firstOrFail()), 'the auditor stays without the log');
         $auditor = $this->user('auditor_with_log', 'audrey');

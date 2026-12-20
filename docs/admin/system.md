@@ -226,7 +226,6 @@ be readable for whoever gets hold of the database:
 | IBANs | refunds of people, suppliers, expense claims, outgoing payments |
 | secrets of the settings | passwords of the mail account, the DKIM key, the password and the passphrase of the backup outside the server, signing secrets of webhooks |
 | data waiting for a confirmation | public forms and sign-ups before the e-mail address is confirmed |
-| the second factor | the secret of the authenticator app of every administrative role |
 
 The key itself is **not in the database** – and therefore **not in any backup**. That is on purpose: a backup that
 gets lost, or a copy of the database that leaks, does not give away the safety sheets and IBANs. The other side:
@@ -266,8 +265,7 @@ The steps:
      characters; Kasmin does not store it anywhere and cannot tell it to you later.
    - **Show it once on the screen**, to copy the lines into a password safe. They are shown on a page of their own
      that is not cached and not stored; once you leave it, they are gone.
-2. **Confirm once more**: administrators with a second factor type the current code of their authenticator app;
-   without a second factor (e.g. `KASMIN_SECOND_FACTOR` off) *Send the code by mail* sends a one-time code to the
+2. **Confirm once more**: *Send the code by mail* sends a one-time code to the
    login address of the administrator – valid for 10 minutes and once, sent directly and not kept in the mail log.
 3. Keep the file or the lines **apart from the backups**: in a password safe, on a USB stick in the safe of the
    organisation, with a second person of the board. A key next to the backups protects nothing.
@@ -373,14 +371,13 @@ key fails, it does not damage the data.
 | | losing the key: then the encrypted data are gone, also for you |
 
 A **new key** (e.g. by generating one in `.env`) makes every encrypted value unreadable that was written with the old
-one – unless the old key goes to `APP_PREVIOUS_KEYS`. It also ends all sessions, makes the links in mails invalid, and the
-second factor of the administrators can no longer be read (they set it up again). Do not change the key without a reason.
+one – unless the old key goes to `APP_PREVIOUS_KEYS`. It also ends all sessions and makes the links in mails invalid. Do not change the key without a reason.
 
 ### Why not in the REST API or MCP
 
 The key opens every encrypted value of the installation, also for whoever only has a copy of the database. An API
 token is meant to be stored in programs and given to assistants; it never confirms anew, and an AI assistant would pass
-the key on to its provider. Saving the key is something a human does once, after confirming with the second factor or
+the key on to its provider. Saving the key is something a human does once, after confirming with
 a code by mail – so there is deliberately **no endpoint and no tool** for it, and `GET /settings` never contains it.
 When the key was saved last can be read in the audit log (`audit:read`).
 

@@ -43,7 +43,7 @@ jedes Jahr wechseln:
   nur Administrator:innen; das Löschen nimmt ihre Rollen mit.
 - Mitglieder, die eine Rolle für die Verwaltung bekommen, melden sich mit ihrer E-Mail-Adresse an, wie bei einer Zuweisung an eine
   Person.
-- Rollen über Gruppen gelten überall, wo eine Rolle gilt: Rechte in der Verwaltung, zweiter Faktor, eigene Veranstaltungen,
+- Rollen über Gruppen gelten überall, wo eine Rolle gilt: Rechte in der Verwaltung, eigene Veranstaltungen,
   Freigebende von Automationen, Vier-Augen-Prinzip bei Auslagen, die Gruppenregel *Rolle*. Die Personenseite zeigt sie unter den
   eigenen Rollen (*Über Gruppen: Team · Ferienlager 2027 (Team Ferienlager 2027)*).
 - **Protokoll**: Vergeben und Entziehen einer Rolle einer Gruppe (*GroupRoleAssignment.created/deleted*) und jedes Mitglied, das
@@ -170,8 +170,7 @@ Plätzen. Die Rechnungsprüfung sieht **nicht** die Personenseiten mit Kontaktda
 Gesundheitsdaten, Mails und Aussendungen, das Protokoll, die Datenschutzseiten (Löschanträge, Einwilligungen) und die Einstellungen, und
 sie kann nicht nach Personen suchen.
 
-Jede Ansicht eines Belegs und jeder Download – Bericht, Berichtspaket, Export – wird im Protokoll vermerkt. Wie die anderen Rollen der
-Verwaltung verlangt die Rolle beim Anmelden den zweiten Faktor, wo die Installation ihn verwendet.
+Jede Ansicht eines Belegs und jeder Download – Bericht, Berichtspaket, Export – wird im Protokoll vermerkt.
 
 ### Rechnungsprüfung mit Protokoll
 

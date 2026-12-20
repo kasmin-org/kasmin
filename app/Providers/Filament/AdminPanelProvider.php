@@ -18,7 +18,6 @@ use App\Filament\Support\PageExplanation;
 use App\Filament\Support\SettingsSearch;
 use App\Http\Middleware\RememberPublicAddress;
 use App\Http\Middleware\RequireFullLogin;
-use App\Http\Middleware\RequireSecondFactor;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\BackfillProgress;
 use App\Livewire\NotificationBell;
@@ -174,7 +173,6 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-                RequireSecondFactor::class,
                 RememberPublicAddress::class, // The proposal while no public address is set
             ])
             // Also on later Livewire requests: links in mails never open the admin interface.

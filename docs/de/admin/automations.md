@@ -28,7 +28,6 @@ Freigebenden erfahren, wer entschieden hat.
   Seite – **durch das Öffnen eines Links wird nichts entschieden** (Mailprüfer öffnen Links automatisch). Auf dieser Seite
   bestätigen Sie, können einzelne Aktionen abwählen („mit Änderungen freigeben“) und einen Kommentar ergänzen.
 - Jeder Link ist persönlich, funktioniert **einmal** und läuft mit der Anfrage ab (Voreinstellung 7 Tage, `KASMIN_APPROVAL_DAYS`).
-  Ist der zweite Faktor eingeschaltet, geben Freigebende auf der Seite den Code ihrer Authenticator-App ein.
 - Nach der halben Zeit bekommen die Freigebenden eine Erinnerung. Eine Anfrage, die ohne Entscheidung abläuft, bewirkt nichts; die
   Freigebenden werden informiert (Benachrichtigungsthema *Freigaben*).
 - Solange eine Anfrage offen ist, legt der Scheduler für dieselbe Automatisierung und Veranstaltung keine zweite an.

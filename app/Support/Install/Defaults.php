@@ -42,7 +42,6 @@ class Defaults
             Role::query()->firstOrCreate(['key' => $key], [
                 'name' => Language::text($role),
                 'is_admin' => $role['admin'],
-                'requires_second_factor' => $role['admin'],
                 'scope' => ($role['own'] ?? false) ? 'own' : 'all',
                 'audit_categories' => $role['audit'] ?? null,
                 'create_own_events' => $role['create'] ?? false,

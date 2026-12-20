@@ -181,7 +181,7 @@ Without children (global switch *Use children and legal guardians* off) the sett
 
 *People → (person)* shows the master data with the address and an **overview**: legal guardian, children, roles,
 groups, memberships, events with role and status, invoices, consents and the **login**: may log in or why not, every login address
-with *confirmed* / *not confirmed yet*, a lock, an early login of a child, last login, second factor ([Login](login.md#login-status)).
+with *confirmed* / *not confirmed yet*, a lock, an early login of a child, last login ([Login](login.md#login-status)).
 Events, invoices and consents appear only for roles with the right for them; answers of forms such as the safety sheet only
 for the right *Health data*. Below, people who may edit people set, change and end the **legal guardian** (see
 [Changing the legal guardian](families.md#changing-the-legal-guardian)), link **children**; the role for health data keeps the

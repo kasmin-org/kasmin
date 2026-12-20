@@ -242,7 +242,7 @@ Scopes `people:read` / `people:write`.
   Details: [Kontaktdaten und Land](../operations/contact-details.md).
 - Anmeldung einer Person ([Anmelden](login.md#stand-der-anmeldung)): `GET /people/{id}/login` (`people:read`) – `may_log_in`,
   `refusal` (`locked`, `no_address` oder `too_young`; eine anonymisierte Person antwortet mit `404`), `addresses` (`address`, `confirmed`), `last_login_at`,
-  `second_factor`, `locked` (`at`, `reason`, `by` oder `null`; die Begründung nicht für ein Token für KI-Assistenten), `early_login_allowed_at` und `minimum_age`.
+  `locked` (`at`, `reason`, `by` oder `null`; die Begründung nicht für ein Token für KI-Assistenten), `early_login_allowed_at` und `minimum_age`.
   `POST /people/{id}/login/early` (`people:write`, `allowed` `true` oder `false`) erlaubt einem Kind die Anmeldung vor dem
   Mindestalter der Einstellungen oder nimmt sie zurück (das Kind wird überall abgemeldet); `422`, wenn die Person das Mindestalter
   erreicht hat. Die Notfall-Sperre braucht den eigenen Scope `logins:write`: `POST /people/{id}/login/lock` (`reason`, Pflicht,

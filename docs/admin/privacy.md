@@ -39,7 +39,7 @@ person (expense claims, refunds) once their retention period is over. People wit
 it first.
 
 **Anonymise now** replaces the name, reduces the date of birth to the year and deletes the rest – also the login: every field of
-it (remembered devices, second factor, last login, lock, early login), and all sessions, links in mails, login codes and API tokens
+it (remembered devices, last login, lock, early login), and all sessions, links in mails, login codes and API tokens
 end at once. It cannot be undone. Inform the person yourself. Answers given once for the family go to another child of the
 same legal guardian in the same event, otherwise they are deleted (see [Children and their legal guardian](families.md)).
 The name and the e-mail address of the person also leave the reports of the
@@ -56,7 +56,7 @@ retention of the safety sheets deletes answers only and anonymises nobody.
 The **copy of the data** (*People → (person) → Download data*, in the portal *Copy of my data*) holds the person and the children
 it is the legal guardian of, each with address and legal guardian, its legal guardian, the emergency contacts it
 entered and the invoices it pays. Its section `login` holds the login addresses with the time of their confirmation, the last
-login, whether a second factor is used, a lock with its time and reason, and an early login of a child. Its section `consents`
+login, a lock with its time and reason, and an early login of a child. Its section `consents`
 holds every consent with kind, time, source and text – also the consents to a membership for the duration of an event (kind
 `event_membership`, with the event, `source` *self* or *other* and who gave it, e.g. a legal guardian).
 
@@ -133,7 +133,7 @@ categories only ([Roles and permissions](roles.md#audit-log-all-or-selected-cate
 
 | No. | Category (key) | What belongs to it – examples of actions |
 |---|---|---|
-| 1 | Login and security (`security`) | logins and logouts (`login.succeeded`, `login.failed`, `logout`), second factor, login addresses (`address.changed`), API tokens (`api.token_created`, `api.auth_failed`), roles and who has them (`Role.updated`, `RoleAssignment.created`), *view as* in the portal, saving the key of the installation (`system.key_shown`, `system.key_downloaded`) |
+| 1 | Login and security (`security`) | logins and logouts (`login.succeeded`, `login.failed`, `logout`), login addresses (`address.changed`), API tokens (`api.token_created`, `api.auth_failed`), roles and who has them (`Role.updated`, `RoleAssignment.created`), *view as* in the portal, saving the key of the installation (`system.key_shown`, `system.key_downloaded`) |
 | 2 | People and memberships (`people`) | people and their contact data (`Person.updated`, `ContactPoint.created`), legal guardians, groups and their members, memberships and membership types, custom fields, duplicates merged, imports of people |
 | 3 | Events and registrations (`events`) | events, series, prices and instalments, registrations and their status (`Participation.updated`, `participation.offered`), waitlists, divisions, lists without health data (`list.exported`), statistics |
 | 4 | Forms (`forms`) | forms and their fields, forms without confidential fields filled in (`form.saved`), public forms |

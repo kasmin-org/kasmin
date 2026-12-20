@@ -229,7 +229,6 @@ was für niemanden lesbar sein darf, der nur an die Datenbank kommt:
 | IBANs | Rückzahlungen an Personen, Lieferanten, Auslagen, ausgehende Zahlungen |
 | Geheimnisse der Einstellungen | Passwörter des Mailkontos, der DKIM-Schlüssel, Passwort und Passphrase des Backups außerhalb des Servers, Signaturgeheimnisse der Webhooks |
 | Daten, die auf eine Bestätigung warten | öffentliche Formulare und Registrierungen, bevor die E-Mail-Adresse bestätigt ist |
-| der zweite Faktor | das Geheimnis der Authenticator-App jeder Verwaltungsrolle |
 
 Der Schlüssel selbst liegt **nicht in der Datenbank** – und damit **in keinem Backup**. Das ist Absicht: Ein Backup, das
 verloren geht, oder eine Kopie der Datenbank, die abfließt, verrät die Sicherheitsblätter und IBANs nicht. Die Kehrseite:
@@ -270,8 +269,7 @@ Die Schritte:
      mindestens 12 Zeichen; Kasmin speichert es nirgends und kann es Ihnen später nicht sagen.
    - **Einmal am Bildschirm anzeigen**, um die Zeilen in einen Passwort-Tresor zu kopieren. Sie erscheinen auf einer
      eigenen Seite, die weder zwischengespeichert noch gespeichert wird; sobald Sie sie verlassen, sind sie weg.
-2. **Noch einmal bestätigen**: Administrator:innen mit zweitem Faktor geben den aktuellen Code ihrer Authenticator-App
-   ein; ohne zweiten Faktor (z. B. `KASMIN_SECOND_FACTOR` aus) schickt *Code per Mail senden* einen Einmal-Code an die
+2. **Noch einmal bestätigen**: *Code per Mail senden* schickt einen Einmal-Code an die
    Anmelde-Adresse der Administratorin oder des Administrators – 10 Minuten und einmal gültig, direkt gesendet und nicht im
    Mailprotokoll gespeichert.
 3. Bewahren Sie die Datei oder die Zeilen **getrennt von den Backups** auf: in einem Passwort-Tresor, auf einem
@@ -378,16 +376,15 @@ Daten öffnet – mit einem falschen Schlüssel schlägt das Entschlüsseln fehl
 | | den Verlust des Schlüssels: dann sind die verschlüsselten Daten weg, auch für Sie |
 
 Ein **neuer Schlüssel** (z. B. neu erzeugt in `.env`) macht jeden verschlüsselten Wert unlesbar, der mit dem alten
-geschrieben wurde – außer der alte Schlüssel kommt nach `APP_PREVIOUS_KEYS`. Er beendet außerdem alle Sitzungen, macht
-die Links in Mails ungültig, und der zweite Faktor der Administrator:innen ist nicht mehr lesbar (sie richten ihn neu
-ein). Ändern Sie den Schlüssel nicht ohne Grund.
+geschrieben wurde – außer der alte Schlüssel kommt nach `APP_PREVIOUS_KEYS`. Er beendet außerdem alle Sitzungen und macht
+die Links in Mails ungültig. Ändern Sie den Schlüssel nicht ohne Grund.
 
 ### Warum nicht über die REST-API oder MCP
 
 Der Schlüssel öffnet jeden verschlüsselten Wert der Installation, auch für jemanden, der nur eine Kopie der Datenbank
 hat. Ein API-Token wird in Programmen gespeichert und an Assistenten gegeben; es bestätigt nie neu, und ein
 KI-Assistent würde den Schlüssel an seinen Anbieter weitergeben. Den Schlüssel sichert ein Mensch, einmal, nach der
-Bestätigung mit dem zweiten Faktor oder einem Code per Mail – deshalb gibt es dafür bewusst **keinen Endpunkt und kein
+Bestätigung mit einem Code per Mail – deshalb gibt es dafür bewusst **keinen Endpunkt und kein
 Werkzeug**, und `GET /settings` enthält ihn nie. Wann er zuletzt gesichert wurde, steht im Protokoll (`audit:read`).
 
 ## Fehlerdetails und Protokoll

@@ -60,12 +60,10 @@
             @if ($keyBackup['errors'] !== [])
                 <div class="rounded-lg p-3" style="background:#fde2e2;color:#7f1d1d" role="alert" data-key-errors>@foreach ($keyBackup['errors'] as $error)<p>{{ $error }}</p>@endforeach</div>
             @endif
-            @if ($keyBackup['method'] === 'mail')
-                <form method="post" action="{{ route('admin.backups.key.code') }}" data-key-code>@csrf
-                    <p class="mb-2">{{ __('system.key_backup.mail_hint') }}</p>
-                    <x-filament::button type="submit" color="gray" size="sm">{{ __('system.key_backup.send_code') }}</x-filament::button>
-                </form>
-            @endif
+            <form method="post" action="{{ route('admin.backups.key.code') }}" data-key-code>@csrf
+                <p class="mb-2">{{ __('system.key_backup.mail_hint') }}</p>
+                <x-filament::button type="submit" color="gray" size="sm">{{ __('system.key_backup.send_code') }}</x-filament::button>
+            </form>
             <form method="post" action="{{ route('admin.backups.key') }}" style="display:grid;gap:.6rem;max-width:30rem" x-data="{ how: @js((string) old('how', 'file')) }" data-key-form>@csrf
                 <fieldset>
                     <legend class="mb-1 font-medium">{{ __('system.key_backup.how') }}</legend>
@@ -79,8 +77,8 @@
                         <p class="text-gray-500">{{ __('system.key_backup.password_hint', ['min' => \App\Support\System\KeyBackup::MIN_PASSWORD]) }}</p>
                     </div>
                 </template>
-                <label>{{ __($keyBackup['method'] === 'totp' ? 'system.key_backup.code_totp' : 'system.key_backup.code_mail') }}
-                    <input name="code" required autocomplete="one-time-code" inputmode="{{ $keyBackup['method'] === 'totp' ? 'numeric' : 'text' }}" maxlength="20" class="kasmin-input" style="display:block;width:100%"></label>
+                <label>{{ __('system.key_backup.code_mail') }}
+                    <input name="code" required autocomplete="one-time-code" inputmode="text" maxlength="20" class="kasmin-input" style="display:block;width:100%"></label>
                 <div><x-filament::button type="submit">{{ __('system.key_backup.submit') }}</x-filament::button></div>
             </form>
             <p class="text-gray-500">{{ __('system.key_backup.not_api') }} <a class="underline" href="{{ $keyDocs }}" target="_blank" rel="noopener">{{ __('system.status.docs') }}</a></p>

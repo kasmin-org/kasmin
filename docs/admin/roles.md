@@ -37,7 +37,7 @@ member of the group has the role **while they are a member**. This suits teams t
   anybody to a group with roles** – the step is skipped. Removing (e.g. an automation *remove from group*) stays possible. A group
   with roles is deleted only by administrators; deleting takes its roles.
 - Members who get a role for the admin interface log in with their e-mail address, as with an assignment to a person.
-- The roles through groups count everywhere a role counts: rights in the admin interface, the second factor, own events, approvers
+- The roles through groups count everywhere a role counts: rights in the admin interface, own events, approvers
   of automations, the four-eyes principle of expense claims, the group rule *Role*. The person page shows them below its own roles
   (*Through groups: Team · Holiday camp 2027 (Team holiday camp 2027)*).
 - **Audit log**: giving and taking a role of a group (*GroupRoleAssignment.created/deleted*) and every member who joins or leaves
@@ -158,8 +158,7 @@ names on open items and in the journal, participants of events with their status
 the people pages with their contact data, legal guardians, groups, forms and safety sheets, health data, mails and mailings, the audit log,
 the privacy pages (deletion requests, consents), the settings, and cannot search for people.
 
-Every view of a receipt and every download – report, report pack, export – is recorded in the audit log. Like the other roles of the
-admin interface, the role asks for the second factor at the login where the installation uses it.
+Every view of a receipt and every download – report, report pack, export – is recorded in the audit log.
 
 ### Auditor with audit log
 

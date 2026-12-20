@@ -26,7 +26,7 @@ use Throwable;
  *
  * Deliberately not in the REST API or MCP: the key opens every encrypted value of the installation, also for whoever
  * only gets hold of the database. A token can be copied, is used by programs and assistants and never confirms anew;
- * the key is only shown to an administrator who has just confirmed with the second factor or a code by mail.
+ * the key is only shown to an administrator who has just confirmed with a code by mail.
  */
 class KeyBackup
 {

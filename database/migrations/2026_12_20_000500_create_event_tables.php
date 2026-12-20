@@ -388,7 +388,6 @@ return new class extends Migration
                 $table->string('key')->unique();
                 $table->string('name', 80);
                 $table->boolean('is_admin')->default(false); // may use the admin interface
-                $table->boolean('requires_second_factor')->default(true);
                 $table->json('permissions')->nullable();
                 $table->string('scope', 8)->default('all'); // all, own
                 $table->json('audit_categories')->nullable();

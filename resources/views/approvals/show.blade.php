@@ -36,12 +36,6 @@
                 <span class="text-sm font-semibold">{{ __('automations.approval.comment') }}</span>
                 <textarea name="comment" rows="2" maxlength="490" class="mt-1 w-full rounded-lg border-kasmin-field">{{ old('comment') }}</textarea>
             </label>
-            @if ($needsCode)
-                <label class="block">
-                    <span class="text-sm font-semibold">{{ __('automations.approval.code') }}</span>
-                    <input name="code" inputmode="numeric" autocomplete="one-time-code" required class="mt-1 w-full rounded-lg border-kasmin-field text-lg tracking-widest">
-                </label>
-            @endif
             <div class="grid gap-3 sm:grid-cols-2">
                 <button name="decision" value="approve" class="rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white hover:bg-kasmin-700 @if ($decision === 'approve') ring-4 ring-kasmin-200 @endif">{{ __('automations.approval.approve') }}</button>
                 <button name="decision" value="deny" class="rounded-lg bg-white px-4 py-3 font-semibold text-red-800 ring-1 ring-red-200 @if ($decision === 'deny') ring-4 @endif">{{ __('automations.approval.deny') }}</button>

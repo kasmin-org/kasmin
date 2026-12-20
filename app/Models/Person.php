@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\DB;
  * Every human being in Kasmin: child, legal guardian, staff member, alumnus, guest. The person is also the login
  * (0.34): there are no accounts of their own. Who may log in decides App\Support\Auth\Logins (a login address, not
  * locked, not anonymised, children from the minimum age); there are no passwords, login works with one-time e-mail
- * links and codes, administrative roles additionally need a second factor (TOTP) where it is switched on.
+ * links and codes.
  *
  * @property int $id
  * @property string $public_id
@@ -45,8 +45,6 @@ use Illuminate\Support\Facades\DB;
  * @property string|null $postal_code
  * @property string|null $city
  * @property string|null $country two letters (ISO 3166)
- * @property string|null $two_factor_secret encrypted secret of the authenticator app
- * @property Carbon|null $two_factor_confirmed_at
  * @property Carbon|null $last_login_at
  * @property Carbon|null $login_locked_at emergency lock of the login, set by an administrator
  * @property string|null $login_locked_reason
@@ -66,19 +64,18 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
 
     protected $table = 'people';
 
-    /** The fields of the login are never filled from input: only the login, the second factor and the lock write them. */
+    /** The fields of the login are never filled from input: only the login and the lock write them. */
     public const LOGIN_FIELDS = [
-        'two_factor_secret', 'two_factor_confirmed_at', 'last_login_at',
-        'login_locked_at', 'login_locked_reason', 'login_locked_by_id', 'early_login_allowed_at', 'early_login_allowed_by_id', 'logins_valid_from',
+        'last_login_at', 'login_locked_at', 'login_locked_reason', 'login_locked_by_id', 'early_login_allowed_at', 'early_login_allowed_by_id', 'logins_valid_from',
     ];
 
     protected $guarded = ['id', 'public_id', ...self::LOGIN_FIELDS];
 
-    /** The IBAN for refunds and the secrets of the login are confidential: never in arrays, JSON, the audit log or exports. */
-    protected $hidden = ['payout_iban', 'two_factor_secret'];
+    /** The IBAN for refunds is confidential: never in arrays, JSON, the audit log or exports. */
+    protected $hidden = ['payout_iban'];
 
     /**
-     * Changes of the login are in the audit log with their own entries (login, second factor, lock), not as a change of
+     * Changes of the login are in the audit log with their own entries (login, lock), not as a change of
      * the person.
      *
      * @var list<string>
@@ -174,7 +171,7 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
     {
         return [
             'birth_date' => 'date', 'anonymised_at' => 'datetime', 'payout_iban' => 'encrypted',
-            'two_factor_secret' => 'encrypted', 'two_factor_confirmed_at' => 'datetime', 'last_login_at' => 'datetime',
+            'last_login_at' => 'datetime',
             'login_locked_at' => 'datetime', 'early_login_allowed_at' => 'datetime', 'logins_valid_from' => 'datetime',
             'postal_mail' => 'boolean',
         ];
@@ -260,12 +257,6 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
             ->where(fn ($q) => $q->whereNull('role_assignments.starts_on')->orWhereDate('role_assignments.starts_on', '<=', $today))
             ->where(fn ($q) => $q->whereNull('role_assignments.ends_on')->orWhereDate('role_assignments.ends_on', '>=', $today))
             ->exists());
-    }
-
-    public function requiresSecondFactor(): bool
-    {
-        return (bool) config('kasmin.second_factor')
-            && Role::query()->whereIn('key', $this->activeRoleKeys())->where('requires_second_factor', true)->exists();
     }
 
     /** @param  list<string>  $roles */

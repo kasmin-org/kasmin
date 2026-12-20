@@ -190,7 +190,7 @@ siehe [families.md](families.md#schalter-kinder-und-erziehungsberechtigte-verwen
 *Personen → (Person)* zeigt die Stammdaten mit der Adresse und einen **Überblick**: erziehungsberechtigte Person, Kinder, Rollen,
 Gruppen, Mitgliedschaften, Veranstaltungen mit Rolle und Status, Rechnungen, Einwilligungen und die **Anmeldung**: darf sich anmelden
 oder warum nicht, jede Anmelde-Adresse mit *bestätigt* / *noch nicht bestätigt*, eine Sperre, eine frühe Anmeldung eines Kindes,
-letzte Anmeldung, zweiter Faktor ([Anmelden](login.md#stand-der-anmeldung)). Veranstaltungen, Rechnungen und Einwilligungen
+letzte Anmeldung ([Anmelden](login.md#stand-der-anmeldung)). Veranstaltungen, Rechnungen und Einwilligungen
 erscheinen nur für Rollen mit dem Recht dafür; Antworten aus Formularen wie dem Sicherheitsblatt bleiben bei der Rolle
 Gesundheitsdaten. Darunter legen Rollen, die Personen bearbeiten
 dürfen, die **erziehungsberechtigte Person** fest, wechseln oder beenden sie (siehe

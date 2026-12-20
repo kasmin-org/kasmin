@@ -216,7 +216,7 @@ return [
         'no_sodium' => 'braucht die PHP-Erweiterung sodium, die dieser Server nicht hat',
         'password' => 'Passwort für die Datei', 'password_again' => 'Passwort wiederholen', 'password_hint' => 'Mindestens :min Zeichen. Bewahren Sie es getrennt von der Datei auf: Ohne das Passwort lässt sich die Datei nicht öffnen – auch nicht von uns.',
         'mail_hint' => 'Bestätigen Sie mit einem Code, den Kasmin an die Adresse Ihres Logins schickt (10 Minuten gültig).', 'send_code' => 'Code per Mail senden', 'code_sent' => 'Der Code wurde an :address geschickt.',
-        'code' => 'Code', 'code_totp' => 'Code Ihrer Authenticator-App', 'code_mail' => 'Code aus der Mail',
+        'code' => 'Code', 'code_mail' => 'Code aus der Mail',
         'submit' => 'Bestätigen und Schlüssel sichern',
         'wrong_code' => 'Der Code ist falsch oder nicht mehr gültig.', 'locked' => 'Zu viele falsche Codes. Bitte versuchen Sie es in 15 Minuten wieder.',
         'not_api' => 'Über die REST-API und MCP ist der Schlüssel bewusst nicht erreichbar.',

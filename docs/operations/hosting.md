@@ -360,7 +360,7 @@ sees every connection coming from the proxy, not from the visitor. Without a set
 consequences (complete configurations of every kind, step by step: [Proxy configurations](../admin/proxies.md)):
 
 - **Limits per address** count for all visitors together: sending login codes (5 per minute), entering codes and opening login
-  links (10 per minute each), public forms and registrations (5 per minute), the installer, the second factor, the REST API
+  links (10 per minute each), public forms and registrations (5 per minute), the installer, the code that confirms saving the key, the REST API
   without a token. Behind Cloudflare a whole region shares one or a few servers of Cloudflare – one visitor who types a wrong
   code ten times blocks the others.
 - The **audit log**, the mail about every login of an administrator and the sessions show the address of the proxy.

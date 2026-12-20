@@ -4,7 +4,6 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
 use App\Models\Person;
-use App\Support\Auth\Reconfirm;
 use App\Support\Backup\Backups;
 use App\Support\Backup\DatabaseRestore;
 use App\Support\Backup\RemoteBackup;
@@ -50,8 +49,6 @@ class BackupsPage extends Page
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
-        $person = auth()->user();
-
         return [
             'backups' => array_slice(app(Backups::class)->all(), 0, 12),
             'remote' => RemoteBackup::configured() ? RemoteBackup::state() : null,
@@ -60,7 +57,6 @@ class BackupsPage extends Page
             'keyDocs' => KeyBackup::docsUrl(),
             'keyBackup' => [
                 'saved' => app(KeyBackup::class)->lastSaved(),
-                'method' => $person instanceof Person ? app(Reconfirm::class)->method($person) : 'mail',
                 'canEncrypt' => KeyBackup::canEncrypt(),
                 // Errors of the form, from the controller after the redirect (a Livewire page has a bag of its own).
                 'errors' => ($bag = session('errors')) instanceof ViewErrorBag ? array_values(array_merge(...array_map(fn (string $key) => $bag->getBag('default')->get($key), ['how', 'password', 'code']))) : [],

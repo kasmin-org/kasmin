@@ -56,10 +56,10 @@ class DataExport
             'emergency_contacts' => $person->emergencyContacts()->get()->map(fn ($c) => ['name' => $c->name, 'relation' => $c->relation, 'phone' => $c->phone, 'email' => $c->email, 'note' => $c->note])->values()->all(),
             'contacts' => ['email' => $person->email, 'mobile' => $person->mobile], // One of each
             'notes' => $person->notes,
-            // The login (0.34): with which addresses, since when confirmed, the last login, second factor, a lock and its reason.
+            // The login (0.34): with which addresses, since when confirmed, the last login, a lock and its reason.
             'login' => [
                 'addresses' => Logins::addresses($person)->map(fn ($c) => ['address' => $c->value, 'confirmed_at' => $c->getAttribute('verified_at')?->toIso8601String()])->values()->all(),
-                'last_login_at' => $person->last_login_at?->toIso8601String(), 'second_factor' => $person->two_factor_confirmed_at !== null,
+                'last_login_at' => $person->last_login_at?->toIso8601String(),
                 // The reason of a lock only in the copy of the own data, not in the one of a legal guardian.
                 'locked_at' => $person->login_locked_at?->toIso8601String(), 'locked_reason' => $person->is($viewer) ? $person->login_locked_reason : null,
                 'early_login_allowed_at' => $person->early_login_allowed_at?->toIso8601String(),

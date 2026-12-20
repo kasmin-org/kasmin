@@ -40,7 +40,7 @@ die an die Person gezahlt haben (Auslagen, Rückzahlungen), sobald ihre Aufbewah
 einer aktiven Rolle müssen sie zuerst verlieren.
 
 **Jetzt anonymisieren** ersetzt den Namen, kürzt das Geburtsdatum auf das Jahr und löscht den Rest – auch die Anmeldung: jedes
-ihrer Felder (gemerkte Geräte, zweiter Faktor, letzte Anmeldung, Sperre, frühe Anmeldung), und alle Sitzungen, Links in Mails,
+ihrer Felder (gemerkte Geräte, letzte Anmeldung, Sperre, frühe Anmeldung), und alle Sitzungen, Links in Mails,
 Anmeldecodes und API-Tokens enden sofort. Das kann nicht rückgängig gemacht werden. Informieren Sie die Person selbst. Antworten,
 die einmal für die Familie gegeben wurden, gehen an ein anderes Kind derselben erziehungsberechtigten Person bei derselben
 Veranstaltung, sonst werden sie gelöscht (siehe [Kinder und ihre erziehungsberechtigte Person](families.md)).
@@ -60,7 +60,7 @@ anonymisiert niemanden.
 Die **Kopie der Daten** (*Personen → (Person) → Daten herunterladen*, im Portal *Kopie meiner Daten*) enthält die Person und die
 Kinder, für die sie erziehungsberechtigt ist, jeweils mit Adresse und erziehungsberechtigter Person, ihre
 erziehungsberechtigte Person, die Notfallkontakte, die sie eingetragen hat, und die Rechnungen, die sie zahlt. Ihr Abschnitt `login`
-enthält die Anmelde-Adressen mit dem Zeitpunkt ihrer Bestätigung, die letzte Anmeldung, ob ein zweiter Faktor verwendet wird, eine
+enthält die Anmelde-Adressen mit dem Zeitpunkt ihrer Bestätigung, die letzte Anmeldung, eine
 Sperre mit Zeitpunkt und Begründung und eine frühe Anmeldung eines Kindes. Ihr Abschnitt `consents` enthält jede Einwilligung mit
 Art, Zeitpunkt, Quelle und Text – auch die Zustimmungen zu einer Mitgliedschaft für die Dauer einer Veranstaltung (Art
 `event_membership`, mit der Veranstaltung, `source` *self* oder *other* und wer sie gegeben hat, z. B. eine erziehungsberechtigte
@@ -142,7 +142,7 @@ einige Kategorien gelten ([Rollen und Rechte](roles.md#protokoll-alle-oder-ausge
 
 | Nr. | Kategorie (Schlüssel) | Was dazugehört – Beispiele für Aktionen |
 |---|---|---|
-| 1 | Anmeldung und Sicherheit (`security`) | An- und Abmeldungen (`login.succeeded`, `login.failed`, `logout`), zweiter Faktor, Anmeldeadressen (`address.changed`), API-Tokens (`api.token_created`, `api.auth_failed`), Rollen und wer sie hat (`Role.updated`, `RoleAssignment.created`), *Ansehen als* im Portal, das Sichern des Schlüssels der Installation (`system.key_shown`, `system.key_downloaded`) |
+| 1 | Anmeldung und Sicherheit (`security`) | An- und Abmeldungen (`login.succeeded`, `login.failed`, `logout`), Anmeldeadressen (`address.changed`), API-Tokens (`api.token_created`, `api.auth_failed`), Rollen und wer sie hat (`Role.updated`, `RoleAssignment.created`), *Ansehen als* im Portal, das Sichern des Schlüssels der Installation (`system.key_shown`, `system.key_downloaded`) |
 | 2 | Personen und Mitgliedschaften (`people`) | Personen und ihre Kontaktdaten (`Person.updated`, `ContactPoint.created`), Erziehungsberechtigte, Gruppen und ihre Mitglieder, Mitgliedschaften und Mitgliedsarten, eigene Felder, zusammengeführte Doppelte, Importe von Personen |
 | 3 | Veranstaltungen und Anmeldungen (`events`) | Veranstaltungen, Reihen, Preise und Raten, Anmeldungen und ihr Stand (`Participation.updated`, `participation.offered`), Wartelisten, Einteilungen, Listen ohne Gesundheitsdaten (`list.exported`), Statistiken |
 | 4 | Formulare (`forms`) | Formulare und ihre Felder, ausgefüllte Formulare ohne vertrauliche Felder (`form.saved`), öffentliche Formulare |

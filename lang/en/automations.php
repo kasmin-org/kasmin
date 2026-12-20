@@ -98,8 +98,6 @@ return [
         'items' => 'Planned actions',
         'deselect_hint' => 'Untick actions that should not be carried out.',
         'comment' => 'Comment (optional)',
-        'code' => 'Code from your authenticator app',
-        'code_invalid' => 'The code is not correct.',
         'approve' => 'Yes, run it',
         'deny' => 'No, cancel',
         'thanks' => 'Thank you',

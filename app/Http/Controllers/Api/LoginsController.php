@@ -19,7 +19,7 @@ class LoginsController extends ApiController
 {
     /**
      * May the person log in now, and if not, why (locked, no_address, too_young; an anonymised person is not found: 404);
-     * its login addresses and whether each is confirmed, the last login, the second factor, a lock (with the reason, tokens
+     * its login addresses and whether each is confirmed, the last login, a lock (with the reason, tokens
      * are an administrator's; not for a token for AI assistants) and an early login of a child.
      */
     public function show(string $person): JsonResponse
@@ -78,7 +78,7 @@ class LoginsController extends ApiController
         return response()->json(['data' => [
             'may_log_in' => $login['allowed'], 'refusal' => $login['refusal'],
             'addresses' => array_map(fn (array $a) => ['address' => $a['address'], 'confirmed' => $a['confirmed']], $login['addresses']),
-            'last_login_at' => $login['last']?->toIso8601String(), 'second_factor' => $login['second_factor'],
+            'last_login_at' => $login['last']?->toIso8601String(),
             // The reason is free text of an administrator: not to a token for AI assistants (on REST as on MCP).
             'locked' => $login['locked'] !== null ? ['at' => $login['locked']['at']->toIso8601String(), 'reason' => ApiContext::forAi() ? null : $login['locked']['reason'], 'by' => $login['locked']['by']] : null,
             'early_login_allowed_at' => $login['early']?->toIso8601String(), 'minimum_age' => Logins::minimumAge(),

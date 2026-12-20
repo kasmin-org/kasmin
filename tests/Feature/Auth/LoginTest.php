@@ -18,7 +18,6 @@ use App\Support\Mail\MailLinks;
 use App\Support\People\Guardianships;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
-use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 class LoginTest extends TestCase
@@ -230,20 +229,13 @@ class LoginTest extends TestCase
         Mail::assertSent(LoginLinkMail::class, 4);
     }
 
-    public function test_administrators_need_a_second_factor_if_it_is_switched_on(): void
+    public function test_an_administrator_is_in_the_administration_with_the_link_of_the_mail_alone(): void
     {
-        config(['kasmin.second_factor' => true]);
         $user = $this->guardian('admin@example.org');
         $user->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         ['token' => $token] = $this->issueHere($user);
 
-        $this->post('/login/link/'.$token)->assertRedirect('/two-factor');
-        $this->get('/admin')->assertRedirect('/two-factor');
-        $this->get('/two-factor')->assertOk()->assertSee('QR');
-
-        $secret = (string) session('two_factor_setup_secret');
-        $this->post('/two-factor', ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertRedirect('/admin');
-        $this->assertNotNull($user->fresh()?->two_factor_confirmed_at);
+        $this->post('/login/link/'.$token)->assertRedirect('/admin');
         $this->get('/admin')->assertOk();
         foreach (['/admin/people', '/admin/membership-types', '/admin/events', '/admin/event-series', '/admin/groups'] as $page) {
             $this->get($page)->assertOk();

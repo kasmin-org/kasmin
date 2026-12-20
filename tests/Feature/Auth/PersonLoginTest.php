@@ -45,7 +45,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
-use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 /**
@@ -440,14 +439,13 @@ class PersonLoginTest extends TestCase
     {
         config(['session.driver' => 'database']);
         $robin = $this->person('Robin', 'robin@example.org');
-        $robin->forceFill(['two_factor_secret' => 'SECRET', 'two_factor_confirmed_at' => now(), 'last_login_at' => now()])->saveQuietly();
+        $robin->forceFill(['last_login_at' => now()])->saveQuietly();
         RememberedDevices::create($robin, null);
         DB::table('sessions')->insert(['id' => 'robin', 'user_id' => $robin->id, 'payload' => '', 'last_activity' => now()->timestamp]);
         app(LoginLinks::class)->issue($robin);
         app(Privacy::class)->anonymise($robin, 'asked by letter');
         $robin->refresh();
         $this->assertSame(0, RememberedDevice::query()->count());
-        $this->assertNull($robin->two_factor_secret);
         $this->assertNull($robin->last_login_at);
         $this->assertSame(0, DB::table('sessions')->where('user_id', $robin->id)->count());
         $this->assertSame(0, LoginToken::query()->where('person_id', $robin->id)->count());
@@ -455,22 +453,12 @@ class PersonLoginTest extends TestCase
         $this->assertNull(Logins::find('robin@example.org'));
     }
 
-    public function test_the_secrets_of_the_login_never_leave_the_person(): void
+    public function test_the_fields_of_the_login_are_never_filled_from_input(): void
     {
         $robin = $this->person('Robin', 'robin@example.org');
-        $robin->forceFill(['two_factor_secret' => 'TOTPSECRET', 'two_factor_confirmed_at' => now()])->saveQuietly();
-        $array = $robin->refresh()->toArray();
-        $this->assertArrayNotHasKey('two_factor_secret', $array);
-        $this->assertNotSame('TOTPSECRET', DB::table('people')->where('id', $robin->id)->value('two_factor_secret'), 'stored encrypted');
-        // Never filled from input: the fields of the login are guarded.
-        $robin->update(['first_name' => 'Rob', 'login_locked_at' => null, 'two_factor_secret' => 'mine', 'early_login_allowed_at' => now()]);
+        $robin->update(['first_name' => 'Rob', 'login_locked_at' => now(), 'early_login_allowed_at' => now()]);
         $robin->refresh();
-        $this->assertSame('TOTPSECRET', $robin->two_factor_secret);
-        $this->assertNull($robin->early_login_allowed_at);
-        $this->assertStringNotContainsString('TOTPSECRET', (string) json_encode(AuditEvent::query()->get()->toArray()));
-        $export = json_encode(app(DataExport::class)->for($robin));
-        $this->assertStringNotContainsString('TOTPSECRET', (string) $export);
-        $this->assertStringContainsString('"second_factor":true', (string) $export);
+        $this->assertSame(['Rob', null, null], [$robin->first_name, $robin->login_locked_at, $robin->early_login_allowed_at]);
     }
 
     public function test_a_person_asks_for_the_deletion_in_the_portal(): void
@@ -525,7 +513,7 @@ class PersonLoginTest extends TestCase
         $ada = $this->admin();
         $keep = $this->person('Robin', 'robin@example.org');
         $double = $this->person('Robin', 'robin.old@example.org');
-        $double->forceFill(['two_factor_secret' => 'DUPLICATESECRET', 'two_factor_confirmed_at' => now(), 'last_login_at' => now()->addMinute(),
+        $double->forceFill(['last_login_at' => now()->addMinute(),
             'login_locked_at' => now(), 'login_locked_reason' => 'Old mailbox taken over', 'login_locked_by_id' => $ada->id])->saveQuietly();
         DB::table('sessions')->insert(['id' => 'double', 'user_id' => $double->id, 'payload' => '', 'last_activity' => now()->timestamp]);
         app(LoginLinks::class)->issue($double, 'mail_link', 'limited');
@@ -533,7 +521,6 @@ class PersonLoginTest extends TestCase
         app(Duplicates::class)->merge($keep, $double);
 
         $keep->refresh();
-        $this->assertSame('DUPLICATESECRET', $keep->two_factor_secret, 'the kept person had no second factor');
         $this->assertNotNull($keep->login_locked_at, 'a lock of either stays');
         $this->assertSame('Old mailbox taken over', $keep->login_locked_reason);
         $this->assertSame(0, DB::table('sessions')->where('user_id', $double->id)->count());
@@ -571,25 +558,15 @@ class PersonLoginTest extends TestCase
         $this->assertSame('sam@example.org', $sam->refresh()->email);
     }
 
-    public function test_the_session_is_renewed_at_the_login_and_administrators_need_their_second_factor(): void
+    public function test_the_session_is_renewed_at_the_login_and_an_administrator_is_not_remembered(): void
     {
-        config(['kasmin.second_factor' => true]);
         $ada = $this->admin();
         $mail = $this->loginMail('ada@example.org');
         $this->assertNotNull($mail);
         $before = session()->getId();
-        $this->post('/login/code', ['email' => 'ada@example.org', 'code' => $mail->code])->assertRedirect(route('two-factor'));
+        $this->post('/login/code', ['email' => 'ada@example.org', 'code' => $mail->code])->assertRedirect('/admin');
         $this->assertNotSame($before, session()->getId(), 'no session fixation');
         $this->assertSame(0, RememberedDevice::query()->where('person_id', $ada->id)->count(), 'administrative roles are not remembered');
-        $this->freshRequest();
-        $this->get('/admin')->assertRedirect(route('two-factor'));
-        // The secret of the authenticator app is a field of the person, never shown again.
-        $this->get(route('two-factor'))->assertOk();
-        $secret = (string) session('two_factor_setup_secret');
-        $this->post(route('two-factor.verify'), ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertRedirect('/admin');
-        $this->assertSame($secret, $ada->refresh()->two_factor_secret);
-        $this->assertDatabaseHas('audit_events', ['action' => 'two_factor.enabled', 'subject_id' => $ada->id]);
-        $this->assertFalse(AuditEvent::query()->where('action', 'Person.updated')->where('subject_id', $ada->id)->exists(), 'the secret is not in the log');
     }
 
     public function test_a_token_never_gives_an_administrator_a_new_login_address(): void

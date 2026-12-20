@@ -9,11 +9,9 @@ use App\Support\Language;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use PragmaRX\Google2FA\Google2FA;
 
 /**
- * Decision page of an approval link: GET only shows the plan; the decision needs a button press (POST),
- * and approvers with a second factor confirm it with their code (step-up).
+ * Decision page of an approval link: GET only shows the plan; the decision needs a button press (POST).
  */
 class ApprovalController extends Controller
 {
@@ -31,7 +29,6 @@ class ApprovalController extends Controller
             'run' => $model?->run,
             'token' => $token,
             'decision' => $request->query('decision') === 'deny' ? 'deny' : 'approve',
-            'needsCode' => $model !== null && $model->person?->two_factor_confirmed_at !== null && (bool) config('kasmin.second_factor'),
         ]);
     }
 
@@ -48,13 +45,8 @@ class ApprovalController extends Controller
             'decision' => ['required', 'in:approve,deny'],
             'excluded' => ['array'], 'excluded.*' => ['string', 'max:120'],
             'comment' => ['nullable', 'string', 'max:490'],
-            'code' => ['nullable', 'string', 'max:10'],
         ]);
         $person = $model->person;
-        if (config('kasmin.second_factor') && $person->two_factor_confirmed_at !== null
-            && ! (new Google2FA)->verifyKey((string) $person->two_factor_secret, (string) preg_replace('/\s+/', '', (string) ($data['code'] ?? '')), 1)) {
-            return back()->withErrors(['code' => __('automations.approval.code_invalid')])->withInput();
-        }
         try {
             $run = $this->engine->decide($model->run, $person, $data['decision'] === 'approve', array_values($data['excluded'] ?? []), $data['comment'] ?? null);
         } catch (\RuntimeException $e) {

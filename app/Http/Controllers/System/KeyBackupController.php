@@ -15,8 +15,8 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * "Save the key" on the backups page (it was on the system page before), for administrators only: after confirming once more (code of the
- * authenticator app, or a code by mail), the key is shown once on a page of its own or downloaded as a file encrypted
+ * "Save the key" on the backups page (it was on the system page before), for administrators only: after confirming once more with a code
+ * by mail, the key is shown once on a page of its own or downloaded as a file encrypted
  * with a password of the administrator's choice. Neither the key nor the password is stored, logged or put into the
  * session; responses are not cached.
  */
@@ -26,7 +26,7 @@ class KeyBackupController extends Controller
 
     public function __construct(private readonly Reconfirm $reconfirm, private readonly KeyBackup $backup) {}
 
-    /** Sends the code by mail (for administrators without a second factor). */
+    /** Sends the code by mail. */
     public function code(Request $request): RedirectResponse
     {
         $person = $this->administrator($request);

@@ -354,24 +354,14 @@ class LoginController extends Controller
             // neither stop nor hold it.
             defer(fn () => rescue(fn () => ($address = Logins::unconfirmed($person)) !== null && $this->askForConfirmation($person, $address)));
 
-            return $person->requiresSecondFactor() ? to_route('two-factor') : redirect('/admin');
+            return redirect('/admin');
         }
         // The notice uses tables that may still be upgraded.
         $pending ? rescue(fn () => app(AdminLoginNotice::class)->send($person, $request, $method), report: false) : app(AdminLoginNotice::class)->send($person, $request, $method);
         // The login of an administrator checks whether its request came through Cloudflare (ProxyMonitor); never stops the login.
         rescue(fn () => app(ProxyMonitor::class)->atAdminLogin($person, $request), report: ! $pending);
-        // The second factor also before the upgrade.
-        $secondFactor = $person->requiresSecondFactor();
-        if ($pending && ! $secondFactor) {
+        if ($pending) {
             return to_route('system.upgrade');
-        }
-
-        if ($secondFactor) {
-            if ($pending) {
-                $request->session()->put('url.intended', route('system.upgrade'));
-            }
-
-            return to_route('two-factor');
         }
 
         return redirect()->intended($person->isAdministrative() && ! $limited ? '/admin' : route('portal'));

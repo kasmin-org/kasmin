@@ -17,7 +17,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
-use PragmaRX\Google2FAQRCode\Google2FA;
 use Tests\TestCase;
 
 /**
@@ -182,19 +181,6 @@ class KeyBackupTest extends TestCase
     {
         config(['app.previous_keys' => ['base64:'.base64_encode(str_repeat('a', 32))]]);
         $this->assertSame('APP_KEY='.config('app.key')."\nAPP_PREVIOUS_KEYS=base64:".base64_encode(str_repeat('a', 32))."\n", KeyBackup::envLines());
-    }
-
-    public function test_with_a_second_factor_the_code_of_the_app_confirms(): void
-    {
-        $admin = $this->user('administrator', 'admin@example.org');
-        $google = new Google2FA;
-        $secret = $google->generateSecretKey(32);
-        $admin->forceFill(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => now()])->save();
-        $this->assertSame('totp', app(Reconfirm::class)->method($admin));
-
-        $this->as($admin)->get('/admin/backups')->assertOk()->assertSee('Code of your authenticator app')->assertDontSeeHtml('data-key-code');
-        $this->as($admin)->post('/admin/system/backups/key', ['how' => 'shown', 'code' => '000000'])->assertSessionHasErrors('code');
-        $this->as($admin)->post('/admin/system/backups/key', ['how' => 'shown', 'code' => $google->getCurrentOtp($secret)])->assertOk()->assertSee('APP_KEY=');
     }
 
     /** Saving the key is on the backups page; the system status and the reminder keep the check and link there. */

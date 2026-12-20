@@ -3703,30 +3703,6 @@ parameters:
 			path: app/Http/Controllers/Auth/LoginController.php
 
 		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 4
-			path: app/Http/Controllers/Auth/TwoFactorController.php
-
-		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 1
-			path: app/Http/Controllers/Auth/TwoFactorController.php
-
-		-
-			message: '#^Only booleans are allowed in a negated boolean, bool\|int given\.$#'
-			identifier: booleanNot.exprNotBoolean
-			count: 1
-			path: app/Http/Controllers/Auth/TwoFactorController.php
-
-		-
-			message: '#^Only booleans are allowed in \|\|, mixed given on the right side\.$#'
-			identifier: booleanOr.rightNotBoolean
-			count: 1
-			path: app/Http/Controllers/Auth/TwoFactorController.php
-
-		-
 			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
 			identifier: arrayFilter.strict
 			count: 1

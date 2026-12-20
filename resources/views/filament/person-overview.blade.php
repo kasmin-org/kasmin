@@ -45,6 +45,6 @@
         @if ($login['early'])
             <div>{{ __('people.login.early_since', ['date' => $login['early']->isoFormat('LL')]) }}</div>
         @endif
-        <div>{{ __('admin.overview.last_login') }}: {{ $login['last']?->isoFormat('LLL') ?? __('admin.overview.never') }} · {{ __('admin.overview.second_factor') }}: {{ $login['second_factor'] ? __('admin.overview.yes') : __('admin.overview.no') }}</div>
+        <div>{{ __('admin.overview.last_login') }}: {{ $login['last']?->isoFormat('LLL') ?? __('admin.overview.never') }}</div>
     </div></div>
 </div>

@@ -23,8 +23,6 @@
         "laravel/framework": "^13.17",
         "laravel/mcp": "^1.2",
         "openspout/openspout": "^4.33",
-        "pragmarx/google2fa": "^9.1",
-        "pragmarx/google2fa-qrcode": "^4.0",
         "sprain/swiss-qr-bill": "^5.5",
         "twig/twig": "^3.31.1"
     },

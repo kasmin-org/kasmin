@@ -36,8 +36,8 @@ data of the person – its e-mail addresses, its age, a lock – and from nothin
   registrations need a fresh link or code ("confirm your login").
 - The mailbox is the key: whoever can read an administrator's e-mails can log in as this person. Protect these mailboxes
   well (strong password, second factor at the mail provider).
-- There is **no second factor** in Kasmin by default. `KASMIN_SECOND_FACTOR=true` switches on an authenticator app for
-  administrative roles. Its secret is stored encrypted with the person.
+- Kasmin has **one way to log in**: the link or the code in a mail. There is no password and no second factor; every login with
+  an administrative role is reported to all administrators by mail.
 - Every login, failed login, logout and confirmation is written to the **audit log**, including the login
   method and the ID of the token used (never the token itself).
 
@@ -179,7 +179,6 @@ Kasmin keeps no accounts next to the people. Every person can be the login, and 
 
 | Field of the person | What it holds |
 |---|---|
-| Second factor | the secret of the authenticator app (encrypted) and when it was confirmed |
 | Last login | when the person last logged in |
 | Emergency lock | since when, the reason, and who locked the login |
 | Early login of a child | since when and by whom a child may log in before the minimum age |
@@ -242,7 +241,7 @@ guardian, the invoices of a member, the admin interface of a role (see [The port
  logged in with a new session; the address counts as confirmed from now on
           │
           ▼
- administrative role? ── yes ──► second factor (where switched on), mail to all administrators, never remembered
+ administrative role? ── yes ──► mail to all administrators, never remembered
           │ no
           ▼
  portal (remembered on the device for 30 days from the last use)
@@ -493,7 +492,7 @@ The **overview** of the person page has a line *Login*:
 - every login address with *confirmed* or *not confirmed yet (with the first login)*;
 - a lock: *Locked since …*, for administrators with who locked and the reason;
 - an early login of a child: *May log in before the minimum age (since …)*;
-- the last login (or *never*) and whether the person uses a second factor.
+- the last login (or *never*).
 
 The actions of the person page: *Send login link* (*People – Edit*, only while the person may log in; the link goes to its login
 address), *Make links in mails invalid*, *Allow the login before the minimum age* and *Withdraw the early login* (*People –
@@ -504,13 +503,13 @@ REST `GET /people/{id}/login` (scope `people:read`), MCP `get_login`:
 ```json
 {"data": {"may_log_in": false, "refusal": "too_young",
   "addresses": [{"address": "kim@example.org", "confirmed": false}],
-  "last_login_at": null, "second_factor": false, "locked": null,
+  "last_login_at": null, "locked": null,
   "early_login_allowed_at": null, "minimum_age": 14}}
 ```
 
 `refusal` is `null` or one of `anonymised`, `locked`, `no_address`, `too_young`; `locked` is `null` or has `at`, `reason` and `by`.
 The copy of the data of a person has a section `login` with the same facts (addresses with the time of the confirmation, last
-login, second factor, lock with its reason, early login).
+login, lock with its reason, early login).
 
 ## The portal for everybody who may log in
 
@@ -530,10 +529,9 @@ invoices; **legal guardians** their children. The admin interface opens **only t
 
 ## Anonymising and merging duplicates
 
-- **Anonymising** empties every field of the login (remembered devices, second factor, last login, lock, early login) and ends all
+- **Anonymising** empties every field of the login (remembered devices, last login, lock, early login) and ends all
   sessions, links and tokens; the e-mail addresses are deleted anyway ([Data protection](privacy.md)).
-- **Merging duplicates**: the duplicate is logged out everywhere, its links and tokens end. The kept person keeps its second factor
-  or takes over the one of the duplicate; a lock of either of the two stays; the later last login counts. The **e-mail address**
+- **Merging duplicates**: the duplicate is logged out everywhere, its links and tokens end. A lock of either of the two stays; the later last login counts. The **e-mail address**
   of the duplicate comes along only when it is chosen in the merge dialog (and then as not confirmed; the dialog chooses no
   address in advance); otherwise it goes into the
   notes of the kept person: a record somebody else made – e.g. a sign-up with the name of the person – must never become a way
@@ -553,8 +551,8 @@ invoices; **legal guardians** their children. The admin interface opens **only t
 
 ## Limits
 
-- **The mailbox is the key.** Whoever reads the mails of a person can log in as this person. A second factor exists only for
-  administrative roles and only with `KASMIN_SECOND_FACTOR=true`.
+- **The mailbox is the key.** Whoever reads the mails of a person can log in as this person. Protect the mailboxes of
+  administrators with a strong password and the second factor of the mail provider.
 - **One address, one person.** In a family with one shared mailbox only one person logs in with it.
 - **A wrong address reaches somebody else.** Mails with personal links give the reader a limited session. If a person says it gets
   no mails, check its address – *not confirmed yet* is a hint that nobody has logged in with it.

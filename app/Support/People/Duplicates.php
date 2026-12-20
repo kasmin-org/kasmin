@@ -110,8 +110,7 @@ class Duplicates
         DB::transaction(function () use ($keep, $duplicate, $fields) {
             $snapshot = array_intersect_key($duplicate->getAttributes(), array_flip([...self::FIELDS, 'id', 'public_id']));
             app(PersonFields::class)->beforeMerge($keep, $duplicate); // own fields: the kept person's value wins
-            // The login (0.34): the duplicate is logged out everywhere, its links and tokens end. The kept person keeps its
-            // second factor, otherwise takes the duplicate's; a lock of either stays; the later last login counts.
+            // The login (0.34): the duplicate is logged out everywhere, its links and tokens end. A lock of either stays; the later last login counts.
             LoginLock::endEverything($duplicate);
             $this->mergeLogin($keep, $duplicate);
             // One e-mail address and one mobile number per person. The duplicate's go first (its links ended above); the kept
@@ -171,9 +170,6 @@ class Duplicates
     private function mergeLogin(Person $keep, Person $duplicate): void
     {
         $login = [];
-        if ($keep->two_factor_confirmed_at === null && $duplicate->two_factor_confirmed_at !== null) {
-            $login += ['two_factor_secret' => $duplicate->two_factor_secret, 'two_factor_confirmed_at' => $duplicate->two_factor_confirmed_at];
-        }
         if ($keep->login_locked_at === null && $duplicate->login_locked_at !== null) {
             $login += ['login_locked_at' => $duplicate->login_locked_at, 'login_locked_reason' => $duplicate->login_locked_reason, 'login_locked_by_id' => $duplicate->login_locked_by_id];
         }

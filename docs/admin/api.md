@@ -235,7 +235,7 @@ Scopes `people:read` / `people:write`.
   one that begins later) a new address (`403`). Details: [Contact data and
   country](../operations/contact-details.md).
 - Login of a person ([Login](login.md#login-status)): `GET /people/{id}/login` (`people:read`) – `may_log_in`, `refusal`
-  (`locked`, `no_address` or `too_young`; an anonymised person answers `404`), `addresses` (`address`, `confirmed`), `last_login_at`, `second_factor`,
+  (`locked`, `no_address` or `too_young`; an anonymised person answers `404`), `addresses` (`address`, `confirmed`), `last_login_at`,
   `locked` (`at`, `reason`, `by`, or `null`; the reason not for a token for AI assistants), `early_login_allowed_at` and `minimum_age`. `POST /people/{id}/login/early`
   (`people:write`, `allowed` `true` or `false`) lets a child log in before the minimum age of the settings or withdraws it (the
   child is logged out everywhere); `422` if the person has reached the minimum age. The emergency lock needs the own scope

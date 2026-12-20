@@ -98,8 +98,6 @@ return [
         'items' => 'Geplante Aktionen',
         'deselect_hint' => 'Aktionen abwählen, die nicht ausgeführt werden sollen.',
         'comment' => 'Kommentar (optional)',
-        'code' => 'Code aus Ihrer Authenticator-App',
-        'code_invalid' => 'Der Code ist nicht korrekt.',
         'approve' => 'Ja, ausführen',
         'deny' => 'Nein, abbrechen',
         'thanks' => 'Danke',

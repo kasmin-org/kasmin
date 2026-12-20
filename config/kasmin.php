@@ -76,9 +76,6 @@ return [
     // Spam protection of public forms.
     'proof_of_work' => (bool) env('KASMIN_PROOF_OF_WORK', true),
 
-    // Second factor for administrative roles (authenticator app). Off: login only with the token sent by e-mail.
-    'second_factor' => (bool) env('KASMIN_SECOND_FACTOR', false),
-
     // API key for `kasmin:import:people --webling` (read permission), only needed during a migration.
     'webling_key' => env('KASMIN_WEBLING_KEY'),
 

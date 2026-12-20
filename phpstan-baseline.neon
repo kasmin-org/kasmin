@@ -483,7 +483,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 5
+			count: 2
 			path: app/Filament/Resources/Automations/AutomationResource.php
 
 		-
@@ -529,12 +529,6 @@ parameters:
 			path: app/Filament/Resources/CostCenters/CostCenterResource.php
 
 		-
-			message: '#^Parameter \#4 \$typed of method App\\Support\\Accounting\\CostCenters\:\:delete\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/CostCenters/CostCenterResource.php
-
-		-
 			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
 			identifier: ternary.shortNotAllowed
 			count: 1
@@ -543,31 +537,13 @@ parameters:
 		-
 			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
 			identifier: callable.nonCallable
-			count: 5
+			count: 1
 			path: app/Filament/Resources/CostCenters/CostCenterResource.php
-
-		-
-			message: '#^Cannot call method periods\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Filament/Resources/CostCenters/Pages/ManageCostCenters.php
-
-		-
-			message: '#^Cannot call method syncWithoutDetaching\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Filament/Resources/CostCenters/Pages/ManageCostCenters.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 2
-			path: app/Filament/Resources/EventSeries/Pages/EditEventSeries.php
-
-		-
-			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
-			identifier: callable.nonCallable
-			count: 2
+			count: 1
 			path: app/Filament/Resources/EventSeries/Pages/EditEventSeries.php
 
 		-
@@ -1011,7 +987,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 10
+			count: 7
 			path: app/Filament/Resources/Invoices/Pages/ListInvoices.php
 
 		-
@@ -1030,12 +1006,6 @@ parameters:
 			message: '#^Parameter \#1 \$data of static method App\\Filament\\Resources\\Organisations\\OrganisationResource\:\:values\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Filament/Resources/Invoices/Pages/ListInvoices.php
-
-		-
-			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
-			identifier: callable.nonCallable
-			count: 3
 			path: app/Filament/Resources/Invoices/Pages/ListInvoices.php
 
 		-
@@ -1069,12 +1039,6 @@ parameters:
 			path: app/Filament/Resources/JournalEntries/JournalEntryResource.php
 
 		-
-			message: '#^Parameter \#1 \$date of static method App\\Models\\Period\:\:of\(\) expects DateTimeInterface\|string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/JournalEntries/JournalEntryResource.php
-
-		-
 			message: '#^Parameter \#1 \$options of method Filament\\Tables\\Filters\\SelectFilter\:\:options\(\) expects array\<array\<string\>\|string\>\|class\-string\|Closure\|Illuminate\\Contracts\\Support\\Arrayable\|null, \(array\|string\) given\.$#'
 			identifier: argument.type
 			count: 1
@@ -1089,7 +1053,7 @@ parameters:
 		-
 			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
 			identifier: callable.nonCallable
-			count: 8
+			count: 7
 			path: app/Filament/Resources/JournalEntries/JournalEntryResource.php
 
 		-
@@ -2389,27 +2353,9 @@ parameters:
 			path: app/Http/Controllers/Api/BookingsController.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: app/Http/Controllers/Api/CostCentersController.php
-
-		-
 			message: '#^Parameter \#1 \$attributes of method Illuminate\\Database\\Eloquent\\Model\:\:update\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Http/Controllers/Api/CostCentersController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\|bool\|float\|GMP\|int\|resource\|SimpleXMLElement\|string\|null, int\=\)\: int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/CostCentersController.php
-
-		-
-			message: '#^Parameter \#1 \$cents of static method App\\Support\\Api\\AccountingPresenter\:\:amount\(\) expects int, mixed given\.$#'
-			identifier: argument.type
-			count: 3
 			path: app/Http/Controllers/Api/CostCentersController.php
 
 		-
@@ -3549,7 +3495,7 @@ parameters:
 		-
 			message: '#^Only booleans are allowed in &&, mixed given on the left side\.$#'
 			identifier: booleanAnd.leftNotBoolean
-			count: 3
+			count: 2
 			path: app/Http/Controllers/Api/SettingsController.php
 
 		-
@@ -5143,12 +5089,6 @@ parameters:
 			path: app/Support/Accounting/Opening.php
 
 		-
-			message: '#^Parameter \#1 \$array of function array_unique expects an array of values castable to string, array\<mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Accounting/Periods.php
-
-		-
 			message: '#^Cannot call method where\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 2
@@ -5236,18 +5176,6 @@ parameters:
 			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
 			identifier: arrayFilter.strict
 			count: 1
-			path: app/Support/Accounting/SeriesDeletion.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: app/Support/Accounting/SeriesDeletion.php
-
-		-
-			message: '#^Casting to int something that''s already int\.$#'
-			identifier: cast.useless
-			count: 3
 			path: app/Support/Accounting/SeriesDeletion.php
 
 		-
@@ -10347,13 +10275,13 @@ parameters:
 		-
 			message: '#^Cannot access offset ''application/json'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: tests/Feature/Api/OpenApiAccountingTest.php
 
 		-
 			message: '#^Cannot access offset ''content'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: tests/Feature/Api/OpenApiAccountingTest.php
 
 		-
@@ -10383,13 +10311,13 @@ parameters:
 		-
 			message: '#^Cannot access offset ''properties'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: tests/Feature/Api/OpenApiAccountingTest.php
 
 		-
 			message: '#^Cannot access offset ''requestBody'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: tests/Feature/Api/OpenApiAccountingTest.php
 
 		-
@@ -10401,13 +10329,13 @@ parameters:
 		-
 			message: '#^Cannot access offset ''schema'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: tests/Feature/Api/OpenApiAccountingTest.php
 
 		-
 			message: '#^Cannot access offset string on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: tests/Feature/Api/OpenApiAccountingTest.php
 
 		-

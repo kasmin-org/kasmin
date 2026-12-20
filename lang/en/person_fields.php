@@ -11,7 +11,7 @@ return [
     'is_unique' => 'Unique', 'is_unique_hint' => 'No two people have the same value (upper and lower case do not count).',
     'active' => 'Active', 'active_hint' => 'Switched off, the field is hidden everywhere; its values are kept (also in the copy of a person\'s data).',
     'view_area' => 'Who sees it', 'edit_area' => 'Who edits it',
-    'areas_hint' => 'An area of the permissions of the roles: "People" for everybody who sees people, or e.g. "Health data" for a field only the health officer needs. Administrators always see and edit it. In the API the area is a scope: People → people:read/people:write, Health data → health:read/health:write, Finance → finance:…',
+    'areas_hint' => 'An area of the permissions of the roles: "People" for everybody who sees people, or e.g. "Finance" for a field only the finance roles need. Administrators always see and edit it. Health data (allergies, medication, diagnoses) never belong into a field, not even with the area "Health data": fields are stored unencrypted. Ask for them in a form. In the API the area is a scope: People → people:read/people:write, Health data → health:read/health:write, Finance → finance:…',
     'reminder_days' => 'Reminder before expiry (days)', 'reminder_days_hint' => 'E.g. 30: one notification "Expiring dates" 30 days before the date (passport, first aid course). Empty: no reminder.',
     'number_format' => 'Format of the number', 'number_format_hint' => '{number} = the number, {number:4} = with at least 4 digits (0042), {year} = year it is given out. E.g. M-{number:4} or {year}-{number}.',
     'next_number' => 'Next number', 'next_number_hint' => 'The number the next person gets. A number already taken is skipped.',

@@ -457,4 +457,14 @@ class PersonFieldsTest extends TestCase
         $this->assertSame('41,5', PersonFields::display($size, 41.5, 'de'));
         $this->assertSame('28.02.2027', PersonFields::display($until, '2027-02-28', 'de'));
     }
+
+    /** Fields are stored unencrypted: the help next to *Who sees it* sends health data to a form, in both languages. */
+    public function test_the_help_of_the_areas_does_not_invite_health_data_into_a_field(): void
+    {
+        foreach (['en' => ['never belong into a field', 'for a field only the health officer needs'], 'de' => ['gehören nie in ein Feld', 'das nur die Rolle Gesundheitsdaten braucht']] as $locale => [$says, $gone]) {
+            $hint = (string) trans('person_fields.areas_hint', [], $locale);
+            $this->assertStringContainsString($says, $hint);
+            $this->assertStringNotContainsString($gone, $hint);
+        }
+    }
 }

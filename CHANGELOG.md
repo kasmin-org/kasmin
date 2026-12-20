@@ -344,6 +344,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   the automation on as well nothing happens twice.
 - **A reminder fee belongs to the day at the same place of the list**, also when the days are not entered in rising order: days `21,7` with
   fees `0;5` charge 5.00 after 7 days, no longer after 21.
+- **The help of a custom field no longer suggests the area *Health data* as a place for health data.** It says that fields are stored
+  unencrypted and that allergies, medication and diagnoses belong into a form; the documentation says the same next to its example.
+- `php artisan kasmin:invoices:remind` describes itself correctly: nothing calls it, and it queues the reminders without an approval.
 
 ### Removed (N11)
 

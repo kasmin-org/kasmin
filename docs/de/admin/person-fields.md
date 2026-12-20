@@ -159,7 +159,7 @@ Beides ist ein **Bereich der Rechte** der Rollen, dieselben wie unter *Administr
 | Bereich | Typische Verwendung |
 |---|---|
 | Personen | alle, die Personen sehen, sehen das Feld (Standard) |
-| Gesundheitsdaten | nur die Rolle Gesundheitsdaten und Administrator:innen, z. B. *Rettungsschwimmabzeichen bis* |
+| Gesundheitsdaten | nur die Rolle Gesundheitsdaten und Administrator:innen, z. B. *Rettungsschwimmabzeichen bis*. Der Bereich regelt nur, wer das Feld sieht: Allergien, Medikamente oder Diagnosen gehören trotzdem in ein Formular (Felder sind unverschlüsselt) |
 | Finanzen | nur die Finanzrollen, z. B. *Lastschriftmandat seit* |
 | Einstellungen | nur die Verwaltung, z. B. eine Mitgliedsnummer, die sonst niemand ändern darf |
 

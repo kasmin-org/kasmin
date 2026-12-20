@@ -154,7 +154,7 @@ Both are an **area of the permissions** of the roles, the same as under *Adminis
 | Area | Typical use |
 |---|---|
 | People | everybody who sees people may see the field (default) |
-| Health data | only the health officer and administrators, e.g. *Lifeguard badge until* |
+| Health data | only the health officer and administrators, e.g. *Lifeguard badge until*. The area only decides who sees the field: allergies, medication or diagnoses still belong into a form (fields are stored unencrypted) |
 | Finance | only the finance roles, e.g. *Direct debit mandate since* |
 | Settings | only administration, e.g. a member number that nobody else may change |
 

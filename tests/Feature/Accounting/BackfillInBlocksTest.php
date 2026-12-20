@@ -563,10 +563,17 @@ class BackfillInBlocksTest extends TestCase
         $this->assertSame([], app(Closing::class)->preview(Period::query()->firstOrFail())['errors'], 'the closing is not locked for good');
     }
 
-    /** The run as it is noted. @return array<string, mixed> */
+    /**
+     * The run as it is noted.
+     *
+     * @return array<mixed>
+     */
     private function noted(): array
     {
-        return (array) json_decode((string) DB::table('system_meta')->where('key', self::STATE)->value('value'), true);
+        $value = DB::table('system_meta')->where('key', self::STATE)->value('value');
+        $run = is_string($value) ? json_decode($value, true) : null;
+
+        return is_array($run) ? $run : [];
     }
 
     /**
@@ -577,7 +584,7 @@ class BackfillInBlocksTest extends TestCase
     {
         DB::listen(function ($query): void {
             if ($this->broken && str_starts_with($query->sql, 'update') && str_contains($query->sql, 'system_meta') && in_array(self::STATE, $query->bindings, true)
-                && str_contains((string) $query->bindings[0], '"stalls":0')) {
+                && is_string($query->bindings[0] ?? null) && str_contains($query->bindings[0], '"stalls":0')) {
                 throw new \PDOException('SQLSTATE[HY000]: General error: 5 database is locked');
             }
         });
@@ -610,7 +617,7 @@ class BackfillInBlocksTest extends TestCase
         $this->finish();
         $this->assertSame([0, 6], [$this->state()['failed'], $this->state()['made']]);
         $this->assertSame([1], array_values(array_unique($this->timesBooked())));
-        $numbers = fn (Invoice $invoice): int => (int) JournalEntry::query()->where('kind', 'invoice')->where('source_id', $invoice->id)->value('number');
+        $numbers = fn (Invoice $invoice): int => JournalEntry::query()->where('kind', 'invoice')->where('source_id', $invoice->id)->firstOrFail()->number;
         $this->assertSame([1, 2, 3, 4], array_map($numbers, $invoices), 'in the order of one run');
         $this->assertBooksAreWhole();
     }
@@ -792,7 +799,7 @@ class BackfillInBlocksTest extends TestCase
         // A document somebody issues is still booked in that person's name.
         $this->actingAs($this->admin);
         $mine = $this->invoice('2027-03-01', 700);
-        $this->assertSame($this->admin->id, (int) JournalEntry::query()->where('kind', 'invoice')->where('source_id', $mine->id)->value('created_by_id'));
+        $this->assertSame($this->admin->id, JournalEntry::query()->where('kind', 'invoice')->where('source_id', $mine->id)->firstOrFail()->created_by_id);
     }
 
     public function test_an_open_run_from_a_later_day_starts_anew_for_a_request_that_asks_for_more(): void

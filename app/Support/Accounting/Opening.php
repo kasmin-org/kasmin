@@ -76,7 +76,7 @@ class Opening
      */
     private function madeNow(): bool
     {
-        $first = Period::query()->orderBy('starts_on')->sharedLock()->first();
+        $first = Period::query()->oldest('starts_on')->sharedLock()->first();
         $marker = DB::table('system_meta')->where('key', self::MARKER)->sharedLock()->value('value');
 
         return $first !== null && $marker === $first->starts_on->toDateString();

@@ -84,6 +84,6 @@ class SqliteLocksTest extends TestCase
         $this->assertIsInt($timeout);
         $this->assertGreaterThanOrEqual(5000, $timeout, 'a booking, a block of an import or a small backup is over by then');
         $this->assertLessThanOrEqual(10000, $timeout, 'waiting twice still fits into the 30 seconds of a request');
-        $this->assertSame((string) $timeout, (string) $this->first()->selectOne('pragma busy_timeout')->timeout);
+        $this->assertEquals(['timeout' => $timeout], (array) $this->first()->selectOne('pragma busy_timeout'), 'and every connection is set up with it');
     }
 }

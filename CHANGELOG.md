@@ -565,6 +565,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **A new event comes from a template in one way: *From a template …* (or copy).** The select *Template (optional)* in the empty form of an event is gone (it filled
   the form first and copied roles, prices and payment plan after saving), and so is the choice of four fixed role templates in each role – the kind of the role already
   proposes *Registered by*. REST and MCP are unchanged.
+- **BREAKING: the instalment of an event no longer has *After payment: add to group / remove from group*.** The payment still confirms the place; whoever wants more builds
+  an own automation (*Status of a registration changes* → *Confirmed* → *Add to group*). REST and MCP: `paid_add_group` and `paid_remove_group` of an instalment are gone.
 
 <!-- N10 -->
 

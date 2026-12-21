@@ -200,11 +200,14 @@ class FinanceRulesTest extends TestCase
         $this->assertTrue(app(Payments::class)->match($payment)[1]);
     }
 
-    public function test_payment_confirms_the_place_and_changes_groups(): void
+    /** The payment confirms the place; what follows (the groups) is an own automation on the status "confirmed". */
+    public function test_payment_confirms_the_place_and_an_own_automation_changes_groups(): void
     {
         $applications = Group::query()->create(['name' => 'Applications', 'kind' => 'manual']);
         $camp = Group::query()->create(['name' => 'Camp 2027', 'kind' => 'manual']);
-        $this->event->installments()->where('key', 'deposit')->firstOrFail()->update(['confirms_place' => true, 'paid_add_group_id' => $camp->id, 'paid_remove_group_id' => $applications->id]);
+        $this->event->installments()->where('key', 'deposit')->firstOrFail()->update(['confirms_place' => true]);
+        Automation::query()->create(['name' => 'Confirmed to camp', 'action' => 'custom', 'trigger' => 'on_status', 'trigger_config' => ['statuses' => ['confirmed']], 'mode' => 'automatic', 'active' => true,
+            'config' => ['target' => ['source' => 'subject'], 'steps' => [['type' => 'add_group', 'group_id' => $camp->id], ['type' => 'remove_group', 'group_id' => $applications->id]]]]);
         $ann = $this->child('Ann', '2016-01-01');
         $person = Person::query()->findOrFail($ann->person_id);
         $person->groups()->attach($applications->id);

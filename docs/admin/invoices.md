@@ -102,7 +102,7 @@ discounts by kind.
   [Membership for the duration of an event](event-memberships.md#the-fee-on-the-invoice).
 - **Member discount** per role, see below.
 - **Cancellation** (*Add more functions → Cancellation*): the fee, and the terms people read before they register and cancel.
-- **After payment** (per instalment): confirm the place, add the person to a group, remove the person from a group.
+- **After payment** (per instalment): confirm the place. Whoever wants more (e.g. put the person into a group) builds an own automation with the trigger *Status of a registration changes* → *Confirmed*.
 
 ### Member discount
 

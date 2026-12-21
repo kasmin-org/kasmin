@@ -5,7 +5,6 @@ namespace App\Support\Finance;
 use App\Models\Account;
 use App\Models\BankImport;
 use App\Models\CostCenter;
-use App\Models\Group;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Period;
@@ -21,7 +20,6 @@ use App\Support\Documents\SwissQr;
 use App\Support\Input\TrimInput;
 use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
-use App\Support\People\GroupMembers;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -248,16 +246,6 @@ class Payments
             if ($installment->confirms_place && in_array($participation->status, ['registered', 'offered'], true)) {
                 $participation->fill(['status' => 'confirmed', 'offer_expires_at' => null])->save();
                 Audit::record('participation.confirmed_by_payment', $participation, null, ['invoice' => $invoice->id], 'system');
-            }
-            if ($installment->paid_remove_group_id !== null) {
-                $group = Group::query()->find($installment->paid_remove_group_id);
-                if ($group !== null) {
-                    GroupMembers::leave($group, $person->id);
-                }
-            }
-            $group = $installment->paid_add_group_id !== null ? Group::query()->find($installment->paid_add_group_id) : null;
-            if ($group !== null) {
-                GroupMembers::join($group, $person->id, 'payment', trigger: false);
             }
         }
     }

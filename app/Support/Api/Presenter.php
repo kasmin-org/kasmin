@@ -94,7 +94,7 @@ class Presenter
             $data['installments'] = $e->installments->map(fn (EventInstallment $i) => [
                 'id' => (int) $i->getKey(), 'label' => $i->label, 'kind' => $i->kind, 'amount' => $i->amount_cents !== null ? $i->amount_cents / 100 : null, 'due_date' => $i->due_date?->toDateString(),
                 'due_days' => $i->due_days, 'membership_type' => $i->membership_type_id, 'refundable' => $i->refundable,
-                'refund_until_days' => $i->refund_until_days, 'confirms_place' => $i->confirms_place, 'paid_add_group' => $i->paid_add_group_id, 'paid_remove_group' => $i->paid_remove_group_id,
+                'refund_until_days' => $i->refund_until_days, 'confirms_place' => $i->confirms_place,
                 'discounts_apply' => $i->discounts_apply,
                 'revenue_account' => $i->revenue_account_id !== null ? $accounts->get($i->revenue_account_id) : null, 'revenue_account_id' => $i->revenue_account_id,
             ])->values()->all();

@@ -105,7 +105,7 @@ nach Art.
   [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md#der-beitrag-auf-der-rechnung).
 - **Mitgliedsrabatt** je Rolle, siehe unten.
 - **Storno** (*Weitere Funktionen hinzufügen → Storno*): die Gebühr und die Bedingungen, die man vor dem Anmelden und dem Stornieren liest.
-- **Nach Zahlung** (pro Rate): den Platz bestätigen, die Person zu einer Gruppe hinzufügen, die Person aus einer Gruppe entfernen.
+- **Nach Zahlung** (pro Rate): den Platz bestätigen. Wer mehr will (z. B. die Person in eine Gruppe aufnehmen), baut eine eigene Automatisierung mit dem Auslöser *Status einer Anmeldung ändert sich* → *Bestätigt*.
 
 ### Mitgliedsrabatt
 

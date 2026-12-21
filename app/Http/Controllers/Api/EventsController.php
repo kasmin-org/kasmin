@@ -586,8 +586,6 @@ class EventsController extends ApiController
             'installments.*.membership_type' => ['nullable'], // id or name
             'installments.*.refundable' => ['sometimes', 'boolean'], 'installments.*.refund_until_days' => ['nullable', 'integer', 'between:0,3650'],
             'installments.*.confirms_place' => ['sometimes', 'boolean'], 'installments.*.discounts_apply' => ['sometimes', 'boolean'],
-            'installments.*.paid_add_group' => ['nullable', 'integer', Rule::exists('groups', 'id')->where('kind', 'manual')],
-            'installments.*.paid_remove_group' => ['nullable', 'integer', Rule::exists('groups', 'id')->where('kind', 'manual')],
             'installments.*.revenue_account' => ['sometimes', 'nullable'],
         ]);
         if (Cancellation::statusRefused($event, $request->input('status'))) {
@@ -883,11 +881,6 @@ class EventsController extends ApiController
             }
             if (array_key_exists('membership_type', $item)) {
                 $values['membership_type_id'] = $item['membership_type']; // the id, see data()
-            }
-            foreach (['paid_add_group' => 'paid_add_group_id', 'paid_remove_group' => 'paid_remove_group_id'] as $key => $column) {
-                if (array_key_exists($key, $item)) {
-                    $values[$column] = $item[$key];
-                }
             }
             $model->fill($values + ($model->exists ? [] : ['kind' => 'fixed']))->save();
         }

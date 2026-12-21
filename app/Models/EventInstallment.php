@@ -16,8 +16,6 @@ use Illuminate\Support\Carbon;
  * @property int|null $refund_until_days
  * @property int|null $membership_type_id
  * @property bool $confirms_place
- * @property int|null $paid_add_group_id
- * @property int|null $paid_remove_group_id
  * @property string|null $label
  * @property string $kind
  * @property int|null $amount_cents

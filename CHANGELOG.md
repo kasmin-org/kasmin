@@ -97,7 +97,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Bookings get another cost centre or account afterwards**, with a reason and a note that stays at the booking (who, when, old and
   new). Only income and expense lines in open periods; amount, date, text, receipt and the money side never change, and the document
   behind the booking changes with it, so that a later reversal, credit note or cancellation lands where the line is now
-  ([Accounting](docs/accounting/chart-of-accounts.md#changing-several-bookings-at-once)). Credit notes and cancellations stay with their original,
+  ([Accounting](docs/accounting/bookings.md#changing-several-bookings-at-once)). Credit notes and cancellations stay with their original,
   a line of an event keeps the cost centre of its series, and the notes are anonymised with the person who made them. The list of
   bookings has a filter by cost centre.
 - REST and MCP do not have this yet ([What is missing at present](docs/api/missing.md#what-is-missing-at-present)).
@@ -125,7 +125,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   expense account), cash or bank, the cost centre (where cost centres are used), date, text and receipt – or money between own money
   accounts (from the bank to the cash box); Kasmin makes the two lines. The form with debit and credit is now *Booking with several
   lines* and is offered only while *Fixed assets and deferrals (for the balance sheet)* is on. Journal, ledger and exports show debit and
-  credit as before; REST and MCP are unchanged ([Income or an expense](docs/accounting/bookings.md#income-or-an-expense)).
+  credit as before; REST and MCP are unchanged ([Income or an expense](docs/accounting/bookings.md#booking-income-or-an-expense)).
 - **A SEPA file of expense claims has always one transfer per person**, with the sum and the purposes of their claims; the tick *One
   transfer per person* is gone. REST `POST /expense-claims/pay` and MCP `pay_expense_claims` ignore `per_person`
   ([Expense claims](docs/money/expenses.md)).
@@ -510,7 +510,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **BREAKING: the switch *Use account numbers* is gone.** Every account has the field *Number (optional)*; an account shows its number
   whenever it has one, and the overview offers *Sort by account number* once an account has a number. The export for the tax adviser
   still says how many accounts of the period have no number. REST: `use_account_numbers` is no longer in `GET /settings`; sent with
-  `PATCH /settings` it is ignored ([Account numbers](docs/accounting/chart-of-accounts.md#account-numbers)).
+  `PATCH /settings` it is ignored ([Account numbers](docs/accounting/chart-of-accounts.md#editing-accounts-and-groups)).
 - **Reminder fees are gone.** The setting *Reminder fees* (amounts per reminder level, separated by semicolons), the fee invoice that came with
   a reminder and the system account *Reminder fees* are removed; reminders themselves work as before. An association that charges a fee
   issues a single invoice for it ([Invoices](docs/money/invoices.md#know-reminders)).
@@ -1452,7 +1452,7 @@ The chart of accounts as an overview with groups, a view to edit it and the open
   filter *Show only active accounts*.
 - **Use account numbers** (accounting settings): off by default, explained at the switch (the export for accounting software of
   the tax adviser needs the numbers of their chart); on, every account has the field *Number*, the lists show it and the overview
-  sorts by it on request ([accounting.md](docs/accounting/chart-of-accounts.md#account-numbers)).
+  sorts by it on request ([accounting.md](docs/accounting/chart-of-accounts.md#editing-accounts-and-groups)).
 - **Opening balance sheet (118):** *Chart of accounts → Edit opening balance sheet* – one form with every account of the assets and
   liabilities and every fund on the first day of the accounting, adding up while typing; a difference goes to the general fund
   (with a hint how much it will hold). Every save books only the difference as a booking of the kind *Opening* on the start day
@@ -2509,7 +2509,7 @@ zone of the settings, which can now be changed at any time.
   that change. Taking over the same or only new values happens at once. **BREAKING (API):** `POST
   /accounting/periods/{id}/budgets/copy` (`copy_budgets`) answers `422` with `values` = the values that change and their list
   `changes`; `replaced` counts the values overwritten
-  ([accounting.md](docs/accounting/chart-of-accounts.md#taking-over-the-budget-of-the-previous-period)).
+  ([accounting.md](docs/accounting/chart-of-accounts.md#budget)).
 
 ## [0.58.0] - 2026-12-05
 

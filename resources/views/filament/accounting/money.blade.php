@@ -12,11 +12,6 @@
                     @if ($row['difference'] !== null)
                         <p class="mt-1 text-sm" style="color:{{ $row['matches'] ? '#15803d' : '#b91c1c' }}">{{ $row['matches'] ? __('accounting.statement_matches') : __('accounting.statement_difference', ['amount' => $row['difference']]) }}</p>
                     @endif
-                    @if ($row['funds'] !== [])
-                        <p class="mt-3 text-sm font-semibold">{{ __('accounting.funds.on_account') }}</p>
-                        <ul class="text-sm">@foreach ($row['funds'] as $fund)<li>{{ $fund['name'] }}: {{ ($money)($fund['balance']) }}</li>@endforeach</ul>
-                        <p class="text-sm text-gray-500">{{ __('accounting.funds.difference', ['amount' => $row['funds_difference']]) }}</p>
-                    @endif
                     <p class="mt-3 text-sm"><a class="underline" href="{{ $row['ledger'] }}">{{ __('accounting.ledger') }}</a></p>
                 </div>
             @empty

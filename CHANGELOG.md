@@ -445,6 +445,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Removed (N11)
 
+- **BREAKING: a fund is no longer assigned to a bank or cash account.** The comparison of a fund with an account said little – a fund counts
+  open invoices and claims, an account does not –, so the field, the column and the difference on the funds page and in the box *Bank and
+  cash accounts* are gone. REST: `account` and `account_difference` of a fund and `funds`/`funds_difference` of a bank account are gone;
+  `account` sent to `POST|PATCH /accounting/funds` is ignored. MCP `create_fund`, `update_fund`, `list_funds` likewise.
 - **The switch *Own numbers per year* is gone: the number format decides.** With `{year}` in it the invoice numbers start with 1 every year
   (2027-1 … 2028-1), without it they run on over the years. A number given once is never given again
   ([Invoices](docs/admin/invoices.md#1-organisation-data)).

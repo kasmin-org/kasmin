@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\Account;
 use App\Models\Fund;
 use App\Models\JournalLine;
 use App\Support\Accounting\Accounting;
@@ -21,16 +20,16 @@ use Illuminate\Validation\Rule;
  */
 class FundsController extends AccountingController
 {
-    /** All funds with the balance today, the bank or cash account they lie on (and the difference to it) and their cost centres. */
+    /** All funds with the balance today and their cost centres. */
     public function index(): JsonResponse
     {
         $this->scope('finance:read');
         $this->requireSwitch('funds'); // 409 while switched off
 
-        return response()->json(['data' => Fund::query()->with('account')->orderByDesc('is_default')->orderBy('sort')->orderBy('name')->get()->map(fn (Fund $f) => AccountingPresenter::fund($f))->values()]);
+        return response()->json(['data' => Fund::query()->orderByDesc('is_default')->orderBy('sort')->orderBy('name')->get()->map(fn (Fund $f) => AccountingPresenter::fund($f))->values()]);
     }
 
-    /** Creates a fund (name; optional the bank or cash account, a note, the order). Needs "Use funds" in the accounting settings. */
+    /** Creates a fund (name; optional a note, the order). Needs "Use funds" in the accounting settings. */
     public function store(Request $request): JsonResponse
     {
         $this->scope('finance:write');
@@ -91,15 +90,8 @@ class FundsController extends AccountingController
     {
         $data = $request->validate([
             'name' => [$fund === null ? 'required' : 'sometimes', 'string', 'max:120', Rule::unique('funds', 'name')->ignore($fund?->id)],
-            'account' => ['sometimes', 'nullable'], 'note' => ['sometimes', 'nullable', 'string', 'max:2000'], 'sort' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
+            'note' => ['sometimes', 'nullable', 'string', 'max:2000'], 'sort' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
         ]);
-        if (array_key_exists('account', $data)) {
-            $account = $this->findOptional(Account::class, $data['account'], 'account');
-            abort_if($account !== null && $account->money === null, 422, 'A fund can only be assigned to a bank or cash account.');
-            $data['account_id'] = $account?->id;
-            unset($data['account']);
-        }
-
         return $data;
     }
 }

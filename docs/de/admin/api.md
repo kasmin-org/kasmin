@@ -717,8 +717,7 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   ist in einer `group` seiner Art (`{id, name}` in der Antwort); `group` (ID oder genauer Name – mit `type`, wo zwei Arten eine Gruppe
   dieses Namens haben) legt es dorthin und gibt ihm die Art der Gruppe, ein `type`, der nicht zur Gruppe passt, antwortet mit `422`;
   ein neues Konto – und ein Konto, das seine Art wechselt – braucht seine `group`: ohne sie antwortet der Aufruf
-  mit `422` *Die Gruppe fehlt …* und `groups`, der Liste der Gruppen der Art (`{id, name}`) zur Auswahl. Die Liste enthält den Stand von heute, Bank- und Kassakonten auch
-  die Fonds darauf und die Differenz, wie im Kasten *Bank- und Kassakonten* auf der Seite der Zahlungen. Systemkonten behalten ihre
+  mit `422` *Die Gruppe fehlt …* und `groups`, der Liste der Gruppen der Art (`{id, name}`) zur Auswahl. Die Liste enthält den Stand von heute. Systemkonten behalten ihre
   Art, ebenso Konten mit Buchungen oder solche, die eine Mitgliedsart, eine Rate, ein Budget, ein offener Beleg, ein
   noch nicht zugeordneter Ausgang eines Kontoauszugs oder eine SEPA-Datei nennt (`type_locked`); nur eigene Konten ohne Buchungen können gelöscht werden (die anderen schalten Sie mit `active`
   `false` ab).
@@ -743,7 +742,7 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   Kostenstelle, die Buchungen, Budgets und Belege bekommt; nötig, sobald etwas sie nennt – Buchungen werden nie gelöscht); vorher
   wird eine Datensicherung erstellt. `cannot_delete` in der Liste nennt die Gründe, warum
   eine Kostenstelle nicht gelöscht werden kann.
-- **Fonds:** `GET|POST /accounting/funds` (`name`, `account` = ein Bank- oder Kassakonto, `note`, `sort`),
+- **Fonds:** `GET|POST /accounting/funds` (`name`, `note`, `sort`),
   `PATCH|DELETE /accounting/funds/{id}`; `POST /accounting/funds/{id}/transfers` (`to`, `amount`, `text` = der Beschluss, `date`)
   verschiebt Geld in einen anderen Fonds, mit einer Buchung der Art `fund_transfer`. Löschen lässt sich nur ein Fonds, der nichts
   enthält und den keine Kostenstelle verwendet, nie der Allgemeine Fonds. Kostenstellen und Fonds anlegen geht nur mit den

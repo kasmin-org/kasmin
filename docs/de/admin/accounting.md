@@ -878,8 +878,8 @@ Vorstandsbeschluss hineingebucht wird (*Geld in einen anderen Fonds umbuchen*, z
 einem Verlustjahr negativ werden; der Abschluss zeigt dann eine Warnung.
 
 Fonds sind **optional**: *Finanzen → Einstellungen → Buchhaltung → Fonds verwenden* (nur mit Kostenstellen). Ausgeschaltet gehen alle Ergebnisse in den
-*Allgemeinen Fonds*, das freie Eigenkapital. Ein Fonds kann einem Bank- oder Kassakonto zugeordnet werden; Kasmin vergleicht dann das
-Konto mit der Summe seiner Fonds und zeigt die Differenz. Löschen lässt sich ein Fonds, wenn er nichts enthält und keine Kostenstelle ihn
+*Allgemeinen Fonds*, das freie Eigenkapital. Ein Fonds ist kein Bankkonto: In seinem Stand zählen offene Rechnungen und Auslagen mit; wo
+das Geld einer Rücklage liegt (z. B. ein Sparbuch), zeigt der Kontenplan. Löschen lässt sich ein Fonds, wenn er nichts enthält und keine Kostenstelle ihn
 verwendet.
 
 ## Umlage, Schritt für Schritt
@@ -1243,7 +1243,7 @@ umgelegt und in den Fonds übertragen. Während ein Abschluss läuft, warten Buc
 |---|---|
 | der Stand jedes Bank- und Kassakontos | *Finanzen → Übersicht* ([Kontenplan](#chart-of-accounts)), Bilanz, Gruppe *Flüssige Mittel* der Aktiva |
 | das Kontoblatt eines Kontos | ein Klick auf das Konto in der Übersicht oder auf ein Konto in der Liste der Buchungen |
-| der Stand laut Kontoauszug zum Vergleich, die einem Konto zugeordneten Fonds, die ungeklärten Zahlungen | *Finanzen → Zahlungen → Eingänge*, die Seite des **Bankimports**: der Kasten *Bank- und Kassakonten* über der Liste |
+| der Stand laut Kontoauszug zum Vergleich, die ungeklärten Zahlungen | *Finanzen → Zahlungen → Eingänge*, die Seite des **Bankimports**: der Kasten *Bank- und Kassakonten* über der Liste |
 
 Auf der Seite der Zahlungen zeigt der Kasten *Bank- und Kassakonten* je Bank- und Kassakonto den Stand von heute; tippen Sie den
 **Stand laut Kontoauszug** ein (so, wie man Beträge tippt: `5700`, `5.700,00` oder `5,700.00`), und er sagt, ob er übereinstimmt oder wie

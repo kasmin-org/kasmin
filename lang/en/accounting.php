@@ -245,10 +245,8 @@ return [
         'in_key' => 'It receives an allocation in the key of this period – check the key.',
     ],
     'funds' => [
-        'plural' => 'Funds', 'default' => 'General fund (free equity)', 'account' => 'Bank or cash account',
-        'account_hint' => 'Optional: the account the money of this fund lies on. Kasmin then compares the account with its funds.',
+        'plural' => 'Funds', 'default' => 'General fund (free equity)',
         'note' => 'Note', 'transfer' => 'Move money to another fund', 'transfer_to' => 'To fund', 'decision' => 'Reason (e.g. decision of the board)',
-        'matches' => 'Matches the account.', 'difference' => 'Difference to the account: :amount', 'on_account' => 'Funds on this account',
     ],
     'periods' => [
         'plural' => 'Periods', 'from' => 'From', 'to' => 'To', 'statuses' => ['open' => 'Open', 'closed' => 'Closed'],

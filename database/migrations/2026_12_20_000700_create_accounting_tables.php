@@ -39,7 +39,6 @@ return new class extends Migration
             $table->id();
             $table->string('name', 120)->unique();
             $table->boolean('is_default')->default(false);
-            $table->foreignId('account_id')->nullable()->constrained()->nullOnDelete(); // bank or cash account to compare with
             $table->text('note')->nullable();
             $table->unsignedInteger('sort')->default(0);
             $table->datetimes();

@@ -40,10 +40,10 @@ final class AccountingPresenter
     /** @return array<string, mixed> */
     public static function account(Account $a): array
     {
-        $balances = app(Balances::class);
-        $raw = $balances->account($a, now());
+        $raw = app(Balances::class)->account($a, now());
         $booked = $a->lines()->exists();
-        $data = [
+
+        return [
             'id' => $a->id, 'name' => $a->name, 'number' => $a->number, 'type' => $a->type, 'money' => $a->money, 'iban' => $a->iban,
             'group' => $a->group !== null ? ['id' => $a->group->id, 'name' => $a->group->name] : null,
             'active' => $a->active, 'sort' => $a->sort,
@@ -51,15 +51,6 @@ final class AccountingPresenter
             'balance' => self::amount(in_array($a->type, ['asset', 'expense'], true) ? $raw : -$raw),
             'system' => $a->system_key !== null, 'type_locked' => Chart::whyTypeLocked($a) !== null, 'deletable' => $a->system_key === null && ! $booked,
         ];
-        if ($a->money !== null) {
-            // A bank or cash account with the funds whose money lies on it (page "Bank and cash accounts").
-            $funds = Fund::query()->where('account_id', $a->id)->orderBy('sort')->orderBy('name')->get()
-                ->map(fn (Fund $f) => ['id' => $f->id, 'name' => $f->name, 'cents' => $balances->fund($f, now())]);
-            $data['funds'] = $funds->map(fn (array $f) => ['id' => $f['id'], 'name' => $f['name'], 'balance' => self::amount($f['cents'])])->values()->all();
-            $data['funds_difference'] = $funds->isEmpty() ? null : self::amount($raw - (int) $funds->sum('cents'));
-        }
-
-        return $data;
     }
 
     /** @return array<string, mixed> */
@@ -76,16 +67,10 @@ final class AccountingPresenter
     public static function fund(Fund $f): array
     {
         $balances = app(Balances::class);
-        $difference = null;
-        if ($f->account !== null) {
-            // The account compared with all funds on it.
-            $onAccount = (int) Fund::query()->where('account_id', $f->account->id)->get()->sum(fn (Fund $x) => $balances->fund($x, now()));
-            $difference = self::amount($balances->account($f->account, now()) - $onAccount);
-        }
 
         return [
             'id' => $f->id, 'name' => $f->name, 'default' => $f->is_default, 'balance' => self::amount($balances->fund($f, now())),
-            'account' => self::ref($f->account), 'account_difference' => $difference, 'note' => $f->note, 'sort' => $f->sort,
+            'note' => $f->note, 'sort' => $f->sort,
             'cost_centers' => $f->costCenters()->orderBy('name')->get()->map(fn (CostCenter $c) => self::ref($c))->values()->all(),
             'deletable' => ! $f->is_default && $balances->fund($f, '9999-12-31') === 0 && ! $f->costCenters()->exists(),
         ];

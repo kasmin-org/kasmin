@@ -99,7 +99,7 @@ class AccountingApiTest extends TestCase
         $token = $this->token();
         $bank = collect((array) $this->withToken($token)->getJson($this->url('/accounts'))->assertOk()->json('data'))->firstWhere('name', 'Bank');
         $this->assertSame(['asset', 'bank', true, true, false, 0], [$bank['type'], $bank['money'], $bank['system'], $bank['type_locked'], $bank['deletable'], $bank['balance']]);
-        $this->assertSame([], $bank['funds']);
+        $this->assertArrayNotHasKey('funds', $bank, 'a fund is no longer assigned to a bank account');
 
         // Without a group 422 with the groups of the type to choose from; nothing is put anywhere silently.
         $missing = $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income'])->assertUnprocessable()
@@ -198,9 +198,9 @@ class AccountingApiTest extends TestCase
         Settings::set('use_cost_centers', '1');
         $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents'])->assertStatus(409); // Switched off, not there
         Settings::set('use_funds', '1');
+        // The bank account of a fund is gone: the old key account is ignored.
         $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents', 'account' => 'Bank'])->assertCreated()
-            ->assertJsonPath('data.account.name', 'Bank')->assertJsonPath('data.balance', 0)->assertJsonPath('data.deletable', true);
-        $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Other', 'account' => 'Food'])->assertUnprocessable();
+            ->assertJsonMissingPath('data.account')->assertJsonPath('data.balance', 0)->assertJsonPath('data.deletable', true);
         $this->withToken($token)->patchJson($this->url('/funds/Tents'), ['note' => 'For new tents'])->assertOk()->assertJsonPath('data.note', 'For new tents');
 
         $this->book($token, '2027-02-01', [['account' => 'Bank', 'debit' => 100], ['account' => 'Funds (equity)', 'credit' => 100]], 'Opening')->assertCreated()
@@ -211,8 +211,7 @@ class AccountingApiTest extends TestCase
             ->assertCreated()->assertJsonPath('data.kind', 'fund_transfer')->assertJsonPath('data.total', 40);
         $this->assertSame('Board decision', $transfer->json('data.text'));
         $funds = collect((array) $this->withToken($token)->getJson($this->url('/funds'))->assertOk()->json('data'))->keyBy('name');
-        $this->assertSame([60, 40, 60], [$funds['General fund']['balance'], $funds['Tents']['balance'], $funds['Tents']['account_difference']]);
-        $this->assertSame(['Tents'], array_column((array) collect((array) $this->withToken($token)->getJson($this->url('/accounts?money=bank'))->json('data'))->first()['funds'], 'name'));
+        $this->assertSame([60, 40], [$funds['General fund']['balance'], $funds['Tents']['balance']]);
 
         $this->withToken($token)->deleteJson($this->url('/funds/Tents'))->assertUnprocessable();
         $this->withToken($token)->deleteJson($this->url("/funds/$general"))->assertUnprocessable();

@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -13,7 +12,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property string $name
  * @property bool $is_default
- * @property int|null $account_id
  * @property string|null $note
  * @property int $sort
  */
@@ -31,12 +29,6 @@ class Fund extends BaseModel
     public static function default(): self
     {
         return self::query()->where('is_default', true)->firstOrFail();
-    }
-
-    /** @return BelongsTo<Account, $this> */
-    public function account(): BelongsTo
-    {
-        return $this->belongsTo(Account::class);
     }
 
     /** @return HasMany<CostCenter, $this> */

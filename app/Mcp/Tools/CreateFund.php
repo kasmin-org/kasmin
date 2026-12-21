@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_fund')]
-#[Description('Creates a fund, optionally assigned to a bank or cash account. Needs "Use funds" in the accounting settings.')]
+#[Description('Creates a fund. Needs "Use funds" in the accounting settings.')]
 class CreateFund extends ApiTool
 {
     public const ENDPOINT = ['POST', '/accounting/funds'];
@@ -28,7 +28,6 @@ class CreateFund extends ApiTool
     {
         return [
             'name' => $schema->string()->description('unique name')->required(),
-            'account' => $schema->string()->description('bank or cash account the money lies on: id or exact name'),
             'note' => $schema->string()->description('note'),
             'sort' => $schema->integer()->description('order'),
         ];

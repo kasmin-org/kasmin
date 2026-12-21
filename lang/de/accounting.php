@@ -245,10 +245,8 @@ return [
         'in_key' => 'Sie bekommt im Schlüssel dieser Periode eine Umlage – prüfen Sie den Schlüssel.',
     ],
     'funds' => [
-        'plural' => 'Fonds', 'default' => 'Allgemeiner Fonds (freies Eigenkapital)', 'account' => 'Bank- oder Kassakonto',
-        'account_hint' => 'Optional: das Konto, auf dem das Geld dieses Fonds liegt. Kasmin vergleicht dann das Konto mit seinen Fonds.',
+        'plural' => 'Fonds', 'default' => 'Allgemeiner Fonds (freies Eigenkapital)',
         'note' => 'Notiz', 'transfer' => 'Geld in einen anderen Fonds umbuchen', 'transfer_to' => 'In Fonds', 'decision' => 'Grund (z. B. Vorstandsbeschluss)',
-        'matches' => 'Stimmt mit dem Konto überein.', 'difference' => 'Differenz zum Konto: :amount', 'on_account' => 'Fonds auf diesem Konto',
     ],
     'periods' => [
         'plural' => 'Buchungsperioden', 'from' => 'Von', 'to' => 'Bis', 'statuses' => ['open' => 'Offen', 'closed' => 'Abgeschlossen'],

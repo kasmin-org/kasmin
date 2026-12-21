@@ -856,8 +856,8 @@ moved to it by a decision of the board (*Move money to another fund*, e.g. to pu
 negative after a year with a loss; the closing then shows a warning.
 
 Funds are **optional**: *Finance → Settings → Accounting → Use funds* (only with cost centres). Switched off, all results go to the *General fund*,
-the free equity. A fund can be assigned to a bank or cash account; Kasmin then compares the account with the sum of its funds and
-shows the difference. A fund can be deleted when it holds nothing and no cost centre uses it.
+the free equity. A fund is no bank account: its balance includes open invoices and claims; where the money of a reserve lies (e.g. a
+savings account) the chart of accounts shows. A fund can be deleted when it holds nothing and no cost centre uses it.
 
 ## Allocation, step by step
 
@@ -1213,7 +1213,7 @@ in progress.
 |---|---|
 | the balance of every bank and cash account | *Finance → Overview* ([chart of accounts](#chart-of-accounts)), balance sheet, group *Cash and bank* of the assets |
 | the ledger of an account | a click on the account in the overview, or on an account in the list of the bookings |
-| the balance on the bank statement to compare, the funds assigned to an account, the unclear payments | *Finance → Payments → Incoming*, the page of the **bank import**: the box *Bank and cash accounts* above the list |
+| the balance on the bank statement to compare, the unclear payments | *Finance → Payments → Incoming*, the page of the **bank import**: the box *Bank and cash accounts* above the list |
 
 On the page of the payments, the box *Bank and cash accounts* shows per bank and cash account the balance today; type in the
 **balance on the bank statement** (as you type amounts: `5700`, `5.700,00` or `5,700.00`) and it says whether it matches or how

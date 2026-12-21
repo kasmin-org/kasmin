@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_funds')]
-#[Description('Lists the funds (reserves, pots of the equity) with id, name, balance today, the bank or cash account they lie on with the difference to it, and their cost centres.')]
+#[Description('Lists the funds (reserves, pots of the equity) with id, name, balance today and their cost centres.')]
 #[IsReadOnly]
 class ListFunds extends ApiTool
 {

@@ -105,7 +105,7 @@ class Participation extends BaseModel
      * Who gets a mail about this registration besides the legal guardians when it is the person's own: the person alone
      * (of legal age), or the person and its legal guardians (a minor).
      *
-     * @param  list<Person>  $guardians
+     * @param  array<int, Person>  $guardians
      * @return list<Person>
      */
     public function ownRecipients(array $guardians): array

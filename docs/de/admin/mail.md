@@ -130,8 +130,9 @@ exhausted*) oder minutenlang laufen – beim Webhoster für jede Mail, die mit i
   Person sie bekäme, für Computer und Handy. *Testmail an mich* sendet sie an Sie selbst. Persönliche
   Links anderer werden nie gezeigt oder gesendet. Das HTML einer Mail wird immer in einem abgeschotteten Frame angezeigt.
 - **Versionen** (in der Vorlage): frühere Texte ansehen und wiederherstellen, auch den ersten.
-- **Mit Standard vergleichen**: zeigt den Unterschied zum mitgelieferten Text. *Neuer Standard* erscheint, wenn ein Update einen neuen Text gebracht hat;
-  übernehmen Sie ihn oder behalten Sie Ihren eigenen. Updates ändern Ihre Texte nie.
+- **Standardtext anzeigen** (in der Liste, wenn Ihr Text vom mitgelieferten abweicht): zeigt den mitgelieferten Text als Mail mit
+  Beispieldaten; *Standardtext übernehmen* ersetzt Ihren, der unter *Versionen* bleibt. Updates ändern Ihre Texte nie.
+- Die Nur-Text-Fassung jeder Mail entsteht aus dem formatierten Text.
 
 ## Aussehen
 

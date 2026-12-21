@@ -351,6 +351,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   the settings), a role for the own events only the changes of the registrations of its events. The area *Mail accounts and senders* is part
   of *Settings*. One standard role **Auditor** (finance: view, with the log of the finance) replaces *Auditor* and *Auditor with audit
   log*. No standard role sees more of the log than before ([Roles and permissions](docs/admin/roles.md#audit-log-the-categories-of-the-areas)).
+- **BREAKING: a mail template has no field *Plain-text version* any more** – the plain text part of every mail is made from the formatted
+  text. *Compare with standard* (lines of HTML with + and −) and the mark *New standard* are replaced by **View standard text**: the shipped
+  text as a mail with example data, with *Take over the standard text* or *Keep own text*; the own text stays under *Versions*. REST and
+  MCP: a template has no `text` any more; a `text` sent is ignored.
 
 ### Fixed (N11)
 

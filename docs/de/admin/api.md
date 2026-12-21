@@ -976,7 +976,7 @@ Beispiel: `POST /accounting/outgoing-payments/41/book` mit `{"kind": "account", 
 Scopes `mail:read` / `mail:write`.
 
 - `GET|POST /mail-templates`, `GET|PATCH /mail-templates/{template}`, `POST /mail-templates/{template}/preview`
-  (`{template}` = ID oder Name). Eine Vorlage hat einen Text: `subject`, `html` und optional `text`. Eine neue hat einen `name` und eine
+  (`{template}` = ID oder Name). Eine Vorlage hat einen Text: `subject` und `html`; die Nur-Text-Fassung entsteht aus dem HTML (ein gesendetes `text` wird ignoriert). Eine neue hat einen `name` und eine
   `group` (`general` – die Vorgabe –, `newsletter`, `event`, `form`, `registration`, `invoice`, `membership`): worum es geht und welche
   Platzhalter sie hat; ein anderer Platzhalter wird abgelehnt (`422`).
 - **Texte sind einzelne Werte.** Namen, Bezeichnungen und Texte (Formulare mit ihren Feldern und Auswahlmöglichkeiten, Mitgliedsarten,

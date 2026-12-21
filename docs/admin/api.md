@@ -938,7 +938,7 @@ Example: `POST /accounting/outgoing-payments/41/book` with `{"kind": "account", 
 Scopes `mail:read` / `mail:write`.
 
 - `GET|POST /mail-templates`, `GET|PATCH /mail-templates/{template}`, `POST /mail-templates/{template}/preview`
-  (`{template}` = id or name). A template has one text: `subject`, `html` and optionally `text`. A new one has a `name` and a `group`
+  (`{template}` = id or name). A template has one text: `subject` and `html`; the plain text part is made from the HTML (a `text` sent is ignored). A new one has a `name` and a `group`
   (`general` – the default –, `newsletter`, `event`, `form`, `registration`, `invoice`, `membership`): what it is about and which
   placeholders it has; another placeholder is refused (`422`).
 - **Texts are single values.** Names, labels and texts (forms and their fields and choices, membership types,

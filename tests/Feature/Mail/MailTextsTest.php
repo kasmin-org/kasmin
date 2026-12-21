@@ -52,7 +52,7 @@ class MailTextsTest extends TestCase
     public function test_a_template_with_the_meeting_point_is_reported(): void
     {
         foreach (['<p>{{ event.meeting_point }}</p>', '<p>{% if event.meeting_point %}Meeting point{% endif %}</p>'] as $html) {
-            $problems = app(TemplateRenderer::class)->validate('Camp', $html, null, 'event');
+            $problems = app(TemplateRenderer::class)->validate('Camp', $html, 'event');
             $this->assertSame([__('mail.problems.unknown_field', ['name' => 'meeting_point', 'known' => 'title, starts_at, ends_at, location'])], $problems);
         }
         $this->expectExceptionMessage('meeting_point');

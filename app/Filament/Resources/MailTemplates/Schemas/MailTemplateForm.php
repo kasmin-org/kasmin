@@ -56,7 +56,6 @@ class MailTemplateForm
                 Checkbox::make('source')->label(__('admin.mail.source_view'))->live()->afterStateUpdated(function ($state, $get, $set) {
                     $state ? $set('html_source', TemplateHtml::fromEditor($get('html'))) : $set('html', TemplateHtml::toEditor((string) $get('html_source')));
                 }),
-                Textarea::make('text')->label(__('admin.mail.text'))->rows(4)->helperText(__('admin.mail.text_hint'))->rule(fn ($livewire) => self::templateRule('text', $livewire)),
             ]),
         ]);
     }
@@ -96,7 +95,7 @@ class MailTemplateForm
 
         return function (string $attribute, mixed $value, Closure $fail) use ($part, $group) {
             $value = $part === 'html' ? TemplateHtml::fromEditor(is_array($value) ? $value : (string) $value) : $value;
-            $errors = app(TemplateRenderer::class)->validate($part === 'subject' ? (string) $value : 'x', $part === 'html' ? (string) $value : 'x', $part === 'text' ? (string) $value : null, $group);
+            $errors = app(TemplateRenderer::class)->validate($part === 'subject' ? (string) $value : 'x', $part === 'html' ? (string) $value : 'x', $group);
             if ($errors !== []) {
                 // Everything that was found, so one round of corrections is enough. Saving stays blocked until then.
                 $fail(__('admin.mail.template_error', ['error' => implode(' ', $errors)]));

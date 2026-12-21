@@ -129,8 +129,9 @@ exhausted*) or run for minutes – on a web host for every mail made with it.
   person would get it, for computer and phone. *Test mail to me* sends it to yourself. Personal
   links of others are never shown or sent. Mail HTML is always shown in a sandboxed frame.
 - **Versions** (in the template): view and restore earlier texts, including the first.
-- **Compare with standard**: shows the difference to the shipped text. *New standard* appears if an update brought a new text;
-  take it over or keep your own. Updates never change your texts.
+- **View standard text** (in the list, when your text differs from the shipped one): shows the shipped text as a mail with
+  example data; *Take over the standard text* replaces yours, which stays under *Versions*. Updates never change your texts.
+- The plain text part of every mail is made from the formatted text.
 
 ## Look
 

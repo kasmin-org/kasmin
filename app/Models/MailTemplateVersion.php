@@ -22,12 +22,12 @@ class MailTemplateVersion extends BaseModel
         return $this->belongsTo(Person::class, 'changed_by_id');
     }
 
-    /** @return array{subject: string, html: string, text: string|null} the text of this version (text: null when it is made from the HTML) */
+    /** @return array{subject: string, html: string} the text of this version */
     public function text(): array
     {
         $value = fn (string $key): ?string => is_string($this->snapshot[$key] ?? null) ? $this->snapshot[$key] : null;
 
-        return ['subject' => $value('subject') ?? '', 'html' => $value('html') ?? '', 'text' => $value('text')];
+        return ['subject' => $value('subject') ?? '', 'html' => $value('html') ?? ''];
     }
 
     protected function casts(): array

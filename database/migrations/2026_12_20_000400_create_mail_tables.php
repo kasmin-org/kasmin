@@ -54,13 +54,10 @@ return new class extends Migration
             $table->string('locale', 5); // the language of the installation when the text was written
             $table->string('subject');
             $table->longText('html');
-            $table->longText('text')->nullable(); // made from the html when empty
             $table->boolean('is_standard')->default(false);
-            $table->unsignedInteger('standard_version')->nullable(); // version of the shipped default it was copied from
             $table->unsignedInteger('version')->default(1);
             $table->boolean('active')->default(true);
             $table->json('attachments')->nullable();
-            $table->string('standard_hash', 64)->nullable(); // shipped text this template was compared with last
             $table->string('group', 32)->default('general')->index();
             $table->datetimes();
         });

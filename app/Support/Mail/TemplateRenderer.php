@@ -30,23 +30,25 @@ class TemplateRenderer
             throw new MailException("Template {$template->key} has no text.");
         }
 
-        return $this->renderStrings($template->subject, $template->html, $template->text, $context, $strict);
+        return $this->renderStrings($template->subject, $template->html, $context, $strict);
     }
 
     /**
+     * The plain text part of the mail is always made from the HTML.
+     *
      * @param  array<string, mixed>  $context
      * @return array{subject: string, html: string, text: string}
      */
-    public function renderStrings(string $subject, string $html, ?string $text, array $context, bool $strict = true): array
+    public function renderStrings(string $subject, string $html, array $context, bool $strict = true): array
     {
-        $twig = TwigLimits::environment(['subject' => $subject, 'html' => $html, 'text' => (string) $text], self::TAGS, self::FILTERS, $strict);
+        $twig = TwigLimits::environment(['subject' => $subject, 'html' => $html], self::TAGS, self::FILTERS, $strict);
         try {
             $renderedHtml = TwigLimits::render($twig, 'html', $context);
 
             return [
                 'subject' => trim(html_entity_decode(strip_tags(TwigLimits::render($twig, 'subject', $context)), ENT_QUOTES)),
                 'html' => $renderedHtml,
-                'text' => ($text !== null && trim($text) !== '') ? TwigLimits::render($twig, 'text', $context) : self::toText($renderedHtml),
+                'text' => self::toText($renderedHtml),
             ];
         } catch (TwigError $e) {
             throw new MailException($e->getRawMessage());
@@ -59,18 +61,18 @@ class TemplateRenderer
      *
      * @return list<string> error messages, empty when valid
      */
-    public function validate(string $subject, string $html, ?string $text, ?string $group = null): array
+    public function validate(string $subject, string $html, ?string $group = null): array
     {
-        $problems = [...TemplateProblems::find($subject), ...TemplateProblems::find($html), ...TemplateProblems::find((string) $text)];
+        $problems = [...TemplateProblems::find($subject), ...TemplateProblems::find($html)];
         if ($problems !== []) {
             return array_values(array_unique($problems));
         }
         try {
-            $this->renderStrings($subject, $html, $text, Placeholders::sample($group));
+            $this->renderStrings($subject, $html, Placeholders::sample($group));
 
             return [];
         } catch (MailException $e) {
-            return [TemplateProblems::translate($e->getMessage(), $group, $subject.' '.$html.' '.$text)];
+            return [TemplateProblems::translate($e->getMessage(), $group, $subject.' '.$html)];
         }
     }
 

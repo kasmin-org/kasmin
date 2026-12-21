@@ -32,7 +32,6 @@ class UpdateMailTemplate extends ApiTool
             'template' => $schema->string()->description('id or exact name of the mail template, see list_mail_templates')->required(),
             'subject' => $schema->string()->description('subject')->required(),
             'html' => $schema->string()->description('text of the mail as HTML with placeholders')->required(),
-            'text' => $schema->string()->description('plain text part; made from the HTML if empty'),
         ];
     }
 }

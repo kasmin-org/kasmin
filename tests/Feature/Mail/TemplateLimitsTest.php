@@ -43,7 +43,7 @@ class TemplateLimitsTest extends TestCase
         $renderer = app(TemplateRenderer::class);
         foreach (self::tooExpensive() as $case => $html) {
             try {
-                $renderer->renderStrings('Subject', $html, null, []);
+                $renderer->renderStrings('Subject', $html, []);
                 $this->fail('Rendered: '.$case);
             } catch (MailException) {
                 $this->addToAssertionCount(1);
@@ -51,12 +51,12 @@ class TemplateLimitsTest extends TestCase
         }
 
         // Saving says why in plain words.
-        $this->assertSame([__('mail.problems.too_big')], $renderer->validate('Subject', self::tooExpensive()['a text added to itself'], null));
-        $this->assertSame([__('mail.problems.too_many_loops', ['max' => '10.000'])], $renderer->validate('Subject', self::tooExpensive()['loops inside loops'], null));
-        $this->assertSame([__('mail.problems.spread')], $renderer->validate('Subject', self::tooExpensive()['the spread operator'], null));
+        $this->assertSame([__('mail.problems.too_big')], $renderer->validate('Subject', self::tooExpensive()['a text added to itself']));
+        $this->assertSame([__('mail.problems.too_many_loops', ['max' => '10.000'])], $renderer->validate('Subject', self::tooExpensive()['loops inside loops']));
+        $this->assertSame([__('mail.problems.spread')], $renderer->validate('Subject', self::tooExpensive()['the spread operator']));
 
         // What templates usually do still works: loops, joins, captures, filters.
-        $this->assertSame('1-1A, B2-2A, B3-3A, Bx1', $renderer->renderStrings('S', '{% for i in [1, 2, 3] %}{{ i ~ "-" ~ loop.index }}{{ ["a", "b"]|join(", ")|upper }}{% endfor %}{% set t %}x{{ 1 }}{% endset %}{{ t }}', null, [])['html']);
+        $this->assertSame('1-1A, B2-2A, B3-3A, Bx1', $renderer->renderStrings('S', '{% for i in [1, 2, 3] %}{{ i ~ "-" ~ loop.index }}{{ ["a", "b"]|join(", ")|upper }}{% endfor %}{% set t %}x{{ 1 }}{% endset %}{{ t }}', [])['html']);
     }
 
     public function test_review_p20_a_text_of_a_document_template_cannot_fill_the_memory_or_loop_for_minutes(): void

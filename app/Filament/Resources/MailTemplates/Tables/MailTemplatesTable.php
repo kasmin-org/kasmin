@@ -25,7 +25,6 @@ class MailTemplatesTable
             TextColumn::make('name')->label(__('admin.form.name'))->state(fn (MailTemplate $r) => $r->label())->searchable(['name']),
             TextColumn::make('group')->label(__('admin.mail.group'))->formatStateUsing(fn (string $state) => __('admin.mail.groups.'.$state))->badge()->color('gray'),
             TextColumn::make('version')->label(__('admin.form.version')),
-            TextColumn::make('hint')->label('')->state(fn (MailTemplate $r) => app(TemplateStandards::class)->isNew($r) ? __('admin.mail.new_standard') : null)->badge()->color('warning'),
             IconColumn::make('is_standard')->label(__('admin.mail.standard'))->boolean(),
         ])->groups([
             Group::make('group')->label(__('admin.mail.group'))->getTitleFromRecordUsing(fn (MailTemplate $r) => (string) __('admin.mail.groups.'.$r->groupKey()))
@@ -35,15 +34,12 @@ class MailTemplatesTable
         ])->recordActions([ActionGroup::make([
             Action::make('preview')->label(__('admin.mail.preview'))->icon('heroicon-o-eye')->color('gray')->url(fn (MailTemplate $record) => MailTemplateResource::getUrl('preview', ['record' => $record])),
             EditAction::make(),
-            Action::make('standard')->label(__('admin.mail.compare'))->icon('heroicon-o-arrows-right-left')
-                ->color(fn (MailTemplate $record) => app(TemplateStandards::class)->isNew($record) ? 'warning' : 'gray')
+            // The shipped text as a mail; taking it over keeps the own text under "Versions".
+            Action::make('standard')->label(__('admin.mail.show_standard'))->icon('heroicon-o-document-text')->color('gray')
                 ->visible(fn (MailTemplate $record) => app(TemplateStandards::class)->differs($record))
-                ->modalContent(fn (MailTemplate $record) => view('filament.mail-diff', ['diff' => app(TemplateStandards::class)->diff($record)]))
+                ->modalContent(fn (MailTemplate $record) => view('filament.mail-standard', ['preview' => app(TemplateStandards::class)->preview($record)]))
                 ->modalSubmitActionLabel(__('admin.mail.adopt'))->modalSubmitAction(fn () => Permissions::current('mailings', 'edit') ? null : false)
-                ->extraModalFooterActions([
-                    Action::make('keep')->label(__('admin.mail.keep'))->color('gray')->visible(fn () => Permissions::current('mailings', 'edit'))->cancelParentActions()
-                        ->action(fn (MailTemplate $record) => app(TemplateStandards::class)->keep($record)),
-                ])
+                ->modalCancelActionLabel(__('admin.mail.keep'))
                 ->action(function (MailTemplate $record) {
                     abort_unless(Permissions::current('mailings', 'edit'), 403);
                     app(TemplateStandards::class)->adopt($record);

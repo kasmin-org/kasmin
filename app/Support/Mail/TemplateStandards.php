@@ -4,9 +4,12 @@ namespace App\Support\Mail;
 
 use App\Models\MailTemplate;
 use App\Support\Install\MailTemplateDefaults;
+use App\Support\Language;
+use Illuminate\Support\HtmlString;
 
 /**
- * Compares the mail templates of the organisation with the shipped ones: a new standard is only offered.
+ * The shipped text of a mail template: whether the organisation's text differs from it, a preview of it as a mail, and
+ * taking it over (the own text stays under "Versions"). A new standard is never written over the own text.
  */
 class TemplateStandards
 {
@@ -17,26 +20,27 @@ class TemplateStandards
     {
         $standard = $this->standard($template);
 
-        return $standard !== null && self::hash($this->current($template)) !== self::hash($standard);
+        return $standard !== null && self::hash($standard) !== self::hash([$template->subject, $template->html]);
     }
 
-    /** The shipped text changed since the organisation looked at it last. */
-    public function isNew(MailTemplate $template): bool
+    /**
+     * The shipped text as a mail with example data, as the preview of a template shows it; null without a shipped text.
+     *
+     * @return array{subject: string, frame: HtmlString}|null
+     */
+    public function preview(MailTemplate $template): ?array
     {
         $standard = $this->standard($template);
-        if ($standard === null || ! $template->is_standard || ! $this->differs($template)) {
-            return false;
+        if ($standard === null) {
+            return null;
         }
+        $rendered = app(TemplateRenderer::class)->renderStrings($standard[0], $standard[1], Placeholders::sample($template->groupKey()));
+        $html = app(Composer::class)->layout($rendered['subject'], $rendered['html'], Language::current(), '#');
 
-        return $template->standard_hash !== self::hash($standard);
+        return ['subject' => $rendered['subject'], 'frame' => PreviewFrame::make($html, $rendered['subject'], 400)];
     }
 
-    public function keep(MailTemplate $template): void
-    {
-        $standard = $this->standard($template);
-        $template->forceFill(['standard_hash' => $standard === null ? null : self::hash($standard), 'standard_version' => MailTemplateDefaults::VERSION])->save();
-    }
-
+    /** Takes over the shipped text; the text before stays as a version. */
     public function adopt(MailTemplate $template): void
     {
         $standard = $this->standard($template);
@@ -44,34 +48,14 @@ class TemplateStandards
             return;
         }
         $template->keepFirstVersion();
-        foreach ($standard as [$subject, $html]) {
-            $template->setContent($subject, $html);
-        }
+        $template->setContent(...$standard);
         $template->newVersion();
-        $this->keep($template);
     }
 
     /**
-     * Lines of both texts: "=" in both, "-" only in the organisation's, "+" only in the standard.
+     * The standard subject and HTML in the language of the text the template has (a template has one text).
      *
-     * @return array<string, list<array{0: string, 1: string}>>
-     */
-    public function diff(MailTemplate $template): array
-    {
-        $result = [];
-        $current = $this->current($template);
-        foreach ($this->standard($template) ?? [] as $locale => [$subject, $html]) {
-            [$oldSubject, $oldHtml] = $current[$locale] ?? ['', ''];
-            $result[$locale] = self::lines([$oldSubject, ...self::split($oldHtml)], [$subject, ...self::split($html)]);
-        }
-
-        return $result;
-    }
-
-    /**
-     * The standard text in the language of the text the template has (a template has one text).
-     *
-     * @return array<string, array{0: string, 1: string}>|null
+     * @return array{0: string, 1: string}|null
      */
     private function standard(MailTemplate $template): ?array
     {
@@ -79,59 +63,14 @@ class TemplateStandards
         if ($all === null) {
             return null;
         }
-        $locale = isset($all[$template->locale ?? '']) ? (string) $template->locale : (string) array_key_first($all);
 
-        return [$locale => $all[$locale]];
+        return $all[$template->locale ?? ''] ?? $all[array_key_first($all)];
     }
 
-    /** @return array<string, array{0: string, 1: string}> */
-    private function current(MailTemplate $template): array
-    {
-        return [(string) $template->locale => [$template->subject, $template->html]];
-    }
-
-    /** @param  array<string, array{0: string, 1: string}>  $contents */
+    /** @param  array{0: string, 1: string}  $contents */
     private static function hash(array $contents): string
     {
-        ksort($contents);
-
         // The style of links comes from the layout, so the editor removing it is no difference.
-        return hash('sha256', (string) json_encode(array_map(fn (array $c) => [$c[0], TemplateHtml::toEditor($c[1])], $contents)));
-    }
-
-    /** @return list<string> */
-    private static function split(string $html): array
-    {
-        return array_values(array_filter(explode("\n", trim((string) preg_replace('#(</p>|</li>|</h\d>|<br\s*/?>)#i', "$1\n", TemplateHtml::toEditor($html)))), fn (string $line) => trim($line) !== ''));
-    }
-
-    /**
-     * @param  list<string>  $old
-     * @param  list<string>  $new
-     * @return list<array{0: string, 1: string}>
-     */
-    private static function lines(array $old, array $new): array
-    {
-        $table = array_fill(0, count($old) + 1, array_fill(0, count($new) + 1, 0));
-        for ($i = count($old) - 1; $i >= 0; $i--) {
-            for ($j = count($new) - 1; $j >= 0; $j--) {
-                $table[$i][$j] = $old[$i] === $new[$j] ? $table[$i + 1][$j + 1] + 1 : max($table[$i + 1][$j], $table[$i][$j + 1]);
-            }
-        }
-        $result = [];
-        $i = $j = 0;
-        while ($i < count($old) || $j < count($new)) {
-            if ($i < count($old) && $j < count($new) && $old[$i] === $new[$j]) {
-                $result[] = ['=', $old[$i]];
-                $i++;
-                $j++;
-            } elseif ($j >= count($new) || ($i < count($old) && $table[$i + 1][$j] >= $table[$i][$j + 1])) {
-                $result[] = ['-', $old[$i++]];
-            } else {
-                $result[] = ['+', $new[$j++]];
-            }
-        }
-
-        return $result;
+        return hash('sha256', (string) json_encode([$contents[0], TemplateHtml::toEditor($contents[1])]));
     }
 }

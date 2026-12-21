@@ -19,6 +19,7 @@ use App\Support\Mail\TemplateRenderer;
 use App\Support\Mail\TemplateStandards;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -67,7 +68,7 @@ class TemplateEditorTest extends TestCase
             Livewire::test(EditMailTemplate::class, ['record' => $template->id])->call('save')->assertHasNoFormErrors();
             $after = $this->html($template);
             $this->assertSame(TemplateHtml::toEditor($before), TemplateHtml::toEditor($after), $template->key);
-            $this->assertSame([], $renderer->validate('x', $after, null), $template->key);
+            $this->assertSame([], $renderer->validate('x', $after), $template->key);
             $this->assertFalse(app(TemplateStandards::class)->differs($template->fresh() ?? $template), $template->key);
         }
     }
@@ -108,27 +109,32 @@ class TemplateEditorTest extends TestCase
         $this->assertSame(3, $template->fresh()?->version);
     }
 
-    public function test_a_new_standard_is_only_offered_and_never_overwrites(): void
+    public function test_the_standard_text_is_shown_as_a_mail_and_only_taken_over_on_request(): void
     {
         $this->login();
         $standards = app(TemplateStandards::class);
         $template = $this->template();
         $this->assertFalse($standards->differs($template));
+        Livewire::test(ListMailTemplates::class)->assertTableActionHidden('standard', $template);
 
         $template->update(['html' => '<p>{{ recipient.full_name }}</p><p>Our own text.</p>']);
         $this->assertTrue($standards->differs($template));
-        $this->assertFalse($standards->isNew($template), 'changed by the organisation, the standard is the same');
-        $template->forceFill(['standard_hash' => str_repeat('0', 64)])->save(); // an update brought another standard
-        $this->assertTrue($standards->isNew($template));
         app(Defaults::class)->install('en');
-        $this->assertStringContainsString('Our own text', $this->html($template));
+        $this->assertStringContainsString('Our own text', $this->html($template), 'an update never changes the own text');
 
-        $signs = array_column($standards->diff($template)['en'], 0);
-        $this->assertContains('+', $signs);
-        $this->assertContains('-', $signs);
-        Livewire::test(ListMailTemplates::class)->assertOk()->assertSee('New standard')->callTableAction('standard', $template)->assertHasNoTableActionErrors();
+        // A normal preview with example data, no lines of HTML.
+        $preview = $standards->preview($template);
+        $this->assertNotNull($preview);
+        $this->assertStringContainsString('<iframe sandbox=""', (string) $preview['frame']);
+        $this->assertStringNotContainsString('{{', $preview['subject']);
+        $modal = view('filament.mail-standard', ['preview' => $preview])->render();
+        $this->assertStringContainsString('The shipped text with example data', $modal);
+        $this->assertStringNotContainsString('Our own text', $modal);
+        Livewire::test(ListMailTemplates::class)->assertSee('View standard text');
+        Livewire::test(ListMailTemplates::class)->callTableAction('standard', $template)->assertHasNoTableActionErrors();
         $this->assertFalse($standards->differs($template->fresh() ?? $template));
         $this->assertTrue($template->versions()->exists(), 'the own text can be restored');
+        $this->assertFalse(Schema::hasColumn('mail_templates', 'text'), 'the plain text part is always made from the HTML');
     }
 
     public function test_preview_with_a_real_person_shows_no_personal_links_and_runs_no_scripts(): void
@@ -213,7 +219,7 @@ class TemplateEditorTest extends TestCase
         $this->assertArrayHasKey('{{ event.title }}', $all);
         $this->assertArrayHasKey('{{ children[0].first_name }}', $all);
         foreach ($all as $placeholder => $label) {
-            $this->assertSame([], $renderer->validate('x', '<p>'.$placeholder.'</p>', null), (string) $placeholder);
+            $this->assertSame([], $renderer->validate('x', '<p>'.$placeholder.'</p>'), (string) $placeholder);
             $this->assertStringNotContainsString('mail.placeholders', $label, 'no text for '.$placeholder);
             $this->assertDoesNotMatchRegularExpression('/^[a-z_]+\.[a-z_]+( |$)/', $label, 'no name for '.$placeholder);
         }
@@ -235,20 +241,20 @@ class TemplateEditorTest extends TestCase
         foreach (array_keys(array_merge(...array_values(TemplateCatalogue::fields()))) as $field) {
             foreach (TemplateCatalogue::OPERATORS as $operator) {
                 $condition = TemplateCatalogue::condition($field, $operator, "O'Brien \"x\" \\", 'Yes {{ recipient.full_name }}', 'No');
-                $this->assertSame([], $renderer->validate('x', '<p>'.$condition.'</p>', null), $condition);
+                $this->assertSame([], $renderer->validate('x', '<p>'.$condition.'</p>'), $condition);
             }
         }
         $this->assertSame('{% if event.location %}in {{ event.location }}{% endif %}', TemplateCatalogue::condition('event.location', 'filled', null, 'in {{ event.location }}'));
         $this->assertSame('{% if registration.waitlist_position > 3 %}far{% else %}near{% endif %}', TemplateCatalogue::condition('registration.waitlist_position', 'greater', '3', 'far', 'near'));
         $sample = ['children' => [['first_name' => 'Kim'], ['first_name' => 'Sam']]] + Placeholders::sample();
-        $this->assertSame('<p>two</p>', $renderer->renderStrings('x', '<p>'.TemplateCatalogue::condition('children|length', 'equals', '2', 'two', 'other').'</p>', null, $sample)['html']);
+        $this->assertSame('<p>two</p>', $renderer->renderStrings('x', '<p>'.TemplateCatalogue::condition('children|length', 'equals', '2', 'two', 'other').'</p>', $sample)['html']);
         $this->expectException(MailException::class);
         TemplateCatalogue::condition('event.title %}{{ secret', 'filled', null, 'x');
     }
 
     public function test_mistakes_in_a_template_are_named_in_plain_words_and_block_saving(): void
     {
-        $find = fn (string $html) => implode(' ', app(TemplateRenderer::class)->validate('x', $html, null));
+        $find = fn (string $html) => implode(' ', app(TemplateRenderer::class)->validate('x', $html));
         $this->assertStringContainsString('is not closed with }}', $find('<p>Hello {{ recipient.full_name </p>'));
         $this->assertStringContainsString('{% endif %} is missing', $find('<p>{% if event %}Camp</p>'));
         $this->assertStringContainsString('{% endif %} without a {% if %}', $find('<p>Camp{% endif %}</p>'));
@@ -275,7 +281,7 @@ class TemplateEditorTest extends TestCase
         $renderer = app(TemplateRenderer::class);
         foreach (MailTemplate::query()->where('is_standard', true)->get() as $template) {
             $this->assertSame(MailTemplate::STANDARD_GROUPS[$template->key] ?? null, $template->groupKey(), $template->key);
-            $this->assertSame([], $renderer->validate($template->subject, $template->html, $template->text, $template->groupKey()), $template->key);
+            $this->assertSame([], $renderer->validate($template->subject, $template->html, $template->groupKey()), $template->key);
             $template->update(['group' => 'general']);
             $this->assertSame(MailTemplate::STANDARD_GROUPS[$template->key], $template->fresh()?->groupKey(), 'the group of a standard template cannot be changed');
         }
@@ -299,11 +305,11 @@ class TemplateEditorTest extends TestCase
         $this->assertArrayNotHasKey('invoice.number', array_merge(...array_values(TemplateCatalogue::fields('general'))));
 
         $renderer = app(TemplateRenderer::class);
-        $this->assertSame([], $renderer->validate('x', '<p>{{ invoice.number }}</p>', null, 'invoice'));
-        $error = implode(' ', $renderer->validate('x', '<p>Invoice {{ invoice.number }}</p>', null, 'general'));
+        $this->assertSame([], $renderer->validate('x', '<p>{{ invoice.number }}</p>', 'invoice'));
+        $error = implode(' ', $renderer->validate('x', '<p>Invoice {{ invoice.number }}</p>', 'general'));
         $this->assertStringContainsString('"Invoice" does not exist in templates of the group "General"', $error);
-        $this->assertSame([], $renderer->validate('x', '<p>{% if event %}{{ event.title }}{% endif %}</p>', null, 'general'), 'asking whether something is there is harmless');
-        $this->assertSame([], $renderer->validate('{{ event.title }}', '<p>{{ children[0].first_name }}</p>', null, 'event'));
+        $this->assertSame([], $renderer->validate('x', '<p>{% if event %}{{ event.title }}{% endif %}</p>', 'general'), 'asking whether something is there is harmless');
+        $this->assertSame([], $renderer->validate('{{ event.title }}', '<p>{{ children[0].first_name }}</p>', 'event'));
         try {
             TemplateCatalogue::condition('invoice.overdue', 'filled', null, 'x', null, 'general');
             $this->fail('a condition about the invoice cannot be built for a general template');

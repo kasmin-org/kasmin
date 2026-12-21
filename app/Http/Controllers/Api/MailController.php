@@ -79,15 +79,16 @@ class MailController extends ApiController
     }
 
     /**
-     * Subject, HTML and text of a template, checked against the placeholders of its group.
+     * Subject and HTML of a template, checked against the placeholders of its group. The plain text part is always made from
+     * the HTML; a "text" that is sent is ignored.
      *
-     * @return array{string, string, string|null}
+     * @return array{string, string}
      */
     private function contents(Request $request, string $group): array
     {
-        $request->validate(['subject' => ['required', 'string', 'max:250'], 'html' => ['required', 'string', 'max:200000'], 'text' => ['nullable', 'string', 'max:200000']]);
-        $contents = [$request->string('subject')->toString(), $request->string('html')->toString(), $request->filled('text') ? $request->string('text')->toString() : null];
-        $errors = app(TemplateRenderer::class)->validate($contents[0], $contents[1], $contents[2], $group);
+        $request->validate(['subject' => ['required', 'string', 'max:250'], 'html' => ['required', 'string', 'max:200000']]);
+        $contents = [$request->string('subject')->toString(), $request->string('html')->toString()];
+        $errors = app(TemplateRenderer::class)->validate($contents[0], $contents[1], $group);
         if ($errors !== []) {
             throw ValidationException::withMessages(['html' => $errors]);
         }
@@ -103,12 +104,12 @@ class MailController extends ApiController
         $model = $this->find($template);
         $subject = (string) ($data['subject'] ?? $model->subject);
         $html = (string) ($data['html'] ?? $model->html);
-        $errors = app(TemplateRenderer::class)->validate($subject, $html, null);
+        $errors = app(TemplateRenderer::class)->validate($subject, $html);
         if ($errors !== []) {
             return response()->json(['message' => $errors[0]], 422);
         }
 
-        return response()->json(['data' => app(TemplateRenderer::class)->renderStrings($subject, $html, null, Placeholders::sample())]);
+        return response()->json(['data' => app(TemplateRenderer::class)->renderStrings($subject, $html, Placeholders::sample())]);
     }
 
     /** Mailings, newest first. */
@@ -339,7 +340,7 @@ class MailController extends ApiController
     {
         $data = ['id' => (int) $t->getKey(), 'name' => $t->label(), 'group' => $t->groupKey(), 'audience' => $t->audience, 'version' => $t->version, 'active' => (bool) $t->getAttribute('active')];
 
-        return $contents ? $data + ['subject' => $t->subject, 'html' => $t->html, 'text' => $t->text] : $data;
+        return $contents ? $data + ['subject' => $t->subject, 'html' => $t->html] : $data;
     }
 
     /** @return array<string, mixed> */

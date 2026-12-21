@@ -152,19 +152,19 @@ class RegistrationAnswersTest extends TestCase
         $this->assertContains('Answer: Bus', array_merge(...array_values(TemplateCatalogue::fields('registration'))));
         $renderer = app(TemplateRenderer::class);
         $html = "<p>Bus: {{ registration.answers.bus|default('') }}</p>{% if registration.answers.bus|default('') == 'Yes' %}<p>Seat booked</p>{% endif %}";
-        $this->assertSame([], $renderer->validate('Hello', $html, null, 'registration'));
-        $this->assertNotSame([], $renderer->validate('Hello', '<p>{{ registration.answers.shoe_size }}</p>', null, 'registration'), 'a question no form has');
+        $this->assertSame([], $renderer->validate('Hello', $html, 'registration'));
+        $this->assertNotSame([], $renderer->validate('Hello', '<p>{{ registration.answers.shoe_size }}</p>', 'registration'), 'a question no form has');
 
         // A new label keeps the key, so the placeholder of a template keeps working.
         FormField::query()->where('key', 'bus')->firstOrFail()->update(['label' => 'Travel by bus']);
         $this->assertSame('Answer: Travel by bus', array_merge(...array_values(TemplateCatalogue::placeholders('registration')))["{{ registration.answers.bus|default('') }}"] ?? null);
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes']);
         $context = app(Placeholders::class)->for($this->person, 'en', ['event' => $this->event, 'participation' => Participation::query()->with('event', 'person')->sole()]);
-        $this->assertSame('<p>Bus: Yes</p><p>Seat booked</p>', $renderer->renderStrings('Hello', $html, null, $context)['html']);
+        $this->assertSame('<p>Bus: Yes</p><p>Seat booked</p>', $renderer->renderStrings('Hello', $html, $context)['html']);
         // An event without this question: the mail is sent without the answer.
         $this->event->roles()->update(['registration_form_id' => null]);
         $context = app(Placeholders::class)->for($this->person, 'en', ['event' => $this->event, 'participation' => Participation::query()->with('event', 'person')->sole()]);
-        $this->assertSame('<p>Bus: </p>', $renderer->renderStrings('Hello', $html, null, $context)['html']);
+        $this->assertSame('<p>Bus: </p>', $renderer->renderStrings('Hello', $html, $context)['html']);
         // A field added later gets its own key from its label, even with the same label.
         $form = Form::query()->where('key', 'camp_questions')->firstOrFail();
         $this->assertSame(['travel_by_bus', 'travel_by_bus_2'], [$form->fields()->create(['type' => 'text', 'label' => 'Travel by bus'])->key, $form->fields()->create(['type' => 'text', 'label' => 'Travel by bus'])->key]);

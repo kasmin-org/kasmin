@@ -58,16 +58,16 @@ class MailTest extends TestCase
     public function test_sandbox_blocks_code_and_unknown_placeholders(): void
     {
         $renderer = app(TemplateRenderer::class);
-        $this->assertSame([], $renderer->validate('Hi {{ recipient.first_name }}', '<p>{{ recipient.full_name }} {% if children|length > 0 %}x{% endif %}</p>', null));
-        $this->assertNotSame([], $renderer->validate('x', '{{ unknown.placeholder }}', null));
-        $this->assertNotSame([], $renderer->validate('x', '<p>{{ family.name }}</p>', null), 'gone in 0.34: families are not stored any more');
+        $this->assertSame([], $renderer->validate('Hi {{ recipient.first_name }}', '<p>{{ recipient.full_name }} {% if children|length > 0 %}x{% endif %}</p>'));
+        $this->assertNotSame([], $renderer->validate('x', '{{ unknown.placeholder }}'));
+        $this->assertNotSame([], $renderer->validate('x', '<p>{{ family.name }}</p>'), 'gone in 0.34: families are not stored any more');
         // 0.34.1: the hint of the template editor no longer offers it either.
         $this->assertStringNotContainsString('family', (string) trans('admin.mail.group_fields.general', [], 'en'));
         $this->assertStringNotContainsString('Familie', (string) trans('admin.mail.group_fields.general', [], 'de'));
-        $this->assertSame([], $renderer->validate('x', '<p>{{ recipient.last_name }}</p>', null), 'what the update writes instead');
-        $this->assertNotSame([], $renderer->validate('x', "{{ include('secret') }}", null));
-        $this->assertNotSame([], $renderer->validate('x', '{% macro m() %}{% endmacro %}', null));
-        $html = $renderer->renderStrings('s', '<p>{{ recipient.first_name }}</p>', null, ['recipient' => ['first_name' => '<script>x</script>']] + Placeholders::sample())['html'];
+        $this->assertSame([], $renderer->validate('x', '<p>{{ recipient.last_name }}</p>'), 'what the update writes instead');
+        $this->assertNotSame([], $renderer->validate('x', "{{ include('secret') }}"));
+        $this->assertNotSame([], $renderer->validate('x', '{% macro m() %}{% endmacro %}'));
+        $html = $renderer->renderStrings('s', '<p>{{ recipient.first_name }}</p>', ['recipient' => ['first_name' => '<script>x</script>']] + Placeholders::sample())['html'];
         $this->assertStringNotContainsString('<script>', $html);
     }
 

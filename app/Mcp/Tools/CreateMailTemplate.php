@@ -33,7 +33,6 @@ class CreateMailTemplate extends ApiTool
             'audience' => $schema->string()->enum(['guardians', 'person', 'both'])->description('who gets a mail about a child (default guardians)'),
             'subject' => $schema->string()->description('subject')->required(),
             'html' => $schema->string()->description('text of the mail as HTML with placeholders; Kasmin adds logo, colours and the footer')->required(),
-            'text' => $schema->string()->description('plain text part; made from the HTML if empty'),
         ];
     }
 }

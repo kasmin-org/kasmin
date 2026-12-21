@@ -3,7 +3,6 @@
 namespace App\Support\Install;
 
 use App\Models\MailTemplate;
-use App\Support\Mail\TemplateStandards;
 
 /**
  * Default mail templates installed with the defaults, each in the language of the installation; the texts of both
@@ -11,8 +10,6 @@ use App\Support\Mail\TemplateStandards;
  */
 class MailTemplateDefaults
 {
-    public const VERSION = 11;
-
     /** What Kasmin itself writes as soon as there are legal guardians, also without the children content (Children::set()). */
     public const array GUARDIANS = ['guardianship_ended'];
 
@@ -31,11 +28,10 @@ class MailTemplateDefaults
             }
             $created[$key] = true;
             [$subject, $html] = $locale === 'de' ? $de : $en;
-            $template = MailTemplate::query()->create([
-                'key' => $key, 'audience' => $audience, 'name' => $name[$locale], 'is_standard' => true, 'standard_version' => self::VERSION,
+            MailTemplate::query()->create([
+                'key' => $key, 'audience' => $audience, 'name' => $name[$locale], 'is_standard' => true,
                 'locale' => $locale, 'subject' => $subject, 'html' => $html,
             ]);
-            app(TemplateStandards::class)->keep($template);
         }
 
         return count($created);

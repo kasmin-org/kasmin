@@ -303,7 +303,7 @@ class PersonFieldsTest extends TestCase
 
         $context = app(Placeholders::class)->for($guardian, 'en', ['children' => [$child]]);
         $this->assertSame(['spirit_name' => 'Owl', 'first_aid_course_until' => '1 March 2027'], $context['recipient']['fields']);
-        $mail = app(TemplateRenderer::class)->renderStrings('Hello {{ recipient.fields.spirit_name }}', '<p>{{ children[0].fields.spirit_name|default(\'\') }} {{ recipient.fields.gone|default(\'–\') }}</p>', null, $context);
+        $mail = app(TemplateRenderer::class)->renderStrings('Hello {{ recipient.fields.spirit_name }}', '<p>{{ children[0].fields.spirit_name|default(\'\') }} {{ recipient.fields.gone|default(\'–\') }}</p>', $context);
         $this->assertSame('Hello Owl', $mail['subject']);
         $this->assertStringContainsString('Little Owl –', $mail['html']);
 
@@ -368,7 +368,7 @@ class PersonFieldsTest extends TestCase
         // The preview of the editor, a prepared mailing and the mail log are seen by people without the area Safety.
         $context = app(Placeholders::class)->for($alex, 'en');
         $this->assertSame(['spirit_name' => 'Owl'], $context['recipient']['fields']);
-        $mail = app(TemplateRenderer::class)->renderStrings('Hi', '<p>{{ recipient.fields.lifeguard_badge_until|default(\'–\') }} {{ recipient.fields|join(\',\') }}</p>', null, $context);
+        $mail = app(TemplateRenderer::class)->renderStrings('Hi', '<p>{{ recipient.fields.lifeguard_badge_until|default(\'–\') }} {{ recipient.fields|join(\',\') }}</p>', $context);
         $this->assertStringNotContainsString('2027', $mail['html']);
         $all = array_merge(...array_values(TemplateCatalogue::placeholders()));
         $this->assertArrayNotHasKey("{{ recipient.fields.lifeguard_badge_until|default('') }}", $all);

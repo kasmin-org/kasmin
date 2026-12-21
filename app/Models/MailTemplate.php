@@ -17,10 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $locale the language of the installation when the text was written
  * @property string $subject
  * @property string $html
- * @property string|null $text made from the HTML when empty
  * @property bool $is_standard
- * @property int|null $standard_version
- * @property string|null $standard_hash
  * @property int $version
  * @property array<array-key, string>|null $attachments
  */
@@ -82,7 +79,7 @@ class MailTemplate extends BaseModel
     protected $attributes = ['version' => 1, 'audience' => 'guardians', 'active' => true, 'subject' => '', 'html' => ''];
 
     /** @var list<string> the versions keep the texts; the audit log only says that they changed */
-    protected array $auditRedacted = ['html', 'text'];
+    protected array $auditRedacted = ['html'];
 
     protected function casts(): array
     {
@@ -96,9 +93,9 @@ class MailTemplate extends BaseModel
     }
 
     /** Writes the text of the template, in the language the installation has now. */
-    public function setContent(string $subject, string $html, ?string $text = null): void
+    public function setContent(string $subject, string $html): void
     {
-        $this->fill(['subject' => $subject, 'html' => $html, 'text' => $text])->save();
+        $this->fill(['subject' => $subject, 'html' => $html])->save();
     }
 
     /** Before the first change, so the original text can be restored, too. */
@@ -112,15 +109,15 @@ class MailTemplate extends BaseModel
     public function restoreVersion(MailTemplateVersion $version): void
     {
         $this->keepFirstVersion();
-        ['subject' => $subject, 'html' => $html, 'text' => $text] = $version->text();
-        $this->setContent($subject, $html, $text);
+        ['subject' => $subject, 'html' => $html] = $version->text();
+        $this->setContent($subject, $html);
         $this->newVersion();
     }
 
     /** @return array<string, mixed> */
     private function snapshot(): array
     {
-        return $this->only(['name', 'locale', 'subject', 'html', 'text']);
+        return $this->only(['name', 'locale', 'subject', 'html']);
     }
 
     /** Every change is a new version with a snapshot for restoring. */

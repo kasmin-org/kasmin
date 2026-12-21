@@ -415,7 +415,7 @@ fees and no joining fee counts it, and it overlaps nothing – the person can be
 **What is cancelled.** Every unpaid invoice of its membership fee for the unpaid period and the later ones is cancelled with a credit
 note – the same way as *Cancel (credit note)* ([Invoices](invoices.md#credit-notes)): the credit note mirrors the invoice and is
 booked on the cost centres its lines are on now, so moves of cost centres in between are followed as with every cancellation.
-Also cancelled: the reminder fees of these invoices, and for a membership that never paid the unpaid invoice of its joining fee.
+Also cancelled: for a membership that never paid, the unpaid invoice of its joining fee.
 Example, monthly fee 10.00, 5 days: January paid, February unpaid (last reminder 22 February), the list of 27 February names
 February; March is invoiced on 1 March, the approval comes on 2 March → last day 31 January, February and March are cancelled.
 

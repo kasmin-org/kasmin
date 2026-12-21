@@ -24,7 +24,6 @@ nichts ändern. Im Portal sieht jede Person die Rechnungen, die sie zahlt.
 | Zahlungsziel | Tage, bis eine Rechnung fällig ist, wenn die Rate kein eigenes Fälligkeitsdatum hat |
 | Erinnerung vor Fälligkeit | eine freundliche Erinnerung so viele Tage vor der Fälligkeit (Voreinstellung 3, 0 = keine) |
 | Mahnungen nach … Tagen | Mahnungen nach der Fälligkeit, durch Beistriche getrennt (Voreinstellung `7,21`) |
-| Mahnspesen | optional, standardmäßig aus: ein Betrag pro Mahnung nach der Fälligkeit, durch Strichpunkte getrennt in derselben Reihenfolge, z. B. `0;5` = keine Spesen für die erste, 5 € für die zweite Mahnung |
 | Bezahlte Rechnung anhängen | die Zahlungsbestätigung enthält die Rechnung mit dem Vermerk „bezahlt“ |
 | Vorlagen für Rechnungen und Briefe | welche Vorlage Rechnungen, Mitgliedsbeiträge, Rechnungen von Veranstaltungen, Zahlungserinnerungen, Gutschriften und Briefe druckt – siehe [Vorlagen](templates.md#8-welche-vorlage-druckt-was) |
 
@@ -361,18 +360,16 @@ Die Bank zeigt vom ersten Tag an 500,00, genau wie der Auszug. Stellt sich herau
   Erinnerung vor der Fälligkeit (Vorlage *Zahlungserinnerung (vor Fälligkeit)*) und Mahnungen nach der Fälligkeit
   (Vorlage *Zahlungserinnerung (überfällig)*), jede einmal pro Rechnung. Bezahlte Rechnungen bekommen keine; Rechnungen, die innerhalb
   der Erinnerungsfrist ausgestellt wurden, bekommen keine Erinnerung „bald fällig“.
-- **Mahnspesen** (optional) sind eine eigene Rechnung, die der Mahnung beiliegt; auf Mahnspesen gibt es keine weiteren Spesen.
 - Die Automatisierung *Mitgliedschaften bei Nichtzahlung beenden* schlägt vor, eine Mitgliedschaft zu beenden, deren
   Beitragsrechnung einige Tage nach der letzten Mahnung noch offen ist (Tage je Mitgliedsart): Sie endet mit dem letzten Tag des
-  letzten bezahlten Zeitraums, die offenen Beitragsrechnungen dieses und späterer Zeiträume werden mit Gutschriften storniert (mit
-  ihren Mahnspesen). Rechnungen mit einer Zahlung – auch einer Teilzahlung – sind nie betroffen; eine verlegte Fälligkeit (*Frist
+  letzten bezahlten Zeitraums, die offenen Beitragsrechnungen dieses und späterer Zeiträume werden mit Gutschriften storniert.
+  Rechnungen mit einer Zahlung – auch einer Teilzahlung – sind nie betroffen; eine verlegte Fälligkeit (*Frist
   verlängern*) zählt ab dem neuen Datum. Immer nach Freigabe; Einzelheiten unter
   [Mitgliedschaften](memberships.md#beenden-bei-nichtzahlung).
 - **Frist verlängern** ändert das Fälligkeitsdatum einer einzelnen offenen Rechnung. Eine spätere Fälligkeit **setzt die
   Mahnungen nach der Fälligkeit zurück**: Sie werden ab dem neuen Datum erneut verschickt, und das Beenden einer Mitgliedschaft bei
-  Nichtzahlung zählt ab der neuen letzten Mahnung. Mahnspesen, die schon verrechnet wurden, werden für dieselbe Stufe nicht noch
-  einmal verrechnet. Beispiel: fällig am 19. Jänner, Mahnungen nach 7 und 21 Tagen (Spesen 0 und 5,00) am 26. Jänner und 9. Februar
-  verschickt; verlängert auf den 31. März → Mahnungen wieder am 7. und 21. April, ohne zweite Spesen von 5,00. Eine frühere
+  Nichtzahlung zählt ab der neuen letzten Mahnung. Beispiel: fällig am 19. Jänner, Mahnungen nach 7 und 21 Tagen am 26. Jänner
+  und 9. Februar verschickt; verlängert auf den 31. März → Mahnungen wieder am 7. und 21. April. Eine frühere
   Fälligkeit lässt die verschickten Mahnungen stehen. Jede Änderung steht im Audit-Protokoll.
 - **Stornieren (Gutschrift)** erstellt eine Gutschrift mit eigener Nummer und dem negativen Betrag; die Rechnung bleibt zur
   Nachvollziehbarkeit mit dem Status *Storniert* erhalten. Was schon bezahlt war, wird ein Guthaben mit einem Vorschlag zur Rückzahlung.
@@ -466,7 +463,7 @@ geändert: Was sich später ändert, ist eine eigene Buchung.
 | Rechnung nach einer Zahlung storniert | *Forderungen* | *Guthaben* | Datum der Gutschrift |
 | Rückzahlung überwiesen | *Guthaben* | *Bank* | Tag der Rückzahlung |
 
-**Ertragskonto einer Zeile**: Mahnspesen gehen auf *Mahngebühren*, Stornogebühren auf *Stornogebühren*. Eine Position einer
+**Ertragskonto einer Zeile**: Stornogebühren auf *Stornogebühren*. Eine Position einer
 Einzelrechnung geht auf ihr eigenes Ertragskonto (Abschnitt 3, *Einzelrechnungen*). Sonst das Ertragskonto der Rate
 (*Veranstaltungen → bearbeiten → Preise und Raten*), wenn eines eingestellt ist; Mitgliedsbeiträge – eine
 Rate der Art *Mitgliedsbeitrag* oder die jährliche Rechnung über den Mitgliedsbeitrag – auf das Ertragskonto der Mitgliedsart (*Personen →

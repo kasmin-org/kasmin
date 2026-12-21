@@ -178,17 +178,12 @@ class SingleInvoicesTest extends TestCase
         app(Invoices::class)->single($this->payer, [['description' => 'Not an income account', 'amount_cents' => 100, 'revenue_account_id' => Account::system('bank')->id]]);
     }
 
-    public function test_a_reminder_fee_and_a_long_line_follow_the_single_invoice(): void
+    public function test_a_long_line_follows_the_single_invoice_into_its_credit_note(): void
     {
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $invoices = app(Invoices::class);
         $long = str_repeat('Camp T-shirt in size M, ', 10);
         $invoice = $invoices->issue($invoices->single($this->payer, [['description' => mb_substr($long, 0, 250), 'amount_cents' => 1500, 'revenue_account_id' => $this->sales->id, 'cost_center_id' => $this->camp->id]]));
-
-        // The reminder fee of a single invoice is booked on the cost centre of its line, not the standard one.
-        $fee = Invoice::query()->create(['payer_id' => $this->payer->id, 'payer_name' => 'Alex Ash', 'total_cents' => 500, 'fee_for_id' => $invoice->id]);
-        $fee->lines()->create(['description' => 'Reminder fee', 'amount_cents' => 500, 'discount_cents' => 0]);
-        $this->assertSame(['receivables: +500', 'reminder_fees: -500 [Summer camp]'], $this->lines($this->entry($invoices->issue($fee), 'invoice')));
 
         // The reason fits next to a long text: the column holds 255 characters (MariaDB refuses more).
         $reason = str_repeat('x', 120);

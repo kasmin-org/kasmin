@@ -46,7 +46,6 @@ return [
     'trigger_label' => 'Triggered by', 'created' => 'Created', 'expires' => 'Expires',
     'items' => [
         'mailing' => 'Send ":name" (:count mails)',
-        'reminder_fee' => 'fee :amount',
         'reminder' => 'Reminder for invoice :number (:name)', 'reminder_before_due' => ':days days before the due date', 'reminder_overdue' => ':days days overdue',
         'correction' => 'Correct invoice :number (:name)',
         'offer' => 'Offer a place to :name (:event, waitlist position :position)',

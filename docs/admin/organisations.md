@@ -77,8 +77,7 @@ the next invoice, not on the old ones.
 and its date (see [Invoices → Credit notes](invoices.md#credit-notes)); it is to the same organisation, with the same
 address and VAT number.
 
-**Reminders and payment confirmations** go to the organisation as well (to its e-mail address or by post); a reminder fee
-is an invoice to the organisation.
+**Reminders and payment confirmations** go to the organisation as well (to its e-mail address or by post).
 
 **Payments** are matched and assigned as for people: by the reference (RF…) in the bank import, by hand in *Payments*,
 REST `POST /payments/{id}/assign`. More than the open amount becomes a **credit of the organisation** with a refund

@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'reminder_fee' => 'Reminder fee for invoice :number',
     'cancellation_fee' => 'Cancellation fee – :name', 'membership_line' => 'Membership fee :year – :name', 'membership_fee' => 'Membership fee :year',
     'notify_refund' => 'Refund proposed: :amount', 'refund_outdated' => 'This refund no longer fits the credit.', 'not_a_credit' => 'This is not a free credit.',
     'elsewhere_before_paid' => 'The payment came in on :date: it cannot be booked on another account before that day.',

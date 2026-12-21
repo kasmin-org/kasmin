@@ -8,7 +8,7 @@ return [
             'open_expenses' => 'Expenses to pay back', 'credits' => 'Credits', 'suspense' => 'Unclear payments', 'supplier_payables' => 'Payables to suppliers', 'payables' => 'Liabilities',
             'funds' => 'Funds (equity)',
             'membership_fees' => 'Membership fees', 'event_income' => 'Income from events', 'donations' => 'Donations',
-            'reminder_fees' => 'Reminder fees', 'cancellation_fees' => 'Cancellation fees', 'interest' => 'Interest',
+            'cancellation_fees' => 'Cancellation fees', 'interest' => 'Interest',
             'other_income' => 'Other income', 'asset_sales' => 'Income from the sale of assets', 'discounts' => 'Discounts given',
             'accommodation' => 'Accommodation', 'food' => 'Food', 'travel' => 'Travel', 'material' => 'Material',
             'activities' => 'Activities', 'team' => 'Team', 'advertising' => 'Advertising', 'insurance' => 'Insurance',

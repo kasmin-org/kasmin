@@ -24,7 +24,6 @@ nothing. In the portal, everybody sees the invoices they pay.
 | Payment term | days until an invoice is due, if the instalment has no own due date |
 | Reminder before due date | a friendly reminder this many days before the due date (default 3, 0 = none) |
 | Reminders after … days | reminders after the due date, comma-separated (default `7,21`) |
-| Reminder fees | optional, off by default: one amount per reminder after the due date, separated by semicolons in the same order, e.g. `0;5` = no fee for the first, 5 € for the second reminder |
 | Attach the paid invoice | the payment confirmation contains the invoice marked "paid" |
 | Templates of invoices and letters | which template prints invoices, membership fees, invoices of events, payment reminders, credit notes and letters – see [Templates](templates.md#8-which-template-prints-what) |
 
@@ -355,17 +354,15 @@ invoice after all, *Assign* books *Donations* 120.00 to *Receivables* 120.00 on 
   reminder before the due date (template *Payment reminder (before due date)*) and reminders after the due date
   (template *Payment reminder (overdue)*), each once per invoice. Paid invoices get none; invoices issued within
   the reminder window get no "due soon" reminder.
-- A **reminder fee** (optional) is an own invoice attached to the reminder; there is no fee on a fee.
 - The automation *End memberships on non-payment* proposes to end a membership whose fee invoice is still unpaid some
   days after the last reminder (days per membership type): it ends on the last day of the last period paid, and the unpaid fee
-  invoices of that and later periods are cancelled with credit notes (with their reminder fees). Invoices with a payment – also a
+  invoices of that and later periods are cancelled with credit notes. Invoices with a payment – also a
   partial one – are never affected; a moved due date (*Extend deadline*) counts from the new date. Always after approval; details
   in [Memberships](memberships.md#ending-on-non-payment).
 - **Extend deadline** changes the due date of a single open invoice. A later due date **resets the reminders after the due
   date**: they are sent again, counted from the new date, and ending a membership on non-payment counts from the new last
-  reminder. A reminder fee invoiced already is not invoiced again for the same level. Example: due 19 January, reminders after 7
-  and 21 days (fee 0 and 5.00) sent on 26 January and 9 February; extended to 31 March → reminders again on 7 and 21 April,
-  without a second fee of 5.00. An earlier due date keeps the reminders sent. Every change is in the audit log.
+  reminder. Example: due 19 January, reminders after 7 and 21 days sent on 26 January and 9 February; extended to 31 March →
+  reminders again on 7 and 21 April. An earlier due date keeps the reminders sent. Every change is in the audit log.
 - **Cancel (credit note)** creates a credit note with its own number and the negative amount; the invoice stays for
   traceability with status *cancelled*. What was already paid becomes a credit with a refund proposal. The credit note
   mirrors the invoice line by line, see below.
@@ -457,7 +454,7 @@ changed: what changes later is a booking of its own.
 | Invoice cancelled after a payment | *Receivables* | *Credits* | date of the credit note |
 | Refund paid back | *Credits* | *Bank* | day of the refund |
 
-**Income account of a line**: reminder fees go to *Reminder fees*, cancellation fees to *Cancellation fees*. A line of a
+**Income account of a line**: cancellation fees to *Cancellation fees*. A line of a
 single invoice goes to its own income account (section 3, *Single invoices*). Otherwise the income account of the
 instalment (*Events → edit → Prices and instalments*), if one is set; membership fees – an instalment
 of the kind *Membership fee* or the yearly membership fee invoice – go to the income account of the membership type (*People →

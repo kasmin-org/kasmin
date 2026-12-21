@@ -200,18 +200,16 @@ class OrganisationInvoicesTest extends TestCase
         $this->assertSame([], $invoice->payments()->pluck('id')->all());
     }
 
-    public function test_reminders_and_their_fee_go_to_the_organisation(): void
+    public function test_reminders_go_to_the_organisation(): void
     {
-        Settings::set('invoice_overdue_fees', '5;10');
         $invoice = app(Invoices::class)->issue($this->performance());
         $this->travelTo(Carbon::parse((string) $invoice->due_on?->toDateString())->addDays(8)->setTime(9, 0));
         $pending = app(Reminders::class)->pending();
         $this->assertCount(1, $pending);
         $this->assertTrue(app(Reminders::class)->send($invoice, $pending[0]['kind'], $pending[0]['days']));
-        $fee = Invoice::query()->whereNotNull('fee_for_id')->sole();
-        $this->assertSame([$this->town->id, null, 500], [$fee->organisation_id, $fee->payer_id, $fee->total_cents]);
+        $this->assertSame(1, Invoice::query()->count(), 'a reminder is no invoice of its own');
         $mail = OutgoingMail::query()->where('organisation_id', $this->town->id)->latest('id')->firstOrFail();
-        $this->assertCount(2, $mail->attachments ?? []);
+        $this->assertCount(1, $mail->attachments ?? []);
     }
 
     public function test_an_invoice_from_before_the_start_is_an_open_item_of_the_organisation_in_the_opening(): void

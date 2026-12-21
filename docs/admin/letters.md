@@ -208,7 +208,7 @@ ready in the click.
 
 ## 3. The PDF
 
-Every letter starts on a new page; its invoices (an invoice, a reminder with the fee invoice, a payment confirmation
+Every letter starts on a new page; its invoices (an invoice, a reminder with the invoice, a payment confirmation
 with the paid invoice) follow on pages of their own, exactly as their PDF looks. Print double-sided carefully: a letter
 can have an odd number of pages.
 

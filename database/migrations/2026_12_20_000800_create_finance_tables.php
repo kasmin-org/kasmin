@@ -30,7 +30,6 @@ return new class extends Migration
             $table->text('payer_address')->nullable();
             $table->foreignId('corrects_id')->nullable()->constrained('invoices')->nullOnDelete();
             $table->foreignId('created_by_id')->nullable()->constrained('people')->nullOnDelete();
-            $table->foreignId('fee_for_id')->nullable()->constrained('invoices')->nullOnDelete();
             $table->foreignId('organisation_id')->nullable()->constrained()->restrictOnDelete();
             $table->string('payer_vat_id', 20)->nullable();
             $table->boolean('fee_waived')->default(false);

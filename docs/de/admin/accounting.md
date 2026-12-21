@@ -255,7 +255,7 @@ Gruppen (Namen in der Sprache der Installation; alle lassen sich umbenennen, sor
 | Vermögen | **Flüssige Mittel** (Bank, Kasse) · **Umlaufvermögen** (Forderungen, Sonstige Forderungen, Geleistete Anzahlungen) · **Anlagevermögen** (Ausstattung) |
 | Verbindlichkeiten | **Kurzfristige Verbindlichkeiten** (Verbindlichkeiten aus Lieferungen, Verbindlichkeiten, Offene Auslagen, Guthaben) · **Abgrenzungen und ungeklärte Posten** (Erhaltene Anzahlungen, Ungeklärte Zahlungen) |
 | Eigenkapital | **Fonds und Eigenkapital** (Fonds (Eigenkapital)) |
-| Erträge | **Mitglieder und Spenden** (Mitgliedsbeiträge, Spenden) · **Veranstaltungen** (Einnahmen aus Veranstaltungen, Stornogebühren, Gewährte Ermäßigungen) · **Weitere Erträge** (Mahngebühren, Zinsen, Sonstige Einnahmen, Erlöse aus Anlagenverkäufen) |
+| Erträge | **Mitglieder und Spenden** (Mitgliedsbeiträge, Spenden) · **Veranstaltungen** (Einnahmen aus Veranstaltungen, Stornogebühren, Gewährte Ermäßigungen) · **Weitere Erträge** (Zinsen, Sonstige Einnahmen, Erlöse aus Anlagenverkäufen) |
 | Aufwände | **Veranstaltungen** (Unterkunft, Verpflegung, Fahrtkosten, Material, Programm und Aktivitäten, Team) · **Verwaltung** (Werbung, Versicherungen, Software und Website, Porto, Bankspesen, Sonstige Ausgaben) · **Abschreibungen und Umlagen** (Abschreibungen, Buchwert ausgeschiedener Anlagen, Interne Umlagen) |
 
 Der Name einer Gruppe ist innerhalb ihrer Art eindeutig – *Veranstaltungen* kann eine Gruppe der Erträge und eine der Aufwände
@@ -724,7 +724,7 @@ Buchung wählen Sie sie:
 
 | Woher die Zeile kommt | Ihre Veranstaltung |
 |---|---|
-| eine Rechnung einer Veranstaltung, ihre Gutschrift, eine Mahngebühr dazu | die Veranstaltung der Rechnung – in jeder Zeile, auch in der Forderung |
+| eine Rechnung einer Veranstaltung, ihre Gutschrift | die Veranstaltung der Rechnung – in jeder Zeile, auch in der Forderung |
 | eine Zahlung, das Umbuchen einer Zahlung (Guthaben, andere Rechnung), eine Rückzahlung | die Veranstaltung der Rechnungen, die sie bezahlt – wenn alle von einer Veranstaltung sind; eine Zahlung für zwei Veranstaltungen bekommt keine. Nur das Geld, die Forderungen und die Guthaben bekommen sie: Ein Teil einer aufgeteilten Zahlung, der auf ein anderes Konto gebucht ist (z. B. 200,00 von 500,00 als Spende), ist nicht für die Veranstaltung und bleibt ohne sie |
 | eine Auslage | die Veranstaltung der Auslage – Aufwand, Auszahlung, Spende |
 | eine Eingangsrechnung, ihre Zahlung, ihre Stornierung | die beim Eintragen gewählte (*Veranstaltung*, optional) |

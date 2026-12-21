@@ -430,7 +430,7 @@ jedem Tag wieder Mitglied werden. Die Mail sagt das.
 **Was storniert wird.** Jede offene Rechnung ihres Mitgliedsbeitrags für den unbezahlten und die späteren Zeiträume wird mit einer
 Gutschrift storniert – auf demselben Weg wie *Stornieren (Gutschrift)* ([Rechnungen](invoices.md#gutschriften)): Die Gutschrift
 spiegelt die Rechnung und wird auf die Kostenstellen gebucht, auf denen ihre Zeilen jetzt stehen; Umbuchungen von Kostenstellen
-dazwischen werden also wie bei jedem Storno berücksichtigt. Ebenfalls storniert: die Mahnspesen dieser Rechnungen und bei einer
+dazwischen werden also wie bei jedem Storno berücksichtigt. Ebenfalls storniert: bei einer
 nie bezahlten Mitgliedschaft die offene Rechnung ihrer Beitrittsgebühr. Beispiel Monatsbeitrag 10,00, 5 Tage: Jänner bezahlt,
 Februar offen (letzte Mahnung 22. Februar), die Liste vom 27. Februar nennt den Februar; der März wird am 1. März verrechnet, die
 Freigabe kommt am 2. März → letzter Tag 31. Jänner, Februar und März werden storniert.

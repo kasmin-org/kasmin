@@ -48,7 +48,7 @@ class LineChanges
     public const COUNTER_KINDS = ['credit_note', 'supplier_cancel'];
 
     /** Income and expense accounts with a meaning of their own: their lines stay, and nothing is moved onto them. */
-    public const FIXED_ACCOUNTS = ['discounts', 'reminder_fees', 'cancellation_fees', 'depreciation', 'asset_disposals', 'allocations', 'asset_sales'];
+    public const FIXED_ACCOUNTS = ['discounts', 'cancellation_fees', 'depreciation', 'asset_disposals', 'allocations', 'asset_sales'];
 
     /**
      * The notes of a booking, one per change made in one go, oldest first, e.g. "Changed on 20/12/2027 by Alex Ash: account

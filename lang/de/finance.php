@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'reminder_fee' => 'Mahnspesen zur Rechnung :number',
     'cancellation_fee' => 'Stornogebühr – :name', 'membership_line' => 'Mitgliedsbeitrag :year – :name', 'membership_fee' => 'Mitgliedsbeitrag :year',
     'notify_refund' => 'Rückzahlung vorgeschlagen: :amount', 'refund_outdated' => 'Diese Rückzahlung passt nicht mehr zum Guthaben.', 'not_a_credit' => 'Das ist kein freies Guthaben.',
     'elsewhere_before_paid' => 'Die Zahlung ist am :date eingegangen: Vor diesem Tag lässt sie sich nicht auf ein anderes Konto buchen.',

@@ -376,7 +376,7 @@ class Invoices
     /**
      * Extend deadline: the new due date of an open invoice. A due date moved later resets the reminders after
      * the due date – they are sent again from the new date, and ending a membership on non-payment counts from a real new last
-     * reminder. Reminder fees already invoiced are not invoiced twice (Reminders::feeCentsFor()). An earlier date keeps them.
+     * reminder. An earlier date keeps them.
      */
     public function extendDue(Invoice $invoice, string $dueOn): Invoice
     {

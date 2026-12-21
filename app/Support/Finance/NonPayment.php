@@ -24,8 +24,8 @@ use Illuminate\Support\Facades\DB;
  * - It ends on the last day of the last period paid: the day before the first day of the unpaid period – 31 December for a yearly
  *   fee, the last day of the month for a monthly one; never paid at all: the day before its first day (it never was valid).
  * - Every unpaid invoice of its membership fee for a later period is cancelled with a credit note (Invoices::cancel(), which books
- *   it on the cost centres the lines are on now), with the reminder fees of these invoices; never paid at all also the
- *   unpaid invoice of the joining fee.
+ *   it on the cost centres the lines are on now); never paid at all also the unpaid invoice of the
+ *   joining fee.
  * - Not affected: an invoice with a payment (a partial payment, also on a later period – a human decides), a fee as an instalment
  *   of an event or of the joining fee (they never start it), an invoice whose due date was moved (it counts from the new one),
  *   cancelled (waived) invoices – they are not open –, an invoice an unclear payment of the bank import is suggested for, and a
@@ -144,12 +144,6 @@ class NonPayment
                 $cancel[$i->id] = $i;
                 $cancelled[$i->id] = (string) $i->number;
             }
-        }
-        // The reminder fees of what is cancelled: no fee for a claim that no longer exists.
-        $fees = $cancelled === [] ? [] : Invoice::query()->where('type', 'invoice')->whereIn('fee_for_id', array_keys($cancelled))->where('status', 'issued')->where('paid_cents', 0)->orderBy('id')->get()->all();
-        foreach ($fees as $i) {
-            $cancel[$i->id] = $i;
-            $cancelled[$i->id] = (string) $i->number;
         }
         ksort($cancel);
         ksort($cancelled);

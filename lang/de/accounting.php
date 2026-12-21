@@ -8,7 +8,7 @@ return [
             'open_expenses' => 'Offene Auslagen', 'credits' => 'Guthaben', 'suspense' => 'Ungeklärte Zahlungen', 'supplier_payables' => 'Verbindlichkeiten aus Lieferungen', 'payables' => 'Verbindlichkeiten',
             'funds' => 'Fonds (Eigenkapital)',
             'membership_fees' => 'Mitgliedsbeiträge', 'event_income' => 'Einnahmen aus Veranstaltungen', 'donations' => 'Spenden',
-            'reminder_fees' => 'Mahngebühren', 'cancellation_fees' => 'Stornogebühren', 'interest' => 'Zinsen',
+            'cancellation_fees' => 'Stornogebühren', 'interest' => 'Zinsen',
             'other_income' => 'Sonstige Einnahmen', 'asset_sales' => 'Erlöse aus Anlagenverkäufen', 'discounts' => 'Gewährte Ermäßigungen',
             'accommodation' => 'Unterkunft', 'food' => 'Verpflegung', 'travel' => 'Fahrtkosten', 'material' => 'Material',
             'activities' => 'Programm und Aktivitäten', 'team' => 'Team', 'advertising' => 'Werbung', 'insurance' => 'Versicherungen',

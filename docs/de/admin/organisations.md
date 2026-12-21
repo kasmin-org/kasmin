@@ -77,8 +77,7 @@ Adressbuch steht auf der nächsten Rechnung, nicht auf den alten.
 Rechnung und ihr Datum nennt (siehe [Rechnungen → Gutschriften](invoices.md#gutschriften)); sie geht an dieselbe Organisation,
 mit derselben Anschrift und UID-Nummer.
 
-**Mahnungen und Zahlungsbestätigungen** gehen ebenfalls an die Organisation (an ihre E-Mail-Adresse oder per Post); eine
-Mahngebühr ist eine Rechnung an die Organisation.
+**Mahnungen und Zahlungsbestätigungen** gehen ebenfalls an die Organisation (an ihre E-Mail-Adresse oder per Post).
 
 **Zahlungen** werden wie bei Personen erkannt und zugeordnet: über die Referenz (RF…) im Bankimport, von Hand unter
 *Zahlungen*, REST `POST /payments/{id}/assign`. Was über den offenen Betrag hinausgeht, wird ein **Guthaben der Organisation**

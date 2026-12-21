@@ -4,7 +4,6 @@ namespace App\Support\Finance;
 
 use App\Models\Event;
 use App\Models\Invoice;
-use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
@@ -12,20 +11,19 @@ use Illuminate\Support\Facades\DB;
 /**
  * Payment reminders: a friendly reminder some days before the due date (default 3) and reminders
  * after the due date (default after 7 and 21 days). Each reminder is sent once per invoice; paid invoices are skipped.
- * Invoices of a cancelled event get no reminder and no reminder fee while it is cancelled; the invoices stay, and
- * the reminders go on when it takes place after all.
+ * Invoices of a cancelled event get no reminder while it is cancelled; the invoices stay, and the reminders go on when
+ * it takes place after all.
  */
 class Reminders
 {
-    /** Whether reminders of the invoice wait because its event – or that of the invoice its fee is for – is cancelled. */
+    /** Whether reminders of the invoice wait because its event is cancelled. */
     public static function held(Invoice $invoice): bool
     {
         if ($invoice->event_id !== null && $invoice->relationLoaded('event') && $invoice->event !== null) {
             return $invoice->event->status === 'cancelled';
         }
-        $eventId = $invoice->event_id ?? ($invoice->fee_for_id !== null ? Invoice::query()->whereKey($invoice->fee_for_id)->value('event_id') : null);
 
-        return $eventId !== null && Event::query()->whereKey($eventId)->where('status', 'cancelled')->exists();
+        return $invoice->event_id !== null && Event::query()->whereKey($invoice->event_id)->where('status', 'cancelled')->exists();
     }
 
     /** @return int open invoices of the event whose reminders wait while it is cancelled */
@@ -69,68 +67,7 @@ class Reminders
             return false;
         }
 
-        $attachments = [['invoice_id' => $invoice->id, 'paid' => false]];
-        $fee = $kind === 'overdue' ? $this->fee($invoice, abs($days)) : null;
-        if ($fee !== null) {
-            $attachments[] = ['invoice_id' => $fee->id, 'paid' => false];
-        }
-
-        return InvoiceMail::queue($invoice, $kind === 'before_due' ? 'payment_reminder' : 'payment_overdue', $attachments);
-    }
-
-    /**
-     * Reminder fee of a level in cents (off by default). The fees are listed in the same order as the days, as both
-     * were entered: days "21,7" with fees "0;5" are 5.00 after 7 days. Sorting the days first would give the fee to the
-     * wrong reminder.
-     */
-    public function feeCents(int $days): int
-    {
-        $levels = array_map(intval(...), explode(',', (string) Settings::get('invoice_overdue_days')));
-        $position = $days > 0 ? array_search($days, $levels, true) : false;
-        $fees = array_map(trim(...), explode(';', (string) Settings::get('invoice_overdue_fees')));
-
-        return $position === false ? 0 : (int) round(((float) str_replace(',', '.', $fees[$position] ?? '0')) * 100);
-    }
-
-    /**
-     * The fee of a reminder of the invoice in cents: none on a fee, and none for a level whose fee was invoiced already – after
-     * *Extend deadline* the reminders are sent again, their fees are not owed twice.
-     */
-    public function feeCentsFor(Invoice $invoice, int $days): int
-    {
-        if ($invoice->fee_for_id !== null) {
-            return 0;
-        }
-        $cents = $this->feeCents(abs($days));
-
-        return $cents > 0 && Invoice::query()->where('fee_for_id', $invoice->id)->where('installment_key', self::feeKey($days))->whereNotIn('status', ['cancelled', 'corrected'])->exists() ? 0 : $cents;
-    }
-
-    /** The level a reminder fee is for, kept on its invoice. */
-    private static function feeKey(int $days): string
-    {
-        return 'reminder-fee-'.abs($days);
-    }
-
-    /** Issued invoices never change, so the fee is an own invoice; there is no fee on a fee. */
-    private function fee(Invoice $invoice, int $days): ?Invoice
-    {
-        $cents = $this->feeCentsFor($invoice, $days);
-        if ($cents <= 0) {
-            return null;
-        }
-        $locale = Language::current();
-
-        return DB::transaction(function () use ($invoice, $cents, $locale, $days) {
-            $fee = Invoice::query()->create([
-                'payer_id' => $invoice->payer_id, 'currency' => $invoice->currency, 'total_cents' => $cents,
-                'payer_name' => $invoice->payer_name, 'payer_address' => $invoice->payer_address, 'fee_for_id' => $invoice->id, 'installment_key' => self::feeKey($days), 'created_by_id' => auth()->id(),
-                'organisation_id' => $invoice->organisation_id, 'payer_vat_id' => $invoice->payer_vat_id,
-            ]);
-            $fee->lines()->create(['description' => trans('finance.reminder_fee', ['number' => $invoice->number], $locale), 'amount_cents' => $cents, 'discount_cents' => 0, 'sort' => 0]);
-
-            return app(Invoices::class)->issue($fee);
-        });
+        return InvoiceMail::queue($invoice, $kind === 'before_due' ? 'payment_reminder' : 'payment_overdue', [['invoice_id' => $invoice->id, 'paid' => false]]);
     }
 
     /** @return array{0: string, 1: int}|null the reminder that is due today (kind, days) */

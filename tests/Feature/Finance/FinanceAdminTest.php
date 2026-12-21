@@ -202,39 +202,18 @@ class FinanceAdminTest extends TestCase
         $this->assertSame('2027-1', $this->issued('deposit')->number);
     }
 
-    public function test_reminder_fee_is_off_by_default_and_an_own_invoice_otherwise(): void
+    public function test_a_reminder_is_sent_once_per_level_and_adds_no_invoice(): void
     {
         Settings::set('invoice_overdue_days', '7,21');
         $invoice = $this->issued('deposit');
         $reminders = app(Reminders::class);
         $this->travelTo(Carbon::parse('2027-02-06 12:00'));
         $this->assertTrue($reminders->send($invoice, 'overdue', -7));
-        $this->assertSame(1, Invoice::query()->count());
-
-        Settings::set('invoice_overdue_fees', '0;5,50');
-        $this->assertSame(0, $reminders->feeCents(7));
-        $this->assertSame(550, $reminders->feeCents(21));
+        $this->travelTo(Carbon::parse('2027-02-20 12:00'));
         $this->assertTrue($reminders->send($invoice, 'overdue', -21));
-        $fee = Invoice::query()->where('fee_for_id', $invoice->id)->sole();
-        $this->assertSame([550, 'issued'], [$fee->total_cents, $fee->status]);
         $this->assertFalse($reminders->send($invoice, 'overdue', -21), 'each reminder only once');
-        $this->assertTrue($reminders->send($fee, 'overdue', -21));
-        $this->assertSame(2, Invoice::query()->count(), 'no fee on a fee');
+        $this->assertSame(1, Invoice::query()->count());
         $this->assertSame(10000, $invoice->fresh()?->total_cents);
-    }
-
-    /** The fees belong to the days as they were entered, whatever their order: 21 first means the first fee is the one after 21 days. */
-    public function test_a_reminder_fee_belongs_to_the_day_at_the_same_place_of_the_list(): void
-    {
-        Settings::set('invoice_overdue_days', '21, 7');
-        Settings::set('invoice_overdue_fees', '0;5');
-        $reminders = app(Reminders::class);
-        $this->assertSame([500, 0], [$reminders->feeCents(7), $reminders->feeCents(21)], '21 → 0, 7 → 5.00');
-        Settings::set('invoice_overdue_days', '0,7,21');
-        Settings::set('invoice_overdue_fees', '1;2;3');
-        $this->assertSame([200, 300, 0], [$reminders->feeCents(7), $reminders->feeCents(21), $reminders->feeCents(14)], 'a day that is no reminder keeps its place in the list');
-        Settings::set('invoice_overdue_fees', '1');
-        $this->assertSame(0, $reminders->feeCents(21), 'no fee entered for it');
     }
 
     /** What kasmin:invoices:remind really does, and its description says so: nothing calls it, and it asks nobody. */
@@ -255,21 +234,19 @@ class FinanceAdminTest extends TestCase
     public function test_no_reminders_while_the_event_is_cancelled(): void
     {
         Settings::set('invoice_overdue_days', '7,21');
-        Settings::set('invoice_overdue_fees', '0;5,50');
         $invoice = $this->issued('deposit');
         $reminders = app(Reminders::class);
         $this->travelTo(Carbon::parse('2027-02-20 12:00'));
         $this->assertCount(1, $reminders->pending());
 
-        // Cancelled: the dialog names the open invoice, and neither reminders nor reminder fees go out; the invoice stays.
+        // Cancelled: the dialog names the open invoice, and no reminders go out; the invoice stays.
         $this->actAs('board');
         Livewire::test(EditEvent::class, ['record' => $this->event->getRouteKey()])->mountAction('cancel_event')->assertMountedActionModalSee('one open invoice')
             ->setActionData(['confirm' => 'cancel'])->callMountedAction()->assertHasNoActionErrors();
         $this->assertSame('cancelled', $this->event->refresh()->status);
         $this->assertSame([], $reminders->pending());
         $this->assertFalse($reminders->send($invoice->refresh(), 'overdue', -21));
-        $this->assertSame(1, Invoice::query()->count(), 'no reminder fee');
-        $this->assertSame('issued', $invoice->refresh()->status);
+                $this->assertSame('issued', $invoice->refresh()->status);
 
         // It takes place after all: the reminders go on.
         Livewire::test(EditEvent::class, ['record' => $this->event->getRouteKey()])->callAction('reinstate_event', data: ['status' => 'open'])->assertHasNoActionErrors();

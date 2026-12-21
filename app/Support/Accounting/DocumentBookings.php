@@ -444,14 +444,12 @@ class DocumentBookings
     {
         $installment = $invoice->event !== null ? $invoice->installmentAmong($invoice->event->installments) : null;
         $types = MembershipType::query()->whereIn('id', $invoice->lines->pluck('membership_type_id')->filter()->unique()->all())->get()->keyBy('id');
-        // A reminder fee belongs to the event of the invoice it is for – of a single invoice, to the cost centre of its first line.
-        $feeFor = $invoice->fee_for_id !== null ? Invoice::query()->with('event.series', 'lines')->find($invoice->fee_for_id) : null;
         $discounts = Account::system('discounts');
-        // Every line names the event of the invoice (a reminder fee: the event of the invoice it is for), 0.33.
-        $event = $invoice->event_id ?? $feeFor?->event_id;
+        // Every line names the event of the invoice, 0.33.
+        $event = $invoice->event_id;
         $rows = [$this->side(Account::system('receivables'), $invoice->total_cents) + ['person_id' => $invoice->payer_id, 'organisation_id' => $invoice->organisation_id, 'text' => $invoice->payer_name, 'event' => $event]];
         foreach ($invoice->lines as $line) {
-            [$account, $center] = $this->revenue($invoice, $line, $installment, $types->get((int) $line->membership_type_id), $feeFor);
+            [$account, $center] = $this->revenue($invoice, $line, $installment, $types->get((int) $line->membership_type_id));
             // A membership fee belongs to its period – one for a period in a later accounting period waits on
             // Deferred income until that accounting period begins (Deferrals, like a deposit for a later event).
             $defer = $line->kind === null && $line->membership_type_id !== null && $event === null ? $line->period_starts_on?->toDateString() : null;
@@ -500,18 +498,16 @@ class DocumentBookings
      *
      * @return array{0: Account, 1: int|null}
      */
-    private function revenue(Invoice $invoice, InvoiceLine $line, ?EventInstallment $installment, ?MembershipType $type, ?Invoice $feeFor): array
+    private function revenue(Invoice $invoice, InvoiceLine $line, ?EventInstallment $installment, ?MembershipType $type): array
     {
-        $event = $invoice->event ?? $feeFor?->event;
+        $event = $invoice->event;
         // The fee of a membership for the duration of an event: on the account and cost centre of its type, not of the instalment.
         $member = $line->kind === 'event_membership';
         // Membership fees can belong to a project, e.g. as a fixed part of the costs of the camp.
-        $center = $line->cost_center_id ?? $type->cost_center_id ?? $event?->costCenterId()
-            ?? $feeFor?->lines->first()?->cost_center_id;
+        $center = $line->cost_center_id ?? $type->cost_center_id ?? $event?->costCenterId();
         $configured = $line->revenue_account_id ?? ($member ? null : $installment?->revenue_account_id) ?? $type?->revenue_account_id;
         $configured = $configured !== null ? Account::query()->find($configured) : null; // an account deleted since: by the rules below
         $account = match (true) {
-            $invoice->fee_for_id !== null => Account::system('reminder_fees'),
             $line->kind === 'cancellation_fee' => Account::system('cancellation_fees'),
             $configured !== null => $configured,
             $line->membership_type_id !== null => Account::system('membership_fees'),

@@ -56,7 +56,7 @@ class InvoiceSettingsPage extends SettingsPage
     protected static function keys(): array
     {
         return ['organisation_iban', 'organisation_bic', 'organisation_bank', 'invoice_number_format', 'invoice_next_number', 'invoice_due_days',
-            'invoice_reminder_days_before', 'invoice_overdue_days', 'invoice_overdue_fees',
+            'invoice_reminder_days_before', 'invoice_overdue_days',
             ...array_map(DocumentTemplates::setting(...), array_keys(DocumentTemplates::PURPOSES))];
     }
 
@@ -141,7 +141,6 @@ class InvoiceSettingsPage extends SettingsPage
                 TextInput::make('invoice_due_days')->label(__('admin.settings.due_days'))->numeric()->minValue(0)->required(),
                 TextInput::make('invoice_reminder_days_before')->label(__('admin.settings.reminder_before'))->numeric()->minValue(0)->hintIcon(...$hint('reminder_before')),
                 TextInput::make('invoice_overdue_days')->label(__('admin.settings.overdue_days'))->regex('/^\s*\d+(\s*,\s*\d+)*\s*$/')->hintIcon(...$hint('overdue_days')),
-                TextInput::make('invoice_overdue_fees')->label(__('admin.settings.overdue_fees'))->regex('/^\s*\d+([.,]\d{1,2})?(\s*;\s*\d+([.,]\d{1,2})?)*\s*$/')->placeholder('0')->hintIcon(...$hint('overdue_fees')),
             ]),
             // Which template prints what; an empty field uses the template of the invoices.
             Section::make(Letters::text('documents.settings.section'))->id('templates')->description(Letters::text('documents.settings.description'))->columns(['md' => 2])

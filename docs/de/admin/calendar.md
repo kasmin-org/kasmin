@@ -229,7 +229,7 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
   Beispiel: 38 Anmeldungen, 12 offene Rechnungen zu 250,00, davon 3 mit 100,00 angezahlt – 38 Anmeldungen storniert, 12
   Gutschriften zu −250,00, 3 Vorschläge zur Rückzahlung über 100,00. Alles in einem Schritt: Lässt sich eine Gutschrift nicht
   buchen, bleibt die Veranstaltung, wie sie war;
-- **Rechnungen bleiben, aber automatische Zahlungserinnerungen und Mahngebühren ruhen** für die Rechnungen der Veranstaltung,
+- **Rechnungen bleiben, aber automatische Zahlungserinnerungen ruhen** für die Rechnungen der Veranstaltung,
   solange sie abgesagt ist; der Dialog nennt die Zahl der offenen Rechnungen. Mit *Findet doch statt* laufen sie weiter (eine
   inzwischen fällige Erinnerung geht dann hinaus). Beispiel: Anzahlung fällig am 29. Jänner, abgesagt am 2. Februar – keine
   Erinnerung am 5. Februar (7 Tage) und keine am 19. Februar (21 Tage, mit Gebühr); am 20. Februar findet sie doch statt, die

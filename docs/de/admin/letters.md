@@ -222,7 +222,7 @@ sind meist schon im Klick fertig.
 
 ## 3. Das PDF
 
-Jeder Brief beginnt auf einer neuen Seite; seine Rechnungen (eine Rechnung, eine Mahnung mit der Rechnung der Mahngebühr, eine
+Jeder Brief beginnt auf einer neuen Seite; seine Rechnungen (eine Rechnung, eine Mahnung mit der Rechnung, eine
 Zahlungsbestätigung mit der bezahlten Rechnung) folgen auf eigenen Seiten, genau so, wie ihr PDF aussieht. Vorsicht beim
 beidseitigen Druck: Ein Brief kann eine ungerade Seitenzahl haben.
 

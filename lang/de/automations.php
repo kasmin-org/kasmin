@@ -46,7 +46,6 @@ return [
     'trigger_label' => 'Ausgelöst durch', 'created' => 'Erstellt', 'expires' => 'Läuft ab',
     'items' => [
         'mailing' => '„:name“ verschicken (:count Mails)',
-        'reminder_fee' => 'Spesen :amount',
         'reminder' => 'Erinnerung zu Rechnung :number (:name)', 'reminder_before_due' => ':days Tage vor Fälligkeit', 'reminder_overdue' => ':days Tage überfällig',
         'correction' => 'Rechnung :number korrigieren (:name)',
         'offer' => 'Platz anbieten: :name (:event, Wartelistenplatz :position)',

@@ -178,7 +178,7 @@ class DocumentBookingsTest extends TestCase
         $this->assertSame(['receivables: +1500', 'other_income: -1500 [General]'], $this->lines($this->entry($single, 'invoice')));
     }
 
-    public function test_membership_fee_invoices_reminder_fees_and_cancellation_fees_have_their_own_accounts(): void
+    public function test_membership_fee_invoices_and_cancellation_fees_have_their_own_accounts(): void
     {
         $this->start();
         $type = MembershipType::query()->where('key', 'associate')->firstOrFail();
@@ -190,10 +190,6 @@ class DocumentBookingsTest extends TestCase
         $membership = app(Invoices::class)->issue($fees->draft(2027, $fees->pending(2027)->first() ?? collect()) ?? throw new \RuntimeException('nothing owed'));
         $this->assertSame(['receivables: +5000', 'membership_fees: -5000 [Camp]'], $this->lines($this->entry($membership, 'invoice')));
         $this->assertSame('Rechnung '.$membership->number.' – Alex Ash', $this->entry($membership, 'invoice')->text);
-
-        $fee = Invoice::query()->create(['payer_id' => $this->guardian->id, 'payer_name' => 'Alex Ash', 'total_cents' => 500, 'fee_for_id' => $membership->id]);
-        $fee->lines()->create(['description' => 'Reminder fee', 'amount_cents' => 500, 'discount_cents' => 0]);
-        $this->assertSame(['receivables: +500', 'reminder_fees: -500 [General]'], $this->lines($this->entry(app(Invoices::class)->issue($fee), 'invoice')), 'a fee invoice has no event');
 
         $cancelled = Invoice::query()->create(['event_id' => $this->event->id, 'installment_key' => 'balance', 'payer_id' => $this->guardian->id, 'payer_name' => 'Alex Ash', 'total_cents' => 2500]);
         $cancelled->lines()->create(['participation_id' => $ann->id, 'person_id' => $ann->person_id, 'description' => 'Cancellation fee – Ann Ash', 'amount_cents' => 2500, 'discount_cents' => 0, 'kind' => 'cancellation_fee']);

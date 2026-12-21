@@ -214,7 +214,7 @@ are for events that repeat within a season; both work together – create the fi
   with a hint). Example: 38 registrations, 12 open invoices of 250.00, 3 of them paid 100.00 – 38 registrations cancelled, 12
   credit notes of −250.00, 3 refund proposals of 100.00. All in one step: a credit note that cannot be booked leaves the event
   as it was;
-- **invoices stay, but automatic payment reminders and reminder fees stop** for the invoices of the event while it is
+- **invoices stay, but automatic payment reminders stop** for the invoices of the event while it is
   cancelled; the dialog names the number of open invoices. With *Take place after all* they go on (a reminder that became
   due meanwhile is sent then). Example: deposit due on 29 January, event cancelled on 2 February – no reminder on 5 February
   (7 days) nor on 19 February (21 days, with fee); reinstated on 20 February, the reminder of 21 days goes out the next run;

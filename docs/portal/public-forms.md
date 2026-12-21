@@ -89,4 +89,4 @@ Every common browser has JavaScript switched on. If a form does not send, check 
 
 Your organisation can show a form directly on its website. It works the same way: send, confirm the mail, done.
 
-Technical details → [Public forms and portal](../operations/public-forms.md)
+Technical details → [Public forms and portal](../events/registration.md)

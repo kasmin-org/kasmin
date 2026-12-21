@@ -1788,7 +1788,7 @@ function ks_published_requirements(array $requirements, string $version): array
 {
     $from = $requirements['minimum_from'] ?? null;
     if (is_string($from) && preg_match('/^(\d+\.\d+)\.\d+$/', $from, $m) === 1) {
-        $requirements['extensions'] = [...(array) ($requirements['extensions'] ?? []), 'Kasmin '.$m[1].' needs a new installation, see docs/admin/upgrading.md'];
+        $requirements['extensions'] = [...(array) ($requirements['extensions'] ?? []), 'Kasmin '.$m[1].' needs a new installation, see docs/installation/upgrading.md'];
     }
 
     return ['version' => $version] + $requirements;
@@ -2530,7 +2530,7 @@ function ks_code_file_page(): string
         .'<body style="font-family:system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem">'
         .'<p lang="de"><strong>Diese Datei ist nur per FTP abrufbar.</strong> Sie enthält den Zugangscode des Setup-Skripts. Laden Sie sie mit einem FTP(S)-Programm oder dem Dateimanager Ihres Hostings herunter und öffnen Sie sie dort – im Browser zeigt sie den Code aus Sicherheitsgründen nicht.</p>'
         .'<p lang="en"><strong>This file can only be read via FTP.</strong> It holds the access code of the set-up script. Download it with an FTP(S) program or the file manager of your hoster and open it there – in the browser it never shows the code, for security.</p>'
-        .'<p><a href="'.ks_docs_url('getting-started/web-hosting', 'en').'#access-code" target="_blank" rel="noopener">Dokumentation / documentation</a></p></body></html>';
+        .'<p><a href="'.ks_docs_url('installation/web-hosting', 'en').'#access-code" target="_blank" rel="noopener">Dokumentation / documentation</a></p></body></html>';
 }
 
 /**
@@ -2686,7 +2686,7 @@ $_SESSION['lang'] = $lang;
 $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES);
 $tt = static fn (string $key, array $replace = []): string => htmlspecialchars(ks_t($key, $lang, $replace), ENT_QUOTES);
 $paragraphs = static fn (string $text): string => '<p>'.implode('</p><p>', array_map($h, explode("\n\n", $text))).'</p>';
-$docs = ks_docs_url('getting-started/web-hosting', $lang);
+$docs = ks_docs_url('installation/web-hosting', $lang);
 // Every reference to the documentation is a link (new tab) to its section, in the language of the page.
 $docsAt = static fn (string $page, string $anchor, ?string $tag = null): string => ks_docs_url($page, $lang, $tag).'#'.ks_t('anchors.'.$anchor, $lang);
 
@@ -3137,7 +3137,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
             <input type="hidden" name="action" value="next">
             <?php if ($ignoresHtaccess) { ?>
                 <div class="error" role="alert" data-htaccess><?= $paragraphs(ks_t('step1.htaccess', $lang, ['server' => (string) ($_SERVER['SERVER_SOFTWARE'] ?? ''), 'public' => $target.'/public'])) ?>
-                    <p><a href="<?= $h($docsAt('admin/installation-problems', 'htaccess')) ?>" target="_blank" rel="noopener" data-htaccess-docs><?= $tt('step1.htaccess_docs') ?></a></p>
+                    <p><a href="<?= $h($docsAt('installation/troubleshooting', 'htaccess')) ?>" target="_blank" rel="noopener" data-htaccess-docs><?= $tt('step1.htaccess_docs') ?></a></p>
                     <div class="row"><input type="checkbox" id="server_configured" name="server_configured" value="1"><label for="server_configured" style="margin:0"><?= $tt('step1.htaccess_done') ?></label></div>
                 </div>
             <?php } ?>
@@ -3148,7 +3148,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
         </form>
     <?php } elseif ($showStep === 2) { ?>
         <h2><?= $tt('step2.title') ?></h2>
-        <div class="explain"><?= $paragraphs(ks_t('step2.explain', $lang)) ?><p><a href="<?= $h($docsAt('getting-started/web-hosting', 'database')) ?>" target="_blank" rel="noopener"><?= $tt('common.docs') ?></a></p></div>
+        <div class="explain"><?= $paragraphs(ks_t('step2.explain', $lang)) ?><p><a href="<?= $h($docsAt('installation/web-hosting', 'database')) ?>" target="_blank" rel="noopener"><?= $tt('common.docs') ?></a></p></div>
         <?php if (! $unlocked && $window > 0 && $needCode === null) { ?>
             <div class="notice" data-window><p><?= $tt('step2.window', ['minutes' => max(1, (int) ceil($window / 60))]) ?></p></div>
         <?php } ?>
@@ -3161,7 +3161,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
                     <?= $needCode !== null ? $paragraphs($needCode) : ($window === 0 ? $paragraphs(ks_window_message($lang, @filemtime($scriptFile) ?: null)) : '') ?>
                     <h3><?= $tt('code.title') ?></h3>
                     <?= $paragraphs(ks_t('code.explain', $lang, ['file' => KASMIN_CODE_FILE])) ?>
-                    <p><a href="<?= $h($docsAt('operations/installation', 'access_code')) ?>" target="_blank" rel="noopener"><?= $tt('code.docs') ?></a></p>
+                    <p><a href="<?= $h($docsAt('installation/technical/installer', 'access_code')) ?>" target="_blank" rel="noopener"><?= $tt('code.docs') ?></a></p>
                     <label for="code"><?= $tt('code.label') ?></label>
                     <input id="code" name="code" autocomplete="off" <?= $window === 0 ? 'required' : '' ?>>
                 </div>
@@ -3201,7 +3201,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
         <script>(function () { var s = document.getElementById('db_tls'), b = document.getElementById('db_ca_box'); if (s && b) { s.addEventListener('change', function () { b.hidden = s.value !== 'tls'; }); } })();</script>
     <?php } else { ?>
         <h2><?= $tt('step3.title') ?></h2>
-        <div class="explain"><?= $paragraphs(ks_t($unpacked !== null ? 'step3.explain_unpacked' : 'step3.explain', $lang)) ?><p><a href="<?= $h($docsAt('getting-started/web-hosting', 'version', $current['tag'] ?? null)) ?>" target="_blank" rel="noopener"><?= $tt('common.docs') ?></a></p></div>
+        <div class="explain"><?= $paragraphs(ks_t($unpacked !== null ? 'step3.explain_unpacked' : 'step3.explain', $lang)) ?><p><a href="<?= $h($docsAt('installation/web-hosting', 'version', $current['tag'] ?? null)) ?>" target="_blank" rel="noopener"><?= $tt('common.docs') ?></a></p></div>
         <?php if ($running) { ?>
             <div id="progress" data-progress>
                 <p><strong><?= $h(isset($job['version']) ? ks_t('progress.title', $lang, ['version' => (string) $job['version']]) : ks_t('progress.title_check', $lang, ['version' => (string) $unpacked])) ?></strong></p>
@@ -3289,7 +3289,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
                         <p><strong><?= $tt('step3.unsigned_title') ?></strong></p>
                         <p><?= $tt('step3.unsigned_'.$kind, ['version' => (string) $current['name']]) ?></p>
                         <div class="row"><input type="checkbox" id="unsigned" name="allow_unsigned" value="1" required><label for="unsigned" style="font-weight:400"><?= $tt('step3.unsigned_confirm') ?></label></div>
-                        <p><a href="<?= $h($docsAt('operations/installation', 'signature')) ?>" target="_blank" rel="noopener"><?= $tt('step3.signature_docs') ?></a></p>
+                        <p><a href="<?= $h($docsAt('installation/technical/installer', 'signature')) ?>" target="_blank" rel="noopener"><?= $tt('step3.signature_docs') ?></a></p>
                     </div>
                 <?php } ?>
                 <p><small><?= $tt('step3.folder') ?> <code><?= $h($target) ?></code></small></p>

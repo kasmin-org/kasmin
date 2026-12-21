@@ -44,7 +44,7 @@ user interface.
   still checks everything again.
 - **Sensible defaults:** the country of the organisation, usual values, proposals instead of empty fields.
 - **Date fields** are typed or picked, everywhere the same field, shown as `DD/MM/YYYY` (German `TT.MM.JJJJ`) whatever the language of
-  the browser ([Date fields](../operations/admin-forms.md)).
+  the browser ([Date fields](../administration/dashboard.md)).
 - **Long forms** have tabs or sections; rare fields are collapsed under *Weitere Angaben*; repeated blocks (e.g. roles)
   are collapsed and show a summary.
 - Forms use the **full width** where fields would otherwise be cut off.
@@ -53,7 +53,7 @@ user interface.
   with unsaved changes asks first (`unsavedChangesAlerts()`).
 - **Drafts:** long forms (event, mailing) keep a draft in the browser and offer "Entwurf vom … wiederherstellen?"
   (`FormDraft`).
-- Details: [forms of the administration](../operations/admin-forms.md).
+- Details: [forms of the administration](../administration/dashboard.md).
 
 ## 4. Switches and settings
 
@@ -68,7 +68,7 @@ user interface.
   part rebuilds the menu at once, and the part is gone by address and REST/MCP as well (a test per switch). It calls the same service as
   REST, and *Undo* only goes through `Undo`.
 - Error messages stay until they are closed (`TimedNotification`).
-- Details: [settings and switches](../operations/settings-switches.md).
+- Details: [settings and switches](../administration/system.md).
 
 ## 5. Actions and confirmations
 
@@ -92,7 +92,7 @@ user interface.
   `emptyStateActions`), with a fitting icon.
 - Hidden fixed person fields do not appear as a column either.
 - Number badges in the menu have a tooltip saying what they count (`navigationBadgeTooltip`).
-- Details: [lists of the administration](../operations/admin-lists.md).
+- Details: [lists of the administration](../administration/dashboard.md).
 
 ## 7. Navigation, dashboard and page structure
 
@@ -116,7 +116,7 @@ user interface.
 - **Portal:** the start page shows "Bitte erledigen" at the top with all missing details and open invoices per child;
   cards that lead to a page look clickable ("Details →"); areas without content do not appear.
 - Every public form keeps working without JavaScript (checked by the browser and the server).
-- Details: [public forms and portal](../operations/public-forms.md).
+- Details: [public forms and portal](../events/registration.md).
 
 ## 9. Phones
 

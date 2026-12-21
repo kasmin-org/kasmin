@@ -10,8 +10,8 @@
     @php
         $input = 'ki-input';
         $old = fn (string $key, mixed $default = null) => old($key, $data[$key] ?? $default);
-        $docs = \App\Support\System\Docs::url('getting-started/web-hosting');
-        $installDocs = \App\Support\System\Docs::url('operations/installation');
+        $docs = \App\Support\System\Docs::url('installation/web-hosting');
+        $installDocs = \App\Support\System\Docs::url('installation/technical/installer');
         $mailAnchor = app()->getLocale() === 'de' ? 'mailserver' : 'mail-server';
     @endphp
     {{-- The bar of the steps brings its styles (ks_step_bar_css()), the palette and its contrast

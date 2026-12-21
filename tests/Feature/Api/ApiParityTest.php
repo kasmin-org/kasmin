@@ -803,10 +803,10 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->deleteJson("/api/v1/webhooks/$id")->assertNotFound();
     }
 
-    /** The parity documentation cannot rot: a route without a line in docs/admin/api.md fails here. */
+    /** The parity documentation cannot rot: a route without a line in the pages of docs/api fails here. */
     public function test_every_api_route_is_named_in_the_documentation(): void
     {
-        $docs = (string) file_get_contents(base_path('docs/admin/api.md'));
+        $docs = implode("\n", array_map(fn (string $file): string => (string) file_get_contents($file), glob(base_path('docs/api/*.md')) ?: []));
         $checked = 0;
         foreach (Route::getRoutes()->getRoutes() as $route) {
             if (! str_starts_with($route->uri(), 'api/v1/')) {
@@ -815,12 +815,12 @@ class ApiParityTest extends TestCase
             // "/people/{person}/roles" is documented as `/people/{id}/roles`: any name may stand in the braces.
             $path = '/'.substr($route->uri(), strlen('api/v1/'));
             $pattern = '#`[^`\n]*'.str_replace('\{x\}', '\{[^}`/]+\}', preg_quote((string) preg_replace('/\{[^}]+\}/', '{x}', $path), '#')).'(?![A-Za-z0-9/{-])[^`\n]*`#';
-            $this->assertSame(1, preg_match($pattern, $docs), "{$path} (routes/api.php) is missing in docs/admin/api.md");
+            $this->assertSame(1, preg_match($pattern, $docs), "{$path} (routes/api.php) is missing in docs/api");
             $checked++;
         }
         $this->assertGreaterThan(140, $checked);
         foreach (ApiToken::SCOPES as $scope) {
-            $this->assertStringContainsString('`'.$scope.'`', $docs, "The scope {$scope} is missing in docs/admin/api.md");
+            $this->assertStringContainsString('`'.$scope.'`', $docs, "The scope {$scope} is missing in docs/api");
         }
         $this->assertStringContainsString('| Area | Browser | REST | MCP |', $docs);
     }

@@ -28,7 +28,7 @@ class MinimumVersionTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const string LINE = 'Kasmin 0.66 needs a new installation, see docs/admin/upgrading.md';
+    private const string LINE = 'Kasmin 0.66 needs a new installation, see docs/installation/upgrading.md';
 
     protected function setUp(): void
     {

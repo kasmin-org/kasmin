@@ -261,7 +261,7 @@ class LetterResource extends Resource
             // One label per address (labels of people only; a letter needs its own envelope).
             ...($people ? [Checkbox::make('merge')->label(__('letters.labels.merge'))->helperText(Children::text('letters.labels.merge_hint'))->default(false)
                 ->hintAction(Action::make('merge_help')->label(__('letters.labels.merge_help'))->icon('heroicon-m-question-mark-circle')
-                    ->url(Docs::url('admin/letters').(app()->getLocale() === 'de' ? '#4-adressetiketten' : '#4-address-labels'), shouldOpenInNewTab: true))] : []),
+                    ->url(Docs::url('communication/letters').(app()->getLocale() === 'de' ? '#4-adressetiketten' : '#4-address-labels'), shouldOpenInNewTab: true))] : []),
         ];
     }
 

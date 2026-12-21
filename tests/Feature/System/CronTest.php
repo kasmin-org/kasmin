@@ -223,8 +223,8 @@ class CronTest extends TestCase
         $events = app(Schedule::class)->events();
         $this->assertCount(1, $events);
         $this->assertSame('kasmin-cron', $events[0]->description);
-        // The documentation lists every task (de/en) – in the cron job page of "Operations & technology".
-        foreach (['docs/operations/cron.md', 'docs/de/operations/cron.md'] as $doc) {
+        // The documentation lists every task (de/en) – in the page of the cron job under "Installation".
+        foreach (['docs/installation/cron.md', 'docs/de/installation/cron.md'] as $doc) {
             $text = (string) file_get_contents(base_path($doc));
             foreach ($names as $name) {
                 $this->assertStringContainsString('`'.$name.'`', $text, $doc.' names '.$name);

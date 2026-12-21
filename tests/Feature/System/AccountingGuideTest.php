@@ -59,13 +59,13 @@ class AccountingGuideTest extends TestCase
                 }
             }
         }
-        $this->assertSame(Docs::url('admin/accounting', 'de').'#periods', AccountingGuide::url(PeriodResource::class, 'de'));
+        $this->assertSame(Docs::url('accounting/bookings', 'de').'#periods', AccountingGuide::url(PeriodResource::class, 'de'));
         $this->assertNull(AccountingGuide::url(Dashboard::class));
 
         Settings::set('use_accounting', '1');
         $this->actingAs($this->administrator('admin@example.org'));
-        foreach (['/admin/periods' => 'admin/accounting/#periods', '/admin/accounts' => 'admin/accounting/#chart-of-accounts', '/admin/settings/accounting' => 'admin/accounting/#accounting-settings',
-            '/admin/invoices' => 'admin/invoices/"'] as $path => $target) {
+        foreach (['/admin/periods' => 'accounting/bookings/#periods', '/admin/accounts' => 'accounting/chart-of-accounts/#chart-of-accounts', '/admin/settings/accounting' => 'accounting/chart-of-accounts/#accounting-settings',
+            '/admin/invoices' => 'money/invoices/"'] as $path => $target) {
             // The button is the only way to the documentation there – no second link "Help for this page"
             $this->get($path)->assertOk()->assertSeeHtml('data-guide-button')->assertSeeHtml($target)->assertSee('Guide')
                 ->assertDontSeeHtml('data-help-link')->assertDontSee('Help for this page');
@@ -77,16 +77,16 @@ class AccountingGuideTest extends TestCase
     public function test_the_help_link_stays_when_the_page_is_drawn_again(): void
     {
         $this->actingAs($this->administrator('admin@example.org'));
-        $help = 'href="'.Docs::url('admin/registration').'"';
+        $help = 'href="'.Docs::url('people/people').'"';
         $this->get('/admin/people')->assertOk()->assertSeeHtml($help);
         Livewire::test(ListPeople::class)->assertSeeHtml($help)->call('sortTable', 'last_name')->assertSeeHtml($help);
-        Livewire::test(GlobalSettingsPage::class)->assertSeeHtml('href="'.Docs::url('admin/system').'"');
+        Livewire::test(GlobalSettingsPage::class)->assertSeeHtml('href="'.Docs::url('administration/system').'"');
     }
 
     public function test_the_guide_follows_the_language_of_the_installation(): void
     {
         app()->setLocale('de');
         $this->assertStringContainsString('/de/docs/', (string) AccountingGuide::url(PeriodResource::class));
-        $this->assertStringEndsWith('admin/accounting/#periods', (string) AccountingGuide::url(PeriodResource::class));
+        $this->assertStringEndsWith('accounting/bookings/#periods', (string) AccountingGuide::url(PeriodResource::class));
     }
 }

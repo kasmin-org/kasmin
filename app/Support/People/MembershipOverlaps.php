@@ -108,7 +108,7 @@ class MembershipOverlaps
         }
 
         return [[
-            'key' => 'membership_overlaps', 'label' => __('memberships.overlaps.label'), 'status' => 'warning', 'url' => SystemStatus::docsUrl('admin/memberships'),
+            'key' => 'membership_overlaps', 'label' => __('memberships.overlaps.label'), 'status' => 'warning', 'url' => SystemStatus::docsUrl('people/memberships'),
             'detail' => $detail, 'overlaps' => self::people(),
         ]];
     }

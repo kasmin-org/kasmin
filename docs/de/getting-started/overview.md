@@ -26,7 +26,7 @@ Kasmin läuft auf gewöhnlichem Webhosting ohne Kommandozeile oder in Docker. Es
 
 - **Webhosting mit PHP 8.3 oder neuer** und eine Datenbank **MariaDB 10.11 oder MySQL 8.4** (oder neuer), 128 MB
   PHP-Speicher (256 MB empfohlen) und 30 Sekunden je Aufruf – das bieten die meisten Hosting-Pakete. Die ganze Liste mit
-  den Gründen: [Hosting → Was der Server bieten muss](../admin/hosting.md#was-der-server-bieten-muss).
+  den Gründen: [Hosting → Was der Server bieten muss](../installation/overview.md#was-der-server-bieten-muss).
   **Oder** einen Server mit **Docker**.
 - **Eine Domain oder Subdomain** für Kasmin, z. B. `verein.example.org`, mit HTTPS.
 - **Ein Postfach**, über das Kasmin sendet (SMTP-Zugang: Server, Benutzername, Passwort). Kasmin hat keine Passwörter:
@@ -34,7 +34,7 @@ Kasmin läuft auf gewöhnlichem Webhosting ohne Kommandozeile oder in Docker. Es
   funktionieren.
 - Beim Webhosting: **FTP-Zugang** (oder den Dateimanager Ihres Hosters) und die **Cronjob**-Funktion der
   Hosting-Verwaltung. Der Cronjob ist Pflicht – ohne ihn verlässt keine Mail Kasmin
-  ([warum](../operations/cron.md#ohne-cronjob-funktioniert-kasmin-nicht)).
+  ([warum](../installation/cron.md#ohne-cronjob-funktioniert-kasmin-nicht)).
 - Einen Browser mit **JavaScript** für die Verwaltung.
 
 ## Die drei Schritte
@@ -50,11 +50,11 @@ Kasmin läuft auf gewöhnlichem Webhosting ohne Kommandozeile oder in Docker. Es
                                                          └──────────────────────────────┘
 ```
 
-1. **Installieren** – auf Webhosting mit dem Setup-Skript ([Installation auf Webhosting](web-hosting.md)) oder mit
-   Docker ([Installation mit Docker](docker.md)).
-2. **Das erste Mal anmelden** und prüfen, dass Mails ankommen ([Erste Anmeldung](first-login.md)).
+1. **Installieren** – auf Webhosting mit dem Setup-Skript ([Installation auf Webhosting](../installation/web-hosting.md)) oder mit
+   Docker ([Installation mit Docker](../installation/docker.md)).
+2. **Das erste Mal anmelden** und prüfen, dass Mails ankommen ([Erste Anmeldung](first-setup.md)).
 3. **Einrichten**: erste Mitgliedsart und Gruppe, ein Mitglied, eine Veranstaltung und ein Anmeldeformular
    ([Ersteinrichtung](first-setup.md)).
 
-Danach weiter mit dem, was Sie brauchen: [Daten übernehmen](../data-migration/overview.md) (Import von Personen, Webling, KI-Assistent), [Rechnungen](../admin/invoices.md),
-[Mailvorlagen](../admin/mail.md), [Rollen für Ihr Team](../admin/roles.md).
+Danach weiter mit dem, was Sie brauchen: [Daten übernehmen](../people/import.md) (Import von Personen, Webling, KI-Assistent), [Rechnungen](../money/invoices.md),
+[Mailvorlagen](../communication/mail.md), [Rollen für Ihr Team](../administration/roles.md).

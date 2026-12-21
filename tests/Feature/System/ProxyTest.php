@@ -231,7 +231,7 @@ class ProxyTest extends TestCase
     }
 
     /**
-     * The headers nginx sends with the configuration of docs/admin/proxies.md: what it got ($sent), X-Forwarded-For ending with the
+     * The headers nginx sends with the configuration of docs/installation/technical/proxies.md: what it got ($sent), X-Forwarded-For ending with the
      * address it got the request from ($connection), the scheme and the host.
      *
      * @param  array<string, string>  $sent
@@ -245,7 +245,7 @@ class ProxyTest extends TestCase
 
     public function test_the_nginx_configuration_of_the_documentation_behind_cloudflare(): void
     {
-        // docs/admin/proxies.md: Cloudflare → nginx on the same server → Kasmin. nginx takes the visitor from
+        // docs/installation/technical/proxies.md: Cloudflare → nginx on the same server → Kasmin. nginx takes the visitor from
         // CF-Connecting-IP only from the ranges of Cloudflare (real_ip), passes CF-Connecting-IP on and ends X-Forwarded-For with
         // the address of the Cloudflare server ($realip_remote_addr). Kasmin: kind "Cloudflare", KASMIN_TRUSTED_PROXIES=127.0.0.1.
         config(['kasmin.trusted_proxies' => '127.0.0.1']);
@@ -264,7 +264,7 @@ class ProxyTest extends TestCase
         $this->assertSame('192.0.2.44', $this->probe('192.0.2.44', $this->nginx(self::CLOUDFLARE, ['CF-Connecting-IP' => self::VISITOR]))['ip']);
         // The explanation below the choice in the settings links to that page.
         foreach (Proxy::TYPES as $type) {
-            $this->assertStringContainsString('/admin/proxies/" target="_blank"', GlobalSettingsPage::proxyExplanation($type)->toHtml(), $type);
+            $this->assertStringContainsString('/installation/technical/proxies/" target="_blank"', GlobalSettingsPage::proxyExplanation($type)->toHtml(), $type);
         }
     }
 

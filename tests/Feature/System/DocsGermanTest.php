@@ -5,14 +5,14 @@ namespace Tests\Feature\System;
 use Tests\TestCase;
 
 /**
- * The documentation for administrators, the getting started section and the portal handbook exist in English
- * (docs/admin, docs/data-migration, docs/getting-started, docs/portal) and German (docs/de/…). Both have the same pages with the same
- * sections, so a change in one language is not forgotten in the other.
+ * The user documentation – from getting started to the portal handbook – exists in English (docs/<section>) and German
+ * (docs/de/<section>). Both have the same pages with the same sections, so a change in one language is not forgotten in the
+ * other. Not here: docs/api (English first) and docs/development (English only).
  */
 class DocsGermanTest extends TestCase
 {
     /** The sections of the documentation that must exist in both languages (also checked by tests/ci/check-docs.php). */
-    private const array SECTIONS = ['admin', 'data-migration', 'getting-started', 'operations', 'portal'];
+    private const array SECTIONS = ['getting-started', 'installation', 'installation/technical', 'people', 'events', 'money', 'accounting', 'communication', 'administration', 'portal'];
 
     public function test_every_page_exists_in_both_languages(): void
     {

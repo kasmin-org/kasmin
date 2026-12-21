@@ -19,10 +19,10 @@ class DocsTest extends TestCase
         $this->assertSame('dev', Docs::versionSlug('0.23.0-dev'));
         $this->assertSame('dev', Docs::versionSlug('0.46.2+feature-x.abc1234'));
         $this->assertSame('dev', Docs::versionSlug('unknown'));
-        $this->assertStringEndsWith('/admin/mail/', Docs::url('admin/mail'));
+        $this->assertStringEndsWith('/communication/mail/', Docs::url('communication/mail'));
         config(['kasmin.version' => '0.46.2']);
-        $this->assertSame('https://www.kasmin.org/docs/0.46.2/admin/mail/', Docs::url('admin/mail', 'en'));
-        $this->assertSame('https://www.kasmin.org/de/docs/0.46.2/admin/mail/', Docs::url('admin/mail', 'de'));
+        $this->assertSame('https://www.kasmin.org/docs/0.46.2/communication/mail/', Docs::url('communication/mail', 'en'));
+        $this->assertSame('https://www.kasmin.org/de/docs/0.46.2/communication/mail/', Docs::url('communication/mail', 'de'));
     }
 
     public function test_every_admin_page_has_a_help_page_that_exists(): void

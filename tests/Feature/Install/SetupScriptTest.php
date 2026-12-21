@@ -51,7 +51,7 @@ class SetupScriptTest extends TestCase
         $run->run();
         $this->assertStringContainsString('Diese Datei ist nur per FTP abrufbar.', $run->getOutput());
         $this->assertStringContainsString('This file can only be read via FTP.', $run->getOutput());
-        $this->assertStringContainsString('https://www.kasmin.org/docs/latest/getting-started/web-hosting/#access-code', $run->getOutput());
+        $this->assertStringContainsString('https://www.kasmin.org/docs/latest/installation/web-hosting/#access-code', $run->getOutput());
         $this->assertStringNotContainsString($code, $run->getOutput());
         $this->assertSame($code, \ks_access_code($this->dir)['code'], 'the code stays the same');
     }

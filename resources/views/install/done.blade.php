@@ -19,7 +19,7 @@
         <p class="mb-4 rounded-lg notice-warning p-3 text-sm" role="alert" data-mail-none>{{ __('install.mail.done_none', ['to' => $adminEmail ?? '']) }}</p>
     @endif
     @if (($mailTest ?? 'none') !== 'passed')
-        <p class="mb-4 text-sm"><a class="text-kasmin-text underline hover:decoration-2" href="{{ \App\Support\System\Docs::url('operations/installation') }}#{{ app()->getLocale() === 'de' ? 'mailserver' : 'mail-server' }}" target="_blank" rel="noopener">{{ __('install.mail.docs') }}</a></p>
+        <p class="mb-4 text-sm"><a class="text-kasmin-text underline hover:decoration-2" href="{{ \App\Support\System\Docs::url('installation/technical/installer') }}#{{ app()->getLocale() === 'de' ? 'mailserver' : 'mail-server' }}" target="_blank" rel="noopener">{{ __('install.mail.docs') }}</a></p>
     @endif
     @if (\App\Support\System\CronCommands::needed())
         {{-- The cron job of this installation, ready to copy. --}}

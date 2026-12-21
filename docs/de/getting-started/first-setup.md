@@ -45,10 +45,10 @@ Mitgliedschaft einer Art in die Gruppe auf, und sie bleibt von selbst aktuell.
 
 Die Standardinhalte bringen schon *Ordentliches Mitglied*, *Außerordentliches Mitglied* und *Ehrenmitglied* mit; benennen
 Sie sie um oder löschen Sie sie nach Bedarf. Wer nur für eine Veranstaltung Mitglied wird, braucht keine eigene Art
-([Mitgliedschaft für die Dauer einer Veranstaltung](../admin/event-memberships.md)).
+([Mitgliedschaft für die Dauer einer Veranstaltung](../people/memberships.md)).
 
 Den Jahresbeitrag verrechnet später die Automatisierung *Mitgliedsbeiträge*
-([Mitgliedschaften](../admin/memberships.md#mitgliedsarten-und-beiträge)).
+([Mitgliedschaften](../people/memberships.md#mitgliedsarten-und-beiträge)).
 
 ## 2. Die erste Gruppe
 
@@ -59,7 +59,7 @@ Den Jahresbeitrag verrechnet später die Automatisierung *Mitgliedsbeiträge*
    *Mitgliedschaft* ist *Ordentliches Mitglied*, oder *Alter* von 8 bis 12.)
 3. **Gruppe anlegen**. Die Seite der Gruppe öffnet sich; darunter steht die Liste **Mitglieder** mit **Person hinzufügen**.
 
-Personen fügen Sie in Schritt 3 hinzu. Mehr: [Gruppen](../admin/groups.md).
+Personen fügen Sie in Schritt 3 hinzu. Mehr: [Gruppen](../people/groups.md).
 
 ## 3. Das erste Mitglied
 
@@ -83,7 +83,7 @@ oder in *Personen → Personen* mehrere Personen auswählen und die Sammelaktion
                └─ Gruppen: Team
 ```
 
-Viele Mitglieder auf einmal kommen mit dem Import ([Import](../admin/import.md)).
+Viele Mitglieder auf einmal kommen mit dem Import ([Import](../people/import.md)).
 
 ## 4. Veranstaltungsreihe und Veranstaltung
 
@@ -131,7 +131,7 @@ nachweisen, was akzeptiert wurde.
    - **Fragen bei der Anmeldung**: das Formular aus Schritt 5.
 4. Reiter **Preise und Raten**: ein **Ratenplan** mit Raten (Anzahlung und Rest), wenn Sie wollen, und unter *Weitere Funktionen
    hinzufügen* → *Storno* die **Stornogebühr** und die **Stornobedingungen** (der Text, der vor der Anmeldung und beim Stornieren
-   angezeigt wird) ([Rechnungen](../admin/invoices.md)).
+   angezeigt wird) ([Rechnungen](../money/invoices.md)).
 5. **Veranstaltung anlegen**.
 
 ```text
@@ -140,7 +140,7 @@ nachweisen, was akzeptiert wurde.
    Stornobedingungen: „Kostenlose Stornierung bis 1. Juni …“
 ```
 
-Mehr: [Veranstaltungen](../admin/events.md), [Rollen der Teilnehmenden](../admin/participant-roles.md).
+Mehr: [Veranstaltungen](../events/events.md), [Rollen der Teilnehmenden](../events/events.md).
 
 ## 7. Der Link: öffentliches Formular oder Portal
 
@@ -161,7 +161,7 @@ Wie angemeldet wird, hängt davon ab, wer anmeldet:
 5. **Aktiv** einschalten – ein neues Formular beginnt ausgeschaltet – und **Anlegen**.
 
 Wer das Formular absendet, bestätigt die Adresse mit einem Link in einer Mail; erst dann wird die Anmeldung gespeichert
-([Anmeldung → Öffentliche Formulare](../admin/registration.md#öffentliche-formulare)).
+([Anmeldung → Öffentliche Formulare](../events/registration.md#öffentliche-formulare)).
 
 **Portal für Familien** – Familien, die noch nicht in Kasmin sind, registrieren sich selbst mit dem Formular
 *Registrierung (Familienkonto)*. Jede Installation hat eines, ausgeschaltet: *Personen → Formulare → Öffentliche
@@ -187,13 +187,112 @@ die Auswahl schreiben** verwenden: Das legt einen Entwurf einer Aussendung für 
 **Auf Ihrer Website:** Setzen Sie die Adresse des öffentlichen Formulars (oder der Startseite) als Link oder Schaltfläche
 auf Ihre Website. Ein öffentliches Formular lässt sich auch in eine Seite Ihrer Website einbetten: Hängen Sie `?embed=1` an
 die Adresse; in Kasmin ist nichts einzurichten
-([Planung → Öffentliche Seite und Einbettung](../admin/event-planning.md#öffentliche-seite-und-einbettung)).
+([Planung → Öffentliche Seite und Einbettung](../events/templates.md#öffentliche-seite-und-einbettung)).
 
 ## Wie es weitergeht
 
-- [Rollen](../admin/roles.md): Ihrem Team Zugang zur Verwaltung geben.
-- [Formulare und Sicherheitsblatt](../admin/forms.md): das Sicherheitsblatt und die Formulare, die von Jahr zu Jahr
+- [Rollen](../administration/roles.md): Ihrem Team Zugang zur Verwaltung geben.
+- [Formulare und Sicherheitsblatt](../events/forms.md): das Sicherheitsblatt und die Formulare, die von Jahr zu Jahr
   bleiben.
-- [Rechnungen](../admin/invoices.md): Daten der Organisation, Rechnungslauf, Zahlungen.
-- [Automatisierungen](../admin/automations.md): Erinnerungen, Mitgliedsbeiträge, Erinnerungen an das Sicherheitsblatt.
+- [Rechnungen](../money/invoices.md): Daten der Organisation, Rechnungslauf, Zahlungen.
+- [Automatisierungen](../administration/automations.md): Erinnerungen, Mitgliedsbeiträge, Erinnerungen an das Sicherheitsblatt.
 - Das [Portal-Handbuch](../portal/overview.md) für Ihre Familien und Mitglieder.
+
+## Erste Anmeldung
+
+Kasmin hat zwei Türen, beide unter der Adresse Ihrer Installation:
+
+| Adresse | Für | Was es ist |
+|---|---|---|
+| `https://verein.example.org/admin` | die Verwaltung: Administration, Vorstand, Leitung, Team mit Rechten | die **Verwaltung**: Personen, Veranstaltungen, Mails, Rechnungen, Einstellungen |
+| `https://verein.example.org/portal` | Erziehungsberechtigte, Teilnehmende, Mitglieder, Team | das **Portal**: die eigenen Daten, Kinder, Anmeldungen, Rechnungen ([Portal-Handbuch](../portal/overview.md)) |
+
+Die Startseite `https://verein.example.org/` führt alle, die angemeldet sind, zur richtigen Tür: Personen mit einer Rolle
+in der Verwaltung nach `/admin`, alle anderen nach `/portal`. Für beides gibt es eine Anmeldung.
+
+### 1. Anmelden
+
+**Gleich nach der Installation auf Webhosting** klicken Sie auf der letzten Seite **Kasmin öffnen**: Sie sind angemeldet. Öffnen Sie
+danach den Link in der Mail, die Kasmin Ihnen schickt – damit ist Ihre Adresse bestätigt, und der gelbe Hinweis verschwindet. Kommt
+keine Mail an, korrigieren Sie den Mailserver unter *Administration → E-Mail-Versand*, **bevor** Sie sich abmelden.
+
+Später und bei Docker:
+
+1. Öffnen Sie `https://verein.example.org/admin`. Sie landen auf der Seite **Anmelden**.
+2. Geben Sie die **E-Mail-Adresse der ersten Person mit Administrationsrechten** ein, die Sie bei der Installation
+   angegeben haben, und tippen Sie auf **Anmeldelink senden**.
+3. Kasmin schickt eine Mail *Ihr Anmeldelink für …* mit einem Link und einem Code aus sechs Zeichen, z. B. `K7M-2QX`.
+   Öffnen Sie den Link und tippen Sie auf **Weiter**, oder geben Sie den Code auf der Seite *Code eingeben* ein. Beide
+   gelten 30 Minuten und einmal.
+4. Sie sind in der Verwaltung. Die erste Anmeldung bestätigt auch Ihre Adresse.
+
+Personen mit Administrationsrechten melden sich immer mit einem neuen Link an (ihr Gerät wird nie gemerkt), und jede
+Anmeldung mit einer Verwaltungsrolle wird allen Administrierenden per Mail gemeldet. Die Einzelheiten:
+[Anmeldung](../administration/login.md).
+
+**Keine Mail?** Sehen Sie im Spam-Ordner nach. Kommt in einigen Minuten nichts, stimmt der Mailserver nicht: beim
+Webhosting hilft [dieser Weg](../installation/technical/installer.md#ein-ohne-prüfung-gespeicherter-mailserver-ist-falsch), bei
+Docker die Variablen `KASMIN_MAIL_` und `docker logs kasmin`. Die Anmeldeseite antwortet absichtlich bei jeder Adresse
+gleich, darum kann sie nicht sagen, was schiefging.
+
+### 2. Sich in der Verwaltung zurechtfinden
+
+Die Leiste oben hat die Bereiche **Personen**, **Veranstaltungen**, **Kommunikation**, **Finanzen** und
+**Administration**; die Navigation links zeigt die Seiten des offenen Bereichs. Jede Seite hat unter ihrem Titel einen
+Link **Hilfe zu dieser Seite**, der die passende Seite dieser Dokumentation öffnet; die Seiten des Bereichs **Finanzen**
+haben stattdessen oben rechts einen Knopf **Anleitung**. Der Bereich **Finanzen** hat ein eigenes Menü mit zehn Einträgen –
+Seiten, die zusammengehören, sind Tabs – und oben die Buchungsperiode, in der Sie arbeiten
+([Das Menü der Buchhaltung](../accounting/do-i-need-it.md#menu)).
+
+### 3. Prüfen, dass Mails ankommen
+
+Anmeldungen, Bestätigungen, Rechnungen und Erinnerungen gehen alle per Mail. Tragen Sie das Mailkonto einmal in der
+Verwaltung ein:
+
+1. *Administration → E-Mail-Versand*.
+2. **Absender**: *Absendername* (z. B. der Name Ihrer Organisation), *Absenderadresse*, freiwillig eine
+   *Antwortadresse*.
+3. **Mailkonto**: *Zustellung* *Über SMTP-Server*; unter *SMTP* Server, Port (465 mit SSL, 587 mit STARTTLS),
+   Verschlüsselung, Benutzername und Passwort des Postfachs. Bei Docker ist das aus den Variablen schon ausgefüllt.
+4. Speichern, dann oben **Testmail** tippen und an Ihre eigene Adresse senden.
+
+Ab jetzt gilt das Mailkonto der Verwaltung (beim Webhosting ersetzt es die Zeilen `MAIL_` in `.env`). Alle anderen Mails
+gehen über eine Warteschlange, die der **Cronjob** alle 5 Minuten abarbeitet – eine Bestätigung kann also bis zu fünf
+Minuten dauern. Mehr: [Mail](../communication/mail.md).
+
+### 4. Den Systemstatus ansehen
+
+*Administration → System → Systemstatus* (nur Administration) prüft die Installation. Gehen Sie die **Prüfungen** oben
+durch; rote und gelbe Zeilen sagen, was zu tun ist. Am wichtigsten nach einer Installation:
+
+| Prüfung | In Ordnung, wenn | Wenn nicht |
+|---|---|---|
+| Cronjob | er in den letzten 15 Minuten lief | einrichten: [Hosting → Der Cronjob](../installation/overview.md#der-cronjob-erforderlich) (bei Docker nicht nötig) |
+| Dateien außerhalb von public/ | der Webserver `.env` nicht ausliefert | die Domain auf `public/` zeigen lassen: [Hosting](../installation/overview.md#der-ordner-der-domain-public) |
+| Speicher, PHP-Version, Datenbank | grün | Ihren Hoster fragen; [was der Server bieten muss](../installation/overview.md#was-der-server-bieten-muss) |
+| Schlüssel der Installation | gesichert | siehe nächster Schritt |
+| Mail: DNS-Einträge | SPF, DKIM und DMARC gefunden | die angezeigten Einträge veröffentlichen, damit Ihre Mails nicht im Spam landen |
+
+Alle Prüfungen und was sie bedeuten: [Systemstatus](../administration/system.md#systemstatus).
+
+### 5. Den Schlüssel der Installation sichern
+
+Sicherheitsblätter und IBANs werden mit dem **Schlüssel der Installation** verschlüsselt gespeichert. Der Schlüssel ist
+in keinem Backup: Ohne ihn sind diese Daten nach dem Verlust des Servers nicht mehr lesbar. Wählen Sie auf der
+Systemseite, Abschnitt **Schlüssel sichern**, **Als Datei herunterladen, verschlüsselt mit einem selbst gewählten
+Passwort (empfohlen)**, bestätigen Sie mit dem Code, den Kasmin Ihnen per Mail schickt (*Code per Mail senden*), und
+bewahren Sie die Datei **getrennt von den Backups** auf, z. B. in Ihrem Passwortsafe. Kasmin erinnert alle
+Administrierenden, bis das erledigt ist. Einzelheiten: [System → Schlüssel sichern](../installation/backup.md#schlüssel-sichern).
+
+### 6. Das Portal
+
+Öffnen Sie `https://verein.example.org/portal`. Als erste Person mit Administrationsrechten haben Sie keine Kinder, darum
+sagt das Portal, dass Ihr Konto für die Verwaltung ist, und bietet **Zur Verwaltungsoberfläche** an. Um das Portal so zu
+sehen, wie eine Familie es sieht, öffnen Sie eine Person in der Verwaltung (*Personen → Personen*) und tippen auf **Als
+Erziehungsberechtigte anzeigen**: Das Portal öffnet sich nur lesend, genau so, wie diese Person es sieht, und die Vorschau
+wird im Audit-Protokoll vermerkt.
+
+### Nächster Schritt
+
+[Ersteinrichtung](first-setup.md): die erste Mitgliedsart und Gruppe, ein Mitglied, eine Veranstaltung und ein
+Anmeldeformular.

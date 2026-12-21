@@ -95,4 +95,4 @@ blockiert.
 Ihre Organisation kann ein Formular direkt auf ihrer Website zeigen. Es funktioniert genauso: absenden, Mail bestätigen,
 fertig.
 
-Technische Details → [Öffentliche Formulare und Portal](../operations/public-forms.md)
+Technische Details → [Öffentliche Formulare und Portal](../events/registration.md)

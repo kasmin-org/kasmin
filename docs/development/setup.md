@@ -45,7 +45,9 @@ The description of the REST API (`/docs/api`, `/docs/api.json`) is worked out fr
 `local`. Everywhere else Kasmin only hands out `public/api/openapi.json`; the release package and the Docker image bring that file,
 `php artisan scramble:export` creates it.
 
-The documentation for administrators exists in English (`docs/admin`) and in German (`docs/de/admin`), with the same file names.
+The user documentation exists in English (`docs/…`) and in German (`docs/de/…`), with the same file names: getting started, installation,
+people, events, money, accounting, communication, administration and the portal handbook. `docs/api` is English first (a
+missing German page is only a warning), `docs/development` is English only.
 Every change is made in both languages; `tests/Feature/System/DocsGermanTest.php` (and the CI job *Documentation*,
 `tests/ci/check-docs.php`) fails when a page or a `## ` section is missing in one of them.
 

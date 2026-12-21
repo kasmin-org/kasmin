@@ -98,6 +98,6 @@ final class GroupDeletion
 
     public static function docsUrl(): string
     {
-        return Docs::url('admin/groups').(app()->getLocale() === 'de' ? '#gruppe-löschen' : '#deleting-a-group');
+        return Docs::url('people/groups').(app()->getLocale() === 'de' ? '#gruppe-löschen' : '#deleting-a-group');
     }
 }

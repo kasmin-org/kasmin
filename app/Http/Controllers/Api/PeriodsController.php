@@ -240,9 +240,8 @@ class PeriodsController extends AccountingController
             $cents = $this->cents($item['amount']);
             if (! $account->isResult() && $cents !== 0) { // 0 removes a row, also of an account that changed its type
                 throw ValidationException::withMessages(["budgets.{$i}.account" => [(string) __('accounting.errors.budget_account')]]);
-            } else {
-                $accounts[(int) $center->getKey()][$account->id] = $cents;
             }
+            $accounts[(int) $center->getKey()][$account->id] = $cents;
         }
         app(Budgets::class)->save($model, $accounts);
 

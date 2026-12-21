@@ -246,7 +246,7 @@ class FinanceAdminTest extends TestCase
         $this->assertSame('cancelled', $this->event->refresh()->status);
         $this->assertSame([], $reminders->pending());
         $this->assertFalse($reminders->send($invoice->refresh(), 'overdue', -21));
-                $this->assertSame('issued', $invoice->refresh()->status);
+        $this->assertSame('issued', $invoice->refresh()->status);
 
         // It takes place after all: the reminders go on.
         Livewire::test(EditEvent::class, ['record' => $this->event->getRouteKey()])->callAction('reinstate_event', data: ['status' => 'open'])->assertHasNoActionErrors();

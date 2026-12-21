@@ -155,9 +155,13 @@ class WebhosterLimitsTest extends TestCase
         $this->assertStringStartsWith('%PDF', app(ReportPack::class)->pdf($period));
 
         $this->actAsAdmin();
-        $page = Livewire::test(AccountingReportsPage::class)->set('period', $period->id)->set('report', 'journal')->assertSee('Shop 2')->assertDontSeeHtml('data-journal-part');
-        $this->assertSame(['xlsx', 'csv'], $page->instance()->formats());
-        $page->call('export', 'pdf')->assertNoFileDownloaded()->call('export', 'xlsx')->assertFileDownloaded();
+        $page = Livewire::test(AccountingReportsPage::class);
+        $page->set('period', $period->id)->set('report', 'journal')->assertSee('Shop 2')->assertDontSeeHtml('data-journal-part');
+        $reports = $page->instance();
+        $this->assertInstanceOf(AccountingReportsPage::class, $reports);
+        $this->assertSame(['xlsx', 'csv'], $reports->formats());
+        $page->call('export', 'pdf')->assertNoFileDownloaded();
+        $page->call('export', 'xlsx')->assertFileDownloaded();
     }
 
     public function test_the_mail_queue_stops_when_its_time_is_used_up(): void

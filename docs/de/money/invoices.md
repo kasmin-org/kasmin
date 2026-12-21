@@ -1,525 +1,150 @@
-# Rechnungen und Zahlungen
-
-Kasmin erstellt eine Rechnung pro zahlender Person und Rate, sendet sie als PDF mit einem QR-Code für Banking-Apps, importiert Kontoauszüge,
-ordnet Zahlungen zu und sendet Erinnerungen und Zahlungsbestätigungen. Sobald die Buchhaltung begonnen hat, werden
-Rechnungen, Zahlungen und Rückzahlungen darin von selbst gebucht (Abschnitt 7).
-
-Wer damit arbeiten kann: die Rollen *Administration*, *Vorstand* und *Finanzen*; die *Rechnungsprüfung* kann alles ansehen, aber
-nichts ändern. Im Portal sieht jede Person die Rechnungen, die sie zahlt.
-
-## 1. Daten der Organisation
+# Rechnungen
 
 <a id="invoice-settings"></a>
 
-*Finanzen → Einstellungen → Rechnungen*:
+## Wofür ist das?
 
-| Einstellung | Bedeutung |
-|---|---|
-| Name, Anschrift, E-Mail, Website | stehen auf jeder Rechnung |
-| Fußzeile (*Administration → Organisation*) | z. B. Registernummer, Sitz, Kontakt – klein gedruckt am Ende jeder Rechnung und in jeder Mail; anderes auf Rechnungen: die Fußzeile ihrer Dokumentvorlage ändern |
-| IBAN, BIC, Bank | Bankverbindung für Überweisungen; die IBAN wird geprüft. Ohne IBAN wird kein QR-Code gedruckt |
-| Nummernformat | `{number}` = laufende Nummer, `{year}` = Jahr, z. B. `R{number}` → R516 oder `{year}-{number}` → 2027-516. Mit `{year}` beginnen die Nummern jedes Jahr mit 1 (2027-1, 2027-2 … 2028-1); ohne laufen sie über die Jahre weiter |
-| Nächste Nummer | die nächste Rechnung bekommt diese Nummer. Nach dem Import alter Rechnungen stellen Sie hier die nächste freie Nummer ein |
-| Zahlungsziel | Tage, bis eine Rechnung fällig ist, wenn die Rate kein eigenes Fälligkeitsdatum hat |
-| Erinnerung vor Fälligkeit | eine freundliche Erinnerung so viele Tage vor der Fälligkeit (Voreinstellung 3, 0 = keine) |
-| Mahnungen nach … Tagen | Mahnungen nach der Fälligkeit, durch Beistriche getrennt (Voreinstellung `7,21`) |
-| Bezahlte Rechnung anhängen | die Zahlungsbestätigung enthält die Rechnung mit dem Vermerk „bezahlt“ |
-| Vorlagen für Rechnungen und Briefe | welche Vorlage Rechnungen, Mitgliedsbeiträge, Rechnungen von Veranstaltungen, Zahlungserinnerungen, Gutschriften und Briefe druckt – siehe [Vorlagen](../communication/templates.md#vorlagen-zuordnen) |
+Kasmin schreibt Rechnungen für Veranstaltungen, Mitgliedsbeiträge und alles andere, was jemand dem Verein zahlen soll. Es
+verschickt sie als PDF mit einem Zahlungscode (QR) für die Banking-App, erinnert an offene Beträge und storniert mit einer
+Gutschrift. Wie Zahlungen zugeordnet werden, steht unter [Zahlungen und Bankabgleich](payments.md).
 
-**Wie die Rechnung aussieht**, ist eine Vorlage (*Finanzen → Einstellungen → Vorlagen*): Briefkopf, Adresse,
-Posten, Zahlungshinweis, GiroCode, eine Schweizer QR-Rechnung oder der Inhalt eines vorgedruckten österreichischen
-Zahlscheins, mit Live-Vorschau beim Bearbeiten.
-Einzelheiten: [Vorlagen für Rechnungen und Briefe](../communication/templates.md).
+Damit arbeiten dürfen *Administration*, *Vorstand* und *Finanzen*. Die *Rechnungsprüfung* sieht alles und ändert nichts.
+Familien sehen ihre Rechnungen im Portal ([Portal: Rechnungen und Zahlungen](../portal/invoices.md)).
 
-### Die Währung
+## Wann nehme ich es, wann etwas anderes?
 
-*Administration → Organisation → Währung*: **Euro** oder **Schweizer Franken**, eine für die ganze Installation. Beim Land Schweiz oder
-Liechtenstein schlägt Kasmin Franken vor. Sie lässt sich ändern, bis die erste Rechnung, Zahlung oder Buchung da ist; umgerechnet wird
-nie, und Beträge in einer zweiten Währung gibt es nicht.
+- **Eine Veranstaltung mit Preis:** der Rechnungslauf – eine Rechnung je zahlende Person und Rate.
+- **Ein Mitgliedsbeitrag:** schreiben Automatisierungen von selbst ([Mitgliedschaften](../people/memberships.md)).
+- **Alles andere** – ein Liederbuch, ein verlorener Schlüssel, ein Auftritt für die Gemeinde: eine Einzelrechnung.
+- **Eine Rechnung, die der Verein bekommt:** [Organisationen und Eingangsrechnungen](organisations.md).
+- **Jemand hat etwas ausgelegt:** eine [Auslage](expenses.md).
 
-| | Euro | Schweizer Franken |
+## Beispiel
+
+Das Ferienlager Waldwiese verlangt 420,00 € je Kind. Die Anzahlung beträgt 100,00 €, den Rest zahlt man später. Ab dem zweiten
+Kind einer Familie gibt es 25,00 € Geschwisterrabatt. Mara Berger meldet Jonas und Lena an und bekommt zwei Rechnungen:
+
+| Rechnung | Positionen | Summe |
 |---|---|---|
-| Schreibweise | `1.234,50 €` | `CHF 1’234.50` |
-| Rechnung bezahlen | GiroCode, Schweizer QR-Rechnung, österreichischer Zahlschein | Schweizer QR-Rechnung – nehmen Sie diesen Block in die [Vorlage](../communication/templates.md) |
-| Überweisungsdatei fürs Online-Banking | SEPA (pain.001) | Inlandszahlung der Swiss Payment Standards (pain.001, Zahlungsart D) |
+| Anzahlung | Anzahlung Jonas 100,00 · Anzahlung Lena 100,00 | 200,00 |
+| Restbetrag | Restbetrag Jonas 320,00 · Restbetrag Lena 320,00 · Geschwisterrabatt (2. Kind) −25,00 | 615,00 |
 
-**Die Überweisungsdatei in Franken** geht nur auf Konten in der Schweiz und in Liechtenstein. Lieferant:innen mit QR-IBAN brauchen die
-Referenz ihrer QR-Rechnung, die Kasmin nicht kennt: Scannen Sie die Rechnung im Online-Banking, und erfassen Sie die Zahlung als bereits
-überwiesen. Kasmin nennt in beiden Fällen, wen es betrifft, und bucht nichts. Die Datei ist nach der Richtlinie der SIX gebaut (Version
-2.3, gültig seit November 2026) und noch mit keiner Bank erprobt – laden Sie zuerst eine einzelne kleine Zahlung hoch.
+## So geht’s
 
-## 2. Preise, Ratenplan und Ermäßigungen (pro Veranstaltung)
+### Die Rechnungseinstellungen festlegen
 
-*Veranstaltungen → Veranstaltung bearbeiten*:
+1. *Finanzen → Einstellungen → Rechnungen*, Abschnitt *Bankverbindung*: **IBAN**, **BIC** und **Bank**. Ohne IBAN druckt Kasmin
+   keinen QR-Code.
+2. Abschnitt *Rechnungen*:
 
-- **Preis pro Rolle** (z. B. Kind, Nachwuchs-Betreuung, Visionssuchende – Rollen haben freie Namen, siehe
-  [Teilnehmerrollen](../events/events.md)) im Reiter *Rollen und Plätze*.
-  Wer weniger zahlt, z. B. die Nachwuchs-Betreuung, bekommt eine Rolle mit niedrigerem Preis.
-- **Ratenplan** (Reiter *Preise und Raten*): beliebig viele Raten, jede mit einem Namen, der innerhalb der
-  Veranstaltung eindeutig ist, und entweder ein **fester Betrag** (z. B. Anzahlung 100 €) oder der **Restbetrag** (Preis minus alle
-  festen Raten). Jede
-  Rate hat ein festes Fälligkeitsdatum oder „Fällig nach … Tagen“, kann als erstattbar markiert werden und hat den Schalter
-  *Ermäßigungen anwenden*. Eine Ermäßigung wird je Person nur einmal abgezogen: von der ersten Rate mit diesem Häkchen, und was dort
-  nicht Platz hat, von der nächsten (Rabatt 25 €, Anzahlung 10 €: 10 € bei der Anzahlung, 15 € beim Restbetrag). Soll die Anzahlung
-  für alle gleich bleiben, nehmen Sie das Häkchen dort weg.
-- **Geschwisterrabatt** (*Weitere Funktionen hinzufügen → Geschwisterrabatt*):
-  - *Gestaffelt*: Das 2. Kind bekommt den Betrag einmal, das 3. Kind zweimal und so weiter, bis zur **Obergrenze** (z. B. Obergrenze 3:
-    Ab dem 3. Kind bleibt der Rabatt beim doppelten Betrag).
-  - *Für alle gleich*: Jedes Kind bekommt den Betrag, sobald mindestens die Mindestanzahl Kinder teilnimmt.
-  - Das **älteste Kind** ist immer das erste und zahlt bei *Gestaffelt* den vollen Preis.
-  - Es zählt, wen Erziehungsberechtigte anmelden (*Anmeldung durch* der Rolle): Kinder und z. B. die Nachwuchs-Betreuung, nicht das
-    Team und nicht, wer sich selbst anmeldet.
+   | Feld | Bedeutung |
+   |---|---|
+   | **Nummernformat** | `{number}` ist die laufende Nummer, `{year}` das Jahr. `R{number}` ergibt R516, `{year}-{number}` ergibt 2027-1. Mit `{year}` beginnt jedes Jahr wieder bei 1 |
+   | **Nächste Nummer** | die Nummer der nächsten Rechnung; nach dem Import alter Rechnungen die nächste freie |
+   | **Zahlungsziel (Tage)** | Tage bis zur Fälligkeit, wenn die Rate keinen eigenen Termin hat |
+   | **Erinnerung vor Fälligkeit (Tage)** | eine freundliche Erinnerung so viele Tage vorher (0 = keine) |
+   | **Mahnungen nach … Tagen** | Mahnungen nach der Fälligkeit, durch Beistriche getrennt, z. B. `7,21` |
 
-  Geschwister sind die Kinder derselben erziehungsberechtigten Person – die [Familie](../people/families.md) –, die teilnehmen (siehe das
-  Beispiel unter [Kinder und ihre erziehungsberechtigte Person](../people/families.md#beispiel-eine-erziehungsberechtigte-person-drei-kinder));
-  Kinder verschiedener erziehungsberechtigter Personen sind keine Geschwister. Wer zu Beginn der Veranstaltung 18 ist, ist kein
-  Geschwisterkind. Solange *Kinder und Erziehungsberechtigte
-  verwenden* aus ist, gibt es keinen Geschwisterrabatt.
+3. Oben der Schalter **Bezahlte Rechnung an Zahlungsbestätigung anhängen**.
+4. Darunter wählen Sie, welche Vorlage Rechnungen, Gutschriften und Erinnerungen druckt. Wie eine Vorlage aussieht, steht unter
+   [Vorlagen](../communication/templates.md).
 
-Beispiel: Preis 420 €, Anzahlung 100 € (ohne Ermäßigungen), Restbetrag = 320 €, gestaffelt 25 € mit Obergrenze 3. Drei Geschwister zahlen
-Anzahlungen von 3 × 100 € und Restbeträge von 320 €, 295 € und 270 €. Mit einer Nachwuchs-Betreuung (Preis der Rolle 270 €) als
-ältestem Kind:
+Name, Anschrift, E-Mail, Website und Fußzeile der Rechnung stehen unter *Administration → Organisation*. Dort wählen Sie auch die
+**Währung**: Euro oder Schweizer Franken, eine für die ganze Installation. Sie lässt sich ändern, bis die erste Rechnung, Zahlung
+oder Buchung da ist; umgerechnet wird nie. In Franken verwenden Sie in der Vorlage die Schweizer QR-Rechnung. Die
+Überweisungsdatei gilt dann nur für Konten in der Schweiz und Liechtenstein und ist noch mit keiner Bank erprobt: Laden Sie
+zuerst eine kleine Zahlung hoch.
 
-```
-                                      Preis  Anzahlung  Restbetrag  Geschwisterrabatt  zu zahlen (Rest)
- Ann, 15, Nachwuchs-Betreuung (1.)     270      100        170               –                   170
- Ben, 12, Kind (2.)                    420      100        320             −25                   295
- Cat, 10, Kind (3.)                    420      100        320             −50                   270
-```
+### Preise und Raten einer Veranstaltung festlegen
 
-Auf der Rechnung ist jede Ermäßigung eine **eigene Position** unter der Zeile, zu der sie gehört – z. B. *Restbetrag Ben 320,00* und
-darunter *Geschwisterrabatt (2. Kind) −25,00* –, so muss niemand den Betrag nachrechnen, und die Statistik zählt die Ermäßigungen
-nach Art.
+1. *Veranstaltungen → Veranstaltungen*, die Veranstaltung bearbeiten, Reiter **Rollen und Plätze**: der **Preis** je Rolle.
+2. Reiter **Preise und Raten**: **Rate hinzufügen**. Jede Rate hat einen Namen (in der Veranstaltung eindeutig) und eine **Art**:
+   *Fester Betrag (z. B. Anzahlung)*, *Restbetrag (Preis minus feste Raten)* oder *Mitgliedsbeitrag* (der Jahresbeitrag einer
+   Mitgliedsart, in einem Jahr nie zweimal). Dazu **Fällig am** oder **Fällig nach … Tagen**, **Rückerstattbar** mit **Erstattbar
+   bis … Tage vor Beginn**, **Zahlung bestätigt den Platz** und **Ermäßigungen anwenden**.
+3. **Weitere Funktionen hinzufügen** bietet an:
+   - **Preise nach Alter oder Anmeldedatum:** ein anderer Preis für Jüngere oder Frühbucher; die erste passende Zeile zählt.
+   - **Geschwisterrabatt:** *Gestaffelt* (das 2. Kind bekommt den Betrag einmal, das 3. zweimal, bis zu **Nicht mehr steigend ab
+     Kind Nr.**) oder *Für alle gleich* (jedes Kind ab der **Mindestanzahl Kinder**). Das älteste Kind zahlt immer den vollen
+     Preis. Geschwister sind die teilnehmenden Kinder derselben erziehungsberechtigten Person ([Kinder und
+     Erziehungsberechtigte](../people/families.md)); wer zu Beginn der Veranstaltung 18 ist, zählt nicht.
+   - **Mitgliedsrabatt:** je Rolle **Mitgliedsrabatt (Betrag)** oder **Mitgliedsrabatt (%)**, nicht beides. Er gilt, wenn die Person
+     am Tag der Anmeldung Mitglied ist. Neben dem Geschwisterrabatt gelten beide.
+   - **Mitgliedschaft für die Dauer der Veranstaltung:** [Mitgliedschaften](../people/memberships.md).
+   - **Storno:** **Stornogebühr** und **Stornobedingungen** (ein Text, den Familien vor der Anmeldung und dem Stornieren lesen).
 
-- **Preise nach Alter oder Anmeldedatum**: z. B. ein niedrigerer Preis für jüngere Kinder, ein Frühbucherpreis bis zu einem Datum oder ein höherer
-  Preis ab einem Datum. Die erste passende Zeile zählt; sonst der Preis der Rolle. Unter *Preise und Raten* kommt die Liste
-  mit dem Knopf *Weitere Funktionen hinzufügen → Preise nach Alter oder Anmeldedatum* und bleibt offen, sobald sie Zeilen hat.
-- **Ermäßigter Platz**: In der Liste der Teilnehmenden legt *Ermäßigter Platz* den Gesamtpreis einer Person fest (0 = gratis), mit einem
-  Grund. Preis und Grund können nur Finanzrollen eintragen und sehen; ein ermäßigter Platz bekommt keinen Geschwisterrabatt.
-- **Mitgliedsbeitrag als Rate**: Die Art *Mitgliedsbeitrag* verwendet den Jahresbeitrag einer Mitgliedsart (nur Arten für ein
-  Kalenderjahr); er wird in einem Jahr nicht zweimal verrechnet.
-- **Mitgliedschaft für die Dauer der Veranstaltung**: je Rolle werden Nicht-Mitglieder für die Dauer Mitglied; der Beitrag steht
-  als eigene Zeile auf der Rechnung der ersten Rate, im Preis enthalten oder zusätzlich – siehe
-  [Mitgliedschaft für die Dauer einer Veranstaltung](../people/memberships.md#der-beitrag-auf-der-rechnung).
-- **Mitgliedsrabatt** je Rolle, siehe unten.
-- **Storno** (*Weitere Funktionen hinzufügen → Storno*): die Gebühr und die Bedingungen, die man vor dem Anmelden und dem Stornieren liest.
-- **Nach Zahlung** (pro Rate): den Platz bestätigen. Wer mehr will (z. B. die Person in eine Gruppe aufnehmen), baut eine eigene Automatisierung mit dem Auslöser *Status einer Anmeldung ändert sich* → *Bestätigt*.
+Jede Ermäßigung steht auf der Rechnung als eigene Zeile unter der Position, zu der sie gehört. Pro Person wird sie nur einmal
+abgezogen: von der ersten Rate mit Häkchen bei *Ermäßigungen anwenden*, und was dort nicht Platz hat, von der nächsten. Soll die
+Anzahlung für alle gleich bleiben, nehmen Sie dort das Häkchen weg.
 
-### Mitgliedsrabatt
+### Rechnungen einer Veranstaltung schreiben und senden
 
-Je Rolle einer Veranstaltung (*Preise und Raten → Weitere Funktionen hinzufügen → Mitgliedsrabatt*) **Mitgliedsrabatt (Betrag)** oder **Mitgliedsrabatt (%)** – eines davon, nicht
-beides. Er gilt für alle, die **am Tag der Anmeldung eine laufende Mitgliedschaft** haben (das Anmeldedatum in der
-Liste der Teilnehmenden): nicht für Personen, die nur für die Dauer einer Veranstaltung Mitglied sind, und nicht für wer erst
-nach der Anmeldung Mitglied wird.
+1. *Finanzen → Rechnungen → Rechnungslauf*: Veranstaltung und Rate wählen, **Entwürfe anlegen**. Kasmin schreibt einen Entwurf je
+   zahlender Person für alle, die angemeldet oder bestätigt sind oder ein Platzangebot haben; die Warteliste zählt nicht. Für ein
+   Kind zahlt seine erziehungsberechtigte Person, wer zu Beginn 18 ist, zahlt selbst. Eine Rechnung wird nie auf mehrere Personen
+   aufgeteilt.
+2. Prüfen Sie die Entwürfe. Einen falschen löschen Sie mit **Entwurf löschen**.
+3. Haken Sie die Entwürfe an und wählen Sie **Ausstellen und senden**. Jede Rechnung bekommt ihre Nummer und eine
+   Zahlungsreferenz (RF…) und geht per Mail mit PDF hinaus. Ohne E-Mail-Adresse meldet Kasmin „Nicht gesendet“: Drucken Sie das
+   PDF. **Erneut senden** schickt eine ausgestellte Rechnung noch einmal.
+4. Meldet sich später jemand an, schreibt ein weiterer Rechnungslauf nur für Personen, die auf keiner Rechnung dieser Rate
+   stehen. Sie kommen sofort in einen Entwurf, in eine ausgestellte Rechnung über die Automatisierung *Rechnungen korrigieren*.
 
-- **Betrag**: z. B. 20,00. **Prozent**: vom Preis der Person (dem Preis der Rolle oder dem passenden Preis nach Alter oder Datum),
-  auf den Cent gerundet – 10 % von 420,00 sind 42,00.
-- Er gilt für **dieselben Raten wie die anderen Ermäßigungen** (*Ermäßigungen anwenden*), insgesamt einmal, nie mehr, als von
-  der Rate übrig ist, und nicht für einen ermäßigten Platz (dessen Preis von Hand festgelegt ist).
-- **Zusammen mit dem Geschwisterrabatt gelten beide**, jeder als **eigene Position** unter der Zeile, der
-  Mitgliedsrabatt nach der anderen. Im Rechnungslauf, bei Korrekturen und in Gutschriften (mit umgekehrtem Vorzeichen) gleich.
-- Gebucht wird er wie die anderen Ermäßigungen: der Ertrag vor den Ermäßigungen, die Ermäßigung auf das Konto *Gewährte
-  Ermäßigungen*, auf der Kostenstelle der Zeile. Die Statistik zählt ihn als *Mitgliedsrabatt*.
+### Eine Einzelrechnung schreiben
 
-```
-Visionssuchende: Preis 450,00, Anzahlung 100,00 (ohne Ermäßigungen), Restbetrag = der Rest, Mitgliedsrabatt 20,00
-  Sky (Mitglied seit 2026)           Rain (kein Mitglied)
-  Restbetrag – Sky Ash ... 350,00    Restbetrag – Rain Ash .. 350,00
-  Mitgliedsrabatt ....... −20,00
-                           ──────                            ──────
-                           330,00                            350,00
+1. *Finanzen → Rechnungen → Einzelrechnung*: bei **Rechnung an** *eine Person* oder *eine Organisation* wählen (die Organisation
+   aus dem [Adressbuch](organisations.md), mit **+** neu anlegen).
+2. **Position hinzufügen**: **Beschreibung** und **Betrag**. Mit Buchhaltung dazu das **Ertragskonto** (leer: *Sonstige
+   Einnahmen*) und, mit Kostenstellen, die **Kostenstelle** (leer: die Standard-Kostenstelle).
+3. **Entwurf anlegen**, prüfen, dann **Ausstellen und senden**. Einen Entwurf können Sie nicht ändern: **Entwurf löschen** und neu
+   schreiben.
 
-Ferienlager, Kinder: Preis 420,00, Anzahlung 100,00, Restbetrag = 320,00, Geschwisterrabatt gestaffelt 25,00, Mitgliedsrabatt 10 %
-  Restbetrag – Ann Ash .................. 320,00     (erstes Kind, kein Mitglied)
-  Restbetrag – Ben Ash .................. 320,00     (zweites Kind, Mitglied)
-  Geschwisterrabatt (2. Kind) ........ −25,00
-  Mitgliedsrabatt (10 %) ................ −42,00
-                                          ──────
-  Summe der Rechnung                      573,00
-```
+### Eine Frist verlängern
 
-REST/MCP: `member_discount` (Betrag) und `member_discount_percent` je Rolle einer Veranstaltung (beides angegeben: 422);
-Rechnungszeilen zeigen `member_discount`, `member_discount_label` und `gross` (vor allen Ermäßigungen); `GET /statistics` zählt
-`discounts.member`.
+Öffnen Sie die offene Rechnung und wählen Sie **Frist verlängern** mit dem neuen Datum. Ein späteres Datum setzt die Mahnungen
+zurück: Sie gehen ab dem neuen Datum noch einmal hinaus.
 
-### Stornobedingungen
-
-Pro Veranstaltung: Stornobedingungen (ein Text) und eine Stornogebühr; pro Rate: erstattbar oder nicht,
-und bis wie viele Tage vor dem Beginn. Erziehungsberechtigte sehen, was heute gilt, **bevor** sie im Portal
-stornieren. Administratorinnen und Administratoren stornieren in der Liste der Teilnehmenden und geben einen Grund an. Die Stornogebühr wird einmal
-verrechnet, wenn eine erstattbare Rate erstattet wird.
-
-### Mitgliedsbeiträge je Zeitraum
-
-*Personen → Mitgliedsarten* enthält den Namen (eindeutig), den Beitrag und sein **Intervall** pro Art: monatlich, vierteljährlich,
-halbjährlich oder jährlich. Jeder Zeitraum bekommt eine eigene Rechnung pro zahlender
-Person (für ein Kind seine erziehungsberechtigte Person, sonst das Mitglied); Beiträge, die schon als Rate einer Veranstaltung
-desselben Jahres verrechnet wurden, werden übersprungen, und kein Tag wird doppelt verrechnet. Zwei Automatisierungen erstellen sie
-([Mitgliedschaften](../people/memberships.md#mitgliedsarten-und-beiträge)):
-
-| Automatisierung | Was | Auslöser und Modus |
-|---|---|---|
-| *Mitgliedsbeiträge* | die Jahresbeiträge eines gewählten Jahres (Einstellung *Jahr*), z. B. im Jänner oder im Herbst als Vorauszahlung | per Schaltfläche · Freigabe |
-| *Mitgliedsbeiträge je Zeitraum* | die Zeiträume der Arten, die selbst verrechnen, am 1. des Zeitraums oder einige Tage vorher | täglich 06:30 · Freigabe (aktiv) |
-| *Rechnung Beitrittsgebühr* | die Beitrittsgebühr (ihre erste Rate) sofort beim Eintritt | neue Mitgliedschaft · automatisch (aktiv) |
-
-**Fälligkeit:** das Zahlungsziel der Art – *Zahlungsziel Mitgliedsbeitrag* oder *Zahlungsziel Beitrittsgebühr*, vorbelegt aus
-*Zahlungsziel (Tage)* oben; leer = diese Einstellung. Erinnerungen und Mahnungen rechnen ab dieser Fälligkeit wie bei jeder Rechnung
-(Abschnitt 5). Beispiel: Monatsbeitrag, am 27. Februar für März verrechnet, Zahlungsziel 14 Tage → fällig am 13. März; die erste
-Mahnung danach folgt der Einstellung *Mahnungen nach … Tagen*.
-
-```text
- 27. Feb  Rechnung „Mitgliedsbeitrag März 2027“   ausgestellt, versendet   fällig 13. März (Zahlungsziel 14 Tage)
- 13. Mär  Fälligkeit
- 20. Mär  Mahnung 1 (7 Tage danach)               Zahlungserinnerungen (Freigabe)
- 03. Apr  Mahnung 2 (21 Tage danach)
-```
-
-## 3. Rechnungslauf
-
-*Finanzen → Rechnungen → Rechnungslauf*: Wählen Sie die Veranstaltung und die Rate. Kasmin erstellt einen **Entwurf** pro zahlender
-Person (alle Teilnehmenden, die angemeldet oder bestätigt sind oder ein Platzangebot haben; Einträge auf der Warteliste werden nicht
-verrechnet): alles, wofür diese Person bei der Rate zahlt – alle Kinder, für die sie zahlt, und die eigene Anmeldung, wenn sie selbst
-teilnimmt. Eine Rechnung wird nie auf mehrere Personen aufgeteilt. Für ein Kind zahlt seine erziehungsberechtigte Person (siehe
-[Wer zahlt](../people/families.md#wer-zahlt)); wer zu Beginn der Veranstaltung 18 ist, zahlt
-selbst. Die Rechnung trägt Name und Adresse der zahlenden Person. Ein weiterer Lauf ergänzt nur
-Teilnehmende, die für diese Rate noch auf keiner Rechnung stehen; hat die zahlende Person schon eine, kommen sie dazu – in einen
-Entwurf sofort, in eine ausgestellte Rechnung über *Rechnungen korrigieren* (siehe Abschnitt 5).
-
-Prüfen Sie die Entwürfe (Positionen, Ermäßigungen), wählen Sie sie dann aus und verwenden Sie **Ausstellen und senden**: Jede Rechnung bekommt ihre Nummer und
-eine **strukturierte Zahlungsreferenz** (RF-Referenz, ISO 11649, z. B. `RF32R2`) und wird mit der Vorlage
-*Rechnung* und dem PDF im Anhang gesendet. Entwürfe können noch gelöscht werden; ausgestellte Rechnungen nicht – sie werden storniert.
-
-Das PDF enthält bei Rechnungen in Euro einen **EPC-QR-Code** („GiroCode“/„Zahlen mit Code“): Banking-Apps füllen Empfänger,
-IBAN, Betrag und Referenz automatisch aus. Die [Vorlage](../communication/templates.md#zahlungscodes) legt fest, wo er
-steht (oder ob stattdessen eine Schweizer QR-Rechnung gedruckt wird).
-
-### Einzelrechnungen
-
-Für alles, was keine Rate einer Veranstaltung ist – ein Liederbuch, ein verlorener Schlüssel, Zelte, die eine andere Gruppe
-ausborgt –, schreibt *Finanzen → Rechnungen → Einzelrechnung* einen **Entwurf** für eine Person – oder, mit *Rechnung an: eine
-Organisation*, für eine Firma, einen Veranstalter oder eine Gemeinde aus dem [Adressbuch](organisations.md) –: die
-Empfängerin bzw. den Empfänger und beliebig viele Positionen mit Beschreibung und Betrag. Prüfen Sie ihn und verwenden Sie dann
-*Ausstellen und senden* wie bei jeder anderen Rechnung. Dasselbe geht über REST (`POST /invoices` mit `payer` oder `organisation`)
-und MCP (`create_invoice`).
-
-Jede Position sagt außerdem, **worauf sie gebucht wird** (Abschnitt 7):
-
-| Feld | Vorgeschlagen | Bedeutung |
-|---|---|---|
-| **Ertragskonto** | *Sonstige Einnahmen* | das Ertragskonto der Position: jedes aktive Ertragskonto außer *Gewährte Ermäßigungen* (z. B. *Spenden* oder ein eigenes Konto *Verkauf*) |
-| **Kostenstelle** – nur solange *Kostenstellen verwenden* eingeschaltet ist | die Standard-Kostenstelle | wofür die Position gebucht wird |
-
-Ein leer gelassenes Feld bedeutet den Vorschlag.
-
-Der Entwurf zeigt unter jeder Position, worauf sie gebucht wird (*Gebucht auf Verkauf · Ferienlager*); das PDF für die zahlende Person nicht.
-
-```text
-Position einer Einzelrechnung
-  Ertragskonto:  gewählt ───────────────────────────────► dieses Konto
-                 leer ──────────────────────────────────► Sonstige Einnahmen
-  Kostenstelle:  gewählt ───────────────────────────────► diese Kostenstelle
-                 leer ──────────────────────────────────► die Standard-Kostenstelle
-```
-
-Beispiel (erfundene Zahlen): Alex Ash kauft ein Liederbuch und bezahlt einen verlorenen Schlüssel. *Verkauf* ist ein eigenes
-Ertragskonto; die Position Liederbuch bekommt die Kostenstelle *Ferienlager*.
-
-| Position | Betrag | Ertragskonto | Kostenstelle |
-|---|---|---|---|
-| Liederbuch | 15,00 | Verkauf | Ferienlager (gewählt) |
-| Ersatz für einen verlorenen Schlüssel | 20,00 | Sonstige Einnahmen (vorgeschlagen) | Allgemein (die Standard-Kostenstelle) |
-
-Ausgestellt wird die Rechnung so gebucht:
-
-| Konto | Soll | Haben | Kostenstelle |
-|---|---|---|---|
-| Forderungen (Alex Ash) | 35,00 | | |
-| Verkauf | | 15,00 | Ferienlager |
-| Sonstige Einnahmen | | 20,00 | Allgemein |
-
-Mit dem Grund *Doppelt bestellt* storniert, bucht die Gutschrift dieselben Zeilen umgekehrt – *Verkauf* und *Ferienlager* stehen
-wieder, wo sie waren. Das gilt auch, wenn die Rechnung vor dem Start der Buchhaltung ausgestellt wurde: Die Gutschrift nimmt die
-Konten dann aus den Positionen der Rechnung.
-
-Gut zu wissen:
-
-- **Warum:** Der Ertrag landet dort, wo er hingehört, ohne händische Umbuchung; so zeigen die Erfolgsrechnung und der Bericht
-  *Kostenstellen*, dass der Verkauf zum Ferienlager gehört.
-- Rechnungen von Veranstaltungen und Mitgliedsbeiträgen werden nach den Regeln in Abschnitt 7 gebucht (Rate, Mitgliedsart,
-  Veranstaltung, Veranstaltungsreihe); ihre Positionen haben kein eigenes Konto.
-- Wird eine Kostenstelle gelöscht, wandern die Positionen von Einzelrechnungen mit ihren Buchungen zu der Kostenstelle, die Sie dort
-  wählen (ohne eine: die Regel oben). Ein eigenes Ertragskonto lässt sich nur löschen, solange es keine Buchungen hat; eine Position
-  eines Entwurfs darauf wird dann auf *Sonstige Einnahmen* gebucht.
-- **Grenze:** Einen Entwurf kann man nicht bearbeiten – löschen und neu schreiben.
-- Der Schritt *Rechnungsentwurf erstellen* einer eigenen Automatisierung hat ein eigenes Ertragskonto und eine eigene Kostenstelle, mit
-  denselben Vorschlägen (vorher immer *Sonstige Einnahmen* und die Standard-Kostenstelle) – siehe
-  [Automatisierungen](../administration/automations.md#rechnungsentwürfe-einer-eigenen-automatisierung).
-
-## 4. Zahlungen und Bankimport
-
-<a id="payments"></a>
-
-- **Zahlung erfassen** bei einer Rechnung für Barzahlungen oder einzelne Überweisungen (Teilzahlungen sind möglich).
-- **Bankimport** (*Finanzen → Zahlungen → Eingänge → Bankimport*): Laden Sie den CSV- oder Excel-Export (XLSX) Ihres Bankkontos hoch
-  und geben Sie an, in welcher Spalte Datum, Betrag, Verwendungszweck und (optional) Name und IBAN stehen. Die Zuordnung der Spalten wird gemerkt.
-  Eingänge werden hier den Rechnungen zugeordnet; Ausgänge (negative Beträge) kommen zu *Finanzen → Zahlungen → Ausgänge*
-  und werden den schon gebuchten Auszahlungen zugeordnet, siehe [Bankabgleich](payments.md). Gibt es mehr als ein
-  Bankkonto, fragt der Import, zu welchem der Auszug gehört. Eine Zeile wird übersprungen, wenn dieselbe Datei noch einmal importiert wird (gleiche Zeilen in einer Datei werden alle importiert). Mit anderen Spalten nimmt
-  Kasmin dieselbe Datei nicht noch einmal an, sonst kämen ihre Zahlungen doppelt herein. Die Datei wird
-  danach gelöscht.
-- **Unklare Beträge werden abgelehnt** – überall: im Bankimport, im Import des Rechnungsarchivs, in der
-  Eröffnungsbilanz, beim Stand laut Kontoauszug und in jedem Betragsfeld der Formulare (wie über REST). So wird ein Betrag gelesen:
-
-  | Eingabe / in der Datei | gelesen als | warum |
-  | --- | --- | --- |
-  | `1234,50` · `1.234,50` · `1,234.50` | 1.234,50 | das letzte Trennzeichen mit einer oder zwei Ziffern trennt die Cent |
-  | `1.234` · `12,345` · `1.234.567` | 1.234,00 · 12.345,00 · 1.234.567,00 | drei Ziffern danach, davor eine Ziffer ungleich 0: Tausender |
-  | `0.125` · `,125` · `0,500` | abgelehnt | dritte Nachkommastelle oder Tausender? – wird nicht geraten |
-  | `1.2345` · `1.234,567` · `1.2.3` | abgelehnt | kein Betrag |
-
-  Der Bankimport nennt die Anzahl solcher Zeilen in seiner Meldung (*… Zeile(n) mit einem mehrdeutigen Betrag wie 0.125 … wurden
-  nicht importiert*) – prüfen Sie das Exportformat der Bank oder erfassen Sie diese Zahlungen von Hand; der Archiv-Import listet sie
-  mit ihrer Zeile. In einem Formular nimmt ein Betragsfeld höchstens zwei Nachkommastellen: `12.345` wird mit einer Meldung
-  abgelehnt statt gerundet.
-- Zuordnung:
-  - **Automatisch zugeordnet** – der Verwendungszweck enthält die RF-Referenz oder die Rechnungsnummer, und der Betrag ist nicht
-    höher als der offene Betrag;
-  - **Vorschlag** – derselbe Betrag wie eine offene Rechnung, und der Nachname der zahlenden Person kommt im Namen vor; bestätigen Sie mit einem
-    Klick (oder wählen Sie mehrere aus und *Vorschläge bestätigen*);
-  - **Nicht zugeordnet** – von Hand *Zuordnen*, *Auf ein anderes Konto buchen* (Geld, das keine Rechnungszahlung ist: eine
-    Spende, eine Förderung, eine Überweisung vom eigenen Sparkonto), *Rückzahlung vorschlagen* (doppelt oder irrtümlich bezahlt)
-    oder *Ignorieren* (eine Zeile, die gar keine Zahlung dieses Kontos ist, z. B. aus dem Auszug eines anderen Kontos).
-- **Mehrere Rechnungen in einer Überweisung**: werden automatisch gebucht, wenn alle Referenzen im Text stehen und die Summe passt;
-  sonst verwenden Sie *Aufteilen*. Der Rest bleibt nicht zugeordnet.
-- **Zu viel bezahlt**: Der Rest wird ein **Guthaben** der zahlenden Person der Rechnung mit einem Vorschlag zur Rückzahlung. Verwenden Sie es für eine andere
-  Rechnung oder zahlen Sie es zurück.
-- **Rückzahlungen** (*Finanzen → Rechnungen → Rückzahlungen*): Betrag, zahlungspflichtige Person, IBAN und Grund. Überweisen Sie bei der Bank und markieren Sie die Rückzahlung dann als
-  *Zurückgezahlt* – oder *Als Guthaben behalten*. Kasmin überweist nie selbst Geld.
-- Ist eine Rechnung vollständig bezahlt, bekommt die zahlende Person die **Zahlungsbestätigung** (Vorlage *Zahlungsbestätigung*,
-  auf Wunsch mit der bezahlten Rechnung im Anhang), und wer das Benachrichtigungsthema *Zahlungen* abonniert hat, wird informiert.
-
-### Ungeklärte Zahlungen
-
-Sobald die Buchhaltung begonnen hat, bucht Kasmin jede importierte Zahlung **am Tag der Zahlung**, auch wenn noch niemand weiß,
-wofür sie ist. Bis sie zugeordnet ist, steht ihr Geld auf dem Systemkonto **Ungeklärte Zahlungen** (eine Verbindlichkeit: Das Geld
-ist auf der Bank, aber wem es gehört, ist noch offen). So ist der Stand der Bank in Kasmin immer der Stand des Kontoauszugs, und das
-Konto zeigt jederzeit, wie viel noch ungeklärt ist.
-
-```
- Bankimport ──► automatisch zugeordnet ─────────────────────────► Bank an Forderungen         (Zahlungstag)
-      │
-      └──────► Vorschlag / nicht zugeordnet ──► Bank an Ungeklärte Zahlungen                     (Zahlungstag)
-                                                    │
-                  Zuordnen / Vorschlag bestätigen ──┼──► Ungeklärte Zahlungen an Forderungen      (Tag der Zuordnung)
-                  Aufteilen ────────────────────────┼──► … an die Forderungen jeder Rechnung, der Rest bleibt ungeklärt
-                  Rückzahlung vorschlagen ──────────┼──► Ungeklärte Zahlungen an Guthaben (Rückzahlung: Guthaben an Bank)
-                  Auf ein anderes Konto buchen ─────┼──► Ungeklärte Zahlungen an z. B. Spenden    (der gewählte Tag)
-                  Ignorieren ───────────────────────┴──► zurückgebucht: Ungeklärte Zahlungen an Bank (keine Zahlung dieses Kontos)
-```
-
-Was mit einer ungeklärten Zahlung zu tun ist:
-
-| Aktion | Wann | Buchung |
-|---|---|---|
-| *Vorschlag bestätigen* / *Zuordnen* | sie bezahlt eine Rechnung | *Ungeklärte Zahlungen* an *Forderungen* der zahlenden Person, am Tag der Zuordnung |
-| *Aufteilen* | sie bezahlt mehrere Rechnungen | an die Forderungen jeder Rechnung; ein Rest bleibt auf *Ungeklärte Zahlungen* |
-| *Rückzahlung vorschlagen* | doppelt oder irrtümlich bezahlt | an *Guthaben*; die Rückzahlung nimmt es aus der Bank |
-| *Auf ein anderes Konto buchen* | Geld, das keine Rechnungszahlung ist: eine Spende, eine Förderung, Zinsen, eine Überweisung vom eigenen Sparkonto | *Ungeklärte Zahlungen* an das gewählte Konto (ein Ertrags- oder Aufwandskonto mit seiner Kostenstelle, eine Verbindlichkeit, ein anderes eigenes Bank- oder Kassakonto – nicht die Konten, die Kasmin selbst führt: je Person oder Lieferant:in, Anzahlungen, Anlagen, Fonds), am gewählten Tag – ohne Änderung der Zahlungstag, nie davor; die Kostenstelle dieses Tages bleibt |
-| *Ignorieren* | eine Zeile, die keine Zahlung dieses Kontos ist (z. B. aus dem falschen Auszug importiert; für eine Überweisung, die die Bank zurückgeschickt hat, siehe [Bankabgleich](payments.md#5-nicht-auf-dem-auszug)) | die Zahlung wird entfernt; ihre Buchung wird an ihrem Tag zurückgebucht (heute, wenn diese Periode abgeschlossen ist), damit die Bank wieder zum Auszug passt |
-
-Eine auf ein anderes Konto gebuchte Zahlung lässt sich später noch einer Rechnung zuordnen: Kasmin bucht sie von diesem Konto
-zurück (*Spenden* an *Forderungen*, am Tag der Zuordnung). Eine Zahlung wird einmal zugeordnet: Ordnen oder teilen zwei Personen
-dieselbe Zahlung im selben Moment, bekommt die zweite *Diese Zahlung wurde inzwischen einer Rechnung zugeordnet.*, und nichts
-ändert sich. Auf *Ungeklärte Zahlungen* gibt niemand Buchungen von Hand ein – Kasmin
-führt das Konto aus den Zahlungen und aus den noch nicht zugeordneten Zahlungsausgängen des Kontoauszugs (Geld, das
-vom Konto gegangen ist, gebucht *Ungeklärte Zahlungen* an *Bank*; siehe
-[Bankabgleich](payments.md#noch-nicht-zugeordnete-zeilen-auf-ungeklärte-zahlungen)), es ist also immer genau das,
-was noch nicht zugeordnet ist; der Bericht *Offene Posten* zeigt beides in eigenen Zeilen. Die Seite *Finanzen → Bank- und
-Kassakonten* zeigt den offenen Betrag und wie viele Zahlungen warten; der Bericht *Offene Posten* führt es als *noch nicht
-zugeordnet*, die Bilanz unter den Verbindlichkeiten. Ordnen oder buchen Sie sie, bevor Sie eine Periode abschließen, damit das Jahr
-mit den richtigen Forderungen und Erträgen schließt.
-
-Beispiel (erfundene Zahlen) – ein Kontoauszug mit drei Eingängen:
-
-| Tag | Zahlung | Kasmin | Bank | Ungeklärte Zahlungen |
-|---|---|---|---|---|
-| 05.03. | 300,00, Verwendungszweck *R12* (Rechnung von Alex Ash) | automatisch zugeordnet: *Bank* an *Forderungen* | 300,00 | 0,00 |
-| 06.03. | 120,00 von der Pfarre, „Danke“ | nicht zugeordnet: *Bank* an *Ungeklärte Zahlungen* | 420,00 | 120,00 |
-| 07.03. | 80,00 von Bo Birch, „Ferienlager Robin“ | Vorschlag: *Bank* an *Ungeklärte Zahlungen* | 500,00 | 200,00 |
-| 15.03. | der Vorschlag wird bestätigt | *Ungeklärte Zahlungen* an *Forderungen* (Bo Birch) | 500,00 | 120,00 |
-| 15.03. | die 120,00 werden auf *Spenden* gebucht (Tag 06.03.) | *Ungeklärte Zahlungen* an *Spenden* | 500,00 | 0,00 |
-
-Die Bank zeigt vom ersten Tag an 500,00, genau wie der Auszug. Stellt sich heraus, dass die 120,00 doch eine Rechnung bezahlen, bucht
-*Zuordnen* an diesem Tag *Spenden* 120,00 an *Forderungen* 120,00. Dieses Beispiel ist ein Test von Kasmin.
-
-## 5. Erinnerungen, Fristen, Gutschriften
-
-- Die Automatisierung *Zahlungserinnerungen* ([Automatisierungen](../administration/automations.md)) läuft täglich und **bittet zuerst um Freigabe**: eine freundliche
-  Erinnerung vor der Fälligkeit (Vorlage *Zahlungserinnerung (vor Fälligkeit)*) und Mahnungen nach der Fälligkeit
-  (Vorlage *Zahlungserinnerung (überfällig)*), jede einmal pro Rechnung. Bezahlte Rechnungen bekommen keine; Rechnungen, die innerhalb
-  der Erinnerungsfrist ausgestellt wurden, bekommen keine Erinnerung „bald fällig“.
-- Die Automatisierung *Mitgliedschaften bei Nichtzahlung beenden* schlägt vor, eine Mitgliedschaft zu beenden, deren
-  Beitragsrechnung einige Tage nach der letzten Mahnung noch offen ist (Tage je Mitgliedsart): Sie endet mit dem letzten Tag des
-  letzten bezahlten Zeitraums, die offenen Beitragsrechnungen dieses und späterer Zeiträume werden mit Gutschriften storniert.
-  Rechnungen mit einer Zahlung – auch einer Teilzahlung – sind nie betroffen; eine verlegte Fälligkeit (*Frist
-  verlängern*) zählt ab dem neuen Datum. Immer nach Freigabe; Einzelheiten unter
-  [Mitgliedschaften](../people/memberships.md#beenden-bei-nichtzahlung).
-- **Frist verlängern** ändert das Fälligkeitsdatum einer einzelnen offenen Rechnung. Eine spätere Fälligkeit **setzt die
-  Mahnungen nach der Fälligkeit zurück**: Sie werden ab dem neuen Datum erneut verschickt, und das Beenden einer Mitgliedschaft bei
-  Nichtzahlung zählt ab der neuen letzten Mahnung. Beispiel: fällig am 19. Jänner, Mahnungen nach 7 und 21 Tagen am 26. Jänner
-  und 9. Februar verschickt; verlängert auf den 31. März → Mahnungen wieder am 7. und 21. April. Eine frühere
-  Fälligkeit lässt die verschickten Mahnungen stehen. Jede Änderung steht im Audit-Protokoll.
-- **Stornieren (Gutschrift)** erstellt eine Gutschrift mit eigener Nummer und dem negativen Betrag; die Rechnung bleibt zur
-  Nachvollziehbarkeit mit dem Status *Storniert* erhalten. Was schon bezahlt war, wird ein Guthaben mit einem Vorschlag zur Rückzahlung.
-  Die Gutschrift spiegelt die Rechnung Zeile für Zeile, siehe unten.
-- **Korrekturen**: Ausgestellte Rechnungen ändern sich nie. Wenn eine Stornierung, ein Geschwisterkind oder ein Preis den Betrag ändert, werden Entwürfe
-  sofort neu berechnet, und die Automatisierung *Rechnungen korrigieren* schlägt eine Gutschrift und eine neue Rechnung vor. Zahlungen wechseln zur
-  neuen Rechnung, nur die Differenz wird als Rückzahlung vorgeschlagen. Die zahlende Person sieht das alte und das neue Dokument.
-
-### Gutschriften
+### Eine Rechnung stornieren
 
 <a id="credit-notes"></a>
 
-**Rechnungen über Mitgliedsbeiträge** (ein Jahr, ein Zeitraum, die Beitrittsgebühr): Der Dialog *Stornieren
-(Gutschrift)* fragt, was mit dem Beitrag geschieht. *Neu verrechnen* (Voreinstellung): Der Zeitraum ist wieder offen – der nächste
-Beitragslauf verrechnet ihn neu, z. B. nach einem falschen Betrag. *Beitrag erlassen*: Der Zeitraum gilt als bezahlt – kein Lauf
-verrechnet ihn neu, keine Automatisierung schlägt ihn vor (die stornierte Rechnung ist als *Beitrag erlassen* markiert, REST
-`fee_waived`), z. B. in einem Härtefall. REST `POST /invoices/{id}/cancel` mit `"waive": true`, MCP `cancel_invoice` mit `waive`;
-bei jeder anderen Rechnung antwortet `waive` mit 422.
+1. Die Rechnung öffnen, **Stornieren (Gutschrift)**, einen **Grund** eintragen.
+2. Bei einem Mitgliedsbeitrag fragt Kasmin, was mit dem Beitrag geschieht: **neu verrechnen** (der Zeitraum ist wieder offen, der
+   nächste Beitragslauf rechnet ihn neu) oder **Beitrag erlassen** (der Zeitraum gilt als bezahlt, z. B. im Härtefall).
 
-Eine Gutschrift **spiegelt die Rechnung, die sie storniert**: jede Zeile mit ihrem Betrag *vor* der Ermäßigung und dem Grund in
-Klammern, darunter ihre Ermäßigung als eigene Position mit umgekehrtem Vorzeichen. Sie liest sich Zeile für Zeile wie die Rechnung,
-und ihre Summe ist die Summe der Rechnung, negativ.
+Kasmin schreibt eine Gutschrift mit eigener Nummer, die die Rechnung Zeile für Zeile mit umgekehrtem Vorzeichen wiederholt. Die
+Rechnung bleibt mit dem Status *Storniert* erhalten. Was schon bezahlt war, wird ein Guthaben der zahlenden Person mit einem
+Vorschlag zur Rückzahlung ([Zahlungen](payments.md)). Teilgutschriften gibt es nicht: Eine Korrektur storniert die ganze Rechnung
+und schreibt eine neue.
 
-Beispiel (erfundene Zahlen): Preis 450,00, Anzahlung 100,00, die Restzahlung ist also 350,00 für jedes von zwei Kindern, mit einer
-Geschwisterrabatt von 25,00 für das zweite. Die Restzahlungsrechnung wird mit dem Grund *Ferienlager abgesagt* storniert:
+Ändert sich ein Betrag (eine Stornierung, ein weiteres Geschwisterkind, ein anderer Preis), rechnet Kasmin Entwürfe sofort neu.
+Die Automatisierung *Rechnungen korrigieren* schlägt für ausgestellte Rechnungen eine Gutschrift und eine neue Rechnung vor;
+geleistete Zahlungen wechseln zur neuen Rechnung, nur der Unterschied wird als Rückzahlung vorgeschlagen.
 
-```text
-Rechnung R516                                   Gutschrift R517 · storniert die Rechnung R516
-Restbetrag – Ann Muster            350,00       Restbetrag – Ann Muster (Ferienlager abgesagt)     -350,00
-Restbetrag – Ben Muster            350,00       Restbetrag – Ben Muster (Ferienlager abgesagt)     -350,00
-  Geschwisterrabatt (2. Kind)  −25,00         Geschwisterrabatt (2. Kind)             +25,00
-Gesamt                             675,00       Gesamt                                       -675,00
-```
+Storniert jemand die Anmeldung, bleibt eine nicht erstattbare Rate offen, auch wenn ihre Rechnung noch ein Entwurf ist.
+Erstattbare Raten fallen weg, die Stornogebühr kommt einmal dazu. Die Rechnungen stellt Kasmin danach neu zusammen.
 
-```text
-Rechnung R516 mit einem Grund stornieren
-   ├── Gutschrift R517: die Zeilen von R516 mit umgekehrtem Vorzeichen, jede Ermäßigung wieder als eigene Position
-   ├── R516 bekommt den Status „Storniert“ (oder „Korrigiert“, wenn eine Korrektur eine neue Rechnung schreibt)
-   ├── was auf R516 bezahlt war, wird ein Guthaben der zahlenden Person, mit einem Vorschlag zur Rückzahlung
-   └── Buchung (Abschnitt 7): die Buchung von R516 umgekehrt
-```
+### Erinnerungen und Mahnungen kennen
 
-Das PDF der Gutschrift nennt die Rechnung, die sie storniert (*Storniert die Rechnung R516* mit ihrem Datum), und sagt, dass sie diese
-storniert und bereits bezahlte Beträge zurücküberwiesen oder verrechnet werden. Es hat keinen Stempel „Bezahlt“ und keinen
-Verwendungszweck: Eine Gutschrift bezahlt niemand.
+Die Automatisierung *Zahlungserinnerungen* läuft täglich und fragt vorher um Freigabe
+([Automatisierungen](../administration/automations.md)). Sie schickt eine freundliche Erinnerung vor der Fälligkeit und Mahnungen
+danach, jede einmal je Rechnung, mit den Tagen aus den Rechnungseinstellungen. Bezahlte Rechnungen bekommen keine. Gebühren für
+Mahnungen gibt es nicht. Wer trotz Mahnungen nicht zahlt, verliert auf Vorschlag die Mitgliedschaft
+([Mitgliedschaften](../people/memberships.md)).
 
-Gut zu wissen:
+## Typische Fehler
 
-- **Buchung:** Die Gutschrift bucht die Konten ihrer Rechnung umgekehrt – den Ertrag mit dem Betrag vor der Ermäßigung, *Gewährte
-  Ermäßigungen* mit der Ermäßigung. Ihre eigenen Zeilen tragen dieselben Beträge und dieselben Konten; Beleg und Buchung stimmen darum
-  immer überein, auch bei einer Rechnung, die vor dem Start der Buchhaltung ausgestellt wurde.
-- **Kostenstelle:** Die Gutschrift nimmt den Ertrag auf dem Konto und der Kostenstelle zurück, auf denen er **jetzt** steht – auch
-  wenn die Reihe der Veranstaltung inzwischen eine andere Kostenstelle hat oder die Buchung geändert wurde
-  ([Buchhaltung → Eine neue Kostenstelle gilt ab jetzt](../accounting/chart-of-accounts.md#eine-neue-kostenstelle-gilt-ab-jetzt)).
-- **Statistik:** *Kosten und Einnahmen* einer Veranstaltung zählen nur die gültigen Rechnungen: eine stornierte oder korrigierte Rechnung
-  nicht mehr und ihre Gutschrift nicht ein zweites Mal. Auch Ermäßigungen werden
-  an den gültigen Rechnungen gezählt.
-- Die Teilnahmebestätigung zählt bezahlte Rechnungen, nie Gutschriften.
-- REST und MCP geben die Zeilen einer Gutschrift mit umgekehrtem Vorzeichen: `amount` (nach der Ermäßigung), `gross` und `discount`
-  negativ, mit dem `discount_label` der Rechnung.
-- Teilgutschriften gibt es nicht: Eine Korrektur storniert die ganze Rechnung und schreibt eine neue (*Korrekturen* oben).
-- Stornieren zwei Personen dieselbe Rechnung im selben Moment, entsteht eine Gutschrift; die zweite Person erfährt, dass die Rechnung
-  schon storniert ist.
+- **Die Rechnung hat keinen QR-Code.** In den Rechnungseinstellungen fehlt die IBAN, oder die Vorlage enthält keinen Zahlungscode.
+- **Ein Kind fehlt im Rechnungslauf.** Es steht auf der Warteliste oder ist storniert.
+- **Der Geschwisterrabatt fehlt.** *Kinder und Erziehungsberechtigte verwenden* ist aus, oder die Kinder haben verschiedene
+  erziehungsberechtigte Personen.
+- **Die Währung lässt sich nicht mehr ändern.** Es gibt schon eine Rechnung, Zahlung oder Buchung.
+- **Eine Rechnung lässt sich nicht löschen.** Nur Entwürfe lassen sich löschen; alles andere wird storniert.
 
-## 6. Portal
+## Verwandte Themen
 
-> Was Zahlende sehen und wie sie bezahlen: [Portal → Rechnungen und Zahlungen](../portal/invoices.md).
-
-Unter *Rechnungen* sieht jede Person die ausgestellten Rechnungen, die sie zahlt, mit offenem Betrag, Fälligkeitsdatum, Referenz
-und Status (offen, teilweise bezahlt, bezahlt, überfällig) und kann das PDF öffnen. Nach einem Wechsel
-der erziehungsberechtigten Person bleiben die vorher ausgestellten Rechnungen bei der bisherigen (und nur dort sichtbar); die nächsten
-gehen an die neue ([Kinder und ihre erziehungsberechtigte Person](../people/families.md)).
-
-## 7. Buchungen
-
-Sobald die Buchhaltung begonnen hat – mit ihrer ersten Periode (*Finanzen → Perioden*) –, bucht
-Kasmin die Belege dieser Seite selbst in der doppelten Buchhaltung. Niemand tippt diese Buchungen, und sie werden nie
-geändert: Was sich später ändert, ist eine eigene Buchung.
-
-| Was passiert | Soll | Haben | Datum |
-|---|---|---|---|
-| Rechnung ausgestellt | *Forderungen* der zahlenden Person: der Gesamtbetrag; *Gewährte Ermäßigungen*: jede Ermäßigung | das Ertragskonto jeder Zeile: der Betrag vor der Ermäßigung | Rechnungsdatum |
-| Gutschrift (Stornierung, Korrektur) | die Konten der Rechnung, umgekehrt | | Datum der Gutschrift |
-| Zahlung einer Rechnung zugeordnet | *Bank* (Barzahlungen: *Kasse*) | *Forderungen* der zahlenden Person | Zahlungstag |
-| Zahlung noch nicht zugeordnet (Bankimport) | *Bank* | *Ungeklärte Zahlungen* | Zahlungstag |
-| ungeklärte Zahlung später zugeordnet | *Ungeklärte Zahlungen* | *Forderungen* der zahlenden Person | Tag der Zuordnung |
-| ungeklärte Zahlung auf ein anderes Konto gebucht | *Ungeklärte Zahlungen* | das gewählte Konto (mit seiner Kostenstelle) | der gewählte Tag |
-| ungeklärte Zahlung ignoriert | *Ungeklärte Zahlungen* | *Bank* | Zahlungstag (heute, wenn diese Periode abgeschlossen ist) |
-| Mehr bezahlt als offen | *Bank* | *Forderungen*, der Rest *Guthaben* | Zahlungstag |
-| Guthaben für eine Rechnung verwendet | *Guthaben* | *Forderungen* | Tag der Verwendung |
-| Rechnung nach einer Zahlung storniert | *Forderungen* | *Guthaben* | Datum der Gutschrift |
-| Rückzahlung überwiesen | *Guthaben* | *Bank* | Tag der Rückzahlung |
-
-**Ertragskonto einer Zeile**: Stornogebühren auf *Stornogebühren*. Eine Position einer
-Einzelrechnung geht auf ihr eigenes Ertragskonto (Abschnitt 3, *Einzelrechnungen*). Sonst das Ertragskonto der Rate
-(*Veranstaltungen → bearbeiten → Preise und Raten*), wenn eines eingestellt ist; Mitgliedsbeiträge – eine
-Rate der Art *Mitgliedsbeitrag* oder die jährliche Rechnung über den Mitgliedsbeitrag – auf das Ertragskonto der Mitgliedsart (*Personen →
-Mitgliedsarten*; Pflicht, vorausgewählt ist *Mitgliedsbeiträge*); andere Zeilen einer Veranstaltung auf
-*Einnahmen aus Veranstaltungen*; andere Rechnungen ohne Veranstaltung auf *Sonstige Einnahmen*.
-
-**Kostenstelle einer Zeile** (das Feld erscheint, solange *Kostenstellen verwenden* eingeschaltet ist): die einer Position einer
-Einzelrechnung, bei Mitgliedsbeiträgen die der Mitgliedsart (z. B. das Ferienlager, wenn der Beitrag ein fixer Teil seiner Kosten
-ist), die der Reihe der Veranstaltung (eine Veranstaltung und eine Rate haben keine eigene); ohne all das die Standard-Kostenstelle.
-
-Gut zu wissen:
-
-- Zahlungen aus dem Bankimport, die **noch nicht zugeordnet sind**, bucht Kasmin am Zahlungstag auf *Ungeklärte Zahlungen*
-  (siehe *Ungeklärte Zahlungen* oben); beim Zuordnen gehen sie am Tag der Zuordnung weiter auf die Forderungen. Ordnen Sie sie zu,
-  bevor Sie eine Periode abschließen.
-- Belege mit einem Datum **vor der ersten Periode** werden nicht einzeln gebucht: Was von ihnen am Starttag offen ist (Rechnungen,
-  Guthaben, ungeklärte Zahlungen), ist die Eröffnungsbuchung, die Kasmin selbst anlegt, und spätere Änderungen – eine Stornierung, eine
-  Rückzahlung, eine Zuordnung – werden von dort aus gebucht. Siehe
-  [Buchhaltung → Start der Buchhaltung](../accounting/closing.md#start-der-buchhaltung-die-eröffnung).
-- Das beim Bankimport gewählte Bankkonto (oder das mit der IBAN oder dem Namen, die der Import nennt) bekommt dessen
-  Zahlungen; alle anderen Überweisungen gehen auf *Bank*.
-- Schlägt eine Buchung fehl – z. B. weil noch keine Periode ihren Tag abdeckt oder ihre Periode abgeschlossen ist –, wird
-  die Rechnung oder Zahlung trotzdem gespeichert, und ihre Buchung wartet; die Administration bekommt die Systemmeldung
-  *Eine Buchung ist fehlgeschlagen*, die die betroffene Periode nennt und auf die Buchungsperioden verlinkt. Kasmin legt nie
-  selbst eine Periode an: Legen Sie die fehlende Periode an (*Finanzen → Perioden → Neue
-  Periode*) oder öffnen Sie die abgeschlossene wieder – beides bucht die wartenden Belege sofort (viele davon
-  in Etappen, mit dem Fortschritt oben auf der Seite). **Fehlende Belege buchen**
-  auf derselben Seite macht es jederzeit (auch REST `POST /accounting/book-documents`, MCP `book_documents`). Kasmin
-  versucht es außerdem jede Nacht. Jeder Beleg wird nur einmal gebucht, all das kann also jederzeit laufen. Mit
-  Kommandozeile macht `php artisan kasmin:book-documents` dasselbe – nur als Alternative. Siehe
-  [Buchhaltung → Belege warten auf ihre Periode](../accounting/bookings.md#belege-warten-auf-ihre-periode).
-
-Beispiel (erfundene Zahlen): zwei Geschwister, Preis je 450,00, Anzahlung 100,00 schon verrechnet, Geschwisterrabatt
-20,00 für das zweite Kind; die Reihe der Veranstaltung bucht auf die Kostenstelle *Ferienlager*. Die Restzahlung ist 350,00 + 330,00 = 680,00:
-
-| Konto | Soll | Haben | Kostenstelle |
-|---|---|---|---|
-| Forderungen (zahlende Person) | 680,00 | | |
-| Einnahmen aus Veranstaltungen | | 350,00 | Ferienlager |
-| Einnahmen aus Veranstaltungen | | 350,00 | Ferienlager |
-| Gewährte Ermäßigungen | 20,00 | | Ferienlager |
-
-Die zahlende Person überweist 700,00; 20,00 sind zu viel und werden ein Guthaben:
-
-| Konto | Soll | Haben |
-|---|---|---|
-| Bank | 700,00 | |
-| Forderungen (zahlende Person) | | 680,00 |
-| Guthaben | | 20,00 |
-
-Die 20,00 werden zurücküberwiesen: *Guthaben* 20,00 an *Bank* 20,00. Danach schuldet die zahlende Person nichts mehr
-(Forderungen 0,00), das Guthaben ist 0,00, auf der Bank sind 680,00 mehr, und *Ferienlager* zeigt Erträge von 700,00 abzüglich
-20,00 Ermäßigungen.
-
-## 8. Kommandozeile
-
-| Befehl | Zweck |
-|---|---|
-| `php artisan kasmin:book-documents [--from=2027-01-01]` | bucht die Rechnungen, Gutschriften, Zahlungen und Rückzahlungen, die noch keine Buchung haben (ab der ersten Periode oder ab dem angegebenen Tag) |
-| `php artisan kasmin:login-link <e-mail>` | gibt einen einmaligen Anmeldelink für die Person aus, die sich mit dieser Anmelde-Adresse anmeldet (für die Unterstützung, oder wenn Mail noch nicht funktioniert); abgelehnt, wenn sich damit niemand anmelden darf (keine solche Adresse, gesperrt, anonymisiert oder zu jung). Der Link bestätigt die Adresse nicht |
+- [Zahlungen und Bankabgleich](payments.md)
+- [Organisationen und Eingangsrechnungen](organisations.md)
+- [Fehler korrigieren](correcting-mistakes.md)
+- [Vorlagen für Rechnungen und Briefe](../communication/templates.md)
+- [Anmeldung und Warteliste](../events/registration.md)

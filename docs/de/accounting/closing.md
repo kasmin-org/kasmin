@@ -210,5 +210,5 @@ Der Bankimport ordnet die Zeilen des Auszugs den Buchungen zu: Eingänge den Rec
 
 Der Stand eines Bankkontos stimmt auch dann mit dem Auszug überein, wenn Zahlungen noch nicht zugeordnet sind: Jede importierte
 Zahlung wird am Tag der Zahlung gebucht, die noch nicht zugeordneten gegen das Systemkonto **Ungeklärte Zahlungen** (siehe
-[Rechnungen und Zahlungen → Ungeklärte Zahlungen](../money/invoices.md#ungeklärte-zahlungen)). Unter den Konten zeigt der Kasten, wie viel
+[Rechnungen und Zahlungen → Ungeklärte Zahlungen](../money/payments.md#ungeklärte-zahlungen-klären)). Unter den Konten zeigt der Kasten, wie viel
 noch ungeklärt ist und wie viele Zahlungen warten. Auf *Ungeklärte Zahlungen* wird nichts von Hand eingegeben.

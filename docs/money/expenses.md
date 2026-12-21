@@ -1,395 +1,140 @@
 # Expense claims
 
-Somebody of the team pays for the organisation – craft material, train tickets, the shopping for the camp – and gets
-the money back. Kasmin takes the receipt (a photo from the phone or a PDF), lets the treasurer approve it, pays it out
-by bank transfer or in cash and books every step in the [accounting](../accounting/do-i-need-it.md). Somebody who waives the refund
-makes a donation. Money in advance, e.g. for the shopping of a camp, is a [cash box of its
-own](#7-money-in-advance-a-cash-box-of-its-own).
+## What is it for?
 
-Who can use it: in the portal every person with a role in the team (e.g. *Team*) and everybody who already has a
-claim – each person sees only their own. In the admin interface *Finance → Expense claims* for the roles with the right *Finance* (*Administrator*, *Board*, *Treasurer*; *Auditors* only read). The
-accounting needs a first period (*Finance → Periods*).
+Somebody from the team pays for the club – craft material, train tickets, the shopping for the camp – and gets the money back.
+Kasmin takes the receipt (a photo or a PDF), the treasurer approves it, Kasmin pays out by transfer or in cash and books every
+step. Whoever waives the refund donates.
 
-**Switch them on first:** *Finance → Settings → Accounting → Use expense claims*; they are off in a new installation
-([Accounting](../accounting/chart-of-accounts.md#use-expense-claims)). Without *Use accounting* there are none at all.
+In the portal every person with a role in the team submits their claims and sees only their own ([Portal: Expenses](../portal/expenses.md)).
+The administration works under *Finance → Expense claims*: *Administrator*, *Board* and *Treasurer*; *Auditors* only look.
 
-## 1. Settings
+**Switch it on first:** *Finance → Settings → Accounting*, the switch **Use expense claims**. For that the accounting must run with a
+first period ([Accounting](../accounting/do-i-need-it.md)).
 
-| Setting | Where | Meaning |
-|---|---|---|
-| Approval by a second person | *Finance → Settings → Accounting → Expense claims* | four-eyes principle: nobody approves a claim they entered or that is their own (see below) |
-| Retention of receipts and IBAN copies | *Finance → Settings → Accounting* | see [Accounting](../accounting/chart-of-accounts.md#retention-of-receipts-and-iban-copies) |
+## When do I use it, when something else?
 
-The *Accounting settings* are a page of their own in the area *Accounting*, for the roles that may edit *Finance*
-(*Administrator*, *Board*, *Treasurer*). The finance roles get a mail about new claims under *My notifications →
-Expense claims* (immediately or as a digest).
+- **A person paid something and wants the money back:** an expense claim.
+- **A firm sends the club an invoice:** a supplier invoice ([Organisations and supplier invoices](organisations.md)).
+- **The team needs money before the camp for the shopping:** a cash box of its own (below).
+- **Mileage or a fixed rate:** an ordinary expense claim. Write in the field *What for?* how the amount comes about.
 
-### Approval by a second person (four-eyes principle)
+## Example
 
-**How it works.** With the switch on, Kasmin refuses an approval when the approving person entered the claim (centrally,
-or in the portal for themselves) or when the claim is their own. This holds for the buttons, for REST and for the MCP tools alike; a token acts for its owner. Every change
-of the switch is in the audit log with the old and the new value.
-
-**Who can approve.** Every person who may log in (a login address, not locked, not anonymised – see
-[Login](../administration/login.md#who-may-log-in)) and whose roles give *Finance – Edit* for everything: the built-in roles *Administrator*, *Board*
-and *Treasurer*, and every role of your own with this permission. Not counted: *Finance – View* (e.g. *Auditors*), roles that
-count only for the own events, roles that have ended or start later, people without a login address, locked and anonymised
-people. The page lists the people who can approve below the switch.
-
-**Why at least two.** With only one person who can approve, the claims of this person – and every claim they entered for
-somebody else – could never be approved: the principle would block the work instead of protecting it. That is why it can
-be switched on only while at least two people can approve, e.g. an administrator and a treasurer, or two people with
-*Finance – Edit*. Otherwise the page shows a message and the switch stays off; `PATCH /settings` answers `422` with the
-same message.
-
-**When later fewer than two remain** – a role ends on its date or is removed, a login address is removed, a login is locked, a
-role loses *Finance – Edit* – Kasmin shows the administrators a **system notification** (*Expense claims: a second approval is no
-longer possible*) and mails it to them once. Changes of roles, login addresses and locks are checked at once, roles that end on
-their date every hour. The principle stays on – Kasmin never switches a safeguard off by itself: give a second person such a role,
-or switch the principle off. The notification disappears as soon as two people can approve again or the switch is off.
-
-```text
-Switch on "Approval by a second person"
-          │
-          ▼
-  At least two people can approve? ──── no ───► message, the switch stays off
-          │ yes
-          ▼
-  switched on ──► after every change of roles, login addresses or locks, and every hour:
-                    fewer than two? ── yes ──► system notification (the switch stays on)
-                          │ no
-                          ▼
-                  notification resolved
-```
-
-**Example.** Toni (*Treasurer*) and Ada (*Administrator*) can approve, so the principle can be switched on.
-
-| Claim | Entered by | Who may approve |
-|---|---|---|
-| Kim's train ticket, 25.00 | Toni (centrally) | Ada |
-| Toni's own postage, 18.00 | Toni in the portal | Ada |
-| Ada's own craft material, 42.00 | Ada in the portal | Toni |
-
-Toni's role ends on 30 June. From 1 July only Ada can approve: Ada's claims and those she entered can no longer be
-approved, and the administrators get the system notification until somebody else gets *Finance – Edit* or the principle is
-switched off.
-
-**Advantages and limits.** Nobody can approve money for themselves or what they typed in themselves. The principle does
-not stop two people who work together, and the payout itself is done by any person who may edit *Finance* – it pays only
-claims that were approved before.
-
-## 2. Submitting in the portal
-
-> For the team, in simple words: [Portal → Expenses](../portal/expenses.md).
-
-In the portal the link **Expenses** opens the page of the person:
-
-1. **Date of the receipt**, **amount** and **what for**.
-2. Optional: the **event** (its cost centre is proposed). The expense account (default *Other expenses*) and the cost centre
-   are chosen at the approval, not in the portal.
-3. **Receipt**: on a phone the field offers the camera and the files; photos and PDFs up to 10 MB. Once the claim is done,
-   the file is kept for the retention period of the accounting (default 7 years) and then deleted – the claim stays (see
-   [Retention](../accounting/chart-of-accounts.md#retention-of-receipts-and-iban-copies)). Nothing to photograph, e.g. for mileage? Tick
-   *There is no receipt* and write the route, the kilometres and the rate in *what for*.
-4. *I waive the refund* makes the amount a donation once it is approved.
-
-Below the form the person sees all own claims with their status (submitted, approved, rejected with the reason, paid,
-donated). The **IBAN for refunds** is entered once; it is stored encrypted,
-shown only masked (`AT** **** **** **** 5864`) and never written into mails or the audit log. A claim that is
-submitted or approved can still be turned into a donation (*Waive the refund*).
-
-## 3. Entering centrally
-
-For somebody who does not use the portal: *Finance → Expense claims → Enter expense claim* with person, date, amount
-and purpose, account, event, cost centre and optionally the receipt and the IBAN of the person.
-From there it is the same as a claim from the portal; the list marks it *entered centrally*.
-
-**Mileage and other fixed amounts** are ordinary claims: enter the amount and say in the purpose how it came about, e.g. 96.60 for
-*Mileage: 230 km × 0.42, to the camp and back*, on the account *Travel*.
-
-## 4. Approving and rejecting
-
-The list shows the open claims (submitted and approved) first; the filter shows the others. *Receipt* opens the photo or
-PDF. **Approve** can still correct the expense account and the cost centre and books the expense on them, against **Expenses to
-pay back** of the person.
-
-**Which cost centre**: the form proposes the cost centre the approval books on –
-
-1. a claim **of an event** whose series has a cost centre: that cost centre **as it is at the moment of the booking** – also
-   when the claim was entered while the series still booked on another one
-   ([Accounting → A new cost centre counts from now on](../accounting/chart-of-accounts.md#a-new-cost-centre-counts-from-now-on));
-2. else the one the claim was entered on, else the standard cost centre.
-
-Left as proposed, Kasmin reads it **again when booking**: if somebody changes the cost centre of the series while the form is
-open, the expense follows the change. Another cost centre chosen in the form is booked as chosen. Via REST and MCP the same: without `cost_center` the
-rule above, with `cost_center` that one.
-
-```text
- 2 Jul   Kim enters 61.70 for "Camp 2027" – series Camp books on "Camp A": the claim remembers Camp A
- 10 Jul  series Camp → "Camp B" (the lines of the camp move onto B; Kim's claim has no line yet)
- 15 Jul  Approve, cost centre as proposed: Camp B     Material / Camp B 61.70     Camp A 0.00, Camp B 61.70
-```
-
-The booking gets the day in the field **Booked on**: it starts with the date of the
-receipt – or today, if that period is closed or before the first period – and can be changed. Next to it Kasmin shows the period
-of the day; a day without an open period is refused at once with the period in the way and its dates (see
-[Accounting → Which period a date belongs to](../accounting/bookings.md#which-period-a-date-belongs-to)). Kasmin never creates the period by
-itself. **Reject** needs a reason; it goes to the person by mail. The person gets a mail at the approval and at the payout as
-well.
-
-**Receipts from before the start of the accounting** (the first day of the first period) that are still owed on the start day
-are part of the opening: *Expenses to pay back* of the person against the general fund (see
-[Accounting → Start of the accounting](../accounting/closing.md#start-of-the-accounting-the-opening)). Their expense belongs to the time
-before, so approving them books nothing – the form says so instead of asking for *Booked on* –, paying them out books only the
-payment, waiving only the donation, and rejecting them takes them out of the opening again (*Expenses to pay back* to *General
-fund*). In the income and expenditure account, such a claim paid out after the start is expenditure of its expense account in the
-year it is paid (cash basis; see [Accounting](../accounting/reports.md#income-and-expenditure-account-money-in-money-out)). The payout form also takes a day before the start for them: such a payout belongs to the time before and is not booked
-(if the opening already lists the claim as owed, Kasmin takes it out again). A receipt from before the start that is submitted only after the opening was made is booked as usual, on the day of the
-approval.
-
-### Taking back an approval
-
-An approved claim that is **not paid out yet** – approved by mistake, on the wrong account or cost centre, or twice for the same
-receipt – is corrected with **Cancel approval** in its row:
-
-- the expense is booked the other way round **today** (*Expenses to pay back* of the person / the expense account, in the cost
-  centre the line is on now; today needs an open period);
-- the claim is **submitted** again: approve it anew – also on another account, cost centre or day – or reject it. A claim **with an
-  event** forgets the cost centre of the first approval: the new approval follows the series of the event as it
-  is now – e.g. the series got its own cost centre since ([A new cost centre counts from now on](../accounting/chart-of-accounts.md#a-new-cost-centre-counts-from-now-on)).
-  The account stays; a claim without an event or of an event whose series has no cost centre keeps its cost centre;
-- a reason is optional and goes into the audit log (`expense_claim.approval_cancelled` with the number of the booking);
-- the person gets a **short mail**, as for the approval – *Your expense claim is being checked again*: "The
-  approval of your expense claim of 02/07/2027 over 61.70 (Craft material) has been taken back. The claim is being checked again;
-  you will hear from us once it is decided." The reason is not in it (it may be an internal note), nor an IBAN. Without an e-mail
-  address no mail.
-
-The rule of the approval applies: with the [four-eyes principle](#approval-by-a-second-person-four-eyes-principle) on, not
-the person who entered the claim and not the person it is for – the button is not shown to them. A claim of the opening (a receipt
-from before the start) booked nothing at its approval, so nothing is booked back; it is only submitted again. Not offered for a
-paid claim (see [A payout that came back](#a-payout-that-came-back) and [A cash payout recorded by mistake](#a-cash-payout-recorded-by-mistake)),
-or for a donated one. A double click or two people at once cancel it
-once: the claim is locked and checked again.
-
-```text
- 2 Jul  receipt Kim, craft material 61.70
-14 Jul  Approve on "Material"          Material 61.70 / Expenses to pay back (Kim) 61.70     approved
-15 Jul  Cancel approval ("wrong account")
-        booked today                   Expenses to pay back (Kim) 61.70 / Material 61.70     submitted
-15 Jul  Approve on "Food"              Food 61.70 / Expenses to pay back (Kim) 61.70         approved
-        ───────────────────────────────────────────────────────────────────────────────
-        Material 0.00, Food 61.70, Kim is owed 61.70
-```
-
-Via REST `POST /expense-claims/{id}/cancel-approval` with an optional `reason`, via MCP `cancel_expense_claim_approval`. As
-approving, it needs `approvals:decide` in addition to `finance:write` for every token.
-
-## 5. Paying out
-
-- **Pay out** a single claim or select several and **Pay out selected**: choose **how**, the bank or cash account and
-  the day (with its period shown next to it; it must lie in an open period). The claims are booked (*Expenses to pay back* to
-  the bank or cash account) and marked as paid.
-
-  | How | Account | Day | What Kasmin does |
-  |---|---|---|---|
-  | *Create a SEPA file* | a bank account | up to a month ahead (execution date) | books, downloads the SEPA file (below) |
-  | *Already transferred (online banking)* | a bank account | up to today | books, **no file**; the statement line is matched with the payout later (by IBAN and amount, or as a suggestion) |
-  | *Paid in cash* | a cash account | up to today | books from the cash box |
-
-  The same right as every payout (*Finance – Edit*), the same mail to the people, the same check: the claims are locked and
-  checked again, so a double click or two people at once pay a claim once. The four-eyes principle applies to the approval,
-  as for every payout. Example: Kim's claim of 61.70 was transferred in the banking app on 10 July → *Already transferred*,
-  *Bank*, 10 July: booked *Expenses to pay back (Kim) / Bank 61.70*; the statement line of 11 July with Kim's IBAN is matched
-  with it automatically.
-- From a **bank account** Kasmin downloads a **SEPA file** (pain.001.001.09) to upload in online banking: one transfer
-  per person, with the sum of their claims and their purposes. The debtor is the IBAN of the bank account (or the
-  IBAN of the invoice settings) and the name of the organisation. Every person needs an IBAN for refunds; Kasmin names
-  who has none. The IBAN is copied into the claim at the payout; the copy is deleted after its retention period, by default
-  in the night after the payout (see [Retention](../accounting/chart-of-accounts.md#retention-of-receipts-and-iban-copies)).
-- **Payment code**: for one claim a QR code for banking apps (IBAN, amount and text filled in); then *Pay out* to book.
-- From a **cash account** no IBAN is needed.
-- A payout **counts as paid as soon as it is triggered** – with the SEPA file, the payment code or the cash. The bank
-  statement confirms it later without booking it again; a claim transferred in online banking only is paid out from the
-  line of the statement (or beforehand with *Already transferred*). See [Bank reconciliation](payments.md).
-
-### A payout that came back
-
-The bank did not carry out a payout (a SEPA file never uploaded, a transfer refused) or sent the money back (wrong IBAN,
-account closed). **Payout came back** on the paid claim, with the reason, books it back – like *Reverse a payment* for
-supplier invoices:
-
-- the payout is booked back (*Bank / Expenses to pay back* of the person) – on the day the money came back, else the day of
-  the payout, while that period is open; otherwise today;
-- the claim is **approved** again: open, without the copied IBAN, ready to be paid out anew – correct the IBAN for refunds
-  of the person first if it was wrong; the new payout copies the new one;
-- the person gets a mail (*Your refund could not be transferred*), and the audit log has `expense_claim.payout_returned`.
-
-**If the statement shows the payout** (a line confirms it), the money did leave the account and came back as an incoming
-payment. Choose it in *Money that came back (incoming payment)* – offered are incoming payments not assigned yet with the
-amount of the claim, from the day of the payout on; without it the payout is refused. A line that is only **suggested**
-for the payout is decided first: confirm it if it is this payout (or match or ignore it otherwise) – until then Kasmin
-refuses, because a payout booked back can no longer be matched with its line. Kasmin takes that incoming payment
-off *Unclear payments* and keeps it in the list *Payments* as *Payout that came back* – not deleted, so that importing the
-statement again recognises it instead of bringing the money in twice; it can no longer be assigned. The outgoing line keeps
-confirming the first payout. Both lines of the statement are then in the books and the bank still matches the statement:
-
-```text
-                                   Bank      Expenses to pay back (Kim)   Unclear payments
- 1 Jul  payout (SEPA file)        −61.70       0.00
- 2 Jul  statement −61.70 matched     –           –
- 6 Jul  statement +61.70 imported  +61.70                                   61.70 waiting
- 7 Jul  Payout came back:
-        payout booked back (6 Jul) +61.70      61.70 owed again
-        incoming payment taken off −61.70                                    0.00
-        ────────────────────────────────────────────────────────────────────────────
-        balance                     0.00 = statement (−61.70 + 61.70)       0.00
-12 Jul  paid out anew (new IBAN)   −61.70       0.00          → confirmed by the next statement
-```
-
-**One transfer for several claims** – the transfer of a person in the SEPA file, or a line of the statement
-booked or matched for several claims: the bank sends the whole transfer back, so *Payout came back* on any of these claims books
-**all of them** back together, and the money that came back is **their sum**. The dialog lists the claims of the transfer and the
-sum and offers only incoming payments of the sum; each claim is approved again, each person gets the mail, and the audit log names
-the claims that came back together. A line of the statement that confirms other bookings as well (e.g. a payout and bank fees)
-is no transfer of claims alone: *Payout came back* is refused until the line is reset (*Finance → Payments → Outgoing*). A
-transfer goes to **one person**: when the bank books a whole SEPA file as one line with its total, the payouts of the other people
-in it are transfers of their own – only the claims of the same person come back together, the others stay paid.
-
-```text
-                                   Bank      Expenses to pay back (Kim)   Unclear payments
- 1 Jul  glue 10.00 + tape 5.00, one transfer per person
-        payouts (SEPA file)        −15.00       0.00
- 2 Jul  statement −15.00 matched with both payouts
- 6 Jul  statement +15.00 imported  +15.00                                   15.00 waiting
- 7 Jul  Payout came back (on "tape", account closed):
-        both payouts booked back    +15.00      15.00 owed again (10.00 + 5.00)
-        incoming payment taken off  −15.00                                   0.00
-        ────────────────────────────────────────────────────────────────────────────
-        balance                     −15.00 = statement (−15.00 + 15.00)     0.00
-```
-
-Via REST `POST /expense-claims/{id}/return` with `reason` and `payment` (the answer lists the claims that came back in
-`returned`), via MCP `return_expense_payout`. A payout from
-before the start of the accounting is not in the books: nothing to book back. A payout **in cash** (from a cash account)
-cannot come back from the bank: *Payout came back* is not offered and is refused (REST/MCP `422`); a cash payout recorded by
-mistake is cancelled, see [below](#a-cash-payout-recorded-by-mistake). A claim paid out twice by mistake is not a
-payout that came back: see [Correcting mistakes](correcting-mistakes.md).
-
-### A cash payout recorded by mistake
-
-A claim was marked as **paid in cash** but the money was never handed over – the wrong claim ticked, or the person was not
-there. **Cancel cash payout** in the row of the paid claim:
-
-- the payout is booked the other way round **today** (*Cash* / *Expenses to pay back* of the person; today needs an open
-  period) – the cash box in Kasmin has the money again, as the real one;
-- the claim is **approved** again: open, to be paid out anew (in cash or by bank) or waived;
-- a reason is optional and goes into the audit log (`expense_claim.cash_payout_cancelled` with the number of the booking);
-- the person gets a **short mail** – *Your cash payout has been cancelled*: "The cash payout of 40.00 for your
-  expense claim of 02/07/2027 (Bus tickets) has been cancelled. The claim is open again; you will be paid out anew." Without the
-  reason and without an IBAN.
-
-Only for a payout from a **cash account**: one from a bank account that did not happen is a [payout that came
-back](#a-payout-that-came-back). Like paying out, it releases money: with the
-[four-eyes principle](#approval-by-a-second-person-four-eyes-principle) on, a **second person** cancels – not the person the
-claim is for and not the one who recorded the payout (nobody undoes their own payout and pays it out again to themselves); the
-button is not shown to them. A double click or two people at once cancel it once: the claim is locked and checked again. A payout
-from before the start of the accounting is not in the books: refused.
-
-```text
-14 Jul  Pay out, in cash (Toni)       Expenses to pay back (Kim) 40.00 / Cash 40.00     paid
-15 Jul  Cancel cash payout (Bo, "Kim was not there")
-        booked today                  Cash 40.00 / Expenses to pay back (Kim) 40.00     approved
-20 Jul  Pay out, in cash (Toni)       Expenses to pay back (Kim) 40.00 / Cash 40.00     paid
-        ──────────────────────────────────────────────────────────────────────────
-        the cash box counts −40.00 once, Kim owed 0.00
-```
-
-Via REST `POST /expense-claims/{id}/cancel-cash-payout` with an optional `reason`, via MCP `cancel_cash_payout`. As paying out,
-it needs `approvals:decide` in addition to `finance:write` for every token.
-
-## 6. Waiving as a donation
-
-*Waived (donation)* on an approved claim – or *Waive the refund* by the person in the portal – books the amount from
-*Expenses to pay back* to **Donations** in the cost centre of the expense. Expense and donation even out there; the
-donation stays visible with the person (for a donation confirmation later).
-
-The cost centre of the expense is the one it is on **now**: if the series of the event changed its cost centre
-after the approval and moved the expense, the donation goes onto the new one as well:
-
-```text
- approved 61.70 on Camp A ─► series → Camp B: Material A → B ─► waived: Donations Camp B −61.70
- Camp A: 0.00            Camp B: Material 61.70, Donations −61.70 = 0.00
-```
-
-## 7. Money in advance: a cash box of its own
-
-The kitchen needs money for the shopping before the camp begins? Give it a **cash box of its own**, in Kasmin as in real life. The
-money stays money of the organisation until it is spent, and every receipt is booked from the box.
-
-1. **Create the box** once: *Finance → Chart of accounts → Create account* in the group *Cash and bank*, e.g. *Cash box kitchen*; then
-   ✎ and *Money account: Cash*.
-2. **Money into the box:** *Finance → Bookings → Record a booking → Income or expense*, *Between own money accounts*: from the
-   bank (or the main cash box) to *Cash box kitchen*.
-3. **Book the receipts from the box:** one booking per receipt, or one for several, with the photos and the cost centre of the camp.
-4. **The rest back** into the cash or the bank. Keep the box for the next camp, or switch the account off.
-
-An example with 300.00 for the kitchen:
-
-| Day | Step | Debit | Credit | Amount | In the box |
-|---|---|---|---|---|---|
-| 1 July | Money into the box | Cash box kitchen | Cash | 300.00 | 300.00 |
-| 8 July | Receipt for food | Food (Holiday camp) | Cash box kitchen | 184.50 | 115.50 |
-| 8 July | Bus tickets | Travel (Holiday camp) | Cash box kitchen | 43.00 | 72.50 |
-| 20 July | The rest comes back | Cash | Cash box kitchen | 72.50 | 0.00 |
-
-- **Something is missing:** only 70.00 come back? Book *Cash* 70.00 and *Other expenses* 2.50 (debit) against *Cash box kitchen* 72.50
-  (credit), with the reason in the text.
-- **More was spent** than was in the box: whoever paid the difference enters it as an ordinary expense claim.
-- **Who has the money** is best said in the name of the box, e.g. *Cash box kitchen (Sam)*.
-- **The year ends** while money is in the box: it counts as money of the organisation in the balance sheet and the statement of
-  assets. Only what was spent is expenditure; money between own accounts is none.
-
-## 8. Bookings, step by step
-
-An example with invented numbers: Kim buys craft material for the holiday camp, Robin waives the postage, and the kitchen gets
-300.00 in a [cash box of its own](#7-money-in-advance-a-cash-box-of-its-own).
+At Ferienlager Waldwiese Kim Example buys craft material for 61.70 €. Robin Example pays 18.30 € postage and waives the refund. The
+kitchen gets 300.00 € in a cash box of its own.
 
 | Step | Debit | Credit | Amount |
 |---|---|---|---|
-| Kim's claim approved | Material (Holiday camp) | Expenses to pay back (Kim) | 61.70 |
-| Paid out with the SEPA file | Expenses to pay back (Kim) | Bank | 61.70 |
-| Robin's claim approved | Postage (Holiday camp) | Expenses to pay back (Robin) | 18.30 |
-| Robin waives the refund | Expenses to pay back (Robin) | Donations (Holiday camp) | 18.30 |
+| Kim’s claim approved | Material (Ferienlager) | Expenses to pay back (Kim) | 61.70 |
+| Paid out with a SEPA file | Expenses to pay back (Kim) | Bank | 61.70 |
+| Robin’s claim approved | Postage (Ferienlager) | Expenses to pay back (Robin) | 18.30 |
+| Robin waives | Expenses to pay back (Robin) | Donations (Ferienlager) | 18.30 |
 | Money for the kitchen | Cash box kitchen | Cash | 300.00 |
-| Receipt for food | Food (Holiday camp) | Cash box kitchen | 184.50 |
-| Bus tickets | Travel (Holiday camp) | Cash box kitchen | 43.00 |
-| The rest comes back | Cash | Cash box kitchen | 72.50 |
 
-Afterwards *Expenses to pay back* is 0 again and the cash box of the kitchen is empty; the holiday camp has costs of 307.50 and a
-donation of 18.30, a result of −289.20.
+After that *Expenses to pay back* are 0.00 again.
 
-In the **income and expenditure account** (see [Accounting](../accounting/reports.md#income-and-expenditure-account-money-in-money-out)) only
-money counts. When all of this happens in one period, material 61.70, food 184.50 and travel 43.00 are expenditure (289.20 – the same
-as the result above); the waived postage is neither expenditure nor income, because no money moved; and the money into the cash box of
-the kitchen and back does not show at all: it only moved between accounts of the organisation.
+## How to
 
-REST and MCP: see [REST API](../api/rest.md) (`/expense-claims`). IBANs are only shown
-masked. The same token decides alike on both ways:
+### Submit a claim in the portal
 
-- **Approving and paying out releases money** and needs `approvals:decide` in addition to `finance:write`, for every token
-  (Q43).
-- **Booking a line of the statement** as money paid too much or as a refund, and marking a refund as done, need
-  `approvals:decide` as well.
-- **The SEPA file** of a payout from a bank account comes back in `sepa_xml` only when the token has `finance:sepa`, which a
-  human gives it when creating it (`way` `sepa`, 0.41: `403` without it). Without it and without `way`, a payout from a bank
-  account is recorded as *already transferred* (a human has paid it in online banking; a day up to today, 0.41) – a file
-  nobody uploads would leave the claims paid in Kasmin and the money never sent. `way` `transferred` and `cash` need no
-  `finance:sepa`.
-- **Booking back a payout that came back** (`return_expense_payout`, 0.41) needs `finance:write` only: it releases no money,
-  the claim is approved again and paying it out anew needs `approvals:decide` again.
-- A **new or other IBAN** of a person (`create_expense_claim` with `iban`) needs `approvals:decide` for a token for AI
-  assistants.
+1. In the portal open **Expenses**.
+2. Fill in **Date of the receipt**, **Amount** and **What for?**; if it belongs to an event, choose the **Event**.
+3. Upload the **Receipt** (photo or PDF, up to 10 MB). If there is none, e.g. for mileage, tick *There is no receipt*.
+4. Whoever wants nothing back ticks *I waive the refund – the amount is a donation.*
+5. **Submit expense claim**. The **IBAN for refunds** the person enters once.
 
-Example: Kim's claim of 61.70 is approved. A token with `finance:write` alone gets `403` for `POST /expense-claims/pay`; with
-`approvals:decide` the payout is booked (*Expenses to pay back (Kim)* to *Bank* 61.70) without a file; with `finance:sepa` as
-well the answer also has the SEPA file with one transfer of 61.70.
+### Enter a claim centrally
+
+*Finance → Expense claims → Enter expense claim* for somebody who does not use the portal: **Person**, **Date**, **Amount**,
+**Purpose**, **Expense account**, **Event**, **Cost centre**, if wanted the receipt and the IBAN. After that everything runs as in
+the portal; the list marks it with *entered centrally*.
+
+### Approve or reject a claim
+
+1. *Finance → Expense claims*: the list shows first what is open; the filter **Status** shows the rest. **Receipt** opens the photo.
+2. **Approve**: check **Expense account**, **Cost centre** and **Booked on**. The suggested day is the date of the receipt, or today
+   if its period is closed. If the claim belongs to an event, Kasmin suggests the cost centre of its series, otherwise the default
+   cost centre.
+3. Or **Reject** with a **Reason**; it goes to the person by mail. At approval and at payout the person also gets a mail.
+
+You change several undecided claims together: tick them and choose **Change N** (account, cost centre or event).
+
+An approved claim that is not paid out yet you take back with **Cancel approval**, e.g. for a wrong account: Kasmin books the expense
+back today, the claim is submitted again, and the person gets a short mail.
+
+### Switch on approval by a second person
+
+With this setting nobody approves a claim they entered themselves or that is their own.
+
+1. *Finance → Settings → Accounting*, section *Expense claims*: switch on **Approval by a second person**.
+2. That works only while at least two people can approve: *Administrator*, *Board*, *Treasurer* or a role of your own with *Finance –
+   Edit*. The switch shows who that is.
+
+If a person drops out later (a role expires, a login is locked), the setting stays on, and the administration gets a system message.
+Give a second person the right then, or switch the setting off. Example: Toni (*Treasurer*) and Ada (*Administrator*) can approve.
+Ada approves Toni’s claims, Toni approves Ada’s.
+
+### Pay out claims
+
+1. *Finance → Expense claims*: an approved claim with **Pay out**, or tick several and **Pay out selected**.
+2. Choose **How**:
+
+   | How | Account and day | What Kasmin does |
+   |---|---|---|
+   | **Create a SEPA file** | a bank account, up to a month ahead | books and downloads the file you upload in online banking |
+   | **Already transferred (online banking)** | a bank account, today at most | books, without a file |
+   | **Paid in cash** | a cash account, today at most | books from the cash box |
+
+3. Choose **Paid from** and **Paid on**.
+
+The SEPA file holds one transfer per person with the sum of their claims. Every person needs an IBAN for refunds; Kasmin names who
+lacks it. Instead of the file, **Payment code** can show a QR code that you scan with the banking app; afterwards choose **Pay out**.
+A payout counts as paid as soon as it is triggered; the bank statement confirms it later ([Payments and bank
+reconciliation](payments.md)).
+
+The IBAN is copied into the claim at the payout. Kasmin deletes this copy as soon as the statement confirms the payout, at the
+latest after the period you set under *Finance → Settings → Accounting*, section *Retention of receipts and IBAN copies* (60 days
+by default). There you also set how long receipt files are kept.
+
+### Waive the refund
+
+Choose **Waived (donation)** at an approved claim. Kasmin books the amount as a donation in the same cost centre as the expense. The
+person can also **Waive the refund (donation)** in the portal.
+
+### Take a payout back
+
+- **The bank sent it back** (wrong IBAN, account closed): in the row **Payout came back**, with a reason and, if the statement shows
+  the money, the incoming payment under **Money that came back (incoming payment)**. The claim is approved again, the person gets a
+  mail; correct the IBAN first. With a transfer for several claims of one person they all come back together.
+- **Cash was never handed over:** **Cancel cash payout**. With approval by a second person a person other than the one the claim is
+  for, and other than the one who recorded the payout, does it.
+
+If a claim was paid out twice, the way is in [Correcting mistakes](correcting-mistakes.md).
+
+### Give money in advance into a cash box of its own
+
+1. *Finance → Chart of accounts → Create account*: e.g. *Cash box kitchen* with **Money account** *Cash*.
+2. *Finance → Bookings → Record a booking → Income or expense*, **Between own money accounts**: from the bank into the *Cash box
+   kitchen*.
+3. Book every receipt from this cash box, with the photo and the cost centre of the camp.
+4. Book the rest back to the bank. If something is missing, book the difference with a reason on *Other expenses*.
+
+Example with 300.00 €: food 184.50, bus tickets 43.00; 72.50 come back. At the end of the year money in the cash box counts as money
+of the club; expenses are only the receipts.
+
+## Typical mistakes
+
+- **Kasmin refuses the approval.** With approval by a second person nobody approves a claim they entered themselves or that is their own.
+- **The payout is refused.** The day lacks an open period, or the person lacks an IBAN.
+- **The switch *Approval by a second person* cannot be switched on.** Not yet two people can approve.
+- **The person gets no mail.** They have no e-mail address.
+- **The statement does not show the payout.** See [Payments and bank reconciliation](payments.md): *Not on the statement*.
+
+## Related topics
+
+- [Payments and bank reconciliation](payments.md)
+- [Correcting mistakes](correcting-mistakes.md)
+- [Portal: Expenses](../portal/expenses.md)
+- [Booking](../accounting/bookings.md)
+- [Chart of accounts, cost centres and funds](../accounting/chart-of-accounts.md)

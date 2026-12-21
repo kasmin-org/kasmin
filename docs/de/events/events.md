@@ -44,7 +44,7 @@ Die Anmeldung öffnet am 1. März und schließt am 15. Mai. Ein Bus mit 50 Plät
    [Die veranstaltende Person](calendar.md#die-veranstaltende-person-eintragen).
 4. Reiter **Rollen und Plätze**: **Rolle hinzufügen** (siehe unten).
 5. Reiter **Preise und Raten**: Ratenplan, Rabatte, Stornogebühr und Stornobedingungen. Das beschreibt
-   [Rechnungen](../money/invoices.md#2-preise-ratenplan-und-ermäßigungen-pro-veranstaltung).
+   [Rechnungen](../money/invoices.md#preise-und-raten-einer-veranstaltung-festlegen).
 6. **Speichern**.
 
 Eine neue Veranstaltung ist ein **Entwurf**: Niemand sieht sie. Der Status wechselt mit den Terminen: *Anmeldung öffnet*

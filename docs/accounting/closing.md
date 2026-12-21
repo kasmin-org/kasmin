@@ -209,5 +209,5 @@ payouts already booked (*Finance → Payments → Outgoing*) – see [Bank recon
 
 The balance of a bank account matches the statement also while payments are not assigned yet: every imported payment is booked
 on the day it was paid, the ones nobody has assigned yet against the system account **Unclear payments** (see
-[Invoices and payments → Unclear payments](../money/invoices.md#unclear-payments)). Below the accounts the box shows how much is still
+[Invoices and payments → Unclear payments](../money/payments.md#clear-unclear-payments)). Below the accounts the box shows how much is still
 unclear and how many payments wait. Nothing is typed in on *Unclear payments* by hand.

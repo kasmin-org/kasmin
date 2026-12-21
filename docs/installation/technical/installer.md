@@ -137,7 +137,7 @@ To set up the folder again from the start, delete `.env` and the mark via FTP.
 
 ### Steps 4–7 in /install
 
-- **4 Organisation:** the name, the country and the [currency](../../money/invoices.md#the-currency) (the country comes from the language of
+- **4 Organisation:** the name, the country and the [currency](../../money/invoices.md#set-the-invoice-settings) (the country comes from the language of
   the browser, the currency from the country), the public address (filled in with the address of the page, to be confirmed) and the language.
   A compact line shows the check of the server once more (PHP, extensions, folders, database with version and InnoDB; the
   details open with a click).

@@ -473,7 +473,7 @@ on opens a dialog with the period (proposed: 7 years for receipt files, 60 days 
 | Setting | Meaning |
 |---|---|
 | Use accounting | on; off = only invoicing – see [Use accounting, or only invoicing](do-i-need-it.md#use-accounting-or-only-invoicing). While it is off, the page shows only this switch |
-| Approval by a second person | the four-eyes principle of expense claims, switched on only while at least two people can approve – see [Expense claims](../money/expenses.md#approval-by-a-second-person-four-eyes-principle) |
+| Approval by a second person | the four-eyes principle of expense claims, switched on only while at least two people can approve – see [Expense claims](../money/expenses.md#switch-on-approval-by-a-second-person) |
 | Delete receipt files after a period | on, **7 years** – see below |
 | Delete IBAN copies of paid expense claims | on: as soon as the bank statement confirms the payout, **at the latest after 60 days** – see below |
 

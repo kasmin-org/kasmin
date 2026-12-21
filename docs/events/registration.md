@@ -102,7 +102,7 @@ costs ([Portal → Cancelling](../portal/registrations.md#cancel-a-registration)
 
 What the terms still ask for stays open after the cancellation: an instalment that is not refundable or cancelled too late has to be
 paid, and the cancellation fee is added once. Kasmin then puts the invoices together again
-([Invoices → Cancellation rules](../money/invoices.md#cancellation-rules)).
+([Invoices → Cancellation rules](../money/invoices.md#cancel-an-invoice)).
 
 **By the team:** in the row **Cancel registration**, with a reason. The family gets the mail *Confirmation of the cancellation*. The
 place becomes free and can be offered to the next person.

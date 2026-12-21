@@ -144,7 +144,7 @@ dem nächsten Update. Um den Ordner ganz von vorn einzurichten, löschen Sie `.e
 
 ### Schritte 4–7 in /install
 
-- **4 Organisation:** Name, Land und [Währung](../../money/invoices.md#die-währung) (das Land kommt aus der Sprache des Browsers, die
+- **4 Organisation:** Name, Land und [Währung](../../money/invoices.md#die-rechnungseinstellungen-festlegen) (das Land kommt aus der Sprache des Browsers, die
   Währung aus dem Land), öffentliche Adresse (mit der Adresse der Seite vorausgefüllt, zum Bestätigen) und die Sprache.
   Eine kompakte Zeile zeigt die Prüfung des Servers noch einmal (PHP, Erweiterungen, Ordner, Datenbank mit Version und InnoDB;
   die Einzelheiten klappen per Klick auf).

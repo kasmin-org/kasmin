@@ -1,8 +1,7 @@
 # REST API
 
 > **Development paused.** REST and MCP are not being extended at the moment. What exists keeps working, but new functions come to
-> the admin interface first, so the API may lag behind it. A few options removed from the interface in December 2026 still exist
-> in the API (for example `per_supplier` when paying supplier invoices). What is missing is listed on [What the API cannot do](missing.md).
+> the admin interface first, so the API may lag behind it. What is missing is listed on [What the API cannot do](missing.md).
 
 ## What is it for?
 
@@ -193,7 +192,7 @@ Paths start with `/accounting`. Accounts, cost centres, funds and periods are na
 - Reports: `GET /accounting/reports/{report}` (`balance`, `income`, `cash`, `assets`, `cost_centers`, `budget`, `funds`, `ledger`, `open_items`, `payables`,
   `fixed_assets`, `journal`; `format` `csv`, `xlsx` or `pdf`), `GET /accounting/report-pack`, `GET /accounting/journal-export` (`layout` `kasmin` or `bmd_datev`).
 - Supplier invoices: `GET|POST /accounting/supplier-invoices`, `POST /accounting/supplier-invoices/{id}/payments`, `POST /accounting/supplier-invoices/pay`
-  (many invoices; `per_supplier` is a leftover), `POST /accounting/supplier-invoices/{id}/cancel`, `POST /accounting/supplier-payments/{id}/reverse`.
+  (many invoices, one transfer per invoice), `POST /accounting/supplier-invoices/{id}/cancel`, `POST /accounting/supplier-payments/{id}/reverse`.
   Paying needs `approvals:decide`, a SEPA file `finance:sepa`. A supplier invoice on an asset account can register the asset (`asset`).
 - Fixed assets and deposits (while *Fixed assets and deferrals* is on): `GET|POST /accounting/assets`, `PATCH|DELETE /accounting/assets/{asset}`,
   `POST /accounting/assets/{asset}/dispose`, `POST /accounting/assets/{asset}/undo-disposal`, `GET /accounting/deferrals`,

@@ -286,7 +286,7 @@ class FixedAssetsTest extends TestCase
         $this->assertSame(-122450, $this->balance('supplier_payables', '2027-12-31'));
 
         // Paid less 2 % cash discount: the discount lowers the cost of the asset.
-        app(SupplierInvoices::class)->pay([$invoice], Account::system('bank'), '2027-03-20', false, false, null, 120000);
+        app(SupplierInvoices::class)->pay([$invoice], Account::system('bank'), '2027-03-20', false, null, 120000);
         app(SupplierInvoices::class)->cancel($invoice, '2027-03-20', '2 % cash discount');
         $this->assertSame(120000, $tent->refresh()->cost_cents);
         $this->assertSame(120000, $this->balance('fixed_assets', '2027-12-31'));

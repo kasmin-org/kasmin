@@ -28,8 +28,6 @@ lists what the interfaces offer **less** than the admin interface. MCP tools cal
 
 - The balance sheet reports `balance`, `income` and `fixed_assets` (`GET /accounting/reports/{report}`) answer even while *Fixed assets and
   deferrals* is off; the interface shows them only with it.
-- Interface options that were removed in December 2026 may still exist in the API, for example `per_supplier` of
-  `POST /accounting/supplier-invoices/pay`. They are not documented further and may be removed.
 - A request with `PATCH /settings` for a setting that only the interface changes is refused completely (see [REST API](rest.md#settings-only-in-the-admin-interface)).
 
 ## Related topics

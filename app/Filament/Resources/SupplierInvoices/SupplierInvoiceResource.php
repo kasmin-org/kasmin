@@ -251,7 +251,7 @@ class SupplierInvoiceResource extends Resource
     {
         $account = Account::query()->find((int) ($data['account_id'] ?? 0));
         $result = $account === null ? null : CostCenterResource::attempt(fn () => app(SupplierInvoices::class)->pay(
-            $invoices, $account, (string) $data['paid_on'], (bool) ($data['sepa'] ?? false), false, self::user(), $amount,
+            $invoices, $account, (string) $data['paid_on'], (bool) ($data['sepa'] ?? false), self::user(), $amount,
         ));
         if (! is_array($result)) {
             return null;

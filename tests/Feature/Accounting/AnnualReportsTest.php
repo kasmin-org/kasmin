@@ -436,7 +436,7 @@ class AnnualReportsTest extends TestCase
         $house = app(SupplierInvoices::class)->enter($lodge, ['number' => '2027-118', 'issued_on' => '2027-03-01', 'amount_cents' => 50000, 'text' => 'Food for the camp',
             'account_id' => Account::query()->where('name', 'Food')->value('id')]);
         $this->on('2027-03-10');
-        app(SupplierInvoices::class)->pay([$house], Account::system('bank'), '2027-03-10', false, false, null, 30000);
+        app(SupplierInvoices::class)->pay([$house], Account::system('bank'), '2027-03-10', false, null, 30000);
 
         $cash = $this->rows($this->cash($period));
         $this->assertSame([30000, 30000, 0], [$cash['Food'], $cash['Total expenditure'], $cash['Check (must be 0)']]);

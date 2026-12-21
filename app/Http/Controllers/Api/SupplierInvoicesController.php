@@ -95,25 +95,24 @@ class SupplierInvoicesController extends AccountingController
         ApiContext::requireMoneyRelease('paying supplier invoices');
         self::sepaNeedsScope($data);
 
-        return $this->answer(app(SupplierInvoices::class)->pay([$model], $this->moneyAccount($data['account']), (string) $data['date'], (bool) ($data['sepa'] ?? false), false,
+        return $this->answer(app(SupplierInvoices::class)->pay([$model], $this->moneyAccount($data['account']), (string) $data['date'], (bool) ($data['sepa'] ?? false),
             $this->user(), isset($data['amount']) ? $this->cents($data['amount']) : null));
     }
 
-    /** Pays several invoices with what is open of each: invoices (ids), account, date, sepa (needs finance:sepa), per_supplier (one transfer per supplier). */
+    /** Pays several invoices with what is open of each: invoices (ids), account, date, sepa (needs finance:sepa; one transfer per invoice). */
     public function payMany(Request $request): JsonResponse
     {
         $this->scope('finance:write');
         $data = $request->validate([
             'invoices' => ['required', 'array', 'min:1', 'max:500'], 'invoices.*' => ['integer'], 'account' => ['required'], 'date' => ['required', 'date'],
-            'sepa' => ['sometimes', 'boolean'], 'per_supplier' => ['sometimes', 'boolean'],
+            'sepa' => ['sometimes', 'boolean'],
         ]);
         ApiContext::requireMoneyRelease('paying supplier invoices');
         self::sepaNeedsScope($data);
         $invoices = SupplierInvoice::query()->whereIn('id', $data['invoices'])->get();
         abort_unless($invoices->count() === count(array_unique($data['invoices'])), 404, 'Unknown supplier invoice.');
 
-        return $this->answer(app(SupplierInvoices::class)->pay($invoices, $this->moneyAccount($data['account']), (string) $data['date'], (bool) ($data['sepa'] ?? false),
-            (bool) ($data['per_supplier'] ?? false), $this->user()));
+        return $this->answer(app(SupplierInvoices::class)->pay($invoices, $this->moneyAccount($data['account']), (string) $data['date'], (bool) ($data['sepa'] ?? false), $this->user()));
     }
 
     /** Cancels what is still open (credit note, cash discount): date (default today), reason. Final. */

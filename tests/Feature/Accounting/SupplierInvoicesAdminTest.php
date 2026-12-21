@@ -63,11 +63,11 @@ class SupplierInvoicesAdminTest extends TestCase
         $this->invoice($lodge, '2027-118', 12000);
         $auditor = $this->user('auditor', 'Audrey');
         $counsellor = $this->user('team', 'Cara');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $this->get('/admin/supplier-invoices')->assertOk()->assertSee('2027-118')->assertSee('Enter supplier invoice');
         $this->get('/admin/organisations')->assertOk()->assertSee('Hillside Lodge')->assertSee('New organisation');
 
-        $this->actingAs($auditor)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($auditor);
         $this->get('/admin/supplier-invoices')->assertOk()->assertSee('2027-118')->assertDontSee('Enter supplier invoice');
         $this->get('/admin/organisations')->assertOk()->assertDontSee('New organisation');
         $this->actingAs($counsellor)->get('/admin/supplier-invoices')->assertForbidden();
@@ -75,7 +75,7 @@ class SupplierInvoicesAdminTest extends TestCase
 
     public function test_suppliers_are_created_and_changed_and_the_iban_is_kept_or_removed(): void
     {
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(ManageOrganisations::class)->callAction('create', [
             'name' => 'Hillside Lodge', 'address' => "Main road 1\n1234 Hilltown", 'email' => 'office@example.org', 'iban' => 'AT48 3200 0000 1234 5864', 'active' => true,
         ])->assertHasNoActionErrors();
@@ -103,7 +103,7 @@ class SupplierInvoicesAdminTest extends TestCase
         Storage::fake('local');
         $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT483200000012345864']);
         $counsellor = $this->user('team', 'Cara');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(ManageSupplierInvoices::class)->callAction('enter', [
             'supplier_id' => $lodge->id, 'number' => '2027-118', 'issued_on' => now()->subDays(3)->toDateString(), 'due_on' => now()->addDays(10)->toDateString(),
             'amount_cents' => '2400.00', 'account_id' => Account::query()->where('name', 'Accommodation')->value('id'), 'text' => 'Summer camp',
@@ -114,7 +114,7 @@ class SupplierInvoicesAdminTest extends TestCase
         $this->assertNotNull($invoice->receipt_path);
         $this->get(route('admin.supplier-invoices.receipt', $invoice->id))->assertOk();
         $this->actingAs($counsellor)->get(route('admin.supplier-invoices.receipt', $invoice->id))->assertForbidden();
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
 
         // The confirmation shows the whole IBAN the money goes to (the list only the masked one).
         Livewire::test(ManageSupplierInvoices::class)->mountTableAction('pay', $invoice)->assertMountedActionModalSee('Hillside Lodge, IBAN AT48 3200 0000 1234 5864');
@@ -144,7 +144,7 @@ class SupplierInvoicesAdminTest extends TestCase
     {
         $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         $this->invoice($lodge, '2027-118', 2400);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         // The same number of the supplier again: the reason is shown and nothing typed is lost, so it can be corrected.
         $page = Livewire::test(ManageSupplierInvoices::class)->mountAction('enter')->fillForm([
             'supplier_id' => $lodge->id, 'number' => '2027-118', 'issued_on' => now()->subDays(3)->toDateString(), 'due_on' => now()->addDays(10)->toDateString(),
@@ -167,7 +167,7 @@ class SupplierInvoicesAdminTest extends TestCase
         $invoice = $this->invoice($lodge, '2027-118', 12000); // booked at once, without a receipt
         $booking = JournalEntry::query()->where('kind', 'supplier_invoice')->sole();
         $this->assertNull($booking->receipt_path);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
 
         Livewire::test(ManageSupplierInvoices::class)->callTableAction('edit', $invoice, [
             'due_on' => now()->addDays(10)->toDateString(), 'receipt' => UploadedFile::fake()->create('invoice.pdf', 20, 'application/pdf'),
@@ -194,7 +194,7 @@ class SupplierInvoicesAdminTest extends TestCase
     {
         $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         Settings::set('use_balance_sheet', '1'); // the booking with several lines
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $payables = Account::system('supplier_payables');
         Livewire::test(ManageJournalEntries::class)->callAction('book', [
             'date' => now()->toDateString(), 'text' => 'Opening: invoice of last year still to pay',

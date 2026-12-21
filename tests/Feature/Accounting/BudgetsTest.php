@@ -47,7 +47,6 @@ class BudgetsTest extends TestCase
     public function test_the_budget_is_entered_per_cost_centre_and_compared_in_the_report(): void
     {
         $this->actingAs($this->user);
-        $this->withSession(['two_factor_passed' => true]);
         $camp = CostCenter::query()->create(['name' => 'Camp', 'carries' => true]);
         $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $general = CostCenter::default();
@@ -76,7 +75,6 @@ class BudgetsTest extends TestCase
         // A closed period keeps its budget as it was closed – not changed by hand, not by REST or MCP, not taken over,
         // not moved with a deleted cost centre. To correct it, reopen the period.
         $this->actingAs($this->user);
-        $this->withSession(['two_factor_passed' => true]);
         $camp = CostCenter::query()->create(['name' => 'Camp', 'carries' => true]);
         $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $budgets = app(Budgets::class);

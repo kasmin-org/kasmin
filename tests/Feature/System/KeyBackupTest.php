@@ -49,7 +49,7 @@ class KeyBackupTest extends TestCase
 
     private function as(Person $user): self
     {
-        return $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        return $this->actingAs($user);
     }
 
     /** Asks for a code by mail and returns it, as the administrator reads it in the mail. */

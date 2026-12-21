@@ -88,7 +88,7 @@ class AccountingPartsTest extends TestCase
     public function test_they_are_off_in_a_new_installation_and_leave_no_trace(): void
     {
         $this->assertSame([true, false, false], [Accounting::used(), Accounting::expenses(), Accounting::balanceSheet()]);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         foreach ([ExpenseClaimResource::getUrl(), FixedAssetResource::getUrl(), DeferralsPage::getUrl()] as $url) {
             $this->get($url)->assertForbidden();
         }
@@ -149,7 +149,7 @@ class AccountingPartsTest extends TestCase
     {
         $token = $this->token();
         $this->withToken($token)->patchJson('/api/v1/settings', ['use_expenses' => true])->assertOk()->assertJsonPath('data.use_expenses', '1');
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true])->get(ExpenseClaimResource::getUrl())->assertOk();
+        $this->actingAs($this->admin)->get(ExpenseClaimResource::getUrl())->assertOk();
         $this->get('/portal')->assertOk()->assertSeeHtml('data-expenses-link');
         $claim = app(ExpenseClaims::class)->submit($this->admin, ['date' => '2027-11-10', 'amount_cents' => 1250, 'purpose' => 'Paper']);
         Livewire::test(AccountingSettingsPage::class)->set('data.'.Accounting::EXPENSES, false);

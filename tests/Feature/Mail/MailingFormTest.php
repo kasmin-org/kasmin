@@ -91,7 +91,7 @@ class MailingFormTest extends TestCase
         $person = $this->person('Admin');
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $person = self::loginAddress($person->id, 'admin@example.org');
-        $this->actingAs($person)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($person);
 
         return $person;
     }

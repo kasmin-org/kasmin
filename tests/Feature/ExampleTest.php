@@ -50,7 +50,7 @@ class ExampleTest extends TestCase
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($person->id, 'admin@example.org');
 
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/')->assertRedirect('/admin');
+        $this->actingAs($admin)->get('/')->assertRedirect('/admin');
         $this->get('/portal')->assertOk()->assertSee(__('portal.no_family_admin'))->assertSeeHtml('href="/admin"')->assertDontSeeHtml('data-child');
         // Changing the own address works for them like for everybody, also when coming back to the pages.
         Mail::fake();

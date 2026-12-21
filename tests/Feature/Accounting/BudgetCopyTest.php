@@ -92,7 +92,7 @@ class BudgetCopyTest extends TestCase
 
     private function actAsAdmin(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
     }
 
     public function test_a_new_period_starts_without_budget_unless_the_box_is_ticked(): void
@@ -185,9 +185,9 @@ class BudgetCopyTest extends TestCase
         $next = app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
         $treasurer = $this->user('treasurer', 'terry');
         $auditor = $this->user('auditor', 'audrey');
-        $this->actingAs($treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($treasurer);
         Livewire::test(ManagePeriods::class)->assertTableActionVisible('copy_budget', $next);
-        $this->actingAs($auditor)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($auditor);
         Livewire::test(ManagePeriods::class)->assertTableActionHidden('copy_budget', $next)->assertActionHidden('create');
     }
 

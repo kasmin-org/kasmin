@@ -137,7 +137,7 @@ class BusTest extends TestCase
         $this->assertNull(Bus::summary($this->event));
 
         $admin = $this->admin();
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EventRegistrations::class])
             ->assertTableColumnHidden('bus')->assertDontSee('Bus:');
         $this->assertSame([], array_intersect(['bus', 'not_on_bus'], EventLists::keysFor($admin, $this->event)));

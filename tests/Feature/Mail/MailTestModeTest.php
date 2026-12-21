@@ -34,7 +34,7 @@ class MailTestModeTest extends TestCase
         app()->setLocale('en');
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(self::loginAddress($person->id, 'admin@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($person->id, 'admin@example.org'));
         $this->account = MailAccount::query()->create(['name' => 'Standard', 'delivery' => 'smtp', 'smtp_host' => 'smtp.example.org', 'smtp_port' => 465, 'smtp_encryption' => 'ssl']);
     }
 
@@ -123,7 +123,7 @@ class MailTestModeTest extends TestCase
         $role = Role::query()->create(['key' => 'mail_admin', 'name' => 'Mail settings', 'is_admin' => true, 'permissions' => ['settings' => 'edit']]);
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => $role->id]);
-        $this->actingAs(self::loginAddress($person->id, 'mail@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($person->id, 'mail@example.org'));
         Livewire::test(EditMailAccount::class, ['record' => $this->account->id])->assertFormFieldHidden('mail_test_mode')
             ->fillForm(['from_name' => 'Example Camp', 'from_address' => 'office@example.org'])->call('save')->assertHasNoFormErrors();
         $this->assertSame('old@example.org', Sender::testAddress());
@@ -135,7 +135,7 @@ class MailTestModeTest extends TestCase
         $role = Role::query()->create(['key' => 'mail_admin', 'name' => 'Mail settings', 'is_admin' => true, 'permissions' => ['settings' => 'edit']]);
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => $role->id]);
-        $this->actingAs(self::loginAddress($person->id, 'mail@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($person->id, 'mail@example.org'));
         // The state of the form goes to the browser (Livewire), also for a hidden section.
         $page = Livewire::test(EditMailAccount::class, ['record' => $this->account->id]);
         $this->assertEmpty($page->instance()->data['mail_test_address'] ?? null);

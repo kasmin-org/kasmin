@@ -123,12 +123,12 @@ class ExpenseCorrectionsTest extends TestCase
         } catch (AccountingException $e) {
             $this->assertSame('A second person approves this expense claim: not the one who entered it and not the person it is for.', $e->getMessage());
         }
-        $this->actingAs($this->toni)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->toni);
         Livewire::test(ManageExpenseClaims::class)->assertTableActionHidden('cancel_approval', $claim);
 
         // Bo, twice at once (a double click or two browsers): one reversal; the second is refused with the new status.
         $stale = ExpenseClaim::query()->findOrFail($claim->id);
-        $this->actingAs($this->bo)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->bo);
         Livewire::test(ManageExpenseClaims::class)->callTableAction('cancel_approval', $claim, ['reason' => ''])->assertHasNoTableActionErrors()
             ->assertNotified('The approval was cancelled. The claim is submitted again.');
         $this->assertThrows(fn () => $this->claims->cancelApproval($stale, $this->bo), AccountingException::class, 'is submitted');
@@ -210,7 +210,7 @@ class ExpenseCorrectionsTest extends TestCase
         $this->assertSame(Account::query()->where('name', 'Material')->value('id'), $claim->account_id, 'the account stays');
 
         // The form of the approval proposes the cost centre of the series; approved without one, the claim follows it.
-        $this->actingAs($this->bo)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->bo);
         Livewire::test(ManageExpenseClaims::class)->removeTableFilters()->mountTableAction('approve', $claim)->assertTableActionDataSet(['cost_center_id' => $alumni->id]);
         $this->claims->approve($claim->refresh(), $this->bo);
         $this->claims->approve($plain->refresh(), $this->bo);
@@ -305,11 +305,11 @@ class ExpenseCorrectionsTest extends TestCase
         // Toni recorded the payout: not Toni (nobody undoes their own payout to be paid twice); the button is not shown.
         $this->assertThrows(fn () => $this->claims->cancelCashPayout($claim->refresh(), $this->toni), AccountingException::class,
             'A second person cancels this payout: not the person the claim is for and not the one who recorded the payout.');
-        $this->actingAs($this->toni)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->toni);
         Livewire::test(ManageExpenseClaims::class)->removeTableFilters()->assertTableActionHidden('cancel_cash_payout', $claim)->assertTableActionHidden('payout_return', $claim);
 
         $stale = ExpenseClaim::query()->findOrFail($claim->id); // a second browser still shows it as paid
-        $this->actingAs($this->bo)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->bo);
         Livewire::test(ManageExpenseClaims::class)->removeTableFilters()->assertTableActionVisible('cancel_cash_payout', $claim)
             ->callTableAction('cancel_cash_payout', $claim, ['reason' => ''])->assertHasNoTableActionErrors()->assertNotified('The cash payout was cancelled. The claim is open again.');
         $this->assertThrows(fn () => $this->claims->cancelCashPayout($stale, $this->bo), AccountingException::class, 'is approved');

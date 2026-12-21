@@ -46,7 +46,7 @@ class NotificationsTest extends TestCase
     public function test_everyone_chooses_the_topics_of_the_own_rights(): void
     {
         $treasurer = $this->user('treasurer');
-        $this->actingAs($treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($treasurer);
         Livewire::test(NotificationsPage::class)->assertOk()->assertSee('Payments')->assertDontSee('Health data')
             ->set('choices', ['payments' => 'immediate', 'health_updates' => 'immediate', 'profile_updates' => 'nonsense'])->call('save');
         $this->assertSame(['payments' => 'immediate'], NotificationSubscription::query()->where('person_id', $treasurer->id)->where('frequency', '!=', 'off')->pluck('frequency', 'topic')->all());
@@ -80,7 +80,7 @@ class NotificationsTest extends TestCase
         NotificationSubscription::query()->create(['person_id' => $leader->id, 'topic' => 'registrations', 'frequency' => 'immediate']);
         app(Notifier::class)->event('registrations', 'Somebody registered for another event');
         $this->assertSame(0, $this->mails($leader));
-        $this->actingAs($leader)->withSession(['two_factor_passed' => true])->get('/admin/notifications')->assertForbidden();
+        $this->actingAs($leader)->get('/admin/notifications')->assertForbidden();
     }
 
     public function test_administrators_do_not_miss_deletion_requests_and_can_switch_them_off(): void
@@ -92,7 +92,7 @@ class NotificationsTest extends TestCase
         app(Notifier::class)->event('registrations', 'x');
         $this->assertSame(1, $this->mails($admin), 'everything else only if chosen');
 
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         Livewire::test(NotificationsPage::class)->assertSet('choices.deletion_requests', 'immediate')->set('choices.deletion_requests', 'off')->call('save');
         app(Notifier::class)->event('deletion_requests', 'Another');
         $this->assertSame(1, $this->mails($admin));
@@ -104,7 +104,7 @@ class NotificationsTest extends TestCase
         $notifier = app(Notifier::class);
         $notifier->event('registrations', 'Before');
         $this->travel(1)->minutes();
-        $this->actingAs($board)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($board);
         Livewire::test(NotificationsPage::class)->set('choices.registrations', 'daily')->call('save');
         $this->travel(1)->minutes();
         $notifier->event('registrations', 'After');

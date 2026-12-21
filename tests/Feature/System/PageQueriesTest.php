@@ -38,7 +38,7 @@ class PageQueriesTest extends TestCase
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         self::loginAddress($admin->id, 'admin@example.org');
-        $open = fn () => $this->actingAs($admin->fresh() ?? $admin)->withSession(['two_factor_passed' => true])->get($uri)->assertOk();
+        $open = fn () => $this->actingAs($admin->fresh() ?? $admin)->get($uri)->assertOk();
         $open(); // the first call of a new installation raises its system notifications
 
         DB::flushQueryLog();

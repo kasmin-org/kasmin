@@ -201,7 +201,7 @@ class EventListsTest extends TestCase
         Participation::query()->create(['event_id' => $before->id, 'person_id' => $this->ann->id, 'role_key' => 'child', 'status' => 'attended', 'registered_at' => now()]);
         $this->event->roles()->update(['event_membership_type_id' => MembershipType::query()->create(['name' => 'Guest member', 'pays_fee' => false])->id]);
         foreach (EventLists::LISTS as $key => $confidential) {
-            $response = $this->withSession(['two_factor_passed' => true])->get(route('admin.lists.export', [$this->event, $key, 'csv']));
+            $response = $this->get(route('admin.lists.export', [$this->event, $key, 'csv']));
             $confidential ? $response->assertForbidden() : $response->assertOk();
             $this->assertSame(! $confidential, EventLists::mayView($leader, $key));
         }
@@ -224,7 +224,7 @@ class EventListsTest extends TestCase
         $this->actAs('health_officer');
         Livewire::test(EventListsPage::class, ['record' => $this->event->id])->set('list', self::listKey('Kitchen'))->assertSee('Nuts');
         $this->assertSame(1, AuditEvent::query()->where('action', 'list.viewed')->count());
-        $this->withSession(['two_factor_passed' => true])->get(route('admin.lists.export', [$this->event, self::listKey('Kitchen'), 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf')
+        $this->get(route('admin.lists.export', [$this->event, self::listKey('Kitchen'), 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Cache-Control', 'no-store, private');
         $this->get(route('admin.lists.folder', [$this->event]))->assertOk();
         $this->get(route('admin.lists.folder', [$this->event, $this->ann]))->assertOk();
@@ -266,7 +266,7 @@ class EventListsTest extends TestCase
             Requirements::$assumedLimit = '128M'; // the test process itself takes more: the real limit stays
             config(['kasmin.memory_raise' => false]); // as at a hoster that fixes the limit of the package
             Livewire::test(EventListsPage::class, ['record' => $this->event->id])->assertDontSeeHtml('data-event-folder-unavailable')->assertSeeHtml(route('admin.lists.folder', ['event' => $this->event->id]));
-            $this->withSession(['two_factor_passed' => true])->get(route('admin.lists.folder', [$this->event]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->get(route('admin.lists.folder', [$this->event]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
             $this->withToken($token)->get('/api/v1/events/'.$this->event->public_id.'/folder')->assertOk()->assertHeader('Content-Type', 'application/pdf');
             $checks = collect(app(SystemStatus::class)->checks());
             $this->assertNull($checks->firstWhere('key', 'event_folder'), 'no check of its own any more');

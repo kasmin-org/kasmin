@@ -44,7 +44,7 @@ class EventPagesTest extends TestCase
         app()->setLocale('en');
         $admin = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(self::loginAddress($admin->id, 'alex@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($admin->id, 'alex@example.org'));
         $this->event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
         $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 20, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]);
     }

@@ -53,7 +53,7 @@ class MembershipsTest extends TestCase
         $person = Person::factory()->create(['first_name' => 'Office', 'last_name' => ucfirst($role), 'birth_date' => '1980-01-01']);
         $user = self::loginAddress($person->id, $role.'@example.org');
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         return $user;
     }

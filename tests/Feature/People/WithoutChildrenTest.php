@@ -97,7 +97,7 @@ class WithoutChildrenTest extends TestCase
 
     public function test_every_page_of_the_administration(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $panel = Filament::getPanel('admin') ?? throw new RuntimeException('No panel');
         Filament::setCurrentPanel($panel);
         /** @var list<string> $urls */
@@ -138,7 +138,7 @@ class WithoutChildrenTest extends TestCase
     /** Every list of an event, with a basis for each: its columns, what stands in them, what an empty one says, and the choices beside it. */
     public function test_the_lists_of_an_event(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $this->event->update(['bus_seats' => 20]);
         $type = MembershipType::query()->create(['name' => 'Gast', 'pays_fee' => false]);
         $this->event->roles()->update(['event_membership_type_id' => $type->id]);
@@ -165,7 +165,7 @@ class WithoutChildrenTest extends TestCase
         PublicForm::query()->where('kind', 'signup')->update(['active' => true]);
         $signUp = PublicForm::query()->where('kind', 'signup')->value('slug');
         $found = $this->look(['/', '/login', '/f/mitsingen', '/f/'.(is_string($signUp) ? $signUp : ''), '/events/'.$this->event->public_id, '/calendar']);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $found += $this->look(['/portal', '/portal/profile', '/portal/children/'.$this->admin->public_id, '/portal/emergency-contacts', '/portal/expenses',
             '/portal/children/'.$this->admin->public_id.'/forms/'.Form::query()->sole()->id]);
         $this->assertSame([], $found);

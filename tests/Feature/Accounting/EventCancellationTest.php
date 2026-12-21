@@ -100,7 +100,7 @@ class EventCancellationTest extends TestCase
 
     public function test_cancelling_books_the_ticked_deposits_into_the_result_and_holds_the_others(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $deposits = app(Cancellation::class)->deposits($this->camp);
         $this->assertSame([[$this->key($this->accommodation()), 100000], [$this->key(Account::system('event_income')), -40000]],
             array_map(fn (array $d) => [$d['key'], $d['balance']], $deposits));
@@ -139,7 +139,7 @@ class EventCancellationTest extends TestCase
 
     public function test_without_a_tick_the_deposits_stay_held_and_a_day_without_an_open_period_changes_nothing(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         // A day after the last period: refused, the event is not cancelled either.
         $this->assertThrows(fn () => app(Cancellation::class)->cancel($this->camp, [$this->key($this->accommodation())], '2028-02-01', 'Lost'), AccountingException::class);
         $this->assertSame(['open', false], [$this->camp->refresh()->status, $this->camp->deferrals_held]);
@@ -157,7 +157,7 @@ class EventCancellationTest extends TestCase
         $organiser = Person::factory()->create(['first_name' => 'Olli', 'birth_date' => '1990-01-01']);
         $organiser->roleAssignments()->create(['role_id' => Role::query()->where('key', 'event_organiser')->value('id')]);
         $this->camp->forceFill(['organiser_id' => $organiser->id])->saveQuietly();
-        $this->actingAs(self::loginAddress($organiser->id, 'olli@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($organiser->id, 'olli@example.org'));
         Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->mountAction('cancel_event')
             ->setActionData(['deposits' => [$this->key($this->accommodation())], 'confirm' => 'Cancel '])->callMountedAction()->assertHasNoActionErrors();
         $this->assertSame(['cancelled', true, 0], [$this->camp->refresh()->status, $this->camp->deferrals_held, JournalEntry::query()->where('kind', 'deferral_manual')->count()]);

@@ -229,7 +229,7 @@ class InstallationTemplatesTest extends TestCase
         $this->install('club');
         $admin = Person::query()->firstOrFail();
         $user = self::loginAddress($admin->id, 'admin@example.org');
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
         $this->get('/admin/settings/global')->assertOk()->assertDontSee('Create children content')->assertDontSee('Create camp content');
         Children::set(true, 'test');
         $this->get('/admin/settings/global')->assertOk()->assertSee('Create children content')->assertSee('Create camp content');
@@ -258,7 +258,7 @@ class InstallationTemplatesTest extends TestCase
         $board = Person::factory()->create();
         $board->contactPoints()->create(['type' => 'email', 'value' => 'board@example.org', 'verified_at' => now()]);
         $board->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
-        $this->actingAs(self::loginAddress($board->id, 'board@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($board->id, 'board@example.org'));
         $this->assertSame([false, true, false], [$list->isConfidential(), OwnLists::mayManage(), Permissions::current('health')]);
 
         $this->assertSame(0, app(CampDefaults::class)->install('en')['lists'], 'both names are taken');

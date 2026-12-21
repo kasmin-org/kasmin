@@ -137,7 +137,7 @@ class AutomationsTest extends TestCase
         $this->assertSame('pending_approval', $run->refresh()->status);
 
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->board)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->board);
         Livewire::test(ViewAutomationRun::class, ['record' => $run->id])->callAction('approve', data: ['included' => array_column($run->plan, 'key')]);
         $offered = Participation::query()->findOrFail($waiting->id);
         $this->assertSame('offered', $offered->status);
@@ -379,7 +379,7 @@ class AutomationsTest extends TestCase
     public function test_the_head_of_an_automation_is_name_active_and_mode(): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->board)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->board);
         $page = Livewire::test(EditAutomation::class, ['record' => $this->automation('waitlist_offers')->id])
             ->assertFormFieldExists('name')->assertFormFieldExists('active')
             ->assertFormFieldExists('mode', fn (Select $field) => array_keys($field->getOptions()) === ['automatic', 'confirm']);
@@ -397,7 +397,7 @@ class AutomationsTest extends TestCase
         $this->assertNotNull($run);
         $automation = Automation::query()->firstOrFail();
         foreach (['/admin/automations', '/admin/automations/'.$automation->id.'/edit', '/admin/automation-runs', '/admin/automation-runs/'.$run->id] as $page) {
-            $this->actingAs($this->board)->withSession(['two_factor_passed' => true])->get($page)->assertOk();
+            $this->actingAs($this->board)->get($page)->assertOk();
         }
     }
 

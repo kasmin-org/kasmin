@@ -61,7 +61,7 @@ class SingleInvoicesTest extends TestCase
 
     private function actAsAdmin(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
     }
 
     /** @return list<string> the lines of an entry as "account: +debit/−credit [cost centre]" */

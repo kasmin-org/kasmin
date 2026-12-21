@@ -29,7 +29,7 @@ class PeopleBulkEditTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(self::loginAddress($person->id, 'ada@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($person->id, 'ada@example.org'));
     }
 
     public function test_own_fields_for_several_people(): void

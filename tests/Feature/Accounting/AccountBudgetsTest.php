@@ -194,7 +194,7 @@ class AccountBudgetsTest extends TestCase
     /** A dialog opened before a budget was saved elsewhere does not remove that budget. */
     public function test_the_dialog_removes_only_what_it_showed(): void
     {
-        $this->actingAs($this->user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->user);
         $this->plan($this->camp, ['Income from events' => 900000]);
         $page = Livewire::test(ManagePeriods::class)->mountTableAction('budget', $this->period);
         $this->plan($this->camp, ['Food' => 200000]); // meanwhile through REST, MCP or another person
@@ -204,7 +204,7 @@ class AccountBudgetsTest extends TestCase
 
     public function test_the_budget_dialog_of_the_period_and_the_report_page(): void
     {
-        $this->actingAs($this->user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->user);
         $general = CostCenter::default();
         $food = $this->account('Food')->id;
         $fees = $this->account('Income from events')->id;

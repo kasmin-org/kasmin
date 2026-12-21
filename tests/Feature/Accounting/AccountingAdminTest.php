@@ -41,7 +41,6 @@ class AccountingAdminTest extends TestCase
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->actingAs(self::loginAddress($person->id, 'admin@example.org'));
-        $this->withSession(['two_factor_passed' => true]);
     }
 
     public function test_every_page_opens(): void

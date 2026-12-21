@@ -75,7 +75,7 @@ class ChildrenSwitchTest extends TestCase
         }
 
         // The global settings (administrators only) refuse it with the reason.
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(GlobalSettingsPage::class)->set('data.'.Children::SETTING, false)->assertActionMounted('confirmSwitch')->callMountedAction()
             ->assertNotified(__('switches.refused'))->assertSet('data.'.Children::SETTING, true);
         $this->assertTrue(Children::used());
@@ -146,7 +146,7 @@ class ChildrenSwitchTest extends TestCase
 
     public function test_settings_pages_hide_the_settings_for_children(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(OrganisationSettingsPage::class)->assertFormFieldIsVisible('min_login_age')
             ->assertFormFieldDoesNotExist('max_guardians'); // 0.44: exactly one legal guardian per child
         Settings::set(Children::SETTING, '0');
@@ -163,7 +163,7 @@ class ChildrenSwitchTest extends TestCase
     /** 0.34.1: off, the forms of the admin interface and the public event page offered choices about children. */
     public function test_off_the_forms_offer_no_choices_about_children(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Settings::set(Children::SETTING, '0');
         $event = Event::query()->create(['title' => 'Assembly', 'starts_at' => '2027-07-01 18:00', 'ends_at' => '2027-07-01 21:00', 'status' => 'open', 'public_page' => true]);
         $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 1, 'registered_by' => 'guardian']);

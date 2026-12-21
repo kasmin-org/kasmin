@@ -114,7 +114,7 @@ class GlossaryTermsTest extends TestCase
         $sent = OutgoingMail::query()->create(['to_address' => 'c@example.org', 'subject' => 'Sent', 'html' => 'x', 'text' => 'x', 'status' => 'sent']);
 
         app()->setLocale('de');
-        $page = $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin')->assertOk();
+        $page = $this->actingAs($admin)->get('/admin')->assertOk();
         // The dashboard shows only the rows with something to do – here the undeliverable mails.
         $page->assertSee('Mailprotokoll: unzustellbar (30 Tage)')->assertSee('Heute zu tun')->assertDontSee('Dubletten');
         $link = OutgoingMailResource::getUrl('index', ['filters' => ['undeliverable' => ['isActive' => true]]]);

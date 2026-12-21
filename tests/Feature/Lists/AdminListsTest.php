@@ -49,7 +49,7 @@ class AdminListsTest extends TestCase
         app()->setLocale('en');
         $this->admin = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $this->admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(self::loginAddress($this->admin->id, 'alex@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($this->admin->id, 'alex@example.org'));
     }
 
     private function event(): Event

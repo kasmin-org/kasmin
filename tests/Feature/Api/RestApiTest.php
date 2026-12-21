@@ -142,12 +142,12 @@ class RestApiTest extends TestCase
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($person->id, 'admin@example.org');
         foreach (['/admin/api-tokens', '/admin/webhooks', '/admin/webhooks/create', '/admin/import/people', '/admin/import-batches', '/admin/settings/organisation'] as $page) {
-            $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get($page)->assertOk();
+            $this->actingAs($admin)->get($page)->assertOk();
         }
         $boardPerson = Person::factory()->create();
         $boardPerson->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
         $board = self::loginAddress($boardPerson->id, 'board@example.org');
-        $this->actingAs($board)->withSession(['two_factor_passed' => true])->get('/admin/api-tokens')->assertForbidden();
+        $this->actingAs($board)->get('/admin/api-tokens')->assertForbidden();
 
         $this->actingAs($admin);
         Livewire::test(ListApiTokens::class)

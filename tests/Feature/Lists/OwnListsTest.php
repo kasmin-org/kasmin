@@ -123,7 +123,7 @@ class OwnListsTest extends TestCase
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id'), 'event_id' => $own ? $this->event->id : null]);
         $user = self::loginAddress($person->id, $role.'@example.org');
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         return $user;
     }

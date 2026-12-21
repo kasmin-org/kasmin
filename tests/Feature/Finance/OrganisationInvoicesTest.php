@@ -68,7 +68,7 @@ class OrganisationInvoicesTest extends TestCase
 
     private function actAsAdmin(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
     }
 
     private function performance(?Organisation $to = null): Invoice
@@ -271,7 +271,7 @@ class OrganisationInvoicesTest extends TestCase
         // Who may only view finance sees the address book but changes nothing.
         $viewer = Person::factory()->create();
         $viewer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'auditor')->value('id')]);
-        $this->actingAs(self::loginAddress($viewer->id, 'auditor@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($viewer->id, 'auditor@example.org'));
         $this->get('/admin/organisations')->assertOk()->assertDontSee('New organisation');
         Livewire::test(ManageOrganisations::class)->assertActionHidden('create')->assertTableActionHidden('edit', $this->town);
     }

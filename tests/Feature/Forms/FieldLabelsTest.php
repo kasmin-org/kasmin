@@ -43,7 +43,7 @@ class FieldLabelsTest extends TestCase
 
     public function test_the_form_builder_refuses_a_label_twice(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $before = Form::query()->count();
         $field = fn (string $label) => ['type' => 'text', 'label' => $label, 'confidential' => false, 'required' => false];
         Livewire::test(CreateForm::class)->fillForm(['name' => 'Kitchen', 'kind' => 'person', 'active' => true, 'fields' => [$field('Diet'), $field('diet ')]])

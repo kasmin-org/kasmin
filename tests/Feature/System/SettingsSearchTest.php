@@ -102,7 +102,7 @@ class SettingsSearchTest extends TestCase
 
     public function test_the_settings_pages_show_the_field_with_the_index_of_the_other_pages(): void
     {
-        $this->actingAs($this->person('administrator', 'admin@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->person('administrator', 'admin@example.org'));
         $this->get('/admin/settings/organisation')->assertOk()->assertSeeHtml('data-settings-search')->assertSeeHtml(__('admin.settings.search_elsewhere'));
         // The mail sending (a resource) has the field, the data-protection page only reads the link to a section.
         $this->get(MailAccountResource::getUrl('create'))->assertOk()->assertSeeHtml('data-settings-search');

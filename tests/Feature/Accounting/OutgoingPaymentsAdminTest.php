@@ -93,10 +93,10 @@ class OutgoingPaymentsAdminTest extends TestCase
         $this->import(['05.07.2027;-12,40;Account fees June;;']);
         $auditor = $this->user('auditor', 'Audrey');
         $counsellor = $this->user('team', 'Cara');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $this->get('/admin/outgoing-payments')->assertOk()->assertSee('Account fees June')->assertSee('Bank import')->assertSee('Match again')->assertSee('Not on the statement');
 
-        $this->actingAs($auditor)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($auditor);
         $this->get('/admin/outgoing-payments')->assertOk()->assertSee('Account fees June')->assertDontSee('Bank import')->assertDontSee('Match again');
         Livewire::test(ManageOutgoingPayments::class)->assertTableActionHidden('book', $this->line(1240))->assertTableActionHidden('ignore', $this->line(1240));
         $this->actingAs($counsellor)->get('/admin/outgoing-payments')->assertForbidden();
@@ -107,7 +107,7 @@ class OutgoingPaymentsAdminTest extends TestCase
         $this->travelBack(); // uploads in tests get no file type in a travelled time
         Storage::fake('local');
         $savings = Account::query()->create(['name' => 'Savings', 'type' => 'asset', 'money' => 'bank', 'iban' => 'AT48 3200 0000 1234 5864', 'sort' => 5, 'active' => true]);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $file = UploadedFile::fake()->createWithContent('statement.csv', $this->statement(['05.07.2027;-3,00;Fees;;', '06.07.2027;150,00;Donation;Friend;']));
         Livewire::test(ManageOutgoingPayments::class)->mountAction('import')->fillForm([
             'file' => $file, 'account_id' => $savings->id, 'date' => 1, 'amount' => 2, 'reference' => 3, 'name' => 4, 'iban' => 5,
@@ -135,7 +135,7 @@ class OutgoingPaymentsAdminTest extends TestCase
             '06.07.2027;-25,00;Refund of expenses: Material;Sam Example;DE89370400440532013000',
             '30.12.2026;-5,00;Old fee;;',
         ]);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $page = Livewire::test(ManageOutgoingPayments::class)->assertCanSeeTableRecords([$this->line(6170), $this->line(1240)]);
         $this->assertSame(['suggested', 'suggested'], [$this->line(6170)->status, $this->line(10000)->status]);
 
@@ -174,7 +174,7 @@ class OutgoingPaymentsAdminTest extends TestCase
         $payout = JournalEntry::query()->where('kind', 'expense_payout')->sole();
         $this->import(['02.07.2027;-80,00;Refund;Kim Example;', '03.07.2027;-30,00;Refund;Kim Example;', '04.07.2027;-40,00;Refund;Kim Example;']);
         Account::system('other_receivables')->update(['name' => 'Owed back to us']);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(ManageOutgoingPayments::class)->mountTableAction('book', $this->line(8000))->setTableActionData(['kind' => 'overpaid'])
             ->assertMountedActionModalSee(['Bookings that are part of it', 'Owed back to us'])->assertMountedActionModalDontSee('Person')
             ->setTableActionData(['entry_ids' => [$payout->id], 'text' => 'Kim: 30.00 too much'])->callMountedTableAction()->assertHasNoTableActionErrors();
@@ -200,7 +200,7 @@ class OutgoingPaymentsAdminTest extends TestCase
         $fees = app(Journal::class)->post(['date' => '2027-07-08', 'text' => 'Quarterly fees'], [
             ['account' => Account::query()->where('name', 'Bank fees')->value('id'), 'debit' => 900], ['account' => 'bank', 'credit' => 900],
         ]);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(ManageOutgoingPayments::class)->mountAction('unconfirmed')->assertMountedActionModalSee(['Quarterly fees', '2 days before the last line']);
 
         // The payout is recorded after the import (a SEPA file): matching again finds it.

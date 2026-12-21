@@ -44,7 +44,7 @@ class TemplateEditorTest extends TestCase
         $person->contactPoints()->create(['type' => 'email', 'value' => $role.'@example.org', 'verified_at' => now()]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
         $user = self::loginAddress($person->id, $role.'@example.org');
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         return $user;
     }

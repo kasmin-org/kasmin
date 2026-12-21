@@ -58,7 +58,7 @@ class MembershipTypeFormTest extends TestCase
     public function test_a_new_type_asks_for_the_name_and_the_fee_only(): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $this->get('/admin/membership-types')->assertOk()->assertSee('Membership fee')->assertDontSee('Duration')->assertDontSee('open-ended');
 
         $form = Livewire::test(ManageMembershipTypes::class)->mountAction('create')

@@ -217,7 +217,7 @@ class AuditCategoriesTest extends TestCase
         $treasurer->update(['permissions' => ['finance' => 'edit', 'privacy' => 'view', 'audit' => 'view']]);
         $person = $this->user('treasurer', 'treasurer');
         $this->assertSame(['finance', 'privacy'], AuditCategories::visibleTo($person));
-        $this->actingAs($person)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($person);
         $page = Livewire::test(ListAuditEvents::class)->assertCanSeeTableRecords([$finance, $privacy])->assertCanNotSeeTableRecords([$login])
             ->filterTable('category', ['privacy'])->assertCanSeeTableRecords([$privacy])->assertCanNotSeeTableRecords([$finance]);
         // The filter offers only the categories the role sees; a hidden entry cannot be opened.
@@ -286,7 +286,7 @@ class AuditCategoriesTest extends TestCase
     public function test_the_role_form_has_no_choice_of_categories_and_the_list_names_them(): void
     {
         $this->assertFalse(Schema::hasColumn('roles', 'audit_categories'));
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $treasurer = Role::query()->where('key', 'treasurer')->firstOrFail();
         Livewire::test(ManageRoles::class)->callTableAction('edit', $treasurer, ['permissions' => ['people' => 'view', 'finance' => 'edit', 'audit' => 'view']])
             ->assertHasNoTableActionErrors();
@@ -303,7 +303,7 @@ class AuditCategoriesTest extends TestCase
         $auditor = $this->user('auditor', 'audrey');
         $journal = Audit::record('journal.posted');
         $login = Audit::record('login.succeeded');
-        $this->actingAs($auditor)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($auditor);
         $this->get('/admin/audit-events')->assertOk();
         Livewire::test(ListAuditEvents::class)->assertCanSeeTableRecords([$journal])->assertCanNotSeeTableRecords([$login]);
     }
@@ -347,7 +347,7 @@ class AuditCategoriesTest extends TestCase
         $this->assertSame(['system.early', 'system.before'], $actions('to=2027-08-01T01:00'));
         $this->assertSame(['system.late', 'system.early'], $actions('from='.urlencode('2027-07-31T22:00:00Z')), 'with an offset as sent');
 
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $page = Livewire::test(ListAuditEvents::class)->instance();
         $this->assertInstanceOf(ListAuditEvents::class, $page);
         $filter = $page->getTable()->getFilter('date');

@@ -158,7 +158,7 @@ class MembershipFeeChoicesTest extends TestCase
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($admin->id, 'admin@example.org');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
         // Both belong to the invoicing of the fee, which is added to the form of a type.
         Livewire::test(ManageMembershipTypes::class)->mountAction('create')->fillForm(['pays_fee' => true])->callAction(TestAction::make('add_fee_run')->schemaComponent())
             ->fillForm(['fee_interval' => 'quarter'])->assertSchemaStateSet(['first_period' => 'months'])->assertFormFieldVisible('first_period')->assertFormFieldVisible('fee_approval')

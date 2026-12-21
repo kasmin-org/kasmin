@@ -47,7 +47,7 @@ class ActivePeriodTest extends TestCase
     private function login(string $role): Person
     {
         $person = $this->person($role);
-        $this->actingAs($person)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($person);
 
         return $person;
     }

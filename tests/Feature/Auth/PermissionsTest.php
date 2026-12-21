@@ -224,7 +224,7 @@ class PermissionsTest extends TestCase
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek(), 'status' => 'open']);
         $unused = Account::query()->create(['name' => 'Unused', 'type' => 'expense']);
         // The treasurer may change the prices of an event, but not delete it; it may delete an unused account.
-        $this->actingAs($this->user('treasurer'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->user('treasurer'));
         Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->assertActionHidden('delete');
         Livewire::test(EditChartOfAccounts::class)->assertActionVisible(TestAction::make('deleteAccount')->arguments(['account' => $unused->id]));
         // Who may only view deletes nothing: the view to edit the chart does not open.

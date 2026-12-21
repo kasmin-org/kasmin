@@ -69,7 +69,7 @@ class NewsletterTest extends TestCase
         $person = $this->person(ucfirst($role), $role.'.office@example.org');
         $user = self::loginAddress($person->id, $role.'.office@example.org');
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         return $user;
     }

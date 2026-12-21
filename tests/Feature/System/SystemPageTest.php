@@ -101,12 +101,12 @@ class SystemPageTest extends TestCase
         app(SystemStatus::class)->notify(app(SystemNotifications::class));
         $this->assertTrue(SystemNotification::query()->where('key', 'database_engine')->whereNull('resolved_at')->exists());
 
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/system')->assertOk()->assertSeeHtml('data-convert-tables')->assertSee('Convert the tables to InnoDB');
+        $this->actingAs($admin)->get('/admin/system')->assertOk()->assertSeeHtml('data-convert-tables')->assertSee('Convert the tables to InnoDB');
 
-        $this->actingAs($board)->withSession(['two_factor_passed' => true])->post('/admin/system/tables')->assertForbidden();
+        $this->actingAs($board)->post('/admin/system/tables')->assertForbidden();
         $this->assertCount(2, (array) $engine->tablesNotInnoDb());
 
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->post('/admin/system/tables')->assertRedirect();
+        $this->actingAs($admin)->post('/admin/system/tables')->assertRedirect();
         $this->assertSame([], $engine->tablesNotInnoDb());
         $this->assertTrue(SystemNotification::query()->where('key', 'database_engine')->whereNotNull('resolved_at')->exists());
         $audit = AuditEvent::query()->where('action', 'system.tables_converted')->first();
@@ -120,17 +120,17 @@ class SystemPageTest extends TestCase
         $admin = $this->user('administrator', 'admin@example.org');
         $board = $this->user('board', 'board@example.org');
 
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/system')->assertOk()
+        $this->actingAs($admin)->get('/admin/system')->assertOk()
             ->assertSee('About Kasmin')->assertSee('members, events, invoices and accounting – from a course to a holiday camp')
             ->assertSee('sections 15 and 16 of the AGPL')->assertSee('Not confirmed yet for this installation.')->assertSeeHtml('data-disclaimer-form');
 
-        $this->actingAs($board)->withSession(['two_factor_passed' => true])->post('/admin/system/disclaimer', ['disclaimer' => '1'])->assertForbidden();
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->post('/admin/system/disclaimer', [])->assertSessionHasErrors('disclaimer');
+        $this->actingAs($board)->post('/admin/system/disclaimer', ['disclaimer' => '1'])->assertForbidden();
+        $this->actingAs($admin)->post('/admin/system/disclaimer', [])->assertSessionHasErrors('disclaimer');
         $this->assertNull(app(Disclaimer::class)->accepted());
 
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->post('/admin/system/disclaimer', ['disclaimer' => '1'])->assertRedirect();
+        $this->actingAs($admin)->post('/admin/system/disclaimer', ['disclaimer' => '1'])->assertRedirect();
         $this->assertSame('admin', app(Disclaimer::class)->accepted()['via'] ?? null);
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/system')->assertOk()->assertSeeHtml('data-disclaimer-accepted')->assertSeeHtml(e($admin->fullName()).' &lt;admin@example.org&gt; (system page)')->assertDontSeeHtml('data-disclaimer-form');
+        $this->actingAs($admin)->get('/admin/system')->assertOk()->assertSeeHtml('data-disclaimer-accepted')->assertSeeHtml(e($admin->fullName()).' &lt;admin@example.org&gt; (system page)')->assertDontSeeHtml('data-disclaimer-form');
     }
 
     public function test_a_confirmation_of_an_older_text_does_not_count(): void

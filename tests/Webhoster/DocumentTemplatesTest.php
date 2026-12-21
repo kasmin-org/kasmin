@@ -52,7 +52,7 @@ class DocumentTemplatesTest extends WebhosterTestCase
         $pdf = $this->measure('Package 20: letters PDF, '.$per.' letters, own letter template and Swiss QR-bills (REST)', fn () => $this->withToken($token)->get('/api/v1/letters/pdf')->assertOk());
         $this->assertSame((string) $per, $pdf->headers->get('X-Letters-Total'));
 
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         Filament::setCurrentPanel('admin');
         $page = Livewire::test(EditDocumentTemplate::class, ['record' => $letter->getRouteKey()]);
         $this->measure('Package 20: one refresh of the live preview of the editor', fn () => $page->call('refreshPreview'));

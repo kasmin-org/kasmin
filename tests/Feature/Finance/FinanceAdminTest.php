@@ -84,7 +84,7 @@ class FinanceAdminTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->actAs('treasurer');
         foreach (['/admin/refunds', '/admin/membership-types', '/admin/events/'.$this->event->id.'/edit', '/admin/payments'] as $page) {
-            $this->withSession(['two_factor_passed' => true])->get($page)->assertOk();
+            $this->get($page)->assertOk();
         }
     }
 
@@ -92,7 +92,7 @@ class FinanceAdminTest extends TestCase
     {
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->actAs('leader');
-        $this->withSession(['two_factor_passed' => true])->get('/admin')->assertOk();
+        $this->get('/admin')->assertOk();
         foreach (['/admin/refunds', '/admin/membership-types', '/admin/payments'] as $page) {
             $this->get($page)->assertForbidden();
         }

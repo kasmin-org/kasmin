@@ -280,7 +280,7 @@ class LineChangesTest extends TestCase
         $open = app(Journal::class)->post(['date' => '2027-03-14', 'text' => 'Craft material'], [['account' => $material->id, 'debit' => 6170], ['account' => 'bank', 'credit' => 6170]]);
         $money = app(Journal::class)->post(['date' => '2027-03-15', 'text' => 'Cash'], [['account' => 'cash', 'debit' => 500], ['account' => 'bank', 'credit' => 500]]);
         $auditor = $this->user('auditor', 'Ari');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $this->withoutMiddleware(AuthenticateSession::class);
         $data = ['change_cost_center' => true, 'cost_center' => $this->camp->id, 'change_account' => true, 'account_from' => $material->id, 'account_to' => $food->id, 'reason' => 'wrong account'];
 
@@ -295,7 +295,7 @@ class LineChangesTest extends TestCase
         Livewire::test(ManageJournalEntries::class)->mountTableAction('lines', $open)->assertMountedActionModalSee('Reason: wrong account');
 
         // Somebody who may only view the finances has no such button.
-        $this->actingAs($auditor)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($auditor);
         Livewire::test(ManageJournalEntries::class)->assertTableBulkActionHidden('bulk_edit');
     }
 }

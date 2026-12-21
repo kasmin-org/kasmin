@@ -233,7 +233,7 @@ class UnclearPaymentsTest extends TestCase
         $this->assertNotNull(collect(app(Reports::class)->balanceSheet(Carbon::parse('2027-03-31'))->rows)->first(fn (array $r) => str_contains($r[0], 'Unclear payments')));
 
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         // On the page of the bank import (incoming payments), where the page "Bank and cash accounts" was.
         $this->get('/admin/payments')->assertOk()->assertSee('Unclear payments')->assertSee('One payment is not assigned yet.');
         // Not offered in the form of a typed booking, and refused if sent anyway.
@@ -251,7 +251,7 @@ class UnclearPaymentsTest extends TestCase
         Settings::set('use_cost_centers', '1');
         $camp = CostCenter::query()->create(['name' => 'Camp']);
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
 
         Livewire::test(ListPayments::class)->callTableAction('elsewhere', $grant, ['account_id' => Account::system('other_income')->id, 'cost_center_id' => $camp->id, 'text' => 'Grant of the city', 'date' => '2028-01-02'])
             ->assertHasTableActionErrors(['date']);

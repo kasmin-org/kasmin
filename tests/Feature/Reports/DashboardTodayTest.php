@@ -44,7 +44,7 @@ class DashboardTodayTest extends TestCase
         $admin = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($admin->id, 'alex@example.org');
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Cache::put('kasmin.system_check', true, 600); // the checks of the system are not part of this test
     }
 

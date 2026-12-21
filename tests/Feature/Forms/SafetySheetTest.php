@@ -230,9 +230,9 @@ class SafetySheetTest extends TestCase
         $board = $make('board', 'board@example.org');
         $health = $make('health_officer', 'safety@example.org');
 
-        $this->actingAs($board)->withSession(['two_factor_passed' => true])
+        $this->actingAs($board)
             ->get('/admin/people/'.$child->id)->assertOk()->assertDontSee('Peanuts');
-        $this->actingAs($health)->withSession(['two_factor_passed' => true])
+        $this->actingAs($health)
             ->get('/admin/people/'.$child->id)->assertOk()->assertSee('Safety sheet');
         $this->assertTrue(AuditEvent::query()->where('action', 'form.viewed')->exists());
     }

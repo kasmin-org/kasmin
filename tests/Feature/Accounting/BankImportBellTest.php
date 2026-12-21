@@ -102,7 +102,7 @@ class BankImportBellTest extends TestCase
         foreach (['Donation', 'Friend', 'AT61', '3201', '11,00', 'statement'] as $bankData) {
             $this->assertStringNotContainsString($bankData, (string) $stored);
         }
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(NotificationBell::class)->assertSee('Bank import of 15/07/2027 incomplete, 3 rows missing');
 
         // The next day another person goes on with the same file: the number changes, the date stays that of the first upload,
@@ -161,7 +161,7 @@ class BankImportBellTest extends TestCase
         // Ada saw "3 rows missing"; the next upload leaves 2 – news, so the bell counts it again.
         $file = $this->statement(4);
         $this->upload($this->admin, $file);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(NotificationBell::class)->call('markRead');
         $this->assertNotNull(NotificationEvent::query()->sole()->read_at);
 
@@ -190,7 +190,7 @@ class BankImportBellTest extends TestCase
         [$ada, $toni] = NotificationEvent::query()->orderBy('id')->get()->all();
         $other = app(Notifier::class)->personal($this->admin, 'letters_pdf', 'Your letters PDF is ready');
 
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(NotificationBell::class)->assertSeeHtml('Done: remove the entry')
             ->call('dismiss', $toni->id)->call('dismiss', $other->id); // not its own, or not of a bank import: nothing happens
         $this->assertSame(3, NotificationEvent::query()->count());

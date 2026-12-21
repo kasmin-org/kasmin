@@ -69,7 +69,7 @@ class AreasTest extends TestCase
     #[DataProvider('areaPages')]
     public function test_the_left_navigation_shows_only_the_open_area(string $page, array $in, array $out): void
     {
-        $html = (string) $this->actingAs($this->user('administrator'))->withSession(['two_factor_passed' => true])->get($page)->assertOk()->getContent();
+        $html = (string) $this->actingAs($this->user('administrator'))->get($page)->assertOk()->getContent();
         foreach (array_keys(Areas::AREAS) as $area) {
             $this->assertStringContainsString('data-area="'.$area.'"', $html, $area);
         }
@@ -83,7 +83,7 @@ class AreasTest extends TestCase
 
     public function test_the_dashboard_shows_the_areas_and_the_notifications_are_in_the_user_menu(): void
     {
-        $html = (string) $this->actingAs($this->user('administrator'))->withSession(['two_factor_passed' => true])->get('/admin')->assertOk()->getContent();
+        $html = (string) $this->actingAs($this->user('administrator'))->get('/admin')->assertOk()->getContent();
         $this->assertStringContainsString('data-areas-menu', $html);
         $this->assertStringContainsString(url('/admin/notifications'), $html);
     }
@@ -91,7 +91,7 @@ class AreasTest extends TestCase
     /** The dashboard has no entry among the areas at the top; the logo leads to it and says so. */
     public function test_the_logo_leads_to_the_dashboard_and_the_top_bar_has_only_the_areas(): void
     {
-        $html = (string) $this->actingAs($this->user('administrator'))->withSession(['two_factor_passed' => true])->get('/admin/people')->assertOk()->getContent();
+        $html = (string) $this->actingAs($this->user('administrator'))->get('/admin/people')->assertOk()->getContent();
         $xpath = $this->dom($html);
 
         $top = $xpath->query('//*[@data-areas]//a');
@@ -123,7 +123,7 @@ class AreasTest extends TestCase
     /** Next to the search field there is a button for small screens; Ctrl+K / Cmd+K opens the search. */
     public function test_the_search_can_shrink_to_a_button(): void
     {
-        $html = (string) $this->actingAs($this->user('administrator'))->withSession(['two_factor_passed' => true])->get('/admin/people')->assertOk()->getContent();
+        $html = (string) $this->actingAs($this->user('administrator'))->get('/admin/people')->assertOk()->getContent();
         $xpath = $this->dom($html);
         $toggle = $xpath->query('//*[contains(@class, "fi-global-search-ctn")]/button[@data-search-toggle]');
         $this->assertNotFalse($toggle);
@@ -152,11 +152,11 @@ class AreasTest extends TestCase
     public function test_administration_is_not_shown_to_roles_without_any_page_of_it(): void
     {
         $treasurer = $this->user('treasurer');
-        $this->actingAs($treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($treasurer);
         $areas = array_keys(Areas::visible());
         $this->assertContains('finance', $areas);
         $this->assertNotContains('administration', $areas);
-        $html = (string) $this->withSession(['two_factor_passed' => true])->get('/admin/invoices')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/invoices')->assertOk()->getContent();
         $this->assertStringNotContainsString('data-area="administration"', $html);
         $this->assertStringContainsString('data-area="finance"', $html);
     }

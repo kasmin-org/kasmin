@@ -280,7 +280,7 @@ class JoiningFeesTest extends TestCase
         $user = self::loginAddress($person->id, 'ada@example.org');
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         Livewire::test(ManageMembershipTypes::class)->callTableAction('edit', $this->type, data: [
             'first_year' => 'cutoff', 'first_year_from' => '1.7.', 'first_year_percent' => 50, 'joining_fee_cents' => '2500.00', 'joining_fee_installments' => 3,

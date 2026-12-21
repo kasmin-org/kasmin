@@ -27,11 +27,11 @@ class ViewAsTest extends TestCase
         $adminPerson->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($adminPerson->id, 'admin@example.org');
 
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         Livewire::test(ViewPerson::class, ['record' => $guardian->id])->callAction('view_as')->assertRedirect(route('portal'));
         $this->assertTrue(AuditEvent::query()->where('action', 'portal.view_as_started')->where('subject_id', $guardian->id)->exists());
 
-        $this->withSession(['two_factor_passed' => true, 'portal_view_as' => $guardian->id]);
+        $this->withSession(['portal_view_as' => $guardian->id]);
         $this->get('/portal')->assertOk()->assertSee('Preview as Robin Ash')->assertSee('Kim Ash');
         $this->get('/portal/children/'.$child->public_id)->assertOk()->assertSee('Kim Ash');
         $this->post('/portal/children', ['first_name' => 'New', 'last_name' => 'Child', 'birth_date' => '2016-01-01', 'gender' => 'male'])->assertRedirect();
@@ -54,7 +54,7 @@ class ViewAsTest extends TestCase
             $person = Person::factory()->create();
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
             $user = self::loginAddress($person->id, $role.'@example.org');
-            $this->actingAs($user)->withSession(['two_factor_passed' => true, 'portal_view_as' => $family->id]);
+            $this->actingAs($user)->withSession(['portal_view_as' => $family->id]);
             $this->get('/portal')->assertDontSee('Secretfamily');
             $page = Livewire::test(ViewPerson::class, ['record' => $family->id]);
             $role === 'auditor' ? $page->assertNotFound() : $page->assertActionHidden('view_as');

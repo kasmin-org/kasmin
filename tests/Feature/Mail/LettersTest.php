@@ -74,7 +74,7 @@ class LettersTest extends TestCase
 
     private function actAsAdmin(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
     }
 
     private function withMail(string $first, bool $post = false): Person
@@ -225,7 +225,7 @@ class LettersTest extends TestCase
         $role = Role::query()->create(['key' => 'reader', 'name' => 'Reader', 'is_admin' => true, 'permissions' => ['mailings' => 'view']]);
         $reader = Person::factory()->create();
         $reader->roleAssignments()->create(['role_id' => $role->id]);
-        $this->actingAs(self::loginAddress($reader->id, 'reader@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($reader->id, 'reader@example.org'));
         Livewire::test(ListLetters::class)->assertTableBulkActionHidden('printed')->callTableBulkAction('print', [$letter], ['mark' => true])->assertFileDownloaded();
         $this->assertSame('print', $letter?->refresh()->status);
     }
@@ -240,12 +240,12 @@ class LettersTest extends TestCase
         $leader = Person::factory()->create();
         $leader->roleAssignments()->create(['role_id' => Role::query()->where('key', 'leader')->value('id')]);
         $leader = self::loginAddress($leader->id, 'leader@example.org');
-        $this->actingAs(self::loginAddress($treasurer->id, 'treasurer@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($treasurer->id, 'treasurer@example.org'));
         $this->get('/admin/letters')->assertOk()->assertSee('Kim Krause');
         Livewire::test(ListLetters::class)->assertTableBulkActionVisible('printed')->callTableBulkAction('printed', [$letter]);
         $this->assertSame('printed', $letter->refresh()->status);
 
-        $this->actingAs($leader)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($leader);
         $this->get('/admin/letters')->assertForbidden();
 
         $finance = ApiToken::issue($this->admin, 'finance', ['finance:read', 'finance:write'])['plain'];
@@ -274,7 +274,7 @@ class LettersTest extends TestCase
             $readers[] = self::loginAddress($person->id, $key.'@example.org');
         }
         foreach ($readers as $reader) {
-            $this->actingAs($reader)->withSession(['two_factor_passed' => true]);
+            $this->actingAs($reader);
             $this->get('/admin/letters')->assertOk()->assertSee('Kim Krause')->assertDontSee('Pia Private')->assertDontSee('Secret way 7');
             Livewire::test(ListLetters::class)->assertCanSeeTableRecords([$bill])->assertCanNotSeeTableRecords([$private]);
         }

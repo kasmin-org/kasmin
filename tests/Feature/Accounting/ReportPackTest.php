@@ -117,7 +117,7 @@ class ReportPackTest extends TestCase
         $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($admin->id, 'ada@example.org');
-        $this->actingAs($this->auditor)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->auditor);
         $period = Period::query()->where('name', '2027')->firstOrFail();
         Livewire::test(AccountingReportsPage::class)->assertActionVisible('pack')->callAction('pack', ['period' => $period->id])->assertFileDownloaded('Report-pack-2027.pdf');
         $this->assertSame($this->auditor->id, AuditEvent::query()->where('action', 'accounting.report_pack_created')->sole()->actor_id);

@@ -94,7 +94,7 @@ class UpdateHistoryTest extends TestCase
     public function test_only_administrators_see_the_history(): void
     {
         UpdateRun::query()->create(['from_version' => '1.1.0', 'to_version' => '1.2.0', 'kind' => 'manual', 'status' => 'done', 'report' => ['2 people have the same address: Kim Ash, Robin Ash'], 'finished_at' => now()]);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true])->get(UpdatePage::getUrl())->assertOk()
+        $this->actingAs($this->admin)->get(UpdatePage::getUrl())->assertOk()
             ->assertSee('Update history')->assertSee('1.1.0 → 1.2.0')->assertSee('Files replaced by hand')->assertSee('Kim Ash, Robin Ash');
 
         $board = Person::factory()->create();

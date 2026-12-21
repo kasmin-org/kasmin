@@ -186,7 +186,7 @@ class MailTest extends TestCase
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($person->id, 'admin@example.org');
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
 
         // No list: the menu entry leads to the one form.
         $this->get('/admin/mail-accounts')->assertRedirect('/admin/mail-accounts/create');

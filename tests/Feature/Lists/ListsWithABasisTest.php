@@ -48,7 +48,7 @@ class ListsWithABasisTest extends TestCase
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($admin->id, 'admin@example.org');
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $this->event = Event::query()->create(['title' => 'General meeting', 'starts_at' => '2027-06-01 18:00', 'ends_at' => '2027-06-01 21:00', 'status' => 'open']);
         $this->event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'registered_by' => 'self']);
         $this->event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'registered_by' => 'admin']);

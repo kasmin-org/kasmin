@@ -63,7 +63,7 @@ class AccountingGuideTest extends TestCase
         $this->assertNull(AccountingGuide::url(Dashboard::class));
 
         Settings::set('use_accounting', '1');
-        $this->actingAs($this->administrator('admin@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->administrator('admin@example.org'));
         foreach (['/admin/periods' => 'admin/accounting/#periods', '/admin/accounts' => 'admin/accounting/#chart-of-accounts', '/admin/settings/accounting' => 'admin/accounting/#accounting-settings',
             '/admin/invoices' => 'admin/invoices/"'] as $path => $target) {
             // The button is the only way to the documentation there – no second link "Help for this page"
@@ -76,7 +76,7 @@ class AccountingGuideTest extends TestCase
     /** Sorting a table or opening a dialog draws the page again, with a request of Livewire: the link to the help is still that of the page. */
     public function test_the_help_link_stays_when_the_page_is_drawn_again(): void
     {
-        $this->actingAs($this->administrator('admin@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->administrator('admin@example.org'));
         $help = 'href="'.Docs::url('admin/registration').'"';
         $this->get('/admin/people')->assertOk()->assertSeeHtml($help);
         Livewire::test(ListPeople::class)->assertSeeHtml($help)->call('sortTable', 'last_name')->assertSeeHtml($help);

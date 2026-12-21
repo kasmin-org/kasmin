@@ -570,7 +570,7 @@ class TwoYearReplayTest extends TestCase
     /** Every list of the event in every format, as the health officer would open them. */
     private function lists(int $year): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $lists = app(EventLists::class);
         foreach ([...array_keys(EventLists::LISTS), ...OwnList::query()->get()->map(fn (OwnList $list): string => (string) $list->id)] as $key) {
             $list = $lists->build($this->camps[$year], $key);
@@ -824,7 +824,7 @@ class TwoYearReplayTest extends TestCase
         foreach (['use_accounting', 'use_cost_centers', 'use_funds', Accounting::BUDGETS, Accounting::EXPENSES, Accounting::BALANCE_SHEET, Letters::SETTING, Children::SETTING, Newsletter::ENABLED] as $function) {
             Settings::set($function, '1');
         }
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         foreach (Route::getRoutes()->getRoutes() as $route) {
             $name = (string) $route->getName();
             if (! str_starts_with($name, 'filament.admin.') || ! in_array('GET', $route->methods(), true) || str_contains($name, '.auth.')) {

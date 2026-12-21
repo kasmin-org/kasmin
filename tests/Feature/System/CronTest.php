@@ -461,7 +461,7 @@ class CronTest extends TestCase
         CronBudget::update(['measured' => 33, 'measured_at' => now()->toIso8601String(), 'max_execution_time' => 30, 'time_limit' => true, 'mode' => 'processes',
             'history' => [['at' => now()->toIso8601String(), 'seconds' => 33, 'stopped' => true, 'cap' => 240]]]);
         $admin = $this->admin();
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         Livewire::test(SystemStatusPage::class)
             ->assertSee('the hoster stops a call after 33 s → budget 29 s')->assertSee('Time between calls: 5 min. (cap 240 s)')
             ->assertSee('max_execution_time in the cron call: 30 s')->assertSee('Every task runs as its own PHP command.')
@@ -505,7 +505,7 @@ class CronTest extends TestCase
         $this->assertStringContainsString('nach etwa 14 Sekunden ab', (string) ($notification->message['de'] ?? ''));
 
         $admin = $this->admin();
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         Livewire::test(SystemStatusPage::class)->assertSee('Text for the hoster')->assertSee('after about 14 seconds');
 
         // A measurement of 25 s meets the floor: no notice; PHP's own limit that cannot be lifted counts as well.

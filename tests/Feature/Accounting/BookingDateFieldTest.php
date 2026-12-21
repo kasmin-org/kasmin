@@ -58,7 +58,7 @@ class BookingDateFieldTest extends TestCase
         $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $this->old = app(Periods::class)->create('2026', '2026-01-01', '2026-12-31');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         app(Closing::class)->close($this->old);

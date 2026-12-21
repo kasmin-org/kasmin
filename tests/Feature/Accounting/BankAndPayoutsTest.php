@@ -343,7 +343,7 @@ class BankAndPayoutsTest extends TestCase
         $kim = $this->claim();
         $robin = $this->claim('Robin', 'DE89370400440532013000', 1830);
         $sam = $this->claim('Sam', 'AT131490022010010999', 2500);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(ManageExpenseClaims::class)
             ->callTableAction('pay', $kim, ['way' => 'transferred', 'account_id' => Account::system('bank')->id, 'paid_on' => '2027-07-10'])
             ->assertHasNoTableActionErrors()->assertNoFileDownloaded();
@@ -466,7 +466,7 @@ class BankAndPayoutsTest extends TestCase
         $this->refused(fn () => $this->claims->returnPayout($glue->refresh(), 'Account closed', $this->treasurer, $part->id), 'of the same amount ('.Money::format(1500).')');
         $stale = ExpenseClaim::query()->findOrFail($tape->id); // a second browser still shows the tape as paid
         // The dialog names both claims and the sum and offers only the 15.00; REST names the claims of the transfer.
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(ManageExpenseClaims::class)->removeTableFilters()->mountTableAction('payout_return', $tape)
             ->assertMountedActionModalSee(['(2 claims, '.Money::format(1500).')', 'Kim Example · Craft material · '.Money::format(1000), 'Kim Example · Craft material · '.Money::format(500)]);
         $this->withToken($this->token())->postJson('/api/v1/expense-claims/'.$tape->id.'/return', ['reason' => 'Account closed', 'payment' => $part->id])
@@ -554,7 +554,7 @@ class BankAndPayoutsTest extends TestCase
         $this->assertSame(['paid', -6170, 0], [$kim->refresh()->status, $this->balance('cash'), JournalEntry::query()->whereNotNull('reverses_id')->count()]);
         $this->withToken($this->token())->postJson('/api/v1/expense-claims/'.$kim->id.'/return', ['reason' => 'Wrong person'])->assertStatus(422);
         $this->assertStringContainsString('HTTP 422', $this->tool($this->token(mcp: true), 'return_expense_payout', ['id' => $kim->id, 'reason' => 'Wrong person'], error: true)['message']);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(ManageExpenseClaims::class)->removeTableFilters()->assertTableActionHidden('payout_return', $kim);
         $this->assertSame(0, AuditEvent::query()->where('action', 'expense_claim.payout_returned')->count());
     }
@@ -642,7 +642,7 @@ class BankAndPayoutsTest extends TestCase
         $robin = $this->claim('Robin', 'DE89370400440532013000', 1830);
         $sam = $this->claim('Sam', 'AT131490022010010999', 2500);
         $this->claims->pay([$kim, $robin, $sam], Account::system('bank'), '2027-07-01', $this->treasurer);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(ManageExpenseClaims::class)->removeTableFilters()
             ->callTableAction('payout_return', $kim, ['reason' => 'IBAN wrong'])->assertHasNoTableActionErrors()->assertNotified();
         $this->assertSame('approved', $kim->refresh()->status);
@@ -714,7 +714,7 @@ class BankAndPayoutsTest extends TestCase
     {
         $this->import(['30.12.2026;-20,00;Fees of the old year;Bank;', '02.07.2027;-12,50;Fees;Bank;']);
         $this->assertSame([0, 1], [$this->unclear($this->line(2000)), $this->unclear($this->line(1250))]);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(MoneyAccountsWidget::class)->assertSee('One outgoing payment of the statement is not matched yet')->assertDontSee('2 outgoing payments');
     }
 

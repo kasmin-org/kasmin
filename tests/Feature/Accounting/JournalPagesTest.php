@@ -36,7 +36,7 @@ class JournalPagesTest extends TestCase
         Settings::set('use_accounting', '1');
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(self::loginAddress($person->id, 'owner@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($person->id, 'owner@example.org'));
         $this->period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         AnnualReports::$bookingsPerPage = 3;
     }

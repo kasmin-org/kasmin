@@ -137,8 +137,7 @@ class SharedDatabaseBackupTest extends TestCase
         $admin = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($admin->id, 'admin@example.org');
-        $session = ['two_factor_passed' => true];
-        $this->actingAs($admin)->withSession($session)->get('/admin/backups')->assertOk()
+        $this->actingAs($admin)->get('/admin/backups')->assertOk()
             ->assertSee('A backup that also contains tables of other applications is refused.');
 
         $file = app(DatabaseBackup::class)->create('daily');
@@ -148,7 +147,7 @@ class SharedDatabaseBackupTest extends TestCase
         $backup = collect(app(Backups::class)->all())->first(fn (array $b) => str_contains($b['name'], 'daily'));
         $this->assertNotNull($backup);
 
-        $this->actingAs($admin)->withSession($session)->post(route('admin.backups.restore'), ['name' => $backup['name'], 'confirm' => 'restore'])
+        $this->actingAs($admin)->post(route('admin.backups.restore'), ['name' => $backup['name'], 'confirm' => 'restore'])
             ->assertRedirect();
         $this->assertAuthenticatedAs($admin);
         $this->assertSame('secret-hash-of-the-website', self::cell('SELECT user_pass FROM `wp_users`', 'user_pass'));

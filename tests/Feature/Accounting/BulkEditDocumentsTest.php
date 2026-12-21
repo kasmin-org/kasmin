@@ -46,7 +46,7 @@ class BulkEditDocumentsTest extends TestCase
         $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Example']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
     }
 
     public function test_submitted_expense_claims_get_account_cost_centre_and_event(): void

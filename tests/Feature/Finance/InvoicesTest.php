@@ -292,12 +292,12 @@ class InvoicesTest extends TestCase
         $leader = $make('leader');
 
         foreach (['/admin/invoices', '/admin/invoices/'.$invoice->id, '/admin/payments', '/admin/settings/invoices', '/admin/events/'.$this->event->id.'/edit'] as $page) {
-            $this->actingAs($treasurer)->withSession(['two_factor_passed' => true])->get($page)->assertOk();
+            $this->actingAs($treasurer)->get($page)->assertOk();
         }
-        $this->actingAs($treasurer)->withSession(['two_factor_passed' => true])->get('/admin/invoices/'.$invoice->id.'/pdf')
+        $this->actingAs($treasurer)->get('/admin/invoices/'.$invoice->id.'/pdf')
             ->assertOk()->assertHeader('Content-Type', 'application/pdf');
-        $this->actingAs($leader)->withSession(['two_factor_passed' => true])->get('/admin/invoices')->assertForbidden();
-        $this->actingAs($leader)->withSession(['two_factor_passed' => true])->get('/admin/invoices/'.$invoice->id.'/pdf')->assertForbidden();
+        $this->actingAs($leader)->get('/admin/invoices')->assertForbidden();
+        $this->actingAs($leader)->get('/admin/invoices/'.$invoice->id.'/pdf')->assertForbidden();
     }
 
     public function test_invoice_run_issue_payment_and_settings_through_the_admin_interface(): void

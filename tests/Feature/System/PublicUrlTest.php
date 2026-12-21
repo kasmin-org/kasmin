@@ -85,7 +85,7 @@ class PublicUrlTest extends TestCase
 
     public function test_the_address_an_administrator_used_is_the_proposal_while_none_is_set(): void
     {
-        $this->actingAs($this->administrator())->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->administrator());
         $this->get('https://club.example.org/admin')->assertOk();
         $this->assertSame('https://club.example.org', Settings::get(PublicUrl::SEEN));
         $this->assertSame('https://club.example.org', PublicUrl::proposal());
@@ -98,7 +98,7 @@ class PublicUrlTest extends TestCase
 
     public function test_the_global_settings_need_a_usable_address_and_offer_the_proposal(): void
     {
-        $this->actingAs($this->administrator())->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->administrator());
         app(SystemNotifications::class)->raise('public_url_missing', 'danger', ['de' => 'x', 'en' => 'x'], ['de' => 'x', 'en' => 'x']);
         $page = Livewire::test(GlobalSettingsPage::class)->assertSet('data.public_url', 'https://env.example.org')
             ->assertSee(__('system.public_url.proposed'));

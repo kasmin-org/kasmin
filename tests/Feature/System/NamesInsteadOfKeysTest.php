@@ -55,7 +55,7 @@ class NamesInsteadOfKeysTest extends TestCase
         $person->contactPoints()->create(['type' => 'email', 'value' => 'admin@example.org', 'verified_at' => now()]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
     }
 
     /**

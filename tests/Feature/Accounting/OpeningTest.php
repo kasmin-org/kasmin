@@ -285,7 +285,7 @@ class OpeningTest extends TestCase
 
         // The payout form allows the day before the start for it, and says why.
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $this->assertSame(__('accounting.periods.before_start_payout'), BookingDate::hint('2026-10-12', beforeStart: true)?->getContent());
         Livewire::test(ManageExpenseClaims::class)
             ->callTableAction('pay', $claim->refresh(), ['account_id' => Account::system('cash')->id, 'paid_on' => '2026-10-12'])->assertHasNoTableActionErrors();

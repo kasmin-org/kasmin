@@ -396,7 +396,7 @@ class DeferralsTest extends TestCase
     {
         $this->deposit();
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $this->get('/admin/accounting/deposits')->assertOk()->assertSee('Summer camp 2029')->assertSee('when its period is created');
         // The statistics name the deposit, but do not count it yet.
         $costs = app(Statistics::class)->costs($this->camp);

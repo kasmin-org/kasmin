@@ -214,7 +214,7 @@ class RetentionTest extends TestCase
         $admin = Person::factory()->create(['first_name' => 'Ada']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $ada = self::loginAddress($admin->id, 'ada@example.org');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $this->get(route('admin.expense-claims.receipt', $kim->id))->assertNotFound();
         $this->assertStringContainsString('Receipt deleted after the retention period on 01/01/2035', Livewire::test(ManageExpenseClaims::class)->filterTable('status', ['paid'])->html());
         $token = ApiToken::issue($ada, 'test', ['finance:read'])['plain'];
@@ -266,7 +266,7 @@ class RetentionTest extends TestCase
         $docs = $this->documents();
         Settings::set(Retention::IBAN_DAYS, Retention::NEVER); // the IBAN copies are kept so far
         $this->travelTo('2030-01-02 10:00');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $page = Livewire::test(AccountingSettingsPage::class)
             ->assertFormSet(['retention_receipts' => true, 'retention_ibans' => false])->assertSee('after 7 years')
             ->assertSee('With the saved periods the next nightly run deletes no receipt files and no IBAN copies.');
@@ -308,7 +308,7 @@ class RetentionTest extends TestCase
         Settings::set(Retention::IBAN_DAYS, Retention::NEVER);
         Settings::set(Retention::RECEIPT_YEARS, '2');
         $this->travelTo('2030-01-02 10:00');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(AccountingSettingsPage::class)->mountAction('switchValues', ['key' => 'retention_receipts'])
             ->setActionData([Retention::RECEIPT_YEARS => 10])->callMountedAction()->assertHasNoActionErrors();
         $this->assertSame(10, Retention::receiptYears());

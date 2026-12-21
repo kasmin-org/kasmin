@@ -54,7 +54,7 @@ class FixedAssetsAdminTest extends TestCase
     public function test_register_change_dispose_undo_and_delete_in_the_admin_interface(): void
     {
         $auditor = $this->user('auditor', 'Audrey');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $this->get('/admin/fixed-assets')->assertOk()->assertSee('Register asset');
         Livewire::test(ManageFixedAssets::class)->callAction('register', [
             'name' => 'Tent', 'acquired_on' => '2027-03-15', 'cost_cents' => '1200.00', 'useful_life_years' => 5,
@@ -90,7 +90,7 @@ class FixedAssetsAdminTest extends TestCase
         $this->assertSame(['Big tent'], FixedAsset::query()->pluck('name')->all());
         $this->assertSame(-120000, app(Balances::class)->account(Account::system('bank'), '2027-12-31'), 'the booking of the deleted one is reversed');
 
-        $this->actingAs($auditor)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($auditor);
         $this->get('/admin/fixed-assets')->assertOk()->assertDontSee('Register asset');
     }
 
@@ -106,7 +106,7 @@ class FixedAssetsAdminTest extends TestCase
             $this->assertStringContainsString('after the last period “2027”', $e->getMessage());
         }
         // The field says it at once, below the date, before saving.
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(ManageFixedAssets::class)->callTableAction('dispose', $tent, ['date' => '2028-01-05', 'note' => 'Broken'])
             ->assertHasTableActionErrors(['date']);
         $this->assertNull($tent->refresh()->disposed_on);
@@ -115,7 +115,7 @@ class FixedAssetsAdminTest extends TestCase
     public function test_a_supplier_invoice_on_an_asset_account_registers_the_asset_and_the_closing_preview_and_report_show_it(): void
     {
         $rental = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Tent Rental Ltd']);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(ManageSupplierInvoices::class)->callAction('enter', [
             'supplier_id' => $rental->id, 'number' => 'T-15', 'issued_on' => '2027-03-15', 'due_on' => '2027-04-15', 'amount_cents' => '1200.00',
             'account_id' => Account::system('fixed_assets')->id, 'text' => 'Tent', 'asset_name' => 'Big top', 'useful_life_years' => 5,

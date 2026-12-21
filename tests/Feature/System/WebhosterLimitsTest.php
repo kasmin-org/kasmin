@@ -68,7 +68,7 @@ class WebhosterLimitsTest extends TestCase
 
     private function actAsAdmin(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
     }
 
     public function test_the_time_budget_is_two_thirds_of_the_time_limit_and_at_most_twenty_seconds(): void

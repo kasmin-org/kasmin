@@ -262,12 +262,12 @@ class OwnAutomationsTest extends TestCase
         $this->assertSame(['Own'], array_column(array_filter(app(DashboardData::class)->automations()['upcoming'], fn (array $u) => $u['event'] === 'Camp'), 'name'));
         $leader = $this->user('leader', 'leader');
         $leader->roleAssignments()->toBase()->update(['event_id' => $this->event->id]);
-        $this->actingAs($leader)->withSession(['two_factor_passed' => true])->get('/admin/events/'.$this->event->id.'/schedule')->assertOk()->assertSee('Registration closes')->assertSee('Own');
+        $this->actingAs($leader)->get('/admin/events/'.$this->event->id.'/schedule')->assertOk()->assertSee('Registration closes')->assertSee('Own');
     }
 
     public function test_own_automations_are_created_switched_off_and_only_they_can_be_deleted(): void
     {
-        $this->actingAs($this->user('administrator', 'admin'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->user('administrator', 'admin'));
         $group = Group::query()->create(['name' => 'G', 'kind' => 'manual']);
         $form = ['name' => 'New', 'mode' => 'confirm', 'trigger' => 'on_status', 'trigger_config' => ['statuses' => ['confirmed']], 'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'add_group', 'group_id' => $group->id]]], 'active' => true];
         Livewire::test(CreateAutomation::class)->fillForm($form)->call('create')->assertHasFormErrors(['config.target.source']);
@@ -281,7 +281,7 @@ class OwnAutomationsTest extends TestCase
 
     public function test_invoice_steps_need_the_right_to_make_invoices(): void
     {
-        $this->actingAs($this->user('board', 'board'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->user('board', 'board'));
         Role::query()->where('key', 'board')->firstOrFail()->update(['permissions' => ['automations' => 'edit']]);
         Livewire::test(CreateAutomation::class)->fillForm(['name' => 'New', 'mode' => 'confirm', 'trigger' => 'manual', 'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'invoice', 'description' => 'x', 'amount' => '1']]]])
             ->call('create')->assertHasFormErrors();

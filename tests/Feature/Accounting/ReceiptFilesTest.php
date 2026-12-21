@@ -73,7 +73,7 @@ class ReceiptFilesTest extends TestCase
 
     public function test_a_path_typed_into_the_form_is_refused(): void
     {
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(ManageJournalEntries::class)->callAction('simple', [
             'kind' => 'expense', 'amount' => '10.00', 'account' => Account::query()->where('name', 'Food')->value('id'), 'money' => Account::system('cash')->id,
             'date' => '2027-02-01', 'text' => 'Shop', 'receipt_path' => ['tampered' => 'backups/kasmin.sql.gz'],
@@ -86,7 +86,7 @@ class ReceiptFilesTest extends TestCase
         $admin = self::loginAddress(Person::factory()->create()->id, 'ada@example.org');
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $token = ApiToken::issue($admin, 'books', ['finance:read'])['plain'];
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $path = (string) UploadedFile::fake()->create('shop.pdf', 20, 'application/pdf')->store('receipts', 'local');
         $entry = app(Journal::class)->post(['date' => '2027-02-01', 'text' => 'Shop', 'receipt_path' => $path], $this->lines());
         $this->get(route('admin.journal-entries.receipt', $entry->id))->assertOk();

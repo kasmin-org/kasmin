@@ -98,7 +98,7 @@ class LogoTest extends TestCase
 
     public function test_the_settings_page_takes_only_images_and_the_country_is_proposed_for_a_new_person(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(OrganisationSettingsPage::class)->set('data.logo', UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>'))
             ->call('save', 'section-0')->assertHasFormErrors(['logo']);
         $this->assertNull(Logo::url());

@@ -92,17 +92,16 @@ class InvoiceArchiveTest extends TestCase
         [$csv, $zip] = $this->files();
         app(InvoiceArchive::class)->import($csv, 'invoices.csv', $zip);
         $invoice = ArchivedInvoice::query()->where('number', 'R140')->firstOrFail();
-        $session = ['two_factor_passed' => true];
 
         $treasurer = $this->user('treasurer');
         $this->actingAs($treasurer);
         Livewire::test(ListArchivedInvoices::class)->assertCanSeeTableRecords(ArchivedInvoice::query()->get())->assertActionVisible('import');
-        $pdf = $this->actingAs($treasurer)->withSession($session)->get(route('admin.invoice-archive.pdf', $invoice))->assertOk();
+        $pdf = $this->actingAs($treasurer)->get(route('admin.invoice-archive.pdf', $invoice))->assertOk();
         $this->assertStringStartsWith('%PDF', (string) $pdf->getContent());
-        $this->actingAs($treasurer)->withSession($session)->get(route('admin.invoice-archive.pdf', ArchivedInvoice::query()->where('number', 'R141')->firstOrFail()))->assertNotFound();
+        $this->actingAs($treasurer)->get(route('admin.invoice-archive.pdf', ArchivedInvoice::query()->where('number', 'R141')->firstOrFail()))->assertNotFound();
 
         $health = $this->user('health_officer');
-        $this->actingAs($health)->withSession($session)->get(route('admin.invoice-archive.pdf', $invoice))->assertForbidden();
-        $this->actingAs($health)->withSession($session)->get('/admin/archived-invoices')->assertForbidden();
+        $this->actingAs($health)->get(route('admin.invoice-archive.pdf', $invoice))->assertForbidden();
+        $this->actingAs($health)->get('/admin/archived-invoices')->assertForbidden();
     }
 }

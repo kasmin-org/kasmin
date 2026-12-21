@@ -90,7 +90,7 @@ class LettersInBackgroundTest extends TestCase
 
     private function actAs(Person $person): void
     {
-        $this->actingAs($person)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($person);
     }
 
     /** @return list<int> the ids of n letters to Kim */

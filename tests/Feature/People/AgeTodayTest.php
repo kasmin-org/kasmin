@@ -77,7 +77,7 @@ class AgeTodayTest extends TestCase
     {
         $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(self::loginAddress($admin->id, 'admin@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($admin->id, 'admin@example.org'));
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => '2016-05-01']);
 
         Livewire::test(EditPerson::class, ['record' => $kim->getRouteKey()])->assertOk()

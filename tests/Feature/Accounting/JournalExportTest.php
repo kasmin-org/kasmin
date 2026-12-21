@@ -139,7 +139,7 @@ class JournalExportTest extends TestCase
     {
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(self::loginAddress($admin->id, 'ada@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($admin->id, 'ada@example.org'));
         Livewire::test(AccountingReportsPage::class)->mountAction('tax_export')->fillForm(['period' => $this->period->id])
             ->assertMountedActionModalSee('1 accounts used in this period have no number')->assertMountedActionModalSee('Settings → Chart of accounts');
     }
@@ -154,7 +154,7 @@ class JournalExportTest extends TestCase
         $auditorPerson->roleAssignments()->create(['role_id' => Role::query()->where('key', 'auditor')->value('id')]);
         $auditor = self::loginAddress($auditorPerson->id, 'audrey@example.org');
 
-        $this->actingAs($auditor)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($auditor);
         Livewire::test(AccountingReportsPage::class)->assertActionVisible('tax_export')
             ->callAction('tax_export', ['period' => $this->period->id, 'layout' => 'bmd_datev', 'names' => false])->assertFileDownloaded('journal-2027-01-01-2027-12-31-bmd_datev.csv');
         $this->assertSame($auditor->id, AuditEvent::query()->where('action', 'accounting.journal_exported')->sole()->actor_id);

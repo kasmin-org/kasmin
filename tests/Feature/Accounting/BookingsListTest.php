@@ -63,7 +63,7 @@ class BookingsListTest extends TestCase
     private function login(Person $person): void
     {
         // 2026 is not closed, so it would be the standard; these tests work in 2027 as chosen in the menu.
-        $this->actingAs($person)->withSession(['two_factor_passed' => true, ActivePeriod::SESSION => Period::query()->where('name', '2027')->value('id')]);
+        $this->actingAs($person)->withSession([ActivePeriod::SESSION => Period::query()->where('name', '2027')->value('id')]);
     }
 
     /**

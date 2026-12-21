@@ -103,7 +103,7 @@ class AttendanceListTest extends TestCase
         $person = Person::factory()->create(['first_name' => 'User', 'last_name' => ucfirst($role), 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id'), 'event_id' => $event?->id]);
         $user = self::loginAddress($person->id, $role.'@example.org');
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         return $user;
     }
@@ -180,7 +180,7 @@ class AttendanceListTest extends TestCase
         $user = $this->login('treasurer');
         auth()->forgetUser();
         $user->roleAssignments()->create(['role_id' => $own->id, 'event_id' => $this->meeting->id]);
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         $list = app(AttendanceList::class)->build($this->meeting, null, ['groups' => [$this->north->id], 'members' => true, 'columns' => ['field:'.$this->badge->id]]);
         $this->assertSame(['1', 'Example Ash', 'B-Ash', ''], $list->sections[0]['rows'][0], 'the right for the event counts for its participants');

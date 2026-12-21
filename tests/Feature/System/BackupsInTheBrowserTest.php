@@ -114,22 +114,21 @@ class BackupsInTheBrowserTest extends TestCase
     public function test_administrators_make_download_and_open_backups_in_the_browser(): void
     {
         $admin = $this->user('administrator');
-        $session = ['two_factor_passed' => true];
-        $this->actingAs($this->user('board'))->withSession($session)->post(route('admin.backups.create'))->assertForbidden();
+        $this->actingAs($this->user('board'))->post(route('admin.backups.create'))->assertForbidden();
 
-        $this->actingAs($admin)->withSession($session)->post(route('admin.backups.create'))->assertRedirect();
+        $this->actingAs($admin)->post(route('admin.backups.create'))->assertRedirect();
         $backup = app(Backups::class)->all()[0];
-        $this->actingAs($admin)->withSession($session)->get('/admin/backups')->assertOk()->assertSee($backup['name'])->assertSee('Back up now');
-        $plain = $this->actingAs($admin)->withSession($session)->get(route('admin.backups.download', $backup['name']))->assertOk()->getContent();
+        $this->actingAs($admin)->get('/admin/backups')->assertOk()->assertSee($backup['name'])->assertSee('Back up now');
+        $plain = $this->actingAs($admin)->get(route('admin.backups.download', $backup['name']))->assertOk()->getContent();
         $this->assertStringStartsWith("\x1f\x8b", (string) $plain);
-        $this->actingAs($admin)->withSession($session)->get(route('admin.backups.download', 'nothing.sql.gz'))->assertNotFound();
+        $this->actingAs($admin)->get(route('admin.backups.download', 'nothing.sql.gz'))->assertNotFound();
 
         RemoteBackup::storeSecret('backup_passphrase', 'correct horse battery');
-        $encrypted = (string) $this->actingAs($admin)->withSession($session)->get(route('admin.backups.download', [$backup['name'], 'encrypted' => 1]))->assertOk()->getContent();
+        $encrypted = (string) $this->actingAs($admin)->get(route('admin.backups.download', [$backup['name'], 'encrypted' => 1]))->assertOk()->getContent();
         $this->assertStringStartsWith(BackupCrypt::MAGIC, $encrypted);
-        $opened = $this->actingAs($admin)->withSession($session)->post(route('admin.backups.decrypt'), ['file' => UploadedFile::fake()->createWithContent($backup['name'].'.enc', $encrypted)])->assertOk();
+        $opened = $this->actingAs($admin)->post(route('admin.backups.decrypt'), ['file' => UploadedFile::fake()->createWithContent($backup['name'].'.enc', $encrypted)])->assertOk();
         $this->assertSame($plain, $opened->getContent());
-        $this->actingAs($admin)->withSession($session)->post(route('admin.backups.decrypt'), ['file' => UploadedFile::fake()->createWithContent('x.enc', $encrypted), 'passphrase' => 'wrong passphrase'])->assertRedirect();
+        $this->actingAs($admin)->post(route('admin.backups.decrypt'), ['file' => UploadedFile::fake()->createWithContent('x.enc', $encrypted), 'passphrase' => 'wrong passphrase'])->assertRedirect();
         $this->assertDatabaseHas('audit_events', ['action' => 'backup.downloaded']);
     }
 

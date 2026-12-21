@@ -64,10 +64,10 @@ class ExpenseClaimsAdminTest extends TestCase
         $this->claim();
         $auditor = $this->user('auditor', 'Audrey');
         $counsellor = $this->user('team', 'Cara');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $this->get('/admin/expense-claims')->assertOk()->assertSee('Craft material')->assertSee('Enter expense claim');
 
-        $this->actingAs($auditor)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($auditor);
         $this->get('/admin/expense-claims')->assertOk()->assertSee('Craft material')->assertDontSee('Enter expense claim');
         $this->actingAs($counsellor)->get('/admin/expense-claims')->assertForbidden();
     }
@@ -75,7 +75,7 @@ class ExpenseClaimsAdminTest extends TestCase
     public function test_enter_approve_reject_and_pay_out_with_a_sepa_file(): void
     {
         Storage::fake('local');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(ManageExpenseClaims::class)->callAction('enter', [
             'person_id' => $this->kim->id, 'date' => now()->toDateString(), 'amount_cents' => '25.00', 'purpose' => 'Train ticket',
             'account_id' => Account::query()->where('name', 'Travel')->value('id'), 'iban' => 'AT48 3200 0000 1234 5864',
@@ -101,7 +101,7 @@ class ExpenseClaimsAdminTest extends TestCase
     public function test_four_eyes_in_the_admin_interface(): void
     {
         Settings::set('expense_four_eyes', '1');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $claim = app(ExpenseClaims::class)->submit($this->kim, ['date' => now()->toDateString(), 'amount_cents' => 900, 'purpose' => 'Glue'], $this->treasurer);
         Livewire::test(ManageExpenseClaims::class)->callTableAction('approve', $claim, ['account_id' => ExpenseClaims::defaultAccount()?->id]);
         $this->assertSame('submitted', $claim->refresh()->status);
@@ -113,7 +113,7 @@ class ExpenseClaimsAdminTest extends TestCase
         Storage::fake('local');
         $claim = app(ExpenseClaims::class)->submit($this->kim, ['date' => now()->toDateString(), 'amount_cents' => 900, 'purpose' => 'Glue', 'receipt' => UploadedFile::fake()->image('r.jpg')]);
         $counsellor = $this->user('team', 'Cara');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true])->get(route('admin.expense-claims.receipt', $claim->id))->assertOk();
+        $this->actingAs($this->treasurer)->get(route('admin.expense-claims.receipt', $claim->id))->assertOk();
         $this->actingAs($counsellor)->get(route('admin.expense-claims.receipt', $claim->id))->assertForbidden();
     }
 

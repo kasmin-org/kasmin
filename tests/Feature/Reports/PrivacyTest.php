@@ -215,7 +215,7 @@ class PrivacyTest extends TestCase
             ->assertJsonPath('reasons.0', $preview->json('data.refused.0'));
         $this->assertNull($alex->refresh()->anonymised_at);
 
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         Livewire::test(PrivacyPage::class)->call('review', $alex->id)->assertSee('still the legal guardian of Kim Ash, Lou Ash')->assertDontSeeHtml('wire:click="anonymise"')
             ->call('anonymise')->assertNotified();
         $this->assertNull($alex->refresh()->anonymised_at);
@@ -260,7 +260,7 @@ class PrivacyTest extends TestCase
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($person->id, 'admin@example.org');
         foreach (['/admin/privacy', '/admin/audit-events'] as $page) {
-            $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get($page)->assertOk();
+            $this->actingAs($admin)->get($page)->assertOk();
         }
         // The consents are no page of their own: the person page shows them, the list of people filters by the newsletter.
         $this->get('/admin/consents')->assertNotFound();

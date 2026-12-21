@@ -36,7 +36,7 @@ class SimpleBookingTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->actingAs(self::loginAddress($person->id, 'treasurer@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($person->id, 'treasurer@example.org'));
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
     }
 

@@ -53,7 +53,7 @@ class StatusByHandTest extends TestCase
     {
         $ann = $this->registration('Ann', 'registered');
         $ben = $this->registration('Ben', 'waitlist');
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $table = Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EditEvent::class]);
         $table->assertTableActionHidden('edit', $ben);
         foreach (['waitlist', 'offered', 'requested', 'declined'] as $status) {

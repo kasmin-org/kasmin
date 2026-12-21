@@ -99,7 +99,7 @@ class EventFolderInBackgroundTest extends TestCase
 
     private function actAs(Person $person): void
     {
-        $this->actingAs($person)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($person);
     }
 
     /** @param  array<string, string>  $permissions */

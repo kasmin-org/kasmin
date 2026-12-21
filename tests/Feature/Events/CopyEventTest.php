@@ -35,7 +35,7 @@ class CopyEventTest extends TestCase
     {
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $this->actingAs($user = self::loginAddress($person->id, $role.'@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user = self::loginAddress($person->id, $role.'@example.org'));
 
         return $user;
     }

@@ -137,7 +137,7 @@ class NotificationButtonsTest extends TestCase
         $this->assertStringContainsString('Open the guide: ', self::html($cron));
         $this->assertStringContainsString('Open the system status: <a href="'.url('/admin/system').'">', self::html($cron));
 
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin')->assertOk()
+        $this->actingAs($admin)->get('/admin')->assertOk()
             ->assertSeeHtml('data-notification-button')->assertSee('Save the key')->assertSee('Open the update')->assertSee('Open the guide')
             ->assertDontSee('Learn more');
     }
@@ -158,7 +158,7 @@ class NotificationButtonsTest extends TestCase
         $notification = SystemNotification::query()->where('key', MembershipOverlaps::NOTIFICATION)->sole();
         $this->assertSame([MembershipOverlaps::peopleUrl(), 'overlapping_people', url('/admin/system')], [$notification->url, $notification->action, $notification->second_url]);
 
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         Livewire::withQueryParams(['filters' => [MembershipOverlaps::FILTER => ['isActive' => 'true']]])->test(ListPeople::class)
             ->assertCanSeeTableRecords([$both])->assertCanNotSeeTableRecords([$fine]);
         $this->get(MembershipOverlaps::peopleUrl())->assertOk()->assertSee('Twice')->assertDontSee('Once');
@@ -173,7 +173,7 @@ class NotificationButtonsTest extends TestCase
         $key = $service->raise('app_key_not_saved', 'warning', self::text('Key not saved'), self::text('Save the key.'));
         Cache::put('kasmin.system_check', true, 600); // the checks of the page are not part of this test
 
-        $this->actingAs($ada)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($ada);
         $this->assertNull(SystemStatusPage::getNavigationBadge());
         Livewire::test(SystemNotificationsPopup::class, ['dashboard' => true])->assertSee('Cron job not configured')->assertDontSeeHtml('data-hidden-notifications')
             ->call('dismiss', $cron->id)->assertDontSee('Cron job not configured')
@@ -224,7 +224,7 @@ class NotificationButtonsTest extends TestCase
         $service = app(SystemNotifications::class);
         $cron = $service->raise('cron_missing', 'danger', self::text('Cron job not configured'), self::text('No cron job.'));
         Cache::put('kasmin.system_check', true, 600);
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         $service->dismiss($cron, $admin);
 
         $hidden = Livewire::test(SystemNotificationsPopup::class, ['dashboard' => true])->call('toggleHidden')->html();
@@ -249,7 +249,7 @@ class NotificationButtonsTest extends TestCase
         $admin = $this->administrator('admin@example.org');
         $warning = app(SystemNotifications::class)->raise(ProxyMonitor::UNSET, 'warning', self::text('Requests come through Cloudflare'), self::text('Choose Cloudflare.'));
         Cache::put('kasmin.system_check', true, 600);
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         $bands = fn (string $html) => substr_count($html, 'role="status" style="margin:1rem;padding:.75rem 1rem;border-radius:.5rem;background:#fff2b3');
 
         $dashboard = (string) $this->get('/admin')->assertOk()->getContent();

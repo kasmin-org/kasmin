@@ -34,6 +34,6 @@ class LoginAddressTest extends TestCase
             ->assertHasFormErrors(['email']);
         $this->assertSame(1, $person->contactPoints()->count());
 
-        $this->withSession(['two_factor_passed' => true])->get('/admin/settings/organisation')->assertOk()->assertSeeHtml('data-settings-search');
+        $this->get('/admin/settings/organisation')->assertOk()->assertSeeHtml('data-settings-search');
     }
 }

@@ -80,7 +80,7 @@ class BudgetsOptionalTest extends TestCase
     public function test_off_by_default_nothing_of_the_budgets_is_shown_and_the_budgets_stay(): void
     {
         $this->assertFalse(Accounting::budgets());
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
 
         // Periods: no budget dialog, no taking over, no checkbox for a new period.
         Livewire::test(ManagePeriods::class)->assertTableActionHidden('budget', $this->period)->assertTableActionHidden('copy_budget', $this->next)
@@ -108,7 +108,7 @@ class BudgetsOptionalTest extends TestCase
 
     public function test_switched_on_in_the_global_settings_the_budgets_are_back_and_it_is_logged(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         // In the accounting settings, at once (and the page is loaded again for the menu).
         Livewire::test(AccountingSettingsPage::class)->assertFormFieldVisible(Accounting::BUDGETS)->assertSchemaStateSet([Accounting::BUDGETS => false])
             ->set('data.'.Accounting::BUDGETS, true)->assertNotified(__('switches.saved_on'))->assertRedirect(AccountingSettingsPage::getUrl());
@@ -140,7 +140,7 @@ class BudgetsOptionalTest extends TestCase
         $this->assertTrue(Accounting::budgets());
         Accounting::set(false, 'test');
         $this->assertFalse(Accounting::budgets());
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(AccountingSettingsPage::class)->assertFormFieldHidden(Accounting::BUDGETS)->set('data.'.Accounting::BUDGETS, false)->assertNotNotified();
         Settings::flush();
         $this->assertSame('1', Settings::get(Accounting::BUDGETS)); // hidden, so kept as it was

@@ -259,7 +259,7 @@ class PublicFormMinimumAgeTest extends TestCase
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($person->id, 'admin@example.org');
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         Livewire::test(ListPublicForms::class)->callAction('create', ['kind' => 'event', 'slug' => 'camp', 'title' => 'Camp', 'event_id' => $this->event->id, 'role_key' => 'guest',
             'ask_address' => 'required', 'min_age' => 14, 'active' => true])->assertHasNoActionErrors();
         $this->assertSame(['required', 14], [PublicForm::query()->where('slug', 'camp')->value('ask_address'), (int) PublicForm::query()->where('slug', 'camp')->value('min_age')]);

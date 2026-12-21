@@ -83,7 +83,7 @@ class HeldMailsTest extends TestCase
     {
         app()->forgetScopedInstances(); // a new request builds its menu anew
 
-        return str_contains((string) $this->actingAs($this->admin)->withSession(['two_factor_passed' => true])->get($page)->assertOk()->getContent(), HeldMailResource::getUrl());
+        return str_contains((string) $this->actingAs($this->admin)->get($page)->assertOk()->getContent(), HeldMailResource::getUrl());
     }
 
     public function test_the_mail_of_an_assistant_waits_until_a_human_approves_it(): void

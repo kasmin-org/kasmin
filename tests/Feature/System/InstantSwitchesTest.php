@@ -67,7 +67,7 @@ class InstantSwitchesTest extends TestCase
 
     private function login(Person $person): void
     {
-        $this->actingAs($person)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($person);
     }
 
     /** The token of the last "Undo" offered in this session. */

@@ -119,7 +119,7 @@ class CalendarFeedsTest extends TestCase
     {
         $admin = $this->person('Ada');
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(self::loginAddress($admin->id, 'ada@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($admin->id, 'ada@example.org'));
 
         // The page for the website.
         $this->get('/admin/calendar')->assertOk()->assertSee('All public events')->assertSee(route('public.calendar.ics'))->assertSee('embed=1');

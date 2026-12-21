@@ -44,7 +44,7 @@ class DocumentTemplateEditorTest extends TestCase
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee', 'birth_date' => '1990-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
         $person = self::loginAddress($person->id, strtolower($first).'@example.org');
-        $this->actingAs($person)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($person);
 
         return $person;
     }

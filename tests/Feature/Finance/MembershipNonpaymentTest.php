@@ -441,7 +441,7 @@ class MembershipNonpaymentTest extends TestCase
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($admin->id, 'admin@example.org');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
         $automation->forceFill(['mode' => 'confirm'])->save();
         Livewire::test(EditAutomation::class, ['record' => $automation->getRouteKey()])
             ->assertFormFieldExists('mode', fn (Select $field) => ! array_key_exists('automatic', $field->getOptions()) && array_key_exists('confirm', $field->getOptions()));
@@ -478,7 +478,7 @@ class MembershipNonpaymentTest extends TestCase
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($admin->id, 'admin@example.org');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         // Added to a type with a membership fee only; 14 days are the suggestion then.
         Livewire::test(ManageMembershipTypes::class)->mountAction('create')->assertMountedActionModalDontSeeHtml('data-add-function="nonpayment"')->fillForm(['pays_fee' => true])
@@ -586,7 +586,7 @@ class MembershipNonpaymentTest extends TestCase
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($admin->id, 'admin@example.org');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
         Livewire::test(EditAutomation::class, ['record' => $automation->id])->assertActionVisible('propose_left_out_again')
             ->callAction('propose_left_out_again')->assertHasNoActionErrors();
         $this->assertSame(0, $engine->leftOutCount($automation));
@@ -654,7 +654,7 @@ class MembershipNonpaymentTest extends TestCase
         $this->assertTrue($march->refresh()->fee_waived);
         // In the admin interface: the choice only for invoices of membership fees.
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
         Livewire::test(ViewInvoice::class, ['record' => $single->id])->mountAction('cancel')->assertFormFieldHidden('fee');
         $miaMarch = $this->invoiceOf($mia, 'membership-2027-03');
         Livewire::test(ViewInvoice::class, ['record' => $miaMarch->id])->mountAction('cancel')->assertFormFieldVisible('fee')

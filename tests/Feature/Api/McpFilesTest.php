@@ -410,7 +410,7 @@ class McpFilesTest extends TestCase
         $this->get('/event-documents/'.$document->id)->assertOk();
         $this->assertSame($before, AuditEvent::query()->count(), 'a public download is not logged');
 
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $this->get(route('admin.invoices.pdf', $invoice))->assertOk();
         $this->get('/event-documents/'.$document->id)->assertOk();
         $this->get(route('admin.print-jobs.download', $job))->assertOk();

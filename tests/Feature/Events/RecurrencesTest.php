@@ -71,7 +71,7 @@ class RecurrencesTest extends TestCase
         $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($person->id, 'ada@example.org');
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         return $user;
     }
@@ -395,7 +395,7 @@ class RecurrencesTest extends TestCase
         // The treasurer opens every event for its prices, but may not change its status: neither cancel nor reinstate it.
         $treasurer = Person::factory()->create(['first_name' => 'Tess', 'birth_date' => '1990-01-01']);
         $treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->actingAs(self::loginAddress($treasurer->id, 'tess@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($treasurer->id, 'tess@example.org'));
         Livewire::test(EditEvent::class, ['record' => $this->evening->getRouteKey()])->assertOk()->assertActionHidden('cancel_event');
         $this->evening->forceFill(['status' => 'cancelled'])->saveQuietly();
         Livewire::test(EditEvent::class, ['record' => $this->evening->getRouteKey()])->assertActionHidden('reinstate_event');
@@ -411,7 +411,7 @@ class RecurrencesTest extends TestCase
         $organiser = Person::factory()->create(['first_name' => 'Olli', 'birth_date' => '1990-01-01']);
         $organiser->roleAssignments()->create(['role_id' => Role::query()->where('key', 'event_organiser')->value('id')]);
         $this->evening->update(['organiser_id' => $organiser->id]);
-        $this->actingAs(self::loginAddress($organiser->id, 'olli@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($organiser->id, 'olli@example.org'));
         app(Recurrences::class)->create($this->evening, ['frequency' => 'weekly', 'count' => 40]);
         $queries = 0;
         DB::listen(function () use (&$queries): void {
@@ -428,10 +428,10 @@ class RecurrencesTest extends TestCase
         $leader = Person::factory()->create(['first_name' => 'Lee', 'birth_date' => '1990-01-01']);
         $leader->roleAssignments()->create(['role_id' => Role::query()->where('key', 'leader')->value('id'), 'event_id' => $this->evening->id]);
         $this->evening->update(['organiser_id' => $organiser->id]);
-        $this->actingAs(self::loginAddress($leader->id, 'lee@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($leader->id, 'lee@example.org'));
         Livewire::test(EditEvent::class, ['record' => $this->evening->getRouteKey()])->assertActionHidden('repeat');
 
-        $this->actingAs(self::loginAddress($organiser->id, 'olli@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($organiser->id, 'olli@example.org'));
         Livewire::test(EditEvent::class, ['record' => $this->evening->getRouteKey()])->assertActionVisible('repeat');
         $recurrence = app(Recurrences::class)->create($this->evening, ['frequency' => 'weekly', 'count' => 3]);
         $dates = $recurrence->events()->get()->all();
@@ -439,7 +439,7 @@ class RecurrencesTest extends TestCase
         // A date somebody else organises now is not changed by the organiser.
         auth()->forgetUser();
         $dates[2]->update(['organiser_id' => $leader->id]);
-        $this->actingAs($organiser)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($organiser);
         $dates[0]->update(['location' => 'Hall']);
         $result = app(Recurrences::class)->apply($dates[0]->refresh(), 'all', ['location', 'organiser_id']);
         $this->assertSame([['date' => $dates[2]->starts_at->toDateString(), 'title' => 'Open evening', 'reason' => 'you may not edit it']], $result['skipped']);

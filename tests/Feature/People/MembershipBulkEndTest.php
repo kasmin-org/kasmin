@@ -24,7 +24,7 @@ class MembershipBulkEndTest extends TestCase
         app()->setLocale('en');
         $admin = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(self::loginAddress($admin->id, 'alex@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($admin->id, 'alex@example.org'));
         $people = collect(['Ann', 'Ben', 'Cleo'])->map(fn (string $name) => Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash']));
 
         Livewire::test(ListPeople::class)->mountTableBulkAction('end_membership', $people->pluck('id')->all())

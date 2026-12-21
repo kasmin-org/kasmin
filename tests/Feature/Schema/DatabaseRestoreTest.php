@@ -125,16 +125,15 @@ class DatabaseRestoreTest extends TestCase
     public function test_an_administrator_restores_in_the_browser_and_has_to_log_in_again(): void
     {
         $admin = $this->admin();
-        $session = ['two_factor_passed' => true];
-        $this->actingAs($admin)->withSession($session)->post(route('admin.backups.create'))->assertRedirect();
+        $this->actingAs($admin)->post(route('admin.backups.create'))->assertRedirect();
         $name = app(Backups::class)->all()[0]['name'];
         Person::factory()->create(['first_name' => 'Later']);
 
-        $this->actingAs($admin)->withSession($session)->get('/admin/backups')->assertOk()->assertSee('Restore a backup')->assertSeeHtml('data-restore');
-        $this->actingAs($admin)->withSession($session)->post(route('admin.backups.restore'), ['name' => $name, 'confirm' => 'yes'])->assertSessionHasErrors('confirm');
+        $this->actingAs($admin)->get('/admin/backups')->assertOk()->assertSee('Restore a backup')->assertSeeHtml('data-restore');
+        $this->actingAs($admin)->post(route('admin.backups.restore'), ['name' => $name, 'confirm' => 'yes'])->assertSessionHasErrors('confirm');
         $this->assertTrue(Person::query()->where('first_name', 'Later')->exists());
 
-        $this->actingAs($admin)->withSession($session)->post(route('admin.backups.restore'), ['name' => $name, 'confirm' => 'restore'])->assertRedirect(route('login'));
+        $this->actingAs($admin)->post(route('admin.backups.restore'), ['name' => $name, 'confirm' => 'restore'])->assertRedirect(route('login'));
         $this->assertFalse(Person::query()->where('first_name', 'Later')->exists());
         $this->assertGuest();
         $this->assertTrue(collect(app(Backups::class)->all())->contains(fn (array $b) => str_contains($b['name'], 'before-restore')), 'the state before is kept');
@@ -148,17 +147,16 @@ class DatabaseRestoreTest extends TestCase
         $file = app(DatabaseBackup::class)->create('test');
         $encrypted = BackupCrypt::encrypt((string) file_get_contents($file), 'correct horse battery');
         $marker->update(['first_name' => 'changed']);
-        $session = ['two_factor_passed' => true];
 
         $board = Person::factory()->create();
         $board->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
         $other = self::loginAddress($board->id, 'board@example.org');
         $upload = fn () => UploadedFile::fake()->createWithContent('backup.sql.gz.enc', $encrypted);
-        $this->actingAs($other)->withSession($session)->post(route('admin.backups.restore'), ['file' => $upload(), 'passphrase' => 'correct horse battery', 'confirm' => 'restore'])->assertForbidden();
+        $this->actingAs($other)->post(route('admin.backups.restore'), ['file' => $upload(), 'passphrase' => 'correct horse battery', 'confirm' => 'restore'])->assertForbidden();
 
-        $this->actingAs($admin)->withSession($session)->post(route('admin.backups.restore'), ['file' => $upload(), 'passphrase' => 'wrong', 'confirm' => 'restore'])->assertRedirect();
+        $this->actingAs($admin)->post(route('admin.backups.restore'), ['file' => $upload(), 'passphrase' => 'wrong', 'confirm' => 'restore'])->assertRedirect();
         $this->assertSame('changed', $marker->refresh()->first_name);
-        $this->actingAs($admin)->withSession($session)->post(route('admin.backups.restore'), ['file' => $upload(), 'passphrase' => 'correct horse battery', 'confirm' => 'restore'])->assertRedirect(route('login'));
+        $this->actingAs($admin)->post(route('admin.backups.restore'), ['file' => $upload(), 'passphrase' => 'correct horse battery', 'confirm' => 'restore'])->assertRedirect(route('login'));
         $this->assertSame('Marker', Person::query()->findOrFail($marker->id)->first_name);
     }
 
@@ -183,7 +181,7 @@ class DatabaseRestoreTest extends TestCase
             }
         }
         $name = basename($file);
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->post(route('admin.backups.restore'), ['name' => $name, 'confirm' => 'restore'])->assertRedirect();
+        $this->actingAs($admin)->post(route('admin.backups.restore'), ['name' => $name, 'confirm' => 'restore'])->assertRedirect();
         $this->assertAuthenticatedAs($admin);
         $this->assertTrue(Person::query()->where('first_name', 'Stays')->exists());
         $this->assertFalse(collect(app(Backups::class)->all())->contains(fn (array $b) => str_contains($b['name'], 'before-restore')), 'refused before anything was done');

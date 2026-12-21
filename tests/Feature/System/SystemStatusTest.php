@@ -207,8 +207,8 @@ class SystemStatusTest extends TestCase
         $admin = $this->user('administrator', 'admin@example.org');
         $board = $this->user('board', 'board@example.org');
 
-        $this->actingAs($board)->withSession(['two_factor_passed' => true])->get('/admin/system')->assertForbidden();
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/system')
+        $this->actingAs($board)->get('/admin/system')->assertForbidden();
+        $this->actingAs($admin)->get('/admin/system')
             ->assertOk()->assertSee('Cron job')->assertSee('Mail: DNS records')->assertSee('Cron job not configured');
     }
 
@@ -313,9 +313,9 @@ class SystemStatusTest extends TestCase
         $this->assertGreaterThanOrEqual(128, Requirements::memoryMb());
 
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->user('administrator', 'admin@example.org'))->withSession(['two_factor_passed' => true])->get('/admin/system')->assertOk()->assertSeeHtml('data-requirements')->assertSee('pdo_mysql')->assertSee('exact amounts of money')->assertSeeHtml(route('admin.phpinfo'));
+        $this->actingAs($this->user('administrator', 'admin@example.org'))->get('/admin/system')->assertOk()->assertSeeHtml('data-requirements')->assertSee('pdo_mysql')->assertSee('exact amounts of money')->assertSeeHtml(route('admin.phpinfo'));
         // Backups have their own page.
-        $backups = $this->withSession(['two_factor_passed' => true])->get('/admin/backups')->assertOk()->assertSeeHtml('data-backups');
+        $backups = $this->get('/admin/backups')->assertOk()->assertSeeHtml('data-backups');
         if (DatabaseRestore::available()) { // only on MariaDB/MySQL
             $backups->assertSeeHtml('<strong>restore</strong>');
         }
@@ -326,10 +326,10 @@ class SystemStatusTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $admin = $this->user('administrator', 'admin@example.org');
         $board = $this->user('board', 'board@example.org');
-        $this->actingAs($board)->withSession(['two_factor_passed' => true])->get('/admin/system/phpinfo')->assertForbidden();
+        $this->actingAs($board)->get('/admin/system/phpinfo')->assertForbidden();
         putenv('KASMIN_TEST_SECRET=must-not-show');
         $_ENV['KASMIN_TEST_SECRET'] = $_SERVER['KASMIN_TEST_SECRET'] = 'must-not-show';
-        $response = $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/system/phpinfo')->assertOk();
+        $response = $this->actingAs($admin)->get('/admin/system/phpinfo')->assertOk();
         $this->assertStringContainsString('memory_limit', (string) $response->getContent());
         $this->assertStringNotContainsString('must-not-show', (string) $response->getContent());
         $this->assertDatabaseHas('audit_events', ['action' => 'system.phpinfo_viewed']);

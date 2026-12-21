@@ -132,7 +132,7 @@ class CreditNotesTest extends TestCase
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($person->id, 'admin@example.org');
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         Livewire::test(ViewInvoice::class, ['record' => $credit->getRouteKey()])->assertSee('+'.Invoice::money(2500))->assertSee('sibling discount (child no. 2)');
         $token = ApiToken::issue($admin, 'read', ['finance:read'])['plain'];
         $this->withToken($token)->getJson('/api/v1/invoices/'.$credit->id)->assertOk()->assertJsonPath('data.total', -675)

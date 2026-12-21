@@ -109,7 +109,7 @@ class PersonFieldsTest extends TestCase
         // The page is for roles that edit the settings (board), not for the treasurer.
         $board = $this->user('board', 'b@example.org');
         $treasurer = $this->user('treasurer', 't@example.org');
-        $this->actingAs($board)->withSession(['two_factor_passed' => true])->get('/admin/person-fields')->assertOk()->assertSee('Spirit name');
+        $this->actingAs($board)->get('/admin/person-fields')->assertOk()->assertSee('Spirit name');
         $this->actingAs($treasurer);
         $this->assertFalse(PersonFieldResource::canViewAny());
         $this->assertFalse(PersonFieldResource::canCreate());

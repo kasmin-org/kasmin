@@ -98,7 +98,7 @@ class PageExplanationTest extends TestCase
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($person->id, 'administrator@example.org');
-        $html = (string) $this->actingAs($user)->withSession(['two_factor_passed' => true])->get($url)->assertOk()->getContent();
+        $html = (string) $this->actingAs($user)->get($url)->assertOk()->getContent();
 
         $dom = new DOMDocument;
         libxml_use_internal_errors(true);

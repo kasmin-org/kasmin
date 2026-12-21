@@ -31,7 +31,7 @@ class PersonFormTest extends TestCase
         $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'alex@example.org');
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
     }
 
     public function test_the_browser_leaves_the_checks_to_kasmin_and_dates_follow_the_language(): void

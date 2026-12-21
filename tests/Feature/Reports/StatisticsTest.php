@@ -65,7 +65,7 @@ class StatisticsTest extends TestCase
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $user = self::loginAddress($person->id, 't@example.org');
-        $this->actingAs($user)->withSession(['two_factor_passed' => true])->get('/admin/reports')->assertOk()->assertSee('Age distribution')->assertSee('Costs and income');
+        $this->actingAs($user)->get('/admin/reports')->assertOk()->assertSee('Age distribution')->assertSee('Costs and income');
     }
 
     public function test_the_costs_of_an_event_come_only_from_its_expense_lines_and_only_with_the_accounting(): void
@@ -117,7 +117,7 @@ class StatisticsTest extends TestCase
     public function test_the_export_is_offered_on_the_page_and_downloads_excel_csv_and_pdf(): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->user('board'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->user('board'));
         $this->get('/admin/reports')->assertOk()->assertSeeHtml('data-age-group-export')->assertSee('Fields per person')->assertSee('Date of birth')->assertSeeHtml('data-export-format="xlsx"')->assertSeeHtml('data-export-format="csv"')->assertSeeHtml('data-export-format="pdf"')->assertSeeHtml('data-hint="returning"')->assertSee('in any year, not only the year before');
 
         $url = fn (string $format, array $query = []) => '/admin/reports/events/'.$this->event->id.'/age-groups.'.$format.'?'.http_build_query($query + ['groups' => 3]);
@@ -136,7 +136,7 @@ class StatisticsTest extends TestCase
 
         // Events without people: no names leave the system.
         auth()->forgetUser();
-        $this->actingAs($this->user('auditor'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->user('auditor'));
         $this->get($url('csv'))->assertForbidden();
         $this->get('/admin/reports')->assertOk()->assertDontSeeHtml('data-age-group-export');
     }

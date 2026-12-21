@@ -27,7 +27,7 @@ class TokenScopeGridTest extends TestCase
         app()->setLocale('en');
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(self::loginAddress($person->id, 'admin@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($person->id, 'admin@example.org'));
     }
 
     public function test_every_scope_has_exactly_one_cell_of_the_grid(): void

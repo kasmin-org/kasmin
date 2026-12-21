@@ -338,14 +338,14 @@ class CampYearTest extends TestCase
         $list = self::listKey('Kitchen');
         $this->assertTrue(EventLists::mayView($officer, $list, $this->event->id));
         $this->assertFalse(EventLists::mayView($this->board, $list, $this->event->id), 'health data is not for the board');
-        $this->actingAs($officer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($officer);
         $kitchen = $lists->build($this->event, $list);
         $this->assertSame(['Alder', 'Ash'], array_slice($kitchen->rows[0], 0, 2));
         $this->assertContains('Yes, namely: Peanuts', $kitchen->rows[0]);
         $this->assertSame(['Aspen Ash', 'Cy Cedar'], array_column($lists->build($this->event, 'missing')->rows, 0));
         $csv = $this->get(route('admin.lists.export', [$this->event, $list, 'csv']))->assertOk();
         $this->assertStringContainsString('Peanuts', (string) $csv->getContent());
-        $this->actingAs($this->board)->withSession(['two_factor_passed' => true])->get(route('admin.lists.export', [$this->event, $list, 'csv']))->assertForbidden();
+        $this->actingAs($this->board)->get(route('admin.lists.export', [$this->event, $list, 'csv']))->assertForbidden();
         $this->get(route('admin.lists.export', [$this->event, 'participants', 'csv']))->assertOk();
         $this->post('/logout');
     }

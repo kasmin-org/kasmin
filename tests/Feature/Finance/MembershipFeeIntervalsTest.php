@@ -388,7 +388,7 @@ class MembershipFeeIntervalsTest extends TestCase
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs(self::loginAddress($admin->id, 'admin@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($admin->id, 'admin@example.org'));
         $this->get('/admin/accounting/deposits')->assertOk()->assertSee('Membership fees from 01/01/2028')->assertSeeHtml('data-deferred-fees="2028-01-01"');
 
         // REST (and MCP through it): the fees next to the events.
@@ -424,7 +424,7 @@ class MembershipFeeIntervalsTest extends TestCase
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($admin->id, 'admin@example.org');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         $add = fn (string $function): TestAction => TestAction::make('add_'.$function)->schemaComponent();
         Livewire::test(ManageMembershipTypes::class)->mountAction('create')->fillForm(['pays_fee' => true])
@@ -531,7 +531,7 @@ class MembershipFeeIntervalsTest extends TestCase
             ->assertJsonValidationErrors('fee_interval')->assertJsonPath('errors.fee_interval.0', fn (string $message) => str_contains($message, 'Camp'));
         $this->withToken($token)->patchJson('/api/v1/membership-types/'.$type->id, ['fee_interval' => 'year', 'fee' => 65])->assertOk();
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
         Livewire::test(ManageMembershipTypes::class)->callTableAction('edit', $type, data: ['fee_interval' => 'quarter'])->assertHasTableActionErrors(['fee_interval']);
         $this->assertSame('year', $type->fresh()?->fee_interval);
 

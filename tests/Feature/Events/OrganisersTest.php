@@ -60,7 +60,7 @@ class OrganisersTest extends TestCase
     {
         auth()->forgetUser();
         $user = self::loginAddress($person->id, strtolower($person->first_name).uniqid().'@example.org');
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         return $user;
     }

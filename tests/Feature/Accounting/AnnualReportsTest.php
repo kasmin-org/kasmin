@@ -476,7 +476,7 @@ class AnnualReportsTest extends TestCase
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($admin->id, 'admin@example.org');
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         Livewire::test(AccountingReportsPage::class)->set('report', 'cash')->set('period', $period->id)
             ->assertSee('Income and expenditure account 2027 (provisional, not closed)')->assertSee('Surplus (+) or deficit (−)')->assertSee('50,00 €');

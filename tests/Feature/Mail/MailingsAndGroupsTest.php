@@ -271,6 +271,6 @@ class MailingsAndGroupsTest extends TestCase
         $transport = Mail::mailer()->getSymfonyTransport();
         $recipients = $transport->messages()->last()?->getEnvelope()->getRecipients() ?? [];
         $this->assertSame(['catchall@example.org'], array_map(fn ($a) => $a->getAddress(), $recipients), 'login links too');
-        $this->actingAs($this->admin())->withSession(['two_factor_passed' => true])->get('/admin')->assertSee('all mails go to catchall@example.org');
+        $this->actingAs($this->admin())->get('/admin')->assertSee('all mails go to catchall@example.org');
     }
 }

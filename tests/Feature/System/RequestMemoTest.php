@@ -150,14 +150,14 @@ class RequestMemoTest extends TestCase
     {
         $admin = $this->person('administrator', 'admin@example.org');
         $other = $this->person('administrator', 'other@example.org');
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/roles')->assertOk();
+        $this->actingAs($admin)->get('/admin/roles')->assertOk();
         $this->assertTrue($admin->isAdministrator());
         // Somebody else takes the role away between two requests.
         $this->elsewhere(fn () => DB::table('role_assignments')->where('person_id', $admin->id)->delete());
         $this->assertTrue($admin->isAdministrator(), 'the test itself: within one request nothing is asked twice');
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/roles')->assertForbidden();
+        $this->actingAs($admin)->get('/admin/roles')->assertForbidden();
         $this->assertFalse($admin->isAdministrator());
-        $this->actingAs($other)->withSession(['two_factor_passed' => true])->get('/admin/roles')->assertOk();
+        $this->actingAs($other)->get('/admin/roles')->assertOk();
     }
 
     public function test_another_person_never_gets_the_answer_of_the_one_before(): void
@@ -170,10 +170,10 @@ class RequestMemoTest extends TestCase
         $this->assertSame([true, true, false], [Permissions::allows($admin, 'finance', 'edit'), Permissions::allows($treasurer, 'finance', 'edit'), Permissions::allows($guardian, 'finance')]);
         $this->assertSame([true, false], [Permissions::allows($admin, 'settings'), Permissions::allows($treasurer, 'settings')]);
 
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/roles')->assertOk();
-        $this->actingAs($treasurer)->withSession(['two_factor_passed' => true])->get('/admin/roles')->assertForbidden();
-        $this->actingAs($treasurer)->withSession(['two_factor_passed' => true])->get('/admin/invoices')->assertOk();
-        $this->actingAs($guardian)->withSession(['two_factor_passed' => true])->get('/admin/invoices')->assertForbidden();
+        $this->actingAs($admin)->get('/admin/roles')->assertOk();
+        $this->actingAs($treasurer)->get('/admin/roles')->assertForbidden();
+        $this->actingAs($treasurer)->get('/admin/invoices')->assertOk();
+        $this->actingAs($guardian)->get('/admin/invoices')->assertForbidden();
     }
 
     public function test_a_locked_administrator_gets_no_system_notification_from_then_on(): void

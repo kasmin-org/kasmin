@@ -110,7 +110,7 @@ class AuditorTest extends TestCase
     {
         $entry = $this->year();
         $invoice = Invoice::query()->firstOrFail();
-        $this->actingAs($this->auditor)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->auditor);
         foreach (['invoices', 'invoices/'.$invoice->id, 'payments', 'refunds', 'archived-invoices', 'journal-entries', 'expense-claims', 'accounting/opening-balance', 'accounting/reports',
             'accounts', 'cost-centers', 'funds', 'periods', 'organisations', 'supplier-invoices', 'fixed-assets', 'outgoing-payments'] as $page) {
             $this->get('/admin/'.$page)->assertOk();
@@ -147,7 +147,7 @@ class AuditorTest extends TestCase
         $center = CostCenter::query()->where('name', 'Camp')->firstOrFail();
         $fund = Fund::query()->where('name', 'Tents')->firstOrFail();
         $before = [JournalEntry::query()->count(), ExpenseClaim::query()->where('status', 'submitted')->count(), Period::query()->where('status', 'open')->count()];
-        $this->actingAs($this->auditor)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->auditor);
 
         Livewire::test(ManageJournalEntries::class)->assertActionHidden('book')->assertTableActionHidden('reverse', $entry);
         Livewire::test(ManagePeriods::class)->assertActionHidden('create')->assertActionHidden('book_documents')

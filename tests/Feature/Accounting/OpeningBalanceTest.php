@@ -165,7 +165,7 @@ class OpeningBalanceTest extends TestCase
     {
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $this->get('/admin/accounting/opening-balance')->assertOk()->assertSee('Opening balance sheet')->assertSee('from the documents');
         $this->get('/admin/accounts')->assertOk()->assertSee('Edit opening balance sheet');
         $page = Livewire::test(OpeningBalancePage::class)
@@ -246,7 +246,7 @@ class OpeningBalanceTest extends TestCase
     {
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(OpeningBalancePage::class)->set('values.'.$this->key('bank'), '6.000,00 EUR')->set('values.'.$this->key('cash'), '200')
             ->callAction('save')->assertNotified('Not an amount for: Bank. Type in an amount there (e.g. 6,000.00) – nothing was booked.');
         $this->assertSame(0, JournalEntry::query()->where('kind', 'opening')->count());

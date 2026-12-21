@@ -53,7 +53,7 @@ class EventSeriesCostCentersTest extends TestCase
     public function test_a_new_series_gets_a_cost_centre_with_its_name_active_in_the_open_periods(): void
     {
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(CreateEventSeries::class)->assertFormSet(['cost_center_id' => EventSeriesForm::NEW])
             ->fillForm(['name' => 'Summer camp'])->call('create')->assertHasNoFormErrors();
         $series = EventSeries::query()->where('name', 'Summer camp')->sole();
@@ -84,7 +84,7 @@ class EventSeriesCostCentersTest extends TestCase
 
     public function test_without_cost_centres_or_without_accounting_the_field_is_hidden_and_nothing_is_created(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Settings::set('use_cost_centers', '0');
         Livewire::test(CreateEventSeries::class)->assertFormFieldHidden('cost_center_id')->fillForm(['name' => 'Summer camp'])->call('create')->assertHasNoFormErrors();
         Settings::set('use_cost_centers', '1');
@@ -96,7 +96,7 @@ class EventSeriesCostCentersTest extends TestCase
 
     public function test_a_series_whose_events_book_on_its_cost_centre_is_deleted_only_with_the_dialog(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(CreateEventSeries::class)->fillForm(['name' => 'Hiking'])->call('create')->assertHasNoFormErrors();
         Livewire::test(CreateEventSeries::class)->fillForm(['name' => 'Empty'])->call('create')->assertHasNoFormErrors();
         Livewire::test(CreateEventSeries::class)->fillForm(['name' => 'Walks'])->call('create')->assertHasNoFormErrors();
@@ -133,7 +133,7 @@ class EventSeriesCostCentersTest extends TestCase
         $on = fn (CostCenter $center): int => (int) JournalLine::query()->where('account_id', $material->id)->where('cost_center_id', $center->id)->sum('debit_cents');
         $general = CostCenter::default();
 
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(EditEventSeries::class, ['record' => $series->getRouteKey()])->fillForm(['cost_center_id' => EventSeriesForm::NEW])->call('save')->assertHasNoFormErrors();
         $hiking = CostCenter::query()->where('name', 'Hiking')->sole();
         $this->assertSame($hiking->id, $event->refresh()->costCenterId(), 'the next booking of the event goes on it');

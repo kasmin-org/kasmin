@@ -25,7 +25,7 @@ class EmergencyContactsOfferedTest extends TestCase
         Form::query()->delete();
         $person = Person::factory()->create(['birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(self::loginAddress($person->id, 'kim@example.org'))->withSession(['login_scope' => 'full', 'two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($person->id, 'kim@example.org'))->withSession(['login_scope' => 'full']);
         $offered = fn (): array => [
             str_contains((string) $this->get('/portal')->assertOk()->getContent(), 'Notfallkontakte'),
             EmergencyContactsRelationManager::canViewForRecord($person->refresh(), ViewPerson::class),

@@ -400,7 +400,7 @@ class ProxyTest extends TestCase
         $this->assertSame(1, DB::table('outgoing_mails')->where('subject', 'like', '%Requests come through Cloudflare%')->count());
 
         // Visible on every page of the admin interface and in the system status until it is fixed.
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin')->assertOk()->assertSee('Requests come through Cloudflare')->assertSee('Open the proxy settings');
+        $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('Requests come through Cloudflare')->assertSee('Open the proxy settings');
         $this->assertSame('warning', collect(app(SystemStatus::class)->checks())->firstWhere('key', 'proxy_warning')['status'] ?? null);
 
         Livewire::test(GlobalSettingsPage::class)->set('data.'.Proxy::ENABLED, true)->assertActionMounted('switchValues')
@@ -556,7 +556,7 @@ class ProxyTest extends TestCase
 
     public function test_the_settings_page_checks_the_addresses_logs_the_change_and_fetches_the_list_for_cloudflare(): void
     {
-        $this->actingAs($this->administrator())->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->administrator());
         // A switch with values – switching on opens the dialog with the kind of proxy and its addresses.
         $page = Livewire::test(GlobalSettingsPage::class)->assertSchemaStateSet([Proxy::ENABLED => false])->assertFormFieldDoesNotExist(Proxy::TYPE)
             ->set('data.'.Proxy::ENABLED, true)->assertActionMounted('switchValues')

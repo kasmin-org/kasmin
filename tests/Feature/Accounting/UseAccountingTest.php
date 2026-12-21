@@ -68,7 +68,7 @@ class UseAccountingTest extends TestCase
     public function test_it_is_on_by_default_and_off_only_invoices_work(): void
     {
         $this->assertTrue(Accounting::used());
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         // Takes effect at once, after the dialog with the consequences.
         Livewire::test(AccountingSettingsPage::class)->assertFormSet(['use_accounting' => true])->set('data.use_accounting', false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertNotified(__('switches.saved_off'))->assertRedirect(AccountingSettingsPage::getUrl());
         $this->assertFalse(Accounting::used());
@@ -119,7 +119,7 @@ class UseAccountingTest extends TestCase
     public function test_without_accounting_the_bank_import_dialog_has_no_parts_of_the_accounting(): void
     {
         Account::query()->create(['name' => 'Savings', 'type' => 'asset', 'money' => 'bank']); // a second bank account
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(ListPayments::class)->mountAction('import')->assertFormFieldVisible('account_id')->assertMountedActionModalSee('Payments → Outgoing');
         Accounting::set(false, 'test');
         Livewire::test(ListPayments::class)->mountAction('import')->assertFormFieldHidden('account_id')
@@ -132,7 +132,7 @@ class UseAccountingTest extends TestCase
         Storage::fake('local');
         $claim = app(ExpenseClaims::class)->submit(Person::factory()->create(), ['date' => now()->toDateString(), 'amount_cents' => 900, 'purpose' => 'Glue',
             'receipt' => UploadedFile::fake()->image('r.jpg')]);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $this->get(route('admin.expense-claims.receipt', $claim->id))->assertOk();
         Settings::set('use_accounting', '0');
         $this->get(route('admin.expense-claims.receipt', $claim->id))->assertNotFound();
@@ -195,7 +195,7 @@ class UseAccountingTest extends TestCase
         $token = ApiToken::issue(self::loginAddress($admin->id, 'ada@example.org'), 'test', ['settings:write'])['plain'];
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2027-03-01', 'amount_cents' => 1200, 'purpose' => 'Glue']);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         Livewire::test(AccountingSettingsPage::class)->set('data.use_accounting', false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertNotified(__('switches.refused'))->assertSet('data.use_accounting', true);
         $this->assertTrue(Accounting::used());
         $claim->forceFill(['status' => 'rejected'])->save();

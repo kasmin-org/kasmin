@@ -41,7 +41,7 @@ class DateFieldTest extends TestCase
     {
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(self::loginAddress($admin, 'admin@example.org'))->withSession(['login_scope' => 'full', 'two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($admin, 'admin@example.org'))->withSession(['login_scope' => 'full']);
     }
 
     /**

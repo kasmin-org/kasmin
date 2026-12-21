@@ -108,7 +108,7 @@ class EventCancellationNoticeTest extends TestCase
 
     public function test_the_dialog_needs_the_confirmation_word_and_sends_the_notices(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $page = Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->mountAction('cancel_event')
             ->assertMountedActionModalSee('5 people are registered')->assertMountedActionModalSee('5 messages “Event cancelled”')
             ->assertMountedActionModalSee('Yes, cancel the event, send 4 e-mails and print 1 letter');
@@ -129,7 +129,7 @@ class EventCancellationNoticeTest extends TestCase
      */
     public function test_typing_the_confirmation_word_does_not_count_again(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $counts = 0;
         DB::listen(function (QueryExecuted $query) use (&$counts) {
             // Counting asks first whether the template "Event cancelled" is active (Cancellation::notices()).
@@ -156,7 +156,7 @@ class EventCancellationNoticeTest extends TestCase
 
     public function test_the_dialog_can_cancel_without_telling_anybody(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->mountAction('cancel_event')
             ->setActionData(['notify' => false, 'confirm' => 'cancel'])->assertMountedActionModalSee('Yes, cancel the event without sending e-mails')
             ->callMountedAction()->assertHasNoActionErrors();
@@ -191,7 +191,7 @@ class EventCancellationNoticeTest extends TestCase
     /** "Cancelled" only with the action – the form of the event, PATCH and MCP update_event refuse the status. */
     public function test_the_status_cancelled_comes_only_with_the_action(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])
             ->assertSee(__('admin.event.status_hint')) // One short sentence that names "More actions"
             ->fillForm(['status' => 'cancelled'])->call('save')->assertHasFormErrors(['status']);
@@ -225,7 +225,7 @@ class EventCancellationNoticeTest extends TestCase
      */
     public function test_back_from_cancelled_only_with_the_action_take_place_after_all(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $token = ApiToken::issue($this->admin, 'test', ['events:write'])['plain'];
         $url = "/api/v1/events/{$this->camp->public_id}";
         $this->withToken($token)->postJson($url.'/reinstate', ['status' => 'open'])->assertStatus(422)->assertJsonValidationErrors('event'); // not cancelled
@@ -264,7 +264,7 @@ class EventCancellationNoticeTest extends TestCase
 
         // The admin interface: the action, with an audit entry of the person.
         $this->withToken($token)->postJson($url.'/cancel', ['confirm' => true, 'notify' => false])->assertOk();
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->callAction('reinstate_event', data: ['status' => 'closed'])->assertHasNoActionErrors();
         $this->assertSame('closed', $this->camp->refresh()->status);
         $this->assertSame(3, AuditEvent::query()->where('action', 'event.reinstated')->count());
@@ -311,7 +311,7 @@ class EventCancellationNoticeTest extends TestCase
         app(EventStatus::class)->tick();
         $this->assertSame('finished', $this->camp->refresh()->status, 'a finished event is left alone');
 
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->fillForm(['status' => 'announced'])->call('save')->assertHasNoFormErrors();
         $this->assertSame('2027-04-15 09:00', $this->camp->refresh()->status_checked_at?->format('Y-m-d H:i'));
         app(EventStatus::class)->tick();

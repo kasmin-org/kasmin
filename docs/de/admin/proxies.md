@@ -72,7 +72,7 @@ server {
 ```
 
 Kasmin: Art **Eigener Proxy**, Adressen `127.0.0.1`. Kasmin liest `X-Forwarded-For` von rechts und überspringt die Adresse von nginx;
-`X-Real-IP` und die letzte Adresse in `X-Forwarded-For` müssen dieselbe Person nennen, wie mit diesen Zeilen. Der Host kommt aus der
+`X-Real-IP` zählt nur, wenn `X-Forwarded-For` fehlt – setzen Sie also `X-Forwarded-For` wie oben. Der Host kommt aus der
 Kopfzeile `Host` – behalten Sie `proxy_set_header Host $host`.
 
 ## Apache (mod_proxy)
@@ -157,7 +157,8 @@ Kasmin: Art **Eigener Proxy**, Adressen: die Adresse, von der aus HAProxy verbin
 
 ## Ein anderer Reverse-Proxy
 
-Art **Eigener Proxy**, mit seinen Adressen. Der Proxy muss `X-Forwarded-For` (oder `X-Real-IP`) und `X-Forwarded-Proto` selbst
+Art **Eigener Proxy**, mit seinen Adressen. Der Proxy muss `X-Forwarded-For` (empfohlen; Kasmin liest den Eintrag des Proxys, `X-Real-IP` nur, wenn
+`X-Forwarded-For` fehlt) und `X-Forwarded-Proto` selbst
 **setzen** und die Kopfzeile `Host` unverändert weitergeben – ein Proxy, der nur weiterreicht, was der Browser gesendet hat, lässt
 jede Person jede beliebige Adresse behaupten. Die Standard-Kopfzeile `Forwarded` (RFC 7239) und das PROXY-Protokoll werden nicht
 gelesen.

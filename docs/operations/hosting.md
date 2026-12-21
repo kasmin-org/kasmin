@@ -467,9 +467,9 @@ backend kasmin
   Kasmin            from the right: 203.0.113.7 is not the proxy → visitor 203.0.113.7
   ```
 
-- **Own proxy:** without `X-Forwarded-For`, `X-Real-IP` counts. With both, they must name the same visitor (`X-Real-IP` = the
-  last address in `X-Forwarded-For`, as with the nginx lines above); otherwise one of them came from the browser past a proxy that
-  sets only the other, and the address of the connection counts.
+- **Own proxy:** `X-Forwarded-For` wins – the entry the proxy added, the right-most one not from a trusted address; Apache, Caddy,
+  Traefik and HAProxy append to it and pass on an `X-Real-IP` the browser sent. `X-Real-IP` counts only without `X-Forwarded-For`,
+  so let the proxy set `X-Forwarded-For` (nginx: the lines above).
 - **Cloudflare:** `CF-Connecting-IP` is the visitor (it replaces `X-Forwarded-For`, which Cloudflare passes on with what the
   browser sent). Without it, the address of the connection counts.
 - **A scheme with several values** (Apache *appends* to what the browser sent): the **last** value counts – the one the

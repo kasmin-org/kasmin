@@ -22,7 +22,7 @@ use Throwable;
  *
  * Read cheaply on every request: the settings are compiled into a small PHP file (storage/framework/kasmin-proxy.php, kept in
  * OPcache), written again whenever they or the Cloudflare list change and every hour by the cron job; only a missing file
- * costs one database query (docs/admin/hosting.md, "Reverse proxies and Cloudflare").
+ * costs one database query (docs/operations/hosting.md, "Reverse proxies and Cloudflare").
  */
 final class Proxy
 {
@@ -237,9 +237,7 @@ final class Proxy
      * whatever the browser sent; without it the address of the connection counts). A proxy of KASMIN_TRUSTED_PROXIES in front
      * of Kasmin passes CF-Connecting-IP on from anybody who reaches it: the header counts only when the address that proxy saw
      * (the last one it added to X-Forwarded-For) is one of Cloudflare's – otherwise the address of the connection counts (before
-     * 0.52). A proxy of its own: X-Real-IP when there is no X-Forwarded-For (nginx sends only what its configuration sets);
-     * both, and they disagree on the visitor (one of them came from the browser through a proxy that sets only the other) – the
-     * address of the connection. A forwarded scheme with several values (a proxy that appends to what the browser sent, like
+     * 0.52). A proxy of its own: X-Forwarded-For, and X-Real-IP only when there is no X-Forwarded-For. A forwarded scheme with several values (a proxy that appends to what the browser sent, like
      * Apache) counts with its last value – the one the nearest proxy added.
      *
      * @param  list<string>  $cloudflare  the ranges of Cloudflare
@@ -257,15 +255,13 @@ final class Proxy
             } else {
                 $headers->remove('X-Forwarded-For');
             }
-        } else {
+        } elseif (! $headers->has('X-Forwarded-For')) {
+            // X-Forwarded-For wins (Symfony takes its right-most entry the trusted proxy added): Apache, Caddy, Traefik and
+            // HAProxy append to it and pass on an X-Real-IP the browser sent. X-Real-IP only counts for a proxy that sends
+            // nothing else, like nginx with only "proxy_set_header X-Real-IP".
             $real = trim((string) $headers->get('X-Real-IP'));
-            $real = filter_var($real, FILTER_VALIDATE_IP) !== false ? $real : null;
-            if (! $headers->has('X-Forwarded-For')) {
-                if ($real !== null) {
-                    $headers->set('X-Forwarded-For', $real);
-                }
-            } elseif ($real !== null && self::lastForwarded($request) !== $real) {
-                $headers->remove('X-Forwarded-For');
+            if (filter_var($real, FILTER_VALIDATE_IP) !== false) {
+                $headers->set('X-Forwarded-For', $real);
             }
         }
         $scheme = $headers->get('X-Forwarded-Proto');

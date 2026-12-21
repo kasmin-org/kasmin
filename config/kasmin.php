@@ -49,7 +49,7 @@ return [
     /*
      * Addresses of reverse proxies (IP addresses or ranges, comma-separated) whose forwarded headers are trusted, for
      * the container or a server without the admin interface. Combined with the proxy of the global settings:
-     * docs/admin/hosting.md, section "Reverse proxies and Cloudflare".
+     * docs/operations/hosting.md, section "Reverse proxies and Cloudflare".
      */
     'trusted_proxies' => env('KASMIN_TRUSTED_PROXIES'),
 

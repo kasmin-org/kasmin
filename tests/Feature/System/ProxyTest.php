@@ -131,11 +131,11 @@ class ProxyTest extends TestCase
             'own: X-Forwarded-For and the scheme from the proxy' => ['own', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
             'own: X-Real-IP without X-Forwarded-For' => ['own', '10.0.0.5', ['X-Real-IP' => self::VISITOR], self::VISITOR, false],
             'own: an address the browser put in front is not taken' => ['own', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1, '.self::VISITOR], self::VISITOR, false],
-            // Both headers must name the same visitor – one of them may come from the browser, past a proxy
-            // that sets only the other.
+            // X-Forwarded-For wins, its entry of the proxy: Apache, Caddy, Traefik and HAProxy append to it and pass on an X-Real-IP
+            // the browser sent – the visitor keeps its own address and cannot hide behind the one of the proxy.
             'own: X-Real-IP and X-Forwarded-For of the proxy agree' => ['own', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1, '.self::VISITOR, 'X-Real-IP' => self::VISITOR], self::VISITOR, false],
-            'own: X-Forwarded-For of the browser past a proxy that sets X-Real-IP' => ['own', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1', 'X-Real-IP' => self::VISITOR], '10.0.0.5', false],
-            'own: X-Real-IP of the browser past a proxy that sets X-Forwarded-For' => ['own', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Real-IP' => '198.51.100.1'], '10.0.0.5', false],
+            'own: X-Real-IP of the browser past a proxy that appends to X-Forwarded-For' => ['own', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Real-IP' => '198.51.100.1'], self::VISITOR, false],
+            'own: X-Real-IP of the browser and its X-Forwarded-For in front' => ['own', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.2, '.self::VISITOR, 'X-Real-IP' => '198.51.100.1'], self::VISITOR, false],
             'own: a range of the setting' => ['own', '172.18.0.3', ['X-Forwarded-For' => self::VISITOR], self::VISITOR, false],
             // A visitor who is not behind the trusted proxy: none of its headers counts, also not the scheme.
             'own: headers of anybody else are ignored' => ['own', '192.0.2.44', $spoof, '192.0.2.44', false],

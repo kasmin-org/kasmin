@@ -13,7 +13,9 @@ Installing on web space is short. This page helps when it goes differently: with
 | *The folder is not empty* or *This script is called in the folder … of the domain* | [The folder of the domain](#the-folder-of-the-domain) |
 | a red ✗ at PHP, a PHP extension, *Allowed memory size … exhausted* or *The database server is MariaDB 10.6 …* | [The server does not meet the requirements](#the-server-does-not-meet-the-requirements) |
 | *The mail server did not accept the connection or the login* | [The test of the mail server fails](#the-test-of-the-mail-server-fails) |
-| `/install` asks for a *one-time token* | [The token](#install-asks-for-the-token) |
+| The login link does not arrive, nobody can get in | [The login link does not arrive](#the-login-link-does-not-arrive) |
+| Mails do not arrive | [Mails do not arrive](#mails-do-not-arrive) |
+| `/install` | [The token](#install-asks-for-the-token) |
 | *Database not reachable right now* (every page) | [Database not reachable right now](#database-not-reachable-right-now) |
 | a white page or an error | [Error details and the log](#error-details-and-the-log) |
 
@@ -88,6 +90,21 @@ What exactly is needed: [Requirements](technical/requirements.md).
 ## The test of the mail server fails
 
 Messages and remedies are under [Sending e-mail → Typical mistakes](mail-server.md#typical-mistakes). If you are sure the data is right, you can choose *Continue without a check* during the installation. Check the mail server later with **Test mail**, though.
+
+## The login link does not arrive
+
+Kasmin has no passwords: whoever logs in gets a link by mail. Without working mail sending nobody gets in, not even you.
+
+1. Check the spam folder and the address you log in with.
+2. Check the mail sending: [Setting up e-mail sending → Typical mistakes](mail-server.md#typical-mistakes). Usually the server, port, user or password is wrong, or the [cron job](cron.md) is not running.
+3. If you have a command line (SSH), `php artisan kasmin:login-link admin@example.org` prints a link that is valid for 30 minutes. Log in with it and correct the mail sending.
+4. Without a command line the database helps: [The mail server during installation](technical/installer.md#mail-server).
+
+## Mails do not arrive
+
+1. Open *Communication → Mail log*. It shows a status for every mail. With *Queued* the [cron job](cron.md) is not running.
+2. If it shows an error, [Setting up e-mail sending → Typical mistakes](mail-server.md#typical-mistakes) helps.
+3. If the mail was sent, it probably landed in spam or the address is wrong: see *Undeliverable addresses*.
 
 ## /install asks for the token
 

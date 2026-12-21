@@ -12,7 +12,7 @@ Backup of the database alone  →  people, events, invoices – but every encryp
                                   unreadable for good (also for the developers of Kasmin)
 ```
 
-Uploaded files are not in the backup either.
+**Uploaded files** are not in the backup either: receipts, PDFs of supplier invoices, documents, logo and images. They need a copy of their own ([Saving uploaded files](#saving-uploaded-files)).
 
 ## When do I take what?
 
@@ -21,11 +21,12 @@ Uploaded files are not in the backup either.
 | to be backed up at night | do nothing: Kasmin backs up at 2:30 ([cron job](cron.md) needed) and keeps the last 7 days |
 | not to lose everything if the server fails | set up a [copy outside the server](#set-up-a-copy-outside-the-server) |
 | to be able to read everything in an emergency | [save the key](#saving-the-key) |
+| not to lose receipts and other uploads | [copy the folder](#saving-uploaded-files) `storage/app/private` regularly |
 | to freeze a state before an intervention | **Back up now** |
 
 ## Example
 
-The server of Sportverein Beispieltal with 240 people fails. The nightly backups are in a Nextcloud. On a new server the backup restores 240 people, 3 years of events and 1,150 invoices. Without the old key the 180 safety sheets, the 35 IBANs and the password of the mail account would be unreadable: all families would have to fill in the sheets again. With the saved key the new installation reads everything as before.
+The server of Sportverein Beispieltal with 240 people fails. The nightly backups are in a Nextcloud. On a new server the backup restores 240 people, 3 years of events and 1,150 invoices. Without the old key the 180 safety sheets, the 35 IBANs and the password of the mail account would be unreadable: all families would have to fill in the sheets again. With the saved key the new installation reads everything as before. The scanned receipts only come back if the club also copied the folder with the uploads.
 
 ## How to do it
 
@@ -45,6 +46,16 @@ A backup on the same server does not help if the server is lost. Every night Kas
 4. Save. The first copy goes out with the next backup. The system status shows when the last one was sent, or the error.
 
 To open a copy again: *Administration → Backups → Open an encrypted backup*. Upload the file ending in `.enc` and you get the backup (`.sql.gz`) back.
+
+### Saving uploaded files
+
+Everything you upload to Kasmin lies in the folder `storage/app/private` of Kasmin: receipts of expense claims and supplier invoices, documents and images of events, attachments of mailings, the logo. The database backup holds only the references to them, not the files. In Docker the folder is in the volume `storage`.
+
+1. Connect to your web space by FTP or SFTP and open the folder of Kasmin.
+2. Download `storage/app/private` to your computer or to storage outside the server. The first time takes a while; later only the changed files are needed.
+3. Repeat this regularly, ideally after every month-end closing. Many hosts can also back up a folder daily by themselves: ask for a file backup.
+
+To restore, put the folder back in the same place before you load the database backup.
 
 ### Saving the key
 
@@ -97,6 +108,7 @@ The key opens every encrypted value. An API token is stored in programs and hand
 - **Creating a new key.** That makes everything unreadable that was encrypted with the old one and ends all sessions. Do not change the key without a reason.
 - **Forgetting the password of the key file or the passphrase of the copies.** Nobody can recover either.
 - **No copy outside the server.** Then the backup is lost together with the server.
+- **Only the database backed up.** After a failure the receipts are missing: the bookings point to files that no longer exist.
 
 ## Related topics
 

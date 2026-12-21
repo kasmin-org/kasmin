@@ -12,7 +12,7 @@ Sicherung der Datenbank allein       →  Personen, Veranstaltungen, Rechnungen 
                                          bleibt für immer unlesbar (auch für die Entwickler von Kasmin)
 ```
 
-Nicht in der Sicherung sind außerdem hochgeladene Dateien.
+Nicht in der Sicherung sind außerdem **hochgeladene Dateien**: Belege, PDFs von Eingangsrechnungen, Dokumente, Logo und Bilder. Sie brauchen eine eigene Kopie ([Hochgeladene Dateien sichern](#hochgeladene-dateien-sichern)).
 
 ## Wann nehme ich was?
 
@@ -21,11 +21,12 @@ Nicht in der Sicherung sind außerdem hochgeladene Dateien.
 | nachts gesichert sein | nichts tun: Kasmin sichert um 2:30 ([Cronjob](cron.md) nötig) und behält die letzten 7 Tage |
 | nicht alles verlieren, wenn der Server ausfällt | eine [Kopie außerhalb des Servers](#eine-kopie-außerhalb-des-servers-einrichten) einrichten |
 | im Notfall alles lesen können | den [Schlüssel sichern](#schlüssel-sichern) |
+| Belege und andere Uploads nicht verlieren | den Ordner `storage/app/private` [regelmäßig kopieren](#hochgeladene-dateien-sichern) |
 | vor einem Eingriff einen Stand festhalten | **Jetzt sichern** |
 
 ## Beispiel
 
-Der Server des Sportvereins Beispieltal mit 240 Personen fällt aus. Die nächtlichen Sicherungen liegen in einer Nextcloud. Auf einem neuen Server stellt die Sicherung 240 Personen, 3 Jahre Veranstaltungen und 1.150 Rechnungen wieder her. Ohne den alten Schlüssel wären die 180 Sicherheitsblätter, die 35 IBANs und das Passwort des Mailkontos nicht lesbar: Alle Familien müssten die Blätter neu ausfüllen. Mit dem gesicherten Schlüssel liest die neue Installation alles wie vorher.
+Der Server des Sportvereins Beispieltal mit 240 Personen fällt aus. Die nächtlichen Sicherungen liegen in einer Nextcloud. Auf einem neuen Server stellt die Sicherung 240 Personen, 3 Jahre Veranstaltungen und 1.150 Rechnungen wieder her. Ohne den alten Schlüssel wären die 180 Sicherheitsblätter, die 35 IBANs und das Passwort des Mailkontos nicht lesbar: Alle Familien müssten die Blätter neu ausfüllen. Mit dem gesicherten Schlüssel liest die neue Installation alles wie vorher. Die gescannten Belege kommen nur zurück, wenn der Verein auch den Ordner mit den Uploads kopiert hat.
 
 ## So geht’s
 
@@ -45,6 +46,16 @@ Eine Sicherung auf demselben Server hilft nicht, wenn der Server verloren geht. 
 4. Speichern Sie. Die erste Kopie geht mit der nächsten Sicherung hinaus. Der Systemstatus zeigt, wann die letzte gesendet wurde, oder den Fehler.
 
 Eine Kopie wieder öffnen: *Administration → Datensicherungen → Verschlüsselte Sicherung öffnen*. Laden Sie die Datei mit der Endung `.enc` hoch, Sie bekommen die Sicherung (`.sql.gz`) zurück.
+
+### Hochgeladene Dateien sichern
+
+Alles, was Sie in Kasmin hochladen, liegt im Ordner `storage/app/private` von Kasmin: Belege von Auslagen und Eingangsrechnungen, Dokumente und Bilder von Veranstaltungen, Anhänge von Aussendungen, das Logo. Die Datenbanksicherung enthält nur die Verweise darauf, nicht die Dateien. In Docker liegt der Ordner im Volume `storage`.
+
+1. Verbinden Sie sich per FTP oder SFTP mit Ihrem Webspace und öffnen Sie den Ordner von Kasmin.
+2. Laden Sie `storage/app/private` auf Ihren Computer oder in einen Speicher außerhalb des Servers herunter. Das erste Mal dauert, danach genügen die geänderten Dateien.
+3. Wiederholen Sie das regelmäßig, am besten nach jedem Monatsabschluss. Viele Hoster können einen Ordner auch selbst täglich sichern: Fragen Sie nach einer Dateisicherung.
+
+Zum Wiederherstellen legen Sie den Ordner an derselben Stelle wieder ab, bevor Sie die Datenbanksicherung einspielen.
 
 ### Schlüssel sichern
 
@@ -97,6 +108,7 @@ Der Schlüssel öffnet jeden verschlüsselten Wert. Ein API-Token wird in Progra
 - **Einen neuen Schlüssel erzeugen.** Das macht alles unlesbar, was mit dem alten verschlüsselt wurde, und beendet alle Sitzungen. Ändern Sie den Schlüssel nicht ohne Grund.
 - **Das Passwort der Schlüsseldatei oder die Passphrase der Kopien vergessen.** Beides kann niemand wiederherstellen.
 - **Keine Kopie außerhalb des Servers.** Dann geht mit dem Server auch die Sicherung verloren.
+- **Nur die Datenbank gesichert.** Nach einem Ausfall fehlen die Belege: Die Buchungen zeigen auf Dateien, die es nicht mehr gibt.
 
 ## Verwandte Themen
 

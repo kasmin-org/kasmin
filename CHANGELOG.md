@@ -642,6 +642,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   the events one organises; it showed names of children and the state of every registration to whoever had it, for a few dates a year. The public
   calendar (all events or per series) and the confirmation mail stay. Gone with it: the button *End the calendar address* on the person page, the
   address `/calendar/{token}.ics`, REST `GET|DELETE /people/{id}/calendar-link` and the MCP tools `get_calendar_link` and `revoke_calendar_link`.
+- **BREAKING: four commands only for the command line are gone**, each doubling a way of the interface: `kasmin:config:export` and
+  `kasmin:config:import` (templates and automations as a file), `kasmin:import:people` with `KASMIN_WEBLING_KEY` (the wizard *People → Import
+  people* reads files and Webling the same way), and `kasmin:invoices:remind`, which queued every due payment reminder without the approval
+  of the automation *Payment reminders* – reminders now go out only through it.
 
 <!-- N10 -->
 

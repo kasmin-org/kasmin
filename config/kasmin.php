@@ -76,9 +76,6 @@ return [
     // Spam protection of public forms.
     'proof_of_work' => (bool) env('KASMIN_PROOF_OF_WORK', true),
 
-    // API key for `kasmin:import:people --webling` (read permission), only needed during a migration.
-    'webling_key' => env('KASMIN_WEBLING_KEY'),
-
     // Days an approval request of an automation stays open.
     'approval_days' => (int) env('KASMIN_APPROVAL_DAYS', 7),
 

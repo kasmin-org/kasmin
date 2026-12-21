@@ -67,19 +67,7 @@ Ein KI-Assistent oder ein Skript kann dieselben Personen später ergänzen: Zeil
 - **Nur Webling → Kasmin.** Kasmin schreibt nie in Webling. Was nach dem Import in Kasmin geändert wird, bleibt in Kasmin; ein
   späterer Import aus Webling überschreibt die Felder, die er mitbringt (ein nur in Kasmin korrigierter Name kommt aus Webling
   zurück) – korrigieren Sie Daten während der Parallelphase in Webling.
-- **Nur von Hand gestartet.** Es gibt keinen automatischen Abgleich: Jeden Import startet eine Person im Assistenten (oder auf
-  der Kommandozeile). So steht vor jeder Änderung der Probelauf.
-
-## Kommandozeile
-
-Nur für alle mit Shell-Zugang – der Assistent macht dasselbe:
-
-```sh
-KASMIN_WEBLING_KEY=… php artisan kasmin:import:people --webling=https://example.webling.eu [--mapping=fields.json] [--import]
-```
-
-Ohne `--import` zeigt der Befehl nur den Probelauf. `fields.json` ordnet Kasmin-Felder den Feldern in Webling zu, z. B.
-`{"first_name": "Vorname", "last_name": "Name", "guardian1_name": "Erziehungsberechtigte/r 1", "field:member_number": "Mitgliedsnummer"}`.
+- **Nur von Hand gestartet.** Es gibt keinen automatischen Abgleich: Jeden Import startet eine Person im Assistenten. So steht vor jeder Änderung der Probelauf.
 
 ## Grenzen
 

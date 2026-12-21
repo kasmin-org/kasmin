@@ -2,10 +2,10 @@
 
 namespace App\Support\Finance;
 
-use App\Console\Commands\ImportPeopleCommand;
 use App\Models\ArchivedInvoice;
 use App\Models\ContactPoint;
 use App\Support\Files\StoredFiles;
+use App\Support\Import\ImportFile;
 use App\Support\Input\EmailAddress;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
@@ -39,7 +39,7 @@ class InvoiceArchive
     public function import(string $tablePath, ?string $tableName = null, ?string $zipPath = null): array
     {
         $result = ['imported' => 0, 'updated' => 0, 'pdfs' => 0, 'skipped' => [], 'next_number' => null];
-        foreach (ImportPeopleCommand::readFile($tablePath, $tableName) as $i => $raw) {
+        foreach (ImportFile::rows($tablePath, $tableName) as $i => $raw) {
             $row = $this->row($raw);
             if ($row['number'] === '') {
                 $result['skipped'][] = (string) __('finance.archive.no_number', ['row' => $i + 2]);

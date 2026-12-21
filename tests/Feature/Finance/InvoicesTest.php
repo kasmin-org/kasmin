@@ -249,6 +249,12 @@ class InvoicesTest extends TestCase
         $this->assertSame('cancelled', $invoice->fresh()?->status);
     }
 
+    /** Queues every reminder that is due, as the automation "Payment reminders" does after its approval. */
+    private function remind(Reminders $reminders): int
+    {
+        return collect($reminders->pending())->filter(fn (array $r) => $reminders->send($r['invoice'], $r['kind'], $r['days']))->count();
+    }
+
     public function test_reminders_before_due_and_overdue_are_sent_once(): void
     {
         $this->child('Ann', '2014-01-01');
@@ -256,19 +262,19 @@ class InvoicesTest extends TestCase
         $invoice = $this->issuedDeposit();
         $reminders = app(Reminders::class);
 
-        $this->assertSame(0, $reminders->run(), 'nothing due yet');
+        $this->assertSame(0, $this->remind($reminders), 'nothing due yet');
         $this->travel(12)->days();
-        $this->assertSame(1, $reminders->run());
-        $this->assertSame(0, $reminders->run(), 'only once');
+        $this->assertSame(1, $this->remind($reminders));
+        $this->assertSame(0, $this->remind($reminders), 'only once');
         $this->assertSame(1, OutgoingMail::query()->where('subject', 'like', 'Friendly reminder%')->count());
 
         $this->travel(10)->days(); // 8 days overdue
-        $this->assertSame(1, $reminders->run());
+        $this->assertSame(1, $this->remind($reminders));
         $this->assertSame(1, OutgoingMail::query()->where('subject', 'like', 'Payment reminder%')->count());
 
         app(Payments::class)->record($invoice->fresh() ?? $invoice, 10000, Carbon::now());
         $this->travel(20)->days();
-        $this->assertSame(0, $reminders->run(), 'paid invoices get no reminders');
+        $this->assertSame(0, $this->remind($reminders), 'paid invoices get no reminders');
     }
 
     public function test_admin_pages_respect_finance_roles(): void

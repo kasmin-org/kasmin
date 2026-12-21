@@ -141,7 +141,7 @@ categories of the areas the role may see ([Roles and permissions](roles.md#audit
 | 7 | Mail and mailings (`mail`) | mail templates, mailings, failed mails and undeliverable addresses, the newsletter and its subscriptions |
 | 8 | Automations and approvals (`automations`) | automations changed, runs requested, approved, denied and executed (`automation.executed`) |
 | 9 | Data protection (`privacy`) | consents, deletion requests, data exports of a person (`privacy.data_exported`), anonymisations, deletions after the retention |
-| 10 | Settings and system (`system`) | settings, mail accounts and senders, backups, updates (`system.updated`), webhooks, configuration imported, and every action Kasmin does not know (e.g. of an older version) |
+| 10 | Settings and system (`system`) | settings, mail accounts and senders, backups, updates (`system.updated`), webhooks and every action Kasmin does not know (e.g. of an older version) |
 
 Two actions depend on what they are about, as the entry says:
 

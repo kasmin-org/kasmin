@@ -205,7 +205,7 @@ that is unique per type (instalments: per event), and are referred to by their *
   then. Nothing found: `404` in
   the path, `422` in a field.
 - The internal keys of these records are no reference and no part of any answer, except in the files of form definitions (see
-  below) and of `kasmin:config:export`, which go from one installation to another, where ids differ.
+  below), which go from one installation to another, where ids differ.
 - Creating or renaming a record with a name that is taken is refused (`422`), as in the admin interface.
 - Fields of a form keep their key: the answers of a person (`values`) and the placeholders of mail templates refer
   to it. It is made from the label when the field is added and does not change when the label changes. `GET /forms`
@@ -319,10 +319,9 @@ effect), `DELETE /people/{id}/memberships/{number}` deletes one entered by mista
   the definition of a form (`settings:write` to replace); `PUT` with a name that no form has creates a new form. The
   definition holds the internal keys of the form and of its fields, and the ids of the [choices](#choices). With `?ids=0` it
   is the same file as *Export* in the admin interface: without ids, so that it fits another installation. A field without
-  `key` is a new field. The eleven types of a field: `text` (with `options.multiline` several lines), `choice` (with
-  `options.multiple` several), `number`, `date`, `year_since_birth`, `phone`, `email`, `repeater`, `person`, `consent`,
-  `person_field`. Another type is refused with `422`. The columns of a `repeater` (`options.fields`) are a list of labels or, as they
-  are read, `{"key": "label"}`. A person form has `applies_to`
+  `key` is a new field. The nine types of a field: `text` (with `options.multiline` several lines), `choice` (with
+  `options.multiple` several), `number`, `date`, `year_since_birth`, `phone`, `email`, `consent`,
+  `person_field`. Another type is refused with `422`. A person form has `applies_to`
   (`all`, `children` – people with a running legal guardian –, `adults`, `groups` – with `groups`, the names of the
   groups, which must exist in the installation); a question of an event can be of the type
   `person_field` with `options.person_field` = the internal key of a custom field (`GET /person-fields`): saving it
@@ -1503,19 +1502,6 @@ $valid = hash_equals($expected, $_SERVER['HTTP_X_KASMIN_SIGNATURE'])
 
 Answer with a 2xx status. Failed deliveries are retried after 1, 5, 30, 120 and 720 minutes; the delivery log
 shows every attempt and allows sending again. Payloads contain no health data.
-
-## Templates and automations as files
-
-```
-php artisan kasmin:config:export kasmin-config.json         # templates and automations
-php artisan kasmin:config:import kasmin-config.json --dry-run
-php artisan kasmin:config:import kasmin-config.json [--update]
-```
-
-Import creates what is missing and leaves existing entries alone unless `--update` is given (templates then get a
-new version). Templates are checked with the template sandbox first; imported automations are switched off. The file
-matches templates and automations by their internal key, which is the same in every installation for the standard
-ones and is never shown in the admin interface.
 
 ## Parity: interface, REST and MCP
 

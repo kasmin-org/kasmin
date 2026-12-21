@@ -1,42 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 1
-			path: app/Console/Commands/ConfigExportCommand.php
-
-		-
-			message: '#^Parameter \#1 \$value of function count expects array\|Countable, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Console/Commands/ConfigExportCommand.php
-
-		-
-			message: '#^Casting to bool something that''s already bool\.$#'
-			identifier: cast.useless
-			count: 2
-			path: app/Console/Commands/ConfigImportCommand.php
-
-		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 1
-			path: app/Console/Commands/ConfigImportCommand.php
-
-		-
-			message: '#^Parameter \#1 \$data of method App\\Support\\Install\\ConfigTransfer\:\:import\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Console/Commands/ConfigImportCommand.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 1
-			path: app/Console/Commands/ConfigImportCommand.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
@@ -47,42 +11,6 @@ parameters:
 			identifier: ternary.shortNotAllowed
 			count: 2
 			path: app/Console/Commands/ContainerSetupCommand.php
-
-		-
-			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
-			identifier: arrayFilter.strict
-			count: 1
-			path: app/Console/Commands/ImportPeopleCommand.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Console/Commands/ImportPeopleCommand.php
-
-		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 2
-			path: app/Console/Commands/ImportPeopleCommand.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, string\|null given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Console/Commands/ImportPeopleCommand.php
-
-		-
-			message: '#^Only booleans are allowed in an if condition, string\|null given\.$#'
-			identifier: if.condNotBoolean
-			count: 1
-			path: app/Console/Commands/ImportPeopleCommand.php
-
-		-
-			message: '#^Parameter \#3 \$mapping of method App\\Support\\Import\\WeblingConnector\:\:rows\(\) expects array\<string, string\>, array\<mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Console/Commands/ImportPeopleCommand.php
 
 		-
 			message: '#^Binary operation "\." between ''Kasmin '' and mixed results in an error\.$#'
@@ -11453,36 +11381,6 @@ parameters:
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: tests/Feature/Forms/YearSinceBirthTest.php
-
-		-
-			message: '#^Cannot access an offset on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Import/ConfigTransferTest.php
-
-		-
-			message: '#^Cannot access offset ''mode'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Import/ConfigTransferTest.php
-
-		-
-			message: '#^Cannot access offset int\<0, max\> on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Import/ConfigTransferTest.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Feature/Import/ConfigTransferTest.php
-
-		-
-			message: '#^Parameter \#1 \$value of function count expects array\|Countable, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: tests/Feature/Import/ConfigTransferTest.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'

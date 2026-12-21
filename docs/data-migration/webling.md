@@ -65,19 +65,7 @@ An AI assistant or a script can add to the same people later: rows with the sour
 - **Webling → Kasmin only.** Kasmin never writes to Webling. Changes made in Kasmin after the import stay in Kasmin; a later
   import from Webling overwrites the fields it brings (a name corrected only in Kasmin comes back from Webling) – during the
   parallel phase correct data in Webling.
-- **Only started by hand.** There is no automatic synchronisation: every import is started by a person in the wizard (or on
-  the command line). That keeps the dry run in front of every change.
-
-## Command line
-
-Only for whoever has shell access – the wizard does the same:
-
-```sh
-KASMIN_WEBLING_KEY=… php artisan kasmin:import:people --webling=https://example.webling.eu [--mapping=fields.json] [--import]
-```
-
-Without `--import` the command only shows the dry run. `fields.json` assigns Kasmin fields to Webling fields, e.g.
-`{"first_name": "Vorname", "last_name": "Name", "guardian1_name": "Erziehungsberechtigte/r 1", "field:member_number": "Mitgliedsnummer"}`.
+- **Only started by hand.** There is no automatic synchronisation: every import is started by a person in the wizard. That keeps the dry run in front of every change.
 
 ## Limits
 

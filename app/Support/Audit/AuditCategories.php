@@ -61,7 +61,7 @@ final class AuditCategories
         'mail' => 'mail', 'newsletter' => 'mail', 'letters' => 'mail', 'labels' => 'people',
         'automation' => 'automations',
         'privacy' => 'privacy',
-        'settings' => 'system', 'system' => 'system', 'backup' => 'system', 'config' => 'system', 'table' => 'system',
+        'settings' => 'system', 'system' => 'system', 'backup' => 'system', 'table' => 'system',
     ];
 
     /** Models whose changes are logged by themselves (Auditable: "Invoice.created", "Invoice.updated", "Invoice.deleted"). */

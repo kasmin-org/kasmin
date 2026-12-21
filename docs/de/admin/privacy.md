@@ -150,7 +150,7 @@ Kategorien der Bereiche, die die Rolle sehen darf ([Rollen und Rechte](roles.md#
 | 7 | Mail und Aussendungen (`mail`) | Mailvorlagen, Aussendungen, fehlgeschlagene Mails und ungültige Adressen, der Newsletter und seine Anmeldungen |
 | 8 | Automatisierungen und Freigaben (`automations`) | Automatisierungen geändert, Läufe angefragt, freigegeben, abgelehnt und ausgeführt (`automation.executed`) |
 | 9 | Datenschutz (`privacy`) | Einwilligungen, Löschanträge, Datenexporte einer Person (`privacy.data_exported`), Anonymisierungen, Löschungen nach der Aufbewahrungsfrist |
-| 10 | Einstellungen und System (`system`) | Einstellungen, Mailkonten und Absender, Sicherungen, Updates (`system.updated`), Webhooks, importierte Konfiguration und jede Aktion, die Kasmin nicht kennt (z. B. einer älteren Version) |
+| 10 | Einstellungen und System (`system`) | Einstellungen, Mailkonten und Absender, Sicherungen, Updates (`system.updated`), Webhooks und jede Aktion, die Kasmin nicht kennt (z. B. einer älteren Version) |
 
 Zwei Aktionen hängen davon ab, worum es geht, wie der Eintrag sagt:
 

@@ -12,10 +12,8 @@ und danach mit der Möglichkeit, zurückzurollen.
 | **Rechnungen aus dem bisherigen System** | eine Tabelle der Rechnungen, auf Wunsch ein ZIP mit ihren PDFs | *Finanzen → Rechnungen → Archiv → Rechnungen importieren* | Finanzen und Administration | [Rechnungen aus dem bisherigen System](../admin/import.md#rechnungen-aus-dem-bisherigen-system) |
 | **KI-Assistent mit lokalen Dateien** | Ihre Dateien (CSV, Excel, mehrere Tabellen, Exporte anderer Programme), die ein KI-Assistent liest und zuordnet | MCP (`import_preview`, `import_people` …) | ein Token mit `import:write` | [Import mit einem KI-Assistenten](with-ai.md) |
 | **REST-API** | Ihr eigenes Skript oder ein anderes Programm | `POST /api/v1/imports/people/preview`, `POST /api/v1/imports/people` | ein Token mit `import:write` | [REST-API → Import](../admin/api.md#import-einstellungen-und-audit-protokoll) |
-| **Kommandozeile** (optional, nur mit Shell-Zugang) | eine Datei oder Webling | `php artisan kasmin:import:people` | wer den Server hat | [Webling → Kommandozeile](webling.md#kommandozeile) |
 
-Jeder Weg funktioniert **in der Weboberfläche** oder über die API; die Kommandozeile ist nur eine Alternative für alle, die eine
-Shell haben. Gesundheitsdaten (Allergien, Medikamente …) importiert keiner dieser Wege – die
+Jeder Weg funktioniert **in der Weboberfläche** oder über die API. Gesundheitsdaten (Allergien, Medikamente …) importiert keiner dieser Wege – die
 Erziehungsberechtigten tragen sie im Portal ein.
 
 ## Welcher Weg passt

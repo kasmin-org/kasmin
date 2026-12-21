@@ -11,10 +11,8 @@ way that fits your source; all of them end in the same import of Kasmin, with a 
 | **Invoices from the system used before** | a table of invoices, optionally a ZIP with their PDFs | *Finance → Invoices → Archive → Import invoices* | treasurers and administrators | [Invoices from the system used before](../admin/import.md#invoices-from-the-system-used-before) |
 | **AI assistant with local files** | your files (CSV, Excel, several tables, exports of other programs) that an AI assistant reads and maps | MCP (`import_preview`, `import_people` …) | a token with `import:write` | [Import with an AI assistant](with-ai.md) |
 | **REST API** | your own script or another program | `POST /api/v1/imports/people/preview`, `POST /api/v1/imports/people` | a token with `import:write` | [REST API → Import](../admin/api.md#import-settings-and-audit-log) |
-| **Command line** (optional, only with shell access) | a file or Webling | `php artisan kasmin:import:people` | whoever has the server | [Webling → Command line](webling.md#command-line) |
 
-Every way works **in the web interface** or through the API; the command line is only an alternative for whoever has a
-shell. Health data (allergies, medication …) are not imported by any of these ways – the legal guardians enter
+Every way works **in the web interface** or through the API. Health data (allergies, medication …) are not imported by any of these ways – the legal guardians enter
 them in the portal.
 
 ## Which way fits

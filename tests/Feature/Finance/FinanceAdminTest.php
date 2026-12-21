@@ -29,7 +29,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -211,19 +210,14 @@ class FinanceAdminTest extends TestCase
         $this->assertSame(10000, $invoice->fresh()?->total_cents);
     }
 
-    /** What kasmin:invoices:remind really does, and its description says so: nothing calls it, and it asks nobody. */
-    public function test_the_command_for_reminders_queues_at_once_and_is_no_part_of_the_cron_job(): void
+    /** Reminders go out only through the automation "Payment reminders" and its approval: no command queues them without it. */
+    public function test_no_command_sends_reminders_past_the_approval(): void
     {
-        Settings::set('invoice_overdue_days', '7,21');
-        $invoice = $this->issued('deposit');
-        $this->travelTo(Carbon::parse('2027-02-20 12:00'));
-        $this->assertSame(0, Artisan::call('kasmin:invoices:remind'));
-        $this->assertStringContainsString('Reminders queued: 1', Artisan::output());
-        $this->assertSame(1, DB::table('invoice_reminders')->where('invoice_id', $invoice->id)->count(), 'queued without an approval');
+        $commands = array_keys(Artisan::all());
+        foreach (['kasmin:invoices:remind', 'kasmin:config:export', 'kasmin:config:import', 'kasmin:import:people'] as $gone) {
+            $this->assertNotContains($gone, $commands);
+        }
         $this->assertNull(CronTasks::find('kasmin:invoices:remind'));
-        $description = Artisan::all()['kasmin:invoices:remind']->getDescription();
-        $this->assertStringContainsString('without an approval', $description);
-        $this->assertStringNotContainsString('scheduler', $description);
     }
 
     public function test_no_reminders_while_the_event_is_cancelled(): void

@@ -74,7 +74,7 @@ Import 2,000 rows ─▶ request 1: rows    1–425  (20 s)  "425 of 2,000 rows 
   (`Database error (SQLSTATE …)`), never with the values of the row.
 - While the cron job works on a block, the open page waits a few seconds before it asks again.
 - The REST API and MCP work the same way: `202` with `"status": "running"`, then `POST /imports/{number}/continue`
-  (`continue_import`) – see [API](api.md). The command `php artisan kasmin:import:people` imports everything at once.
+  (`continue_import`) – see [API](api.md).
 
 ## Fields
 
@@ -120,8 +120,8 @@ a group by rules, *Kitchen team* by hand):
 of the member in Webling – it cannot be taken out of a cell, and refusing the whole row would leave the person out of every
 import. So for Webling Kasmin **skips only this group**, writes a **note in the row** (in the preview and in the result of the
 import) and imports or updates the person all the same, with its other groups. A file, the REST API and MCP stay with the rule
-above (the row is refused): there the column can be corrected. What counts is the choice *Webling* in step 1 of the wizard (or
-`--webling` of the command), not the name of the source – a file with the source name `webling` is a file.
+above (the row is refused): there the column can be corrected. What counts is the choice *Webling* in step 1 of the wizard,
+not the name of the source – a file with the source name `webling` is a file.
 
 ```text
  Webling member 201  Ivo Lake, groups "Kitchen team, Juniors"
@@ -166,7 +166,7 @@ for its row. A choice that is no longer offered is imported only for people who 
 
 The rollback of the import restores the values the people had before. Without the right for a field (e.g. *Health data* for
 the board) its column is not offered; in the API the row is an error. Webling: assign the Webling fields to the custom
-fields in step 2; on the command line use `"field:member_number": "Mitgliedsnummer"` in `fields.json`.
+fields in step 2.
 
 ## Recognising families
 

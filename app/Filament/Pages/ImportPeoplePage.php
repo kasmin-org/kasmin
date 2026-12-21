@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use App\Console\Commands\ImportPeopleCommand;
 use App\Filament\Resources\ImportBatches\ImportBatchResource;
 use App\Filament\Support\InArea;
 use App\Models\ImportBatch;
@@ -10,6 +9,7 @@ use App\Models\Person;
 use App\Models\PersonField;
 use App\Support\Auth\Permissions;
 use App\Support\Files\StoredFiles;
+use App\Support\Import\ImportFile;
 use App\Support\Import\ImportRunning;
 use App\Support\Import\PeopleImporter;
 use App\Support\Import\WeblingConnector;
@@ -180,7 +180,7 @@ class ImportPeoplePage extends Page
                     return;
                 }
                 $this->webling = false;
-                $raw = ImportPeopleCommand::readFile(Storage::disk('local')->path($path), $path);
+                $raw = ImportFile::rows(Storage::disk('local')->path($path), $path);
                 StoredFiles::delete($path, self::UPLOADS); // personal data are not kept as a file
                 $this->columns = array_keys($raw[0] ?? []);
                 Cache::put($this->cacheKey, $raw, now()->addHour());

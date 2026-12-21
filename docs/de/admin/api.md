@@ -208,8 +208,7 @@ der pro Art eindeutig ist (Raten: pro Veranstaltung), und werden über ihre **Da
 - Einen Namen, den mehrere Einträge haben, lehnt die API mit `422` und dem Hinweis ab, dass der Name nicht eindeutig ist;
   verwenden Sie dann die ID. Nichts gefunden: `404` im Pfad, `422` in einem Feld.
 - Die internen Schlüssel dieser Einträge sind kein Verweis und stehen in keiner Antwort – außer in den Dateien von
-  Formulardefinitionen (siehe unten) und von `kasmin:config:export`, die von einer Installation zur anderen gehen, wo die
-  IDs andere sind.
+  Formulardefinitionen (siehe unten), die von einer Installation zur anderen gehen, wo die IDs andere sind.
 - Einen Eintrag mit einem Namen anzulegen oder umzubenennen, der schon vergeben ist, lehnt die API ab (`422`), wie die Verwaltung.
 - Felder eines Formulars behalten ihren Schlüssel: Die Antworten einer Person (`values`) und die Platzhalter von Mailvorlagen
   beziehen sich darauf. Er entsteht aus der Bezeichnung, wenn das Feld hinzugefügt wird, und ändert sich nicht, wenn die
@@ -332,10 +331,9 @@ Scopes `people:read` / `people:write`.
   Definition eines Formulars (`settings:write` zum Ersetzen); `PUT` mit einem Namen, den kein Formular hat, legt ein neues
   Formular an. Die Definition enthält die internen Schlüssel des Formulars und seiner Felder und die IDs der
   [Möglichkeiten](#auswahl-möglichkeiten). Mit `?ids=0` ist sie dieselbe Datei wie *Exportieren* in der Verwaltung: ohne IDs, damit sie in
-  eine andere Installation passt. Ein Feld ohne `key` ist ein neues Feld. Die elf Typen eines Felds: `text` (mit `options.multiline`
-  mehrzeilig), `choice` (mit `options.multiple` mehrere), `number`, `date`, `year_since_birth`, `phone`, `email`, `repeater`, `person`,
-  `consent`, `person_field`. Ein anderer Typ wird mit `422` abgelehnt. Die Spalten eines `repeater` (`options.fields`) sind eine Liste von
-  Bezeichnungen oder, wie sie gelesen werden, `{"schlüssel": "Bezeichnung"}`.
+  eine andere Installation passt. Ein Feld ohne `key` ist ein neues Feld. Die neun Typen eines Felds: `text` (mit `options.multiline`
+  mehrzeilig), `choice` (mit `options.multiple` mehrere), `number`, `date`, `year_since_birth`, `phone`, `email`,
+  `consent`, `person_field`. Ein anderer Typ wird mit `422` abgelehnt.
   Ein Personenformular hat `applies_to` (`all`, `children` – Personen mit einer laufenden Erziehungsberechtigung –,
   `adults`, `groups` – mit `groups`, den Namen der Gruppen, die es in der Installation geben muss); eine Frage einer Veranstaltung kann vom Typ `person_field` sein, mit `options.person_field` = dem internen
   Schlüssel eines Stammdatenfelds (`GET /person-fields`): Speichern braucht das Recht, dieses Feld zu ändern, und
@@ -1548,19 +1546,6 @@ $valid = hash_equals($expected, $_SERVER['HTTP_X_KASMIN_SIGNATURE'])
 
 Antworten Sie mit einem Status 2xx. Fehlgeschlagene Zustellungen werden nach 1, 5, 30, 120 und 720 Minuten wiederholt; das Protokoll der Zustellungen
 zeigt jeden Versuch und erlaubt, erneut zu senden. Die Inhalte enthalten keine Gesundheitsdaten.
-
-## Vorlagen und Automatisierungen als Dateien
-
-```
-php artisan kasmin:config:export kasmin-config.json         # templates and automations
-php artisan kasmin:config:import kasmin-config.json --dry-run
-php artisan kasmin:config:import kasmin-config.json [--update]
-```
-
-Der Import legt an, was fehlt, und lässt bestehende Einträge in Ruhe, außer `--update` ist angegeben (Vorlagen bekommen dann eine
-neue Version). Vorlagen werden zuerst in der abgeschotteten Umgebung für Vorlagen geprüft; importierte Automatisierungen sind ausgeschaltet.
-Die Datei ordnet Vorlagen und Automatisierungen über ihren internen Schlüssel zu, der bei den Standard-Einträgen in jeder
-Installation gleich ist und in der Verwaltung nie angezeigt wird.
 
 ## Vergleich: Verwaltung, REST und MCP
 

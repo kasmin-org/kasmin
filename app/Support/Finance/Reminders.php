@@ -32,12 +32,6 @@ class Reminders
         return Invoice::query()->where('event_id', $event->id)->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->count();
     }
 
-    /** @return int number of reminders queued (everything that is due) */
-    public function run(): int
-    {
-        return collect($this->pending())->filter(fn (array $r) => $this->send($r['invoice'], $r['kind'], $r['days']))->count();
-    }
-
     /**
      * Reminders due today that were not sent yet.
      *

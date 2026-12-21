@@ -76,7 +76,7 @@ Import 2.000 Zeilen ─▶ Anfrage 1: Zeilen    1–425  (20 s)  „425 von 2000
   (`Database error (SQLSTATE …)`), nie mit den Werten der Zeile.
 - Während der Cronjob an einem Block arbeitet, wartet die offene Seite ein paar Sekunden, bevor sie wieder fragt.
 - Die REST-API und MCP arbeiten genauso: `202` mit `"status": "running"`, dann `POST /imports/{nummer}/continue`
-  (`continue_import`) – siehe [API](api.md). Der Befehl `php artisan kasmin:import:people` importiert alles auf einmal.
+  (`continue_import`) – siehe [API](api.md).
 
 ## Felder
 
@@ -123,7 +123,7 @@ des Mitglieds in Webling – sie lässt sich nicht aus einer Zelle nehmen, und e
 weg. Deshalb **überspringt** Kasmin bei Webling **nur diese Gruppe**, schreibt einen **Hinweis in die Zeile** (in der Vorschau und
 im Ergebnis des Imports) und importiert oder aktualisiert die Person trotzdem, mit ihren anderen Gruppen. Eine Datei, die REST-API
 und MCP bleiben bei der Regel oben (die Zeile wird abgelehnt): Dort lässt sich die Spalte korrigieren. Entscheidend ist die Wahl
-*Webling* in Schritt 1 des Assistenten (oder `--webling` des Befehls), nicht der Name der Quelle – eine Datei mit dem Quellnamen
+*Webling* in Schritt 1 des Assistenten, nicht der Name der Quelle – eine Datei mit dem Quellnamen
 `webling` ist eine Datei.
 
 ```text
@@ -173,8 +173,7 @@ Möglichkeit, wird die Zeile gemeldet. Eine nicht mehr angebotene Möglichkeit n
 
 Das Zurückrollen des Imports stellt die Werte wieder her, die die Personen vorher hatten. Ohne das Recht für ein Feld (z. B.
 *Gesundheitsdaten* für den Vorstand) wird seine Spalte nicht angeboten; in der API ist die Zeile ein Fehler. Webling: Ordnen Sie die
-Felder in Webling in Schritt 2 den Stammdatenfeldern zu; auf der Kommandozeile mit `"field:mitgliedsnummer": "Mitgliedsnummer"`
-in `fields.json`.
+Felder in Webling in Schritt 2 den Stammdatenfeldern zu.
 
 ## Familien erkennen
 

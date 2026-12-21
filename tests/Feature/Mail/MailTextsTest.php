@@ -6,7 +6,6 @@ use App\Mail\ConfirmSignUpMail;
 use App\Models\Event;
 use App\Models\Form;
 use App\Models\Person;
-use App\Support\Install\ConfigTransfer;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Composer;
 use App\Support\Mail\TemplateRenderer;
@@ -55,10 +54,6 @@ class MailTextsTest extends TestCase
             $problems = app(TemplateRenderer::class)->validate('Camp', $html, 'event');
             $this->assertSame([__('mail.problems.unknown_field', ['name' => 'meeting_point', 'known' => 'title, starts_at, ends_at, location'])], $problems);
         }
-        $this->expectExceptionMessage('meeting_point');
-        app(ConfigTransfer::class)->import(['format' => ConfigTransfer::FORMAT, 'mail_templates' => [
-            ['key' => 'own', 'group' => 'event', 'name' => 'Own', 'subject' => 'Camp', 'html' => '<p>{{ event.meeting_point }}</p>'],
-        ]]);
     }
 
     public function test_several_children_are_named_with_and(): void

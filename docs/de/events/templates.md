@@ -25,7 +25,7 @@ Veranstaltung ist ein **Entwurf**, niemand bekommt eine Mail oder Rechnung.
 
 1. **Vorlage anlegen:** in der Veranstaltungsliste im Menü der Zeile **Als Vorlage speichern** (Titel eintragen), oder *Veranstaltungen →
    Veranstaltungsvorlagen* → **Neu**. Welche Vorlagen es nach der Installation gibt, hängt von Ihrer Wahl ab (z. B. *Veranstaltung
-   mit Anmeldung*, *Treffen (gratis)*, *Generalversammlung*, für Lager *Ferienlager*).
+   mit Anmeldung*, *Treffen (gratis)*, *Generalversammlung*, für Lager *Ferienlager (Kinder, mit Übernachtung)*).
 2. **Verwenden:** *Veranstaltungen → Veranstaltungen* → **Veranstaltung anlegen → Aus Vorlage …**: Vorlage, **Titel** und
    **Beginn** wählen. Alle Termine verschieben sich um gleich viele Tage; die Uhrzeit bleibt.
 3. Die neue Veranstaltung öffnet sich im Formular: prüfen, **Speichern**.

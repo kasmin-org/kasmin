@@ -107,7 +107,7 @@ persönliche Kalenderadresse mit den eigenen Anmeldungen gibt es nicht.
 
 3. Die Liste zeigt die kommenden Veranstaltungen nach Monaten, mit *Anmeldung offen*; abgesagte sind durchgestrichen. Die Adresse
    `…/calendar` zeigt dieselbe Seite ohne Rahmen. Jede Website darf sie einbetten, einzurichten ist nichts
-   ([Einbetten](templates.md#öffentliche-seite-und-einbettung)).
+   ([Einbetten](templates.md#seiten-auf-der-website-einbetten)).
 
 ## Typische Fehler
 

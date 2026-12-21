@@ -1,117 +1,101 @@
-# Templates, copies, dates and public pages
+# Templates and copying
 
-## Templates and copies
+## What is it for?
 
-- *Events → Event templates*: everything a new event starts with (roles, ages, prices, payment plan, cancellation rules,
-  questions, documents). Which ones there are to begin with: [templates of the installation](../installation/technical/installer.md#templates).
-- *Events → Create event* (one button with a choice): *Start empty*, *From a template …* or *Use an existing event as
-  the template …* (as *Copy*). *Copy* at an event makes the next one; *Save as template* keeps
-  it as a type.
-- All dates move by the same number of days – local calendar days, also for an event that starts after midnight; a time keeps
-  its local time of day across summer time. Invoices and bookings are never copied, participants only if you want it
-  ([below](#taking-participants-along)). A new event is a draft.
+Whoever runs the same camp, course or assembly every year does not want to type everything again. A **template** remembers what an event
+begins with: roles, age limits, prices, payment plan, cancellation terms, questions and documents. With **Copy** you turn an existing event into the
+next one – on request together with the people registered.
 
-## Taking participants along
+## When do I use it, when something else?
 
-*Copy* and *Use an existing event as the template …* ask in a second step who is registered in the new event at once – e.g. the children of
-the last camp with its waitlist, or everybody of the course before. Without a tick nobody is taken over.
+- **The same event every year:** a template or Copy, here.
+- **The same event every week:** [repeat it](calendar.md#repeat-an-event).
+- **Once:** create the event empty ([Create an event](events.md)).
+- **See last camp's children again:** Copy with participants (below).
 
-1. **Tick the roles.** Next to each you see how many have a place and how many wait. Who cancelled or did not come is not there.
-2. **Check the names.** Everybody whose age fits on the new date is ticked. Take ticks away, or set them for people who are too old or too
-   young.
-3. **Read what will happen**: who gets a place and who goes to the waitlist. Nothing is created before the last button, e.g. *Create and take over
-   38 people* – all or nothing.
+## Example
+
+Ferienlager Waldwiese has finished the camp 2026. For 2027 the treasurer chooses **Copy** in the menu of the camp 2026, enters 31 July 2027 as the
+start and takes along the 38 children and 3 waiting ones. All dates move by the same number of days; the new event is a **draft**, nobody gets a mail or an invoice.
+
+## How to
+
+### Create and use a template
+
+1. **Create a template:** in the list of events, in the menu of the row **Save as template** (enter a title), or *Events → Event templates* →
+   **New**. Which templates exist after the installation depends on your choice (e.g. *Event with registration*, *Meeting (free)*, *General
+   meeting*, for camps *Camp (children, overnight)*).
+2. **Use it:** *Events → Events* → **Create event → From a template …**: choose the template, **Title** and **Start**. All dates move by
+   the same number of days; the time stays.
+3. The new event opens in the form: check it, **Save**.
+
+Invoices and bookings are never copied. A role keeps an invisible identifier, so that statistics and group rules recognise *Child* of 2027 as
+the same role as *Child* of 2026 – even after a rename.
+
+### Copy an event
+
+1. In the list of events, in the menu of the row **Copy**, or **Create event → Use an existing event as the template …**.
+2. Enter title and start, **Continue**.
+3. Second step **Take over participants** (only if there are any): see below.
+4. The button names what is created, e.g. **Create and take over 38 people**.
+
+### Take over participants
+
+1. **Tick the roles**: next to them it says how many have a place and how many wait. Whoever declined or did not show up does not appear.
+2. **Check the names**: everybody whose age fits the new date is ticked. You can untick; people who are too old or too young are ticked one by one.
+3. **Read what happens**: who gets a place, who goes to the waitlist. Nothing is created until the last button – all or nothing.
 
 | Before | In the new event |
 |---|---|
-| a place (registered, confirmed or attended) | a place, in the order of the registrations before; without a free place the waitlist. Reserve places stay free |
-| waitlist | waitlist, with the date and the priority from before: nobody loses the place in the queue |
-| too old, too young, without a date of birth | only when you tick the person |
-| anonymised, asked for the deletion of the data, a child without a legal guardian | never; the reason is shown |
+| Place (registered, confirmed, attended) | a place, in the order of the earlier registration; if all are taken, the waitlist. Reserve places stay free |
+| Waitlist | waitlist, with the earlier date and priority |
+| too old, too young, no date of birth | only if you tick the person one by one |
+| anonymised, deletion asked for, child without a legal guardian | never; the reason is shown |
 
-**It happens quietly.** Nobody gets a mail or an invoice, and automations that start at a registration do not run. As long as the new event is a
-draft, the people taken over do not see it in the portal either. With *Send a confirmation*, everybody taken over (for a child its legal guardian)
-gets the usual confirmation of the registration with the status, and the registration is in the portal at once.
+**It happens quietly:** nobody gets a mail or an invoice, and automations do not start. As long as the new event is a draft, those taken over do not see it in the portal either. With the tick **Send
+a confirmation**, everybody taken over (for children the legal guardian) gets the usual confirmation. The prices and instalments of the new event apply; a reduced price, a reserve place and the
+answers to questions are not taken over. Nothing changes in the old event.
 
-The prices and instalments are those of the new event. A reduced price, a reserve place and the answers to the questions of the registration are
-not taken over. Nothing changes in the old event.
+### Understand the status by date
 
-Who may edit the old event can take its participants along. REST and MCP do the same, with a preview (`dry_run`,
-[API](../api/rest.md#taking-participants-along)).
+*Registration opens*, *Registration closes*, the start and the end change the status by themselves; you see them in the tab **Schedule** of the event.
+Every date acts once: what you change by hand afterwards stays. You set **Announced** yourself.
 
-## Status by date
+- **Without an end of its own, registration closes at the start.** *Registration closes* takes over the start and moves with it; an emptied field
+  means the start again. A later time allows late registrations: the form warns in yellow.
+- **Cancelled, finished and archived events stay untouched.** If you put one back by hand (or with **Take place after all**), dates that have
+  passed no longer act; later ones do as always.
 
-*Registration opens* and *Registration closes* change the status (*Announced* you set yourself), and so do the start (*running*) and the end
-(*finished*). Each date acts once: a change by hand afterwards stays. Every change is in the audit log. Cancelled events are
-left alone; a date that passed while the event was cancelled does not act after *Take place after all* ([Calendar](calendar.md#cancelling-an-event)).
+Example: on 20 March by mistake *Finished*, on 15 April back to *Announced*. That *Registration opens* was on 1 April no longer changes the status; the start on 17 July makes the event *Running*.
 
-**Without an end of its own the registration closes at the start of the event.** *Registration closes* takes over the start as soon as you
-enter it and moves with it until you enter another time; an emptied field means the start again. The same holds for copies, recurring
-dates, REST and MCP; a template simply stays without an end.
+### Add documents and a public page
 
-You can also let people register after the start (late registrations). The form then shows a yellow warning, which does not stop
-you from saving, REST and MCP answer with `warnings`, and the registration stays open until then; afterwards the event is *Running*.
+1. *More details → Documents* (PDF, JPG, PNG, up to 10 MB), **Visible for**: *Participants and their legal guardians* (in the portal) or *Everyone (public page)*.
+   Whoever is on the waitlist does not see them.
+2. Tab *General*: tick **Public page**. The address of the page is shown under the tick; the page shows date, place, prices, places left, public documents
+   and the buttons to register. It never shows drafts or archived events.
 
-**Finished and archived events are left alone as well.** If you set one back to an active status by hand – in the form, with
-`PATCH /api/v1/events/{id}` or MCP `update_event` – it counts as checked at that moment: the dates that passed
-while it was finished or archived do not act afterwards and do not override the status you chose; later dates act as always:
+### Embed pages on a website
 
-```text
- 20 Mar "Finished" by mistake │ 1 Apr "registration opens" │ 15 Apr set back by hand: Announced │ 30 Jun closes │ 17 Jul start
-                              │ (finished: no effect)       │ stays Announced                     │ (only from Open) │ → Running
-```
-
-A change between two active statuses (e.g. *Open* → *Announced*) is not a check: the dates still due act as before.
-
-## Documents and image
-
-Documents (PDF, JPG, PNG, up to 10 MB) are visible for participants and their legal guardians in the portal, or for everyone on
-the public page. People on the waitlist do not see them. Files are stored privately.
-
-## Public page and embedding
-
-*Public page* shows `/events/<id>`: dates, place, prices, places, public documents and the registration buttons. Drafts and
-archived events are never shown.
-
-To show the page or a public form on your website, add `?embed=1` to its address – nothing has to be set up in Kasmin:
+Add `?embed=1` to the address of a public event page, a public form or the list of dates, and the page shows no logo and no frame, and any website may include it:
 
 ```html
-<iframe src="https://club.example.org/f/alumni?embed=1" style="width:100%;height:900px;border:0"></iframe>
+<iframe src="https://verein.example.org/f/sommerfest?embed=1" style="width:100%;height:900px;border:0"></iframe>
 ```
 
-**Which pages may be embedded** (before, only the websites of the setting *Websites that may
-embed public pages*, which is gone). With `?embed=1` the page leaves out the logo and the frame of Kasmin, and the browser
-allows **any website** to show it (`Content-Security-Policy: frame-ancestors *`, no `X-Frame-Options`):
+Without `?embed=1`, and for all other pages (registration, portal, administration), it stays with Kasmin itself. An embedded page is always a guest, even if you are
+logged in to Kasmin. An embedded form is protected against spam (hidden field, small calculation, 5 sends per minute and address). Links of the list of dates and the sign-up open in the whole window.
 
-| Page | With `?embed=1` | Without `?embed=1` |
-|---|---|---|
-| public event page `/events/<id>` | any website | only Kasmin itself |
-| public form `/f/<address>`, also the answer after sending it | any website | only Kasmin itself |
-| list of dates `/calendar` ([Calendars](calendar.md#list-of-dates-on-the-website)) | any website | only Kasmin itself |
-| everything else: login, portal, administration, installation, sign-up, confirmation links, system pages, API | only Kasmin itself | only Kasmin itself |
+## Typical mistakes
 
-Why the same public pages without `?embed=1` stay with Kasmin: they are the full pages with the logo and links meant for
-the browser window; nobody needs them in a frame, and keeping every page that is not meant for frames out of them is the
-simplest protection against a website that lays a page of Kasmin under its own buttons (clickjacking).
+- **The copy has no participants.** Without a tick in the second step nobody is taken over.
+- **The copy is not visible.** A new event is a draft: set the status or let it change by date.
+- **Those taken over got no mail.** That is intended; tick **Send a confirmation**, or write a mailing.
+- **The embedded page stays empty.** Without `?embed=1` Kasmin shows the page only in its own window.
 
-**An embedded page always acts as a guest.** The browser never sends the session cookie of Kasmin into a frame of another
-website: the cookie has `SameSite=Lax` (Kasmin keeps `lax` even if `SESSION_SAME_SITE=none` is set in `.env`). Somebody who
-is logged in to Kasmin sees the embedded form exactly as a stranger does; it can neither read nor change anything of the
-login.
+## Related topics
 
-**Forms in a frame** work without that cookie:
-
-```
-  website of the organisation ── iframe ──► /f/alumni?embed=1 (guest, no cookie)
-                                               │ send
-                                               ▼
-                         POST /f/alumni?embed=1 ── no CSRF token needed for /f/…
-                                               ├─ honeypot, proof of work (about a second), 5 per minute and address
-                                               ├─ error  → the form again, with the messages, in the frame
-                                               └─ ok     → "Thank you", in the frame; the confirmation mail follows
-```
-
-The public forms need no CSRF token (there is no login to misuse); the proof of work, a hidden field for bots and the limit of
-5 sendings per minute and address protect them, in a frame as anywhere else. A **sign-up form** (kind *sign-up*) continues
-with the page of the code, which needs the session: embedded, it is sent in the whole window (`target="_top"`), where Kasmin
-is the website itself. The registration of children also opens outside the frame, because it needs a login.
+- [Create an event](events.md)
+- [Recurring dates](calendar.md)
+- [Registration and waitlist](registration.md)
+- [Invoices](../money/invoices.md)

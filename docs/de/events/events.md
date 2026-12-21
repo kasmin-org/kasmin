@@ -11,7 +11,7 @@ welchem Preis und wie vielen Plätzen) und Fristen fest. Kasmin nimmt die Anmeld
 - **Einmalig oder jedes Jahr gleich?** Legen Sie die Veranstaltung neu an. Kommt sie jedes Jahr wieder, speichern Sie die
   erste als Vorlage ([Vorlagen und Kopieren](templates.md)).
 - **Dieselbe Veranstaltung jede Woche oder jeden Monat?** Legen Sie den ersten Termin an und wiederholen Sie ihn
-  ([Wiederkehrende Termine](calendar.md#wiederkehrende-termine)).
+  ([Wiederkehrende Termine](calendar.md#eine-veranstaltung-wiederholen)).
 - **Nur ein Termin im Kalender, ohne Anmeldung?** Legen Sie die Veranstaltung ohne Rolle an: Ohne Rolle gibt es keine
   Anmeldung.
 - **Veranstaltungen derselben Art** (alle Ferienlager, alle Ehemaligentreffen) gehören in eine **Reihe**. Mit der
@@ -38,10 +38,10 @@ Die Anmeldung öffnet am 1. März und schließt am 15. Mai. Ein Bus mit 50 Plät
    **Bestehende Veranstaltung als Vorlage verwenden …** stehen unter [Vorlagen und Kopieren](templates.md).)
 2. Reiter **Allgemein**: Titel, **Reihe**, **Beginn**, **Ende**, **Ort**, **Anmeldung öffnet**, **Anmeldung schließt**. Ohne
    eigene Zeit schließt die Anmeldung mit dem Beginn der Veranstaltung. Mit dem Häkchen **Öffentliche Seite** bekommt die
-   Veranstaltung eine Seite, die alle mit dem Link öffnen ([Öffentliche Seite](templates.md#öffentliche-seite-und-einbettung)).
+   Veranstaltung eine Seite, die alle mit dem Link öffnen ([Öffentliche Seite](templates.md#seiten-auf-der-website-einbetten)).
 3. Abschnitt **Weitere Angaben** (eingeklappt): Adresse, Kontakt, **Veranstaltet von**, Bild, Dokumente, **Antworten
    änderbar bis**, **Stichtag für das Alter**. Wer die Person eintragen darf, steht unter
-   [Die veranstaltende Person](calendar.md#die-veranstaltende-person).
+   [Die veranstaltende Person](calendar.md#die-veranstaltende-person-eintragen).
 4. Reiter **Rollen und Plätze**: **Rolle hinzufügen** (siehe unten).
 5. Reiter **Preise und Raten**: Ratenplan, Rabatte, Stornogebühr und Stornobedingungen. Das beschreibt
    [Rechnungen](../money/invoices.md#2-preise-ratenplan-und-ermäßigungen-pro-veranstaltung).
@@ -49,7 +49,7 @@ Die Anmeldung öffnet am 1. März und schließt am 15. Mai. Ein Bus mit 50 Plät
 
 Eine neue Veranstaltung ist ein **Entwurf**: Niemand sieht sie. Der Status wechselt mit den Terminen: *Anmeldung öffnet*
 macht sie zu **Anmeldung offen**, *Anmeldung schließt* zu **Anmeldung geschlossen**, der Beginn zu **Läuft**, das Ende zu
-**Beendet** ([Status nach Termin](templates.md#status-nach-termin)). **Angekündigt** und **Archiviert** stellen Sie selbst ein.
+**Beendet** ([Status nach Termin](templates.md#den-status-nach-terminen-verstehen)). **Angekündigt** und **Archiviert** stellen Sie selbst ein.
 Eine Veranstaltung, zu der Buchungen, Auslagen oder Eingangsrechnungen gehören, lässt sich nicht löschen – archivieren Sie sie.
 
 *Weitere Funktionen hinzufügen* am Ende eines Reiters zeigt, was nur manche Veranstaltungen brauchen: **Bus**,
@@ -66,12 +66,12 @@ Veranstaltung nur einmal erlaubt. Reiter *Rollen und Plätze* → **Rolle hinzuf
 | **Name** | steht im Portal, in Listen, Mails und auf Rechnungen |
 | **Art der Rolle** | **Teilnahme** oder **Team**. Team: Wer so eingetragen ist, sieht die Veranstaltung auch mit einer Rolle „nur eigene Veranstaltungen“ ([Rollen](../administration/roles.md#nur-eigene-veranstaltungen)) und wird bei Einteilungen zuerst verteilt |
 | **Plätze** | leer = unbegrenzt |
-| **Reserveplätze** | werden nicht vergeben; die Warteliste beginnt früher ([Reserveplätze](registration.md#reserveplätze)) |
+| **Reserveplätze** | werden nicht vergeben; die Warteliste beginnt früher ([Reserveplätze](registration.md#reserveplätze-vergeben)) |
 | **Mindestalter**, **Höchstalter** | zählen am Beginn der Veranstaltung oder am **Stichtag für das Alter** |
 | **Anmeldung durch** | **Erziehungsberechtigte**, **Person selbst** oder **Nur Team**. Vorgeschlagen wird: Teilnehmende melden die Erziehungsberechtigten an, Team-Personen nur das Team. Ohne Kinder gibt es nur *Person selbst* und *Nur Team* |
 | **Preis** | der Preis der Rolle |
-| **Fragen bei der Anmeldung** | ein Formular mit Fragen ([Formulare](forms.md#fragen-einer-veranstaltung)) |
-| **Neue Anmeldungen kommen auf die Warteliste** | niemand bekommt direkt einen Platz; das Team vergibt sie ([Warteliste](registration.md#warteliste)) |
+| **Fragen bei der Anmeldung** | ein Formular mit Fragen ([Formulare](forms.md#fragen-einer-veranstaltung-verwenden)) |
+| **Neue Anmeldungen kommen auf die Warteliste** | niemand bekommt direkt einen Platz; das Team vergibt sie ([Warteliste](registration.md#die-warteliste-führen)) |
 
 Eine Rolle mit Anmeldungen lässt sich nicht löschen. Eine Anmeldung ist immer **verbindlich**: Wer einen Platz bekommt, ist
 angemeldet. Soll das Team auswählen, setzen Sie bei der Rolle das Häkchen *Neue Anmeldungen kommen auf die Warteliste*.

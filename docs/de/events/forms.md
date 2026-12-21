@@ -34,7 +34,7 @@ Küche liest *Ja, und zwar: Nüsse* in ihrer Liste; die Anreise steht in der Lis
    (lässt sich später nicht mehr ändern).
 2. **Name** und, wenn Sie wollen, **Beschreibung**.
 3. Bei der Art *Person*:
-   - **Für**: wer es ausfüllt ([siehe unten](#für-wen-ein-formular-gilt)).
+   - **Für**: wer es ausfüllt ([siehe unten](#festlegen-für-wen-ein-formular-gilt)).
    - **Höchstalter**: bis einschließlich dieses Alters gilt das Formular (leer: ohne Grenze).
    - **Bestätigen alle … Tage**: z. B. 365 für jährlich.
    - **Notfallkontakte anzeigen**: zeigt oben die Notfallkontakte der Person.
@@ -95,7 +95,7 @@ Die Antworten stehen in der Liste *Antworten*, in der Zeile der Anmeldung (**Ant
 eigenen Listen. Vertrauliche Fragen erscheinen nirgends in Mails. Die Familie sieht vor der Anmeldung Plätze, Preis, Raten und
 Stornobedingungen.
 
-### Für wen ein Formular gilt
+### Festlegen, für wen ein Formular gilt
 
 Bei einem Personenformular bestimmt **Für**, wer es ausfüllt:
 
@@ -137,7 +137,7 @@ Hat ein Formular **Für Veranstaltungen verlangen**:
 
 - **Ein Formular erscheint im Portal nicht.** *Für* passt nicht zur Person (z. B. *Kinder* für eine Erwachsene), das Höchstalter ist überschritten oder
   die Person ist in keiner der gewählten Gruppen.
-- **Die Küche sieht eine Allergie nicht.** Die Liste ist nicht für die Frage eingestellt: Wählen Sie die Frage als Spalte ([Listen](lists.md#eigene-listen)).
+- **Die Küche sieht eine Allergie nicht.** Die Liste ist nicht für die Frage eingestellt: Wählen Sie die Frage als Spalte ([Listen](lists.md#eine-eigene-liste-anlegen)).
 - **Eine Möglichkeit lässt sich nicht löschen.** Es gibt Antworten; sie bleibt als *nicht mehr angeboten* stehen.
 - **Eine Bezeichnung wird abgelehnt.** Sie kommt im Formular schon vor (Groß- und Kleinschreibung zählt nicht).
 - **Vertrauliche Felder lassen sich nicht ändern.** Mit Antworten dürfen nur Personen mit Zugriff auf Gesundheitsdaten sie entfernen oder

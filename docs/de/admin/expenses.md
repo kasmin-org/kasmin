@@ -344,7 +344,8 @@ gehört weiter dem Verein, bis es ausgegeben ist, und jeder Beleg wird aus diese
 
 1. **Die Kassa anlegen**, einmal: *Finanzen → Kontenplan → Konto anlegen* in der Gruppe *Flüssige Mittel*, z. B. *Kassa Küche*; dann ✎
    und *Geldkonto: Kasse*.
-2. **Geld in die Kassa:** *Finanzen → Buchungen → Buchung erfassen → Einfache Buchung*.
+2. **Geld in die Kassa:** *Finanzen → Buchungen → Buchung erfassen → Einnahme oder Ausgabe*, *Zwischen eigenen Geldkonten*: von der
+   Bank (oder der Hauptkassa) in die *Kassa Küche*.
 3. **Die Belege aus der Kassa buchen:** eine Buchung je Beleg oder eine für mehrere, mit den Fotos und der Kostenstelle des Ferienlagers.
 4. **Den Rest zurück** in die Kasse oder auf die Bank. Die Kassa bleibt für das nächste Ferienlager, oder Sie schalten das Konto aus.
 

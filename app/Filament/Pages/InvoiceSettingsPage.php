@@ -20,7 +20,6 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Support\Icons\Heroicon;
-use RuntimeException;
 
 /**
  * Settings of the invoices: at the top the switches that take effect at once (numbers per year – a switch with

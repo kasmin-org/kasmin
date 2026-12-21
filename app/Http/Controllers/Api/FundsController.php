@@ -88,10 +88,9 @@ class FundsController extends AccountingController
     /** @return array<string, mixed> */
     private function data(Request $request, ?Fund $fund): array
     {
-        $data = $request->validate([
+        return $request->validate([
             'name' => [$fund === null ? 'required' : 'sometimes', 'string', 'max:120', Rule::unique('funds', 'name')->ignore($fund?->id)],
             'note' => ['sometimes', 'nullable', 'string', 'max:2000'], 'sort' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
         ]);
-        return $data;
     }
 }

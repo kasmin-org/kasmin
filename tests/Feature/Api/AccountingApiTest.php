@@ -99,7 +99,7 @@ class AccountingApiTest extends TestCase
         $token = $this->token();
         $bank = collect((array) $this->withToken($token)->getJson($this->url('/accounts'))->assertOk()->json('data'))->firstWhere('name', 'Bank');
         $this->assertSame(['asset', 'bank', true, true, false, 0], [$bank['type'], $bank['money'], $bank['system'], $bank['type_locked'], $bank['deletable'], $bank['balance']]);
-        $this->assertArrayNotHasKey('funds', $bank, 'a fund is no longer assigned to a bank account');
+        $this->assertArrayNotHasKey('funds', (array) $bank, 'a fund is no longer assigned to a bank account');
 
         // Without a group 422 with the groups of the type to choose from; nothing is put anywhere silently.
         $missing = $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income'])->assertUnprocessable()

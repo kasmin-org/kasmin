@@ -72,7 +72,7 @@ file, is corrected by cancelling (section 5) and entering the invoice again.
 **Invoices from before the start of the accounting** (dated before the first period) can be entered so that they can
 be paid from Kasmin, but they are **not booked**, and they are not part of the opening Kasmin makes: their expense belongs
 to the time before. Type in what is still open of them as a booking on the start day – *Funds (equity)* with the *General fund* to *Payables to
-suppliers* with the supplier on the line (*Finance → Bookings → Record a booking → Simple booking* offers the supplier on that account). Their payments are booked as usual. If the first period is later moved
+suppliers* with the supplier on the line (*Finance → Bookings → Record a booking → Booking with several lines*, with fixed assets and deferrals, offers the supplier on that account). Their payments are booked as usual. If the first period is later moved
 to start earlier, Kasmin books these invoices then (as it does with the invoices it issues).
 
 The **dates** of the invoice, of a payment and of a cancellation are checked like every date that is booked (see

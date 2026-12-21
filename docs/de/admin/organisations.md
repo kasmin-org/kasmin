@@ -124,7 +124,7 @@ Details einer Buchung, die REST-Antworten der Buchungen (`organisation` einer Ze
 - Eine Rechnung von **vor dem Beginn der Buchhaltung** ist Teil der Eröffnung, mit der Organisation in ihrer Zeile
   (*Forderungen (Gemeinde Hügeldorf)* an den Allgemeinen Fonds), und ihre spätere Zahlung wird von dort aus gebucht.
 - Eine **getippte Buchung** nennt auf *Forderungen* und *Guthaben* eine Organisation statt einer Person (*Finanzen →
-  Buchungen → Buchung erfassen → Einfache Buchung* bietet dort das Feld an; REST `lines.*.organisation`, MCP `create_booking`) – z. B. für das, was
+  Buchungen → Buchung erfassen → Buchung mit mehreren Zeilen* bietet dort das Feld an; REST `lines.*.organisation`, MCP `create_booking`) – z. B. für das, was
   eine Organisation vor Kasmin schuldete. Eine Zeile gehört einer Person **oder** einer Organisation, nie beiden.
 - Eine Lieferant:in, die auch Kund:in ist, hat zwei Arten offener Posten: *Verbindlichkeiten aus Lieferungen* (was der Verein
   ihr schuldet) und *Forderungen* (was sie dem Verein schuldet). Kasmin rechnet sie nicht gegeneinander auf; zahlen Sie die

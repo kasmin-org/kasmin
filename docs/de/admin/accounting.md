@@ -684,7 +684,8 @@ Ein Link erscheint nur, wenn man die Seite öffnen darf, zu der er führt; die R
 
 | Punkt | Was passiert |
 |---|---|
-| Einfache Buchung | das Formular unten auf dieser Seite |
+| Einnahme oder Ausgabe | das Formular unten auf dieser Seite – ohne Soll und Haben |
+| Buchung mit mehreren Zeilen | nur mit [Anlagen und Abgrenzungen](#anlagen-und-abgrenzungen-für-die-bilanz): das Formular mit Soll und Haben (unten) |
 | Eingangsrechnung | *Buchungen → Eingangsrechnungen* öffnet mit dem Formular *Eingangsrechnung eintragen* ([Eingangsrechnungen](supplier-invoices.md)) |
 | Auslage | *Auslagen* mit *Auslage eintragen* ([Auslagen](expenses.md)) |
 | Anlage | *Buchungen → Anlagen* mit *Anlage erfassen* ([Anlagen](fixed-assets.md)) |
@@ -693,9 +694,32 @@ Die Belege behalten ihre eigenen Seiten und Prüfungen (Freigaben, Auszahlungen,
 Formular dorthin. REST und MCP geben je Buchung dasselbe – `origin`, `source` (der Beleg) und die Konten jeder Seite, siehe
 [API](api.md).
 
-### Eine einfache Buchung
+### Eine Einnahme oder Ausgabe
 
-*Finanzen → Buchungen → Buchung erfassen → Einfache Buchung*: Datum, Text, Belegnummer und Beleg (Foto oder PDF) und beliebig viele Zeilen – z. B. ein
+*Finanzen → Buchungen → Buchung erfassen → Einnahme oder Ausgabe* fragt, ohne Soll und Haben:
+
+- **Einnahme oder Ausgabe?**
+- **Betrag**
+- **Wofür** – ein Ertragskonto bei einer Einnahme (z. B. *Spenden*), ein Aufwandskonto bei einer Ausgabe (z. B. *Verpflegung*); Konten, die
+  Kasmin selbst führt (Ermäßigungen, Abschreibungen, Umlagen), stehen nicht zur Wahl
+- **Kassa oder Bank** – das Geldkonto, auf das das Geld kam oder von dem es ging
+- die **Kostenstelle** (nur mit Kostenstellen; leer: die Standard-Kostenstelle), **Datum**, **Text**, Belegnummer und Beleg (Foto oder PDF)
+
+Kasmin macht daraus die zwei Zeilen. Beispiel: eine Ausgabe von 42,50 für Verpflegung aus der Kassa wird
+
+| Konto | Soll | Haben |
+|---|---|---|
+| Verpflegung | 42,50 | |
+| Kassa | | 42,50 |
+
+eine Einnahme von 50,00 Spenden auf die Bank wird *Bank 50,00 Soll, Spenden 50,00 Haben*. **Zwischen eigenen Geldkonten** bucht Geld
+von einem Geldkonto auf ein anderes (*Woher*, *Wohin*), z. B. 300,00 von der Bank in die Kassa – ohne Ertrag, Aufwand und Kostenstelle.
+Journal, Kontoblatt und Exporte zeigen die Buchung mit Soll und Haben wie jede andere.
+
+### Eine Buchung mit mehreren Zeilen
+
+Nur solange [Anlagen und Abgrenzungen](#anlagen-und-abgrenzungen-für-die-bilanz) eingeschaltet ist: *Buchung erfassen → Buchung mit
+mehreren Zeilen*: Datum, Text, Belegnummer und Beleg (Foto oder PDF) und beliebig viele Zeilen mit Soll und Haben – z. B. ein
 Einkauf für Verpflegung und Material, bar bezahlt:
 
 | Konto | Soll | Haben |

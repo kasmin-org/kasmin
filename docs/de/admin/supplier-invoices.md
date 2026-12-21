@@ -72,8 +72,8 @@ korrigiert, indem man storniert (Abschnitt 5) und die Rechnung neu einträgt.
 **Rechnungen von vor dem Beginn der Buchhaltung** (mit Datum vor der ersten Periode) lassen sich eintragen, damit sie
 aus Kasmin bezahlt werden können, werden aber **nicht gebucht** und sind nicht Teil der Eröffnung, die Kasmin anlegt: Ihr Aufwand
 gehört in die Zeit davor. Was von ihnen noch offen ist, geben Sie als Buchung am Starttag ein – *Fonds (Eigenkapital)* mit dem
-*Allgemeinen Fonds* an *Verbindlichkeiten aus Lieferungen* mit der Lieferant:in in der Zeile (*Finanzen → Buchungen → Buchung erfassen → Einfache Buchung* bietet auf diesem
-Konto die Lieferant:in an). Ihre Zahlungen werden wie üblich gebucht. Wird der Beginn der ersten Periode später nach vorne
+*Allgemeinen Fonds* an *Verbindlichkeiten aus Lieferungen* mit der Lieferant:in in der Zeile (*Finanzen → Buchungen → Buchung erfassen → Buchung mit mehreren Zeilen*, mit Anlagen und
+Abgrenzungen, bietet auf diesem Konto die Lieferant:in an). Ihre Zahlungen werden wie üblich gebucht. Wird der Beginn der ersten Periode später nach vorne
 verschoben, bucht Kasmin diese Rechnungen dann (wie die Rechnungen, die er ausstellt).
 
 Die **Daten** der Rechnung, einer Zahlung und einer Stornierung werden wie jedes gebuchte Datum geprüft (siehe

@@ -17,7 +17,7 @@ return [
     'ledger_of' => 'Kontoblatt von :account',
     'capture' => 'Buchung erfassen',
     'capture_items' => [
-        'simple' => 'Einfache Buchung', 'supplier_invoice' => 'Eingangsrechnung', 'expense' => 'Auslage', 'asset' => 'Anlage',
+        'simple' => 'Einnahme oder Ausgabe', 'lines' => 'Buchung mit mehreren Zeilen', 'supplier_invoice' => 'Eingangsrechnung', 'expense' => 'Auslage', 'asset' => 'Anlage',
     ],
     'print' => 'Drucken',
 ];

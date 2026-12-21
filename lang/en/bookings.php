@@ -17,7 +17,7 @@ return [
     'ledger_of' => 'Ledger of :account',
     'capture' => 'Record a booking',
     'capture_items' => [
-        'simple' => 'Simple booking', 'supplier_invoice' => 'Supplier invoice', 'expense' => 'Expense claim', 'asset' => 'Fixed asset',
+        'simple' => 'Income or expense', 'lines' => 'Booking with several lines', 'supplier_invoice' => 'Supplier invoice', 'expense' => 'Expense claim', 'asset' => 'Fixed asset',
     ],
     'print' => 'Print',
 ];

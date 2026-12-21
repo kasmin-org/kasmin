@@ -74,11 +74,9 @@ class ReceiptFilesTest extends TestCase
     public function test_a_path_typed_into_the_form_is_refused(): void
     {
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
-        Livewire::test(ManageJournalEntries::class)->callAction('book', [
-            'date' => '2027-02-01', 'text' => 'Shop', 'receipt_path' => ['tampered' => 'backups/kasmin.sql.gz'], 'lines' => [
-                ['account' => Account::query()->where('name', 'Food')->value('id'), 'debit' => '10.00', 'credit' => null],
-                ['account' => Account::system('cash')->id, 'debit' => null, 'credit' => '10.00'],
-            ],
+        Livewire::test(ManageJournalEntries::class)->callAction('simple', [
+            'kind' => 'expense', 'amount' => '10.00', 'account' => Account::query()->where('name', 'Food')->value('id'), 'money' => Account::system('cash')->id,
+            'date' => '2027-02-01', 'text' => 'Shop', 'receipt_path' => ['tampered' => 'backups/kasmin.sql.gz'],
         ])->assertHasActionErrors(['receipt_path']);
         $this->assertSame(0, JournalEntry::query()->count());
     }

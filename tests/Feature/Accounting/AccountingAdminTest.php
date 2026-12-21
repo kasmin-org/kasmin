@@ -78,6 +78,7 @@ class AccountingAdminTest extends TestCase
     public function test_a_split_booking_typed_in_and_reversed(): void
     {
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        Settings::set('use_balance_sheet', '1'); // the booking with several lines
         Livewire::test(ManageJournalEntries::class)->callAction('book', [
             'date' => '2027-03-01', 'text' => 'Shop', 'lines' => [
                 ['account' => Account::query()->where('name', 'Food')->value('id'), 'debit' => '30.00', 'credit' => null],

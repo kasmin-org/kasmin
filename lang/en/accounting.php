@@ -28,6 +28,8 @@ return [
     ],
     'reversal_of' => 'Reversal of no. :number: :text',
     'errors' => [
+        'simple_kind' => 'Choose income, expense or money between own money accounts.',
+        'simple_invalid' => 'The booking does not fit: give an amount above 0, what it was for (between own money accounts another money account), and cash or bank.',
         'confirmation' => 'The confirmation sentence does not match.',
         'expense_event' => 'This event does not exist.',
         'change_nothing' => 'Choose what is changed: the cost centre or an account.',
@@ -192,6 +194,15 @@ return [
     'entry' => 'Booking', 'journal' => 'Bookings', 'book' => 'New booking', 'kind' => 'Kind', 'show' => 'Show', 'reverse' => 'Reverse',
     'reverse_hint' => 'A reversal books the same amounts on the opposite sides. The booking itself stays, so everything can be traced.',
     'entry_hint' => 'Debit and credit must add up to the same amount. Income and expenses get a cost centre; without one the standard cost centre is used.',
+    // The simple booking: income or expense without debit and credit
+    'simple' => [
+        'heading' => 'Book income or an expense',
+        'hint' => 'For money that came into the cash box or the bank account or went out of it, or that went from the bank to the cash box. Kasmin makes the booking.',
+        'kind' => 'Income or expense?', 'kinds' => ['income' => 'Income', 'expense' => 'Expense', 'transfer' => 'Between own money accounts'],
+        'for' => 'What for', 'for_hint' => ['income' => 'What the money came for, e.g. donations.', 'expense' => 'What the money was spent on, e.g. food.', 'transfer' => 'The account the money goes to, e.g. the cash box.'],
+        'to' => 'To', 'from' => 'From',
+        'money' => 'Cash or bank', 'text_placeholder' => 'e.g. shopping for the summer party',
+    ],
     'kinds' => ['manual' => 'Typed in', 'invoice' => 'Invoice', 'credit_note' => 'Credit note', 'payment' => 'Payment', 'refund' => 'Refund', 'credit' => 'Credit',
         'expense' => 'Expense', 'expense_payout' => 'Payout', 'donation' => 'Donation', 'allocation' => 'Allocation', 'closing' => 'Closing',
         'fund_transfer' => 'Fund transfer', 'opening' => 'Opening', 'supplier_invoice' => 'Supplier invoice', 'supplier_payment' => 'Payment to a supplier',

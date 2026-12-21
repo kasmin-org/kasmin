@@ -321,7 +321,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 4
+			count: 2
 			path: app/Filament/Pages/InvoiceSettingsPage.php
 
 		-
@@ -862,12 +862,6 @@ parameters:
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 3
-			path: app/Filament/Resources/Funds/FundResource.php
-
-		-
-			message: '#^Casting to int something that''s already int\.$#'
-			identifier: cast.useless
-			count: 1
 			path: app/Filament/Resources/Funds/FundResource.php
 
 		-
@@ -1617,7 +1611,7 @@ parameters:
 		-
 			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
 			identifier: arrayFilter.strict
-			count: 3
+			count: 2
 			path: app/Filament/Resources/Periods/PeriodResource.php
 
 		-
@@ -1659,7 +1653,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 6
+			count: 5
 			path: app/Filament/Resources/Periods/PeriodResource.php
 
 		-
@@ -1719,7 +1713,7 @@ parameters:
 		-
 			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
 			identifier: callable.nonCallable
-			count: 9
+			count: 8
 			path: app/Filament/Resources/Periods/PeriodResource.php
 
 		-
@@ -2165,12 +2159,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Http/Controllers/Api/AccountingController.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: app/Http/Controllers/Api/AccountingReportsController.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -5161,15 +5149,9 @@ parameters:
 			path: app/Support/Api/AccountingPresenter.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: app/Support/Api/AccountingPresenter.php
-
-		-
 			message: '#^Casting to int something that''s already int\.$#'
 			identifier: cast.useless
-			count: 2
+			count: 1
 			path: app/Support/Api/AccountingPresenter.php
 
 		-
@@ -8851,12 +8833,6 @@ parameters:
 			path: tests/Feature/Api/AccountingApiTest.php
 
 		-
-			message: '#^Cannot access offset ''account_difference'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Api/AccountingApiTest.php
-
-		-
 			message: '#^Cannot access offset ''after'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -8890,12 +8866,6 @@ parameters:
 			message: '#^Cannot access offset ''deletable'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
-			path: tests/Feature/Api/AccountingApiTest.php
-
-		-
-			message: '#^Cannot access offset ''funds'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
 			path: tests/Feature/Api/AccountingApiTest.php
 
 		-
@@ -11549,12 +11519,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/Import/PeopleImporterTest.php
-
-		-
-			message: '#^Method Tests\\Feature\\Install\\AccountingChoiceTest\:\:switches\(\) should return array\<string, string\|null\> but returns array\<string, mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: tests/Feature/Install/AccountingChoiceTest.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'

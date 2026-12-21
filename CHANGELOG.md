@@ -112,6 +112,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **Booking without debit and credit.** *Record a booking → Income or expense* asks income or expense, amount, what for (an income or
+  expense account), cash or bank, the cost centre (where cost centres are used), date, text and receipt – or money between own money
+  accounts (from the bank to the cash box); Kasmin makes the two lines. The form with debit and credit is now *Booking with several
+  lines* and is offered only while *Fixed assets and deferrals (for the balance sheet)* is on. Journal, ledger and exports show debit and
+  credit as before; REST and MCP are unchanged ([Income or an expense](docs/admin/accounting.md#income-or-an-expense)).
 - **A SEPA file of expense claims has always one transfer per person**, with the sum and the purposes of their claims; the tick *One
   transfer per person* is gone. REST `POST /expense-claims/pay` and MCP `pay_expense_claims` ignore `per_person`
   ([Expense claims](docs/admin/expenses.md)).

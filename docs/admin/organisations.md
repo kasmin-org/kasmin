@@ -125,7 +125,7 @@ booking, the REST answers of the bookings (`organisation` of a line) and the led
 - An invoice from **before the start of the accounting** is part of the opening with the organisation on its line
   (*Receivables (Municipality of Hilltown)* against the general fund), and its later payment is booked from there.
 - A **typed booking** names an organisation instead of a person on *Receivables* and *Credits* (*Finance → Bookings →
-  New booking* offers the field there; REST `lines.*.organisation`, MCP `create_booking`) – e.g. for what an organisation
+  Record a booking → Booking with several lines* offers the field there; REST `lines.*.organisation`, MCP `create_booking`) – e.g. for what an organisation
   owed before Kasmin. A line belongs to a person **or** an organisation, never to both.
 - A supplier that is also a customer has two kinds of open items: *Payables to suppliers* (what the organisation owes it)
   and *Receivables* (what it owes the organisation). Kasmin does not set one off against the other; pay the supplier

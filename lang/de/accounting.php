@@ -28,6 +28,8 @@ return [
     ],
     'reversal_of' => 'Storno von Nr. :number: :text',
     'errors' => [
+        'simple_kind' => 'Wählen Sie Einnahme, Ausgabe oder Geld zwischen eigenen Geldkonten.',
+        'simple_invalid' => 'Die Buchung passt nicht: Geben Sie einen Betrag über 0 an, wofür das Geld war (bei Geld zwischen eigenen Konten ein anderes Geldkonto) und Kassa oder Bank.',
         'confirmation' => 'Der Bestätigungssatz stimmt nicht.',
         'expense_event' => 'Diese Veranstaltung gibt es nicht.',
         'change_nothing' => 'Wählen Sie, was geändert wird: die Kostenstelle oder ein Konto.',
@@ -192,6 +194,15 @@ return [
     'entry' => 'Buchung', 'journal' => 'Buchungen', 'book' => 'Neue Buchung', 'kind' => 'Art', 'show' => 'Anzeigen', 'reverse' => 'Stornieren',
     'reverse_hint' => 'Ein Storno bucht dieselben Beträge auf den Gegenseiten. Die Buchung selbst bleibt, damit alles nachvollziehbar ist.',
     'entry_hint' => 'Soll und Haben müssen denselben Betrag ergeben. Erträge und Aufwände bekommen eine Kostenstelle; ohne Angabe die Standard-Kostenstelle.',
+    // The simple booking: income or expense without debit and credit
+    'simple' => [
+        'heading' => 'Einnahme oder Ausgabe buchen',
+        'hint' => 'Für Geld, das in die Kassa oder auf die Bank gekommen oder von dort weggegangen ist, oder das von der Bank in die Kassa ging. Kasmin macht daraus die Buchung.',
+        'kind' => 'Einnahme oder Ausgabe?', 'kinds' => ['income' => 'Einnahme', 'expense' => 'Ausgabe', 'transfer' => 'Zwischen eigenen Geldkonten'],
+        'for' => 'Wofür', 'for_hint' => ['income' => 'Wofür das Geld gekommen ist, z. B. Spenden.', 'expense' => 'Wofür das Geld ausgegeben wurde, z. B. Verpflegung.', 'transfer' => 'Das Konto, auf das das Geld kommt, z. B. die Kassa.'],
+        'to' => 'Wohin', 'from' => 'Woher',
+        'money' => 'Kassa oder Bank', 'text_placeholder' => 'z. B. Einkauf für das Sommerfest',
+    ],
     'kinds' => ['manual' => 'Eingegeben', 'invoice' => 'Rechnung', 'credit_note' => 'Gutschrift', 'payment' => 'Zahlung', 'refund' => 'Rückzahlung', 'credit' => 'Guthaben',
         'expense' => 'Auslage', 'expense_payout' => 'Auszahlung', 'donation' => 'Spende', 'allocation' => 'Umlage', 'closing' => 'Abschluss',
         'fund_transfer' => 'Umbuchung zwischen Fonds', 'opening' => 'Eröffnung', 'supplier_invoice' => 'Eingangsrechnung', 'supplier_payment' => 'Zahlung an Lieferant:in',

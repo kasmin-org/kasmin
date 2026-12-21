@@ -674,7 +674,8 @@ A link is only shown to whom may open the page it leads to; an auditor sees all 
 
 | Item | What happens |
 |---|---|
-| Simple booking | the form below on this page |
+| Income or expense | the form below on this page – without debit and credit |
+| Booking with several lines | only with [fixed assets and deferrals](#fixed-assets-and-deferrals-for-the-balance-sheet): the form with debit and credit (below) |
 | Supplier invoice | *Bookings → Supplier invoices* opens with its form *Enter supplier invoice* ([Supplier invoices](supplier-invoices.md)) |
 | Expense claim | *Expense claims* with *Enter expense claim* ([Expense claims](expenses.md)) |
 | Fixed asset | *Bookings → Fixed assets* with *Register asset* ([Fixed assets](fixed-assets.md)) |
@@ -683,10 +684,33 @@ The documents keep their own pages and checks (approvals, payouts, depreciation)
 REST and MCP give the same per booking – `origin`, `source` (the document) and the accounts of each side, see
 [API](api.md).
 
-### A simple booking
+### Income or an expense
 
-*Finance → Bookings → Record a booking → Simple booking*: date, text, receipt number and receipt (photo or PDF), and any number of lines –
-e.g. one shop receipt for food and material paid in cash:
+*Finance → Bookings → Record a booking → Income or expense* asks, without debit and credit:
+
+- **Income or expense?**
+- **Amount**
+- **What for** – an income account for income (e.g. *Donations*), an expense account for an expense (e.g. *Food*); accounts Kasmin
+  keeps itself (discounts, depreciation, allocations) are not offered
+- **Cash or bank** – the money account the money came to or went from
+- the **cost centre** (only with cost centres; empty: the standard cost centre), **date**, **text**, receipt number and receipt (photo or PDF)
+
+Kasmin makes the two lines. Example: an expense of 42.50 for food from the cash box becomes
+
+| Account | Debit | Credit |
+|---|---|---|
+| Food | 42.50 | |
+| Cash | | 42.50 |
+
+income of 50.00 donations to the bank becomes *Bank 50.00 debit, Donations 50.00 credit*. **Between own money accounts** moves
+money from one money account to another (*From*, *To*), e.g. 300.00 from the bank to the cash box – without income, expense or cost
+centre. Journal, ledger and exports show the booking with debit and credit like every other one.
+
+### A booking with several lines
+
+Only while [fixed assets and deferrals](#fixed-assets-and-deferrals-for-the-balance-sheet) is switched on: *Record a booking → Booking
+with several lines*: date, text, receipt number and receipt (photo or PDF), and any number of lines with debit and credit – e.g. one
+shop receipt for food and material paid in cash:
 
 | Account | Debit | Credit |
 |---|---|---|

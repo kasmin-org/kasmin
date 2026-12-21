@@ -26,7 +26,9 @@ use App\Models\SupplierPayment;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ActivePeriod;
+use App\Support\Accounting\Chart;
 use App\Support\Accounting\Deferrals;
+use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\LineChanges;
 use App\Support\Accounting\Money;
@@ -37,6 +39,7 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -44,6 +47,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Enums\IconSize;
 use Filament\Support\Exceptions\Halt;
 use Filament\Support\Icons\Heroicon;
@@ -98,8 +102,102 @@ class JournalEntryResource extends Resource
         return false;
     }
 
+    /** The kinds of the simple booking: money that came in, went out, or moved between two own money accounts. */
+    public const array SIMPLE_KINDS = ['income', 'expense', 'transfer'];
+
     /**
-     * The form of a typed-in booking.
+     * The simple booking: income or expense, the amount, what it was for (an income or expense account), cash or bank,
+     * date, text and receipt – or money moved between two own money accounts (bank to cash box). Without debit and
+     * credit: Kasmin makes the two lines (simpleLines()); a cost centre only where cost centres are used.
+     *
+     * @return list<Component|Field>
+     */
+    public static function simpleSchema(): array
+    {
+        $money = ExpenseClaims::moneyAccounts();
+        $kind = fn (Get $get): string => is_string($k = $get('kind')) ? $k : 'expense';
+
+        return [
+            Radio::make('kind')->label(__('accounting.simple.kind'))->options(fn () => array_combine(self::SIMPLE_KINDS, array_map(fn (string $k) => (string) __('accounting.simple.kinds.'.$k), self::SIMPLE_KINDS)))
+                ->default('expense')->required()->inline()->live()->afterStateUpdated(fn (Set $set) => $set('account', null)),
+            MoneyInput::input('amount', __('accounting.amount'))->required()->minValue(0.01),
+            Select::make('account')->label(fn (Get $get) => __($kind($get) === 'transfer' ? 'accounting.simple.to' : 'accounting.simple.for'))->required()->searchable()
+                ->options(fn (Get $get) => self::simpleAccounts($kind($get)))
+                ->helperText(fn (Get $get) => __('accounting.simple.for_hint.'.$kind($get))),
+            Select::make('money')->label(fn (Get $get) => __($kind($get) === 'transfer' ? 'accounting.simple.from' : 'accounting.simple.money'))->required()
+                ->options($money->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
+                ->default($money->firstWhere('money', 'bank')->id ?? $money->first()?->id),
+            Select::make('cost_center')->searchable()->label(__('accounting.cost_center'))->visible(fn (Get $get) => Accounting::costCenters() && $kind($get) !== 'transfer')
+                ->options(fn () => CostCenter::options())->placeholder(__('accounting.cost_centers.default_placeholder')),
+            BookingDate::make('date', __('accounting.date'))->required()->default(LocalTime::today()),
+            TextInput::make('text')->label(__('accounting.text'))->required()->maxLength(250)->placeholder(__('accounting.simple.text_placeholder')),
+            TextInput::make('receipt')->label(__('accounting.receipt'))->maxLength(120),
+            FileUpload::make('receipt_path')->label(__('accounting.receipt_file'))->disk('local')->directory('receipts')->visibility('private')->preventFilePathTampering()
+                ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/heic'])->maxSize(10240),
+        ];
+    }
+
+    /**
+     * What a simple booking can be for: the active income or expense accounts – not the ones Kasmin keeps itself
+     * (discounts, depreciation, allocations …); for a transfer the bank and cash accounts.
+     *
+     * @return array<int, string>
+     */
+    public static function simpleAccounts(string $kind): array
+    {
+        $query = $kind === 'transfer' ? Account::query()->whereNotNull('money')
+            : Account::query()->where('type', $kind === 'income' ? 'income' : 'expense')
+                ->where(fn ($query) => $query->whereNull('system_key')->orWhereNotIn('system_key', LineChanges::FIXED_ACCOUNTS));
+
+        return $query->where('active', true)->orderBy('sort')->get()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all();
+    }
+
+    /**
+     * The booking itself of a simple booking: date, text, receipt.
+     *
+     * @param  array<mixed>  $data
+     * @return array{date: string, text: string, receipt: string|null, receipt_path: string|null}
+     */
+    public static function simpleEntry(array $data): array
+    {
+        $text = fn (string $key): ?string => is_string($data[$key] ?? null) && $data[$key] !== '' ? $data[$key] : null;
+
+        return ['date' => $text('date') ?? LocalTime::today()->toDateString(), 'text' => $text('text') ?? '', 'receipt' => $text('receipt'), 'receipt_path' => $text('receipt_path')];
+    }
+
+    /**
+     * The two lines of a simple booking: income – the money account in the debit, the income account in the credit;
+     * expense – the other way round; transfer – the money account it goes to in the debit, the one it comes from in the
+     * credit. The cost centre belongs to the income or expense line; without one Journal::post() takes the one of its rules.
+     *
+     * @param  array<mixed>  $data
+     * @return list<array{account: int, debit?: int, credit?: int, cost_center?: int|null}>
+     *
+     * @throws AccountingException for an account that does not fit or an amount of nothing
+     */
+    public static function simpleLines(array $data): array
+    {
+        $kind = $data['kind'] ?? null;
+        if (! is_string($kind) || ! in_array($kind, self::SIMPLE_KINDS, true)) {
+            throw AccountingException::because('simple_kind');
+        }
+        $cents = Chart::int($data['amount'] ?? null);
+        $account = Chart::int($data['account'] ?? null);
+        $money = Chart::int(Account::query()->whereKey(Chart::int($data['money'] ?? null))->whereNotNull('money')->value('id'));
+        if ($cents <= 0 || $money === 0 || $money === $account || ! array_key_exists($account, self::simpleAccounts($kind))) {
+            throw AccountingException::because('simple_invalid');
+        }
+        $center = $kind !== 'transfer' && filled($data['cost_center'] ?? null) ? Chart::int($data['cost_center']) : null;
+        $other = ['account' => $account, 'cost_center' => $center];
+        $cash = ['account' => $money];
+
+        return $kind === 'income'
+            ? [$cash + ['debit' => $cents], $other + ['credit' => $cents]]
+            : [$other + ['debit' => $cents], $cash + ['credit' => $cents]];
+    }
+
+    /**
+     * The form of a typed-in booking with several lines, debit and credit.
      *
      * @return list<Component|Field>
      */

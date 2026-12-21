@@ -328,7 +328,8 @@ money stays money of the organisation until it is spent, and every receipt is bo
 
 1. **Create the box** once: *Finance → Chart of accounts → Create account* in the group *Cash and bank*, e.g. *Cash box kitchen*; then
    ✎ and *Money account: Cash*.
-2. **Money into the box:** *Finance → Bookings → Record a booking → Simple booking*.
+2. **Money into the box:** *Finance → Bookings → Record a booking → Income or expense*, *Between own money accounts*: from the
+   bank (or the main cash box) to *Cash box kitchen*.
 3. **Book the receipts from the box:** one booking per receipt, or one for several, with the photos and the cost centre of the camp.
 4. **The rest back** into the cash or the bank. Keep the box for the next camp, or switch the account off.
 

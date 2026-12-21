@@ -95,7 +95,7 @@ bricht Kasmin nach drei Runden ab und überlässt den Rest dem stündlichen Lauf
 ## Mehrere Gruppen und was sie entscheiden
 
 Jede Mitgliedschaft in einer Gruppe zählt für sich. Eine Person in mehreren Gruppen bekommt eine Aussendung nur einmal. Ein
-Personenformular „nur für ausgewählte Gruppen“ ([Formulare](../events/forms.md#nur-für-mitglieder-bestimmter-gruppen)) gilt, wenn die Person in mindestens einer
+Personenformular „nur für ausgewählte Gruppen“ ([Formulare](../events/forms.md#festlegen-für-wen-ein-formular-gilt)) gilt, wenn die Person in mindestens einer
 dieser Gruppen ist; Untergruppen zählen dafür nicht mit.
 
 ## Gruppe löschen
@@ -103,7 +103,7 @@ dieser Gruppen ist; Untergruppen zählen dafür nicht mit.
 *Personen → Gruppen*, die Gruppe öffnen, **Löschen** (mehrere gleichzeitig in der Liste). Die Mitglieder verlassen die Gruppe;
 Gruppen mit der Regel *Mitglied der Gruppe* folgen sofort.
 
-Wird die Gruppe von einem [Personenformular](../events/forms.md#nur-für-mitglieder-bestimmter-gruppen) mit „nur für ausgewählte Gruppen“ benutzt,
+Wird die Gruppe von einem [Personenformular](../events/forms.md#festlegen-für-wen-ein-formular-gilt) mit „nur für ausgewählte Gruppen“ benutzt,
 nennt der Dialog es: Sie fällt aus dessen Einstellung weg. War es die **letzte** Gruppe, **gilt das Formular dann für alle**; ändern Sie es
 vorher, wenn es weiter nur für manche gelten soll. Gespeicherte Antworten bleiben.
 

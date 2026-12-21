@@ -91,13 +91,13 @@ Kasmin stops after three rounds and leaves the rest to the hourly run.
 ## Several groups and what they decide
 
 Every membership of a group counts by itself. A person in several groups gets a mailing only once. A person form "only for selected groups"
-([Forms](../events/forms.md#only-for-members-of-some-groups)) applies if the person is in at least one of these groups; subgroups do not count for that.
+([Forms](../events/forms.md#decide-who-a-form-is-for)) applies if the person is in at least one of these groups; subgroups do not count for that.
 
 ## Deleting a group
 
 *People → Groups*, open the group, **Delete** (several at once in the list). The members leave the group; groups with the rule *Member of group* follow at once.
 
-If the group is used by a [person form](../events/forms.md#only-for-members-of-some-groups) "only for selected groups", the dialog says so: it drops out of that
+If the group is used by a [person form](../events/forms.md#decide-who-a-form-is-for) "only for selected groups", the dialog says so: it drops out of that
 setting. If it was the **last** group, **the form then applies to everybody**; change it first if it is to stay limited. Saved answers stay.
 
 ## Choosing people in forms

@@ -509,7 +509,7 @@ invoices; **legal guardians** their children. The admin interface opens **only t
   address in advance); otherwise it goes into the
   notes of the kept person: a record somebody else made – e.g. a sign-up with the name of the person – must never become a way
   into the kept person by itself. A confirmed address of the kept person is never replaced by a merge. The mobile number of the
-  duplicate is taken over when the kept person has none. A merge still never gives more rights ([Merging duplicates](../people/people.md#merging-duplicates)).
+  duplicate is taken over when the kept person has none. A merge still never gives more rights ([Merging duplicates](../people/people.md#merge-duplicate-entries)).
 
 ## Advantages
 

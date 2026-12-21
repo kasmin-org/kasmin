@@ -806,7 +806,8 @@ class ApiParityTest extends TestCase
     /** The parity documentation cannot rot: a route without a line in the pages of docs/api fails here. */
     public function test_every_api_route_is_named_in_the_documentation(): void
     {
-        $docs = implode("\n", array_map(fn (string $file): string => (string) file_get_contents($file), glob(base_path('docs/api/*.md')) ?: []));
+        $files = glob(base_path('docs/api/*.md'));
+        $docs = implode("\n", array_map(fn (string $file): string => (string) file_get_contents($file), $files === false ? [] : $files));
         $checked = 0;
         foreach (Route::getRoutes()->getRoutes() as $route) {
             if (! str_starts_with($route->uri(), 'api/v1/')) {

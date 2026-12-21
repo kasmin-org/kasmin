@@ -246,7 +246,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   a text (*Yes, namely:*) and may mean *Nothing to report*. Renaming one changes no answer; one with answers is not deleted but no longer
   offered. *Insert Yes/No* and *Insert health insurances* put ready choices into the list. No field shows an internal value or key any more. Custom
   fields have the same choices; *Choice (one)* and *Choice (several)* are one type with *Several possible*
-  ([Forms](docs/events/forms.md#choices-of-a-field), [Custom fields](docs/people/person-fields.md#choices-of-a-field)).
+  ([Forms](docs/events/forms.md#choices-of-a-field), [Custom fields](docs/people/person-fields.md#create-a-field)).
 - **"None" and "no answer" are told apart on every list of the safety team**: a question nobody has answered says *Still missing* and keeps the person
   on the kitchen list, instead of "–" or not being there at all ([Lists](docs/events/lists.md#questions-of-the-event-in-the-kitchen-and-medical-lists)).
 - **BREAKING: choices in REST, MCP and the public API** are `{"option": 12, "label": "Vegan"}`, with `text` where one belongs to it, several as a list;
@@ -556,7 +556,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **BREAKING: a custom field is for everybody.** The setting *For whom: Only members of chosen groups* of a custom field is gone; every
   place that read a value had to ask first whether the field "applies". A field that does not concern somebody stays empty; values that
   were hidden are shown again. For a question only a group must answer, make a
-  [form for that group](docs/people/person-fields.md#15-for-some-people-only-a-form-for-a-group) – forms for chosen groups stay, and so does
+  [form for that group](docs/people/person-fields.md#when-do-i-use-it-when-something-else) – forms for chosen groups stay, and so does
   who may see and edit a field. The import no longer leaves out a value because of the groups of a person. REST and MCP: `applies_to` and
   `groups` of a custom field are gone (values sent are ignored), `GET /people/{id}/fields` has no `applies`, `PATCH /people/{id}/fields`
   no longer refuses a value because of groups, and `affected` of `DELETE /groups/{number}` names only `forms`.
@@ -623,7 +623,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   field. *Unique* is gone (an automatic number such as the member number stays unique), and so is *Reminder before expiry*: Kasmin reminds
   nobody of expiring dates any more – the notification topic *Expiring dates*, the command `kasmin:person-fields:remind` and its cron task and
   the colours *expires in … days* / *expired* on the person page are gone; a filter or a group with the rule `today` to `today+30` finds them
-  ([Custom fields](docs/people/person-fields.md#who-sees-and-edits-a-field)). REST and MCP: `view_area` takes `people`, `health` or `finance`;
+  ([Custom fields](docs/people/person-fields.md#decide-who-sees-and-changes-a-field)). REST and MCP: `view_area` takes `people`, `health` or `finance`;
   `edit_area` is gone and refused with `422` when it differs from `view_area`; `unique` and `reminder_days` are ignored; `reminder_days` is no longer returned, `unique` is true for automatic numbers only.
 - **BREAKING: no login before the minimum age for a single child.** *Allow the login before the minimum age* and *Withdraw the early login*
   on the person page are gone; a child logs in from the minimum age of the settings, without exceptions. Who wants younger children to log in
@@ -833,7 +833,7 @@ G10–G15, G20–G26, G31, G35, G36), the event lists follow hidden fixed fields
   [Forms of the administration](docs/administration/dashboard.md#drafts-in-the-browser-g13)).
 - **Event lists follow hidden fixed fields (243A).** As in the list of people since N8, the event lists and the attendance
   list leave out the columns of a fixed field hidden in the administration – gender, date of birth with the age, mobile
-  number ([Fixed fields](docs/people/person-fields.md#lists-export-import-and-public-forms-n8)).
+  number ([Fixed fields](docs/people/person-fields.md#fixed-fields-of-kasmin)).
 - **Buttons say what they do (G4, G14, G35, G36).** The button of a create page names the record (*Create person*). A new
   mailing has only **Save as draft**; *End membership on …* for several people says *End the membership of 3 people* (up to
   five names) and **End 3 memberships**; *Repeat* of an event is **Copy as further dates**. The preview of a mailing says in words who gets it (*Goes to:
@@ -905,7 +905,7 @@ fields (numbers of the answers in brackets).
   registration use the own names. A field hidden in the administration has no column or filter in the list and is not offered
   in the import – a column of the file named like it is still imported; a field hidden in the portal is not asked in public
   forms (date of birth → the tick for the minimum age; public API: `asks_phone`, `asks_country`). REST and MCP keep their
-  technical field names ([Fixed fields](docs/people/person-fields.md#lists-export-import-and-public-forms-n8)).
+  technical field names ([Fixed fields](docs/people/person-fields.md#fixed-fields-of-kasmin)).
 
 <!-- follow-up N7 -->
 
@@ -1302,7 +1302,7 @@ switch of its own and its invoice at once; payment terms per membership type (pa
   10/12 for 15 March).
 - **Payment terms per type:** *Payment term of the membership fee* and *Payment term of the joining fee* (days, preset from the
   invoice settings, empty = that setting); the invoices are due after them, reminders count from there
-  ([memberships.md](docs/people/memberships.md#payment-terms-per-type)).
+  ([memberships.md](docs/people/memberships.md#payment-term-and-accounting)).
 - **New trigger *New membership*** (`on_membership_added`) for automations: a membership added on the person page, by REST/MCP or
   by a confirmed application form (not imports and demo data); own automations can use it with the subject person.
 - **Deferral of membership fees:** with the accounting on, a fee invoiced before its period whose period lies in a later
@@ -1324,7 +1324,7 @@ switch of its own and its invoice at once; payment terms per membership type (pa
 - **Never a day twice:** what a period owes are its months that no valid fee invoice of the person (any type and interval, also
   older yearly invoices) and no membership that began earlier covers – the rule "one yearly fee per person and year" extended to
   every interval and to changes of the type or the interval in the middle of a year
-  ([memberships.md](docs/people/memberships.md#never-twice)).
+  ([memberships.md](docs/people/memberships.md#when-the-invoices-are-made)).
 - The kind *Membership fee* in the payment plan of an event offers only yearly types.
 
 ### Fixed (review of package 17)
@@ -1847,7 +1847,7 @@ Contact data and country (package N3, decision 200B).
 - **Countries are valid ISO 3166-1 codes everywhere.** The person form has a searchable choice "AT – Austria" / "AT – Österreich"
   for every country (names from `symfony/intl`, the data of the Unicode CLDR); the portal and the public forms a list of the
   same codes (typing the code jumps to it, also without JavaScript). REST, MCP and the import refuse anything else (`422`, error
-  of the row, with a hint) ([technical details](docs/people/people.md#country)).
+  of the row, with a hint) ([technical details](docs/people/people.md#contact-data-and-country)).
 - A person with a new role for the admin interface no longer gets "its primary address as login address": every address is a
   login address.
 
@@ -1873,7 +1873,7 @@ Contact data and country (package N3, decision 200B).
 - **The merge dialog took the other record's address by default.** Its defaults (first record, or the one with a value) chose
   the address of the duplicate whenever the first record had none or the second was kept – a sign-up with the name of a person,
   made by somebody else, became that person's login with one click. The address now has no default; without a choice the kept
-  person keeps its own ([contact-details.md](docs/people/people.md#merging-duplicates)).
+  person keeps its own ([contact-details.md](docs/people/people.md#merge-duplicate-entries)).
 - **A person changed its own confirmed address in the person form** without a confirmation and without a message to the old
   address (a session in wrong hands could move the login to another mailbox). It does so in the portal only, like everybody
   else ([login.md](docs/administration/login.md#protected-login-addresses)).
@@ -1998,7 +1998,7 @@ Security, installation, audit log and documentation (package 13).
   later, only an event that had not begun followed; a running event kept the cut, and the person took part without a membership
   for the rest of it. Now the cut is taken back also while the event is running – only a cut: an end set by hand, a cancellation
   and events that are over stay as they are (audit log *membership.cut_taken_back*,
-  [event-memberships.md](docs/people/memberships.md#when-the-membership-comes-moves-and-goes)).
+  [event-memberships.md](docs/people/memberships.md#when-it-comes-about-and-goes)).
 - **The notice "no login with this address" goes through the mail queue (79B).** A login asked for with an address Kasmin
   knows but that opens no login (P27) was answered by sending the notice during the request – the page answered measurably more
   slowly for such an address than for an unknown one, so the time showed whether Kasmin knows an address. The notice is now
@@ -2311,7 +2311,7 @@ zone of the settings, which can now be changed at any time.
 - **A membership for the duration of an event follows when the membership of another event goes or moves (4B).** A camp
   whose membership ended the day before the one of a course during the camp kept that last day when the course was cancelled
   or moved – the person took part in the rest of the camp without a membership. The memberships of events that have not begun
-  now follow, as after a change of a yearly membership ([event-memberships.md](docs/people/memberships.md#when-the-membership-comes-moves-and-goes)).
+  now follow, as after a change of a yearly membership ([event-memberships.md](docs/people/memberships.md#when-it-comes-about-and-goes)).
 - **A short measurement of the cron budget from before 0.61 is measured again an hour after it (9B).** After the update from
   0.60, a single measurement below 20 seconds lost its red line but had no new measurement planned: it waited for the daily one
   (up to a day), and the system status said *Kasmin measures again at* the current time on every call. It is now measured an
@@ -2330,7 +2330,7 @@ zone of the settings, which can now be changed at any time.
   made, when the event is moved and when the other membership is added – with the audit entry `membership.ended_before_other`;
   without the other membership it runs to the last day again. Before, it was not made at all, or (event moved) overlapped. The
   update ends the older overlaps of this kind the same way and names the number in the report of the update; the system status
-  lists only the remaining other overlaps ([event-memberships.md](docs/people/memberships.md#when-the-membership-comes-moves-and-goes)).
+  lists only the remaining other overlaps ([event-memberships.md](docs/people/memberships.md#when-it-comes-about-and-goes)).
 - **The set-up script checks the database before it asks GitHub (5B).** In the 60 minutes after the upload (no access code)
   the page no longer loads the release list when it is opened: it offers *Newest version*, checks the database first (local,
   it answers, InnoDB, version) and only then loads the list – a wrong password or a database that does not answer never leads
@@ -2422,7 +2422,7 @@ zone of the settings, which can now be changed at any time.
   ([families.md](docs/people/families.md#emergency-contacts)).
 - **The import keeps the legal guardian of a family when the rows name them in another order (review 0.44, 12A).** Row 1 *Alex,
   Sam*, row 2 *Sam, Alex*: an e-mail address or phone of a legal guardian joins the rows whichever column it is in, both children
-  get Alex, Sam becomes the emergency contact of both ([import.md](docs/people/import.md#recognising-families)).
+  get Alex, Sam becomes the emergency contact of both ([import.md](docs/people/import.md#recognise-families)).
 - **An emergency contact made from a person stays linked to it (review 0.44, 8B).** New column
   `emergency_contacts.from_person_id`; the update links the contacts made by the change to one legal guardian. The copy of the data
   of the person lists them (`emergency_contact_of`); anonymising the person removes them from the children and tells the

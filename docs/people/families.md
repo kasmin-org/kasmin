@@ -1,257 +1,139 @@
-# Children and their legal guardian
+# Children and legal guardians
 
-Every child in Kasmin has **exactly one legal guardian**. This person registers the child, pays for it, changes
-its data and its safety sheet and sees it in the portal. If a child has two legal guardians in real life, only one of them
-is its legal guardian in Kasmin; the other one is an **emergency contact** of the child (name, relation, phone, e-mail
-address) – without access to the child. Kasmin stores no families: a family is a legal guardian and its children. A global
-switch turns everything about children and legal guardians off for clubs without children.
+## What is it for?
 
-```
-  Alex Ash ──┬── Kim (12)          Alex is the legal guardian of Kim and Sam:
-  (logs in,  └── Sam (9)           registers, pays, changes data and safety sheets,
-   pays)                           sees both in the portal.
+Every child in Kasmin has **exactly one legal guardian**. The guardian registers the child, pays for it, changes its data and safety
+sheet and sees it in the portal. The other mother or father is an **emergency contact** of the child, without access to the child. Kasmin does
+not store families: a family is a legal guardian with their children.
 
-  Robin Birch ··· emergency contact of Kim and of Sam (name, phone, e-mail) –
-                  no login for the children, no invoices
-```
+## When do I use it, when something else?
 
-## The legal guardian of a child
+- **A club with children** (parents' association, holiday camp, youth sport): this page.
+- **A club with adults only:** switch [everything about children off](#switch-use-children-and-legal-guardians).
+- **A second person for emergencies:** an [emergency contact](#emergency-contacts), not a second legal guardian.
+- **Invoices for a child to somebody else:** change the legal guardian.
 
-| What | Who |
-|---|---|
-| Registers the child for events, answers the questions, cancels | the legal guardian |
-| Gets and pays the invoices for the child, owns its credits | the legal guardian |
-| Changes the data, the address, the forms and the safety sheet of the child | the legal guardian |
-| Sees the child in the portal (registrations, invoices, forms) | the legal guardian – and the child itself from the minimum age of an own login |
-| Is called in an emergency | the legal guardian first, then the emergency contacts of the child (e.g. the other legal guardian) |
-| Changes who the legal guardian is | **only the administration** (see [Changing the legal guardian](#changing-the-legal-guardian)) |
-
-Where the legal guardian is set:
-
-- **Portal:** whoever adds a child (*Add a child*) is its legal guardian.
-- **Administration:** on the person page of the child, section *Legal guardian* – *Set the legal guardian* while it has
-  none, *Change the legal guardian* while it has one, *End guardianship*. On the page of an adult, section *Children*, *Add
-  child* links a person without a legal guardian as child.
-- **Import:** the first legal guardian of a row (`guardian1_…`); a second one (`guardian2_…`) becomes an emergency contact of
-  the child (see [Import](import.md)).
-- **REST and MCP:** `POST /people/{id}/guardians` / `add_guardian` for a child without one, `PUT /people/{id}/guardian` /
-  `change_guardian` to change it, `DELETE /people/{id}/guardians/{guardian}` / `end_guardianship`, `GET
-  /people/{id}/guardians` / `list_guardians` (see [API](../api/rest.md)).
-
-Rules that always apply (portal, administration, import, REST and MCP):
-
-- a child has at most one running legal guardian – a second one is refused with *The child already has a legal guardian
-  (…). Every child has exactly one; only the administration changes it, on the page of the child.*;
-- nobody is its own legal guardian or the legal guardian of its own legal guardian;
-- a person of 18 or older gets no legal guardian; on the 18th birthday the guardianship ends by itself, for everybody,
-  and both are told;
-- only administrators link a person with an administrative role as child (a legal guardian sees and changes the data of the
-  child in the portal);
-- two records of a child with different legal guardians are not merged as duplicates – end or change one guardianship first.
-
-**Why only one?** In practice one person registers and pays, and everything else follows from that: who gets the invoice,
-whose children count as siblings, who is called first. Two legal guardians with
-equal rights would need rules for all of this. The other legal guardian is on the safety sheet, where it matters in an emergency.
-
-## The family: a legal guardian and its children
-
-Kasmin stores no families. A family is a legal guardian and the children it is the legal guardian of; a person without a
-legal guardian is a family of its own (with its children, if it has some). Only running guardianships count.
-
-```
-  Alex ──┬── Kim                 family "Alex": Alex, Kim, Sam
-         └── Sam
-  Robin ──── Lou                 family "Robin": Robin, Lou   (Lou is no sibling of Sam)
-  Pat                            family "Pat": Pat alone
+```text
+  Petra Lindner ──┬── Tim (12)     Petra registers, pays, changes data and sees both in the portal.
+  (legal          └── Nele (9)
+   guardian)
+  Georg Lindner ··· emergency contact of Tim and Nele: name, phone, e-mail – no access, no invoices
 ```
 
-Half and step siblings with different legal guardians are different families – also when they live together. If they are
-to count as siblings (e.g. for the sibling discount), the administration gives them the same legal guardian.
+## Example
 
-What uses the family:
+In the Elternverein Volksschule Musterstadt Petra Lindner registers her children Tim and Nele for the summer party in the portal.
+Both registrations are on **one** invoice to Petra. Georg, the father, becomes emergency contact of both children and can be reached in an emergency.
 
-| Where | What the family does |
-|---|---|
-| Sibling discount | the children of the same legal guardian who take part in the event count – as the family was on the first day of the event (a guardianship that ends or changes later changes no invoice afterwards) |
-| Waitlist | shows *Sibling takes part* for whoever has a sibling (same legal guardian) taking part; the team decides whether that gives priority |
-| Group division | "siblings apart / together" treats the children of the same legal guardian as siblings |
-| Mails to families | one mail per recipient listing its children (see [Mailings](../communication/mailings.md#mailings)) |
+## How it works
+
+### Set the legal guardian
+
+- **In the portal:** whoever adds a child (*Add a child*) is its legal guardian.
+- **In the administration:** *People → People*, open the child, section *Legal guardian*, **Set the legal guardian**. On the page of an adult,
+  **Add child** (section *Children*) links a person without a legal guardian as a child.
+- **In the import:** the first legal guardian of a row (see [Importing](import.md)).
+
+These rules always hold: a child has at most one running legal guardian. Nobody is their own legal guardian. Whoever is 18 or older has none; on the **18th birthday the
+guardianship ends by itself**, and both are notified. Until then the guardians also see the registrations that the child made itself with its own login.
+Only administrators make themselves the legal guardian of a child.
+
+### Change the legal guardian
+
+<a id="changing-the-legal-guardian"></a>Only the administration changes it, not the parents in the portal. On the page of the child, section *Legal guardian*,
+**Change the legal guardian**, choose the new person, confirm. Then:
+
+1. The guardianship of the previous person ends **yesterday**, the new one applies **from today**. Both people stay.
+2. The child and its **future** invoices go to the new person. **Invoices already issued stay** with the previous one, with their payments and credits.
+3. From today the new person sees the child in the portal, the previous one no longer does.
+4. The change is in the audit log.
+
+If the previous person should stay reachable in an emergency, enter them as an [emergency contact](#emergency-contacts) of the child. **End guardianship** ends it
+altogether; the child then pays itself until it has a legal guardian again.
+
+### Change an address
+
+Every person has an address of their own; it stands on the invoices that the person pays. A child added in the portal gets the address of
+its legal guardian, afterwards every address is changed by itself: in the portal under *My data* and on the page of the child, in the administration with *Edit*.
+
+### Emergency contacts
+
+The legal guardian is automatically the first emergency contact of their children. Further contacts have name, relationship, phone number
+(required) and, if you like, an e-mail address. A person can have up to ten.
+
+- Contacts of the **child** (for example the other parent) apply to this child only.
+- Contacts of the **legal guardian** (grandparents, neighbours) apply to them and all their children.
+
+```text
+  Safety sheet of Tim
+  1. Petra Lindner  (legal guardian)  ← automatic
+  2. Georg Lindner  (legal guardian)  ← contact of Tim only
+  3. Grandma Lindner (grandmother)    ← entered by Petra, for all her children
+```
+
+**Where:** in the portal under *Emergency contacts* and in the safety sheet (*For me and all my children* or *Only for Tim*); in the administration
+on the page of the person in the section *Emergency contacts* (only with the right for health data). The note on a contact is seen only by you in the
+administration, never in the portal. If a contact has no phone number, for example after an import, the portal asks for it.
+
+### Allow a child its own login
+
+*Administration → Organisation → Children and legal guardians → Own login from age* (6 to 18, default **14**). From this age the legal
+guardian gives the child its own login address on the page of the child in the portal. The child then reads its forms but does not change them and
+does not cancel registrations of its parents. Before that age no child can log in; there is no exception for a single child. A child without a date of birth counts as old enough.
+More under [Logging in](../administration/login.md#children-and-the-minimum-age).
+
+## The family and what it does
+
+A family is a legal guardian with the children they are responsible for. Half and step siblings with different legal guardians are different
+families, even when they live together; if they should count as siblings, give them the same guardian.
+
+- **Sibling discount:** the children of the same legal guardian who take part in the event count, as the family was on the **first day** of the event.
+- **Waitlist:** shows *Sibling takes part*; whether that gives priority is the team's decision.
+- **Dividing into groups:** "separate / keep siblings together" uses the same family.
+- **Mailings:** one mail per recipient with their children.
 
 ## Who pays
 
-The legal guardian of a child pays for it. There is nothing to choose: who registers a child is its legal guardian, and so
-the invoices go to the person who registered.
-
-- A child that registers itself with its own login is a child all the same: its legal guardian sees the registration in the
-  portal and pays for it.
-- Who has no legal guardian or is 18 at the start of the event pays itself.
-- **Invoices:** everything one person pays for in an event is **one invoice per instalment** – all its children together,
-  and its own registration if it takes part itself. The invoice carries the payer's name and address; in the portal only the
-  payer sees it.
-- **Credits** (overpayments, cancelled invoices) belong to the paying person of the invoice: they are offered back to it and
-  used for its invoices. The accounting books them on the payer.
+The legal guardian pays for their child; there is nothing to choose. Whoever has none, or is 18 at the start of the event, pays themselves.
+Everything a person pays for an event is **one invoice per instalment**: all their children together and their own registration. The invoice carries name and address
+of the paying person. **Credits** (overpayments, cancelled invoices) are theirs too.
 
 ### Example: one legal guardian, three children
 
-Participation fee 300.00, sibling discount *staggered* 25.00 per position (the oldest pays the full price). Alex is the legal
-guardian of Kim (born 2015), Sam (2016) and Lou (2017); Robin is the legal guardian of Max (2016).
+Participation fee €300.00, sibling discount *graded* €25.00 for each further child. Petra is legal guardian of Tim, Nele and Lena, Georg of
+Max (half-brother of Tim).
 
+```text
+  Invoice to Petra Lindner             Invoice to Georg Lindner
+  Participation Tim           300.00   Participation Max         300.00
+  Participation Nele          300.00   Total                     300.00
+  Sibling discount (2nd)      −25.00   (Max is Georg's only child: no discount)
+  Participation Lena          300.00
+  Sibling discount (3rd)      −50.00
+  Total                       825.00
 ```
-  Invoice to Alex                        Invoice to Robin
-  Participation fee Kim        300.00    Participation fee Max     300.00
-  Participation fee Sam        300.00    Total                     300.00
-  Sibling discount (2nd)       −25.00
-  Participation fee Lou        300.00    Max is Robin's only child: no discount,
-  Sibling discount (3rd)       −50.00    even if Max and Sam are half brothers
-  Total                        825.00    (different legal guardians, different families).
-```
-
-## Changing the legal guardian
-
-Only the administration changes the legal guardian of a child – a legal guardian cannot pass a child on, and nobody can take
-it over in the portal. Nobody but an **administrator** can make **itself** the legal guardian of a child – in the admin
-interface and in the import (with REST and MCP only administrators have tokens anyway): the legal guardian sees the safety sheet
-of the child in the portal, also without the right for health data. In the portal a person still adds its own new child. On the person page of the child, section *Legal guardian*: *Change the legal guardian*, choose the
-new person, confirm. The same with REST `PUT /people/{id}/guardian` (`guardian` = id of the new legal guardian, scope
-`people:write`) and MCP `change_guardian`; both answer with the new legal guardian and the day it runs from.
-
-What happens:
-
-1. The guardianship of the previous legal guardian ends **yesterday**, the new one runs **from today**. Both people stay;
-   the previous one keeps its own login, its own data and its own other children.
-2. The child and its **future invoices** go to the new legal guardian: the next instalment, the next invoice run, the next
-   membership fee. **Invoices already issued stay** with the previous legal guardian – also their payments and credits. A
-   child already on a valid invoice of an instalment is not invoiced twice.
-3. From today the new legal guardian sees the child in the portal; the previous one no longer does.
-4. The change is in the **audit log** (*guardian.changed*, with the old and the new person and where it was made: admin
-   interface, REST or MCP).
-
-Example: Kim's legal guardian is Alex. On 15 March the administration changes it to Robin. The camp (1–8 August) has two
-instalments: the deposit was issued to Alex on 1 February, the balance is invoiced on 1 June.
-
-```
-  1 Feb            15 Mar                    1 Jun              1 Aug
-  │ deposit        │ change: Alex → Robin    │ balance          │ camp
-  │ to Alex        │ (Alex ended 14 Mar,     │ to Robin         │
-  │ 100.00         │  Robin from 15 Mar)     │ 200.00           │
-  ▼                ▼                         ▼                  ▼
-  stays with Alex (issued)                   follows the new legal guardian
-```
-
-The sibling discount counts the family on the first day of the event (1 August): Kim is then a child of Robin, so Robin's
-other children who take part count as siblings – Alex's children no longer do. If the event had already begun before the
-change, Kim would still count in Alex's family for that event.
-
-**An issued invoice stays exactly as it was issued.** The check of the invoices (*proposals of corrections*) compares an invoice
-issued before the event with the family on the **day it was issued**: a change of the legal guardian afterwards proposes no
-correction of it. Example: Alex has Kim and Sam; the balance is issued to Alex (Kim 350.00, Sam 330.00 with the sibling
-discount). The administration then changes Sam to Robin. Alex's invoice stays at 680.00 – no proposal; the next invoices count
-Sam in Robin's family. A cancellation, a new child or a new price still proposes a correction (if Sam cancels, Alex's invoice
-becomes 350.00).
-
-To keep the previous legal guardian reachable in an emergency, enter it as an emergency contact of the child (see below).
-
-## Address
-
-Every person has an own address (street, postcode, city, country as ISO code, e.g. AT). It goes on the invoices the
-person pays. A child added in the portal gets the address of its legal guardian; the import gives the address of a row to
-the child and to its new legal guardian without one; afterwards each address is changed on its own:
-
-- in the portal under *My data* (own address) and on the page of each own child,
-- in the administration on the person page (*Edit*),
-- with REST `PATCH /people/{id}` or MCP `update_person` (fields `street`, `postal_code`, `city`, `country`).
-
-The portal reminds a person without address who pays invoices or has children.
-
-## Emergency contacts
-
-The legal guardian of a child is its first emergency contact automatically, with its phone numbers and e-mail address.
-Further contacts have a name, a relation, a phone number and – optionally – an e-mail address, and belong to the person they
-are entered for:
-
-- contacts of the **child itself** – e.g. the **other legal guardian** – apply to this child only;
-- contacts of the **legal guardian** (grandparents, neighbours …) apply to the legal guardian and to all its children.
-
-A person can have up to ten. On the safety sheet:
-
-```
-  Safety sheet of Kim
-  1. Alex Ash      (legal guardian)   +43 …   alex@…   ← automatically
-  2. Robin Birch   (legal guardian)   +43 …   robin@…  ← contact of Kim only
-  3. Grandma       (grandmother)      +43 …            ← entered by Alex, for all of Alex's children
-```
-
-Sam's sheet shows Alex, Sam's own contacts and Grandma – Robin only if Robin is entered for Sam too (or for Alex, then for
-all of Alex's children). A contact entered twice appears once.
-
-Where: in the portal *Emergency contacts* – the legal guardian's own contacts (*For me and all my children*) and the contacts
-of each own child (*Only for Kim*); in the administration on the person page (section *Emergency contacts*, with the right
-for health data – like the emergency list); with REST `GET/PUT /people/{id}/emergency-contacts` or MCP
-`get_emergency_contacts` / `save_emergency_contacts` (fields `name`, `relation`, `phone`, `email`, `note`; scopes
-`people:read` / `people:write` and `health:read` / `health:write` with the switch *Health data* of the token; a
-token for AI assistants only while AI processing of all data is allowed). Name and phone are required, the e-mail address is
-optional. The lists *Emergency contacts*, the event folder and the safety sheets show the same order.
-
-**The note of a contact is for the administration only**: it is written on the person page or through REST/MCP
-(`note`) and never shown in the portal – neither on the page *Emergency contacts* nor in the safety sheet. When the legal
-guardian saves the contacts in the portal, each contact keeps its note: the stored contact with the same name and phone number,
-else the same name, else the same phone number. Example: the office notes "only reachable in the afternoon" for Grandma; Alex
-changes Grandma's phone number in the portal – the note stays, and Alex never sees it. A note sent from the portal is ignored.
-
-**A contact without a phone number is asked for it.** The phone number is required. Contacts
-without one – e.g. the second legal guardian of an [import](import.md) with only an e-mail address – show *Please add a phone number: an emergency contact needs one.* at the field on the page *Emergency contacts*, and the
-start page of the portal lists the task *Please add the phone number of the emergency contact Robin Birch*. Saving the contacts
-again requires the number; the e-mail address stays.
-
-The legal guardian also keeps the contacts **in the safety sheet itself**, as a numbered list: 1. itself
-(fixed), then the contacts of the child and its own ones, with *Applies to all my children* to choose where a contact
-belongs (shown with two or more children). The **relation** is a choice with suggestions (*legal guardian, grandparent,
-relative, acquaintance, neighbour*) and free text – in the portal, on the person page and in the sheet; REST and MCP keep
-sending a text. The e-mail address is optional; its help text says why it may be useful: *Only needed so that the person can
-request access to their data (GDPR) without an ID document.* Details: [Forms – on the safety sheet](../events/forms.md#on-the-safety-sheet).
-
-## Own login of a child
-
-*Administration → Organisation → Children and legal guardians → Own login from age* (6 to 18, default **14**): from this age a
-child may log in itself ([Login](../administration/login.md#children-and-the-minimum-age)).
-
-- From the minimum age, its legal guardian gives the child an own login address in the portal, on the page of the child. The
-  child gets a login mail at once; its first login confirms the address. The address must not be one another person already
-  logs in with – a shared family address stays with the legal guardian.
-- A child with an own login reads its forms, also the safety sheet, but does not change them. Registrations its legal guardian
-  made it does not cancel, it does not change their answers and does not answer a place offered for them (its own registrations
-  it still changes). The legal guardian keeps seeing and doing everything for it.
-- Before the minimum age the child cannot log in, even with a login address. There is no exception for a single child: who wants
-  younger children to log in lowers the minimum age for everybody.
-- The minimum age is reached on the birthday; a child without a date of birth counts as old enough.
-
-Example: minimum age 14, Kim is 12. Alex cannot give Kim an own login address yet, and Kim cannot log in. From the 14th birthday
-Alex can give Kim one; if the organisation lowers the minimum age to 12, at once.
 
 ## Switch "Use children and legal guardians"
 
-*Administration → Global settings → Children and legal guardians* (administrators only), **on** by default. For a club without
-children (e.g. historical re-enactment, allotment garden) Kasmin is a plain club management with it off; an installation as *Club*
-([templates](../installation/technical/installer.md#templates)) switches it off. While it is on, two buttons below it create what is still missing:
-**Create children content** (short safety sheet, *Event for children*) and **Create camp content** (also
-vaccinations, co-insurance and swimming in the safety sheet, junior counsellors and the template *Camp* with the sibling discount).
+*Administration → Global settings → Use children and legal guardians* (administrators only), default **on**. For a club without children, for example an
+allotment society, Kasmin with **off** is an ordinary club management: no sections and filters for children, no *Add a child* in the portal, no sibling discount, mails go to the person,
+every person fills in their own forms. Date of birth, age limits and waitlists stay. The import then refuses rows with legal guardians.
 
-| Area | While the switch is off |
-|---|---|
-| People | no sections *Legal guardian* and *Children* on the person page, no filters for them |
-| Settings | *Own login from age* is hidden (its value is kept) |
-| Portal | no children, no *Add a child*; the start page shows the own registrations, data, invoices and expense claims; the own emergency contacts stay |
-| Events | "registered by" offers only *the person* and *team only*; no sibling discount; group divisions have no sibling option |
-| Mails | no choice "legal guardian / person / both" in templates and mailings – everything goes to the person |
-| Import | rows with legal guardian columns are refused with a message |
-| REST / MCP | setting or changing a legal guardian answers 422 "Children and legal guardians are not used" |
-| Lists | contact columns show the person's own phone and e-mail (there are no legal guardians) |
-| Forms | everybody fills in its own forms, the safety sheet included (see [Forms](../events/forms.md#for-children-for-adults-or-for-everybody)); forms *for children* apply to nobody |
+**Switching off** works only while nobody has a running legal guardian; otherwise Kasmin names the number of links, which you end on the pages of
+the people first. **Switching on** always works. Nothing is deleted. While it is on, two buttons stand below: **Create children content** (safety sheet,
+event template *Event for children*) and **Create camp content** (plus vaccinations, swimming, the template *Camp (children, overnight)* with sibling discount); they create only what is missing.
 
-What stays: dates of birth and ages, age limits per role, birthday list, confirmations of participation, health questions
-and confidential lists, waitlist, divisions, bus.
+## Typical mistakes
 
-**Switching off** works only while nobody has a running legal guardian; otherwise the page (and the API) says how many links
-still exist – end them first on the person pages. **Switching on** is always possible. Nothing is deleted; both changes
-are in the audit log. REST: `GET/PATCH /settings` with `use_children` (scope `settings:write`), MCP `get_settings` /
-`update_settings`.
+- **"The child already has a legal guardian."** Only the administration changes it, on the page of the child.
+- **The invoice went to the wrong person.** Issued invoices stay with the previous recipient; after a change the new person applies to future ones only.
+- **Siblings get no discount.** They have different legal guardians.
+- **The switch cannot be turned off.** There are still running guardianships.
+
+## Related topics
+
+- [People](people.md)
+- [Emergency contacts in the portal](../portal/emergency-contacts.md)
+- [Children in the portal](../portal/children.md)
+- [Logging in](../administration/login.md)
+- [Importing](import.md)

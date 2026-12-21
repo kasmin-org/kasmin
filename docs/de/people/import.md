@@ -85,6 +85,8 @@ wird nur diese Gruppe **übersprungen** und die Person trotzdem importiert, mit 
 
 ### Rechnungen aus dem bisherigen System
 
+<a id="invoice-archive"></a>
+
 *Finanzen → Rechnungen → Archiv → Rechnungen importieren* nimmt eine Tabelle (CSV oder XLSX) mit einer Rechnung je Zeile (Nummer, Datum,
 Name, E-Mail, Betrag, Status, Bezahlt, Notiz) und auf Wunsch ein ZIP mit den PDFs, benannt wie die Rechnungsnummern (`R142.pdf`). Die Rechnungen sind danach **nur zum
 Lesen**: Es wird nichts gemahnt, gesendet oder gebucht. Ein Import kann wiederholt werden; vorhandene Nummern werden aktualisiert. Die nächste Rechnung von

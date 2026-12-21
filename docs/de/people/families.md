@@ -126,7 +126,7 @@ Geburtsdatum, Altersgrenzen und Wartelisten bleiben. Der Import lehnt Zeilen mit
 **Ausschalten** geht nur, solange niemand eine laufende erziehungsberechtigte Person hat; sonst nennt Kasmin die Zahl der Verknüpfungen,
 die Sie zuerst auf den Personenseiten beenden. **Einschalten** geht immer. Gelöscht wird nichts. Ist der Schalter an, stehen darunter
 die Knöpfe **Kinder-Inhalte anlegen** (Sicherheitsblatt, Veranstaltungsvorlage *Veranstaltung für Kinder*) und **Ferienlager-Inhalte anlegen**
-(dazu Impfungen, Schwimmen, die Vorlage *Ferienlager* mit Geschwisterrabatt); sie legen nur an, was fehlt.
+(dazu Impfungen, Schwimmen, die Vorlage *Ferienlager (Kinder, mit Übernachtung)* mit Geschwisterrabatt); sie legen nur an, was fehlt.
 
 ## Typische Fehler
 

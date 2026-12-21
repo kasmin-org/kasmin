@@ -1,237 +1,122 @@
 # Groups
 
-*People → Groups*. A person can be in any number of groups.
+## What is it for?
 
-**Subgroups.** A group can be a *subgroup of* another one, as deep as you like. What that means is simple: **mailings** and address
-labels of a group also go to its subgroups. **Nothing else** is passed on – no custom fields, no forms, no rules
-([what groups decide](#several-groups-subgroups-and-what-groups-decide)). Leave the field empty for a group of its own.
+*People → Groups* puts together people you want to address or evaluate together: the choir, the kitchen team, all the young
+members. A person can be in any number of groups. A group gives **no rights**; [roles](../administration/roles.md) do that.
 
-```
- Groups                        Members
- ▾ Team                             12      a mailing to "Team" reaches
-   ▾ Kitchen                         4      Team + Kitchen + Washing up + Medical
-       Washing up                    2
-     Medical                         3
-   Board                             5
-```
+## When do I use it, when something else?
 
-The list shows the groups as this tree, in alphabetical order on every level; the arrow opens and closes a branch, *Close all* and
-*Open all* do it for all of them. As soon as you search or sort by another column, every group stands alone with the groups above it
-(*Team › Kitchen › Washing up*) – as in every field where a group is chosen. The export of the list has all groups and the column
-*Subgroup of*. A group can never be a subgroup of itself or of one of its own subgroups. When a group is deleted, its subgroups stay
-as groups of their own.
-
-| Kind | Members |
+| You want to … | Use … |
 |---|---|
-| By hand | added and removed on the page of the group, by imports, public forms or after payments |
-| By rules | people who fit the [rules](#rules): age, membership (running today: begun and not ended, see [Memberships](memberships.md)), role, member of another group, number of past events, the [newsletter](../communication/newsletter.md#people-who-only-get-the-newsletter) (subscribed, or newsletter only), a [custom field](person-fields.md). With an event, the age counts at that event and only events of its series are counted |
-| Participants of an event | by status and role |
+| put people together, for example for a mailing | a group |
+| know who is a member and invoice fees | [Memberships](memberships.md) |
+| store a detail for every person (plot, rank) | a [custom field](person-fields.md) |
 
-Groups by rules and of events follow every change of their people **at once** (see
-[When groups with rules are recalculated](#when-groups-with-rules-are-recalculated)); in addition they are recalculated every
-hour, when they are saved, with *Recalculate*, and before every mailing. A group without rules has no members. Memberships are
-ended and not deleted, so the history shows who was in a group, when and why.
+[Terms](../getting-started/terms.md) explains the difference. There are three kinds of groups:
 
-The list shows how many people joined and left in the last 30 days.
+| Kind | Who is in |
+|---|---|
+| *By hand* | whom you add, also through imports, public forms or paid instalments |
+| *By rules* | whoever fits the [rules](#rules), such as age, membership, role or a custom field |
+| *Participants of an event* | the registered people of an event, by status and role |
 
-### Rules
+## Example
 
-*People must fit* says whether **all** rules have to be met (AND) or **at least one** (OR); *Not* turns a rule round: whoever does
-not meet it fits. Another field empties the values of the rule, so nothing of the old one is left.
+Sportverein Beispieltal wants to remind the youth about training. It creates the group *Youth* *by rules*: *Age* up to 17 and
+*Membership* *Regular member*. Under the rules it reads "23 people fit at the moment". When Lena turns 18 she leaves the group by
+herself; whoever joins is in at once. A mailing to *Youth* always reaches the right people.
 
-**Blocks** put several rules together, like brackets. *Add block* adds one with its own *all* or *at least one* and its own *Not*;
-a block can hold further blocks, at most three levels in all.
+## How it works
 
-```
+### Create a group
+
+1. *People → Groups*, **Create group**.
+2. Enter the *Name* and choose the *Kind*. For *Participants of an event* choose the event, the statuses and the role.
+3. Save. For a group by hand, add people on the page of the group with **Add person**; **Remove** takes them out. For many at once:
+   tick them in the list of people and use *Add to a group* ([People](people.md)).
+
+<a id="rules"></a>
+
+### Set up a group by rules
+
+1. Choose the kind *By rules*. In the block *Rules* choose under *People must fit* **all rules (AND)** or **at least one rule (OR)**.
+2. **Add rule**: *Age*, *Membership*, *Years of membership*, *Role*, *Member of group*, *Past events*, *Newsletter* or *Custom field*.
+   *Not* turns a rule around.
+3. **Add block** groups rules like a bracket, up to three levels deep.
+4. Under the rules the same rules stand **in words**, with how many people fit at the moment, **before you save**.
+
+```text
  People must fit: all rules (AND)
-   Age                from 18
+   Age                    from 18
    Block: at least one rule (OR)
-     Role             Team
-     Member of group  Kitchen
-
- In words:  Age from 18 AND (Role Team OR Group Kitchen)
- 23 people fit at the moment.
+     Role                 Team
+     Member of group      Kitchen
+ In words: Age from 18 AND (Role Team OR Group Kitchen) · 23 people fit at the moment.
 ```
-
-Below the rules stand the same rules **in words**, and how many people they fit **before you save**. A block without rules says
-nothing and is not saved.
 
 ### Rules on custom fields
 
-A rule *Custom field* checks a [custom field](person-fields.md) of the person:
+A rule *Custom field* checks a [custom field](person-fields.md):
 
-| Condition | Fits when | Example |
-|---|---|---|
-| has a value | the field is filled | *Member number* has a value = everybody with a number |
-| is | the value is the given one (upper and lower case do not count). For a choice you pick it from a list; when the person has chosen several, one of them is enough | *Rank* is *Corporal* |
-| contains | the text contains the given part | *Plot* contains *B-* |
-| from … to | numbers and dates within the limits; one side may stay empty; dates also relative: `today`, `today+30`, `today-7` | *First aid course until* from `today` to `today+60` |
+| Condition | Fits when |
+|---|---|
+| *has a value* | the field is filled (with *Not*: who has none) |
+| *is* | the value equals the given one; with several choices one is enough |
+| *contains* | the text contains the part |
+| *from … to* | number or date within the limits; one side may be empty; dates also `today`, `today+30`, `today-7` |
 
-Whoever may not see the field (e.g. health data) only sees that there is such a rule, and cannot change the rules of the group. The
-audit log does not have the value either.
+Example: the group "First aid course expires" with *First aid course until* from `today` to `today+60` always contains whoever has to renew
+in the next two months. A deleted or switched-off field fits nobody. Only fields you may see can be chosen.
 
-**Example:** the group "First aid course runs out" with the rule *First aid course until* from `today` to `today+60`
-always holds who has to renew within two months – recalculated every hour, so a mailing to the group goes to the right
-people. A rule on a choice remembers the choice, not its label: when *Corporal* is renamed, the group stays right. When the choice was
-deleted, the rule fits nobody, also with *Not*, and the sentence in words says so. Combined with *Not* and *Member number has a value* a
-rule finds members without a number. Only fields the user may
-see can be chosen (a group would otherwise tell who has which value). A field that is deleted or switched off fits nobody, also
-with *Not* and inside a block with *Not*: otherwise switching a field off would put everybody into the group. The
-same rules are the conditions of own automations. REST and MCP: see [API](../api/rest.md#groups).
+### Create subgroups
+
+Choose the parent under *Subgroup of*. A **mailing to the group also reaches its subgroups**; otherwise nothing is passed on: no rules, no forms,
+no fields. The list shows the groups as a tree (*Expand all*, *Collapse all*). If the parent is deleted, the subgroups stay as groups of their own.
+
+### Waitlist of a group
+
+For a group by hand switch on *Waitlist* and enter the places, for example for future helpers. The team puts people on the list (order:
+priority first, then date, as for [events](../events/registration.md)) and uses **Offer a place** to offer a place until a deadline; the
+automation *Offer free places in groups* (default off) can do it too. Legal guardians accept or decline in the portal.
 
 ## When groups with rules are recalculated
 
-A group with rules (and a group of an event) is recalculated for a person **at once** when something changes that a
-rule reads – on every way: the person page, a list or mass action, the portal, a public form, a form that writes into a
-custom field, REST and MCP, the import, payments and automations.
+A group by rules (and one of an event) follows every change **at once**: date of birth, custom field, membership, registration, newsletter, role or
+change of group, by any way (page of the person, portal, form, import, payment, automation, interface). In addition Kasmin recalculates **every hour**,
+when the group is saved, with **Recalculate** and before every mailing. Time passing needs it: a birthday, a date like `today+30`, a membership that begins on
+a day. After an import or a large invoice run the rest can take a few minutes. Groups that depend on other groups come after them. If automations trigger each other in a circle,
+Kasmin stops after three rounds and leaves the rest to the hourly run.
 
-| Change | Examples |
-|---|---|
-| data of the person | birth date (rule *Age*), the person is anonymised (leaves every group) |
-| values of [custom fields](person-fields.md) | changed on the person page, in the portal, through a form, REST/MCP or the import |
-| memberships | added, changed, ended or deleted (rule *Membership*) |
-| registrations | registered, status changed, cancelled (groups of events, rule *Past events*) |
-| newsletter | subscribed or unsubscribed |
-| roles | a role given to the person or taken from it (rule *Role*) |
-| groups | joining or leaving a group – by hand, mass action, import, public form, payment, waitlist or automation; deleting a group (rule *Member of group*) |
-| merging duplicates | the kept person, with everything it took over |
+## Several groups and what they decide
 
-**How it works.** Every such change only *notes* the person. At the end – after the action on the page (so the page already
-shows the new groups), after the response of REST and MCP, at the end of a command or a call of the cron job – the groups
-with rules are recalculated for the noted people only, and only after the database has saved the change: a change that fails
-and is rolled back moves nobody.
-
-```
- change ──► note the person ──► … further changes in the same request …
-                                                     │
-                       end of the action / request   ▼   (after the commit)
-         ┌─────────────────────────────────────────────────────────────────┐
-         │ for 200 people at a time: every group with rules, in its order  │
-         │   joins and leaves run the automations of the group at once     │
-         └─────────────────────────────────────────────────────────────────┘
-                                                     │ an automation changed people again
-                                                     ▼
-                                   once more for them (at most 3 rounds)
-```
-
-**Automations that keep triggering each other** – e.g. *joins R → put into M* and *leaves R → remove from M* with R = "not in
-group M" – would move a person back and forth for ever. After 3 rounds the recalculation stops and leaves the rest to the
-**normal hourly run** of the cron job (which again stops after 3 rounds), not to its next call: such a mistake in the settings
-runs the automations and sends their mails at most once an hour, not every 5 minutes.
-
-```
- round 1: joins R ─► into M     round 2: leaves R ─► out of M     round 3: joins R ─► into M
- round 4: stop – the hourly run goes on (at 11:00, 12:00 …; a cron call at 10:05 does nothing for it)
-```
-
-**Groups that depend on others** ("Member of group" of a group with rules) come after the groups they name, whatever order they
-were made in – one change is enough for the whole chain:
-
-```
- Adults (age ≥ 18) ─┐
-                    ├──► Adult team (Adults + Team) ──► Adult team with car (Adult team + field "Car" has a value)
- Team (by hand) ────┘
-
- Kim's birth date is corrected from 2015 to 1990:
-   Adults ✓ joined ─► Adult team ✓ joined ─► Adult team with car ✓ joined   (one save, one recalculation)
-```
-
-Groups that name each other (A needs B, B needs A) are recalculated once each, in the order of their numbers, never in a
-circle; the next change or the hourly run catches up.
-
-**Many changes at once** – an import, an invoice run, participants taken over, a mass action – are recalculated **once at the end**
-of the request for all the people they changed, not row by row. The import works in blocks of about 20 seconds; each block
-recalculates the people it imported at its end. Automations of the groups ("joins the group", "leaves the group") run as for
-every other change – also after an import, which itself runs without automations.
-
-**Time limit.** A request at a web hoster may take 30 seconds. The recalculation at its end takes **at most 5 seconds**; who is
-left is handed to the cron job: its hourly recalculation of all groups then runs at its **next call** (normally within a few
-minutes), not only in the next hour. Within a call of the cron job the recalculation never goes beyond the time budget of the
-call. Measured with 128 MB and 30 s (the webhoster suite, SQLite, 4,000 people, three groups with
-rules):
-
-| Situation | Time | Peak memory | Recalculated in the request |
-|---|---:|---:|---|
-| mass action, 200 people changed | 0.2 s | 21 MB | all 200 |
-| 4,000 people changed, nobody joins or leaves | 5.0 s | 21 MB | all 4,000 |
-| 4,000 people changed, all 1,107 memberships made anew | 5.1 s | 21 MB | 2,000 – the other 2,000 by the next call of the cron job (6.9 s) |
-| import of 2,000 people (6 requests, three groups with rules) | 23 s per request: 20 s import + about 3 s groups | 46 MB | all, nothing left for the cron job |
-| hourly run of all groups, 4,000 people | 4.8 s (8.6 s the first time) | 24 MB | – |
-
-Roughly 1–2.5 ms per person and three groups with rules; more groups take longer in proportion.
-
-**What the hourly run still does.** Some things change without anybody changing anything: a birthday (rule *Age*), a
-membership or role that begins or ends on a date, a date rule like `today+30`, an event that ends (rule *Number of past
-events*). Changed rules of a group, switched off or deleted custom fields and changed dates of events also wait for it (a
-group is recalculated when it is saved). And it is the safety net for anything else – every hour all groups with rules are
-recalculated for everybody, as before.
-
-## Several groups, subgroups and what groups decide
-
-A person can be in **any number of groups at the same time**, and every membership counts on its own: Alex can be in *Team*,
-*Team holiday camp*, *Board* and the group by rules *Adults* at once. Everything a group decides is decided for each of its
-members, whatever other groups they are in:
-
-| A group decides … | for a person in several groups | for members of a subgroup |
-|---|---|---|
-| **person forms** for the group ([Forms](../events/forms.md#only-for-members-of-some-groups)) | the form applies when the person is in at least one of its groups | does not apply, unless the subgroup is chosen as well |
-| the rule *Member of group* of another group or of an automation | fits when the person is in that group | does not fit |
-| **mailings** to the group | one mail per person, even when it is in several of the groups | **included** – a mailing to a group also goes to its subgroups |
-
-A group gives **no rights**: roles are given to a person ([Roles](../administration/roles.md#assign-roles)).
+Every membership of a group counts by itself. A person in several groups gets a mailing only once. A person form "only for selected groups"
+([Forms](../events/forms.md#only-for-members-of-some-groups)) applies if the person is in at least one of these groups; subgroups do not count for that.
 
 ## Deleting a group
 
-*Delete* on the page of a group (or several at once in the list). Its members leave it; groups with the rule *Member of group*
-follow at once.
+*People → Groups*, open the group, **Delete** (several at once in the list). The members leave the group; groups with the rule *Member of group* follow at once.
 
-A group that [person forms](../events/forms.md#only-for-members-of-some-groups) are "only for" **can be deleted as well**: it
-**drops out of their setting**. The dialog says which forms, with a link to this page. A form whose **last** group it
-was **applies to everybody** from then on – check it before, if it shall stay for some people only:
-
-```
- Delete the group "Team"?
-
- The group "Team" is used by these forms ("only for members of chosen groups").
- It drops out of their setting:
- - Form "Event info sheet" – its last group: it then applies to everybody
- - Form "Knife course"
-```
-
-| Before | After deleting "Team" |
-|---|---|
-| form *Event info sheet* only for Team | *Event info sheet* for **everybody** |
-| form *Knife course* only for Team, Kitchen | *Knife course* only for Kitchen |
-
-The stored values stay; for everybody a field now shows them, and groups with rules on the field take them into account at
-once. Each change is in the audit log (the field, the form and the
-group). Through REST and MCP the same list comes as answer `409` until the deletion is confirmed (see
-[API](../api/rest.md#groups)).
-
-## Waitlists of groups
-
-Groups by hand can have a **waitlist** and a number of places, e.g. for future junior counsellors. People are listed by the team; the
-order is the one of events: priority first, then the date ([Waitlist](../events/events.md#waitlist)). The automation *Offer free places in groups* (off by default) or the team offers
-a place until a deadline; legal guardians accept or decline in the portal. A person can be on several waitlists.
+If the group is used by a [person form](../events/forms.md#only-for-members-of-some-groups) "only for selected groups", the dialog says so: it drops out of that
+setting. If it was the **last** group, **the form then applies to everybody**; change it first if it is to stay limited. Saved answers stay.
 
 ## Choosing people in forms
 
-Wherever a form asks for a person (payer of an invoice, expense claim, participant, member of a group, legal
-guardian, organiser, single recipients of a mailing …), the same field **Choose people** opens:
+Wherever Kasmin asks for a person (paying person, participants, recipients of a mailing …) the same field opens: without input it shows the groups by hand as
+headings with their people, while typing a list of hits. Several words narrow it down ("ann mai" finds Anna Maier); first name, last name and e-mail address are searched.
+When you choose several people, a click on a group or an event takes all its people at that moment. The field shows only people your role may see.
+A mailing to a *group*, in contrast, picks its recipients when it is sent ([Mailings](../communication/mailings.md)).
 
-- **Without typing**, the list appears at once: the **groups by hand** as headings, their people below in alphabetical
-  order, and **No group** at the end. A person in two groups appears in both; once chosen, it is ticked everywhere. Large
-  groups show 20 people first, then *show N more …*.
-- **Typing** gives a flat list of hits: every person once, its groups in grey behind it ("Board, Counsellors"), the found part
-  of the name underlined. Several words narrow the search ("ann mai" finds Anna Maier); the e-mail address is searched as
-  well.
-- **Choosing several people** (e.g. single recipients of a mailing): a click on a group heading takes all its people, each
-  one removable afterwards. On top are the **events** (running, coming and those of the last 12 months; older ones by the
-  search) with the number of participants: a click takes all participants, the arrow shows them by **status** (registered,
-  waitlist …) and by the **groups of the event** (rooms, duties, small groups). This is a fixed list of the moment of the
-  click.
-- Keyboard: arrow down opens the list and moves through it, Enter chooses, Escape closes. Screen readers announce what was
-  added or removed.
+## Typical mistakes
 
-The field lists only people your role may see; groups and events without any of them do not appear, and the numbers count
-only these people. [Technical details →](people.md)
+- **A person is missing from the group by rules.** Check the rules "in words", whether *AND* or *OR* is chosen, and whether a custom field is still active.
+- **The group cannot be filled by hand.** Only groups by hand take people; Kasmin calculates groups by rules and groups of an event.
+- **The import refuses a row:** it names a group by rules. See [Importing](import.md#groups-with-rules-in-the-column-groups).
+
+## Related topics
+
+- [People](people.md)
+- [Memberships](memberships.md)
+- [Custom fields](person-fields.md)
+- [Mailings](../communication/mailings.md)
+- [Automations](../administration/automations.md)

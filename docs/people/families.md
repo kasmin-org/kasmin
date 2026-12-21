@@ -208,7 +208,7 @@ The legal guardian also keeps the contacts **in the safety sheet itself**, as a 
 belongs (shown with two or more children). The **relation** is a choice with suggestions (*legal guardian, grandparent,
 relative, acquaintance, neighbour*) and free text – in the portal, on the person page and in the sheet; REST and MCP keep
 sending a text. The e-mail address is optional; its help text says why it may be useful: *Only needed so that the person can
-request access to their data (GDPR) without an ID document.* Details: [Forms – on the safety sheet](../events/forms.md#on-the-safety-sheet).
+request access to their data (GDPR) without an ID document.* Details: [Forms – on the safety sheet](../events/forms.md#emergency-contacts-in-the-safety-sheet).
 
 ## Own login of a child
 
@@ -246,7 +246,7 @@ vaccinations, co-insurance and swimming in the safety sheet, junior counsellors 
 | Import | rows with legal guardian columns are refused with a message |
 | REST / MCP | setting or changing a legal guardian answers 422 "Children and legal guardians are not used" |
 | Lists | contact columns show the person's own phone and e-mail (there are no legal guardians) |
-| Forms | everybody fills in its own forms, the safety sheet included (see [Forms](../events/forms.md#for-children-for-adults-or-for-everybody)); forms *for children* apply to nobody |
+| Forms | everybody fills in its own forms, the safety sheet included (see [Forms](../events/forms.md#decide-who-a-form-is-for)); forms *for children* apply to nobody |
 
 What stays: dates of birth and ages, age limits per role, birthday list, confirmations of participation, health questions
 and confidential lists, waitlist, divisions, bus.

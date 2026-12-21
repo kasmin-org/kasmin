@@ -256,7 +256,7 @@ Scopes `events:read` / `events:write`.
   status – also `cancelled` –, `series_id`, `organiser` = the id of a person or `null`, registration window, place, contact,
   `bus_seats`, `membership_fee`) and `roles` (`id`, `name`, `kind`, `capacity`, `reserve_places`,
   `waitlist_first`, `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`, `event_membership_type`, `registration_form` = id
-  or name of a form with questions …; see [Participant roles](../events/events.md#rest-api-and-mcp)). Everywhere else a role
+  or name of a form with questions …; see [Participant roles](../events/events.md#set-up-roles)). Everywhere else a role
   is its id or exact name within the event. The member discount is an amount or a percentage: the one sent replaces the
   other (e.g. `member_discount: 5` to a role with 10 % gives 5.00 and 0 %), `null` empties it.
   A bus is booked once it has `bus_seats` (`null`: none). The answer then has `bus` with `seats`, `riders`, `free`, `over` and
@@ -299,7 +299,7 @@ Scopes `events:read` / `events:write`.
   answers with `registrations`, `mails`, `letters` and `open_invoices` without changing anything. The answer has `event`,
   `deposits_held`, `booking`, `mails_queued` and `letters_queued`. `cancel_registrations: true` also cancels
   the registrations still in the event and the open invoices with a credit note (with open invoices `finance:write` as well, 403
-  without); the answer names `registrations_cancelled` and `invoices_cancelled`. MCP `cancel_event`. See [Calendar → Cancel an event](../events/calendar.md#cancelling-an-event).
+  without); the answer names `registrations_cancelled` and `invoices_cancelled`. MCP `cancel_event`. See [Calendar → Cancel an event](../events/events.md#cancel-an-event).
 - `POST /events/{id}/reinstate`: a cancelled event **takes place after all** – the action *Take place after
   all* of the admin interface. `status` = the status it gets (`draft`, `announced`, `open`, `closed`, `running`, `finished`,
   `archived`; default `announced`; `cancelled` or an unknown status: 422). Its deposits are no longer held, the reminders of its
@@ -314,7 +314,7 @@ Scopes `events:read` / `events:write`.
   answer has `priority`; the reasons are shown in the admin interface only. A reduced place: `price` with
   `price_reason` sets the price of this place by hand (0 = free, `null` = the normal price again); it also needs `finance:write`. Draft
   invoices are recalculated, issued ones stay. The answer has it in `reduced_price` (with `finance:read`). MCP: `set_reduced_place`.
-- Offer places ([details](../events/events.md#offering-places)): `POST /events/{id}/offers` with `people` (ids, at most 200), `role`, `until`
+- Offer places ([details](../events/registration.md#offer-places)): `POST /events/{id}/offers` with `people` (ids, at most 200), `role`, `until`
   (date) and `reason` (required, only for the team). Each person gets an offer and a mail of its own. The answer has `offers` (how many
   were made), `free` and `waiting` (before), and for every person in `people` the `result` `offered` (with `mail` and
   `participation`) or `skipped` with the `reason`: `already`, `offered`, `declined`, `age`, `anonymised`, `no_place`. `dry_run: true`
@@ -325,13 +325,13 @@ Scopes `events:read` / `events:write`.
 - `GET /events/{id}/schedule` – the dates of the event, the automations planned before and after it and their runs.
 - Organiser (V14): `GET /events?organiser={person}` and `?series={number}` filter the list; the answer has `organiser`
   (`id`, `name`) and `recurrence` (`id`, `day`). A token acts for an administrator and may enter any person; the rules of
-  the right *May create own events* are checked when the event is saved ([details](../events/calendar.md#the-organiser-of-an-event)).
-- Recurring dates (V14, [details](../events/calendar.md#rest-api-and-mcp)): `GET|POST /recurrences` (`event`, `frequency`, `interval`,
+  the right *May create own events* are checked when the event is saved ([details](../events/calendar.md#enter-the-organiser)).
+- Recurring dates (V14, [details](../events/calendar.md#repeat-an-event)): `GET|POST /recurrences` (`event`, `frequency`, `interval`,
   `weekdays`, `monthly_by`, `month_day`, `week_of_month`, `weekday`, `until` or `count`, `dry_run`),
   `GET|PATCH|DELETE /recurrences/{number}` (`PATCH`: `from` and the rule – answers `added`, `removed`, `kept`; `DELETE`: single
   events again), `POST /recurrences/{number}/apply` (`event`, `scope` = `following` or `all`, `fields`, `configuration`,
   `dry_run`).
-- Calendars (V14, [details](../events/calendar.md#calendar-feeds)): `GET /calendar` – the addresses of the public feed and of the list of
+- Calendars (V14, [details](../events/calendar.md#subscribe-to-the-calendar)): `GET /calendar` – the addresses of the public feed and of the list of
   dates, in all and per series.
 
 - `POST /events/{id}/registrations` also takes `membership_consent` (a consent to the membership for the duration given
@@ -344,7 +344,7 @@ Example: `POST /events/{id}/offers` with `{"people": ["01JA…", "01JB…"], "ro
 ### Taking participants along
 
 `POST /events` with `copy_of` takes the participants along if you want it, by the same rules as the second step of *Copy*
-([Templates and copies](../events/templates.md#taking-participants-along)):
+([Templates and copies](../events/templates.md#take-over-participants)):
 
 | Field | Meaning |
 |---|---|
@@ -389,7 +389,7 @@ Scopes `events:read` / `events:write`.
 ### Lists of an event
 
 - `GET /events/{id}/lists` – the lists the token may read, with `key`, `title`, `own` and `confidential`: the built-in ones, and the
-  [own lists](../events/lists.md#own-lists) of the organisation with their id as key.
+  [own lists](../events/lists.md#create-an-own-list) of the organisation with their id as key.
 - `GET /events/{id}/lists/{key}` (`role` optional: the id or exact name of a role of the event) – `headers` and `rows` as in the tab *Lists*;
   an own list also by its exact name. `events:read` is enough for `participants`, `attendance`, `figures`, `contacts`, `bus`, `not_on_bus`, `groups`,
   `birthdays`, `answers`, `missing` and `event_members`, and for own lists that are not confidential. A list without a basis in the event is
@@ -401,7 +401,7 @@ Scopes `events:read` / `events:write`.
   `422` for an unknown field or another list.
 - `emergency`, `changes` and confidential own lists, e.g. *Kitchen*, need `health:read` in addition, and every read is recorded in the audit log
   (`list.viewed`), as in the admin interface.
-- The attendance list (`attendance`, V12, [details](../events/lists.md#attendance-list-to-sign)) takes `columns` (the keys are in
+- The attendance list (`attendance`, V12, [details](../events/lists.md#print-an-attendance-list-to-sign)) takes `columns` (the keys are in
   `columns` of the answer), `groups` and `members` (with `people:read`, else 403) and `blank`; its parts are in `sections`.
 - **Own lists** – how they are made up: `GET /own-lists` (`events:read`) gives them with their columns, and with `settings:write` or `people:read`
   also, in `columns`, everything that can be chosen as one, with its key: `first_name`, `phone`, `role` …, `field:<id>` for a custom field, `question:<form>:<key>` for a question of a form.
@@ -416,7 +416,7 @@ Scopes `events:read` / `events:write`.
   participant; `?person=<id>` only that participant's page. Logged as `event_folder.exported`. At once only up to
   30 participants (one block); for more `422` with `"error": "too_large"`, `"participants"` and `"limit": 30` – such a camp is
   made in the background (below). The page of one participant always comes at once.
-- **Event folder in the background** (`events:read` and `health:read`, [how it works](../events/lists.md#up-to-30-children-at-once-more-in-the-background)):
+- **Event folder in the background** (`events:read` and `health:read`, [how it works](../events/lists.md#make-the-event-folder)):
   - `POST /events/{id}/folder/jobs` – starts the event folder of the whole event (any size) or gives the one that is being
     made for the event. Works within the time limit of the request: `201` when the file is done, `202` with `"status":
     "running"` otherwise; `422` when nobody takes part.
@@ -1015,7 +1015,7 @@ the first one is still running you get 409.
 Without a token, for your own website: `GET /api/v1/public/events`, `GET /api/v1/public/forms/{name}` and
 `POST /api/v1/public/forms/{name}`. Only events with a public page and active forms are available. The events have
 `organiser`, `series`, `series_id` and `recurrence` and can be filtered with `?series=3,5` and `?recurrence=7`; the same events
-as a calendar feed and as a list to embed: [Calendars](../events/calendar.md#calendar-feeds). Sending a form only sends the
+as a calendar feed and as a list to embed: [Calendars](../events/calendar.md#subscribe-to-the-calendar). Sending a form only sends the
 confirmation mail, and the answer is the same for known and unknown addresses. A question on a custom field is
 described like a question of the field's type (`text`, `number`, `date`, `choice`). A choice has `multiple` and `choices`
 (`id`, `label`, `with_text`); the answers in `values` have [the same form](#choices) as above.

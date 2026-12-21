@@ -40,7 +40,7 @@ Die Startseite der Verwaltung zeigt:
   Anmeldungen, Warteliste, freie Plätze vor der Warteliste, freie Reserveplätze, Plätze pro Rolle ausgeschrieben (*Kind: 19 von
   20 Plätzen, 26 auf der Warteliste*), die letzten drei Anmeldungen (*Noch keine Anmeldung.*, solange es keine gibt) und – für
   Finanzrollen – Rechnungen bezahlt / offen / überfällig mit Summen. Titel und Zahl der Anmeldungen öffnen die
-  [Anmeldungen der Veranstaltung](../events/events.md#die-seiten-einer-veranstaltung).
+  [Anmeldungen der Veranstaltung](../events/events.md#die-seiten-einer-veranstaltung-kennen).
 - **Heute zu tun**: zuerst die **Warnungen** der Veranstaltungen – *Bus überbucht: Ferienlager 2027 – 2 zu viel*,
   *Anmeldeschluss in 3 Tagen: Ferienlager 2027* (innerhalb von 7 Tagen; nicht, wenn sie einfach mit dem Beginn schließt) –, dann nur die Aufgaben mit einer Zahl über 0: wartende
   Freigaben, *Mails zur Freigabe*, Anmeldeanfragen zu bestätigen, *Einsendungen zu prüfen*, *Mögliche doppelte Einträge*, *Unzustellbare Adressen*,

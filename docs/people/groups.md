@@ -174,7 +174,7 @@ members, whatever other groups they are in:
 
 | A group decides … | for a person in several groups | for members of a subgroup |
 |---|---|---|
-| **person forms** for the group ([Forms](../events/forms.md#only-for-members-of-some-groups)) | the form applies when the person is in at least one of its groups | does not apply, unless the subgroup is chosen as well |
+| **person forms** for the group ([Forms](../events/forms.md#decide-who-a-form-is-for)) | the form applies when the person is in at least one of its groups | does not apply, unless the subgroup is chosen as well |
 | the rule *Member of group* of another group or of an automation | fits when the person is in that group | does not fit |
 | **mailings** to the group | one mail per person, even when it is in several of the groups | **included** – a mailing to a group also goes to its subgroups |
 
@@ -185,7 +185,7 @@ A group gives **no rights**: roles are given to a person ([Roles](../administrat
 *Delete* on the page of a group (or several at once in the list). Its members leave it; groups with the rule *Member of group*
 follow at once.
 
-A group that [person forms](../events/forms.md#only-for-members-of-some-groups) are "only for" **can be deleted as well**: it
+A group that [person forms](../events/forms.md#decide-who-a-form-is-for) are "only for" **can be deleted as well**: it
 **drops out of their setting**. The dialog says which forms, with a link to this page. A form whose **last** group it
 was **applies to everybody** from then on – check it before, if it shall stay for some people only:
 
@@ -211,7 +211,7 @@ group). Through REST and MCP the same list comes as answer `409` until the delet
 ## Waitlists of groups
 
 Groups by hand can have a **waitlist** and a number of places, e.g. for future junior counsellors. People are listed by the team; the
-order is the one of events: priority first, then the date ([Waitlist](../events/events.md#waitlist)). The automation *Offer free places in groups* (off by default) or the team offers
+order is the one of events: priority first, then the date ([Waitlist](../events/registration.md#keep-the-waitlist)). The automation *Offer free places in groups* (off by default) or the team offers
 a place until a deadline; legal guardians accept or decline in the portal. A person can be on several waitlists.
 
 ## Choosing people in forms

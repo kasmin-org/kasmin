@@ -55,8 +55,7 @@ zutrifft:
   heißt er *Meine Anmeldungen*.
 - **Rechnungen**: *Rechnung R1 (PDF)* öffnet die Rechnung als PDF; *Zahlungsdaten* zeigt IBAN, Betrag und QR-Code.
 
-Oben auf jeder Seite steht der Name Ihrer Organisation. Technische Details →
-[Öffentliche Formulare und Portal](../events/registration.md#die-startseite-des-portals)
+Oben auf jeder Seite steht der Name Ihrer Organisation.
 
 - **Mitgliedschaft** listet Ihre Mitgliedschaften ([Rechnungen und Zahlungen](invoices.md) erklärt die Beiträge).
 

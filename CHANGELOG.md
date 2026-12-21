@@ -93,7 +93,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   At most 500 at once (people: 200). Registrations of an event: status and bus (the two bulk actions *Change the status* and *Takes the
   bus / does not* are gone in it, **BREAKING**); people: *By post* (instead of the bulk action *Letters by post on/off*) and own fields
   of the kinds text, number, date and choice; expense claims not yet decided: account, cost centre, event; supplier invoices still
-  open: due date ([Lists](docs/events/lists.md#change-several-at-once)).
+  open: due date ([Lists](docs/events/lists.md)).
 - **Bookings get another cost centre or account afterwards**, with a reason and a note that stays at the booking (who, when, old and
   new). Only income and expense lines in open periods; amount, date, text, receipt and the money side never change, and the document
   behind the booking changes with it, so that a later reversal, credit note or cancellation lands where the line is now
@@ -178,12 +178,12 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   a person, custom fields and the questions of your forms, in your order; every event has it, with its own participants. *Only people with something to
   report* leaves out who chose *None*, never who has not answered yet: *Still missing* stays on the list and is counted below it. With a confidential
   column a list is confidential by itself, with the reason, also when a question becomes confidential later. REST: `/own-lists`, and `own` lists with their id
-  among the lists of an event; MCP: `list_own_lists`, `create_own_list`, `update_own_list`, `delete_own_list` ([Own lists](docs/events/lists.md#own-lists)).
+  among the lists of an event; MCP: `list_own_lists`, `create_own_list`, `update_own_list`, `delete_own_list` ([Own lists](docs/events/lists.md#create-an-own-list)).
 - **BREAKING: kitchen, medical needs, medication, consents, insurance and swimmers are own lists now.** They are prepared with the content for clubs with children
   and for camps, with the same columns and answers, and can be changed, renamed and deleted; an installation without that content does not have them. *Used in
   lists* of a question is gone (`list_use` in REST, MCP and the file of a form, which is still read): choose the question as a column instead, also on the
   attendance list, which has only the role without a choice. REST and MCP: an id instead of `kitchen`, `medical`, `medication`, `consents`, `insurance` and
-  `swimmers`, or the name of the list ([Own lists](docs/events/lists.md#own-lists)).
+  `swimmers`, or the name of the list ([Own lists](docs/events/lists.md#create-an-own-list)).
 - **Lists appear only where there is something to show**: the bus lists with a booked bus, *Groups, rooms, duties* once the event is divided, *Answers*
   with questions, *Forms still missing* with a form that is asked for for events, *Emergency contacts* when they are asked for or somebody has some,
   *Changes since the last event* when somebody was at an earlier one. Who opens another one all the same – an old link, REST, MCP – is told why it is
@@ -194,7 +194,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   who is registered in the new event at once: role by role and by name, with the age on the new date. Before anything is created you see who
   gets a place and who goes to the waitlist; who waited keeps the date and the priority. Too old or too young: only when ticked one by one.
   Nobody gets a mail or an invoice unless *Send a confirmation* is ticked. REST and MCP do the same, with a preview (`take_over`, `dry_run`). The page
-  *New season* and the automation *Start season* (`start_season`) are gone ([Taking participants along](docs/events/templates.md#taking-participants-along)).
+  *New season* and the automation *Start season* (`start_season`) are gone ([Taking participants along](docs/events/templates.md)).
 - **BREAKING: `discount_kind` of the lines of an invoice is gone** from REST and MCP: there is only the sibling discount (`discount`, `discount_label`), and the
   member discount has fields of its own.
 - **A draft stays quiet**: the automations of the waitlist offer no places in an event that is still a draft.
@@ -215,16 +215,16 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **The form of an event is short**: it shows what every event needs. The bus, the sibling discount, the member discount and the cancellation fee
   with its terms come with *Add more functions* and stay while they are filled in; *Remove* empties them. Fields without a basis are gone, e.g. the
   amount without a sibling discount. A new event begins without a role: without one, nobody registers. Roles and instalments are
-  collapsed with a summary ([Events](docs/events/events.md#the-pages-of-an-event)).
+  collapsed with a summary ([Events](docs/events/events.md#know-the-pages-of-an-event)).
 - **The registration closes at the start of the event** unless another time is entered. *Registration closes* shows the start at once and moves
   with it, also in copies, recurring dates, REST and MCP. A time after the start is possible for late registrations: the form warns in
   yellow, REST and MCP in `warnings`, and the registration really stays open until then. The fields *Announce on*, *Registration opens* and
-  *Registration closes* say what they do ([Status by date](docs/events/templates.md#status-by-date)).
+  *Registration closes* say what they do ([Status by date](docs/events/templates.md#understand-the-status-by-date)).
 - **BREAKING: the bus is one tick.** Everybody who takes part takes the bus; who does not is unticked in the list of registrations (*Takes the bus*),
   one by one or several at once. The line above it says *Bus: 48 of 50 seats taken, 2 free. Not on the bus: 6*, and the list *Travel by car* is now
   *Not on the bus*. A bus is booked once its seats are entered; without one, nothing about it is shown anywhere, also in the portal of the
   team, in REST and MCP. REST and MCP: `bus` (`true` or `false`) of a participation instead of `travel`, the tool `set_participation_bus`, the list
-  `not_on_bus` instead of `cars`, and no `bus_booked` ([Bus](docs/events/events.md#bus)).
+  `not_on_bus` instead of `cars`, and no `bus_booked` ([Bus](docs/events/events.md)).
 - **Rules in blocks** for groups *By rules* and the conditions of automations: all rules (AND) or at least one (OR), and blocks inside
   each other like brackets, each of which can be turned round with *Not* – e.g. *Age from 18 AND (Role Team OR Group Kitchen)*. Below
   them stand the rules in words and how many people they fit, before anything is saved. Another field empties the values of a rule
@@ -246,9 +246,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   a text (*Yes, namely:*) and may mean *Nothing to report*. Renaming one changes no answer; one with answers is not deleted but no longer
   offered. *Insert Yes/No* and *Insert health insurances* put ready choices into the list. No field shows an internal value or key any more. Custom
   fields have the same choices; *Choice (one)* and *Choice (several)* are one type with *Several possible*
-  ([Forms](docs/events/forms.md#choices-of-a-field), [Custom fields](docs/people/person-fields.md#choices-of-a-field)).
+  ([Forms](docs/events/forms.md#define-the-choices-of-a-choice-field), [Custom fields](docs/people/person-fields.md#choices-of-a-field)).
 - **"None" and "no answer" are told apart on every list of the safety team**: a question nobody has answered says *Still missing* and keeps the person
-  on the kitchen list, instead of "–" or not being there at all ([Lists](docs/events/lists.md#questions-of-the-event-in-the-kitchen-and-medical-lists)).
+  on the kitchen list, instead of "–" or not being there at all ([Lists](docs/events/lists.md#create-an-own-list)).
 - **BREAKING: choices in REST, MCP and the public API** are `{"option": 12, "label": "Vegan"}`, with `text` where one belongs to it, several as a list;
   they are written by id or label. A year since birth is `{"year": 2019}`. `GET /forms/{form}/definition` has the ids of the choices, `?ids=0` is
   the file for another installation ([API](docs/api/rest.md#choices)).
@@ -327,11 +327,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Who waits comes first.** As long as somebody is on the waitlist of a role, a new registration goes behind, also while places
   are free; before, it took the free place. Only the team gives a place directly. New tick of a role: **New registrations go to the
   waitlist** – the team gives all places. The public page, portal, public forms, list of dates and API show the same; REST and MCP:
-  `waitlist_first` and `direct_left` of a role ([Waitlist](docs/events/events.md#waitlist)).
+  `waitlist_first` and `direct_left` of a role ([Waitlist](docs/events/registration.md#keep-the-waitlist)).
 - **Choose people by what they did and offer them a place.** The list of people has the filter and column *Participations* (past
   events of one series or all, as a participant or in the team) and *Age on* a day with from and to. The new bulk action **Offer a
   place** offers a place to all selected people at once; before sending it shows who is left out and why, and how many places are free
-  ([Offering places](docs/events/events.md#offering-places)). REST and MCP: the same filters of `GET /people` (`search_people`).
+  ([Offering places](docs/events/registration.md#offer-places)). REST and MCP: the same filters of `GET /people` (`search_people`).
 - **BREAKING: `POST /events/{id}/offers` takes a list `people`** instead of `person` and answers for every person; with `dry_run` and
   `more_than_free`. The MCP tool is called `offer_places`.
 - **BREAKING: a line of the bank statement with more than is booked** (*Book → more transferred than booked*, `kind` `overpaid`) puts the
@@ -547,7 +547,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   saving the key still asks for a code by mail. REST `GET /people/{id}/login` and MCP `get_login` have no `second_factor` any more
   ([Login](docs/administration/login.md)).
 - **Saved views of lists** (the button *Views*) are gone. Search, filters and sorting of a list stay while somebody is logged in; a lasting
-  selection of people is a group with rules ([Lists](docs/events/lists.md#filters)).
+  selection of people is a group with rules ([Lists](docs/events/lists.md#work-with-search-and-filters)).
 - **BREAKING: no more unsubscribing from single event series or groups.** The page behind the link in every mail offers
   *Unsubscribe from the newsletter*, *Receive no more information about events*, and the deletion of the data; mail programs still unsubscribe
   with one click (RFC 8058). Mailings no longer leave out people per event series or group; mails about the own registrations and
@@ -568,7 +568,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **BREAKING: a registration is always binding.** The tick *Registration binding immediately* of an event and the state *Requested* are
   gone: such a request was on no list, got no invoice, and nobody was told when the team confirmed it. Where the team decides who takes
   part, tick *New registrations go to the waitlist* in the role and offer the places from the waitlist
-  ([Waitlist](docs/events/events.md#waitlist)). The dashboard no longer counts *Registration requests to confirm*. REST and MCP:
+  ([Waitlist](docs/events/registration.md#keep-the-waitlist)). The dashboard no longer counts *Registration requests to confirm*. REST and MCP:
   `registration_binding` of an event is gone (a value sent is ignored), and `requested` is no status of a participation any more (refused
   with 422).
 - **The tick *Edit single mails before sending* of a mailing**: it was saved and had no effect. A single mail is edited in the list of mails of its mailing, as before.
@@ -680,7 +680,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   with dose and time) are a text with several lines, and a person is a text with the name. The safety sheet of a camp asks *Co-insured with*
   as a name and *Insurance number* as its own text, checked like the number of the child; the own list *Insurance* shows both. REST and MCP:
   a form definition with a field of the type `repeater` or `person`, or with `options.fields` or `options.number`, is refused with 422
-  ([Forms](docs/events/forms.md#form-builder)).
+  ([Forms](docs/events/forms.md)).
 
 <!-- N10 -->
 
@@ -802,7 +802,7 @@ G10–G15, G20–G26, G31, G35, G36), the event lists follow hidden fixed fields
   of the organisation, served without login at `/logo/…` with `nosniff`. *Country of the organisation* is proposed as the
   country of a new person. REST/MCP: `public_logo` (address in `GET /settings`, base64 in `PATCH /settings` /
   `update_settings`, `null`/`clear` removes it) and `organisation_country` (ISO code)
-  ([Public forms and portal](docs/events/registration.md#the-public-logo-247b)).
+  ([Public forms and portal](docs/events/registration.md)).
 
 ### Changed (N9b)
 
@@ -829,7 +829,7 @@ G10–G15, G20–G26, G31, G35, G36), the event lists follow hidden fixed fields
   rounds*); *More details* (address, map, contact, deadlines, reminders) is collapsed, and a saved role is collapsed with its
   summary (*Child · 20 places · 8–13 years · 420,00 €*). *Cancel the event*, *Take place after all* and *Delete* are under
   **More actions** (also *Delete* of a person). The forms of events and mailings keep a draft in the browser and offer
-  *Restore* after a lost session ([Events](docs/events/events.md#the-pages-of-an-event),
+  *Restore* after a lost session ([Events](docs/events/events.md#know-the-pages-of-an-event),
   [Forms of the administration](docs/administration/dashboard.md#drafts-in-the-browser-g13)).
 - **Event lists follow hidden fixed fields (243A).** As in the list of people since N8, the event lists and the attendance
   list leave out the columns of a fixed field hidden in the administration – gender, date of birth with the age, mobile
@@ -1151,7 +1151,7 @@ Counter-bookings after a series changed its cost centre, and bookings locked aga
   /api/v1/events/{id}`, MCP `update_event`), every date that passed meanwhile acted at the next run of the cron job and overrode
   the status chosen – e.g. *Announced* became *Registration open* a few minutes later. Such a change now counts as the check of
   the dates, as *Take place after all* since 0.65.1; later dates act as always
-  ([event-planning.md](docs/events/templates.md#status-by-date)).
+  ([event-planning.md](docs/events/templates.md#understand-the-status-by-date)).
 
 ### Fixed (review before 0.66, package 15)
 
@@ -1812,7 +1812,7 @@ Security review of all ways to upload a file (12/2026).
   last check was from before the cancellation: the dates that passed meanwhile (e.g. *Registration opens*) acted at the next run
   of the cron job and overrode the status chosen – an event taking place after all as *Announced* had its registration opened
   a few minutes later. Since 0.65.1 the action (admin interface, `POST /events/{id}/reinstate`, MCP `reinstate_event`) counts as
-  the check of the dates; later dates act as always ([calendar.md](docs/events/calendar.md#cancelling-an-event)).
+  the check of the dates; later dates act as always ([calendar.md](docs/events/events.md#cancel-an-event)).
 - **CI: a branch can no longer overwrite a release image (review after 0.65).** The pull request of a branch of the repository
   publishes its image as `:<branch>`; a branch named `latest`, `main`, `develop`, `0.65.0`, `0.65`, `1`, `1.0.0-rc.1` or
   `sha-…` overwrote that image with code no review had accepted (unsigned, but pulled by `docker pull` without cosign). Since
@@ -1899,7 +1899,7 @@ Forms without a fixed safety sheet (package N4).
   and *Send reminders* (automation *Form reminders*, button *Remind*). Any form can now be asked for and reminded of like the
   safety sheet. Confidential fields stay encrypted and protected either way; switching *Contains health data* off once there are
   answers needs the right to see health data (REST/MCP: `health:write`)
-  ([forms.md](docs/events/forms.md#mails-and-reminders), [technical details](docs/events/forms.md)).
+  ([forms.md](docs/events/forms.md#fill-in-confirm-remind), [technical details](docs/events/forms.md)).
 - **Mail templates per form.** *Mail template for reminders*, *for the first request*, *for the yearly confirmation* and the
   *thank-you mail* are chosen at the form; empty = the new general standard templates *Fill in a form*, *Yearly confirmation of
   a form*, *Form reminder* (empty thank-you mail = none). New placeholders `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}`
@@ -1988,7 +1988,7 @@ Security, installation, audit log and documentation (package 13).
   again is now an action of its own – in the admin interface, `POST /api/v1/events/{id}/reinstate` (new) and MCP
   `reinstate_event` (new) – with the audit entry *event.reinstated*. The form of a cancelled event offers only *Cancelled*, and
   `PATCH /api/v1/events/{id}` (MCP `update_event`) with another status for it answers 422
-  ([calendar.md](docs/events/calendar.md#cancelling-an-event), [api.md](docs/api/rest.md#events-and-participants)).
+  ([calendar.md](docs/events/events.md#cancel-an-event), [api.md](docs/api/rest.md#events-and-participants)).
 - **"Database currently not reachable": the reason in the error log (85B).** The page names no reason (26B); the error log
   now gets one line with the class of the error, the SQLSTATE and the error number of the driver (e.g. 2002, 1045) – never host,
   port, user or password – at most every 10 minutes, throttled with a file because the cache may be in the database
@@ -2049,7 +2049,7 @@ Security, installation, audit log and documentation (package 13).
   wizard and points to the section ([overview](docs/people/import.md)).
 - **"Year since birth": the different ranges are marked clearly (89A).** Without a birth date the portal and the admin
   interface offer the last 100 years, the REST API and MCP accept every year from 1900 (old data of an import) – now a box with
-  a table and an example in [forms.md](docs/events/forms.md#year-since-birth).
+  a table and an example in [forms.md](docs/events/forms.md).
 
 ## [0.64.2] - 2026-12-06
 
@@ -2209,7 +2209,7 @@ zone of the settings, which can now be changed at any time.
 - **The age as of today next to the birth date.** The form and the page of a person in the administration, *Add a child* and the
   page of a child in the portal and the public forms that ask for the date of birth show *Age today: 10 years* below the date –
   at once while it is chosen (a small script; Alpine in the administration), without JavaScript after sending the form. A date in
-  the future shows *This date is in the future – please check it.* instead ([registration.md](docs/events/registration.md#person-page)).
+  the future shows *This date is in the future – please check it.* instead ([registration.md](docs/events/registration.md)).
 
 - **"Done" at the bell entry "Bank import … incomplete" (65B).** At the bell and on *Notifications*: removes the own entry – e.g.
   when the bank's export was made again and imported completely, so the first file is never finished. The entries of others stay;
@@ -2225,25 +2225,25 @@ zone of the settings, which can now be changed at any time.
 - **The prefill of a note "only for this year" follows the last confirmed version of the safety sheet (12B).** A change without a
   confirmation (person page, REST/MCP) no longer brings last year's note – a field without *Carry over*, or a note *for this year*
   from before package 02c – back into the prefilled form; a value changed after the last confirmation stays
-  ([forms.md](docs/events/forms.md#confirmation-and-history)).
+  ([forms.md](docs/events/forms.md#fill-in-confirm-remind)).
 - **Automations that keep triggering each other wait for the hourly run after 3 rounds (14B).** The recalculation of the groups
   with rules no longer asks the next call of the cron job to go on, which ran such automations (and sent their mails) at every
   call; the normal hourly run goes on. What does not fit into the time of a request still goes to the next call
   ([groups.md](docs/people/groups.md#when-groups-with-rules-are-recalculated)).
 - **"Year since birth" without a birth date offers the last 100 years (40B)** instead of 30, so a vaccination of an adult can be
-  chosen, too ([forms.md](docs/events/forms.md#year-since-birth)).
+  chosen, too ([forms.md](docs/events/forms.md)).
 - **BREAKING: the status *Cancelled* of an event only with the action *Cancel the event* (45B).** The form of the event no longer
   offers it (a hint names the action), `PATCH /api/v1/events/{id}` and `POST /api/v1/events` with `status` `cancelled` answer 422
   with a hint to `POST /api/v1/events/{id}/cancel`, MCP `update_event` the same (`cancel_event`) – so the people registered are
   told and the deposits asked about. A cancelled event keeps its status when saved; another status reinstates it as before
-  ([calendar.md](docs/events/calendar.md#cancelling-an-event)).
+  ([calendar.md](docs/events/events.md#cancel-an-event)).
 - **The mail test mode remembers its address when it is switched off (46B).** Switched on again, the field shows the address used
   last (new setting `mail_test_address_last`, administrators only); while off no mail goes there
   ([mail.md](docs/communication/mail.md#test-mode)).
 - **"Does not apply" also for forms only for children or only for adults (61B).** The person page and the API (`status_text`) say
   *Does not apply* when such a form never was meant for the person (an adult never with a legal guardian, a child for a form for
   adults) and *No longer needed* when it was once (an ended guardianship, or answers to the form)
-  ([forms.md](docs/events/forms.md#for-children-for-adults-or-for-everybody)).
+  ([forms.md](docs/events/forms.md#decide-who-a-form-is-for)).
 - **Downloads of invoices, documents and letters through REST and MCP are in the audit log (15B).** `GET /invoices/{id}/pdf`
   (`invoice.pdf_downloaded`), `GET /event-documents/{id}/download` (`event.document_downloaded`), `GET /letters/pdf` and
   `GET /letters/jobs/{id}/download` (`letters.pdf_downloaded`, address labels `labels.pdf_downloaded`) and their MCP tools write an
@@ -2355,7 +2355,7 @@ zone of the settings, which can now be changed at any time.
   ([installation-problems.md](docs/installation/troubleshooting.md#database-currently-not-reachable)).
 - **The confirmation mail of a sign-up through the API names the host (30B).** Without a code its subject is now *Confirmation
   link for demo.example.org* / *Bestätigungs-Link für demo.example.org* (before: *Please confirm your registration –
-  &lt;organisation&gt;*), like the mail with a code ([registration.md](docs/events/registration.md#confirming-a-sign-up-legal-guardians)).
+  &lt;organisation&gt;*), like the mail with a code ([registration.md](docs/events/registration.md)).
 
 ## [0.60.0] - 2026-12-05
 
@@ -2366,7 +2366,7 @@ zone of the settings, which can now be changed at any time.
   *Confirmation of the cancellation*, no place offered), its open invoices are cancelled with a credit note, what was paid becomes
   a credit with a refund proposal; with open invoices it needs *Finance: edit*. REST/MCP: `cancel_registrations` (with open
   invoices also `finance:write`), the answer names `registrations_cancelled` and `invoices_cancelled`
-  ([calendar.md](docs/events/calendar.md#cancelling-an-event)).
+  ([calendar.md](docs/events/events.md#cancel-an-event)).
 - **Address labels: one per address (review 0.36, B3).** New switch *Merge address labels – one per address* (with a help button
   to the docs) for the labels of people and groups: people at the same address share one label with all names, a child's label
   goes to its legal guardian. REST `GET /labels` and MCP `download_labels` take `merge`; labels of letters stay one per letter
@@ -2395,7 +2395,7 @@ zone of the settings, which can now be changed at any time.
   renamed by the update); the lists remind *the selected (or their legal guardians)*, the bell says "safety sheets still missing
   for Ann, Ben"; the texts of the waitlist, the new season and the page explanations speak of legal guardians, participants and the people
   concerned. "Family" stays only for the automatic family (a legal guardian and its children)
-  ([registration.md](docs/events/registration.md#public-forms)).
+  ([registration.md](docs/events/registration.md#set-up-public-forms)).
 - **Without children no templates *Child* and *Junior counsellor* for a new role (P42).** While *Use children and legal guardians*
   is off, the event form offers only *Team* and *Guest*; REST and MCP still accept every template key
   ([participant-roles.md](docs/events/events.md)).
@@ -2651,7 +2651,7 @@ zone of the settings, which can now be changed at any time.
   route `POST /portal/children/{child}/participations/{participation}/guests` (`portal.child.guest`) and the invitation mail
   (*Invitation – organisation*, views `mail.public-guest*`) are removed. External guests register themselves through a public
   form of the kind *Event* in a role meant for them and, when the role names a membership type for the duration of an event,
-  are members for the duration of the event ([registration.md](docs/events/registration.md#adults-and-guests)).
+  are members for the duration of the event ([registration.md](docs/events/registration.md)).
 - **BREAKING: the setting *Guests per registration* of an event and the switch *Guests register in this role* of a role are
   removed** – in the event form, in REST (`max_guests` of `GET|POST|PATCH /events` and `/event-templates`, `roles.*.for_guests`)
   and in MCP (`create_event`, `update_event`, the event schema). Clients that still send the fields are not refused; the fields
@@ -2751,7 +2751,7 @@ zone of the settings, which can now be changed at any time.
 - **Camp folders in the background** (item 8, review 0.49 / 7B, 8B, 9B): a job keeps the ids of its people only while it is
   made, then only their number (a migration clears jobs that ended before); *Make it again* deletes the file of the folder
   before as soon as the new one is ready; deleting an event deletes the files of its camp folders at once
-  ([lists.md](docs/events/lists.md#event-folder)).
+  ([lists.md](docs/events/lists.md#make-the-event-folder)).
 - **Saving the key of the installation is on the page *Backups*** (item 9), next to what it is needed for: a backup opens
   safety sheets, IBANs and the passwords of the settings only together with the key. Permissions, the confirmation (second
   factor or code by mail) and the audit log are unchanged; its form posts to `/admin/system/backups/key` (before
@@ -2769,7 +2769,7 @@ zone of the settings, which can now be changed at any time.
   honeypot and 5 per minute protect them); a sign-up form in a frame is now sent in the whole window (`target="_top"`)
   because its next page needs the session, and documents linked on an embedded event page open in the whole window. *Events
   → Calendar and website* says that any website may embed the list
-  ([event-planning.md](docs/events/templates.md#public-page-and-embedding), [calendar.md](docs/events/calendar.md#list-of-dates-on-the-website)).
+  ([event-planning.md](docs/events/templates.md#embed-pages-on-a-website), [calendar.md](docs/events/calendar.md#show-the-list-of-dates-on-the-website)).
 - **DKIM only where Kasmin signs** (item 10): the mail account chooses *Send through*: *Mail server of the provider (with
   login)*, *SMTP relay without signature* or *direct delivery*. Only the relay and direct delivery show the DKIM fields and
   *Generate DKIM key*, sign the mails and get a DKIM line in the system status, which now reads exactly
@@ -2827,12 +2827,12 @@ Every page of the navigation says under its heading what it is for.
   mail template *Event cancelled* / *Absage der Veranstaltung* (group *Registration*, routed like every registration mail; a
   migration adds it to installations with the standard texts); a switch in the dialog sends nothing, e.g. when everybody was
   told already. Changing the status in the form or with `PATCH` still sends nothing
-  ([calendar.md](docs/events/calendar.md#cancelling-an-event)).
+  ([calendar.md](docs/events/events.md#cancel-an-event)).
 - **Searchable selects** (item 2): the filters *Event*, *List* and *Role* of *Events → Lists* are a combobox – typing filters,
   only an existing entry can be chosen, arrow keys/Enter/Escape and tapping on the phone; the same on *Statistics*, *New
   season*, the preview of a mail template and *Accounting → Reports*. Every select of the administration with growing lists
   (events, groups, series, event and mail templates, forms, public forms, membership types, accounts, cost centres, funds,
-  periods, advances) is searchable; a test keeps the rule for new selects ([lists.md](docs/events/lists.md#choosing-the-list-and-the-role-searchable)).
+  periods, advances) is searchable; a test keeps the rule for new selects ([lists.md](docs/events/lists.md#open-a-list)).
 - **The settings search looks on all settings pages** (item 4): the field *Search in the settings* first filters the open
   page as before; when nothing matches there, it lists the matches on the other settings pages (global settings,
   organisation, e-mail sending, newsletter, invoice and accounting settings, deletion and retention) as *Found in: Global

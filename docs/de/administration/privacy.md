@@ -6,13 +6,12 @@
 Jedes öffentliche Formular und die Registrierung fragen nach dem Häkchen *Ich habe die Datenschutzerklärung gelesen und bin …
 einverstanden*; mit der Adresse ist das Wort *Datenschutzerklärung* ein Link darauf (in einem neuen Tab, damit nichts
 Eingegebenes verloren geht). Solange die Adresse fehlt, steht der Text ohne Link, und der [Systemstatus](system.md#systemstatus)
-zeigt eine **Warnung**. REST/MCP: `privacy_policy_url` in `PATCH /settings` / `update_settings`. Mehr:
-[Öffentliche Formulare und Portal](../events/registration.md#datenschutzerklärung-und-organisation).
+zeigt eine **Warnung**. REST/MCP: `privacy_policy_url` in `PATCH /settings` / `update_settings`.
 
 *Administration → Organisation → Logo*: ein PNG oder JPG (höchstens 1 MB), das im Kopf des Portals und der öffentlichen
 Formulare neben dem Namen der Organisation steht, in jeder Mail und auf Dokumenten, deren Vorlage es zeigt – für alle
 sichtbar. *Land der Organisation* wird bei einer neuen Person als Land vorgeschlagen. REST/MCP: `logo` (Base64) und
-`organisation_country` ([Details](../events/registration.md#das-logo)).
+`organisation_country`.
 
 ## Löschanfragen
 

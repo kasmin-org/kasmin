@@ -160,7 +160,7 @@ once a membership type has days for it.
 While *Use children and legal guardians* is off ([Families](../people/families.md)), the mails of all automations go to the person itself.
 
 The participants of the last event are taken over by *Copy* at the event, with its waitlist, not by an automation
-([Taking participants along](../events/templates.md#taking-participants-along)).
+([Taking participants along](../events/templates.md#take-over-participants)).
 
 The form reminders cover every form that is asked for for events; switching that off for a form stops its reminders.
 

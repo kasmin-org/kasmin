@@ -116,7 +116,7 @@ The login mail carries a link and a code:
   the first login of a child set up by a legal guardian, a sign-up through the API, links created on the server. Their subject is
   *Login link for demo.example.org*.
 - **The confirmation mail of a sign-up** works the same way (code in the subject, only in the browser that signed up; the link
-  anywhere), and confirming logs the person in ([Registration](../events/registration.md#confirming-a-sign-up-legal-guardians)).
+  anywhere), and confirming logs the person in ([Registration](../portal/public-forms.md#signing-up-as-a-family)).
 - **REST API and MCP** log in with API tokens, never with codes. A public sign-up through the API for an
   address that already logs in sends the login mail with the link only.
 
@@ -509,7 +509,7 @@ invoices; **legal guardians** their children. The admin interface opens **only t
   address in advance); otherwise it goes into the
   notes of the kept person: a record somebody else made – e.g. a sign-up with the name of the person – must never become a way
   into the kept person by itself. A confirmed address of the kept person is never replaced by a merge. The mobile number of the
-  duplicate is taken over when the kept person has none. A merge still never gives more rights ([Registration](../events/registration.md#duplicate-entries)).
+  duplicate is taken over when the kept person has none. A merge still never gives more rights ([Merging duplicates](../people/people.md#merging-duplicates)).
 
 ## Advantages
 

@@ -1,48 +1,58 @@
-# Sending e-mail
+# Setting up e-mail sending
 
-## Sending: mail account and sender
+## What is it for?
 
-*Administration → E-mail sending* is one page for the whole installation:
+Kasmin sends login links, invoices and reminders by mail. For that it needs a **mail account** (how it sends) and a **sender** (what the recipients see). **Only administrators** set both, on one page: *Administration → E-mail sending*. During the installation you already enter a mail server ([step 5](web-hosting.md#5-enter-the-mail-server)); you change the same data here later.
 
-- **Sender**: the name and the address every mail goes out with, and optionally a reply-to address for the answers.
-  There is one sender. Templates and mailings do not choose one.
-- **Mail account**: how the mails are sent – *Send through* a mail server (SMTP: SSL/TLS on port 465 or STARTTLS on 587,
-  certificate always checked) or direct delivery, see [Two ways of sending](#two-ways-of-sending) – and optionally IMAP.
-  Only with IMAP ("send and receive") Kasmin can store a copy
-  of every sent mail in a folder (e.g. `Sent`) and notice which mails could not be delivered. Rate limits
-  (per minute, hour, day) follow the limits of your provider – mails above the limit go out in the next run.
-- *Send test mail* checks the connection; *Generate DKIM key* is there only for direct delivery.
+## When do I take which way of sending?
 
-The **installation** sets up the account and the sender already: `/install`, `kasmin:install` and optionally the set-up script
-ask for the SMTP data, log in to the server and send a test mail to the first administrator before anything is installed, so
-that the mail with the first login link arrives – see [Installation → Mail server](technical/installer.md#mail-server). Whatever was
-entered there is shown and changed on this page like anything entered here.
+| Send through | When |
+| --- | --- |
+| **Mail server** (SMTP) | almost always: the mail server of your hosting company, your mailbox provider, Microsoft 365 or Google |
+| **Directly to the mail servers of the recipients** | only on a server of your own with port 25 open; usually not possible on web space |
 
-Why two parts on one page: the account is the technical connection (server, user, password), the sender is what
-recipients see. One of each is enough for an organisation and easy to keep right.
+Sending through PHP `mail()` or `sendmail` does not exist: it would be unencrypted and unsigned.
+
+## Example
+
+Musikverein Musterdorf sends through the mailbox `office@example.org` at its hosting company: server `mail.example.org`, encryption STARTTLS, port 587, sender “Musikverein Musterdorf”.
+
+## How to do it
+
+### Set the mail account and the sender
+
+1. Open *Administration → E-mail sending*.
+2. Under *Sender* enter the *Sender name* and the *Sender address*. If you like, add a *Reply-to address*. There is one sender for the whole installation.
+3. Choose **Mail server** under *Send through*. Enter *Server*, *Port*, *Encryption*, *User name* and *Password*. With SSL/TLS the port is usually 465, with STARTTLS 587. Kasmin always checks the certificate. A relay without a login (e.g. in your own network) works too: leave user name and password empty.
+4. Optional **IMAP**: then Kasmin can put a copy of every sent mail in the *Folder for sent mails* (e.g. `Sent`) and recognise which mails were undeliverable.
+5. Under *Sending limits* enter how many mails your provider allows *per minute*, *per hour* and *per day*. Mails over the limit go out in the next run.
+6. Save and click **Test mail**. You get *Test mail sent.* or the reason for the failure.
+
+To try things out there is the mail test mode: [Use the test mode](../communication/mail.md#use-the-test-mode).
 
 ### Two ways of sending
 
-| Send through | When | DKIM signature | DKIM line in the system status | SPF, DMARC |
-|---|---|---|---|---|
-| **Mail server** – the usual way: the mail server of your provider (web hoster, mailbox provider, Microsoft 365, Google) or a relay. User name and password are optional: a relay without login (e.g. in your own network) works the same way, the fields stay empty then | nearly always | up to the mail server; Kasmin never signs here | none | checked |
-| **Directly to the mail servers of the recipients** – Kasmin hands over every mail itself (port 25, encrypted, certificate checked) | your own server with an open port 25; mostly not possible on web hosting | optional, by Kasmin | record compared with the key; a warning without a key | checked |
+When sending through a mail server, Kasmin signs nothing: that is the mail server’s business. With direct delivery you can sign the mails with **DKIM**. DKIM is a signature in every mail that the receiving server checks against a public key in the DNS of your domain. **Without a DKIM key Kasmin still sends, but unsigned. Many recipients treat such mails as spam.**
 
-DKIM is a signature in the header of every mail; the receiving server checks it against a public key in the DNS of the
-sender domain (TXT record at `<selector>._domainkey.<domain>`). **Without a DKIM key Kasmin still sends in direct
-delivery – unsigned. Many receivers treat such mails as spam**; generate the key if you can publish the DNS record.
+Set up DKIM for direct delivery, e.g. for the sender `office@verein.example`:
 
-Kasmin has no delivery through PHP `mail()` or `sendmail`: on web hosting they send without encryption and without a
-signature under the name of the hoster.
+1. Choose *Send through: Directly to the mail servers of the recipients* and save.
+2. Click **Generate DKIM key** at the top. If the field is empty, Kasmin sets the *DKIM selector* (e.g. `kasmin202612`) and shows the DNS record: `kasmin202612._domainkey.verein.example TXT "v=DKIM1; k=rsa; p=…"`.
+3. Publish the record at your domain. You need the field *DKIM domain* only if it differs from the domain of the sender address.
+4. The *System status* shows the DKIM line green under *Mail: DNS records* once the record is right. A new key replaces the old one at once: the line stays red until the new record is published.
 
-**Setting up DKIM for direct delivery**, e.g. for the sender `office@club.example`:
+The system status also checks SPF and DMARC of your sender domain and proposes missing records.
 
-1. *Send through: Directly to the mail servers of the recipients*, save.
-2. *Generate DKIM key* (top of the page) makes a 2048-bit RSA key, sets the selector to `kasmin` plus year and month
-   (e.g. `kasmin202612`) if the field is empty, and shows the record:
-   `kasmin202612._domainkey.club.example TXT "v=DKIM1; k=rsa; p=MIIBIjAN…"`. The private key is stored encrypted with
-   the key of the installation.
-3. Publish the record at your domain. The field *DKIM domain* is only needed when it differs from the domain of the
-   sender address (e.g. `mail.club.example`).
-4. *System → System status → Mail: DNS records* shows the DKIM line green once the record holds exactly this key. A new
-   key replaces the old one at once: the line is red until the new record is published.
+## Typical mistakes
+
+- **The test fails.** *Authentication failed*: user or password wrong (often the user is the whole mail address). *Connection could not be established*: server, port or encryption wrong, or the hosting blocks the port. *Sender address rejected*: the sender must belong to the mailbox.
+- **Mails stay in the queue.** The [cron job](cron.md) is not running.
+- **Mails land in spam.** Check SPF, DKIM and DMARC in the system status.
+- **Nobody can log in.** The test mode is on, or the mail account is wrong.
+
+## Related topics
+
+- [Mails and templates](../communication/mail.md)
+- [Cron job](cron.md)
+- [Problems and solutions](troubleshooting.md)
+- [System status](../administration/system.md)

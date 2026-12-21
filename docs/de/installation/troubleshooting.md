@@ -21,7 +21,7 @@ Die Installation auf Webspace ist kurz. Diese Seite hilft, wenn es anders läuft
 
 Kasmin schützt seinen Ordner mit einer `.htaccess`-Datei: Sie gibt jede Anfrage an den Unterordner `public/` weiter und weist alles andere ab. **nginx** liest keine `.htaccess`, ebenso wenig Apache mit `AllowOverride None`, Caddy, lighttpd oder IIS. Dann kann jede Person die Datei `.env` herunterladen, also den Schlüssel der Installation und das Passwort der Datenbank.
 
-Das Setup-Skript erkennt solche Server und zeigt einen roten Kasten. Es installiert erst, wenn Sie *Der Webserver ist eingerichtet wie oben beschrieben* ankreuzen. Nach der Installation prüft der Systemstatus etwa stündlich, ob `/.env` und andere private Dateien abrufbar sind. Dann zeigt er einen roten Fehler (*Dateien außerhalb von public/*), und die Administratorinnen und Administratoren bekommen eine Benachrichtigung.
+Das Setup-Skript erkennt solche Server und zeigt einen roten Kasten. Es installiert erst, wenn Sie *Ich habe den Webserver so eingerichtet.* ankreuzen. Nach der Installation prüft der Systemstatus etwa stündlich, ob `/.env` und andere private Dateien abrufbar sind. Dann zeigt er einen roten Fehler (*Dateien außerhalb von public/*), und die Administratorinnen und Administratoren bekommen eine Benachrichtigung.
 
 So lösen Sie es:
 

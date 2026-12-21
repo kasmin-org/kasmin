@@ -112,6 +112,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **Security:** Twig 3.32.1 closes four advisories of 21 December 2026, among them a bypass of the sandbox in which the mail
+  templates are rendered (CVE-2026-156287, high).
 - **Paying several supplier invoices makes one transfer per invoice**, with its number in the text, so the supplier can match each
   payment; the box *One transfer per supplier* is gone (REST and MCP keep `per_supplier` until their pause ends).
 - **The booking with several lines is there for everybody.** It no longer needs *Fixed assets and deferrals*: *Record a booking ▾*

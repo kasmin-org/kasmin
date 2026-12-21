@@ -122,7 +122,6 @@ Route::post('/login/link/{token}', [LoginController::class, 'consumeLink'])->mid
 Route::get('/install/open/{token}', [LoginController::class, 'afterInstallation'])->middleware('throttle:login-link')->name('install.open');
 Route::post('/login/confirm-address', [LoginController::class, 'sendConfirmation'])->middleware(['auth', 'throttle:login-send'])->name('login.confirm_address');
 
-
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
     Route::get('/login/confirm', [StepUpController::class, 'show'])->name('step-up');

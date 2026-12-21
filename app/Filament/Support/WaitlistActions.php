@@ -4,7 +4,6 @@ namespace App\Filament\Support;
 
 use App\Models\GroupWaitlistEntry;
 use App\Models\Participation;
-use App\Support\Audit\Audit;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\TextInput;

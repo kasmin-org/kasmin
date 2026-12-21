@@ -8,7 +8,6 @@ use App\Models\AuditEvent;
 use App\Models\Automation;
 use App\Models\AutomationRun;
 use App\Models\Event;
-use App\Models\Invoice;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;

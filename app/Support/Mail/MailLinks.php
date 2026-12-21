@@ -7,7 +7,6 @@ use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
-use App\Support\Input\EmailAddress;
 use App\Support\Language;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
@@ -96,6 +95,7 @@ class MailLinks
             $date = $until !== null ? Carbon::parse($until)->settings(['locale' => Language::current()])->isoFormat('LL') : null;
             [$html, $text] = [self::until($html, $date), self::until($text, $date)];
         }
+
         return ['html' => $html, 'text' => $text];
     }
 

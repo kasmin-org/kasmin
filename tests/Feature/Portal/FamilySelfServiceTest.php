@@ -4,7 +4,6 @@ namespace Tests\Feature\Portal;
 
 use App\Mail\AddressChangedMail;
 use App\Mail\ConfirmAddressMail;
-use App\Models\Automation;
 use App\Models\Consent;
 use App\Models\Event;
 use App\Models\EventSeries;
@@ -19,7 +18,6 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Support\Auth\ProofOfWork;
-use App\Support\Automations\Engine;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Invoices;
 use App\Support\Forms\Forms;

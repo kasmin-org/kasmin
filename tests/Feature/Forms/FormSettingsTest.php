@@ -34,6 +34,7 @@ use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Mockery;
@@ -107,11 +108,11 @@ class FormSettingsTest extends TestCase
         $form->update(['max_age' => 12]);
         $forms = app(Forms::class);
         $at = fn (string $birth) => $forms->status($form, Person::factory()->create(['birth_date' => $birth]));
-        $this->assertSame(['missing', 'missing', 'missing', 'not_applicable'], [$at('2019-03-02'), $at('2019-03-01'), $at('2014-03-02'), $at('2014-03-01')], '7, 8, 12, 13 years: there is no minimum age'); 
+        $this->assertSame(['missing', 'missing', 'missing', 'not_applicable'], [$at('2019-03-02'), $at('2019-03-01'), $at('2014-03-02'), $at('2014-03-01')], '7, 8, 12, 13 years: there is no minimum age');
         $this->assertSame('missing', $forms->status($form, Person::factory()->create(['birth_date' => null])), 'without a birth date the form applies');
         $this->assertSame('up to 12', Form::agesText(12));
         $this->assertNull(Form::agesText(null));
-        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('forms', 'min_age'));
+        $this->assertFalse(Schema::hasColumn('forms', 'min_age'));
     }
 
     /**

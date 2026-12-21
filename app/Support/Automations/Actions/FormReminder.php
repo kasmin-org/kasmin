@@ -68,7 +68,7 @@ class FormReminder implements Action, Finishes
     }
 
     /** @return Collection<int, Form> */
-    private function remindedForms(Automation $automation): Collection
+    private function remindedForms(): Collection
     {
         // Every form that is asked for for events: switching that off stops the reminders of the form.
         return Form::withSetting('track_missing')->with('fields')->get();
@@ -95,7 +95,7 @@ class FormReminder implements Action, Finishes
     /** @return Collection<string, array{0: Event, 1: array{key: string, children: list<Person>, recipients: list<Person>, participations: list<Participation>, for: array<int, list<Person>>}, 2: Form}> */
     private function missing(Automation $automation, ?Event $event): Collection
     {
-        $forms = $this->remindedForms($automation);
+        $forms = $this->remindedForms();
         if ($forms->isEmpty()) {
             return collect();
         }

@@ -3555,30 +3555,6 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 1
-			path: app/Http/Controllers/ApprovalController.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_values expects array\<mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/ApprovalController.php
-
-		-
-			message: '#^Parameter \#4 \$excluded of method App\\Support\\Automations\\Engine\:\:decide\(\) expects list\<string\>, list given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/ApprovalController.php
-
-		-
-			message: '#^Parameter \#5 \$comment of method App\\Support\\Automations\\Engine\:\:decide\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/ApprovalController.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
 			count: 5
 			path: app/Http/Controllers/Auth/LoginController.php
 
@@ -5741,18 +5717,6 @@ parameters:
 			identifier: ternary.shortNotAllowed
 			count: 1
 			path: app/Support/Automations/Actions/MembershipInvoices.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: app/Support/Automations/Actions/PaymentFollowup.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 2
-			path: app/Support/Automations/Actions/SendTemplate.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'

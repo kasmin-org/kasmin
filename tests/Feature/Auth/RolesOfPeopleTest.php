@@ -5,7 +5,6 @@ namespace Tests\Feature\Auth;
 use App\Filament\Resources\Groups\GroupResource;
 use App\Filament\Support\PeopleBulkActions;
 use App\Models\ApiToken;
-use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Participation;
@@ -83,7 +82,7 @@ class RolesOfPeopleTest extends TestCase
             'admin interface' => $person->isAdministrative(),
             'holders' => in_array($person->id, Permissions::holders([$this->role('board')]), true),
             'expense claims' => FourEyes::approvers()->contains('id', $person->id),
-            'automations' => app(Approvals::class)->approvers(new AutomationRun)->contains('id', $person->id),
+            'automations' => app(Approvals::class)->approvers()->contains('id', $person->id),
             'group by rules' => app(GroupMembers::class)->matching($rules)->contains($person->id),
             'group by rules, one person' => app(GroupMembers::class)->matching($rules, $person->id)->contains($person->id),
         ];

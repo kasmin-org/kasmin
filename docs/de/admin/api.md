@@ -199,7 +199,7 @@ der pro Art eindeutig ist (Raten: pro Veranstaltung), und werden über ihre **Da
 
 - Wo ein solcher Eintrag angesprochen wird – im Pfad (`/membership-types/{type}`, `/forms/{form}`,
   `/mail-templates/{template}`, `/automations/{automation}`) oder in einem Feld (`type` einer Mitgliedschaft, `role`,
-  `template` einer Aussendung, `registration_form`, `membership_type`, die Mailvorlagen, das Formular und `approver_roles`
+  `template` einer Aussendung, `registration_form`, `membership_type`, die Mailvorlagen, das Formular
   einer Automatisierung) –, senden Sie die **ID** oder den **genauen Namen**. Groß- und Kleinschreibung sowie Leerzeichen am
   Anfang und Ende spielen keine Rolle. Eine Zahl gilt als ID; nur wenn kein Eintrag diese ID hat, als Name (für einen Namen
   wie `2027` besser die ID verwenden).
@@ -1084,11 +1084,10 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
 ### Automatisierungen
 
 - `GET /automations`, `GET|PATCH /automations/{automation}` (ID oder Name) für `active`, `mode`, `trigger`, `trigger_config`,
-  `config`, `approver_roles`, `approvals_needed`, `max_items` und `name`, mit den Prüfungen des Formulars der Automatisierung.
-  `trigger_config` und `config` ersetzen das gespeicherte Objekt. Die Aktion kann nicht geändert werden. `approver_roles` sind
-  IDs von Rollen (in einer Anfrage IDs oder Namen); `approver_roles_default` ist `true`, solange keine Freigebenden gespeichert
-  sind: `approver_roles` zeigt dann die voreingestellten Rollen. Eine leere Liste für `approver_roles` stellt die Voreinstellung
-  wieder her.
+  `config` und `name`, mit den Prüfungen des Formulars der Automatisierung.
+  `trigger_config` und `config` ersetzen das gespeicherte Objekt. Die Aktion kann nicht geändert werden. `mode` ist
+  `automatic` oder `confirm`; `max_items`, `approvals_needed`, `approver_roles` und der Modus `manual` gibt es nicht mehr und werden
+  mit 422 beantwortet.
 - In `config` sind Mailvorlagen (`template`, `steps[].template`) und das Formular der Erinnerung an das Sicherheitsblatt
   (`form`) in der Antwort IDs; eine Anfrage kann IDs oder Namen senden. Ein Schritt `invoice` bucht auf `revenue_account` und
   `cost_center` (ID oder genauer Name eines aktiven Ertragskontos und einer Kostenstelle; leer für *Sonstige Einnahmen* und deren
@@ -1400,7 +1399,7 @@ werden* trifft sie in der REST-API genauso (siehe [Parität](#parität-von-rest-
 den Namen, den Auslöser und die Einstellungen einer Automatisierung zu ändern und sie ein- oder auszuschalten. Ein Token für
 KI-Assistenten ohne `approvals:decide` wird abgelehnt (403), wenn es versucht,
 
-- zu ändern, wer wann freigibt: `mode`, `max_items`, `approvals_needed` oder `approver_roles` – auch bei einer neuen
+- den `mode` zu ändern (ob sie die Freigebenden vorher fragt) – auch bei einer neuen
   Automatisierung: `create_automation` ohne diese Felder legt eine Automatisierung an, die ausgeschaltet ist und vor jedem Lauf
   die Freigebenden fragt (Modus *confirm*). Eine eigene Automatisierung zu löschen und neu anzulegen ist daher kein
   Weg an einer Freigabe vorbei;

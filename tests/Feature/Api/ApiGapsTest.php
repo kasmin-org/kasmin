@@ -54,12 +54,12 @@ class ApiGapsTest extends TestCase
         foreach ([['get', "/people/$p"], ['patch', "/people/$p"],
             ['get', "/people/$p/guardians"], ['post', "/people/$p/guardians"], ['delete', "/people/$p/guardians/$p"],
             ['get', '/membership-types'], ['post', '/membership-types'], ['patch', '/membership-types/member'],
-            ['get', '/automations/deposit_invoices'], ['patch', '/automations/deposit_invoices'], ['post', '/events'], ['patch', "/events/$e"]] as [$method, $path]) {
+            ['get', '/automations/waitlist_offers'], ['patch', '/automations/waitlist_offers'], ['post', '/events'], ['patch', "/events/$e"]] as [$method, $path]) {
             $this->withToken($none)->json($method, '/api/v1'.$path)->assertForbidden();
         }
         // Reading is not enough to write, and running automations is not enough to change them.
         $read = $this->token(['people:read', 'events:read', 'automations:read', 'automations:run', 'approvals:decide']);
-        foreach ([['patch', "/people/$p"], ['post', "/people/$p/guardians"], ['post', '/membership-types'], ['patch', '/automations/deposit_invoices'], ['post', '/events'], ['patch', "/events/$e"]] as [$method, $path]) {
+        foreach ([['patch', "/people/$p"], ['post', "/people/$p/guardians"], ['post', '/membership-types'], ['patch', '/automations/waitlist_offers'], ['post', '/events'], ['patch', "/events/$e"]] as [$method, $path]) {
             $this->withToken($read)->json($method, '/api/v1'.$path)->assertForbidden();
         }
     }
@@ -167,42 +167,36 @@ class ApiGapsTest extends TestCase
     public function test_standard_automation_can_be_set_but_stays_standard(): void
     {
         $token = $this->token(['automations:read', 'automations:write']);
-        $automation = Automation::query()->where('action', 'invoice_run')->where('trigger', 'before_event')->firstOrFail();
+        $automation = Automation::query()->where('key', 'invoice_corrections')->firstOrFail();
         $url = '/api/v1/automations/'.$automation->id;
-        $role = fn (string $key) => (int) Role::query()->where('key', $key)->value('id');
-        $this->withToken($token)->getJson($url)->assertOk()->assertJsonPath('data.action', 'invoice_run')->assertJsonPath('data.standard', true)->assertJsonPath('data.trigger_config.days', 90)
-            ->assertJsonPath('data.config.installment', 'pos:last')->assertJsonPath('data.approver_roles', [$role('board'), $role('administrator')])->assertJsonPath('data.approver_roles_default', true);
-        // The default roles sent on purpose are stored, an empty list goes back to the default. Roles by id, name or (old) key.
-        $this->withToken($token)->patchJson($url, ['approver_roles' => [$role('board'), 'administrator']])->assertOk()->assertJsonPath('data.approver_roles', [$role('board'), $role('administrator')])->assertJsonPath('data.approver_roles_default', false);
-        $this->assertSame(['board', 'administrator'], $automation->refresh()->approver_roles); // stored by their internal key
-        $this->withToken($token)->patchJson($url, ['approver_roles' => []])->assertOk()->assertJsonPath('data.approver_roles_default', true);
+        $this->withToken($token)->getJson($url)->assertOk()->assertJsonPath('data.action', 'invoice_corrections')->assertJsonPath('data.standard', true)->assertJsonPath('data.trigger_config.time', '09:30')
+            ->assertJsonPath('data.config.send', true)->assertJsonMissingPath('data.approver_roles')->assertJsonMissingPath('data.max_items')->assertJsonMissingPath('data.approvals_needed');
 
-        $treasurer = Role::query()->where('key', 'treasurer')->firstOrFail();
-        $this->withToken($token)->patchJson($url, ['active' => true, 'mode' => 'manual', 'trigger_config' => ['days' => 60], 'config' => ['installment' => 'pos:2', 'send' => false],
-            'approver_roles' => [$treasurer->label()], 'approvals_needed' => 2, 'max_items' => 50])
-            ->assertOk()->assertJsonPath('data.active', true)->assertJsonPath('data.mode', 'manual')->assertJsonPath('data.trigger_config.days', 60)->assertJsonPath('data.config.installment', 'pos:2')
-            ->assertJsonPath('data.config.send', false)->assertJsonPath('data.approver_roles', [$treasurer->id])->assertJsonPath('data.approvals_needed', 2)->assertJsonPath('data.max_items', 50);
-        $this->withToken($token)->patchJson($url, ['config' => ['installment' => 'pos:0']])->assertUnprocessable()->assertJsonValidationErrors('config.installment');
-        $this->withToken($token)->patchJson($url, ['config' => ['installment' => 'balance']])->assertUnprocessable()->assertJsonValidationErrors('config.installment'); // only positions
+        $this->withToken($token)->patchJson($url, ['active' => false, 'mode' => 'automatic', 'trigger_config' => ['time' => '07:15'], 'config' => ['send' => false]])
+            ->assertOk()->assertJsonPath('data.active', false)->assertJsonPath('data.mode', 'automatic')->assertJsonPath('data.trigger_config.time', '07:15')->assertJsonPath('data.config.send', false);
+        // What the approval no longer has is refused, not ignored: a client that asks for two approvals must not run with one.
+        foreach ([['mode' => 'manual'], ['approvals_needed' => 2], ['max_items' => 50], ['approver_roles' => ['board']], ['approvals_needed' => 0], ['approver_roles' => ['counsellor_of_nothing']]] as $removed) {
+            $this->withToken($token)->patchJson($url, $removed)->assertUnprocessable();
+        }
+        $this->assertSame(['automatic', false], [$automation->refresh()->mode, $automation->active]);
+        $this->withToken($token)->patchJson($url, ['config' => ['installment' => 'pos:1']])->assertUnprocessable()->assertJsonValidationErrors('config'); // an old setting
         $this->assertSame('api', AuditEvent::query()->where('action', 'Automation.updated')->latest('id')->firstOrFail()->actor_type);
 
         foreach ([['action' => 'custom'], ['key' => 'mine'], ['is_standard' => false], ['standard' => false]] as $fixed) {
             $this->withToken($token)->patchJson($url, $fixed)->assertUnprocessable();
         }
         $automation->refresh();
-        $this->assertSame('invoice_run', $automation->action);
+        $this->assertSame('invoice_corrections', $automation->action);
         $this->assertTrue($automation->is_standard);
 
         $this->withToken($token)->patchJson($url, ['mode' => 'sometimes'])->assertUnprocessable()->assertJsonValidationErrors('mode');
-        $this->withToken($token)->patchJson($url, ['approvals_needed' => 0])->assertUnprocessable();
-        $this->withToken($token)->patchJson($url, ['approver_roles' => ['counsellor_of_nothing']])->assertUnprocessable();
-        $this->withToken($token)->patchJson($url, ['trigger_config' => ['days' => -1]])->assertUnprocessable()->assertJsonValidationErrors('trigger_config.days');
-        $this->withToken($token)->patchJson($url, ['trigger_config' => ['time' => '08:00']])->assertUnprocessable()->assertJsonValidationErrors('trigger_config'); // not for this trigger
+        $this->withToken($token)->patchJson($url, ['trigger_config' => ['time' => 'late']])->assertUnprocessable()->assertJsonValidationErrors('trigger_config.time');
+        $this->withToken($token)->patchJson($url, ['trigger_config' => ['days' => 5]])->assertUnprocessable()->assertJsonValidationErrors('trigger_config'); // not for this trigger
         $this->withToken($token)->patchJson($url, ['config' => ['steps' => []]])->assertUnprocessable()->assertJsonValidationErrors('config'); // not for this action
         $this->withToken($token)->patchJson($url, ['config' => ['send' => 'perhaps']])->assertUnprocessable()->assertJsonValidationErrors('config.send');
         $this->withToken($token)->patchJson($url, ['trigger' => 'weekly'])->assertUnprocessable()->assertJsonValidationErrors('trigger_config.weekday');
         $this->withToken($token)->patchJson($url, ['trigger' => 'weekly', 'trigger_config' => ['weekday' => 2, 'time' => '07:15']])
-            ->assertOk()->assertJsonPath('data.trigger', 'weekly')->assertJsonPath('data.trigger_config.weekday', 2)->assertJsonPath('data.trigger_config.time', '07:15')->assertJsonMissingPath('data.trigger_config.days');
+            ->assertOk()->assertJsonPath('data.trigger', 'weekly')->assertJsonPath('data.trigger_config.weekday', 2)->assertJsonPath('data.trigger_config.time', '07:15');
         $this->withToken($token)->patchJson('/api/v1/automations/unknown', ['active' => true])->assertNotFound();
     }
 

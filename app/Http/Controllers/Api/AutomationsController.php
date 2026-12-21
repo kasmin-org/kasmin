@@ -29,7 +29,7 @@ class AutomationsController extends ApiController
         return response()->json(['data' => Automation::query()->orderBy('id')->get()->map(fn (Automation $a) => Presenter::automation($a))->values()]);
     }
 
-    /** One automation with its trigger, settings, mode and approvers. */
+    /** One automation with its trigger, settings and mode. */
     public function show(string $automation): JsonResponse
     {
         $this->scope('automations:read');
@@ -38,7 +38,7 @@ class AutomationsController extends ApiController
     }
 
     /**
-     * Changes what the automation form allows: name, active, mode, max_items, approvals_needed, approver_roles,
+     * Changes what the automation form allows: name, active, mode,
      * trigger, trigger_config and config (each of the two objects replaces the stored one). The action cannot be
      * changed, so standard automations stay standard. Names are unique. For a token for AI assistants, changes that touch an approval
      * also need the scope approvals:decide (see AutomationInput::protect).
@@ -57,7 +57,7 @@ class AutomationsController extends ApiController
 
     /**
      * Creates an own automation (action custom): name, trigger and config (target, conditions, steps)
-     * are required; trigger_config, mode, max_items, approvals_needed and approver_roles as in PATCH. As in the
+     * are required; trigger_config and mode as in PATCH. As in the
      * admin interface it is created switched off; switch it on with PATCH (active).
      */
     public function store(Request $request): JsonResponse

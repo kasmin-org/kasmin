@@ -158,13 +158,10 @@ class Presenter
     /** @return array<string, mixed> */
     public static function automation(Automation $a): array
     {
-        $roles = Role::query()->whereIn('key', $a->approverRoles())->pluck('id', 'key');
-
         return [
             'id' => $a->id, 'name' => $a->label(), 'action' => $a->action, 'trigger' => $a->trigger, 'trigger_config' => self::roleNames($a->trigger_config, ['roles']),
-            'config' => self::automationConfig($a->config), 'mode' => $a->mode, 'active' => $a->active, 'standard' => $a->is_standard, 'max_items' => $a->max_items,
-            'approvals_needed' => max(1, (int) $a->approvals_needed), 'approver_roles' => array_values(array_filter(array_map(fn (string $key) => $roles->get($key), $a->approverRoles()))),
-            'approver_roles_default' => ! $a->approver_roles, 'last_run_at' => $a->last_run_at?->toIso8601String(),
+            'config' => self::automationConfig($a->config), 'mode' => $a->mode, 'active' => $a->active, 'standard' => $a->is_standard,
+            'last_run_at' => $a->last_run_at?->toIso8601String(),
             'left_out' => app(Engine::class)->leftOutCount($a),
         ];
     }

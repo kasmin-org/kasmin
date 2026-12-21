@@ -20,7 +20,6 @@ use App\Models\EventSeries;
 use App\Models\Form;
 use App\Models\MailTemplate;
 use App\Models\Person;
-use App\Models\Role;
 use App\Support\Accounting\Accounting;
 use App\Support\Api\Amount;
 use App\Support\Auth\Permissions;
@@ -38,7 +37,6 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Checkbox;
-use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -115,13 +113,6 @@ class AutomationResource extends Resource
                 Select::make('mode')->label(__('automations.mode'))->default('confirm')->required()
                     ->options(fn (?Automation $record) => array_filter((array) __('automations.modes'), fn ($key) => $key !== 'automatic' || ! in_array($record?->action, Engine::CONFIRM_ONLY, true), ARRAY_FILTER_USE_KEY))
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: fn (?Automation $record) => in_array($record?->action, Engine::CONFIRM_ONLY, true) ? __('automations.confirm_only') : __('automations.mode_hint')),
-                TextInput::make('max_items')->label(__('automations.max_items'))->numeric()->minValue(1)->default(200)->required()
-                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('automations.max_items_hint')),
-                TextInput::make('approvals_needed')->label(__('automations.approvals_needed'))->numeric()->minValue(1)->maxValue(10)->default(1)->required()
-                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('automations.approvals_needed_hint')),
-                CheckboxList::make('approver_roles')->label(__('automations.approver_roles'))->columns(['sm' => 2, 'xl' => 4])->columnSpanFull()
-                    ->options(fn () => Role::query()->where('is_admin', true)->get()->mapWithKeys(fn (Role $r) => [$r->key => $r->label()])->all())
-                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('automations.approver_roles_hint')),
             ]),
             Section::make(__('automations.trigger'))->columnSpanFull()->columns(['md' => 2, 'xl' => 3])->schema([
                 Select::make('trigger')->label(__('automations.trigger'))->options(__('automations.triggers'))->required()->live(),

@@ -18,9 +18,6 @@ use Illuminate\Support\Carbon;
  * @property string $trigger
  * @property array<string, mixed>|null $trigger_config
  * @property string $mode
- * @property list<string>|null $approver_roles
- * @property int $max_items
- * @property int|null $approvals_needed
  * @property bool $active
  * @property bool $is_standard
  * @property Carbon|null $last_run_at
@@ -30,7 +27,7 @@ class Automation extends BaseModel
     use Auditable;
     use HasInternalKey;
 
-    public const MODES = ['automatic', 'confirm', 'manual'];
+    public const MODES = ['automatic', 'confirm'];
 
     public const TRIGGERS = ['manual', 'daily', 'weekly', 'monthly', 'once', 'before_event', 'after_event', 'on_place_freed', 'on_status', 'on_group_joined', 'on_group_left', 'on_person_created', 'on_person_changed', 'on_membership_added'];
 
@@ -43,12 +40,12 @@ class Automation extends BaseModel
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['mode' => 'confirm', 'max_items' => 200, 'active' => false, 'is_standard' => false];
+    protected $attributes = ['mode' => 'confirm', 'active' => false, 'is_standard' => false];
 
     protected function casts(): array
     {
         return [
-            'config' => 'array', 'trigger_config' => 'array', 'approver_roles' => 'array',
+            'config' => 'array', 'trigger_config' => 'array',
             'active' => 'boolean', 'is_standard' => 'boolean', 'last_run_at' => 'datetime',
         ];
     }
@@ -84,11 +81,5 @@ class Automation extends BaseModel
     public function triggerSetting(string $key, mixed $default = null): mixed
     {
         return $this->trigger_config[$key] ?? $default;
-    }
-
-    /** @return list<string> */
-    public function approverRoles(): array
-    {
-        return $this->approver_roles ?: ['board', 'administrator'];
     }
 }

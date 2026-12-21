@@ -284,6 +284,18 @@ class Permissions
         return $ids;
     }
 
+    /**
+     * The roles that give the area at the level (or more): the ids of the administrative roles that are not limited to own events.
+     *
+     * @return list<int>
+     */
+    public static function rolesAllowing(string $area, string $level = 'edit'): array
+    {
+        return Role::query()->where('is_admin', true)->get()
+            ->filter(fn (Role $role): bool => ! $role->ownEventsOnly() && (($has = self::ofRole($role)[$area] ?? null) === 'edit' || ($has === 'view' && $level === 'view')))
+            ->map(fn (Role $role): int => $role->id)->values()->all();
+    }
+
     /** @return list<int> people who are administrators today and may log in (not locked, with a login address) */
     public static function administrators(?int $exceptAssignment = null): array
     {

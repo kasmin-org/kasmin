@@ -903,11 +903,13 @@ class McpParityTest extends TestCase
             'config' => ['target' => ['source' => 'event', 'roles' => ['Team']], 'steps' => [['type' => 'notify_team', 'text' => 'Say thank you']]],
         ];
         $before = Automation::query()->count();
-        // Who approves and when is not for an assistant to choose, also not for a new automation.
-        foreach ([['mode' => 'automatic'], ['mode' => 'manual'], ['max_items' => 5000], ['approvals_needed' => 2], ['approver_roles' => ['treasurer']]] as $approval) {
-            $error = $this->refused($token, 'create_automation', $own + $approval, json_encode($approval).' is refused');
-            $this->assertStringContainsString('HTTP 403', $error);
-            $this->assertStringContainsString('approvals:decide', $error);
+        // Whether it asks the approvers first is not for an assistant to choose, also not for a new automation.
+        $error = $this->refused($token, 'create_automation', $own + ['mode' => 'automatic'], 'automatic is refused');
+        $this->assertStringContainsString('HTTP 403', $error);
+        $this->assertStringContainsString('approvals:decide', $error);
+        // What the approval no longer has is refused, not ignored: a client that asks for two approvals does not get one.
+        foreach ([['mode' => 'manual'], ['max_items' => 5000], ['approvals_needed' => 2], ['approver_roles' => ['treasurer']]] as $removed) {
+            $this->assertStringContainsString('HTTP 422', $this->refused($token, 'create_automation', $own + $removed, json_encode($removed).' is refused'));
         }
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'create_automation', ['active' => true] + $own, 'a new automation is switched off'));
         $this->assertSame($before, Automation::query()->count());
@@ -940,8 +942,8 @@ class McpParityTest extends TestCase
         // With approvals:decide the token of a person who may decide can choose the approval.
         $decider = $this->token(['automations:read', 'automations:write', 'approvals:decide']);
         $this->assertStringContainsString('HTTP 422', $this->refused($decider, 'create_automation', $own, 'names are unique'));
-        $free = $this->tool($decider, 'create_automation', ['name' => 'Thanks without approval'] + $own + ['mode' => 'automatic', 'max_items' => 10]);
-        $this->assertSame(['automatic', 10, false], [$free['data']['mode'] ?? null, $free['data']['max_items'], $free['data']['active']]);
+        $free = $this->tool($decider, 'create_automation', ['name' => 'Thanks without approval'] + $own + ['mode' => 'automatic']);
+        $this->assertSame(['automatic', false], [$free['data']['mode'] ?? null, $free['data']['active']]);
     }
 
     public function test_groups_and_form_answers_respect_the_ai_setting(): void

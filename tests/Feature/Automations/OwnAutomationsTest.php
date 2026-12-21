@@ -213,42 +213,41 @@ class OwnAutomationsTest extends TestCase
         $this->assertNull($schedule->next($once));
     }
 
-    public function test_several_approvals_are_needed_and_the_others_are_informed(): void
+    /** Whoever may change automations decides; one decision is enough and the others who were asked learn who decided. */
+    public function test_one_approver_decides_and_the_others_are_informed(): void
     {
         $one = $this->user('board', 'one');
         $two = $this->user('board', 'two');
-        $three = $this->user('board', 'three');
+        $outsider = $this->user('leader', 'outsider');
         $this->join($this->child('Kim'));
         $this->join($this->child('Lou'));
         $own = $this->own(['target' => ['source' => 'event'], 'steps' => [['type' => 'notify_team', 'text' => 'x']]], 'before_event', ['days' => 90], 'confirm');
-        $own->update(['approvals_needed' => 2, 'approver_roles' => ['board']]);
         $engine = app(Engine::class);
         $run = $engine->trigger($own, 'before_event', $this->event, 'event:1');
         $this->assertNotNull($run);
         $keys = array_column($run->plan, 'key');
+        $this->assertSame([false], [$engine->mayApprove($outsider)], 'without the right to change automations nobody decides');
+        $this->assertSame(0, OutgoingMail::query()->where('to_address', $outsider->loginEmail())->count(), 'and nobody is asked');
+        try {
+            $engine->decide($run, $outsider, true);
+            $this->fail('decided without the right');
+        } catch (RuntimeException) {
+            $this->assertSame('pending_approval', $run->refresh()->status);
+        }
 
         $engine->decide($run, $one, true, [$keys[0]]);
-        $this->assertSame('pending_approval', $run->refresh()->status);
-        try {
-            $engine->decide($run, $one, true);
-            $this->fail('approved twice by the same person');
-        } catch (RuntimeException) {
-            $this->assertSame(1, $run->approvals()->count());
-        }
-        $engine->decide($run, $two, true);
         $this->assertSame('done', $run->refresh()->status);
-        $this->assertSame([$keys[0]], $run->excluded, 'what one approver left out stays out');
-        $this->assertSame(1, OutgoingMail::query()->where('to_address', $three->loginEmail())->where('subject', 'like', 'Decided:%')->count());
-        $this->assertSame(0, OutgoingMail::query()->where('to_address', $two->loginEmail())->where('subject', 'like', 'Decided:%')->count());
+        $this->assertSame([$keys[0]], $run->excluded);
+        $this->assertSame(1, OutgoingMail::query()->where('to_address', $two->loginEmail())->where('subject', 'like', 'Decided:%')->count());
+        $this->assertSame(0, OutgoingMail::query()->where('to_address', $one->loginEmail())->where('subject', 'like', 'Decided:%')->count());
 
         $second = $engine->trigger($own, 'before_event', $this->event, 'event:2');
         $this->assertNotNull($second);
-        $engine->decide($second, $three, false);
-        $this->assertSame('denied', $second->refresh()->status, 'one denial is enough');
+        $engine->decide($second, $two, false);
+        $this->assertSame('denied', $second->refresh()->status);
 
         $third = $engine->trigger($own, 'manual', $this->event, null, $one);
-        $this->assertNotNull($third);
-        $this->assertSame(['pending_approval', 1], [$third->status, $third->approvals()->count()], 'the button is the first approval');
+        $this->assertSame('done', $third?->status, 'the button of somebody who may decide runs it at once');
     }
 
     public function test_schedule_of_an_event_and_next_runs(): void
@@ -269,7 +268,7 @@ class OwnAutomationsTest extends TestCase
     {
         $this->actingAs($this->user('administrator', 'admin'))->withSession(['two_factor_passed' => true]);
         $group = Group::query()->create(['name' => 'G', 'kind' => 'manual']);
-        $form = ['name' => 'New', 'mode' => 'confirm', 'max_items' => 50, 'approvals_needed' => 1, 'trigger' => 'on_status', 'trigger_config' => ['statuses' => ['confirmed']], 'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'add_group', 'group_id' => $group->id]]], 'active' => true];
+        $form = ['name' => 'New', 'mode' => 'confirm', 'trigger' => 'on_status', 'trigger_config' => ['statuses' => ['confirmed']], 'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'add_group', 'group_id' => $group->id]]], 'active' => true];
         Livewire::test(CreateAutomation::class)->fillForm($form)->call('create')->assertHasFormErrors(['config.target.source']);
         $form['config']['target']['source'] = 'subject';
         Livewire::test(CreateAutomation::class)->fillForm($form)->call('create')->assertHasNoFormErrors();
@@ -283,7 +282,7 @@ class OwnAutomationsTest extends TestCase
     {
         $this->actingAs($this->user('board', 'board'))->withSession(['two_factor_passed' => true]);
         Role::query()->where('key', 'board')->firstOrFail()->update(['permissions' => ['automations' => 'edit']]);
-        Livewire::test(CreateAutomation::class)->fillForm(['name' => 'New', 'mode' => 'confirm', 'max_items' => 50, 'approvals_needed' => 1, 'trigger' => 'manual', 'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'invoice', 'description' => 'x', 'amount' => '1']]]])
+        Livewire::test(CreateAutomation::class)->fillForm(['name' => 'New', 'mode' => 'confirm', 'trigger' => 'manual', 'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'invoice', 'description' => 'x', 'amount' => '1']]]])
             ->call('create')->assertHasFormErrors();
         $this->assertSame(0, Automation::query()->where('key', 'like', 'own_%')->count());
     }

@@ -210,9 +210,9 @@ Ob die Rechnungen auf eine Freigabe warten, ist ein **Schalter der Art**: *Rechn
 freigeben* (sichtbar bei *automatisch …*, bei jeder Art an). Ein: Von dieser Art wird nichts verrechnet,
 bevor jemand freigibt; jede zahlende Person ist ein Eintrag, der sich abwählen lässt, und **ein abgewählter Eintrag wird nicht
 noch einmal vorgeschlagen** (siehe [Automatisierungen](automations.md#freigabe-per-e-mail)). Aus: Die Rechnungen der Art
-werden sofort erstellt und versendet. Die Automatisierung *Mitgliedsbeiträge je Zeitraum* läuft deshalb im Modus *Automatisch*
-(von Hand auf *Freigabe erforderlich* gestellt fragt sie für alles); in einem Lauf werden die
-Arten ohne Freigabe verrechnet, die mit Freigabe warten in einer Anfrage. Mehr als *Höchstens … Aktionen ohne Freigabe* Rechnungen
+werden sofort erstellt und versendet. Die Automatisierung *Mitgliedsbeiträge je Zeitraum* läuft deshalb im Modus *Läuft von selbst*
+(von Hand auf *Fragt vorher* gestellt fragt sie für alles); in einem Lauf werden die
+Arten ohne Freigabe verrechnet, die mit Freigabe warten in einer Anfrage. Mehr als 200 Rechnungen
 in einem Lauf warten alle auf eine Freigabe.
 
 ```text
@@ -320,7 +320,7 @@ dauerhaften Eintritt einmal verrechnet (nie für eine Mitgliedschaft für die Da
 erste Rate.
 
 **Die Rechnung kommt sofort**: Die Standard-Automation *Rechnung Beitrittsgebühr* (Auslöser *Neue Mitgliedschaft*,
-Modus *Automatisch*; aktiv) erstellt eine eigene Rechnung über die Beitrittsgebühr, sobald die Mitgliedschaft hinzugefügt wird –
+Modus *Läuft von selbst*; aktiv) erstellt eine eigene Rechnung über die Beitrittsgebühr, sobald die Mitgliedschaft hinzugefügt wird –
 auf der Personenseite, über REST/MCP oder wenn ein Beitrittsformular bestätigt wird (der Link in der Mail). Bei Raten ist es die
 erste; jede weitere kommt mit der ersten Rechnung über Mitgliedsbeiträge jedes folgenden Jahres:
 

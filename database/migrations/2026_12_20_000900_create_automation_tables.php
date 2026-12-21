@@ -20,13 +20,10 @@ return new class extends Migration
             $table->json('config')->nullable(); // parameters of the action (template, days, statuses …)
             $table->string('trigger', 32); // manual, daily, before_event, after_event, on:<event>
             $table->json('trigger_config')->nullable(); // time, days
-            $table->string('mode', 12)->default('confirm'); // automatic, confirm, manual
-            $table->json('approver_roles')->nullable(); // default: board, administrator
-            $table->unsignedInteger('max_items')->default(200); // above this, even automatic runs need approval
+            $table->string('mode', 12)->default('confirm'); // automatic, confirm
             $table->boolean('active')->default(false);
             $table->boolean('is_standard')->default(false);
             $table->dateTime('last_run_at')->nullable();
-            $table->unsignedTinyInteger('approvals_needed')->default(1);
             $table->datetimes();
         });
 
@@ -61,15 +58,6 @@ return new class extends Migration
             $table->dateTime('last_at')->nullable();
             $table->datetimes();
             $table->unique(['automation_id', 'subject']);
-        });
-
-        Schema::create('automation_approvals', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('automation_run_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('person_id')->constrained()->cascadeOnDelete();
-            $table->json('excluded')->nullable();
-            $table->datetimes();
-            $table->unique(['automation_run_id', 'person_id']);
         });
 
         Schema::create('automation_approval_tokens', function (Blueprint $table) {

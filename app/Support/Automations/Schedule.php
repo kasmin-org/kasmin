@@ -41,7 +41,7 @@ class Schedule
         foreach (Automation::query()->whereIn('trigger', ['before_event', 'after_event'])->get() as $automation) {
             $at = $this->at($automation, $event);
             if ($at !== null && $runs->doesntContain(fn (AutomationRun $r) => $r->automation_id === $automation->id && $r->dedupe_key === 'event:'.$event->id)) {
-                $add($at, $automation->label(), 'automation', $automation->active ? ($automation->mode === 'manual' ? 'manual' : 'planned') : 'off', $automation->id);
+                $add($at, $automation->label(), 'automation', $automation->active ? 'planned' : 'off', $automation->id);
             }
         }
         foreach ($runs as $run) {
@@ -62,7 +62,7 @@ class Schedule
     {
         $until = now()->addDays($days);
         $items = [];
-        foreach (Automation::query()->where('active', true)->where('mode', '!=', 'manual')->get() as $automation) {
+        foreach (Automation::query()->where('active', true)->get() as $automation) {
             if (in_array($automation->trigger, ['daily', 'weekly', 'monthly', 'once'], true)) {
                 $at = $this->next($automation);
                 if ($at !== null && $at->lte($until)) {

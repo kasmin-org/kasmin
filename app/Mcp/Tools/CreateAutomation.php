@@ -31,10 +31,7 @@ class CreateAutomation extends ApiTool
             'trigger' => $schema->string()->description('manual, daily, weekly, monthly, once, before_event, after_event, on_place_freed, on_status, on_group_joined, on_group_left, on_person_created, on_person_changed or on_membership_added')->required(),
             'trigger_config' => $schema->object()->description('settings of the trigger, e.g. {"days": 60} or {"weekday": 2, "time": "07:15"}'),
             'config' => $schema->object()->description('target {source: subject (for triggers that react to a change), event, group or people; statuses, roles, group_id}, conditions (rules in blocks, as the filter of create_group for a dynamic group), once, and steps: [{type: send_mail (template = id or exact name of a mail template, to), add_group or remove_group (group_id), set_status (status), notify_team (text), webhook (name) or invoice (description, amount; optionally revenue_account and cost_center: id or exact name of an active income account and of a cost centre, default Other income and its standard cost centre)}]')->required(),
-            'mode' => $schema->string()->description('automatic, confirm or manual. Needs approvals:decide'),
-            'max_items' => $schema->integer()->description('above this number of items the approvers decide also in mode automatic. Needs approvals:decide'),
-            'approvals_needed' => $schema->integer()->description('how many approvers have to approve. Needs approvals:decide'),
-            'approver_roles' => $schema->array()->items($schema->string())->description('ids or exact names of the approver roles (see list_roles). Needs approvals:decide'),
+            'mode' => $schema->string()->description('automatic or confirm (default). Needs approvals:decide'),
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Automations;
 
+use App\Filament\Resources\Automations\Pages\EditAutomation;
 use App\Models\Automation;
 use App\Models\AutomationApprovalToken;
 use App\Models\AutomationRun;
@@ -23,11 +24,13 @@ use App\Support\Install\MailTemplateDefaults;
 use App\Support\Mail\MailLinks;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
+use Filament\Forms\Components\Select;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class AutomationsTest extends TestCase
@@ -206,7 +209,7 @@ class AutomationsTest extends TestCase
 
         $this->travel(1)->days();
         $this->assertSame($first, $queries(), 'the next day it is looked at again');
-        $reminders->update(['max_items' => 99]);
+        $reminders->update(['description' => 'Changed']);
         $this->travel(1)->seconds();
         $this->assertGreaterThan($second, $queries(), 'and at once after the automation was changed');
     }
@@ -391,6 +394,20 @@ class AutomationsTest extends TestCase
         $engine->tick();
         $this->assertSame(1, AutomationRun::query()->count());
         $this->assertSame(1, OutgoingMail::query()->where('subject', 'like', 'Information about%')->count());
+    }
+
+    /** The head of an automation is its name, whether it is active and whether it runs by itself or asks first – nothing about who decides or how many. */
+    public function test_the_head_of_an_automation_is_name_active_and_mode(): void
+    {
+        $this->withoutMiddleware(AuthenticateSession::class);
+        $this->actingAs($this->board)->withSession(['two_factor_passed' => true]);
+        $page = Livewire::test(EditAutomation::class, ['record' => $this->automation('waitlist_offers')->id])
+            ->assertFormFieldExists('name')->assertFormFieldExists('active')
+            ->assertFormFieldExists('mode', fn (Select $field) => array_keys($field->getOptions()) === ['automatic', 'confirm']);
+        foreach (['max_items', 'approvals_needed', 'approver_roles'] as $gone) {
+            $page->assertFormFieldDoesNotExist($gone);
+        }
+        $this->assertSame(['Runs by itself', 'Asks first'], array_values((array) __('automations.modes')));
     }
 
     public function test_admin_pages(): void

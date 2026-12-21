@@ -34,7 +34,7 @@ class ConfigTransfer
         if ($automations) {
             $data['automations'] = Automation::query()->orderBy('key')->get()->map(fn (Automation $a) => [
                 'key' => $a->key, 'name' => $a->name, 'description' => $a->description, 'action' => $a->action, 'config' => $a->config,
-                'trigger' => $a->trigger, 'trigger_config' => $a->trigger_config, 'mode' => $a->mode, 'approver_roles' => $a->approver_roles, 'max_items' => $a->max_items,
+                'trigger' => $a->trigger, 'trigger_config' => $a->trigger_config, 'mode' => $a->mode,
             ])->values()->all();
         }
 
@@ -115,8 +115,7 @@ class ConfigTransfer
                     continue;
                 }
                 $values = ['name' => $a['name'], 'description' => $a['description'] ?? null, 'action' => $a['action'], 'config' => $a['config'] ?? null,
-                    'trigger' => $a['trigger'], 'trigger_config' => $a['trigger_config'] ?? null, 'mode' => $a['mode'], 'approver_roles' => $a['approver_roles'] ?? null,
-                    'max_items' => (int) ($a['max_items'] ?? 200)];
+                    'trigger' => $a['trigger'], 'trigger_config' => $a['trigger_config'] ?? null, 'mode' => $a['mode']];
                 if ($automation === null) {
                     Automation::query()->create(['key' => $a['key'], 'active' => false, 'is_standard' => false] + $values);
                     $result['created'][] = 'automation:'.$a['key'];

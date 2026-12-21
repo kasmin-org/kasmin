@@ -134,16 +134,4 @@ class ApprovalSummaryTest extends TestCase
         $this->assertSame('Approval needed: Form reminders', $this->mails()->last()?->subject);
         $this->assertSame(0, app(Approvals::class)->sendSummaries());
     }
-
-    public function test_every_approver_gets_only_what_is_open_for_them(): void
-    {
-        $other = $this->approver('second@example.org');
-        $run = $this->request('payment_reminders', 'Remind family Ash');
-        $run->approvals()->create(['person_id' => $other->id]); // several approvals needed, this one has given theirs
-        app(Approvals::class)->sendSummaries(); // the first look only notes the time
-        $this->travelTo(Carbon::parse('2027-03-02 07:05'));
-        $this->assertSame(1, app(Approvals::class)->sendSummaries());
-        $this->assertCount(1, $this->mails());
-        $this->assertCount(0, $this->mails('second@example.org'));
-    }
 }

@@ -195,7 +195,7 @@ that is unique per type (instalments: per event), and are referred to by their *
 
 - Where such a record is addressed – in the path (`/membership-types/{type}`, `/forms/{form}`,
   `/mail-templates/{template}`, `/automations/{automation}`) or in a field (`type` of a membership, `role`,
-  `template` of a mailing, `registration_form`, `membership_type`, the mail templates, the form and `approver_roles`
+  `template` of a mailing, `registration_form`, `membership_type`, the mail templates and the form
   of an automation) – send the **id** or the **exact name**. Upper and lower case and spaces at the start and end do
   not matter. A number is taken as an id; only when no record has that id, as a name (use the id for a name such as
   `2027`).
@@ -1043,11 +1043,10 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
 ### Automations
 
 - `GET /automations`, `GET|PATCH /automations/{automation}` (id or name) for `active`, `mode`, `trigger`,
-  `trigger_config`, `config`, `approver_roles`, `approvals_needed`, `max_items` and `name`, with the checks of the
-  automation form. `trigger_config` and `config` replace the stored object. The action cannot be changed.
-  `approver_roles` are ids of roles (ids or names in a request); `approver_roles_default` is `true` while no
-  approvers are stored: `approver_roles` then shows the default roles. An empty list for `approver_roles` goes back
-  to the default.
+  `trigger_config`, `config` and `name`, with the checks of the
+  automation form. `trigger_config` and `config` replace the stored object. The action cannot be changed. `mode` is
+  `automatic` or `confirm`; `max_items`, `approvals_needed`, `approver_roles` and the mode `manual` do not exist any more and are
+  answered with 422.
 - In `config`, mail templates (`template`, `steps[].template`) and the form of the safety sheet reminder (`form`) are
   ids in the answer; a request may send ids or names. A step `invoice` books on `revenue_account` and `cost_center` (id or
   exact name of an active income account and of a cost centre; empty for *Other income* and its standard cost centre); the
@@ -1356,11 +1355,11 @@ the REST API just the same (see [Parity](#parity-of-rest-and-mcp-special-rights)
 change the name, trigger and settings of an automation and to switch it on or off. A token for AI assistants without
 `approvals:decide` is refused (403) when it tries to
 
-- change who approves and when: `mode`, `max_items`, `approvals_needed` or `approver_roles` – also for a new
+- change the `mode` (whether it asks the approvers first) – also for a new
   automation: `create_automation` without these fields creates an automation that is switched off and asks the
   approvers before every run (mode *confirm*). Deleting an own automation and creating it again is therefore no
   way around an approval;
-- change the trigger or the settings of an automation in the mode *automatic* (it runs without approval), or
+- change the trigger or the settings of an automation in the mode *runs by itself* (it runs without approval), or
   switch such an automation on. Switching off and renaming stay possible;
 - change the setting `expense_four_eyes` (approval of expense claims by a second person) with `update_settings`;
 - give or take a role (`assign_role`, `remove_role`): a role can make somebody an approver or open the admin interface. The tools are only

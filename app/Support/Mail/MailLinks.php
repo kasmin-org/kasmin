@@ -146,7 +146,7 @@ class MailLinks
         $approvals = app(Approvals::class);
         // Only to a login address of an approver who may log in (not locked).
         if ($run === null || $person === null || ! $run->isPending() || Sender::testAddress() !== null || ! $person->mayLogIn()
-            || Logins::addresses($person)->doesntContain('value', EmailAddress::normalise($mail->to_address)) || $approvals->approvers($run)->doesntContain('id', $person->id)) {
+            || Logins::addresses($person)->doesntContain('value', EmailAddress::normalise($mail->to_address)) || $approvals->approvers()->doesntContain('id', $person->id)) {
             return self::absolute(url('/admin/automation-runs'.($run !== null ? '/'.$run->id : '')));
         }
 

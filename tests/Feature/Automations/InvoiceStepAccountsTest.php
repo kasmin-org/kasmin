@@ -165,7 +165,7 @@ class InvoiceStepAccountsTest extends TestCase
     public function test_the_form_stores_both_fields_and_hides_them_without_accounting(): void
     {
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        $form = ['name' => 'Shirts', 'mode' => 'confirm', 'max_items' => 50, 'approvals_needed' => 1, 'trigger' => 'manual',
+        $form = ['name' => 'Shirts', 'mode' => 'confirm', 'trigger' => 'manual',
             'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'invoice', 'description' => 'T-shirt', 'amount' => '15', 'revenue_account_id' => $this->shirts->id, 'cost_center_id' => $this->camp->id]]]];
         Livewire::test(CreateAutomation::class)->fillForm($form)->call('create')->assertHasNoFormErrors();
         $step = Automation::query()->where('name', 'like', '%Shirts%')->sole()->config['steps'][0] ?? [];

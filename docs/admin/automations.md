@@ -5,20 +5,22 @@ Automations do recurring work: offering free places to the waitlist, sending inv
 
 *Administration → Automations → Automations* (administrators and board can edit; the list is visible to all administrative roles).
 
-## Execution modes
+## Runs by itself or asks first
+
+The head of an automation is its name, *Active* and the mode:
 
 | Mode | Behaviour |
 |---|---|
-| **Approval required** (default for everything that sends mails or invoices) | The approvers get an e-mail "Automation X would now do Y" with the list of planned actions. Nothing happens until someone decides. |
-| **Automatic** | Runs on its own. Safety limit: if a run has more actions than *Maximum actions without approval* (default 200), it waits for an approval anyway. |
-| **Manual only** | Runs only with the button *Run now*. |
+| **Asks first** (default for everything that sends mails or invoices) | The approvers get an e-mail "Automation X would now do Y" with the list of planned actions. Nothing happens until someone decides. |
+| **Runs by itself** | Runs without asking. Safety limit: a run with more than 200 actions waits for an approval anyway. |
 
-*End memberships on non-payment* always asks the approvers: the mode *automatic* is not offered for it (REST/MCP
+A button only starts an automation – *Run now*, even for one that is switched off. To stop one, switch it off.
+
+*End memberships on non-payment* always asks the approvers: the mode *runs by itself* is not offered for it (REST/MCP
 answer 422), and even set by other means it waits for the approval – a human decides whether a membership ends.
 
-**Approvers** are everyone with one of the selected roles (default: board and administrator). One approval is enough by default; with
-*Approvals needed*, more people have to approve (what one of them leaves out stays out), and one denial cancels. The other
-approvers are told who decided.
+**Approvers** are everyone who may change automations (*Administration → Roles*: the area *Automations* with *Edit*; by default board and
+administration). One approval is enough, and a denial cancels. The other approvers are told who decided.
 
 ## Approval by e-mail
 
@@ -41,7 +43,7 @@ approvers are told who decided.
   out of the non-payment list on 23 February; on 1 March the button → the request of 2 March lists Lou again (if still unpaid).
   Recorded in the audit log; over REST `POST /automations/{automation}/left-out/propose-again` and MCP `propose_left_out_again`
   (scope `automations:write`), the number remembered is `left_out` of the automation.
-- **Approval per item**: *Membership fees per period* runs in the mode *automatic* and asks the approvers only
+- **Approval per item**: *Membership fees per period* runs in the mode *runs by itself* and asks the approvers only
   for the membership types with the switch *Approve the invoices before they are sent*; the others are invoiced at once in the
   same run ([Memberships](memberships.md#when-the-invoices-are-made)).
 

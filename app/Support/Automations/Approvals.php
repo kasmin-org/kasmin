@@ -6,7 +6,6 @@ use App\Models\AutomationApprovalToken;
 use App\Models\AutomationRun;
 use App\Models\OutgoingMail;
 use App\Models\Person;
-use App\Models\Role;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Language;
@@ -26,13 +25,10 @@ use Illuminate\Support\Str;
 class Approvals
 {
     /** @return Collection<int, Person> */
-    public function approvers(AutomationRun $run): Collection
+    public function approvers(): Collection
     {
-        $roles = $run->automation?->approverRoles() ?? ['board', 'administrator'];
-        $roleIds = Role::query()->whereIn('key', $roles)->pluck('id')->all();
-
-        // Only people who may log in (not locked).
-        return Logins::scope(Person::query())->whereIn('id', Permissions::holders($roleIds))->orderBy('id')->get();
+        // Those who may decide (right to change automations) and may log in (not locked).
+        return Logins::scope(Person::query())->whereIn('id', Permissions::holders(Permissions::rolesAllowing('automations', 'edit')))->orderBy('id')->get();
     }
 
     /**
@@ -46,11 +42,7 @@ class Approvals
         }
         $run->loadMissing('automation', 'event');
         $sent = 0;
-        $done = $run->approvals()->pluck('person_id')->map(fn ($id) => (int) $id)->all();
-        foreach ($this->approvers($run) as $person) {
-            if (in_array($person->id, $done, true)) {
-                continue;
-            }
+        foreach ($this->approvers() as $person) {
             $locale = Language::current();
             $subject = __($reminder ? 'automations.mail.reminder_subject' : 'automations.mail.subject', ['name' => $run->automation?->label()], $locale);
             $html = view('mail.approval-request', ['run' => $run, 'url' => route('approvals.show', MailLinks::PLACEHOLDER), 'locale' => $locale, 'person' => $person])->render();
@@ -117,13 +109,8 @@ class Approvals
             return 0;
         }
         $sent = 0;
-        $people = $fresh->merge($halfway)->flatMap(fn (AutomationRun $run) => $this->approvers($run))->unique('id');
-        foreach ($people as $person) {
-            $mine = fn (Collection $runs) => $runs->filter(fn (AutomationRun $run) => $this->approvers($run)->contains('id', $person->id) && ! $run->approvals()->where('person_id', $person->id)->exists())->values();
-            [$new, $old] = [$mine($fresh), $mine($halfway)];
-            if ($new->isEmpty() && $old->isEmpty()) {
-                continue;
-            }
+        [$new, $old] = [$fresh->values(), $halfway->values()];
+        foreach ($this->approvers() as $person) {
             $locale = Language::current();
             $count = $new->count() + $old->count();
             $subject = (string) trans_choice('automations.mail.summary_subject', $count, ['count' => $count], $locale);
@@ -146,7 +133,7 @@ class Approvals
         // Compared in PHP: databases store JSON with different spaces.
         $asked = OutgoingMail::query()->where('kind', 'notification')->where('attachments', 'like', '%approval_run_id%')->when($run->created_at, fn ($q, $since) => $q->where('created_at', '>=', $since))->get(['id', 'person_id', 'attachments'])
             ->filter(fn (OutgoingMail $mail) => collect($mail->attachments ?? [])->contains(fn (array $a) => (int) ($a['approval_run_id'] ?? 0) === $run->id))->pluck('person_id')->all();
-        foreach ($this->approvers($run) as $person) {
+        foreach ($this->approvers() as $person) {
             if ($person->id === $by->id || ! in_array($person->id, $asked, true)) {
                 continue;
             }

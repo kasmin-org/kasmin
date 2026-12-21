@@ -32,7 +32,7 @@ class ViewAutomationRun extends ViewRecord
         $person = auth()->user();
         $run = $this->run();
 
-        return $person instanceof Person && $run->isPending() && $run->automation !== null && app(Engine::class)->mayApprove($run->automation, $person);
+        return $person instanceof Person && $run->isPending() && $run->automation !== null && app(Engine::class)->mayApprove($person);
     }
 
     protected function getHeaderActions(): array

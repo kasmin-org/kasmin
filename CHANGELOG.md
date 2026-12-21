@@ -545,6 +545,12 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   template *New position on the waitlist* and the settings of these actions in the form. REST and MCP: the `action` values `close_event`,
   `waitlist_positions`, `payment_followup`, `invoice_run` and `send_template` and the settings `template`, `statuses`, `to`, `installment` and `days` of a
   standard automation are gone (a request that still sends one is answered with `422`).
+- **BREAKING: the head of an automation is its name, *Active* and the mode** – *Runs by itself* or *Asks first*. The mode *Manual only*, *Maximum
+  actions without approval* (fixed at 200), *Approvals needed* (one decision is enough, a denial cancels) and *Approved by* are gone; whoever has the right
+  *Automations: Edit* decides about the requests and is asked by mail. The table of single approvals and the columns `automations.approver_roles`,
+  `max_items` and `approvals_needed` are gone. The forced approval of mailings started by an AI token is unchanged. REST and MCP: `max_items`,
+  `approvals_needed`, `approver_roles` and `approver_roles_default` are gone from `create_automation`, `update_automation` and the answers; a request that still
+  sends one of them or `mode: manual` is answered with `422` instead of being ignored, so nobody gets one approval where it asked for two.
 
 <!-- N10 -->
 

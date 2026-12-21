@@ -447,14 +447,14 @@ class MembershipNonpaymentTest extends TestCase
             ->assertFormFieldExists('mode', fn (Select $field) => ! array_key_exists('automatic', $field->getOptions()) && array_key_exists('confirm', $field->getOptions()));
         $token = ApiToken::issue($user, 'rest', ['automations:read', 'automations:write', 'approvals:decide'])['plain'];
         $this->withToken($token)->patchJson('/api/v1/automations/'.$automation->id, ['mode' => 'automatic'])->assertUnprocessable()->assertJsonValidationErrors('mode');
-        $this->withToken($token)->patchJson('/api/v1/automations/'.$automation->id, ['mode' => 'manual'])->assertOk();
+        $this->withToken($token)->patchJson('/api/v1/automations/'.$automation->id, ['mode' => 'manual'])->assertUnprocessable()->assertJsonValidationErrors('mode'); // there is no third mode
         // MCP passes the refusal through.
         Settings::set('ai_processing', 'non_confidential');
         $mcp = ApiToken::issue($user, 'assistant', ['automations:read', 'automations:write', 'approvals:decide'], true)['plain'];
         $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'update_automation', 'arguments' => ['automation' => (string) $automation->id, 'mode' => 'automatic']]])->assertOk();
         $this->assertTrue((bool) $answer->json('result.isError'));
-        $this->assertSame('manual', $automation->fresh()?->mode);
+        $this->assertSame('confirm', $automation->fresh()?->mode);
     }
 
     public function test_the_credit_note_is_booked_like_every_cancellation(): void

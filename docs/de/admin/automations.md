@@ -6,21 +6,23 @@ beenden, die nicht bezahlt werden. Jede Automatisierung hat einen **Auslöser**,
 
 *Administration → Automatisierungen → Automatisierungen* (Administration und Vorstand können bearbeiten; die Liste sehen alle Verwaltungsrollen).
 
-## Modus der Ausführung
+## Läuft von selbst oder fragt vorher
+
+Der Kopf einer Automatisierung ist ihr Name, *Aktiv* und der Modus:
 
 | Modus | Verhalten |
 |---|---|
-| **Freigabe erforderlich** (Voreinstellung für alles, was Mails oder Rechnungen sendet) | Die Freigebenden bekommen eine E-Mail „Automatisierung X würde jetzt Y tun“ mit der Liste der geplanten Aktionen. Nichts passiert, bis jemand entscheidet. |
-| **Automatisch** | Läuft von selbst. Sicherheitsgrenze: Hat ein Lauf mehr Aktionen als *Höchstens … Aktionen ohne Freigabe* (Voreinstellung 200), wartet er trotzdem auf eine Freigabe. |
-| **Nur manuell** | Läuft nur mit der Schaltfläche *Jetzt ausführen*. |
+| **Fragt vorher** (Voreinstellung für alles, was Mails oder Rechnungen sendet) | Die Freigebenden bekommen eine E-Mail „Automatisierung X würde jetzt Y tun“ mit der Liste der geplanten Aktionen. Nichts passiert, bis jemand entscheidet. |
+| **Läuft von selbst** | Läuft ohne Rückfrage. Sicherheitsgrenze: Ein Lauf mit mehr als 200 Aktionen wartet trotzdem auf eine Freigabe. |
 
-*Mitgliedschaften bei Nichtzahlung beenden* fragt immer die Freigebenden: Den Modus *automatisch* gibt es für sie nicht
+Eine Schaltfläche startet eine Automatisierung nur – *Jetzt ausführen*, auch eine ausgeschaltete. Um eine zu stoppen, schalten Sie sie aus.
+
+*Mitgliedschaften bei Nichtzahlung beenden* fragt immer die Freigebenden: Den Modus *läuft von selbst* gibt es für sie nicht
 (REST/MCP antworten 422), und auch auf anderem Weg gesetzt wartet sie auf die Freigabe – ob eine Mitgliedschaft endet, entscheidet ein
 Mensch.
 
-**Freigebende** sind alle mit einer der gewählten Rollen (Voreinstellung: Vorstand und Administration). Standardmäßig genügt eine Freigabe; mit
-*Nötige Freigaben* müssen mehrere Personen freigeben (was eine von ihnen auslässt, bleibt ausgelassen), und eine Ablehnung bricht ab. Die anderen
-Freigebenden erfahren, wer entschieden hat.
+**Freigebende** sind alle, die Automatisierungen ändern dürfen (*Administration → Rollen*: der Bereich *Automatisierungen* mit *Bearbeiten*; voreingestellt
+Vorstand und Administration). Eine Freigabe genügt, und eine Ablehnung bricht ab. Die anderen Freigebenden erfahren, wer entschieden hat.
 
 ## Freigabe per E-Mail
 
@@ -45,7 +47,7 @@ Freigebenden erfahren, wer entschieden hat.
   Knopf → die Anfrage vom 2. März nennt Lou wieder (wenn noch unbezahlt). Steht im Audit-Protokoll; über REST
   `POST /automations/{automation}/left-out/propose-again` und MCP `propose_left_out_again` (Scope `automations:write`), die Anzahl
   steht in `left_out` der Automatisierung.
-- **Freigabe je Eintrag**: *Mitgliedsbeiträge je Zeitraum* läuft im Modus *Automatisch* und fragt die
+- **Freigabe je Eintrag**: *Mitgliedsbeiträge je Zeitraum* läuft im Modus *Läuft von selbst* und fragt die
   Freigebenden nur für die Mitgliedsarten mit dem Schalter *Rechnungen vor dem Versand freigeben*; die anderen werden im selben
   Lauf sofort verrechnet ([Mitgliedschaften](memberships.md#wann-die-rechnungen-entstehen)).
 

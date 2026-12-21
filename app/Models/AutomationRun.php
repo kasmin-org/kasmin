@@ -59,12 +59,6 @@ class AutomationRun extends BaseModel
         return $this->belongsTo(Person::class, 'decided_by_id');
     }
 
-    /** @return HasMany<AutomationApproval, $this> */
-    public function approvals(): HasMany
-    {
-        return $this->hasMany(AutomationApproval::class);
-    }
-
     /** @return HasMany<AutomationApprovalToken, $this> */
     public function tokens(): HasMany
     {

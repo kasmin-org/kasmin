@@ -224,7 +224,7 @@ class RuleEditorTest extends TestCase
         $this->person('Anna', 30, kitchen: true);
         $this->person('Cem', 30);
         $this->actingAs($this->admin());
-        $page = Livewire::test(CreateAutomation::class)->fillForm(['name' => 'Eigene', 'mode' => 'confirm', 'max_items' => 10, 'approvals_needed' => 1, 'trigger' => 'manual',
+        $page = Livewire::test(CreateAutomation::class)->fillForm(['name' => 'Eigene', 'mode' => 'confirm', 'trigger' => 'manual',
             'config' => ['target' => ['source' => 'people'], 'conditions' => $this->nested(), 'steps' => [['type' => 'notify_team', 'text' => 'Prüfen']]]]);
         $page->assertSee('Alter ab 18 UND (Rolle Aufbau ODER Gruppe Küche)')->assertSee('Zurzeit passt eine Person.');
         $page->call('create')->assertHasNoErrors();

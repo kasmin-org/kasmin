@@ -3,12 +3,12 @@
 namespace App\Support\Automations;
 
 use App\Models\Automation;
-use App\Models\AutomationApproval;
 use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\Person;
 use App\Support\Api\Presenter;
 use App\Support\Audit\Audit;
+use App\Support\Auth\Permissions;
 use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
 use App\Support\Webhooks\Webhooks;
@@ -20,9 +20,9 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Runs automations: plans what an action would do (dry run), executes it directly (mode automatic, within
- * max_items) or asks the approvers first (mode confirm, or more items than max_items); manual automations only run
- * from the button. Every run is stored with its plan, decision and result and recorded in the audit log.
+ * Runs automations: plans what an action would do (dry run), executes it directly (mode automatic, up to
+ * MAX_WITHOUT_APPROVAL items) or asks the approvers first (mode confirm, or more items than that). Every run is
+ * stored with its plan, decision and result and recorded in the audit log.
  */
 class Engine
 {
@@ -47,6 +47,9 @@ class Engine
      * is always decided by a human).
      */
     public const CONFIRM_ONLY = ['membership_nonpayment'];
+
+    /** An automatic run with more items than this waits for an approval anyway (safety limit). */
+    public const int MAX_WITHOUT_APPROVAL = 200;
 
     public function __construct(private readonly Approvals $approvals, private readonly Schedule $schedule) {}
 
@@ -132,7 +135,7 @@ class Engine
      */
     public function trigger(Automation $automation, string $trigger, ?Event $event = null, ?string $dedupe = null, ?Person $by = null, bool $forceApproval = false, ?array $context = null): ?AutomationRun
     {
-        if ($by === null && (! $automation->active || $automation->mode === 'manual')) {
+        if ($by === null && ! $automation->active) {
             return null;
         }
         if ($dedupe !== null && $automation->runs()->where('dedupe_key', $dedupe)->exists()) {
@@ -160,12 +163,9 @@ class Engine
         }
 
         // $forceApproval: started via API/MCP without the scope approvals:decide – always a draft for humans.
-        if ($by !== null && ! $forceApproval && $this->mayApprove($automation, $by)) {
+        if ($by !== null && ! $forceApproval && $this->mayApprove($by)) {
             $this->decide($run, $by, true);
-            if ($run->refresh()->status === 'pending_approval') { // more approvals needed
-                $this->approvals->request($run);
-            }
-        } elseif ($by === null && $automation->mode === 'automatic' && count($plan) <= $automation->max_items && ! in_array($automation->action, self::CONFIRM_ONLY, true)) {
+        } elseif ($by === null && $automation->mode === 'automatic' && count($plan) <= self::MAX_WITHOUT_APPROVAL && ! in_array($automation->action, self::CONFIRM_ONLY, true)) {
             $this->execute($run);
         } else {
             $this->askApprovers($automation, $run);
@@ -185,7 +185,7 @@ class Engine
         $plan = $this->preview($automation, $event, $context);
         $confirm = array_values(array_filter($plan, fn (array $item) => $action->needsApproval($automation, $item)));
         $auto = array_values(array_filter($plan, fn (array $item) => ! $action->needsApproval($automation, $item)));
-        if (count($auto) > $automation->max_items) {
+        if (count($auto) > self::MAX_WITHOUT_APPROVAL) {
             [$confirm, $auto] = [$plan, []]; // the safety limit: all of it waits for an approval
         }
         $first = null;
@@ -240,9 +240,10 @@ class Engine
         app(Notifier::class)->event('approvals', __('automations.notify.approval_needed', ['name' => $automation->label(), 'count' => count($run->plan)]), url('/admin/automation-runs/'.$run->id));
     }
 
-    public function mayApprove(Automation $automation, Person $person): bool
+    /** Whoever may change automations decides about their requests. */
+    public function mayApprove(Person $person): bool
     {
-        return $person->hasAnyRole($automation->approverRoles());
+        return Permissions::allows($person, 'automations', 'edit');
     }
 
     /**
@@ -259,25 +260,10 @@ class Engine
         if ($run->expires_at !== null && $run->expires_at->isPast()) {
             throw new RuntimeException(__('automations.errors.expired'));
         }
-        if ($run->automation === null || ! $this->mayApprove($run->automation, $person)) {
+        if ($run->automation === null || ! $this->mayApprove($person)) {
             throw new RuntimeException(__('automations.errors.not_allowed'));
         }
         $keys = array_column($run->plan, 'key');
-        $needed = max(1, (int) $run->automation->approvals_needed);
-        if ($approve && $needed > 1) {
-            if ($run->approvals()->where('person_id', $person->id)->exists()) {
-                throw new RuntimeException(__('automations.errors.already_approved'));
-            }
-            $run->approvals()->create(['person_id' => $person->id, 'excluded' => array_values(array_intersect($excluded, $keys)) ?: null]);
-            // What one approver left out stays out.
-            $excluded = array_values(array_unique($run->approvals()->get()->flatMap(fn (AutomationApproval $a) => $a->excluded ?? [])->all()));
-            if ($run->approvals()->count() < $needed) {
-                $run->tokens()->where('person_id', $person->id)->whereNull('used_at')->update(['used_at' => now()]);
-                Audit::record('automation.approved_partly', $run->automation, null, ['run' => $run->id, 'approvals' => $run->approvals()->count(), 'needed' => $needed, 'comment' => $comment], null, $person->id);
-
-                return $run->refresh();
-            }
-        }
         // One decision only, also when the form is sent twice or two approvers decide at the same moment: the status changes
         // from "pending" with one statement, and only the request that changed it executes the run (no invoice run twice).
         $excluded = array_values(array_intersect($excluded, $keys)) ?: null;

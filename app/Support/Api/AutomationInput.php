@@ -9,7 +9,6 @@ use App\Models\EventRole;
 use App\Models\Form;
 use App\Models\MailTemplate;
 use App\Models\Participation;
-use App\Models\Role;
 use App\Support\Automations\Actions\Custom;
 use App\Support\Automations\Engine;
 use App\Support\People\RuleInput;
@@ -30,10 +29,10 @@ use Illuminate\Validation\ValidationException;
  */
 class AutomationInput
 {
-    public const FIELDS = ['name', 'active', 'mode', 'max_items', 'approvals_needed', 'approver_roles', 'trigger', 'trigger_config', 'config'];
+    public const FIELDS = ['name', 'active', 'mode', 'trigger', 'trigger_config', 'config'];
 
-    /** Who approves and when; see protect(). */
-    public const APPROVAL_FIELDS = ['mode', 'max_items', 'approvals_needed', 'approver_roles'];
+    /** Whether the automation asks the approvers first; see protect(). */
+    public const APPROVAL_FIELDS = ['mode'];
 
     /** Setting of the trigger => triggers that have it. */
     private const array TRIGGER_KEYS = [
@@ -72,18 +71,10 @@ class AutomationInput
     public static function check(Automation $automation, array $input): array
     {
         self::known(array_keys($input), self::FIELDS, 'automation');
-        if (is_array($input['approver_roles'] ?? null)) {
-            $admins = Role::query()->where('is_admin', true);
-            $input['approver_roles'] = array_map(fn ($role, $i) => is_scalar($role) ? Records::require($admins, $role, "approver_roles.{$i}")->key : $role, $input['approver_roles'], array_keys($input['approver_roles']));
-        }
         $data = Validator::make($input, [
             'name' => ['sometimes', 'string', 'max:200'],
             'active' => ['sometimes', 'boolean'],
             'mode' => ['sometimes', Rule::in(Automation::MODES)],
-            'max_items' => ['sometimes', 'integer', 'min:1', 'max:100000'],
-            'approvals_needed' => ['sometimes', 'integer', 'min:1', 'max:10'],
-            'approver_roles' => ['sometimes', 'nullable', 'array'],
-            'approver_roles.*' => ['string', 'distinct', Rule::in(Role::query()->where('is_admin', true)->pluck('key')->all())],
             'trigger' => ['sometimes', Rule::in(Automation::TRIGGERS)],
             'trigger_config' => ['sometimes', 'nullable', 'array'],
             'config' => ['sometimes', 'nullable', 'array'],
@@ -91,9 +82,6 @@ class AutomationInput
         // Some actions always ask the approvers (Engine::CONFIRM_ONLY) – they cannot be switched to "automatic".
         if (($data['mode'] ?? null) === 'automatic' && in_array($automation->action, Engine::CONFIRM_ONLY, true)) {
             throw ValidationException::withMessages(['mode' => [(string) __('automations.confirm_only')]]);
-        }
-        if (array_key_exists('approver_roles', $data)) {
-            $data['approver_roles'] = array_values($data['approver_roles'] ?? []) ?: null;
         }
         $trigger = (string) ($data['trigger'] ?? $automation->trigger);
         if (array_key_exists('trigger', $data) || array_key_exists('trigger_config', $data)) {
@@ -123,7 +111,7 @@ class AutomationInput
 
     /**
      * An AI assistant must not switch an approval off: a token for AI assistants without the scope
-     * approvals:decide cannot change who approves and when (mode, max_items, approvals_needed, approver_roles), and
+     * approvals:decide cannot change whether it asks the approvers first (mode), and
      * cannot change what an automation does or switch it on while it runs without approval (mode automatic) – on REST
      * as on MCP.
      * Call it with the changes filled in and not yet saved.

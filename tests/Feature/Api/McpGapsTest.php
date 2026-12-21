@@ -239,41 +239,46 @@ class McpGapsTest extends TestCase
     public function test_automation_can_be_read_and_changed(): void
     {
         $token = $this->token(['automations:read', 'automations:write']);
-        $automation = Automation::query()->where('action', 'invoice_run')->where('trigger', 'before_event')->firstOrFail();
-        $automation->update(['mode' => 'confirm', 'active' => false]);
+        $automation = Automation::query()->create(['name' => 'Before the event', 'action' => 'custom', 'trigger' => 'before_event', 'trigger_config' => ['days' => 90], 'mode' => 'confirm', 'active' => false,
+            'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'notify_team', 'text' => 'Say hello']]]]);
 
         $read = $this->tool($token, 'get_automation', ['automation' => $automation->id]);
-        $this->assertSame('invoice_run', $read['data']['action'] ?? null);
-        $this->assertTrue($read['data']['approver_roles_default']);
+        $this->assertSame('custom', $read['data']['action'] ?? null);
+        $this->assertSame('confirm', $read['data']['mode'] ?? null);
+        $this->assertArrayNotHasKey('approver_roles', $read['data']);
 
-        // Same values for the approval settings are not a change.
-        $changed = $this->tool($token, 'update_automation', ['automation' => $automation->id, 'active' => true, 'trigger_config' => ['days' => 60], 'mode' => 'confirm', 'approver_roles' => []]);
+        // The same mode is not a change.
+        $changed = $this->tool($token, 'update_automation', ['automation' => $automation->id, 'active' => true, 'trigger_config' => ['days' => 60], 'mode' => 'confirm']);
         $this->assertTrue($changed['data']['active'] ?? null);
         $this->assertSame(60, $changed['data']['trigger_config']['days']);
         $this->assertSame('mcp', AuditEvent::query()->where('action', 'Automation.updated')->latest('id')->firstOrFail()->actor_type);
 
         $error = $this->refused($token, 'update_automation', ['automation' => $automation->id, 'trigger_config' => ['days' => -1]], 'checked like in the REST API');
         $this->assertStringContainsString('HTTP 422', $error);
+        // What the approval no longer has is refused, not ignored.
+        foreach ([['mode' => 'manual'], ['max_items' => 5], ['approvals_needed' => 2], ['approver_roles' => ['administrator']]] as $removed) {
+            $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_automation', ['automation' => $automation->id] + $removed, json_encode($removed).' is refused'));
+        }
     }
 
     public function test_an_assistant_cannot_switch_an_approval_off(): void
     {
         $token = $this->token(['automations:read', 'automations:write']);
-        $automation = Automation::query()->where('action', 'invoice_run')->where('trigger', 'before_event')->firstOrFail();
-        $automation->update(['mode' => 'confirm', 'active' => true, 'max_items' => 20, 'approvals_needed' => 2, 'approver_roles' => ['treasurer']]);
+        $automation = Automation::query()->create(['name' => 'Before the event', 'action' => 'custom', 'trigger' => 'before_event', 'trigger_config' => ['days' => 90], 'mode' => 'confirm', 'active' => false,
+            'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'notify_team', 'text' => 'Say hello']]]]);
+        $automation->update(['active' => true]);
 
-        foreach ([['mode' => 'automatic'], ['mode' => 'manual'], ['max_items' => 5000], ['approvals_needed' => 1], ['approver_roles' => ['administrator']], ['approver_roles' => []],
-            ['active' => false, 'mode' => 'automatic']] as $change) {
+        foreach ([['mode' => 'automatic'], ['active' => false, 'mode' => 'automatic']] as $change) {
             $error = $this->refused($token, 'update_automation', ['automation' => $automation->id] + $change, json_encode($change).' is refused');
             $this->assertStringContainsString('HTTP 403', $error);
             $this->assertStringContainsString('approvals:decide', $error);
         }
         $automation->refresh();
-        $this->assertSame(['confirm', true, 20, 2, ['treasurer']], [$automation->mode, $automation->active, $automation->max_items, $automation->approvals_needed, $automation->approver_roles]);
+        $this->assertSame(['confirm', true], [$automation->mode, $automation->active]);
 
         // An automation that runs without approval: what it does cannot be changed, and it cannot be switched on.
         $automation->update(['mode' => 'automatic', 'active' => false]);
-        foreach ([['trigger_config' => ['days' => 1]], ['config' => ['installment' => 'pos:last', 'send' => false]], ['trigger' => 'weekly', 'trigger_config' => ['weekday' => 1]], ['active' => true]] as $change) {
+        foreach ([['trigger_config' => ['days' => 1]], ['config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'notify_team', 'text' => 'Something else']]]], ['trigger' => 'after_event', 'trigger_config' => ['days' => 3]], ['active' => true]] as $change) {
             $error = $this->refused($token, 'update_automation', ['automation' => $automation->id] + $change, json_encode($change).' is refused');
             $this->assertStringContainsString('HTTP 403', $error);
         }
@@ -285,14 +290,10 @@ class McpGapsTest extends TestCase
         $automation->update(['active' => true]);
         $this->assertFalse($this->tool($token, 'update_automation', ['automation' => $automation->id, 'active' => false])['data']['active'] ?? null, 'switching off is always possible');
 
-        // With approvals:decide, the token of a person who may decide can change the approval.
+        // With approvals:decide, the token of a person who may decide can change the mode.
         $decider = $this->token(['automations:read', 'automations:write', 'approvals:decide']);
-        $administrator = Role::query()->where('key', 'administrator')->firstOrFail();
-        $changed = $this->tool($decider, 'update_automation', ['automation' => (string) $automation->id, 'mode' => 'confirm', 'approver_roles' => [$administrator->label()], 'approvals_needed' => 1, 'trigger_config' => ['days' => 30]]);
+        $changed = $this->tool($decider, 'update_automation', ['automation' => (string) $automation->id, 'mode' => 'confirm', 'trigger_config' => ['days' => 30]]);
         $this->assertSame('confirm', $changed['data']['mode'] ?? null);
-        $this->assertSame([$administrator->id], $changed['data']['approver_roles']);
-        $this->assertSame(['administrator'], $automation->refresh()->approver_roles);
-        $this->assertFalse($changed['data']['approver_roles_default']);
 
         // The REST API keeps the scope automations:write as it is.
         $rest = ApiToken::issue($this->user, 'integration', ['automations:write'])['plain'];

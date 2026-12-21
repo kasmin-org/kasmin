@@ -203,9 +203,9 @@ Whether the invoices wait for an approval is a **switch of the type**: *Approve 
 are sent* (shown with *by itself …*, on for every type). On, nothing of this type is invoiced before an
 approver decides; each paying person is an item that can be left out, and **an item left out is not proposed again** (see
 [Automations](automations.md#approval-by-e-mail)). Off, the invoices of the type are made and sent at once. The automation
-*Membership fees per period* therefore runs in the mode *automatic* (with *approval required* set by hand
+*Membership fees per period* therefore runs in the mode *runs by itself* (set by hand to *asks first*
 it asks for everything); in one run the types without approval are invoiced and those with approval wait in one request.
-More than *Maximum actions without approval* invoices in a run all wait for an approval.
+More than 200 invoices in a run all wait for an approval.
 
 ```text
 Type "Youth" quarterly, approval on · type "Adult" quarterly, approval off · run on 1 April
@@ -307,7 +307,7 @@ without membership fee can have one as well); removed, the joining fee is 0. It 
 (never for a membership for the duration of an event), **in one or in up to 20
 instalments**; the instalments are equal, the cents that do not divide go into the first one.
 
-**The invoice comes at once**: the standard automation *Joining fee invoice* (trigger *New membership*, mode *automatic*;
+**The invoice comes at once**: the standard automation *Joining fee invoice* (trigger *New membership*, mode *runs by itself*;
 active) makes an invoice of its own for the joining fee as soon as the membership is added – on the person page, by
 REST/MCP, or when an application form is confirmed (the link in the mail). With instalments it is the first one; every further
 instalment comes with the first invoice of the membership fees of each following year:
@@ -452,7 +452,7 @@ membership with its last day, the unpaid invoice with its open amount, the day i
 decide as for the payment reminders ([Automations](automations.md)): one click ends all of them, single ones can be left out – and
 a membership left out is remembered and not proposed again while the item reads the same – the same last day, the same unpaid
 invoice, the same invoices to cancel. A further unpaid invoice (next year, next month) is another item and comes again. It
-**never runs without an approval** – the mode *automatic* is not offered (REST/MCP: 422 on `mode`). Who may approve and presses *Run
+**never runs without an approval** – the mode *runs by itself* is not offered (REST/MCP: 422 on `mode`). Who may approve and presses *Run
 now* sees the list first and decides with it; started over REST/MCP without the scope `approvals:decide` the run waits for the
 approvers.
 

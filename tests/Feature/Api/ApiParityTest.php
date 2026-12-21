@@ -107,7 +107,7 @@ class ApiParityTest extends TestCase
             if (! str_starts_with($uri, 'api/v1/') || str_starts_with($uri, 'api/v1/public/') || in_array($uri, ['api/v1/me', 'api/v1/imports', 'api/v1/imports/people', 'api/v1/imports/people/preview', 'api/v1/imports/people/families', 'api/v1/imports/{batch}/rollback', 'api/v1/imports/{batch}/continue'], true)) {
                 continue;
             }
-            $path = strtr($uri, ['{person}' => $p, '{event}' => $e, '{key}' => 'participants', '{automation}' => 'deposit_invoices', '{template}' => 'invoice', '{form}' => 'safety_sheet', '{guardian}' => $p, '{type}' => 'member']);
+            $path = strtr($uri, ['{person}' => $p, '{event}' => $e, '{key}' => 'participants', '{automation}' => 'waitlist_offers', '{template}' => 'invoice', '{form}' => 'safety_sheet', '{guardian}' => $p, '{type}' => 'member']);
             $path = (string) preg_replace('/\{[a-z_]+\}/', '1', $path);
             foreach (array_diff($route->methods(), ['HEAD']) as $method) {
                 $paths[] = [$method, '/'.$path];
@@ -124,7 +124,7 @@ class ApiParityTest extends TestCase
         foreach ([['patch', "/people/$p"], ['put', "/people/$p/guardian"], ['put', "/people/$p/emergency-contacts"], ['post', "/people/$p/memberships"], ['post', '/duplicates/merge'],
             ['post', "/people/$p/roles"], ['delete', "/people/$p/roles/1"], ['post', "/events/$e/offers"], ['post', '/event-series'], ['post', "/events/$e/documents"], ['post', '/event-templates'], ['delete', '/event-documents/1'], ['post', "/events/$e/divisions"], ['delete', '/units/1'],
             ['post', '/invoices/1/issue'], ['post', '/invoices/1/cancel'], ['post', '/payments/1/assign'], ['post', '/refunds/1/done'], ['post', '/mail-templates/invoice/versions/1/restore'],
-            ['post', '/sender-profiles'], ['post', '/public-submissions/1/accept'], ['post', "/people/$p/anonymise"], ['post', '/automations'], ['delete', '/automations/deposit_invoices'],
+            ['post', '/sender-profiles'], ['post', '/public-submissions/1/accept'], ['post', "/people/$p/anonymise"], ['post', '/automations'], ['delete', '/automations/waitlist_offers'],
             ['get', '/webhooks'], ['post', '/webhooks']] as [$method, $path]) {
             $this->withToken($read)->json($method, '/api/v1'.$path)->assertForbidden();
         }
@@ -196,6 +196,8 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->postJson("/api/v1/events/$id/reserve-places/release", ['role' => 'child', 'count' => 5])->assertUnprocessable()->assertJsonValidationErrors('reason');
         $this->withToken($token)->postJson("/api/v1/events/$id/reserve-places/release", ['role' => 'child', 'count' => 5, 'reason' => 'Not needed'])->assertOk()->assertJsonPath('data.reserve_left', 0);
 
+        Automation::query()->create(['name' => 'Before the camp', 'action' => 'custom', 'trigger' => 'before_event', 'trigger_config' => ['days' => 5], 'active' => true,
+            'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'notify_team', 'text' => 'Say hello']]]]);
         $schedule = $this->withToken($token)->getJson("/api/v1/events/$id/schedule")->assertOk()->json('data');
         $this->assertContains('date', array_column($schedule, 'kind'));
         $this->assertNotEmpty(array_filter($schedule, fn (array $i) => $i['kind'] === 'automation' && is_int($i['automation'])));
@@ -751,7 +753,7 @@ class ApiParityTest extends TestCase
         ];
         $this->withToken($token)->postJson('/api/v1/automations', ['name' => $own['name']])->assertUnprocessable()->assertJsonValidationErrors(['trigger', 'config']);
         $this->withToken($token)->postJson('/api/v1/automations', ['active' => true] + $own)->assertUnprocessable()->assertJsonValidationErrors('active');
-        $this->withToken($token)->postJson('/api/v1/automations', ['action' => 'invoice_run'] + $own)->assertUnprocessable();
+        $this->withToken($token)->postJson('/api/v1/automations', ['action' => 'payment_reminders'] + $own)->assertUnprocessable();
         $this->withToken($token)->postJson('/api/v1/automations', ['config' => ['target' => ['source' => 'subject'], 'steps' => [['type' => 'notify_team', 'text' => 'x']]]] + $own)->assertUnprocessable()->assertJsonValidationErrors('config.target.source');
         $this->withToken($token)->postJson('/api/v1/automations', ['config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'invoice', 'description' => 'Fee', 'amount' => 5]]]] + $own)->assertUnprocessable(); // needs finance:write
         $created = $this->withToken($token)->postJson('/api/v1/automations', $own)->assertCreated()->assertJsonPath('data.action', 'custom')->assertJsonPath('data.standard', false)
@@ -760,10 +762,10 @@ class ApiParityTest extends TestCase
         $this->assertSame('own_thanks_to_the_team', Automation::query()->findOrFail((int) $created['id'])->key); // internal, made from the name
         $this->withToken($token)->postJson('/api/v1/automations', $own)->assertUnprocessable()->assertJsonValidationErrors('name'); // names are unique
         $this->withToken($token)->patchJson('/api/v1/automations/'.rawurlencode('thanks to the TEAM'), ['active' => true])->assertOk()->assertJsonPath('data.active', true)->assertJsonPath('data.id', $created['id']);
-        $this->withToken($token)->patchJson("/api/v1/automations/{$created['id']}", ['name' => 'Deposit invoices'])->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->withToken($token)->patchJson("/api/v1/automations/{$created['id']}", ['name' => 'Offer free places to the waitlist'])->assertUnprocessable()->assertJsonValidationErrors('name');
 
-        $this->withToken($token)->deleteJson('/api/v1/automations/'.rawurlencode('Deposit invoices'))->assertForbidden();
-        $this->assertTrue(Automation::query()->where('key', 'deposit_invoices')->exists());
+        $this->withToken($token)->deleteJson('/api/v1/automations/'.rawurlencode('Offer free places to the waitlist'))->assertForbidden();
+        $this->assertTrue(Automation::query()->where('key', 'waitlist_offers')->exists());
         $this->withToken($token)->deleteJson("/api/v1/automations/{$created['id']}")->assertOk();
         $this->assertNull(Automation::query()->find($created['id']));
         $this->withToken($token)->deleteJson("/api/v1/automations/{$created['id']}")->assertNotFound();

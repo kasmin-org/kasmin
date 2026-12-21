@@ -134,8 +134,8 @@ abstract class TestCase extends BaseTestCase
         $this->app->useEnvironmentPath(sys_get_temp_dir().'/kasmin-tests-without-env');
     }
 
+    /**
      * Gives a person a login address: an e-mail address (every e-mail address of a person is a login address), confirmed
-     * Gives a person a login address (0.34: the person is the login): an e-mail address with the purpose login, confirmed
      * unless said otherwise. Written without the checks of the admin interface, as a fixture. Like a login of the versions
      * before, it works whatever the age of the (random) person: a person below the minimum age is made exactly that old
      * (still a minor, so a child keeps its legal guardians), unless $young is false.

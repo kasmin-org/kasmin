@@ -48,11 +48,11 @@ return [
     'login' => [
         'status' => [
             'allowed' => 'Darf sich anmelden', 'anonymised' => 'Keine Anmeldung: die Person ist anonymisiert', 'locked' => 'Keine Anmeldung: von Administrator:innen gesperrt',
-            'no_address' => 'Keine Anmeldung: keine E-Mail-Adresse mit der Verwendung „Anmeldung“', 'too_young' => 'Noch keine Anmeldung: jünger als das Mindestalter für einen eigenen Zugang',
+            'no_address' => 'Keine Anmeldung: keine E-Mail-Adresse', 'too_young' => 'Noch keine Anmeldung: jünger als das Mindestalter für einen eigenen Zugang',
         ],
         'confirmed' => 'bestätigt', 'not_confirmed' => 'noch nicht bestätigt (mit der ersten Anmeldung)',
         'admin_address_by_token' => 'Anmelde-Adressen von Personen mit einer Rolle für die Verwaltung werden nur in der Verwaltungsoberfläche vergeben, nicht mit einem Token.',
-        'address_taken' => 'Mit :address meldet sich schon eine andere Person an. Eine Adresse kann nur die Anmeldung einer Person sein: Verwendung „Anmeldung“ hier oder bei der anderen Person entfernen.',
+        'address_taken' => 'Mit :address meldet sich schon eine andere Person an. Eine E-Mail-Adresse gehört nur zu einer Person: Entfernen Sie sie hier oder bei der anderen Person.',
         'lock' => 'Anmeldung vorübergehend sperren', 'lock_submit' => 'Jetzt sperren', 'lock_reason' => 'Begründung (im Protokoll)',
         'lock_hint' => 'Notfall-Aktion, z. B. wenn jemand Fremdes Zugriff auf das Postfach der Person hat oder ein Zugang missbraucht wird. Die Person wird sofort überall abgemeldet; Links in Mails, Login-Codes und API-Token werden ungültig. Bis die Sperre aufgehoben ist, kann sich die Person nicht anmelden. Datenauskunft und Löschung gehen weiter per Mail oder Brief.',
         'lock_reason_required' => 'Eine Begründung ist nötig.', 'lock_self' => 'Die eigene Anmeldung kann nicht gesperrt werden.', 'lock_last_administrator' => 'Das ist die letzte Administrator:in, die sich anmelden kann: Die Anmeldung kann nicht gesperrt werden.',

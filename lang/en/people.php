@@ -48,11 +48,11 @@ return [
     'login' => [
         'status' => [
             'allowed' => 'May log in', 'anonymised' => 'No login: the person is anonymised', 'locked' => 'No login: locked by an administrator',
-            'no_address' => 'No login: no e-mail address with the purpose "Login"', 'too_young' => 'No login yet: younger than the minimum age for an own login',
+            'no_address' => 'No login: no e-mail address', 'too_young' => 'No login yet: younger than the minimum age for an own login',
         ],
         'confirmed' => 'confirmed', 'not_confirmed' => 'not confirmed yet (with the first login)',
         'admin_address_by_token' => 'Login addresses of people with a role for the admin interface are given in the admin interface only, not with a token.',
-        'address_taken' => 'Another person already logs in with :address. An address can be the login of one person only: remove the purpose "Login" here or at the other person.',
+        'address_taken' => 'Another person already logs in with :address. An e-mail address belongs to one person only: remove it here or at the other person.',
         'lock' => 'Lock the login for now', 'lock_submit' => 'Lock now', 'lock_reason' => 'Reason (in the audit log)',
         'lock_hint' => 'Emergency action, e.g. when somebody else got into the mailbox of the person or a login is misused. The person is logged out at once everywhere; links in mails, login codes and API tokens stop working. Until the lock is lifted, the person cannot log in. Copies of the data and the deletion go on by mail or letter.',
         'lock_reason_required' => 'A reason is required.', 'lock_self' => 'You cannot lock your own login.', 'lock_last_administrator' => 'This is the last administrator who can log in: the login cannot be locked.',

@@ -433,6 +433,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Removed (N11)
 
+- **BREAKING: the journal has no PDF any more.** A year of bookings had to be printed in parts on a small web hosting, and nobody reads thousands
+  of rows on paper: the journal comes as Excel or CSV (the export for the tax adviser stays). The report pack names the number of bookings
+  instead of printing the journal. REST: `GET /accounting/reports/journal?format=pdf` answers 422, `part` and the header `X-Journal-Parts`
+  are gone ([Reports](docs/admin/accounting.md#reports)).
 - **BREAKING: a form field has fewer settings.** *Carry over to next year* is gone: every answer is prefilled again, also after the yearly confirmation is
   due (an outdated note is changed when the form is confirmed). *Confidentiality* in three levels is one tick, **Confidential**: what was *health* or
   *ID/insurance number* is confidential, as before (encrypted, never in mails, notifications or logs, only for who may see health data), the standard safety

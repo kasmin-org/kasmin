@@ -1304,34 +1304,8 @@ the type:
  Total Expenses                    5,900.00
 ```
 
-Every report can be downloaded as Excel, CSV or PDF; every download is recorded in the audit log. The journal comes as a PDF in
-aligned columns of plain text instead of a table: a year has a few thousand lines, and as a table the PDF would need more memory
-than a small web hosting gives.
-
-**A long journal comes in parts.** One PDF holds at most about **12,000 printed lines** – about 3,000 bookings of
-three lines, about 15 seconds and 80 MB on a small web hosting. A longer journal is printed in **parts by whole days** (a day
-is never split): the page shows *Part* next to the buttons (*Part 2: 01/04/2026 – 30/06/2026*), PDF prints the chosen one; each
-part has its own title ("Journal 2026, part 2 of 4 (…)"). The sums run on from part to part, as on the pages of a paper
-journal: part 2 and later start with *Brought forward from the parts before*, every part ends with *Total of this part* and
-*Carried forward to the next part* – the last part with the *Total* of the whole period:
-
-```
-Part 1 (Jan–Mar)                       Debit     Credit
-  … bookings …
-  Total of this part                 10,000.00  10,000.00
-  Carried forward to the next part   10,000.00  10,000.00
-Part 2 (Apr–Jun)
-  Brought forward from the parts before 10,000.00 10,000.00
-  … bookings …
-  Total of this part                  4,000.00   4,000.00
-  Total                              14,000.00  14,000.00   (last part: the whole period)
-```
-
-Excel and CSV always have the whole journal.
-Example: 10,000 bookings of three lines (about 50,000 printed lines) → 4–5 parts of about 15 s each; as one PDF they took
-several minutes and more than 256 MB. The **report pack** then contains every report but lists the parts instead of the
-journal ("The journal of this period is long: it is printed in 5 parts …"). REST: `?format=pdf&part=2`, the header
-`X-Journal-Parts` says how many.
+Every report can be downloaded as Excel, CSV or PDF; every download is recorded in the audit log. The journal comes as Excel or
+CSV only: a year has a few thousand bookings, too many for a PDF on a small web hosting and for anybody to read on paper.
 
 **On the page the journal comes in pages** of 100 bookings (a booking is never split): *Back*, *Next* or the number of the page,
 above and below the table. The sums run on as in the parts: page 2 and later start with *Brought forward from the pages
@@ -1576,12 +1550,12 @@ your organisation needs (see the table above).
 2. the income and expenditure account, the statement of assets at the start and at the end of the period, the balance sheet and the
    income statement (only with fixed assets and deferrals), the cost centres (when switched on), the **budget** (when budgets are used and the period has one), the statement of funds (when
    switched on), the **fixed assets** (when there are any), the open items, the **open supplier invoices** on the last day (when there
-   are supplier invoices) and the journal.
+   are supplier invoices) and the number of bookings – the journal itself is downloaded as Excel or CSV.
 
 A report without anything in it is left out, so the pack of a small organisation stays short; the contents on the cover say what is
 in it.
 
-Every page has the title, the date of the pack and *Page n / m*. The pack contains names of people (open items, journal) and is
+Every page has the title, the date of the pack and *Page n / m*. The pack contains names of people (open items) and is
 marked confidential. Creating it is recorded in the audit log (*accounting.report_pack_created*), also through REST
 (`GET /accounting/report-pack`, as JSON or PDF) and MCP (`get_report_pack`, the content as tables). Best made after the period is
 closed – before, the cover says that every figure is provisional. Receipt files are not part of the pack: the auditors open them in

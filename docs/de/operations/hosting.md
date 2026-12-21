@@ -41,7 +41,6 @@ Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anf
 | Rechnungslauf: 400 Teilnehmende, 250 zahlende Personen (Entwürfe) | 12 s | 31 MB |
 | *Ausstellen und senden* von 250 Rechnungen auf einmal | 9 s | 56 MB |
 | ein Lauf der Mail-Warteschlange mit Rechnungs-PDFs | 20 s (hört dann auf, siehe unten) | 50 MB |
-| 10.000 Buchungen: Journal als PDF (ein Teil, siehe unten) | 16 s | 74 MB |
 | 10.000 Buchungen: Berichtspaket als PDF | 3 s | 48 MB |
 | 10.000 Buchungen: Journal als XLSX / JSON | 14 s / 9 s | 33 MB |
 | Import von 2.000 Personen (mit drei Regelgruppen) | 6 Anfragen zu etwa 23 s (20 s Import, 3 s Gruppen) | 46 MB |
@@ -105,7 +104,6 @@ stattdessen das **Budget des Aufrufs** (beim Hoster gemessen; [unten](cron.md#ei
 | Nummern eines automatischen Feldes | 100 Personen je Transaktion | dem nächsten Klick oder API-Aufruf, dem Cronjob |
 | Mail-Warteschlange | bis zu 100 Mails je Lauf, hört auf, wenn das Budget des Aufrufs aufgebraucht ist | dem nächsten Lauf des Cronjobs |
 | Bankimport | hört nach einer Zeile auf, wenn die Zeit um ist | derselben Datei, noch einmal hochgeladen (siehe [Bankabgleich](../admin/bank-reconciliation.md)) |
-| Journal als PDF | ein Teil hat höchstens etwa 12.000 gedruckte Zeilen (etwa 3.000 Buchungen) | dem nächsten Teil, auf der Berichtsseite gewählt (*Teil*) oder mit `?part=` |
 | Briefe-PDF und Etiketten von Briefen | 40 Briefe (Etiketten: ganze Bögen mit höchstens 200); ein weiterer Block nur, wenn er in die restliche Zeit und den Speicher passt; am Ende zu einer Datei zusammengefügt | der Seite *Zu drucken* (sie fragt selbst alle 5 Sekunden nach), `POST /letters/jobs/{nummer}/continue`, dem Cronjob |
 | Mappe der Veranstaltung mit mehr als 30 Kindern | 30 Kinder (Seiten); ein weiterer Block nur, wenn er in die restliche Zeit und den Speicher passt; am Ende zu einer Datei zusammengefügt | der Seite *Listen* (sie fragt selbst alle 5 Sekunden nach), `POST /event-folder/jobs/{nummer}/continue`, dem Cronjob |
 

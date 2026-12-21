@@ -814,7 +814,7 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   ein zweiter Tag zum Vergleich), `cost_centers` (`period`), `budget` (`period`, `cost_center`: Plan, Ist und Differenz je Konto),
   `funds` (Fondsspiegel, `period`), `ledger` (Kontoblatt, `account`, `from`, `to`), `open_items` (offene Posten, `date`),
   `payables` (offene Eingangsrechnungen, `date`), `fixed_assets` (Anlagenspiegel, `period`) oder `journal` (`period`); ohne Angabe
-  gelten heute und die aktuelle Periode. Die Antwort enthält `title`, `headers` und `rows` wie auf der Seite; mit `format` `csv`, `xlsx` oder `pdf` ist sie die Datei von *Export* (protokolliert).
+  gelten heute und die aktuelle Periode. Die Antwort enthält `title`, `headers` und `rows` wie auf der Seite; mit `format` `csv`, `xlsx` oder `pdf` (das Journal nicht als `pdf`) ist sie die Datei von *Export* (protokolliert).
 - **Berichtspaket für die Rechnungsprüfung:** `GET /accounting/report-pack` (`period`, sonst die aktuelle): das Deckblatt (`period`,
   `status`, `created_at`, `created_by`, `figures` – Einnahmen, Ausgaben, Überschuss, Ergebnis, Geldbestand am Anfang und am Ende,
   Reinvermögen, Buchungen – und `checks`, die alle 0 sein müssen) und alle Berichte des Pakets in `reports`; mit `format` `pdf` das
@@ -1126,9 +1126,8 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
 - `POST /person-fields/{id}/numbers` vergibt so viele Nummern, wie in die Zeitgrenze der Anfrage passen; `remaining` > 0:
   den Rest vergibt der Cronjob in den nächsten Minuten (oder noch einmal aufrufen). Das geht in Blöcken zu 100 Personen:
   4.000 Nummern etwa 9 s.
-- `GET /accounting/reports/journal?format=pdf`: ein langes Journal kommt in Teilen nach Datum (etwa 12.000 gedruckte
-  Zeilen, etwa 3.000 Buchungen, je PDF): `part` (ab 1) wählt einen, der Header `X-Journal-Parts` sagt, wie viele. Das
-  Berichtspaket als PDF nennt dann die Teile statt des Journals.
+- `GET /accounting/reports/journal`: als `json`, `xlsx` oder `csv`; `format=pdf` wird abgelehnt (422), ein Jahr an Buchungen
+  ist für ein PDF zu lang. Das Berichtspaket als PDF nennt statt des Journals die Zahl der Buchungen.
 - `GET|PATCH /settings` (`settings:write`; `use_accounting` allein auch mit `finance:write`). `use_children` (*Kinder und Erziehungsberechtigte verwenden*) lässt sich nur
   ausschalten, solange niemand eine laufende erziehungsberechtigte Person hat, sonst `422` mit der Meldung; `use_letters` (*[Briefe per Post](letters.md) verwenden*) nur, solange kein Brief wartet. `currency` (`EUR`, `CHF`) lässt sich ändern,
   bis etwas verrechnet, bezahlt oder gebucht ist.

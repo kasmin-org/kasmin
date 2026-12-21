@@ -780,7 +780,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   expenditure account, `period`, `cost_center`), `assets` (the statement of assets, `date`, `compare` = a second day),
   `cost_centers` (`period`), `budget` (`period`, `cost_center`: plan, actual and difference per account), `funds` (`period`),
   `ledger` (`account`, `from`, `to`), `open_items` (`date`), `payables` (open supplier invoices, `date`), `fixed_assets` (asset
-  schedule, `period`) or `journal` (`period`); the date is today and the period the current one unless given. The answer has `title`, `headers` and `rows` as on the page; with `format` `csv`, `xlsx` or `pdf` it is the file
+  schedule, `period`) or `journal` (`period`); the date is today and the period the current one unless given. The answer has `title`, `headers` and `rows` as on the page; with `format` `csv`, `xlsx` or `pdf` (the journal not as `pdf`) it is the file
   of *Export* (logged).
 - **Report pack for the audit:** `GET /accounting/report-pack` (`period`, default the current one): the cover (`period`, `status`,
   `created_at`, `created_by`, `figures` – income, expenditure, surplus, result, money at the start and at the end, net assets,
@@ -1083,9 +1083,8 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   started again up to three times before the import fails.
 - `POST /person-fields/{id}/numbers` gives as many numbers as fit into the time limit of the request; `remaining` > 0: the
   cron job gives the rest in the next minutes (or call again). It works in blocks of 100 people: 4,000 numbers about 9 s.
-- `GET /accounting/reports/journal?format=pdf`: a long journal comes in parts by date (about 12,000 printed lines,
-  about 3,000 bookings, per PDF): `part` (from 1) chooses one, the header `X-Journal-Parts` says how many. The report pack as
-  PDF then lists the parts instead of the journal.
+- `GET /accounting/reports/journal`: as `json`, `xlsx` or `csv`; `format=pdf` is refused (422), a year of bookings is too long
+  for a PDF. The report pack as PDF names the number of bookings instead of the journal.
 - `GET|PATCH /settings` (`settings:write`; `use_accounting` alone also with `finance:write`). `use_children` (*Use children and legal guardians*) is switched off only
   while nobody has a running legal guardian, else `422` with the message; `use_letters` (*Use [letters by post](letters.md)*) only while no letter waits. `currency` (`EUR`, `CHF`) can be changed until
   something is invoiced, paid or booked.

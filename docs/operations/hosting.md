@@ -41,7 +41,6 @@ which also holds the framework and the test data – a real request needs less):
 | invoice run: 400 participants, 250 paying people (drafts) | 12 s | 31 MB |
 | *Issue and send* of 250 invoices at once | 9 s | 56 MB |
 | one run of the mail queue with invoice PDFs | 20 s (stops then, see below) | 50 MB |
-| 10,000 bookings: journal as PDF (one part, see below) | 16 s | 74 MB |
 | 10,000 bookings: report pack as PDF | 3 s | 48 MB |
 | 10,000 bookings: journal as XLSX / JSON | 14 s / 9 s | 33 MB |
 | import of 2,000 people (with three groups with rules) | 6 requests of about 23 s (20 s import, 3 s groups) | 46 MB |
@@ -104,7 +103,6 @@ at the hoster; [below](cron.md#one-call-one-time-budget-for-all-tasks)):
 | numbers of an automatic field | 100 people per transaction | the next click or API call, the cron job |
 | mail queue | up to 100 mails per run, stops when the budget of the call is used up | the next run of the cron job |
 | bank import | stops after a line when the time is used up | the same file uploaded again (see [Bank reconciliation](../admin/bank-reconciliation.md)) |
-| journal as PDF | a part has at most about 12,000 printed lines (about 3,000 bookings) | the next part, chosen on the reports page (*Part*) or with `?part=` |
 | letters PDF and labels of letters | 40 letters (labels: whole sheets of at most 200); another block only if it fits into the time and the memory left; joined into one file at the end | the page *To print* (it asks by itself every 5 seconds), `POST /letters/jobs/{number}/continue`, the cron job |
 | event folder of more than 30 children | 30 children (pages); another block only if it fits into the time and the memory left; joined into one file at the end | the page *Lists* (it asks by itself every 5 seconds), `POST /event-folder/jobs/{number}/continue`, the cron job |
 

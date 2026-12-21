@@ -23,16 +23,13 @@ return [
     ],
     'journal' => [
         'title' => 'Journal :from – :to', 'of_period' => 'Journal :period', 'total' => 'Total', 'where' => 'Cost centre / fund',
-        // 0.45: a long journal is printed in parts
-        'part' => ':title, part :part of :parts (:from – :to)', 'no_part' => 'The journal has :parts parts: choose one of them.',
-        'in_parts' => 'The journal of this period is long: it is printed in :count parts by date, each as its own PDF (Reports → Journal → PDF, part). The parts:',
-        'part_label' => 'Part :part: :from – :to',
-        // Sums of a journal in parts
-        'brought_forward' => 'Brought forward from the parts before', 'part_total' => 'Total of this part', 'carried_forward' => 'Carried forward to the next part',
+        // The report pack names the number of bookings; the journal itself is too long for a PDF.
+        'in_pack' => '{0} The period has no bookings.|{1} The period has one booking. The journal is downloaded as Excel or CSV under Finance → Reports → Journal.|[2,*] The period has :count bookings. The journal is downloaded as Excel or CSV under Finance → Reports → Journal.',
+        'no_pdf' => 'The journal comes as Excel or CSV (format xlsx or csv), not as PDF: a year of bookings is too long for a PDF.',
         // the journal on the reports page comes in pages
         'pages' => ['label' => 'Pages of the journal', 'previous' => 'Back', 'next' => 'Next', 'page' => 'Page', 'of' => 'of :pages',
             'brought' => 'Brought forward from the pages before', 'carried' => 'Carried forward to the next page',
-            'hint' => 'Excel, CSV and PDF contain the whole journal.'],
+            'hint' => 'Excel and CSV contain the whole journal.'],
     ],
     'pack' => [
         'action' => 'Report pack (PDF)', 'heading' => 'Report pack for the audit',
@@ -50,7 +47,7 @@ return [
             'cash' => 'Income and expenditure account: start + surplus + other = end', 'assets' => 'Statement of assets: net assets = funds and equity',
             'balance' => 'Balance sheet: assets = liabilities + equity', 'journal' => 'Journal: debit = credit',
         ],
-        'confidential' => 'Confidential: contains names of persons (open items, journal).', 'page' => 'Page',
+        'confidential' => 'Confidential: contains names of persons (open items).', 'page' => 'Page',
         'not_closed' => 'The period is not closed: every figure is provisional.',
     ],
     'export' => [

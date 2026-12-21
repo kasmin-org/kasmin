@@ -11,7 +11,6 @@ use App\Support\Accounting\ActivePeriod;
 use App\Support\Accounting\AnnualReports;
 use App\Support\Accounting\Chart;
 use App\Support\Accounting\JournalExport;
-use App\Support\Accounting\JournalPrint;
 use App\Support\Accounting\ReportPack;
 use App\Support\Accounting\Reports;
 use App\Support\Audit\Audit;
@@ -65,9 +64,6 @@ class AccountingReportsPage extends Page
     public ?string $from = null;
 
     public ?string $to = null;
-
-    /** The part of a long journal for its PDF (0.45, JournalPrint::parts()), from 1. */
-    public int $part = 1;
 
     /** The page of the journal on the screen, from 1 (AnnualReports::$bookingsPerPage bookings each); the exports have all of them. */
     public int $journalPage = 1;
@@ -223,36 +219,24 @@ class AccountingReportsPage extends Page
     public function export(string $format): ?StreamedResponse
     {
         $table = $this->table();
-        if ($table === null || ! in_array($format, ListExport::FORMATS, true)) {
+        if ($table === null || ! in_array($format, $this->formats(), true)) {
             return null;
         }
         Audit::record('accounting.report_exported', null, null, ['report' => $this->report, 'format' => $format]);
-        $period = Period::query()->find($this->period);
-        $content = $this->report === 'journal' && $format === 'pdf' && $period !== null
-            ? app(JournalPrint::class)->pdf($table->title, $period->starts_on, $period->ends_on, max(1, min($this->part, count($this->journalParts())))) // a year as a table is too big for a PDF
-            : app(ListExport::class)->render($table, $format);
+        $content = app(ListExport::class)->render($table, $format);
 
         return response()->streamDownload(fn () => print ($content), ListExport::fileName($table->title, $format), ['Content-Type' => ListExport::TYPES[$format]]);
     }
 
     /**
-     * The parts of the PDF of a long journal (0.45): part => "Part 2: 01/04/2026 – 30/06/2026"; one part for a journal that fits
-     * into one PDF.
+     * The files of the report shown. The journal has no PDF: a year of bookings is too big for one on a small web hosting,
+     * and nobody reads thousands of rows on paper; Excel and CSV have all of them.
      *
-     * @return array<int, string>
+     * @return list<string>
      */
-    public function journalParts(): array
+    public function formats(): array
     {
-        $period = $this->report === 'journal' ? Period::query()->find($this->period) : null;
-        if ($period === null) {
-            return [1 => ''];
-        }
-        $parts = [];
-        foreach (app(JournalPrint::class)->parts($period->starts_on, $period->ends_on) as $i => $range) {
-            $parts[$i + 1] = (string) __('statements.journal.part_label', ['part' => $i + 1, 'from' => $range['from']->isoFormat('L'), 'to' => $range['to']->isoFormat('L')]);
-        }
-
-        return $parts;
+        return $this->report === 'journal' ? array_values(array_diff(ListExport::FORMATS, ['pdf'])) : ListExport::FORMATS;
     }
 
     /** @return array<string, mixed> */
@@ -262,7 +246,6 @@ class AccountingReportsPage extends Page
         $this->journalPage = max(1, min($this->journalPage, $pages)); // bookings were reversed meanwhile, or a number typed into the request
 
         return [
-            'journalParts' => $this->journalParts(),
             'journalPages' => $pages,
             'table' => $this->table($this->journalPage),
             'periods' => Period::query()->latest('starts_on')->pluck('name', 'id')->all(),

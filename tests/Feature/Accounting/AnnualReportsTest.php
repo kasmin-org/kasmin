@@ -483,8 +483,8 @@ class AnnualReportsTest extends TestCase
         Livewire::test(AccountingReportsPage::class)->set('report', 'assets')->set('day', '2027-12-31')->set('compare', '2027-01-01')
             ->assertSee('Statement of assets on 31/12/2027 (compared with 01/01/2027)')->assertSee('Net assets (assets − debts)');
         Livewire::test(AccountingReportsPage::class)->set('report', 'journal')->set('period', $period->id)->assertSee('Journal 2027')->assertSee('Donations')
-            ->call('export', 'pdf')->assertFileDownloaded();
-        $this->assertEqualsCanonicalizing(['report' => 'journal', 'format' => 'pdf'], AuditEvent::query()->where('action', 'accounting.report_exported')->latest('id')->firstOrFail()->meta);
+            ->call('export', 'xlsx')->assertFileDownloaded();
+        $this->assertEqualsCanonicalizing(['report' => 'journal', 'format' => 'xlsx'], AuditEvent::query()->where('action', 'accounting.report_exported')->latest('id')->firstOrFail()->meta);
 
         $token = ApiToken::issue($user, 'test', ['finance:read'], true)['plain'];
         $answer = $this->withToken($token)->getJson('/api/v1/accounting/reports/cash?period=2027')->assertOk()->assertJsonPath('data.report', 'cash');

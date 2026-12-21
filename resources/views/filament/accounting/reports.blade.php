@@ -19,14 +19,9 @@
             <div class="grid gap-1"><label for="report-from">{{ __('accounting.periods.from') }}</label><x-admin-date wire:ignore id="report-from" :name="__('accounting.periods.from')" state="$wire.entangle('from', true)" :message="\App\Support\Input\DateText::message()" /></div>
             <div class="grid gap-1"><label for="report-to">{{ __('accounting.periods.to') }}</label><x-admin-date wire:ignore id="report-to" :name="__('accounting.periods.to')" state="$wire.entangle('to', true)" :message="\App\Support\Input\DateText::message()" /></div>
         @endif
-        @if ($table && count($journalParts) > 1)
-            {{-- A long journal is printed in parts by date (0.45). --}}
-            <label class="grid gap-1">{{ __('letters.part') }}
-                <select wire:model="part" class="kasmin-input" data-journal-part>@foreach ($journalParts as $n => $label)<option value="{{ $n }}">{{ $label }}</option>@endforeach</select></label>
-        @endif
         @if ($table)
             <div class="flex gap-2">
-                @foreach (['xlsx' => 'Excel', 'csv' => 'CSV', 'pdf' => 'PDF'] as $format => $label)
+                @foreach (array_intersect_key(['xlsx' => 'Excel', 'csv' => 'CSV', 'pdf' => 'PDF'], array_flip($this->formats())) as $format => $label)
                     <x-filament::button color="gray" size="sm" wire:click="export('{{ $format }}')" icon="heroicon-o-arrow-down-tray">{{ $label }}</x-filament::button>
                 @endforeach
             </div>

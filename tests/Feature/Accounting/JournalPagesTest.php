@@ -141,7 +141,7 @@ class JournalPagesTest extends TestCase
         $this->eight();
         $page = Livewire::test(AccountingReportsPage::class)->set('report', 'journal')->set('period', $this->period->id);
         $page->assertSeeHtml('data-journal-pages')->assertSee('of 3')->assertSee('Donation of 30')->assertDontSee('Donation of 40')
-            ->assertSee('Carried forward to the next page')->assertDontSee('Brought forward from the pages before')->assertSee('Excel, CSV and PDF contain the whole journal.');
+            ->assertSee('Carried forward to the next page')->assertDontSee('Brought forward from the pages before')->assertSee('Excel and CSV contain the whole journal.');
         $page->set('journalPage', 2)->assertSee('Donation of 40')->assertSee('Donation of 60')->assertDontSee('Donation of 30')->assertDontSee('Donation of 70')
             ->assertSee('Brought forward from the pages before');
         $page->set('journalPage', 3)->assertSee('Donation of 80')->assertSee('360,00 €')->assertDontSee('Carried forward to the next page');

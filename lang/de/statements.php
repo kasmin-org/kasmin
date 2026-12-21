@@ -23,16 +23,13 @@ return [
     ],
     'journal' => [
         'title' => 'Journal :from – :to', 'of_period' => 'Journal :period', 'total' => 'Summe', 'where' => 'Kostenstelle / Fonds',
-        // 0.45: a long journal is printed in parts
-        'part' => ':title, Teil :part von :parts (:from – :to)', 'no_part' => 'Das Journal hat :parts Teile: Wählen Sie einen davon.',
-        'in_parts' => 'Das Journal dieser Periode ist lang: Es wird in :count Teilen nach Datum gedruckt, jeder als eigenes PDF (Berichte → Journal → PDF, Teil). Die Teile:',
-        'part_label' => 'Teil :part: :from – :to',
-        // Sums of a journal in parts
-        'brought_forward' => 'Übertrag aus den Teilen davor', 'part_total' => 'Summe dieses Teils', 'carried_forward' => 'Übertrag auf den nächsten Teil',
+        // The report pack names the number of bookings; the journal itself is too long for a PDF.
+        'in_pack' => '{0} Die Periode hat keine Buchungen.|{1} Die Periode hat eine Buchung. Das Journal gibt es als Excel oder CSV unter Finanzen → Berichte → Journal.|[2,*] Die Periode hat :count Buchungen. Das Journal gibt es als Excel oder CSV unter Finanzen → Berichte → Journal.',
+        'no_pdf' => 'Das Journal gibt es als Excel oder CSV (format xlsx oder csv), nicht als PDF: Ein Jahr an Buchungen ist für ein PDF zu lang.',
         // the journal on the reports page comes in pages
         'pages' => ['label' => 'Seiten des Journals', 'previous' => 'Zurück', 'next' => 'Weiter', 'page' => 'Seite', 'of' => 'von :pages',
             'brought' => 'Übertrag von den Seiten davor', 'carried' => 'Übertrag auf die nächste Seite',
-            'hint' => 'Excel, CSV und PDF enthalten das ganze Journal.'],
+            'hint' => 'Excel und CSV enthalten das ganze Journal.'],
     ],
     'pack' => [
         'action' => 'Berichtspaket (PDF)', 'heading' => 'Berichtspaket für die Rechnungsprüfung',
@@ -50,7 +47,7 @@ return [
             'cash' => 'Einnahmen-Ausgaben-Rechnung: Anfang + Überschuss + Sonstiges = Ende', 'assets' => 'Vermögensübersicht: Reinvermögen = Fonds und Eigenkapital',
             'balance' => 'Bilanz: Vermögen = Verbindlichkeiten + Eigenkapital', 'journal' => 'Journal: Soll = Haben',
         ],
-        'confidential' => 'Vertraulich: enthält Namen von Personen (offene Posten, Journal).', 'page' => 'Seite',
+        'confidential' => 'Vertraulich: enthält Namen von Personen (offene Posten).', 'page' => 'Seite',
         'not_closed' => 'Die Periode ist nicht abgeschlossen: Alle Zahlen sind vorläufig.',
     ],
     'export' => [

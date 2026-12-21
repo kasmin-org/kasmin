@@ -1337,34 +1337,8 @@ zeigen die Konten unter ihren [Gruppen](#gruppen), jede Gruppe mit einer Zeile *
  Summe Aufwände                    5.900,00
 ```
 
-Jeder Bericht lässt sich als Excel, CSV oder PDF herunterladen; jeder Download wird im Protokoll vermerkt. Das Journal kommt als PDF in
-ausgerichteten Spalten aus reinem Text statt als Tabelle: Ein Jahr hat einige Tausend Zeilen, und als Tabelle bräuchte das PDF mehr
-Speicher, als ein kleines Webhosting hergibt.
-
-**Ein langes Journal kommt in Teilen.** Ein PDF fasst höchstens etwa **12.000 gedruckte Zeilen** – etwa 3.000
-Buchungen mit drei Zeilen, etwa 15 Sekunden und 80 MB auf einem kleinen Webhosting. Ein längeres Journal wird in **Teilen nach
-ganzen Tagen** gedruckt (ein Tag wird nie geteilt): Die Seite zeigt *Teil* neben den Knöpfen (*Teil 2: 01.04.2026 – 30.06.2026*),
-PDF druckt den gewählten; jeder Teil hat seinen eigenen Titel („Journal 2026, Teil 2 von 4 (…)“). Die Summen laufen von Teil zu
-Teil weiter wie auf den Seiten eines Journals auf Papier: Teil 2 und die weiteren beginnen mit *Übertrag aus den Teilen davor*,
-jeder Teil endet mit *Summe dieses Teils* und *Übertrag auf den nächsten Teil* – der letzte Teil mit der *Summe* der ganzen
-Periode:
-
-```
-Teil 1 (Jän–Mär)                          Soll       Haben
-  … Buchungen …
-  Summe dieses Teils                  10.000,00  10.000,00
-  Übertrag auf den nächsten Teil      10.000,00  10.000,00
-Teil 2 (Apr–Jun)
-  Übertrag aus den Teilen davor       10.000,00  10.000,00
-  … Buchungen …
-  Summe dieses Teils                   4.000,00   4.000,00
-  Summe                               14.000,00  14.000,00   (letzter Teil: die ganze Periode)
-```
-
-Excel und CSV haben immer das ganze Journal. Beispiel: 10.000 Buchungen mit drei Zeilen (etwa 50.000 gedruckte Zeilen) → 4–5 Teile zu je
-etwa 15 s; als ein PDF dauerten sie mehrere Minuten und brauchten mehr als 256 MB. Das **Berichtspaket** enthält dann jeden
-Bericht, nennt aber statt des Journals seine Teile („Das Journal dieser Periode ist lang: Es wird in 5 Teilen … gedruckt“). REST:
-`?format=pdf&part=2`, der Header `X-Journal-Parts` sagt, wie viele.
+Jeder Bericht lässt sich als Excel, CSV oder PDF herunterladen; jeder Download wird im Protokoll vermerkt. Das Journal gibt es nur als
+Excel oder CSV: Ein Jahr hat einige Tausend Buchungen, zu viele für ein PDF auf einem kleinen Webhosting und zum Lesen auf Papier.
 
 **Auf der Seite kommt das Journal seitenweise**, je 100 Buchungen (eine Buchung wird nie geteilt): *Zurück*, *Weiter* oder die
 Nummer der Seite, über und unter der Tabelle. Die Summen laufen weiter wie bei den Teilen: Seite 2 und die weiteren beginnen mit
@@ -1614,11 +1588,11 @@ Organisation braucht (siehe Tabelle oben).
 2. der Einnahmen-Ausgaben-Rechnung, der Vermögensübersicht am Anfang und am Ende der Periode, der Bilanz und der Erfolgsrechnung (nur mit
    Anlagen und Abgrenzungen), den Kostenstellen (wenn eingeschaltet), dem **Budget** (wenn Budgets verwendet werden und die Periode eines hat), dem Fondsspiegel (wenn eingeschaltet), dem
    **Anlagenspiegel** (wenn es Anlagen gibt), den offenen Posten, den **offenen Eingangsrechnungen** am letzten Tag (wenn es
-   Eingangsrechnungen gibt) und dem Journal.
+   Eingangsrechnungen gibt) und der Zahl der Buchungen – das Journal selbst gibt es als Excel oder CSV.
 
 Ein Bericht ohne Inhalt bleibt weg, damit das Paket eines kleinen Vereins kurz bleibt; der Inhalt auf dem Deckblatt sagt, was drin ist.
 
-Jede Seite trägt den Titel, das Datum des Pakets und *Seite n / m*. Das Paket enthält Namen von Personen (offene Posten, Journal) und ist
+Jede Seite trägt den Titel, das Datum des Pakets und *Seite n / m*. Das Paket enthält Namen von Personen (offene Posten) und ist
 als vertraulich gekennzeichnet. Das Erstellen wird im Protokoll vermerkt (*accounting.report_pack_created*), auch über REST
 (`GET /accounting/report-pack`, als JSON oder PDF) und MCP (`get_report_pack`, der Inhalt als Tabellen). Am besten erstellen Sie es nach
 dem Abschluss der Periode – davor sagt das Deckblatt, dass alle Zahlen vorläufig sind. Belegdateien sind nicht Teil des Pakets: Die

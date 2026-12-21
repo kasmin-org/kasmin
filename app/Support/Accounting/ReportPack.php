@@ -15,15 +15,16 @@ use App\Support\Lists\ListTable;
 use App\Support\LocalTime;
 use App\Support\Settings;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Barryvdh\DomPDF\PDF as Document;
 use Illuminate\Support\Carbon;
 
 /**
  * The report pack of a period for the audit (Rechnungsprüfung): one PDF with a cover page – organisation, period, its
  * status, when and by whom the pack was made, key figures and the checks of the statements – and every report of the
- * period: income and expenditure account, statement of assets (start and end), balance sheet, income statement, cost
- * centres (when switched on), the budget (when budgets are used and the period has one), the statement of funds (when switched on), the fixed
- * assets (when there are any), the open items, the open supplier invoices (when there are any) and the journal. Every pack is recorded in
- * the audit log.
+ * period: income and expenditure account, statement of assets (start and end), balance sheet and income statement (with a
+ * balance sheet), cost centres (when switched on), the budget (when budgets are used and the period has one), the statement of funds (when switched on), the fixed
+ * assets (when there are any), the open items, the open supplier invoices (when there are any) and the journal – in the PDF only the number
+ * of its bookings, it is downloaded as Excel or CSV. Every pack is recorded in the audit log.
  *
  * @phpstan-type Pack array{period: Period, organisation: string, created_at: Carbon, created_by: string, status: string, reopened: string|null, figures: array<string, int>, checks: array<string, int>, tables: array<string, ListTable>}
  */
@@ -32,8 +33,8 @@ class ReportPack
     public function __construct(private readonly Reports $reports, private readonly AnnualReports $annual) {}
 
     /**
-     * The pack; without $journal its journal is an empty table with the title only (the PDF prints the journal as text,
-     * JournalPrint: building the table of 10,000 bookings as well would cost seconds and memory for nothing).
+     * The pack; without $journal its journal is an empty table with the title only (the PDF names the number of bookings:
+     * a year of bookings is too big for a PDF on a small web hosting).
      *
      * @return Pack
      */
@@ -91,22 +92,26 @@ class ReportPack
         ];
     }
 
-    /**
-     * The PDF of the pack; making it is recorded in the audit log. A journal too long for one PDF (JournalPrint::parts(),
-     * 0.45) is not in the pack: the pack lists its parts, which are printed one by one as the report "Journal".
-     */
+    /** The PDF of the pack; making it is recorded in the audit log. */
     public function pdf(Period $period): string
     {
-        Requirements::moreMemory(); // the journal grows with the year
+        Requirements::moreMemory();
         $pack = $this->build($period, journal: false);
         self::record($period, 'pdf');
 
-        $print = app(JournalPrint::class);
-        $parts = $print->parts($period->starts_on->copy(), $period->ends_on->copy());
-        $journal = count($parts) === 1 ? $print->lines($period->starts_on->copy(), $period->ends_on->copy()) : null;
-        $partLabels = array_map(fn (array $range, int $i) => (string) __('statements.journal.part_label', ['part' => $i + 1, 'from' => $range['from']->isoFormat('L'), 'to' => $range['to']->isoFormat('L')]), $parts, array_keys($parts));
+        return self::numbered(Pdf::loadView('pdf.report-pack', ['pack' => $pack])->setPaper('a4'));
+    }
 
-        return JournalPrint::numbered(Pdf::loadView('pdf.report-pack', ['pack' => $pack, 'journal' => $journal, 'journalParts' => $partLabels])->setPaper('a4'));
+    /** Renders a PDF with "Page n / m" in the bottom right corner of every page (CSS cannot count the pages). */
+    private static function numbered(Document $pdf): string
+    {
+        $pdf->render();
+        $dompdf = $pdf->getDomPDF();
+        $canvas = $dompdf->getCanvas();
+        $font = $dompdf->getFontMetrics()->getFont('DejaVu Sans') ?? 'Helvetica';
+        $canvas->page_text($canvas->get_width() - 92, $canvas->get_height() - 30, __('statements.pack.page').' {PAGE_NUM} / {PAGE_COUNT}', $font, 7, [0.47, 0.47, 0.47]);
+
+        return $pdf->output();
     }
 
     public static function record(Period $period, string $format): void

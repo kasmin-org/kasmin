@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 /**
- * A busy year of the books: 10,000 bookings with 30,000 lines. The report pack for the audit and the journal as PDF (both
- * printed in parts by date when the journal is long), the journal as JSON and XLSX, the income and expenditure account.
+ * A busy year of the books: 10,000 bookings with 30,000 lines. The report pack for the audit, the journal as JSON and XLSX,
+ * the income and expenditure account.
  */
 class AccountingReportsTest extends WebhosterTestCase
 {
@@ -46,13 +46,8 @@ class AccountingReportsTest extends WebhosterTestCase
         $this->measure('Income and expenditure account, 10,000 bookings (REST, JSON)', fn () => $this->withToken($token)->getJson('/api/v1/accounting/reports/cash?period='.$period->id)->assertOk());
         $this->measure('Journal as JSON, 10,000 bookings (REST)', fn () => $this->withToken($token)->getJson('/api/v1/accounting/reports/journal?period='.$period->id)->assertOk());
         $this->measure('Journal as XLSX, 10,000 bookings (REST)', fn () => $this->withToken($token)->get('/api/v1/accounting/reports/journal?format=xlsx&period='.$period->id)->assertOk());
-        $first = $this->measure('Journal as PDF, part 1, 10,000 bookings (REST)', fn () => $this->withToken($token)->get('/api/v1/accounting/reports/journal?format=pdf&period='.$period->id)->assertOk());
-        $parts = (int) $first->headers->get('X-Journal-Parts');
-        $this->assertGreaterThan(1, $parts, 'too long for one PDF');
-        $this->measure('Journal as PDF, last part (REST)', fn () => $this->withToken($token)->get('/api/v1/accounting/reports/journal?format=pdf&part='.$parts.'&period='.$period->id)->assertOk());
-        $this->withToken($token)->get('/api/v1/accounting/reports/journal?format=pdf&part='.($parts + 1).'&period='.$period->id)->assertStatus(422);
-        $this->measure('Report pack PDF, 10,000 bookings, journal in parts (REST)', fn () => $this->withToken($token)->get('/api/v1/accounting/report-pack?format=pdf&period='.$period->id)->assertOk());
+        $this->measure('Report pack PDF, 10,000 bookings (REST)', fn () => $this->withToken($token)->get('/api/v1/accounting/report-pack?format=pdf&period='.$period->id)->assertOk());
         $this->measure('Daily backup with 10,000 bookings (cron)', fn () => app(Backups::class)->daily());
-        $this->measure('Reports page: the journal on screen, 10,000 bookings', fn () => Livewire::test(AccountingReportsPage::class)->set('period', $period->id)->set('report', 'journal')->assertOk()->assertSee('Part '.$parts.':')->assertSeeHtml('data-journal-pages')->assertSee('Carried forward to the next page')->assertDontSee('The page shows the first'));
+        $this->measure('Reports page: the journal on screen, 10,000 bookings', fn () => Livewire::test(AccountingReportsPage::class)->set('period', $period->id)->set('report', 'journal')->assertOk()->assertSeeHtml('data-journal-pages')->assertSee('Carried forward to the next page')->assertDontSee('The page shows the first'));
     }
 }

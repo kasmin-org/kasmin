@@ -16,7 +16,7 @@ class Routing
     /** @return list<Person> */
     public static function recipients(string $templateKey, Person $person, ?Participation $participation = null): array
     {
-        $guardians = array_values($person->guardians()->get()->all());
+        $guardians = $person->guardians()->get()->all();
         if ($participation?->isOwn() === true) {
             return $participation->ownRecipients($guardians);
         }

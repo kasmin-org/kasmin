@@ -15,6 +15,7 @@ use App\Support\Input\DateText;
 use App\Support\LocalTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -64,13 +65,14 @@ class PortalExpensesController extends Controller
         ], ['receipt.required' => __('accounting.expenses.portal.receipt_needed')]);
         /** @var Person $user */
         $user = $request->user();
+        $receipt = $request->file('receipt');
         try {
             $this->claims->submit($person, [
-                'date' => (string) $data['date'], 'amount_cents' => (int) round(((float) $data['amount']) * 100), 'purpose' => $data['purpose'],
+                'date' => (string) $data['date'], 'amount_cents' => (int) round(((float) $data['amount']) * 100), 'purpose' => is_string($data['purpose']) ? $data['purpose'] : '',
                 // The account and the cost centre are the treasurer's choice at the approval; until then the default account and
                 // the cost centre of the event count.
-                'event_id' => $data['event_id'] ?? null,
-                'waived' => (bool) ($data['waived'] ?? false), 'receipt' => $request->file('receipt'),
+                'event_id' => is_numeric($data['event_id'] ?? null) ? (int) $data['event_id'] : null,
+                'waived' => (bool) ($data['waived'] ?? false), 'receipt' => $receipt instanceof UploadedFile ? $receipt : null,
             ], $user);
         } catch (AccountingException $e) {
             return back()->withInput()->withErrors(['claim' => $e->getMessage()]);

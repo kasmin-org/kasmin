@@ -39,8 +39,8 @@ class Families
             $recipients = match ($to) {
                 'person' => [$person],
                 // What a minor registered itself goes to its legal guardians as well (Participation::ownRecipients).
-                'both' => $p->isOwn() ? $p->ownRecipients($person->guardians->all()) : array_merge($person->guardians->all(), [$person]),
-                default => $p->isOwn() ? $p->ownRecipients($person->guardians->all()) : ($person->guardians->all() ?: [$person]),
+                'both' => $p->isOwn() ? $p->ownRecipients(array_values($person->guardians->all())) : array_merge($person->guardians->all(), [$person]),
+                default => $p->isOwn() ? $p->ownRecipients(array_values($person->guardians->all())) : ($person->guardians->all() ?: [$person]),
             };
             foreach ($recipients as $r) {
                 if (collect($entry['recipients'])->doesntContain('id', $r->id)) {

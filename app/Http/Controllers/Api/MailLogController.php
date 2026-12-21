@@ -43,7 +43,7 @@ class MailLogController extends ApiController
 
         return response()->json(['data' => [
             'id' => (int) $model->getKey(), 'name' => $model->label(), 'version' => $model->version, 'restored' => $version,
-            'subject' => $model->subject, 'html' => $model->html, 'text' => $model->text,
+            'subject' => $model->subject, 'html' => $model->html,
         ]]);
     }
 

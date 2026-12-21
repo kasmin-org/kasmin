@@ -80,7 +80,7 @@ class RoleResource extends Resource
                 ->schema(array_map(fn (string $area) => Select::make('permissions.'.$area)->label(__('roles.areas.'.$area))->options(__('roles.levels'))->placeholder(__('roles.none'))
                     ->formatStateUsing(fn (?Role $record) => $record !== null ? (Permissions::ofRole($record)[$area] ?? null) : null)
                     // The audit log shows the entries of the areas the role may see (AuditCategories::ofRole).
-                    ->hintIcon($area === 'audit' ? 'heroicon-m-question-mark-circle' : null, tooltip: $area === 'audit' ? __('roles.audit_hint') : null), Permissions::AREAS)),
+                    ->hintIcon($area === 'audit' ? 'heroicon-m-question-mark-circle' : null, tooltip: $area === 'audit' ? (string) __('roles.audit_hint') : null), Permissions::AREAS)),
         ]);
     }
 

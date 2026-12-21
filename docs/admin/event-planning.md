@@ -5,8 +5,7 @@
 - *Events → Event templates*: everything a new event starts with (roles, ages, prices, payment plan, cancellation rules,
   questions, documents). Which ones there are to begin with: [templates of the installation](../operations/installation.md#templates).
 - *Events → Create event* (one button with a choice): *Start empty*, *From a template …* or *Use an existing event as
-  the template …* (as *Copy*). The empty form also has *Template (optional)* on top: it fills the form, and roles, prices,
-  payment plan and documents come with the new event. *Copy* at an event makes the next one; *Save as template* keeps
+  the template …* (as *Copy*). *Copy* at an event makes the next one; *Save as template* keeps
   it as a type.
 - All dates move by the same number of days – local calendar days, also for an event that starts after midnight; a time keeps
   its local time of day across summer time. Invoices and bookings are never copied, participants only if you want it

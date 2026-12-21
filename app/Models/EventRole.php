@@ -143,17 +143,6 @@ class EventRole extends BaseModel
     }
 
     /**
-     * The templates offered for a new role: without children and legal guardians not those a legal guardian
-     * registers ("Child", "Junior counsellor").
-     *
-     * @return array<string, string> key => name
-     */
-    public static function offeredTemplates(): array
-    {
-        return Children::used() ? self::templates() : array_diff_key(self::templates(), array_filter(self::TEMPLATES, fn (array $t) => $t['registered_by'] === 'guardian'));
-    }
-
-    /**
      * The key for a new role of this name: the key of a role of the same name in another event or template (or of a
      * template), so that the role is recognised across events; else one made from the name. Never one the event uses.
      *

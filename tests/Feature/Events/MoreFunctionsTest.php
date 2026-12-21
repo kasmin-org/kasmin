@@ -4,6 +4,7 @@ namespace Tests\Feature\Events;
 
 use App\Filament\Resources\Events\Pages\CreateEvent;
 use App\Filament\Resources\Events\Pages\EditEvent;
+use App\Filament\Resources\Events\Pages\ListEvents;
 use App\Models\Event;
 use App\Models\EventTemplate;
 use App\Models\Form;
@@ -171,9 +172,8 @@ class MoreFunctionsTest extends TestCase
             'bus_seats' => 50, 'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2500, 'cancellation_fee_cents' => 3050, 'cancellation_text' => 'Terms']);
         $values = fn (string $title): array => Event::query()->where('title', $title)->sole()->only(['bus_seats', 'sibling_mode', 'sibling_amount_cents', 'cancellation_fee_cents', 'cancellation_text']);
         $expected = ['bus_seats' => 50, 'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2500, 'cancellation_fee_cents' => 3050, 'cancellation_text' => 'Terms'];
-        Livewire::test(CreateEvent::class)->assertDontSeeHtml(self::section('bus'))->set('data.template', $template->id)->assertSeeHtml(self::section('bus'))
-            ->assertSchemaStateSet(['sibling_amount_cents' => '25.00', 'cancellation_fee_cents' => '30.50'])
-            ->fillForm(['title' => 'Camp', 'starts_at' => '2027-07-07 09:00', 'ends_at' => '2027-07-14 16:00'])->call('create')->assertHasNoFormErrors();
+        Livewire::test(CreateEvent::class)->assertDontSeeHtml(self::section('bus'))->assertFormFieldDoesNotExist('template');
+        Livewire::test(ListEvents::class)->callAction('from_template', data: ['template' => $template->id, 'title' => 'Camp', 'starts_on' => '2027-07-07'])->assertHasNoActionErrors();
         $this->assertSame($expected, $values('Camp'));
 
         $this->event = app(EventCopier::class)->copy(Event::query()->where('title', 'Camp')->sole(), 'Copy', Carbon::parse('2028-07-05'));

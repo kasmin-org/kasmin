@@ -18,7 +18,6 @@ use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Support\Auth\Permissions;
 use App\Support\Events\Cancellation;
-use App\Support\Events\EventTemplates;
 use App\Support\Finance\Currency;
 use App\Support\People\Children;
 use App\Support\People\GroupTree;
@@ -36,7 +35,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Group;
@@ -105,12 +103,6 @@ class EventForm
     private static function general(): array
     {
         return [
-            // "Template (optional)" prefills the new event; roles, prices, payment plan and documents are copied
-            // when it is created (EventTemplates::fill(), CreateEvent).
-            Select::make('template')->label(__('admin.event.template_optional'))->placeholder(__('admin.event.placeholders.template'))->searchable()->columnSpanFull()->dehydrated(false)->live()
-                ->options(fn () => EventTemplate::query()->orderBy('title')->pluck('title', 'id')->all())
-                ->visible(fn (?Event $record) => $record === null)->helperText(__('admin.event.template_optional_hint'))
-                ->afterStateUpdated(fn (Get $get, Set $set, $livewire) => EventTemplates::fill($get, $set, $livewire instanceof CreateRecord ? (array) $livewire->data : [], withValues: true)),
             TextInput::make('title')->label(__('admin.event.title'))->required()->maxLength(200)->columnSpanFull(),
             Select::make('event_series_id')->searchable()->preload()->label(__('admin.event.series'))->placeholder(__('admin.event.placeholders.series'))->relationship('series', 'name')->createOptionForm([
                 TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(200),
@@ -130,9 +122,6 @@ class EventForm
                 ->helperText(fn (?Event $record) => $record === null ? null : ($record->status === 'cancelled' ? __('admin.event.status_hint_cancelled') : __('admin.event.status_hint'))),
             DateTimePicker::make('starts_at')->label(__('admin.event.starts_at'))->required()->seconds(false)
                 ->live(onBlur: true)->afterStateUpdated(function (DateTimePicker $component, ?string $state, mixed $oldRaw, Get $get, Set $set, ?Event $record): void {
-                    if ($record === null) {
-                        EventTemplates::fill($get, $set, [], withValues: false);
-                    }
                     // 41: at once what saving does (Event::closeWithStart()) – the registration closes at the start until another time is entered.
                     if (! self::isTemplate($component) && in_array(self::typed($component, 'registration_closes_at'), [null, '', $oldRaw], true)) {
                         $set('registration_closes_at', $state);
@@ -167,7 +156,7 @@ class EventForm
             TextInput::make('forms_confirm_days')->label(__('admin.event.forms_confirm_days'))->numeric()->minValue(1)->maxValue(365)->helperText(__('admin.event.forms_confirm_hint'))
                 ->visible(fn (mixed $state) => filled($state) || self::healthDataAsked()),
             FileUpload::make('image_path')->label(__('admin.event.image'))->image()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(5120)->disk('local')->directory(Event::IMAGE_DIRECTORY)->visibility('private')->columnSpanFull(),
-            Repeater::make('documents')->relationship()->hidden(fn (Get $get) => filled($get('template')))->label(__('admin.event.documents'))->columnSpanFull()->columns(['md' => 3])->orderColumn('sort')->defaultItems(0)->addActionLabel(__('admin.event.add_document'))
+            Repeater::make('documents')->relationship()->label(__('admin.event.documents'))->columnSpanFull()->columns(['md' => 3])->orderColumn('sort')->defaultItems(0)->addActionLabel(__('admin.event.add_document'))
                 ->schema([
                     TextInput::make('title')->label(__('admin.event.title'))->required()->maxLength(150),
                     Select::make('visibility')->label(__('admin.event.visibility'))->options(__('admin.event.visibilities'))->default('participants')->required(),
@@ -178,26 +167,13 @@ class EventForm
 
     private static function roles(): Repeater
     {
-        return Repeater::make('roles')->relationship()->hidden(fn (Get $get) => filled($get('template')))->label(__('admin.event.roles'))->hiddenLabel()->columns(['md' => 2])->orderColumn('sort')->defaultItems(0)->addActionLabel(__('admin.event.add_role'))
+        return Repeater::make('roles')->relationship()->label(__('admin.event.roles'))->hiddenLabel()->columns(['md' => 2])->orderColumn('sort')->defaultItems(0)->addActionLabel(__('admin.event.add_role'))
             ->itemLabel(fn (array $state) => self::roleSummary($state))->truncateItemLabel(false)->collapsible()
             // A saved role is collapsed with its summary ("Child · 20 places · 8–13 years · 420.00 €"); a new one is open.
             ->collapsed(fn (?Schema $item): bool => self::saved($item))
             // A role with registrations stays: they refer to it.
             ->deleteAction(fn (Action $action) => $action->hidden(fn (array $arguments, Repeater $component, ?Event $record): bool => in_array(self::row($component, $arguments)['role_key'] ?? null, self::rolesInUse($record), true)))
             ->schema([
-                // Templates: they fill in name, kind and who registers.
-                Select::make('template')->label(__('participant_roles.template'))->placeholder(__('admin.event.placeholders.role_template'))->options(fn () => EventRole::offeredTemplates())->dehydrated(false)->live()->columnSpanFull()
-                    ->visible(fn (Get $get) => blank($get('id')))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('participant_roles.template_hint'))
-                    ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
-                        $template = EventRole::TEMPLATES[(string) $state] ?? null;
-                        if ($template === null) {
-                            return;
-                        }
-                        $set('name', EventRole::templateName((string) $state));
-                        $set('kind', $template['kind']);
-                        $set('registered_by', $template['registered_by']);
-                        $set('role_key', self::newRoleKey((string) EventRole::templateName((string) $state), $get));
-                    }),
                 Hidden::make('id')->dehydrated(false),
                 Hidden::make('role_key'),
                 TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(100)->live(onBlur: true)
@@ -235,7 +211,7 @@ class EventForm
     private static function plan(): array
     {
         return [
-            Repeater::make('installments')->relationship()->hidden(fn (Get $get) => filled($get('template')))->label(__('admin.finance.installments'))->columnSpanFull()->columns(['md' => 2, 'xl' => 4])
+            Repeater::make('installments')->relationship()->label(__('admin.finance.installments'))->columnSpanFull()->columns(['md' => 2, 'xl' => 4])
                 ->orderColumn('sort')->addActionLabel(__('admin.finance.add_installment'))->defaultItems(0)
                 ->itemLabel(fn (array $state) => self::installmentSummary($state))->truncateItemLabel(false)->collapsible()->collapsed(fn (?Schema $item): bool => self::saved($item))
                 // An instalment that was invoiced stays: its invoices refer to it.
@@ -266,7 +242,7 @@ class EventForm
             TagsInput::make('reminder_days_before')->label(__('admin.finance.reminder_days'))->placeholder('3')->visible(fn (Get $get) => (array) $get('installments') !== [])
                 ->helperText(__('admin.finance.reminder_days_hint'))
                 ->dehydrateStateUsing(fn (?array $state) => filled($state) ? array_values(array_map(fn (mixed $days): int => (int) self::number($days), $state)) : null),
-            Repeater::make('prices')->relationship()->hidden(fn (Get $get) => filled($get('template')))->label(__('admin.finance.prices'))->columnSpanFull()->columns(['md' => 3, '2xl' => 6])
+            Repeater::make('prices')->relationship()->label(__('admin.finance.prices'))->columnSpanFull()->columns(['md' => 3, '2xl' => 6])
                 ->orderColumn('sort')->addActionLabel(__('admin.finance.add_price'))->defaultItems(0)->helperText(__('admin.finance.prices_hint'))
                 ->schema([
                     Select::make('role_key')->label(__('admin.event.role'))->options(fn (Get $get) => self::formRoles($get))->required(),

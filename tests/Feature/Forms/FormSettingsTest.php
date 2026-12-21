@@ -262,10 +262,9 @@ class FormSettingsTest extends TestCase
         $copy = Event::query()->where('title', 'Summer camp 2028')->firstOrFail();
         $this->assertSame('2028-04-08', $copy->starts_at->toDateString());
 
-        // "Template (optional)" in the form fills it; the roles come with the new event, dates move with its start.
-        Livewire::test(CreateEvent::class)->fillForm(['template' => $template->id])->assertFormSet(['location' => 'Lakeside'])
-            ->fillForm(['title' => 'Camp 2027', 'starts_at' => '2027-07-07 09:00'])
-            ->call('create')->assertHasNoFormErrors();
+        // The empty form has no template (one way to a template: "From a template …"); the roles come with the new event, dates move with its start.
+        Livewire::test(CreateEvent::class)->assertFormFieldDoesNotExist('template');
+        Livewire::test(ListEvents::class)->callAction('from_template', data: ['template' => $template->id, 'title' => 'Camp 2027', 'starts_on' => '2027-07-07'])->assertHasNoActionErrors();
         $created = Event::query()->where('title', 'Camp 2027')->firstOrFail();
         $this->assertSame('2027-03-07', $created->registration_opens_at?->toDateString(), '+371 days, as the start');
         $this->assertSame([['child', 40]], $created->roles()->get()->map(fn ($r) => [$r->role_key, $r->capacity])->all());

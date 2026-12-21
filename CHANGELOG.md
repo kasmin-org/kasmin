@@ -562,6 +562,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   of a form definition is gone from the answers and refused with `422` (a form that ignored it would be asked of younger people).
 - **A login link opened where somebody else is logged in only says *Please log out first*.** The button *Log in here in this browser instead*, its route and the
   audit entry `login.switched` are gone; the code for the browser that asked for the login stays, and so does the protection against switching by accident.
+- **A new event comes from a template in one way: *From a template …* (or copy).** The select *Template (optional)* in the empty form of an event is gone (it filled
+  the form first and copied roles, prices and payment plan after saving), and so is the choice of four fixed role templates in each role – the kind of the role already
+  proposes *Registered by*. REST and MCP are unchanged.
 
 <!-- N10 -->
 

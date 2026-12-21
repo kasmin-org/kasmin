@@ -3,7 +3,7 @@
 *Veranstaltungen → Veranstaltung bearbeiten → Rollen, Plätze und Altersgrenzen.* Wer an einer Veranstaltung teilnimmt, nimmt
 **in einer Rolle** teil. Eine Rolle hat einen **freien Namen** – *Kind*, *Visionssuchende*, *Unterstützende*, *Reiter:in*,
 *Zu Fuß*, *Küche* –, und eine Veranstaltung hat so viele Rollen, wie sie braucht, jede mit eigenem Preis, eigenen Plätzen und
-Altersgrenzen. Vier übliche Rollen stehen als **Vorlagen** bereit.
+Altersgrenzen.
 
 ```
 Veranstaltung „Visionssuche 2027“
@@ -16,7 +16,6 @@ Veranstaltung „Visionssuche 2027“
 
 | Feld | Bedeutung |
 |---|---|
-| **Vorlage** (nur neue Rollen) | füllt Name, Art und *Anmeldung durch* einer üblichen Rolle aus: *Kind*, *Nachwuchs-Betreuung*, *Team*, *Gast*. Danach ist alles änderbar. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, werden *Kind* und *Nachwuchs-Betreuung* (Anmeldung durch die erziehungsberechtigte Person) nicht angeboten. |
 | **Name** | frei, höchstens 100 Zeichen, innerhalb der Veranstaltung eindeutig (ohne Rücksicht auf Groß- und Kleinschreibung). Steht im Portal, auf der öffentlichen Seite, in Listen, Mails (`{{ registration.role }}`), Rechnungen und in der API. |
 | **Art der Rolle** | *Teilnahme* oder *Team* – was Kasmin mit der Rolle macht, siehe unten. |
 | **Plätze**, **Reserveplätze** | leer = unbegrenzt; die Warteliste beginnt, wenn die buchbaren Plätze (Plätze − Reserveplätze) vergeben sind. |
@@ -62,11 +61,11 @@ Visionssuche 2027             Kopie / Vorlage             Visionssuche 2028
 ```
 
 Das verwenden die Gruppenregel *Bisherige Veranstaltungen* (in einer Rolle) und eigene Automationen (*Rollen*). Eine **neue** Rolle übernimmt die Kennung einer Rolle mit **gleichem Namen** in einer anderen
-Veranstaltung oder Vorlage – oder einer Vorlage (*Kind*, *Team*, …) –, so sind Rollen mit gleichem Namen dieselbe Rolle, auch
+Veranstaltung oder Vorlage – oder einer üblichen Rolle (*Kind*, *Team*, …) –, so sind Rollen mit gleichem Namen dieselbe Rolle, auch
 wenn sie von Hand angelegt wurden.
 
 Wo eine Rolle für alle Veranstaltungen gewählt wird (Automationen, Gruppen nach Regeln), stehen alle Rollen zur Wahl, die Kasmin
-kennt: die Vorlagen und die Rollen aller Veranstaltungen und Vorlagen, jede einmal mit ihrem neuesten Namen.
+kennt: die üblichen Rollen (*Kind*, *Nachwuchs-Betreuung*, *Team*, *Gast*) und die Rollen aller Veranstaltungen und Vorlagen, jede einmal mit ihrem neuesten Namen.
 
 ## Portal und öffentliche Seiten
 

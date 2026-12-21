@@ -4,6 +4,7 @@ namespace Tests\Feature\Events;
 
 use App\Filament\Resources\Events\Pages\CreateEvent;
 use App\Filament\Resources\Events\Pages\EditEvent;
+use App\Filament\Resources\Events\Pages\ListEvents;
 use App\Filament\Resources\EventTemplates\Pages\EditEventTemplate;
 use App\Models\ApiToken;
 use App\Models\Event;
@@ -171,7 +172,7 @@ class RegistrationClosesTest extends TestCase
     }
 
     /** The dates of a template move with the start in local days and keep their local time of day, also for a start soon after midnight. */
-    public function test_a_template_fills_the_form_with_local_times(): void
+    public function test_a_template_makes_an_event_with_local_times(): void
     {
         $this->actingAs($this->admin());
         $template = EventTemplate::query()->create(LocalTime::inputs(['title' => 'Night walk', 'is_template' => true, 'starts_at' => '2027-07-01 00:30', 'ends_at' => '2027-07-01 06:00',
@@ -181,9 +182,11 @@ class RegistrationClosesTest extends TestCase
             ->set('data.starts_at', '2027-07-01 01:00')->assertSet('data.registration_closes_at', null)->call('save')->assertHasNoFormErrors();
         $this->assertNull($template->refresh()->registration_closes_at);
 
-        Livewire::test(CreateEvent::class)->set('data.template', $template->id)->set('data.starts_at', '2027-07-11 01:00')
-            ->assertSet('data.registration_opens_at', '2027-02-11 08:00')->assertSet('data.answers_until', '2027-07-10')
-            ->assertSet('data.ends_at', '2027-07-11 06:00')->assertSet('data.registration_closes_at', '2027-07-11 01:00');
+        // The empty form has no template: "From a template …" makes the event.
+        Livewire::test(CreateEvent::class)->assertFormFieldDoesNotExist('template');
+        Livewire::test(ListEvents::class)->callAction('from_template', data: ['template' => $template->id, 'title' => 'Night walk 2027', 'starts_on' => '2027-07-11'])->assertHasNoActionErrors();
+        $made = Event::query()->where('title', 'Night walk 2027')->firstOrFail();
+        $this->assertSame(['2027-02-11 08:00', '2027-07-10', '2027-07-11 06:00'], [self::text($made->registration_opens_at), $made->answers_until?->toDateString(), self::text($made->ends_at)]);
     }
 
     public function test_rest_answers_with_the_end_and_a_warning(): void

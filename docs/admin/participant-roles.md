@@ -2,7 +2,7 @@
 
 *Events → edit event → Roles, places and age limits.* Everybody who takes part in an event takes part **in a role**. A role
 has a **free name** – *Child*, *Vision seeker*, *Supporter*, *Rider*, *On foot*, *Kitchen* –, and an event has as many roles as
-it needs, each with its own price, places and age limits. Four usual roles are offered as **templates**.
+it needs, each with its own price, places and age limits.
 
 ```
 Event "Vision quest 2027"
@@ -15,7 +15,6 @@ Event "Vision quest 2027"
 
 | Field | Meaning |
 |---|---|
-| **Template** (new roles only) | fills in name, kind and *Registered by* of a usual role: *Child*, *Junior counsellor*, *Team*, *Guest*. Everything can be changed afterwards. While *Use children and legal guardians* is off, *Child* and *Junior counsellor* (registered by the legal guardian) are not offered. |
 | **Name** | free, at most 100 characters, unique within the event (regardless of upper and lower case). Shown in the portal, on the public page, in lists, mails (`{{ registration.role }}`), invoices and the API. |
 | **Kind of role** | *Participant* or *Team* – what Kasmin does with the role, see below. |
 | **Places**, **reserve places** | empty = unlimited; the waitlist starts when the bookable places (places − reserve places) are taken. |
@@ -59,10 +58,10 @@ Vision quest 2027             copy / template            Vision quest 2028
 ```
 
 This is what the group rule *Past events* (in a role) and own automations (*roles*) use.
-A **new** role takes the key of a role with the **same name** in another event or template – or of a template (*Child*,
+A **new** role takes the key of a role with the **same name** in another event or template – or of a usual role (*Child*,
 *Team*, …) – so roles of the same name are the same role, also when they were added by hand.
 
-Where a role is chosen for all events (automations, groups by rules), the choice lists every role Kasmin knows: the templates
+Where a role is chosen for all events (automations, groups by rules), the choice lists every role Kasmin knows: the usual roles (*Child*, *Junior counsellor*, *Team*, *Guest*)
 and the roles of all events and event templates, each once with its newest name.
 
 ## Portal and public pages

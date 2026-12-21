@@ -232,16 +232,16 @@ class ParticipantRolesTest extends TestCase
         $this->assertSame([1, 2], $roles->pluck('sort')->map(fn ($s) => (int) $s)->all());
     }
 
-    public function test_a_template_fills_in_a_new_role_in_the_form(): void
+    /** A new role has no choice of a template: name and kind are entered, and the kind proposes who registers. */
+    public function test_a_new_role_in_the_form_has_no_template(): void
     {
         $this->actingAs($this->admin);
-        $page = Livewire::test(CreateEvent::class)->fillForm(['title' => 'Quest', 'status' => 'draft', 'starts_at' => '2027-09-01 09:00', 'ends_at' => '2027-09-04 16:00',
-            'roles' => [[]]]);
+        $page = Livewire::test(CreateEvent::class)->fillForm(['title' => 'Quest', 'status' => 'draft', 'starts_at' => '2027-09-01 09:00', 'ends_at' => '2027-09-04 16:00'])
+            ->callAction(TestAction::make('add')->schemaComponent('roles'));
         $item = (string) array_key_first((array) $page->get('data.roles'));
-        $page->set("data.roles.{$item}.template", 'staff')
-            ->assertSet("data.roles.{$item}.name", 'Team')->assertSet("data.roles.{$item}.kind", 'team')->assertSet("data.roles.{$item}.registered_by", 'admin')
-            ->assertSet("data.roles.{$item}.role_key", 'staff')
+        $page->assertFormFieldDoesNotExist("roles.{$item}.template")
             ->set("data.roles.{$item}.name", 'Kitchen team')->assertSet("data.roles.{$item}.role_key", 'kitchen_team')
+            ->set("data.roles.{$item}.kind", 'team')->assertSet("data.roles.{$item}.registered_by", 'admin')
             ->call('create')->assertHasNoFormErrors();
         $role = Event::query()->where('title', 'Quest')->sole()->roles()->sole();
         $this->assertSame(['Kitchen team', 'kitchen_team', 'team', 'admin'], [$role->name, $role->role_key, $role->kind, $role->registered_by]);
@@ -270,16 +270,14 @@ class ParticipantRolesTest extends TestCase
             ->assertJsonPath('data.roles.0.registered_by', 'self')->assertJsonPath('data.roles.1.registered_by', 'admin')->assertJsonPath('data.roles.2.registered_by', 'self');
     }
 
-    /** Without children and legal guardians the form offers no templates a legal guardian registers. */
-    public function test_without_children_the_form_offers_no_templates_of_children(): void
+    /** Without children and legal guardians nobody registers for somebody else: the form does not offer it. */
+    public function test_without_children_the_form_does_not_offer_registration_by_a_legal_guardian(): void
     {
-        $this->assertSame(['Child', 'Junior counsellor', 'Team', 'Guest'], array_values(EventRole::offeredTemplates()));
         Children::set(false, 'test');
-        $this->assertSame(['staff' => 'Team', 'guest' => 'Guest'], EventRole::offeredTemplates());
         $this->actingAs($this->admin);
         $page = Livewire::test(CreateEvent::class)->fillForm(['roles' => [[]]]);
         $item = (string) array_key_first((array) $page->get('data.roles'));
-        $page->assertFormFieldExists("roles.{$item}.template", fn (Select $field) => array_keys($field->getOptions()) === ['staff', 'guest']);
+        $page->assertFormFieldExists("roles.{$item}.registered_by", fn (Select $field) => ! array_key_exists('guardian', $field->getOptions()));
     }
 
     public function test_rest_creates_and_changes_roles_by_name_or_id(): void

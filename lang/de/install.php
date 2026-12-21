@@ -44,15 +44,8 @@ return [
     'disclaimer_required' => 'Bitte bestätigen Sie den Haftungsausschluss.',
     // 0.39: die Buchhaltung und ihre Teile; alles lässt sich später in den Einstellungen ändern.
     'accounting' => 'Buchhaltung verwenden?',
-    'accounting_hint' => 'Mit der Buchhaltung führt Kasmin die Bücher: Perioden, Buchungen, Auslagen, Lieferant:innen, Anlagen und Berichte. Ohne sie stellt Kasmin nur Rechnungen (Rechnungen, Zahlungen, Rückzahlungen) – gut, wenn die Buchhaltung in einem anderen Programm geführt wird. Sie lässt sich später einschalten.',
+    'accounting_hint' => 'Mit der Buchhaltung führt Kasmin die Bücher: Perioden, Buchungen, Auslagen, Lieferant:innen, Anlagen und Berichte. Ohne sie stellt Kasmin nur Rechnungen (Rechnungen, Zahlungen, Rückzahlungen) – gut, wenn die Buchhaltung in einem anderen Programm geführt wird. Sie lässt sich später einschalten; Budgets, Kostenstellen und Fonds schalten Sie bei Bedarf unter Finanzen → Einstellungen → Buchhaltung dazu.',
     'accounting_yes' => 'Ja, Buchhaltung verwenden', 'accounting_no' => 'Nein, nur Rechnungen',
-    'parts' => ['budgets' => 'Budgets', 'cost_centers' => 'Kostenstellen', 'funds' => 'Fonds'],
-    'parts_hint' => [
-        'budgets' => 'Ein Plan je Periode und Kostenstelle, verglichen mit dem Gebuchten.',
-        'cost_centers' => 'Wofür eine Buchung war, z. B. ein Kurs oder ein Projekt.',
-        'funds' => 'Ergebnisse von Projekten über die Jahre bewahren; braucht Kostenstellen.',
-    ],
-    'funds_need_cost_centers' => 'Fonds brauchen Kostenstellen: Kreuzen Sie auch Kostenstellen an oder lassen Sie Fonds weg.',
     // Der Mailserver für die Mail mit dem Anmeldelink, geprüft, bevor etwas installiert wird.
     'mail' => [
         'smtp' => 'Mailserver jetzt eintragen (empfohlen) – Kasmin prüft ihn vor der Installation',
@@ -161,6 +154,5 @@ Die Buchhaltung brauchen Sie nur, wenn Sie die Buchhaltung in Kasmin führen wol
         'install' => 'Installieren',
         'disclaimer_done' => 'Haftungsausschluss im Setup-Skript bestätigt.',
         'disclaimer_done_at' => 'Haftungsausschluss bestätigt am :date (Setup-Skript).',
-        'accounting_parts' => 'Welche Teile der Buchhaltung? (lassen sich später unter Finanzen → Einstellungen → Buchhaltung ein- und ausschalten)',
     ],
 ];

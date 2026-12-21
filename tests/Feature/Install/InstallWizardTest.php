@@ -119,7 +119,7 @@ class InstallWizardTest extends TestCase
         $this->get('/install?step=5&lang=en')->assertSeeHtml('data-mail-unchecked')->assertDontSeeHtml('data-mail-checked>');
         $this->post('/install', $next)->assertRedirect('/install?step=6');
         $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 6, 'action' => 'next', 'admin_name' => 'Alex Example', 'admin_email' => 'Admin@Example.org'])->assertRedirect('/install?step=7');
-        $this->get('/install?step=7&lang=en')->assertOk()->assertSeeHtml('data-accounting-parts');
+        $this->get('/install?step=7&lang=en')->assertOk()->assertSeeHtml('data-accounting')->assertDontSeeHtml('data-accounting-parts');
         // On web hosting the installation writes a token for the web cron to .env (here: a file of the test).
         $env = sys_get_temp_dir().'/kasmin-wizard-env-'.bin2hex(random_bytes(4));
         mkdir($env);
@@ -139,7 +139,7 @@ class InstallWizardTest extends TestCase
         $account = MailAccount::main();
         $this->assertSame(['w0123.webhost.example', 25, 'none', 'pw-Secret#1'], [$account?->smtp_host, $account?->smtp_port, $account?->smtp_encryption, $account?->smtp_password]);
         $this->assertSame('Example Camp via Kasmin', SenderProfile::main()?->from_name, 'the proposed sender name');
-        $this->assertSame(['0', '0'], [Settings::get('use_accounting'), Settings::get('use_budgets')], '"No" without the parts');
+        $this->assertSame(['0', '0'], [Settings::get('use_accounting'), Settings::get('use_budgets')], '"No": only invoices');
         // The cron job: the command line of this installation and the address of the web cron with its token.
         $this->assertStringContainsString(e(CronCommands::commandLine()), $html);
         $this->assertStringContainsString('data-cron-web', $html);

@@ -148,7 +148,7 @@ To set up the folder again from the start, delete `.env` and the mark via FTP.
   (*Take it like this* / *Change*), never asked again.
 - **6 Administrator:** name and e-mail address of the first person with administration rights – asked once.
 - **7 Standard content and accounting:** what you begin with – *Club*, *Club with children*, *Camp* or *No standard content* (see
-  [Templates](#templates)) – and the accounting: **"No, invoices only" is chosen to begin with**; budgets, cost centres and funds only open under *Yes*.
+  [Templates](#templates)) – and the accounting: **"No, invoices only" is chosen to begin with**.
   The step shows the table prefix only when the set-up script has not set it already; the disclaimer confirmed before is only
   shown small with its date. Then *Install*.
 
@@ -489,8 +489,8 @@ used all the same, with a note that lists them. `kasmin:install` lists them too 
 exists already.
 
 `kasmin:install` asks for the [template](#templates) (`--template=club`, `children`, `camp` or `none` without the question; a
-script without a terminal gets the camp), for the [accounting](#accounting) (`--accounting`, `--budgets`, `--cost-centers`,
-`--funds` with `yes` or `no` without the questions), for the [mail server](#mail-server) (`--smtp-host`, `--smtp-port`,
+script without a terminal gets the camp), for the [accounting](#accounting) (`--accounting` with `yes` or `no` without the
+question), for the [mail server](#mail-server) (`--smtp-host`, `--smtp-port`,
 `--smtp-encryption=ssl|tls`, `--smtp-username`, `--smtp-password`, `--mail-from`, `--mail-from-name`; tested like in
 `/install` – a failed test stops a script, and in a terminal offers to correct the data, to store them without the test or to
 go on without; `--skip-mail-test` stores them untested, `--no-mail` installs without a mail server; a script without a
@@ -600,40 +600,16 @@ The template is stored with the installation (`installed_template`, `KASMIN_TEMP
 
 ## Accounting
 
-The installers ask whether Kasmin keeps the books, and what of the accounting is used:
+The installers ask one question: **Use accounting?** – default *yes*. *No*: Kasmin only invoices (invoices, payments, refunds; no
+periods, bookings, expense claims, reports – [details](../admin/accounting.md#use-accounting-or-only-invoicing)). The answer is an
+ordinary setting: the accounting can be switched on at any time, and switched **off** only while nothing is booked.
 
-| Question | Default | Off means | Later |
-|---|---|---|---|
-| **Use accounting?** | yes | Kasmin only invoices: invoices, payments, refunds; no periods, bookings, expense claims, reports ([details](../admin/accounting.md#use-accounting-or-only-invoicing)) | *Finance → Settings → Accounting* |
-| **Budgets** (only with the accounting) | off | no budget dialog, no report *Budget (plan and actual)*, no budget columns ([details](../admin/accounting.md#use-budgets)) | *Finance → Settings → Accounting* |
-| **Cost centres** (only with the accounting) | off | everything is booked on the standard cost centre, the field is not shown ([details](../admin/accounting.md#cost-centres)) | *Finance → Settings → Accounting* |
-| **Funds** (only with cost centres) | off | all results go to the general fund ([details](../admin/accounting.md#funds)) | *Finance → Settings → Accounting* |
+Budgets, cost centres and funds start **off**: nobody knows at the installation what a fund is. Switch them on when they are needed
+under *Finance → Settings → Accounting* ([budgets](../admin/accounting.md#use-budgets), [cost
+centres](../admin/accounting.md#cost-centres), [funds](../admin/accounting.md#funds)).
 
-```text
- Use accounting? ── no ──► only invoices (budgets, cost centres and funds stay off)
-        │ yes
-        ▼
- [ ] Budgets   [ ] Cost centres   [ ] Funds  (funds need cost centres)
-```
-
-Without the accounting the three boxes do not count, whatever is ticked. Funds without cost centres are refused with a clear
-message, nothing is installed. Nothing of it is final – every answer is an ordinary setting:
-
-- The accounting can be switched on at any time; switched **off** only while nothing is booked.
-- Budgets can be switched on and off at any time; budgets entered are kept while they are off.
-- Cost centres can be switched off only with one cost centre that carries its result and without funds; funds only with the
-  general fund alone.
-
-On the command line the same questions are asked (`yes`/`no`); the options answer them for scripts:
-
-```sh
-php artisan kasmin:install --organisation="Example Camp" --locale=en --template=camp \
-    --accounting=yes --budgets=yes --cost-centers=yes --funds=no --admin-name="Alex Example" --admin-email=admin@example.org
-```
-
-A script **without a terminal** that leaves them out gets the defaults – accounting on, budgets, cost centres and funds off – as
-Kasmin was installed before. In a [container](../admin/docker.md) the variables `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`,
-`KASMIN_COST_CENTERS` and `KASMIN_FUNDS` (`true`/`false`) answer them.
+On the command line `--accounting=yes` or `no` answers the question for scripts; a script **without a terminal** gets *yes*. In a
+[container](../admin/docker.md) the variable `KASMIN_ACCOUNTING` (`true`/`false`) answers it.
 
 ## Disclaimer
 

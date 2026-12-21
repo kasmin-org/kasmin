@@ -357,24 +357,13 @@
             <fieldset data-accounting>
                 <legend class="mb-1 text-sm font-semibold">{{ __('install.accounting') }}</legend>
                 <p class="ki-hint mb-2 text-sm">{{ __('install.accounting_hint') }}</p>
-                {{-- "No, invoices only" first and chosen; budgets, cost centres and funds only open under "Yes". --}}
+                {{-- "No, invoices only" first and chosen; budgets, cost centres and funds are switched on later in the settings. --}}
                 @foreach (['no' => __('install.accounting_no'), 'yes' => __('install.accounting_yes')] as $value => $label)
                     <label class="flex items-center gap-2 py-1">
                         <input type="radio" name="accounting" value="{{ $value }}" @checked($accounting === $value) required data-accounting-choice>
                         <span>{{ $label }}</span>
                     </label>
                 @endforeach
-                <div class="ml-6 mt-1 border-l-2 border-kasmin-line pl-3" data-accounting-parts @if ($accounting !== 'yes') style="display:none" @endif>
-                    <p class="ki-hint mb-1 text-sm">{{ __('install.wizard.accounting_parts') }}</p>
-                    @foreach (['budgets', 'cost_centers', 'funds'] as $part)
-                        <label class="flex items-start gap-2 py-1">
-                            <input type="checkbox" name="{{ $part }}" value="1" @checked($old($part, $given[$part] ?? '')) class="mt-1">
-                            <span><span class="font-medium">{{ __('install.parts.'.$part) }}</span><br><span class="ki-hint text-sm">{{ __('install.parts_hint.'.$part) }}</span></span>
-                        </label>
-                    @endforeach
-                </div>
-                {{-- Hidden by a style above: the rule of Tailwind for "hidden" cannot be overruled here. --}}
-                <noscript><style>[data-accounting-parts] { display: block !important; }</style></noscript>
             </fieldset>
             {{-- The prefix of the tables; What the database holds already. A prefix the set-up script chose is not shown again. --}}
             @php $showPrefix = $prefixUsed && ($prefixChoosable || ! $prefixFromSetup); @endphp
@@ -419,11 +408,6 @@
                 </fieldset>
             @endif
             <p class="ki-hint text-sm" data-install-duration>{{ __('install.run.hint') }}</p>
-            <script>
-            (function () {
-                document.querySelectorAll('[data-accounting-choice]').forEach(function (r) { r.addEventListener('change', function () { document.querySelector('[data-accounting-parts]').style.display = document.querySelector('[data-accounting-choice][value=yes]').checked ? '' : 'none'; }); });
-            })();
-            </script>
         @endif
 
         @php $mailStep = $step === 5 && ! ($mailGiven && old('mail') === null); @endphp

@@ -155,8 +155,7 @@ dem nächsten Update. Um den Ordner ganz von vorn einzurichten, löschen Sie `.e
   hat, zeigt der Schritt nur (*So übernehmen* / *Ändern*) – er wird nie ein zweites Mal gefragt.
 - **6 Administrator:in:** Name und E-Mail-Adresse der ersten Person mit Administrationsrechten – einmal gefragt.
 - **7 Standardinhalte und Buchhaltung:** womit Sie beginnen – *Verein*, *Verein mit Kindern*, *Ferienlager* oder *Ohne
-  Standardinhalte* (siehe [Vorlagen](#vorlagen)) – und die Buchhaltung: **„Nein, nur Rechnungen“ ist vorausgewählt**; Budgets, Kostenstellen und Fonds klappen erst bei *Ja*
-  auf. Das Tabellen-Präfix zeigt der Schritt nur, wenn es nicht schon das Setup-Skript gesetzt hat; der schon bestätigte
+  Standardinhalte* (siehe [Vorlagen](#vorlagen)) – und die Buchhaltung: **„Nein, nur Rechnungen“ ist vorausgewählt**. Das Tabellen-Präfix zeigt der Schritt nur, wenn es nicht schon das Setup-Skript gesetzt hat; der schon bestätigte
   Haftungsausschluss steht nur noch klein mit Datum da. Dann *Installieren*.
 
 **In Etappen.** *Installieren* legt die Datenbank in kurzen Aufrufen an – Webhosting bricht einen Aufruf oft nach 30 Sekunden
@@ -502,8 +501,8 @@ Tabellen wird trotzdem verwendet, mit einem Hinweis, der sie auflistet. `kasmin:
 bricht ab, wenn eine Tabelle, die es anlegen will, schon besteht.
 
 `kasmin:install` fragt nach der [Vorlage](#vorlagen) (`--template=club`, `children`, `camp` oder `none` ohne Frage; ein Skript ohne
-Terminal bekommt das Ferienlager), nach der [Buchhaltung](#buchhaltung) (`--accounting`, `--budgets`, `--cost-centers`, `--funds` mit
-`yes` oder `no` ohne Fragen), nach dem [Mailserver](#mailserver) (`--smtp-host`, `--smtp-port`, `--smtp-encryption=ssl|tls`,
+Terminal bekommt das Ferienlager), nach der [Buchhaltung](#buchhaltung) (`--accounting` mit `yes` oder `no` ohne
+Frage), nach dem [Mailserver](#mailserver) (`--smtp-host`, `--smtp-port`, `--smtp-encryption=ssl|tls`,
 `--smtp-username`, `--smtp-password`, `--mail-from`, `--mail-from-name`; geprüft wie in `/install` – eine fehlgeschlagene
 Prüfung hält ein Skript an und bietet im Terminal an, die Daten zu korrigieren, sie ohne Prüfung zu speichern oder ohne
 weiterzumachen; `--skip-mail-test` speichert sie ungeprüft, `--no-mail` installiert ohne Mailserver; ein Skript ohne Terminal
@@ -619,40 +618,17 @@ Die Vorlage wird mit der Installation gespeichert (`installed_template`, `KASMIN
 
 ## Buchhaltung
 
-Die Installer fragen, ob Kasmin die Bücher führt und was von der Buchhaltung verwendet wird:
+Die Installer stellen eine Frage: **Buchhaltung verwenden?** – Standard *ja*. *Nein*: Kasmin stellt nur Rechnungen (Rechnungen,
+Zahlungen, Rückzahlungen; keine Perioden, Buchungen, Auslagen, Berichte – [Details](../admin/accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)).
+Die Antwort ist eine normale Einstellung: Die Buchhaltung lässt sich jederzeit einschalten und **ausschalten** nur, solange nichts
+gebucht ist.
 
-| Frage | Standard | Aus bedeutet | Später |
-|---|---|---|---|
-| **Buchhaltung verwenden?** | ja | Kasmin stellt nur Rechnungen: Rechnungen, Zahlungen, Rückzahlungen; keine Perioden, Buchungen, Auslagen, Berichte ([Details](../admin/accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)) | *Finanzen → Einstellungen → Buchhaltung* |
-| **Budgets** (nur mit Buchhaltung) | aus | kein Budget-Dialog, kein Bericht *Budget (Plan und Ist)*, keine Budget-Spalten ([Details](../admin/accounting.md#budgets-verwenden)) | *Finanzen → Einstellungen → Buchhaltung* |
-| **Kostenstellen** (nur mit Buchhaltung) | aus | alles wird auf die Standard-Kostenstelle gebucht, das Feld ist ausgeblendet ([Details](../admin/accounting.md#kostenstellen)) | *Finanzen → Einstellungen → Buchhaltung* |
-| **Fonds** (nur mit Kostenstellen) | aus | alle Ergebnisse gehen in den Allgemeinen Fonds ([Details](../admin/accounting.md#fonds)) | *Finanzen → Einstellungen → Buchhaltung* |
+Budgets, Kostenstellen und Fonds sind zu Beginn **aus**: Beim Installieren weiß niemand, was ein Fonds ist. Schalten Sie sie bei Bedarf
+unter *Finanzen → Einstellungen → Buchhaltung* ein ([Budgets](../admin/accounting.md#budgets-verwenden),
+[Kostenstellen](../admin/accounting.md#kostenstellen), [Fonds](../admin/accounting.md#fonds)).
 
-```text
- Buchhaltung verwenden? ── nein ──► nur Rechnungen (Budgets, Kostenstellen und Fonds bleiben aus)
-        │ ja
-        ▼
- [ ] Budgets   [ ] Kostenstellen   [ ] Fonds  (Fonds brauchen Kostenstellen)
-```
-
-Ohne Buchhaltung zählen die drei Häkchen nicht, egal was angekreuzt ist. Fonds ohne Kostenstellen werden mit einer klaren Meldung
-abgelehnt, es wird nichts installiert. Nichts davon ist endgültig – jede Antwort ist eine normale Einstellung:
-
-- Die Buchhaltung lässt sich jederzeit einschalten; **ausschalten** nur, solange nichts gebucht ist.
-- Budgets lassen sich jederzeit ein- und ausschalten; eingegebene Budgets bleiben gespeichert, solange sie aus sind.
-- Kostenstellen lassen sich nur mit einer Kostenstelle, die ihr Ergebnis trägt, und ohne Fonds ausschalten; Fonds nur mit dem
-  Allgemeinen Fonds allein.
-
-Auf der Kommandozeile kommen dieselben Fragen (`yes`/`no`); die Optionen beantworten sie für Skripte:
-
-```sh
-php artisan kasmin:install --organisation="Beispiel-Ferienlager" --locale=de --template=camp \
-    --accounting=yes --budgets=yes --cost-centers=yes --funds=no --admin-name="Alex Beispiel" --admin-email=admin@example.org
-```
-
-Ein Skript **ohne Terminal**, das sie weglässt, bekommt die Standards – Buchhaltung ein, Budgets, Kostenstellen und Fonds aus –, so wie
-Kasmin bisher installiert wurde. In einem [Container](../admin/docker.md) beantworten die Variablen `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`,
-`KASMIN_COST_CENTERS` und `KASMIN_FUNDS` (`true`/`false`) die Fragen.
+Auf der Kommandozeile beantwortet `--accounting=yes` oder `no` die Frage für Skripte; ein Skript **ohne Terminal** bekommt *ja*. In
+einem [Container](../admin/docker.md) beantwortet sie die Variable `KASMIN_ACCOUNTING` (`true`/`false`).
 
 ## Haftungsausschluss
 

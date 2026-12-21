@@ -69,7 +69,7 @@ Ihr Name und Ihre E-Mail-Adresse – mit ihr melden Sie sich später an. **Weite
 ## 7. Standardinhalte und Buchhaltung
 
 Womit Sie beginnen – **Verein**, **Verein mit Kindern** oder **Ferienlager** (Sicherheitsblatt, Rollen nach Alter,
-Geschwisterrabatt …) – und die Buchhaltung (*Nein, nur Rechnungen* ist gewählt; *Ja* zeigt Budgets, Kostenstellen und Fonds).
+Geschwisterrabatt …) – und die Buchhaltung (*Nein, nur Rechnungen* ist gewählt).
 Klicken Sie **Installieren**: Die Seite richtet die Datenbank in Etappen ein (*Datenbank einrichten 4/9*, dann *Inhalte
 anlegen*) – bitte lassen Sie sie offen, bis *Kasmin ist installiert* erscheint. Bricht etwas ab, geht ein Neuladen der Seite
 dort weiter, wo es stand.

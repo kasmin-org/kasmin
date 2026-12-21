@@ -31,9 +31,6 @@ class InstallCommand extends Command
         {--admin-email= : E-mail address of the first administrator}
         {--accept-disclaimer : Confirm the disclaimer (shown before installing) without being asked}
         {--accounting= : Use the accounting: yes or no; asked if not given, yes without a terminal}
-        {--budgets= : With the accounting, use budgets: yes or no; asked if not given, no without a terminal}
-        {--cost-centers= : With the accounting, use cost centres: yes or no; asked if not given, no without a terminal}
-        {--funds= : With the accounting, use funds (needs cost centres): yes or no; asked if not given, no without a terminal}
         {--smtp-host= : Mail server (SMTP) for the mails with login links; asked if not given (none without a terminal)}
         {--smtp-port= : Port of the mail server (default 465 with ssl, 25 with tls or none)}
         {--smtp-encryption= : ssl (TLS from the start, usually port 465), tls (STARTTLS, usually 25 or 587) or none (only a mail server of this machine or of the internal network)}
@@ -111,7 +108,7 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        // 0.39: the accounting and, with it, budgets, cost centres and funds; all can be changed later in the settings.
+        // Only whether the accounting is used; budgets, cost centres and funds are switched on later in the settings.
         $accounting = $this->accounting();
         if (is_string($accounting)) {
             $this->error($accounting);
@@ -250,44 +247,21 @@ class InstallCommand extends Command
     }
 
     /**
-     * The answers about the accounting: from the options, else asked; a script without a terminal gets the defaults
-     * (accounting on as before, budgets, cost centres and funds off). A text is the error.
+     * The answer about the accounting: from the option, else asked; a script without a terminal gets the default (on).
+     * A text is the error.
      *
      * @return array<string, bool>|string
      */
     private function accounting(): array|string
     {
-        $questions = [
-            'accounting' => 'Use the accounting (periods, bookings, expense claims, reports)? No: Kasmin only invoices',
-            'budgets' => 'Use budgets (a plan per period and cost centre, compared with what was booked)?',
-            'cost_centers' => 'Use cost centres (what a booking was for, e.g. per event)?',
-            'funds' => 'Use funds (results of projects kept over the years; needs cost centres)?',
-        ];
-        $answers = Installer::ACCOUNTING;
-        foreach ($questions as $key => $question) {
-            if ($key !== 'accounting' && ! $answers['accounting']) {
-                break; // only with the accounting
-            }
-            $name = str_replace('_', '-', $key);
-            $option = $this->option($name);
-            if ($option === null && $key === 'funds' && ! $answers['cost_centers']) {
-                break; // funds need cost centres: not asked without them
-            }
-            if ($option === null) {
-                $answers[$key] = $this->input->isInteractive() ? (bool) $this->confirm($question, Installer::ACCOUNTING[$key]) : Installer::ACCOUNTING[$key];
+        $option = $this->option('accounting');
+        if ($option === null) {
+            $default = Installer::ACCOUNTING['accounting'];
 
-                continue;
-            }
-            $value = filter_var($option, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-            if ($value === null) {
-                return "--{$name} is yes or no.";
-            }
-            $answers[$key] = $value;
+            return ['accounting' => $this->input->isInteractive() ? (bool) $this->confirm('Use the accounting (periods, bookings, expense claims, reports)? No: Kasmin only invoices', $default) : $default];
         }
-        if ($answers['accounting'] && $answers['funds'] && ! $answers['cost_centers']) {
-            return 'Funds need cost centres: use --cost-centers=yes with --funds=yes.';
-        }
+        $value = filter_var($option, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
 
-        return $answers;
+        return $value === null ? '--accounting is yes or no.' : ['accounting' => $value];
     }
 }

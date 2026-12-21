@@ -307,7 +307,7 @@ class InstallationTemplatesTest extends TestCase
 
     public function test_the_command_line_and_the_container_ask_for_the_template(): void
     {
-        $options = ['--organisation' => 'Example Club', '--locale' => 'en', '--admin-name' => 'Alex', '--admin-email' => 'admin@example.org', '--accept-disclaimer' => true, '--accounting' => 'yes', '--budgets' => 'no', '--cost-centers' => 'no', '--no-mail' => true];
+        $options = ['--organisation' => 'Example Club', '--locale' => 'en', '--admin-name' => 'Alex', '--admin-email' => 'admin@example.org', '--accept-disclaimer' => true, '--accounting' => 'yes', '--no-mail' => true];
         $this->artisan('kasmin:install', $options + ['--template' => 'school'])->assertFailed(); // @phpstan-ignore method.nonObject
         $this->artisan('kasmin:install', $options)->expectsChoice('What to begin with (club; children: a club with children; camp: children\'s and youth camp; none: no standard content)', 'children', Defaults::TEMPLATES)->assertSuccessful(); // @phpstan-ignore method.nonObject
         $this->assertSame('children', DB::table('system_meta')->where('key', 'installed_template')->value('value'));

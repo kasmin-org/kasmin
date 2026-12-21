@@ -445,6 +445,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Removed (N11)
 
+- **BREAKING: the installers ask only *Use accounting?*** Budgets, cost centres and funds start off and are switched on when needed under
+  *Finance → Settings → Accounting*. Gone: the three boxes of the web installer, the options `--budgets`, `--cost-centers` and `--funds` of
+  `kasmin:install` and the container variables `KASMIN_BUDGETS`, `KASMIN_COST_CENTERS` and `KASMIN_FUNDS`
+  ([Installation](docs/operations/installation.md#accounting)).
 - **BREAKING: a fund is no longer assigned to a bank or cash account.** The comparison of a fund with an account said little – a fund counts
   open invoices and claims, an account does not –, so the field, the column and the difference on the funds page and in the box *Bank and
   cash accounts* are gone. REST: `account` and `account_difference` of a fund and `funds`/`funds_difference` of a bank account are gone;

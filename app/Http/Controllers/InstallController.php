@@ -438,7 +438,7 @@ class InstallController extends Controller
 
     /**
      * Step 7: what the installation begins with (one question – club, club with children, camp or nothing), the accounting (
-     * "No, invoices only" is the answer to begin with; budgets, cost centres and funds only with "Yes"), the prefix of the tables
+     * "No, invoices only" is the answer to begin with), the prefix of the tables
      * and – where the set-up script did not ask – the disclaimer.
      *
      * @return array<string, mixed>
@@ -449,7 +449,7 @@ class InstallController extends Controller
         $data = $request->validate([
             'template' => ['required', Rule::in(Defaults::TEMPLATES)],
             'accounting' => ['required', 'in:yes,no'],
-            ...self::accountingRules($request),
+            ...self::prefixRules(),
             'disclaimer' => [EnvConfig::value('KASMIN_DISCLAIMER_ACCEPTED') !== null ? 'nullable' : 'accepted'],
         ], ['disclaimer.accepted' => __('install.disclaimer_required')]);
 
@@ -586,16 +586,10 @@ class InstallController extends Controller
         return \ks_step_bar($current, [1, 2, 3, ...$done], app()->getLocale(), $locked, $links, url('/install').'?step=');
     }
 
-    /** @return array<string, list<mixed>> budgets, cost centres, funds and the prefix of the tables */
-    private static function accountingRules(Request $request): array
+    /** @return array<string, list<mixed>> the prefix of the tables */
+    private static function prefixRules(): array
     {
         return [
-            'budgets' => ['sometimes', 'boolean'], 'cost_centers' => ['sometimes', 'boolean'],
-            'funds' => ['sometimes', 'boolean', function (string $attribute, mixed $value, \Closure $fail) use ($request) {
-                if ($request->boolean('funds') && $request->input('accounting') === 'yes' && ! $request->boolean('cost_centers')) {
-                    $fail(__('install.funds_need_cost_centers'));
-                }
-            }],
             // The prefix of the tables, where the installer may choose it (TablePrefix::choosable()).
             'db_prefix' => ['nullable', 'string', 'max:'.Tables::MAX_PREFIX, function (string $attribute, mixed $value, \Closure $fail) {
                 if (! is_string($value) || ! Tables::validPrefix($value)) {
@@ -606,17 +600,14 @@ class InstallController extends Controller
     }
 
     /**
-     * The answers about the accounting (0.39): without the accounting the parts are off.
+     * The answer about the accounting (0.39); budgets, cost centres and funds are switched on later in the settings.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, bool>
      */
     private static function accounting(array $data): array
     {
-        $used = ($data['accounting'] ?? 'no') === 'yes';
-        $part = fn (string $key): bool => $used && filter_var($data[$key] ?? false, FILTER_VALIDATE_BOOLEAN);
-
-        return ['accounting' => $used, 'budgets' => $part('budgets'), 'cost_centers' => $part('cost_centers'), 'funds' => $part('funds')];
+        return ['accounting' => ($data['accounting'] ?? 'no') === 'yes'];
     }
 
     /**

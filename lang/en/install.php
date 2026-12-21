@@ -44,15 +44,8 @@ return [
     'disclaimer_required' => 'Please confirm the disclaimer.',
     // 0.39: the accounting and its parts; everything can be changed later in the settings.
     'accounting' => 'Use accounting?',
-    'accounting_hint' => 'With the accounting Kasmin keeps the books: periods, bookings, expense claims, suppliers, fixed assets and reports. Without it Kasmin only invoices (invoices, payments, refunds) – useful when the bookkeeping is done in another program. It can be switched on later.',
+    'accounting_hint' => 'With the accounting Kasmin keeps the books: periods, bookings, expense claims, suppliers, fixed assets and reports. Without it Kasmin only invoices (invoices, payments, refunds) – useful when the bookkeeping is done in another program. It can be switched on later; budgets, cost centres and funds are added when needed under Finance → Settings → Accounting.',
     'accounting_yes' => 'Yes, use the accounting', 'accounting_no' => 'No, only invoices',
-    'parts' => ['budgets' => 'Budgets', 'cost_centers' => 'Cost centres', 'funds' => 'Funds'],
-    'parts_hint' => [
-        'budgets' => 'A plan per period and cost centre, compared with what was booked.',
-        'cost_centers' => 'What a booking was for, e.g. a course or a project.',
-        'funds' => 'Results of projects kept over the years; needs cost centres.',
-    ],
-    'funds_need_cost_centers' => 'Funds need cost centres: tick cost centres too, or leave funds out.',
     // The mail server for the mail with the login link, tested before anything is installed.
     'mail' => [
         'smtp' => 'Enter the mail server now (recommended) – Kasmin tests it before installing',
@@ -161,6 +154,5 @@ You only need the accounting if you want to keep the books in Kasmin. Without it
         'install' => 'Install',
         'disclaimer_done' => 'Disclaimer confirmed in the set-up script.',
         'disclaimer_done_at' => 'Disclaimer confirmed on :date (set-up script).',
-        'accounting_parts' => 'Which parts of the accounting? (can be switched on and off later under Finance → Settings → Accounting)',
     ],
 ];

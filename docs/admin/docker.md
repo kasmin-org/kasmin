@@ -43,7 +43,7 @@ first start (with a backup in the storage volume; `KASMIN_AUTO_UPGRADE=false` sw
 | `KASMIN_ORGANISATION`, `KASMIN_ADMIN_EMAIL`, `KASMIN_ADMIN_NAME` | name of the organisation, first administrator |
 | `KASMIN_LOCALE` (`de`/`en`) | the language of the installation and of the standard content |
 | `KASMIN_TEMPLATE` (`club`/`children`/`camp`/`none`) | the [template](../operations/installation.md#templates) the installation begins with: club, club with children, camp (default) or no standard content |
-| `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`, `KASMIN_COST_CENTERS`, `KASMIN_FUNDS` (`true`/`false`) | the [accounting](../operations/installation.md#accounting): used (default `true`), with budgets, cost centres and funds (default `false`; funds need cost centres). With `KASMIN_ACCOUNTING=false`, or once the accounting is switched off, the three others are ignored – no warning |
+| `KASMIN_ACCOUNTING` (`true`/`false`) | the [accounting](../operations/installation.md#accounting): used (default `true`); budgets, cost centres and funds are switched on later in the settings |
 | `KASMIN_ORGANISATION_ADDRESS`, `_EMAIL`, `_WEBSITE`, `_IBAN`, `_BIC`, `_BANK`, `_LEGAL_FOOTER` | data on invoices |
 | `KASMIN_ORGANISATION_COUNTRY` | the country of the organisation, e.g. `AT`: proposed for new people |
 | `KASMIN_CURRENCY` (`EUR`/`CHF`) | the [currency](invoices.md#the-currency) of every amount (default: the one of the country, else euro) |

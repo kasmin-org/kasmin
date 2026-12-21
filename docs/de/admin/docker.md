@@ -43,7 +43,7 @@ ersten Start (mit einer Datensicherung im Volume `storage`; `KASMIN_AUTO_UPGRADE
 | `KASMIN_ORGANISATION`, `KASMIN_ADMIN_EMAIL`, `KASMIN_ADMIN_NAME` | Name der Organisation, erste Person mit Administrationsrechten |
 | `KASMIN_LOCALE` (`de`/`en`) | die Sprache der Installation und der Standardinhalte |
 | `KASMIN_TEMPLATE` (`club`/`children`/`camp`/`none`) | die [Vorlage](../operations/installation.md#vorlagen), mit der die Installation beginnt: Verein, Verein mit Kindern, Ferienlager (Voreinstellung) oder ohne Standardinhalte |
-| `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`, `KASMIN_COST_CENTERS`, `KASMIN_FUNDS` (`true`/`false`) | die [Buchhaltung](../operations/installation.md#buchhaltung): verwendet (Voreinstellung `true`), mit Budgets, Kostenstellen und Fonds (Voreinstellung `false`; Fonds brauchen Kostenstellen). Mit `KASMIN_ACCOUNTING=false` oder sobald die Buchhaltung ausgeschaltet ist, werden die drei anderen ignoriert – ohne Warnung |
+| `KASMIN_ACCOUNTING` (`true`/`false`) | die [Buchhaltung](../operations/installation.md#buchhaltung): verwendet (Voreinstellung `true`); Budgets, Kostenstellen und Fonds schalten Sie später in den Einstellungen ein |
 | `KASMIN_ORGANISATION_ADDRESS`, `_EMAIL`, `_WEBSITE`, `_IBAN`, `_BIC`, `_BANK`, `_LEGAL_FOOTER` | Daten auf Rechnungen |
 | `KASMIN_ORGANISATION_COUNTRY` | das Land der Organisation, z. B. `AT`: Vorschlag bei neuen Personen |
 | `KASMIN_CURRENCY` (`EUR`/`CHF`) | die [Währung](invoices.md#die-währung) aller Beträge (Voreinstellung: die des Landes, sonst Euro) |

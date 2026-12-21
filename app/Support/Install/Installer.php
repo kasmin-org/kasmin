@@ -39,15 +39,14 @@ class Installer
     }
 
     /**
-     * What the installers ask about the accounting (0.39) and their answers when nothing is chosen: the accounting
-     * on (as before), budgets, cost centres and funds off. Everything can be changed later in the settings.
+     * What the installers ask about the accounting and the answer when nothing is chosen: only whether it is used (on).
+     * Budgets, cost centres and funds start off; they are switched on later in the settings, once somebody needs them.
      */
-    public const ACCOUNTING = ['accounting' => true, 'budgets' => false, 'cost_centers' => false, 'funds' => false];
+    public const ACCOUNTING = ['accounting' => true];
 
     /**
      * @param  string  $template  the content to begin with, in the language of the installation (Defaults::TEMPLATES)
-     * @param  array<string, bool>  $accounting  "use accounting" and, only with it, "use budgets", "use cost centres" and
-     *                                           "use funds" (keys of ACCOUNTING; what is left out has its default)
+     * @param  array<string, bool>  $accounting  "use accounting" (keys of ACCOUNTING; left out: its default)
      * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|null  $mail  the mail server the installer tested (InstallMail), stored as the mail account of the installation; null: none yet
      */
     public function install(string $organisation, string $locale, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
@@ -221,26 +220,19 @@ class Installer
     }
 
     /**
-     * The settings of the answers about the accounting: without the accounting the other switches are off (they are only
-     * shown with it); funds need cost centres.
+     * The settings of the answers about the accounting.
      *
      * @param  array<string, bool>  $chosen
      * @return array<string, string>
      *
-     * @throws RuntimeException for an unknown answer or funds without cost centres
+     * @throws RuntimeException for an unknown answer
      */
     public static function accountingSwitches(array $chosen): array
     {
         if (($unknown = array_diff(array_keys($chosen), array_keys(self::ACCOUNTING))) !== []) {
             throw new RuntimeException('Unknown answer about the accounting: '.implode(', ', $unknown).'.');
         }
-        $answers = array_merge(self::ACCOUNTING, $chosen);
-        $used = $answers['accounting'];
-        if ($used && $answers['funds'] && ! $answers['cost_centers']) {
-            throw new RuntimeException((string) __('accounting.switch.cost_centers_first'));
-        }
-        $on = fn (string $key) => $used && $answers[$key] ? '1' : '0';
 
-        return ['use_accounting' => $used ? '1' : '0', 'use_budgets' => $on('budgets'), 'use_cost_centers' => $on('cost_centers'), 'use_funds' => $on('funds')];
+        return ['use_accounting' => array_merge(self::ACCOUNTING, $chosen)['accounting'] ? '1' : '0'];
     }
 }

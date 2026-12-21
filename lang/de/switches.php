@@ -44,10 +44,6 @@ return [
     'proxy' => [
         'off' => 'Kasmin vertraut dann keinen Kopfzeilen eines Proxys mehr und sieht als Adresse der Besucher:innen die des Proxys. Nur ausschalten, wenn Kasmin nicht (mehr) hinter einem Proxy läuft.',
     ],
-    'invoices' => [
-        'format' => 'Format :format',
-        'per_year_off' => 'Die Nummern laufen dann über die Jahre weiter. Das Nummernformat bleibt, wie es ist.',
-    ],
     'newsletter' => [
         'form' => 'Anmeldeformular „:form“',
         'off' => 'Es gehen dann keine Newsletter mehr hinaus, und niemand wird mehr danach gefragt. Die Liste der Abonnent:innen bleibt.',

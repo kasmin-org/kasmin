@@ -18,9 +18,8 @@ nichts ändern. Im Portal sieht jede Person die Rechnungen, die sie zahlt.
 | Name, Anschrift, E-Mail, Website | stehen auf jeder Rechnung |
 | Fußzeile (Impressum) | z. B. Registernummer, Sitz, Kontakt – klein gedruckt am Ende jeder Rechnung |
 | IBAN, BIC, Bank | Bankverbindung für Überweisungen; die IBAN wird geprüft. Ohne IBAN wird kein QR-Code gedruckt |
-| Nummernformat | `{number}` = laufende Nummer, `{year}` = Jahr, z. B. `R{number}` → R516 oder `{year}-{number}` → 2027-516 |
+| Nummernformat | `{number}` = laufende Nummer, `{year}` = Jahr, z. B. `R{number}` → R516 oder `{year}-{number}` → 2027-516. Mit `{year}` beginnen die Nummern jedes Jahr mit 1 (2027-1, 2027-2 … 2028-1); ohne laufen sie über die Jahre weiter |
 | Nächste Nummer | die nächste Rechnung bekommt diese Nummer. Nach dem Import alter Rechnungen stellen Sie hier die nächste freie Nummer ein |
-| Eigene Nummern pro Jahr | die Nummern beginnen jedes Jahr mit 1; das Nummernformat braucht dann `{year}` |
 | Zahlungsziel | Tage, bis eine Rechnung fällig ist, wenn die Rate kein eigenes Fälligkeitsdatum hat |
 | Erinnerung vor Fälligkeit | eine freundliche Erinnerung so viele Tage vor der Fälligkeit (Voreinstellung 3, 0 = keine) |
 | Mahnungen nach … Tagen | Mahnungen nach der Fälligkeit, durch Beistriche getrennt (Voreinstellung `7,21`) |

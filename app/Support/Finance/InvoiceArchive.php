@@ -80,7 +80,7 @@ class InvoiceArchive
                 $highest = max($highest, $last < 100000000 ? $last : 0);
             }
         }
-        if ($highest === 0 || Settings::bool('invoice_number_per_year') || $highest < Settings::int('invoice_next_number')) {
+        if ($highest === 0 || Invoices::perYear() || $highest < Settings::int('invoice_next_number')) {
             return null;
         }
         Settings::set('invoice_next_number', (string) ($highest + 1));

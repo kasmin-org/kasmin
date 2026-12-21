@@ -186,19 +186,14 @@ class FinanceAdminTest extends TestCase
         $this->assertSame(2550, $type->fresh()?->fee_cents);
     }
 
-    public function test_numbers_per_year_need_the_year_in_the_format(): void
+    public function test_the_year_in_the_number_format_starts_the_numbers_anew_every_year(): void
     {
         $this->actAs('treasurer');
         Settings::set('invoice_number_format', 'R{number}');
-        // A switch with a value – switching on opens the dialog with a format proposed that has {year}.
-        $page = Livewire::test(InvoiceSettingsPage::class)->set('data.invoice_number_per_year', true)->assertActionMounted('switchValues')
-            ->assertActionDataSet(['invoice_number_format' => '{year}-R{number}'])
-            ->setActionData(['invoice_number_format' => 'R{number}'])->callMountedAction()->assertHasActionErrors(['invoice_number_format']);
-        $this->assertFalse(Settings::bool('invoice_number_per_year'));
-        $page->setActionData(['invoice_number_format' => '{year}-{number}'])->callMountedAction()->assertHasNoActionErrors()->assertSet('data.invoice_number_format', '{year}-{number}');
-        $this->assertTrue(Settings::bool('invoice_number_per_year'));
-        // The form below keeps the rule: with numbers per year the format needs {year}.
-        $page->set('data.invoice_number_format', 'R{number}')->call('save', 'section-1')->assertHasFormErrors(['invoice_number_format']);
+        $page = Livewire::test(InvoiceSettingsPage::class)->assertFormFieldDoesNotExist('invoice_number_per_year');
+        $page->set('data.invoice_number_format', 'R-{year}')->call('save', 'section-1')->assertHasFormErrors(['invoice_number_format']);
+        $page->set('data.invoice_number_format', '{year}-{number}')->call('save', 'section-1')->assertHasNoFormErrors();
+        $this->assertTrue(Invoices::perYear());
         $this->assertSame('2027-1', $this->issued('deposit')->number);
     }
 

@@ -384,9 +384,8 @@ class FinanceRulesTest extends TestCase
         $this->assertSame(33000, $sum($robin), 'Sam stays the second child, on Robin\'s invoice');
     }
 
-    public function test_numbers_per_year(): void
+    public function test_numbers_start_anew_every_year_when_the_format_has_the_year(): void
     {
-        Settings::set('invoice_number_per_year', '1');
         Settings::set('invoice_number_format', '{year}-{number}');
         $this->child('Ann', '2014-01-01');
         $first = $this->invoice('deposit');

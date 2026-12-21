@@ -131,21 +131,20 @@ class IssueOnceTest extends TestCase
         $year = LocalTime::now()->format('Y');
         $issue = fn (string $name): ?string => $this->invoices->issue($this->draft($name))->number;
         $this->assertSame(["R_{$year}/1-A", "R_{$year}/2-A", "R_{$year}/3-A"], array_map($issue, ['Ann', 'Ben', 'Cem']));
-        Settings::set('invoice_next_number', '1'); // set back by hand
-        $this->assertSame(["R_{$year}/4-A", '5'], [$issue('Dan'), Settings::get('invoice_next_number')]);
-        // Numbers per year in the middle of the year: a range of its own, for numbers that have the year already.
-        Settings::setSwitch('invoice_number_per_year', true, 'invoices');
-        $this->assertSame(["R_{$year}/5-A", "R_{$year}/6-A"], array_map($issue, ['Eva', 'Fee']));
-        // Another format has numbers of its own.
+        // With {year} in the format the numbers count per year.
+        Settings::set('invoice_next_number_'.$year, '1'); // set back by hand
+        $this->assertSame(["R_{$year}/4-A", '5'], [$issue('Dan'), Settings::get('invoice_next_number_'.$year)]);
+        // Another format with the year goes on in the range of the year; without the year the numbers run over the years.
         Settings::set('invoice_number_format', '{number}/{year}');
-        $this->assertSame("7/{$year}", $issue('Gil'));
+        $this->assertSame("5/{$year}", $issue('Eva'));
+        Settings::set('invoice_number_format', 'R{number}');
+        $this->assertSame(['R1', '2'], [$issue('Fee'), Settings::get('invoice_next_number')]);
     }
 
     /** The year ends while the request waits for its turn: range, year and day of the invoice stay together. */
     public function test_an_invoice_issued_at_midnight_on_new_years_eve_belongs_to_one_year(): void
     {
         Settings::set('invoice_number_format', '{year}-{number}');
-        Settings::setSwitch('invoice_number_per_year', true, 'invoices');
         $this->travelTo(LocalTime::parse('2026-12-31 23:59:58'));
         $waited = false;
         DB::listen(function (QueryExecuted $query) use (&$waited): void {

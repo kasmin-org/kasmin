@@ -44,10 +44,6 @@ return [
     'proxy' => [
         'off' => 'Kasmin then trusts no headers of a proxy and sees the address of the proxy as that of the visitors. Switch it off only when Kasmin no longer runs behind a proxy.',
     ],
-    'invoices' => [
-        'format' => 'format :format',
-        'per_year_off' => 'The numbers then continue over the years. The number format stays as it is.',
-    ],
     'newsletter' => [
         'form' => 'sign-up form “:form”',
         'off' => 'No newsletter goes out then, and nobody is asked for it any more. The list of subscribers stays.',

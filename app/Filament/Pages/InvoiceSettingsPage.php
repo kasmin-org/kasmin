@@ -8,7 +8,6 @@ use App\Filament\Support\SettingsPage;
 use App\Filament\Support\Switches\InstantSwitch;
 use App\Models\DocumentTemplate;
 use App\Models\Person;
-use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\Iban;
@@ -68,46 +67,14 @@ class InvoiceSettingsPage extends SettingsPage
     protected function instantSwitches(): array
     {
         return [
-            // A switch with a value – numbers per year need a format with {year}; the dialog proposes one.
-            'invoice_number_per_year' => InstantSwitch::make('invoice_number_per_year', fn () => Settings::bool('invoice_number_per_year'), function (bool $on, array $values): void {
-                if ($on) {
-                    $format = trim((string) ($values['invoice_number_format'] ?? ''));
-                    if (! self::validFormat($format, true)) {
-                        throw new RuntimeException((string) __('admin.settings.number_format_invalid'));
-                    }
-                    if ($format !== Settings::get('invoice_number_format')) {
-                        Settings::set('invoice_number_format', $format);
-                        Audit::record('settings.updated', null, null, ['section' => 'invoices']);
-                    }
-                }
-                Settings::setSwitch('invoice_number_per_year', $on, 'invoices');
-            })->values(
-                fn () => [TextInput::make('invoice_number_format')->label(__('admin.settings.number_format'))->helperText(__('admin.settings.number_format_hint'))->required()
-                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
-                        if (! self::validFormat((string) $value, true)) {
-                            $fail(__('admin.settings.number_format_invalid'));
-                        }
-                    })],
-                fn () => ['invoice_number_format' => self::yearlyProposal((string) Settings::get('invoice_number_format'))],
-                fn () => __('switches.invoices.format', ['format' => (string) Settings::get('invoice_number_format')]),
-                __('switches.invoices.per_year_off'),
-            ),
             'invoice_attach_paid' => InstantSwitch::make('invoice_attach_paid', fn () => Settings::bool('invoice_attach_paid'), fn (bool $on) => Settings::setSwitch('invoice_attach_paid', $on, 'invoices')),
         ];
     }
 
-    /** Whether a number format has {number} – and {year} with numbers per year. */
-    public static function validFormat(string $format, bool $perYear): bool
+    /** Whether a number format has {number}; with {year} in it the numbers start anew every year. */
+    public static function validFormat(string $format): bool
     {
-        return str_contains($format, '{number}') && (! $perYear || str_contains($format, '{year}'));
-    }
-
-    /** The format proposed when numbers per year are switched on: the current one, with {year} in front if it has none. */
-    public static function yearlyProposal(string $format): string
-    {
-        $format = trim($format) !== '' ? trim($format) : '{number}';
-
-        return str_contains($format, '{year}') ? $format : '{year}-'.$format;
+        return str_contains($format, '{number}');
     }
 
     protected function sections(): array
@@ -116,7 +83,6 @@ class InvoiceSettingsPage extends SettingsPage
 
         return [
             $this->switchesSection([
-                Toggle::make('invoice_number_per_year')->label(__('admin.settings.number_per_year'))->helperText(__('admin.settings.number_per_year_hint')),
                 Toggle::make('invoice_attach_paid')->label(__('admin.settings.attach_paid')),
             ]),
             Section::make(__('admin.settings.bank'))->columns(3)->schema([
@@ -131,9 +97,8 @@ class InvoiceSettingsPage extends SettingsPage
             ]),
             Section::make(__('admin.settings.invoices'))->columns(3)->schema([
                 TextInput::make('invoice_number_format')->label(__('admin.settings.number_format'))->required()
-                    // Numbers per year as stored – the switch is saved at once, not with this section (the browser cannot choose).
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
-                        if (! self::validFormat((string) $value, Settings::bool('invoice_number_per_year'))) {
+                        if (! self::validFormat((string) $value)) {
                             $fail(__('admin.settings.number_format_invalid'));
                         }
                     })->hintIcon(...$hint('number_format')),

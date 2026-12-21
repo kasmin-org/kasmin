@@ -49,7 +49,7 @@ es den Fokus hatte, geht der Fokus auf die Überschrift der Seite.
 |---|---|---|
 | Finanzen → Einstellungen → Buchhaltung | Buchhaltung verwenden (fragt), Kostenstellen verwenden (Einrichtung beim Einschalten, fragt beim Ausschalten), Fonds verwenden, Budgets verwenden, Auslagen verwenden, Anlagen und Abgrenzungen (fragt beim Einschalten), Vier-Augen-Prinzip (fragt beim Ausschalten) | Belegdateien löschen nach (Jahre, Vorschlag 7), IBAN-Kopien löschen nach (Tage, Vorschlag 60) |
 | Administration → Globale Einstellungen | Kinder und Erziehungsberechtigte verwenden (fragt), Briefe per Post (aus: fragt), automatische Updates | Betrieb hinter einem Proxy (Art und Adressen) |
-| Finanzen → Einstellungen → Rechnungen | bezahlte Rechnung anhängen | eigene Nummern pro Jahr (Nummernformat, Vorschlag `{year}-…`) |
+| Finanzen → Einstellungen → Rechnungen | bezahlte Rechnung anhängen | – |
 | Kommunikation → Newsletter | auf öffentlichen Formularen fragen | Newsletter (Anmeldeformular) |
 | Kommunikation → Mail | – | Mail-Testmodus (Adresse) |
 
@@ -82,9 +82,7 @@ bearbeiten darf (*Finanzen – bearbeiten*), schaltet sie – in der Verwaltung,
 `settings:write`) und über MCP. Vorher lagen sie in den globalen
 Einstellungen (Administration).
 
-Ein Feld eines Abschnitts wird gegen den Schalter **wie gespeichert** geprüft, nicht wie ihn der Browser zeigt: Solange
-*eigene Nummern pro Jahr* an ist, wird ein Nummernformat ohne `{year}` abgelehnt (Beispiel: `R-{number}` → Fehler;
-`{year}-R-{number}` → gespeichert). Die Spalte *Aktiv* der Webhooks schalten nur Administrator:innen, wie die Seite.
+Die Spalte *Aktiv* der Webhooks schalten nur Administrator:innen, wie die Seite.
 
 ## Ausgeschaltete Teile sind weg
 

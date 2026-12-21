@@ -47,7 +47,7 @@ appears (a separate region with `role="status"`). While saving it is disabled, l
 |---|---|---|
 | Finance → Settings → Accounting | Use accounting (asks), Use cost centres (set-up dialog on, asks off), Use funds, Use budgets, Use expense claims, Fixed assets and deferrals (asks on), four-eyes principle (asks off) | delete receipt files after (years, proposal 7), delete IBAN copies after (days, proposal 60) |
 | Administration → Global settings | Use children and legal guardians (asks), letters by post (off: asks), automatic updates | behind a proxy (kind and addresses) |
-| Finance → Settings → Invoices | attach the paid invoice | numbers per year (number format, proposal `{year}-…`) |
+| Finance → Settings → Invoices | attach the paid invoice | – |
 | Communication → Newsletter | ask on public forms | newsletter (sign-up form) |
 | Communication → Mail | – | mail test mode (address) |
 
@@ -74,9 +74,7 @@ Every switch is checked again on the server for each click (the page, the record
 switches *Use cost centres*, *Use funds*, *Use budgets*, *Use expense claims* and *Fixed assets and deferrals* belong to the accounting settings: whoever may edit them
 (*Finance – edit*) switches them – in the admin interface, over REST (`finance:write` or `settings:write`) and over MCP. Before, they were in the global settings (administrators).
 
-A field of a section is checked against the switch **as stored**, not as the browser shows it: while *numbers per year*
-is on, a number format without `{year}` is refused (example: `R-{number}` → error; `{year}-R-{number}` → saved). The
-column *Active* of webhooks is switched only by administrators, like the page.
+The column *Active* of webhooks is switched only by administrators, like the page.
 
 ## Switched-off parts are gone
 

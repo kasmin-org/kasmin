@@ -275,17 +275,23 @@ class Invoices
         }, 3); // the first invoice of a range, twice at the same moment: one of them begins again
     }
 
+    /** Whether the numbers start anew every year: the number format has {year} in it. */
+    public static function perYear(): bool
+    {
+        return str_contains((string) Settings::get('invoice_number_format'), '{year}');
+    }
+
     /**
-     * The next invoice number: one range, or one per year. Its row stays locked until the invoice is saved, so the numbers have
+     * The next invoice number: one range, or one per year (a format with {year}). Its row stays locked until the invoice is saved, so the numbers have
      * no gaps. The row is only inserted while it is missing, for the same reason as in Journal::lockNumbering(): two requests at
      * once waited for each other, and one failed.
      *
-     * A number an invoice has already is never given again, whatever the settings say by now: the next number was set back, or numbers per year
-     * were switched on in the middle of a year whose numbers have the year already. Then it goes on after the highest one of this format.
+     * A number an invoice has already is never given again, whatever the settings say by now: the next number was set back, or {year} was
+     * added to the format in the middle of a year. Then it goes on after the highest one of this format.
      */
     private static function takeNumber(string $year): string
     {
-        $range = Settings::bool('invoice_number_per_year') ? 'invoice_next_number_'.$year : 'invoice_next_number';
+        $range = self::perYear() ? 'invoice_next_number_'.$year : 'invoice_next_number';
         $row = fn () => DB::table('system_meta')->where('key', $range);
         $stored = $row()->lockForUpdate()->value('value');
         if ($stored === null) {

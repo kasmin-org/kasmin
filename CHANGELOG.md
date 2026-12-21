@@ -442,6 +442,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Removed (N11)
 
+- **The switch *Own numbers per year* is gone: the number format decides.** With `{year}` in it the invoice numbers start with 1 every year
+  (2027-1 … 2028-1), without it they run on over the years. A number given once is never given again
+  ([Invoices](docs/admin/invoices.md#1-organisation-data)).
 - **BREAKING: the switch *Use account numbers* is gone.** Every account has the field *Number (optional)*; an account shows its number
   whenever it has one, and the overview offers *Sort by account number* once an account has a number. The export for the tax adviser
   still says how many accounts of the period have no number. REST: `use_account_numbers` is no longer in `GET /settings`; sent with

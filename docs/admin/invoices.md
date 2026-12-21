@@ -18,9 +18,8 @@ nothing. In the portal, everybody sees the invoices they pay.
 | Name, address, e-mail, website | printed on every invoice |
 | Footer (legal notice) | e.g. register number, seat, contact – small print at the bottom of every invoice |
 | IBAN, BIC, bank | bank account for transfers; the IBAN is checked. Without IBAN no QR code is printed |
-| Number format | `{number}` = sequential number, `{year}` = year, e.g. `R{number}` → R516 or `{year}-{number}` → 2027-516 |
+| Number format | `{number}` = sequential number, `{year}` = year, e.g. `R{number}` → R516 or `{year}-{number}` → 2027-516. With `{year}` the numbers start with 1 every year (2027-1, 2027-2 … 2028-1); without it they run on over the years |
 | Next number | the next invoice gets this number. After importing old invoices, set it to the next free number |
-| Own numbers per year | numbers start with 1 every year; the number format then needs `{year}` |
 | Payment term | days until an invoice is due, if the instalment has no own due date |
 | Reminder before due date | a friendly reminder this many days before the due date (default 3, 0 = none) |
 | Reminders after … days | reminders after the due date, comma-separated (default `7,21`) |

@@ -326,20 +326,6 @@ class InstantSwitchesTest extends TestCase
         $this->assertFalse($number->refresh()->required);
     }
 
-    public function test_the_number_format_is_checked_against_the_stored_switch_numbers_per_year(): void
-    {
-        $this->login($this->admin);
-        Settings::set('invoice_number_per_year', '1');
-        Settings::set('invoice_number_format', '{year}-{number}');
-        // The switch is saved at once, not with the section: a browser that says "off" (its dialog still open) does not let a
-        // format without {year} in.
-        Livewire::test(InvoiceSettingsPage::class)->set('data.invoice_number_per_year', false)
-            ->set('data.invoice_number_format', 'R-{number}')->call('save', 'section-1');
-        Settings::flush();
-        $this->assertSame('{year}-{number}', Settings::get('invoice_number_format'));
-        $this->assertTrue(Settings::bool('invoice_number_per_year'));
-    }
-
     public function test_only_administrators_switch_webhooks(): void
     {
         $hook = Webhook::query()->create(['name' => 'x', 'url' => 'https://example.org/hook', 'secret' => 's', 'events' => ['form.confirmed'], 'active' => true]);

@@ -1271,12 +1271,12 @@ unclear and how many payments wait. Nothing is typed in on *Unclear payments* by
 
 <a id="reports"></a>
 
-*Finance → Reports*:
+*Finance → Reports* opens with the income and expenditure account. Balance sheet and income statement count open invoices and so
+show another result; they appear only while [fixed assets and deferrals](#fixed-assets-and-deferrals-for-the-balance-sheet) is
+switched on (in the report pack as well):
 
 | Report | Shows | Of |
 |---|---|---|
-| Balance sheet | assets, liabilities and equity (funds and the result not closed yet), by the groups of the chart | a day |
-| Income statement | income and expenses per account by the groups of the chart, optionally of one cost centre | a period |
 | **Income and expenditure account** | money that came in and went out, by what it was for (cash basis) – see below | a period |
 | **Statement of assets** | assets and debts by the groups of the chart, net assets and the funds – see below | a day, optionally compared with a second day |
 | Cost centres | income, expenses, allocation, result – with [budgets](#use-budgets) also budget and difference | a period |
@@ -1285,6 +1285,8 @@ unclear and how many payments wait. Nothing is typed in on *Unclear payments* by
 | Ledger | all lines of an account with the running balance | from – to |
 | Open items | what people owe and what is owed to them, per person (confidential), with the unclear payments as *not assigned yet* | a day |
 | **Journal** | every booking of the period with its lines (confidential) | a period |
+| Balance sheet – only with [fixed assets and deferrals](#fixed-assets-and-deferrals-for-the-balance-sheet) | assets, liabilities and equity (funds and the result not closed yet), by the groups of the chart | a day |
+| Income statement – only with [fixed assets and deferrals](#fixed-assets-and-deferrals-for-the-balance-sheet) | income and expenses per account by the groups of the chart, optionally of one cost centre | a period |
 
 **By the groups of the chart.** Balance sheet, income statement, income and expenditure account, statement of
 assets and budget list the accounts under their [groups](#groups), each group with a line *Total &lt;group&gt;*, then the total of
@@ -1568,11 +1570,11 @@ your organisation needs (see the table above).
 *Finance → Reports → Report pack (PDF)*, choose the period: one PDF for the auditors with
 
 1. a **cover page**: organisation, period with its dates and status (closed on … by …, or *open – provisional*), the reason of the
-   last reopening, when and by whom the pack was made, key figures (income, expenditure and surplus on a cash basis, result of the
-   income statement, money at the start and at the end, net assets, number of bookings), **checks** that must add up (income and
+   last reopening, when and by whom the pack was made, key figures (income, expenditure and surplus on a cash basis, with a balance
+   sheet also the result of the income statement, money at the start and at the end, net assets, number of bookings), **checks** that must add up (income and
    expenditure account, statement of assets, journal: debit = credit) and the contents;
-2. the income and expenditure account, the statement of assets at the start and at the end of the period, the balance sheet, the
-   income statement, the cost centres (when switched on), the **budget** (when budgets are used and the period has one), the statement of funds (when
+2. the income and expenditure account, the statement of assets at the start and at the end of the period, the balance sheet and the
+   income statement (only with fixed assets and deferrals), the cost centres (when switched on), the **budget** (when budgets are used and the period has one), the statement of funds (when
    switched on), the **fixed assets** (when there are any), the open items, the **open supplier invoices** on the last day (when there
    are supplier invoices) and the journal.
 

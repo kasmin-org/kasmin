@@ -60,6 +60,20 @@ class AccountingAdminTest extends TestCase
         }
     }
 
+    public function test_the_reports_open_with_the_income_and_expenditure_account_and_the_balance_sheet_needs_its_switch(): void
+    {
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $page = Livewire::test(AccountingReportsPage::class)->assertSet('report', 'cash');
+        $this->assertSame(['cash', 'assets', 'ledger', 'open_items', 'journal', 'payables'], array_keys($page->instance()->reports()));
+        Livewire::withQueryParams(['report' => 'balance'])->test(AccountingReportsPage::class)->assertSet('report', 'cash');
+        $this->assertNull(Livewire::test(AccountingReportsPage::class)->set('report', 'income')->instance()->table(), 'not even typed into the request');
+
+        Settings::set('use_balance_sheet', '1');
+        $this->assertSame(['cash', 'assets', 'ledger', 'open_items', 'journal', 'payables', 'balance', 'income', 'fixed_assets'],
+            array_keys(Livewire::test(AccountingReportsPage::class)->instance()->reports()));
+        Livewire::withQueryParams(['report' => 'balance'])->test(AccountingReportsPage::class)->assertSet('report', 'balance');
+    }
+
     public function test_a_split_booking_typed_in_and_reversed(): void
     {
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');

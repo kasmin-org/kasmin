@@ -112,6 +112,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **BREAKING: the reports open with the income and expenditure account.** Balance sheet and income statement count open invoices and show
+  another result; they are offered, also in the report pack, only while *Fixed assets and deferrals (for the balance sheet)* is on. The
+  pack's figure *result of the income statement* needs the same switch (REST `GET /accounting/report-pack`, MCP `get_report_pack`:
+  `figures.result` and the reports `balance` and `income` are left out while it is off) ([Reports](docs/admin/accounting.md#reports)).
 - **A mailing to an event reaches who is signed up for it**, also a person who chose *Receive no more information* – itself or as the legal guardian of
   a registered child, also on the waitlist; not after a cancellation. General mailings to groups or members still leave these people out
   ([Mail](docs/admin/mail.md#unsubscribing)).

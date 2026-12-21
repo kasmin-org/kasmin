@@ -317,14 +317,14 @@ return [
         'expenses_open' => '{1} One expense claim still waits for its approval or payout. Decide it first.|[2,*] :count expense claims still wait for their approval or payout. Decide them first.',
         'expenses_off_api' => 'Expense claims are switched off (“Use expense claims” in the settings of the accounting, use_expenses in PATCH /settings). Claims that were decided stay stored.',
         'balance_sheet' => 'Fixed assets and deferrals (for the balance sheet)',
-        'balance_sheet_hint' => 'Needed only when your tax adviser makes a balance sheet: purchases are written off over the years they are used, and amounts for later events and fees count only in their period. Off: every amount counts when it is booked, as in a statement of income and expenditure.',
+        'balance_sheet_hint' => 'Needed only when your tax adviser makes a balance sheet: the reports then also show the balance sheet and the income statement, purchases are written off over the years they are used, and amounts for later events and fees count only in their period. Off: every amount counts when it is booked, as in a statement of income and expenditure.',
         'assets_left' => '{1} There is still one fixed asset. Book its disposal first, or leave the switch on.|[2,*] There are still :count fixed assets. Book their disposal first, or leave the switch on.',
         'deferred_left' => 'Amounts for later events or fees are still deferred. They are moved into their period; after that the switch can be switched off.',
         'balance_sheet_off_api' => 'Fixed assets and deferrals are switched off (“Fixed assets and deferrals (for the balance sheet)” in the settings of the accounting, use_balance_sheet in PATCH /settings).',
     ],
     'reports' => [
         'cut' => 'The page shows the first :shown of :rows rows. Excel, CSV and PDF contain all of them.', // 0.45
-        'title' => 'Reports', 'report' => 'Report', 'kinds' => ['balance' => 'Balance sheet', 'income' => 'Income statement', 'cash' => 'Income and expenditure account', 'assets' => 'Statement of assets', 'cost_centers' => 'Cost centres', 'budget' => 'Budget (plan and actual)', 'funds' => 'Statement of funds', 'ledger' => 'Ledger of an account', 'open_items' => 'Open items', 'payables' => 'Open supplier invoices', 'fixed_assets' => 'Fixed assets', 'journal' => 'Journal'],
+        'title' => 'Reports', 'report' => 'Report', 'kinds' => ['cash' => 'Income and expenditure account', 'assets' => 'Statement of assets', 'ledger' => 'Ledger of an account', 'open_items' => 'Open items', 'journal' => 'Journal', 'payables' => 'Open supplier invoices', 'cost_centers' => 'Cost centres', 'budget' => 'Budget (plan and actual)', 'funds' => 'Statement of funds', 'balance' => 'Balance sheet', 'income' => 'Income statement', 'fixed_assets' => 'Fixed assets'],
         'all' => 'All', 'on_day' => 'On', 'choose' => 'Choose a period or an account.', 'empty' => 'Nothing to show.',
         'balance_sheet' => 'Balance sheet on :date', 'income_statement' => 'Income statement :period', 'cost_centers' => 'Cost centres :period', 'funds' => 'Statement of funds :period',
         'ledger' => 'Ledger :account', 'open_items' => 'Open items on :date', 'total' => 'Total :what', 'check' => 'Check (must be 0)', 'open_result' => 'Result not yet closed',

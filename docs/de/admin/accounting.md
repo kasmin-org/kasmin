@@ -1305,12 +1305,12 @@ noch ungeklärt ist und wie viele Zahlungen warten. Auf *Ungeklärte Zahlungen* 
 
 <a id="reports"></a>
 
-*Finanzen → Berichte*:
+*Finanzen → Berichte* öffnet mit der Einnahmen-Ausgaben-Rechnung. Bilanz und Erfolgsrechnung zählen offene Rechnungen mit und zeigen
+daher ein anderes Ergebnis; sie erscheinen nur, solange [Anlagen und Abgrenzungen](#anlagen-und-abgrenzungen-für-die-bilanz)
+eingeschaltet ist (ebenso im Berichtspaket):
 
 | Bericht | Zeigt | Für |
 |---|---|---|
-| Bilanz | Vermögen, Verbindlichkeiten und Eigenkapital (Fonds und noch nicht abgeschlossenes Ergebnis), nach den Gruppen des Kontenplans | einen Tag |
-| Erfolgsrechnung | Erträge und Aufwände je Konto nach den Gruppen des Kontenplans, auf Wunsch einer Kostenstelle | eine Periode |
 | **Einnahmen-Ausgaben-Rechnung** | Geld, das herein- und hinausging, nach dem, wofür es war (nach Zahlung) – siehe unten | eine Periode |
 | **Vermögensübersicht** | Vermögen und Schulden nach den Gruppen des Kontenplans, Reinvermögen und die Fonds – siehe unten | einen Tag, auf Wunsch im Vergleich mit einem zweiten Tag |
 | Kostenstellen | Erträge, Aufwände, Umlage, Ergebnis – mit [Budgets](#budgets-verwenden) auch Budget und Differenz | eine Periode |
@@ -1319,6 +1319,8 @@ noch ungeklärt ist und wie viele Zahlungen warten. Auf *Ungeklärte Zahlungen* 
 | Kontoblatt | alle Zeilen eines Kontos mit laufendem Stand | von – bis |
 | Offene Posten | was Personen schulden und was ihnen geschuldet wird, je Person (vertraulich), mit den ungeklärten Zahlungen als *noch nicht zugeordnet* | einen Tag |
 | **Journal** | jede Buchung der Periode mit ihren Zeilen (vertraulich) | eine Periode |
+| Bilanz – nur mit [Anlagen und Abgrenzungen](#anlagen-und-abgrenzungen-für-die-bilanz) | Vermögen, Verbindlichkeiten und Eigenkapital (Fonds und noch nicht abgeschlossenes Ergebnis), nach den Gruppen des Kontenplans | einen Tag |
+| Erfolgsrechnung – nur mit [Anlagen und Abgrenzungen](#anlagen-und-abgrenzungen-für-die-bilanz) | Erträge und Aufwände je Konto nach den Gruppen des Kontenplans, auf Wunsch einer Kostenstelle | eine Periode |
 
 **Nach den Gruppen des Kontenplans.** Bilanz, Erfolgsrechnung, Einnahmen-Ausgaben-Rechnung, Vermögensübersicht und Budget
 zeigen die Konten unter ihren [Gruppen](#gruppen), jede Gruppe mit einer Zeile *Summe &lt;Gruppe&gt;*, danach die Summe der Art:
@@ -1606,11 +1608,11 @@ Organisation braucht (siehe Tabelle oben).
 *Finanzen → Berichte → Berichtspaket (PDF)*, Periode wählen: ein PDF für die Rechnungsprüfer:innen mit
 
 1. einem **Deckblatt**: Organisation, Periode mit Daten und Stand (abgeschlossen am … von …, oder *offen – vorläufig*), Grund der letzten
-   Wiedereröffnung, wann und von wem das Paket erstellt wurde, Kennzahlen (Einnahmen, Ausgaben und Überschuss nach Zahlung, Ergebnis der
-   Erfolgsrechnung, Geldbestand am Anfang und am Ende, Reinvermögen, Zahl der Buchungen), **Kontrollen**, die aufgehen müssen
+   Wiedereröffnung, wann und von wem das Paket erstellt wurde, Kennzahlen (Einnahmen, Ausgaben und Überschuss nach Zahlung, mit Bilanz
+   auch das Ergebnis der Erfolgsrechnung, Geldbestand am Anfang und am Ende, Reinvermögen, Zahl der Buchungen), **Kontrollen**, die aufgehen müssen
    (Einnahmen-Ausgaben-Rechnung, Vermögensübersicht, Journal: Soll = Haben), und dem Inhalt;
-2. der Einnahmen-Ausgaben-Rechnung, der Vermögensübersicht am Anfang und am Ende der Periode, der Bilanz, der Erfolgsrechnung, den
-   Kostenstellen (wenn eingeschaltet), dem **Budget** (wenn Budgets verwendet werden und die Periode eines hat), dem Fondsspiegel (wenn eingeschaltet), dem
+2. der Einnahmen-Ausgaben-Rechnung, der Vermögensübersicht am Anfang und am Ende der Periode, der Bilanz und der Erfolgsrechnung (nur mit
+   Anlagen und Abgrenzungen), den Kostenstellen (wenn eingeschaltet), dem **Budget** (wenn Budgets verwendet werden und die Periode eines hat), dem Fondsspiegel (wenn eingeschaltet), dem
    **Anlagenspiegel** (wenn es Anlagen gibt), den offenen Posten, den **offenen Eingangsrechnungen** am letzten Tag (wenn es
    Eingangsrechnungen gibt) und dem Journal.
 

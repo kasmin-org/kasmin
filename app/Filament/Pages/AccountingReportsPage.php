@@ -48,7 +48,8 @@ class AccountingReportsPage extends Page
     /** Rows of a report shown on the page at most (0.45); the exports have all of them. The journal is shown in pages instead. */
     public const SCREEN_ROWS = 1000;
 
-    public string $report = 'balance';
+    /** The income and expenditure account first: what an association without a balance sheet reports. */
+    public string $report = 'cash';
 
     public ?int $period = null;
 
@@ -88,9 +89,9 @@ class AccountingReportsPage extends Page
 
     public function mount(): void
     {
-        $this->report = (string) request()->query('report', 'balance');
-        if ($this->report === 'budget' && ! Accounting::budgets()) {
-            $this->report = 'balance'; // a link to the budget while "Use budgets" is off (0.39)
+        $this->report = (string) request()->query('report', 'cash');
+        if (! array_key_exists($this->report, $this->reports())) {
+            $this->report = 'cash'; // a link to a report that is switched off, e.g. the budget while "Use budgets" is off
         }
         $this->account = request()->integer('account') ?: null;
         // The booking period chosen at the top of the menu; up to today while it runs, else (a period in the past, or
@@ -119,7 +120,9 @@ class AccountingReportsPage extends Page
 
         return array_filter($all, fn (string $key) => match ($key) {
             'cost_centers' => Accounting::costCenters(),
-            'fixed_assets' => Accounting::balanceSheet(),
+            // Balance sheet and income statement count open invoices and show another result than the income and
+            // expenditure account; only an association that keeps a balance sheet needs them.
+            'balance', 'income', 'fixed_assets' => Accounting::balanceSheet(),
             'budget' => Accounting::budgets(), // 0.39: "Use budgets"
             'funds' => Accounting::funds(),
             default => true,
@@ -154,6 +157,9 @@ class AccountingReportsPage extends Page
         $reports = app(Reports::class);
         $annual = app(AnnualReports::class);
         $period = Period::query()->find($this->period);
+        if (! array_key_exists($this->report, $this->reports())) {
+            return null; // switched off meanwhile, or a name typed into the request
+        }
 
         return match ($this->report) {
             'balance' => $reports->balanceSheet(Carbon::parse($this->day ?? LocalTime::today())),
@@ -162,7 +168,7 @@ class AccountingReportsPage extends Page
             'assets' => $annual->assets(Carbon::parse($this->day ?? LocalTime::today()), filled($this->compare) ? Carbon::parse((string) $this->compare) : null),
             'journal' => $period !== null ? $annual->journal($period->starts_on, $period->ends_on, (string) __('statements.journal.of_period', ['period' => $period->name]), $journalPage) : null,
             'cost_centers' => $period !== null ? $reports->costCenters($period) : null,
-            'budget' => $period !== null && Accounting::budgets() ? $reports->budget($period, Accounting::costCenters() ? CostCenter::query()->find($this->costCenter) : null) : null,
+            'budget' => $period !== null ? $reports->budget($period, Accounting::costCenters() ? CostCenter::query()->find($this->costCenter) : null) : null,
             'funds' => $period !== null ? $reports->funds($period) : null,
             'ledger' => ($account = Account::query()->find($this->account)) !== null ? $reports->ledger($account, Carbon::parse($this->from ?? LocalTime::today()), Carbon::parse($this->to ?? LocalTime::today())) : null,
             'open_items' => $reports->openItems(Carbon::parse($this->day ?? LocalTime::today())),

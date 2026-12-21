@@ -44,9 +44,12 @@ class ReportPack
         $tables = [
             'cash' => $this->annual->incomeAndExpenditure($period),
             'assets' => $this->annual->assets($end, $start->copy()->subDay()),
-            'balance' => $this->reports->balanceSheet($end),
-            'income' => $this->reports->incomeStatement($period),
         ];
+        // Only with a balance sheet: its result counts open invoices and differs from the income and expenditure account.
+        if (Accounting::balanceSheet()) {
+            $tables['balance'] = $this->reports->balanceSheet($end);
+            $tables['income'] = $this->reports->incomeStatement($period);
+        }
         if (Accounting::costCenters()) {
             $tables['cost_centers'] = $this->reports->costCenters($period);
         }
@@ -75,7 +78,8 @@ class ReportPack
                 : (string) __('statements.pack.open'),
             'reopened' => $period->reopened_reason,
             'figures' => [
-                'income' => $figures['income'], 'expense' => $figures['expense'], 'surplus' => $figures['surplus'], 'result' => $figures['result'],
+                'income' => $figures['income'], 'expense' => $figures['expense'], 'surplus' => $figures['surplus'],
+            ] + (Accounting::balanceSheet() ? ['result' => $figures['result']] : []) + [
                 'money_start' => $figures['money_start'], 'money_end' => $figures['money_end'], 'net' => $figures['net'], 'bookings' => $figures['bookings'],
             ],
             'checks' => [

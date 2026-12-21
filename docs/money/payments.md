@@ -61,7 +61,9 @@ remembers it: upload **the same file again**, the import goes on where it stoppe
 
 - **Matched automatically:** the reference names the payment reference (RF…) or the invoice number, and the amount is not higher than
   the open one. If a transfer names several invoices and the sum fits, Kasmin matches all of them.
-- **Suggestion:** the same amount as an open invoice, and the surname of the paying person is in the name. Confirm with **Confirm
+- **Suggestion:** The reference names an invoice, but the amount is **higher** than the open one. Or: The amount is exactly that of
+  an open invoice, and the name on the statement contains the **last name** (the last word of the name on the invoice) – but
+  only if exactly **one** open invoice fits like that. Confirm with **Confirm
   suggestion**, or tick several and choose **Confirm suggestions**.
 - **Not matched:** you choose in the row:
   - **Assign** to an invoice;

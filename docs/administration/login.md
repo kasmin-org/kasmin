@@ -44,7 +44,7 @@ The Sportverein Beispieltal has left the minimum age at 14:
    otherwise they enter their address on the login page themselves.
 
 The address you entered becomes confirmed when the person logs in with a link or code for the first time. Until then you can still fix a
-typing error. An import sends no mails: All members can log in the next day.
+typing error. An import sends no mails: Whoever is in Kasmin with an imported address can log in at once: they enter their address on the login page and get the link.
 
 ### Change the minimum age
 

@@ -61,7 +61,9 @@ merkt es sich: Laden Sie **dieselbe Datei noch einmal** hoch, der Import macht d
 
 - **Automatisch zugeordnet:** Der Verwendungszweck nennt die Zahlungsreferenz (RF…) oder die Rechnungsnummer, und der Betrag ist
   nicht höher als der offene. Nennt eine Überweisung mehrere Rechnungen und passt die Summe, ordnet Kasmin alle zu.
-- **Vorschlag:** gleicher Betrag wie eine offene Rechnung, und der Nachname der zahlenden Person steht im Namen. Bestätigen Sie
+- **Vorschlag:** Der Verwendungszweck nennt eine Rechnung, aber der Betrag ist **höher** als der offene. Oder: Der Betrag ist
+  genau der einer offenen Rechnung, und der Name auf dem Auszug enthält den **Nachnamen** (das letzte Wort des Namens auf der
+  Rechnung) – aber nur, wenn genau **eine** offene Rechnung so passt. Bestätigen Sie
   mit **Vorschlag bestätigen**, oder haken Sie mehrere an und wählen Sie **Vorschläge bestätigen**.
 - **Nicht zugeordnet:** Sie wählen in der Zeile:
   - **Zuordnen** zu einer Rechnung;

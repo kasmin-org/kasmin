@@ -45,7 +45,7 @@ Der Sportverein Beispieltal hat das Mindestalter auf 14 gelassen:
    einladen wollen; sonst gibt sie ihre Adresse selbst auf der Anmeldeseite ein.
 
 Die eingetragene Adresse ist bestätigt, sobald die Person sich zum ersten Mal mit Link oder Code angemeldet hat. Bis dahin können
-Sie einen Tippfehler noch ausbessern. Ein Import schickt keine Mails: Alle Mitglieder können sich am nächsten Tag anmelden.
+Sie einen Tippfehler noch ausbessern. Ein Import schickt keine Mails: Wer mit einer importierten Adresse in Kasmin steht, kann sich sofort anmelden: Die Person gibt ihre Adresse auf der Anmeldeseite ein und bekommt den Link.
 
 ### Das Mindestalter ändern
 

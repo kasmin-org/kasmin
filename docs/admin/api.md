@@ -240,7 +240,7 @@ Scopes `people:read` / `people:write`.
   (`locked`, `no_address` or `too_young`; an anonymised person answers `404`), `addresses` (`address`, `confirmed`), `last_login_at`,
   `locked` (`at`, `reason`, `by`, or `null`; the reason not for a token for AI assistants) and `minimum_age`. The emergency lock needs the own scope
   `logins:write`: `POST /people/{id}/login/lock` (`reason`, required, at most 500 characters) ends at once all sessions, links in
-  mails, login codes, approval links and API tokens of the person; `POST /people/{id}/login/unlock` (optional `note`) lifts it.
+  mails, login codes and API tokens of the person; `POST /people/{id}/login/unlock` (optional `note`) lifts it.
   The own login and the last administrator who can log in are refused (`403`), a second lock or an unlock without lock answers
   `422`. All four answer with the login as `GET /people/{id}/login` shows it.
 - The legal guardian (exactly one per child, who registers, pays and sees the child in the portal – see

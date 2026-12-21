@@ -551,6 +551,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   `max_items` and `approvals_needed` are gone. The forced approval of mailings started by an AI token is unchanged. REST and MCP: `max_items`,
   `approvals_needed`, `approver_roles` and `approver_roles_default` are gone from `create_automation`, `update_automation` and the answers; a request that still
   sends one of them or `mode: manual` is answered with `422` instead of being ignored, so nobody gets one approval where it asked for two.
+- **BREAKING: nobody approves from the mail without a login any more.** The mail about an automation that waits names what is planned and has one button,
+  *Review and decide*; it opens the request in *Administration → Automations → Runs and approvals* after the normal login. The personal links with their own
+  page (`/approvals/…`), the table `automation_approval_tokens` and the closing of such links when a login is locked are gone – a forwarded mail
+  decides nothing. REST and MCP have no approval links; `POST /people/{id}/login/lock` no longer counts `approval_links`.
 
 <!-- N10 -->
 

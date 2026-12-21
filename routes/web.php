@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\ApiDescriptionController;
-use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\StepUpController;
 use App\Http\Controllers\CalendarController;
@@ -124,10 +123,6 @@ Route::post('/login/link/{token}/switch', [LoginController::class, 'switchLink']
 Route::get('/install/open/{token}', [LoginController::class, 'afterInstallation'])->middleware('throttle:login-link')->name('install.open');
 Route::post('/login/confirm-address', [LoginController::class, 'sendConfirmation'])->middleware(['auth', 'throttle:login-send'])->name('login.confirm_address');
 
-// Approval links of automations: the token is personal, one-time and expiring; GET only shows the plan.
-Route::get('/approvals/done', [ApprovalController::class, 'done'])->name('approvals.done');
-Route::get('/approvals/{token}', [ApprovalController::class, 'show'])->name('approvals.show');
-Route::post('/approvals/{token}', [ApprovalController::class, 'decide'])->middleware('throttle:approvals')->name('approvals.decide');
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');

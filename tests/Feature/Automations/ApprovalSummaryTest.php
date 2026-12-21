@@ -76,13 +76,12 @@ class ApprovalSummaryTest extends TestCase
         $this->assertStringContainsString('Offer a place to Bay Birch', $mail->html);
         $this->assertStringNotContainsString('Still open from earlier', $mail->html);
 
-        // Every request has its own personal link, made when the mail is sent.
+        // Every request has its own button to its page in the administration, which asks for the login.
         $sent = MailLinks::resolve($mail)['html'];
         $this->assertStringNotContainsString(MailLinks::PLACEHOLDER, $sent);
-        preg_match_all('#/approvals/([A-Za-z0-9]{48})#', $sent, $m);
-        $tokens = array_values(array_unique($m[1]));
-        $this->assertCount(2, $tokens);
-        $this->assertSame([$first->id, $second->id], array_map(fn (string $t) => app(Approvals::class)->findByToken($t)?->automation_run_id, $tokens));
+        $this->assertStringContainsString('/admin/automation-runs/'.$first->id.'"', $sent);
+        $this->assertStringContainsString('/admin/automation-runs/'.$second->id.'"', $sent);
+        $this->assertStringNotContainsString('/approvals/', $sent);
 
         // Later the same day and the next morning: nothing new, no mail.
         app(Engine::class)->tick();

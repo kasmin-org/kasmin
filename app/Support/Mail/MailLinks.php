@@ -2,20 +2,18 @@
 
 namespace App\Support\Mail;
 
-use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
-use App\Support\Automations\Approvals;
 use App\Support\Input\EmailAddress;
 use App\Support\Language;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
 
 /**
- * Personal login and approval links of mails. Stored mails only contain a placeholder; the link is made when the mail is
+ * Personal login links of mails. Stored mails only contain a placeholder; the link is made when the mail is
  * sent, so nobody can use the link of somebody else from the mail log, the review of a mailing or a backup.
  */
 class MailLinks
@@ -98,19 +96,6 @@ class MailLinks
             $date = $until !== null ? Carbon::parse($until)->settings(['locale' => Language::current()])->isoFormat('LL') : null;
             [$html, $text] = [self::until($html, $date), self::until($text, $date)];
         }
-        // A summary holds several requests: each one has its own placeholder with the number of the run.
-        if (preg_match_all('#/approvals/'.preg_quote(self::PLACEHOLDER, '#').'-(\d+)#', $html.$text, $m) > 0) {
-            foreach (array_unique($m[1]) as $runId) {
-                $link = self::approvalLink($mail, (int) $runId);
-                $pattern = '#https?://[^\s"\'<>]*?/approvals/'.preg_quote(self::PLACEHOLDER, '#').'-'.$runId.'(?!\d)#';
-                [$html, $text] = [(string) preg_replace($pattern, $link, $html), (string) preg_replace($pattern, $link, $text)];
-            }
-        }
-        if (str_contains($html.$text, '/approvals/'.self::PLACEHOLDER)) {
-            $link = self::approvalLink($mail);
-            [$html, $text] = [self::replace($html, $link, 'approvals'), self::replace($text, $link, 'approvals')];
-        }
-
         return ['html' => $html, 'text' => $text];
     }
 
@@ -134,23 +119,6 @@ class MailLinks
     public static function replace(string $content, string $link, string $path = 'login/link'): string
     {
         return (string) preg_replace('#https?://[^\s"\'<>]*?/'.$path.'/'.preg_quote(self::PLACEHOLDER, '#').'#', $link, $content);
-    }
-
-    /** Link to decide about a run; without the right receiver only the page in the admin interface, which needs a login. */
-    private static function approvalLink(OutgoingMail $mail, ?int $runId = null): string
-    {
-        $ids = collect($mail->attachments ?? [])->pluck('approval_run_id')->filter()->map(fn ($id) => (int) $id);
-        $id = $runId !== null ? ($ids->contains($runId) ? $runId : 0) : (int) ($ids->first() ?? 0);
-        $run = $id > 0 ? AutomationRun::query()->with('automation')->find($id) : null;
-        $person = $mail->person_id !== null ? Person::query()->find($mail->person_id) : null;
-        $approvals = app(Approvals::class);
-        // Only to a login address of an approver who may log in (not locked).
-        if ($run === null || $person === null || ! $run->isPending() || Sender::testAddress() !== null || ! $person->mayLogIn()
-            || Logins::addresses($person)->doesntContain('value', EmailAddress::normalise($mail->to_address)) || $approvals->approvers()->doesntContain('id', $person->id)) {
-            return self::absolute(url('/admin/automation-runs'.($run !== null ? '/'.$run->id : '')));
-        }
-
-        return $approvals->link($run, $person);
     }
 
     /** @return array{0: string, 1: Carbon|null} the link and until when it is valid */

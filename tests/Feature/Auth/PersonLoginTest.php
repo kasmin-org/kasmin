@@ -7,8 +7,6 @@ use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Mail\LoginLinkMail;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
-use App\Models\Automation;
-use App\Models\AutomationRun;
 use App\Models\ContactPoint;
 use App\Models\LoginToken;
 use App\Models\OutgoingMail;
@@ -22,7 +20,6 @@ use App\Support\Auth\Permissions;
 use App\Support\Auth\PersonGuard;
 use App\Support\Auth\PersonProvider;
 use App\Support\Auth\RememberedDevices;
-use App\Support\Automations\Approvals;
 use App\Support\Events\PublicForms;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Composer;
@@ -278,7 +275,7 @@ class PersonLoginTest extends TestCase
         $this->assertSame(0, DB::table('email_changes')->where('person_id', $robin->id)->count(), 'a pending change of the address cannot be confirmed');
         $this->app['auth']->forgetGuards();
         $this->withToken($token['plain'])->getJson('/api/v1/me')->assertUnauthorized();
-        $this->assertEquals(['sessions' => 2, 'links' => 2, 'approval_links' => 0, 'api_tokens' => 1], array_intersect_key(AuditEvent::query()->where('action', 'login.locked')->sole()->meta ?? [], array_flip(['sessions', 'links', 'approval_links', 'api_tokens'])));
+        $this->assertEquals(['sessions' => 2, 'links' => 2, 'api_tokens' => 1], array_intersect_key(AuditEvent::query()->where('action', 'login.locked')->sole()->meta ?? [], array_flip(['sessions', 'links', 'api_tokens'])));
 
         // No new login mail, no link in mails: the person is not told anything different (no enumeration).
         Mail::fake();
@@ -462,19 +459,6 @@ class PersonLoginTest extends TestCase
         $sam = $this->person('Sam', 'sam@example.org');
         $this->actingAs($sam)->withSession(['login_scope' => 'limited'])->post(route('portal.profile.deletion'), ['confirm' => '1'])->assertRedirect(route('step-up'));
         $this->assertSame(0, DB::table('consents')->where('person_id', $sam->id)->count());
-    }
-
-    public function test_an_approval_link_of_a_locked_approver_decides_nothing(): void
-    {
-        $ada = $this->admin();
-        $bo = $this->role($this->person('Bo', 'bo@example.org'), 'board');
-        $run = AutomationRun::query()->create(['automation_id' => Automation::query()->value('id'), 'trigger' => 'manual', 'status' => 'pending_approval', 'plan' => [], 'expires_at' => now()->addDay()]);
-        $link = app(Approvals::class)->link($run, $bo);
-        $token = basename($link);
-        app(LoginLock::class)->lock($bo, $ada, 'Mailbox');
-        $this->post('/approvals/'.$token, ['decision' => 'approve'])->assertRedirect();
-        $this->assertSame('pending_approval', $run->refresh()->status);
-        $this->assertSame(0, DB::table('automation_approval_tokens')->where('person_id', $bo->id)->count(), 'the lock ended the link');
     }
 
     public function test_the_login_page_shows_the_same_answer_for_every_address(): void

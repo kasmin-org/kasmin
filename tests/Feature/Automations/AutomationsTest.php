@@ -2,12 +2,13 @@
 
 namespace Tests\Feature\Automations;
 
+use App\Filament\Resources\AutomationRuns\Pages\ViewAutomationRun;
 use App\Filament\Resources\Automations\Pages\EditAutomation;
 use App\Models\Automation;
-use App\Models\AutomationApprovalToken;
 use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\Form;
+use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
@@ -29,6 +30,8 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -106,11 +109,11 @@ class AutomationsTest extends TestCase
         $this->assertSame([], array_values(array_intersect(['close_event', 'waitlist_positions', 'payment_followup', 'deposit_invoices', 'balance_invoices', 'event_information'],
             Automation::query()->pluck('key')->all())));
         $this->assertSame([], array_values(array_intersect(['close_event', 'waitlist_positions', 'payment_followup', 'invoice_run', 'send_template'], array_keys(Engine::ACTIONS))));
-        $this->assertFalse(\App\Models\MailTemplate::query()->where('key', 'waitlist_position')->exists());
-        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('participations', 'notified_position'));
+        $this->assertFalse(MailTemplate::query()->where('key', 'waitlist_position')->exists());
+        $this->assertFalse(Schema::hasColumn('participations', 'notified_position'));
     }
 
-    public function test_cancellation_offers_the_place_after_approval_by_mail_link(): void
+    public function test_cancellation_offers_the_place_after_approval_in_the_administration(): void
     {
         $this->automation('waitlist_offers');
         $a = $this->family('Alpha');
@@ -126,28 +129,21 @@ class AutomationsTest extends TestCase
         $request = OutgoingMail::query()->where('to_address', 'board@example.org')->firstOrFail();
         $this->assertStringContainsString('Approval needed', $request->subject);
 
-        // A link opens a page; GET does not decide.
-        $this->assertSame(0, AutomationApprovalToken::query()->count(), 'the stored mail has no link that decides');
-        $this->assertStringContainsString('/approvals/'.MailLinks::PLACEHOLDER, $request->html);
-        $this->post('/approvals/'.MailLinks::PLACEHOLDER, ['decision' => 'approve']);
-        $this->assertSame('pending_approval', $run->refresh()->status);
-        $sent = MailLinks::resolve($request);
-        $this->assertSame(1, preg_match('#/approvals/([A-Za-z0-9]{48})\?decision=approve#', $sent['html'], $m));
-        $this->assertDoesNotMatchRegularExpression('#/approvals/[A-Za-z0-9]{48}#', $request->refresh()->html.$request->text);
-        $token = $m[1] ?? '';
-        $this->get('/approvals/'.$token)->assertOk()->assertSee('Yes, run it')->assertSee('Kid Gamma');
+        // The button leads to the request in the administration, which asks for the login: nothing is decided by the mail.
+        $this->assertStringContainsString('/admin/automation-runs/'.$run->id, MailLinks::resolve($request)['html']);
+        $this->assertStringNotContainsString('/approvals/', MailLinks::resolve($request)['html']);
+        $this->get('/admin/automation-runs/'.$run->id)->assertRedirect();
         $this->assertSame('pending_approval', $run->refresh()->status);
 
-        $this->post('/approvals/'.$token, ['decision' => 'approve'])->assertRedirect('/approvals/done');
+        $this->withoutMiddleware(AuthenticateSession::class);
+        $this->actingAs($this->board)->withSession(['two_factor_passed' => true]);
+        Livewire::test(ViewAutomationRun::class, ['record' => $run->id])->callAction('approve', data: ['included' => array_column($run->plan, 'key')]);
         $offered = Participation::query()->findOrFail($waiting->id);
         $this->assertSame('offered', $offered->status);
         $this->assertNotNull($offered->offer_expires_at);
         $this->assertSame('done', $run->refresh()->status);
         $this->assertSame($this->board->id, $run->refresh()->decided_by_id);
         $this->assertTrue(OutgoingMail::query()->where('to_address', 'gamma@example.org')->where('subject', 'like', 'A place is free%')->exists());
-
-        // The link works only once.
-        $this->get('/approvals/'.$token)->assertSee('Link no longer valid');
     }
 
     public function test_guardian_accepts_or_offer_expires_and_moves_on(): void
@@ -264,40 +260,22 @@ class AutomationsTest extends TestCase
         $engine->decide($third, $outsider, true);
     }
 
-    public function test_approval_links_only_for_the_approver_and_not_in_the_test_mode(): void
+    /** The mail leads to the login; there is no page outside the administration that decides with a link. */
+    public function test_there_is_no_link_that_decides_without_the_login(): void
     {
         $this->family('Alpha');
         $run = app(Engine::class)->trigger($this->confirming(), 'scheduled', $this->event, 'x');
         $this->assertNotNull($run);
-        $mail = OutgoingMail::query()->where('to_address', 'board@example.org')->latest('id')->firstOrFail();
-        $safe = fn (): bool => ! preg_match('#/approvals/[A-Za-z0-9]{48}#', MailLinks::resolve($mail)['html']) && str_contains(MailLinks::resolve($mail)['html'], '/admin/automation-runs/');
-        $other = Person::factory()->create();
-        $person = $mail->person_id;
-        $mail->forceFill(['person_id' => $other->id]);
-        $this->assertTrue($safe(), 'somebody else');
-        $mail->forceFill(['person_id' => $person, 'to_address' => 'else@example.org']);
-        $this->assertTrue($safe(), 'another address');
-        $mail->forceFill(['to_address' => 'board@example.org']);
+        $token = str_repeat('a', 48);
+        $this->get('/approvals/'.$token)->assertNotFound();
+        $this->post('/approvals/'.$token, ['decision' => 'approve'])->assertNotFound();
+        $this->assertSame('pending_approval', $run->refresh()->status);
+        $this->assertFalse(Schema::hasTable('automation_approval_tokens'));
+        // The mail is the same for everybody, also in the test mode: it only names the page.
         Settings::set('mail_test_address', 'test@example.org');
-        $this->assertTrue($safe(), 'test mode');
+        $this->assertStringNotContainsString('/approvals/', MailLinks::resolve(OutgoingMail::query()->where('to_address', 'board@example.org')->latest('id')->firstOrFail())['html']);
         Settings::set('mail_test_address', '');
-        app(Engine::class)->decide($run, $this->board, false);
-        $this->assertTrue($safe(), 'already decided');
-    }
-
-    public function test_mail_link_is_invalid_once_someone_decided_elsewhere(): void
-    {
-        $this->family('Alpha');
-        $run = app(Engine::class)->trigger($this->confirming(), 'scheduled', $this->event, 'x');
-        $this->assertNotNull($run);
-        $mail = OutgoingMail::query()->where('to_address', 'board@example.org')->latest('id')->firstOrFail();
-        $this->assertSame(1, preg_match('#/approvals/([A-Za-z0-9]{48})#', MailLinks::resolve($mail)['html'], $m));
-        $token = $m[1] ?? '';
-
-        app(Engine::class)->decide($run, $this->board, false, [], 'decided in the inbox');
-        $this->get('/approvals/'.$token)->assertOk()->assertSee('Link no longer valid')->assertDontSee('Yes, run it');
-        $this->post('/approvals/'.$token, ['decision' => 'approve'])->assertRedirect('/approvals/'.$token);
-        $this->assertSame('denied', $run->refresh()->status);
+        $this->assertFalse(Route::has('approvals.show'));
     }
 
     public function test_pending_requests_expire_and_are_reminded(): void

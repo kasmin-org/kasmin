@@ -590,16 +590,15 @@ class ApiParityTest extends TestCase
         $placeholder = MailLinks::placeholder();
         $stored = OutgoingMail::query()->create(['to_address' => 'ann@example.org', 'person_id' => $ann->id, 'subject' => 'Your login', 'html' => '<a href="'.$placeholder.'">Log in</a>', 'text' => 'Log in: '.$placeholder, 'status' => 'queued']);
         OutgoingMail::query()->create(['to_address' => 'ben@example.org', 'subject' => 'Old', 'html' => 'x', 'status' => 'sent', 'sent_at' => now(),
-            'text' => 'Log in: '.url('/login/link/SECRETTOKEN123').' or decide: '.url('/approvals/SECRETAPPROVAL456?x=1')]);
+            'text' => 'Log in: '.url('/login/link/SECRETTOKEN123')]);
         $this->assertNotSame($placeholder, MailLinks::resolve($stored)['text']);
         $log = $this->withToken($token)->getJson('/api/v1/outgoing-mails')->assertOk()->assertJsonPath('meta.total', 2);
         $body = (string) $log->getContent();
         $this->assertStringNotContainsString('SECRETTOKEN123', $body);
-        $this->assertStringNotContainsString('SECRETAPPROVAL456', $body);
         $this->assertStringNotContainsString('<a href', $body);
         foreach ($log->json('data') as $mail) {
             $this->assertArrayNotHasKey('html', $mail);
-            $this->assertSame(0, preg_match('#/(login/link|approvals)/(?!'.MailLinks::PLACEHOLDER.')#', $mail['text']), 'only the placeholder may be in a stored mail');
+            $this->assertSame(0, preg_match('#/login/link/(?!'.MailLinks::PLACEHOLDER.')#', $mail['text']), 'only the placeholder may be in a stored mail');
         }
         $this->assertSame(0, DB::table('login_tokens')->count(), 'reading the log makes no login link');
         $this->withToken($token)->getJson('/api/v1/outgoing-mails?status=sent')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.to', 'ben@example.org');

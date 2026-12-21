@@ -30,7 +30,7 @@ class LoginsController extends ApiController
 
     /**
      * Locks the login for now (emergency action): reason is required (at most 500 characters) and kept in the audit log.
-     * Ends at once all sessions, links in mails, login codes, approval links and API tokens of the person. Refused for the
+     * Ends at once all sessions, links in mails, login codes and API tokens of the person. Refused for the
      * own login (403) and for the last administrator who can log in (403); 422 if it is locked already.
      */
     public function lock(Request $request, string $person): JsonResponse

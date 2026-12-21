@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_outgoing_mails')]
-#[Description('The mail log, newest first: recipient, subject, text, kind, status and error. Personal login and approval links are never part of the answer. In pages; meta has total, page and last_page.')]
+#[Description('The mail log, newest first: recipient, subject, text, kind, status and error. Personal login links are never part of the answer. In pages; meta has total, page and last_page.')]
 #[IsReadOnly]
 class ListOutgoingMails extends ApiTool
 {

@@ -13,7 +13,7 @@
                 @endforeach
                 </ul>
                 @if (count($run->plan ?? []) > count($items))<p style="margin:0 0 8px;">{{ __('automations.mail.more', ['count' => count($run->plan) - count($items)], $locale) }}</p>@endif
-                {{ \App\Support\Mail\MailHtml::buttons([['url' => $url($run).'?decision=approve', 'label' => __('automations.mail.approve', [], $locale)], ['url' => $url($run).'?decision=deny', 'label' => __('automations.mail.deny', [], $locale), 'quiet' => true]]) }}
+                {{ \App\Support\Mail\MailHtml::buttons([['url' => $url($run), 'label' => __('automations.mail.review', [], $locale)]]) }}
                 {{ \App\Support\Mail\MailHtml::note(__('automations.mail.summary_until', ['date' => $run->expires_at?->locale($locale)->isoFormat('L')], $locale)) }}
             </td></tr></table>
         @endforeach

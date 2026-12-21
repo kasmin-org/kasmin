@@ -10,5 +10,5 @@
 @if (count($run->plan) > count($items))
 <p>{{ __('automations.mail.more', ['count' => count($run->plan) - count($items)], $locale) }}</p>
 @endif
-{{ \App\Support\Mail\MailHtml::buttons([['url' => $url.'?decision=approve', 'label' => __('automations.mail.approve', [], $locale)], ['url' => $url.'?decision=deny', 'label' => __('automations.mail.deny', [], $locale), 'quiet' => true]]) }}
+{{ \App\Support\Mail\MailHtml::buttons([['url' => $url, 'label' => __('automations.mail.review', [], $locale)]]) }}
 {{ \App\Support\Mail\MailHtml::note(__('automations.mail.note', ['date' => $run->expires_at?->locale($locale)->isoFormat('LLL')], $locale)) }}

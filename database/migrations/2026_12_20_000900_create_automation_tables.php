@@ -60,16 +60,6 @@ return new class extends Migration
             $table->unique(['automation_id', 'subject']);
         });
 
-        Schema::create('automation_approval_tokens', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('automation_run_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('person_id')->constrained()->cascadeOnDelete();
-            $table->string('token_hash', 64)->unique();
-            $table->dateTime('expires_at');
-            $table->dateTime('used_at')->nullable();
-            $table->datetimes();
-        });
-
         Schema::create('webhooks', function (Blueprint $table) {
             $table->id();
             $table->string('name', 120);

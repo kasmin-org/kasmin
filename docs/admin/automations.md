@@ -24,10 +24,10 @@ administration). One approval is enough, and a denial cancels. The other approve
 
 ## Approval by e-mail
 
-- The e-mail contains the planned actions and the buttons **Yes, run it** and **No, cancel**. Each button opens a
-  page – **nothing is decided by opening a link** (mail scanners open links automatically). On that page you
-  confirm, can untick single actions ("approve with changes") and add a comment.
-- Each link is personal, works **once** and expires with the request (default 7 days, `KASMIN_APPROVAL_DAYS`).
+- The e-mail contains the planned actions and the button **Review and decide**. It opens the request in *Administration → Automations →
+  Runs and approvals*, after the normal login – a mail that is forwarded decides nothing. There you approve, can untick single actions
+  ("approve with changes"), add a comment or deny.
+- A request expires after 7 days (`KASMIN_APPROVAL_DAYS`).
 - Halfway through, the approvers get one reminder. A request that expires without decision does nothing; the
   approvers are informed (notification topic *Approvals*).
 - While a request is open, the scheduler does not create a second one for the same automation and event.
@@ -128,7 +128,7 @@ are switched off) and the runs so far. The dashboard shows the runs of the next 
 ## Approvals by e-mail
 
 Approvers get **one e-mail with everything that waits for them** instead of one e-mail per request: all requests that came in since the last
-summary, each with what would happen and its own buttons *Yes, run it* / *No, cancel*. A request that is still open half-way to its end is
+summary, each with what would happen and its own button *Review and decide*. A request that is still open half-way to its end is
 named once more in the next summary.
 
 *Administration → Global settings → Approvals: summary by e-mail at*: the time of day (default 07:00). Several times are possible

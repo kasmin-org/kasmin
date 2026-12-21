@@ -54,7 +54,7 @@ return [
         'admin_address_by_token' => 'Login addresses of people with a role for the admin interface are given in the admin interface only, not with a token.',
         'address_taken' => 'Another person already logs in with :address. An address can be the login of one person only: remove the purpose "Login" here or at the other person.',
         'lock' => 'Lock the login for now', 'lock_submit' => 'Lock now', 'lock_reason' => 'Reason (in the audit log)',
-        'lock_hint' => 'Emergency action, e.g. when somebody else got into the mailbox of the person or a login is misused. The person is logged out at once everywhere; links in mails, login codes, approval links and API tokens stop working. Until the lock is lifted, the person cannot log in. Copies of the data and the deletion go on by mail or letter.',
+        'lock_hint' => 'Emergency action, e.g. when somebody else got into the mailbox of the person or a login is misused. The person is logged out at once everywhere; links in mails, login codes and API tokens stop working. Until the lock is lifted, the person cannot log in. Copies of the data and the deletion go on by mail or letter.',
         'lock_reason_required' => 'A reason is required.', 'lock_self' => 'You cannot lock your own login.', 'lock_last_administrator' => 'This is the last administrator who can log in: the login cannot be locked.',
         'already_locked' => 'The login is locked already.', 'not_locked' => 'The login is not locked.', 'not_allowed' => 'You may not change this.',
         'locked' => 'The login of :name is locked; all sessions, links and tokens have ended.', 'locked_since' => 'Locked since :date',

@@ -182,8 +182,7 @@ Kasmin keeps no accounts next to the people. Every person can be the login, and 
 | Last login | when the person last logged in |
 | Emergency lock | since when, the reason, and who locked the login |
 
-Sessions, login links and codes, remembered devices ([How long a login lasts](#how-long-a-login-lasts)), API tokens, approval
-links of automations, the columns *created by*, *changed by* and *decided by*, notifications and the audit
+Sessions, login links and codes, remembered devices ([How long a login lasts](#how-long-a-login-lasts)), API tokens, the columns *created by*, *changed by* and *decided by*, notifications and the audit
 log (actor type `person`) all refer to the person. So there is one rule about who may log in, in one place, and it is checked on
 every request. There is **no password**, also no hidden one.
 
@@ -415,7 +414,6 @@ an AI assistant does not lock anybody out on its own. Such a token does not see 
 - every session of the person stored in the database;
 - remembered devices: they are deleted (and the token of older cookies renewed), so the cookie stops working;
 - all login links and codes, and the links in mails (invoices, reminders, newsletter);
-- open approval links of automations;
 - a pending change of the address in the portal;
 - the personal calendar feed;
 - all API tokens of the person (they are revoked).
@@ -459,7 +457,6 @@ tokens that ended with the lock stay invalid: the person logs in again with a ne
  locked (time, reason, by whom) ──┬──► sessions in the database deleted
                                   ├──► remembered devices ended
                                   ├──► login links, codes and links in mails deleted
-                                  ├──► open approval links deleted
                                   ├──► pending change of the address deleted
                                   ├──► API tokens revoked
                                   └──► audit log: login.locked (reason, counts)

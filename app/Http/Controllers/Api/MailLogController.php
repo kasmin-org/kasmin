@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Versions of mail templates, the mail log, addresses that do not work and sender profiles. Scopes: mail:read,
  * mail:write; changing sender profiles needs settings:write. Passwords and keys of mail accounts are never part
- * of an answer, and mails are returned as stored: without personal login or approval links.
+ * of an answer, and mails are returned as stored: without personal login links.
  */
 class MailLogController extends ApiController
 {
@@ -49,7 +49,7 @@ class MailLogController extends ApiController
 
     /**
      * The mail log, newest first; filter by status (held, queued, paused, sending, sent, failed, bounced,
-     * cancelled) and person. In pages. The text is the stored one: a personal login or approval link is only made
+     * cancelled) and person. In pages. The text is the stored one: a personal login link is only made
      * when a mail is sent and is never part of this answer.
      */
     public function outgoing(Request $request): JsonResponse

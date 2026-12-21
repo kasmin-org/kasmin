@@ -246,7 +246,7 @@ Scopes `people:read` / `people:write`.
   `refusal` (`locked`, `no_address` oder `too_young`; eine anonymisierte Person antwortet mit `404`), `addresses` (`address`, `confirmed`), `last_login_at`,
   `locked` (`at`, `reason`, `by` oder `null`; die Begründung nicht für ein Token für KI-Assistenten) und `minimum_age`.
   Die Notfall-Sperre braucht den eigenen Scope `logins:write`: `POST /people/{id}/login/lock` (`reason`, Pflicht,
-  höchstens 500 Zeichen) beendet sofort alle Sitzungen, Links in Mails, Anmeldecodes, Freigabe-Links und API-Tokens der Person;
+  höchstens 500 Zeichen) beendet sofort alle Sitzungen, Links in Mails, Anmeldecodes und API-Tokens der Person;
   `POST /people/{id}/login/unlock` (freiwillig `note`) hebt sie auf. Die eigene Anmeldung und die letzte Administration, die sich
   anmelden kann, werden abgelehnt (`403`), eine zweite Sperre oder ein Aufheben ohne Sperre antwortet mit `422`. Alle vier
   antworten mit der Anmeldung, wie `GET /people/{id}/login` sie zeigt.

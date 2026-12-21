@@ -26,10 +26,10 @@ Vorstand und Administration). Eine Freigabe genügt, und eine Ablehnung bricht a
 
 ## Freigabe per E-Mail
 
-- Die E-Mail enthält die geplanten Aktionen und die Schaltflächen **Ja, ausführen** und **Nein, abbrechen**. Jede Schaltfläche öffnet eine
-  Seite – **durch das Öffnen eines Links wird nichts entschieden** (Mailprüfer öffnen Links automatisch). Auf dieser Seite
-  bestätigen Sie, können einzelne Aktionen abwählen („mit Änderungen freigeben“) und einen Kommentar ergänzen.
-- Jeder Link ist persönlich, funktioniert **einmal** und läuft mit der Anfrage ab (Voreinstellung 7 Tage, `KASMIN_APPROVAL_DAYS`).
+- Die E-Mail enthält die geplanten Aktionen und die Schaltfläche **Prüfen und entscheiden**. Sie öffnet die Anfrage unter *Administration →
+  Automatisierungen → Läufe und Freigaben*, nach der normalen Anmeldung – eine weitergeleitete Mail entscheidet nichts. Dort geben Sie frei,
+  können einzelne Aktionen abwählen („mit Änderungen freigeben“), einen Kommentar ergänzen oder ablehnen.
+- Eine Anfrage läuft nach 7 Tagen ab (`KASMIN_APPROVAL_DAYS`).
 - Nach der halben Zeit bekommen die Freigebenden eine Erinnerung. Eine Anfrage, die ohne Entscheidung abläuft, bewirkt nichts; die
   Freigebenden werden informiert (Benachrichtigungsthema *Freigaben*).
 - Solange eine Anfrage offen ist, legt der Scheduler für dieselbe Automatisierung und Veranstaltung keine zweite an.
@@ -132,7 +132,7 @@ ausgeschaltete) und die bisherigen Läufe. Das Dashboard zeigt die Läufe der n�
 ## Freigaben per E-Mail
 
 Freigebende bekommen **eine E-Mail mit allem, was auf sie wartet**, statt einer E-Mail pro Anfrage: alle Anfragen, die seit der letzten
-Zusammenfassung gekommen sind, jede mit dem, was passieren würde, und eigenen Schaltflächen *Ja, ausführen* / *Nein, abbrechen*. Eine Anfrage, die nach der halben Zeit noch offen ist,
+Zusammenfassung gekommen sind, jede mit dem, was passieren würde, und einer eigenen Schaltfläche *Prüfen und entscheiden*. Eine Anfrage, die nach der halben Zeit noch offen ist,
 wird in der nächsten Zusammenfassung noch einmal genannt.
 
 *Administration → Globale Einstellungen → Freigaben: Zusammenfassung per E-Mail um*: die Uhrzeit (Voreinstellung 07:00). Mehrere Uhrzeiten sind möglich

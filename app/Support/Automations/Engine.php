@@ -153,7 +153,6 @@ class Engine
             }
             foreach ($open as $old) {
                 $old->forceFill(['status' => 'expired', 'comment' => 'replaced by a manual run'])->save();
-                $old->tokens()->whereNull('used_at')->update(['used_at' => now()]);
             }
         }
         $plan = $this->preview($automation, $event, $context);
@@ -275,7 +274,6 @@ class Engine
             throw new RuntimeException(__('automations.errors.decided'));
         }
         $run->refresh();
-        $run->tokens()->whereNull('used_at')->update(['used_at' => now()]);
         Audit::record($approve ? 'automation.approved' : 'automation.denied', $run->automation, null, ['run' => $run->id, 'excluded' => count($run->excluded ?? []), 'comment' => $run->comment], null, $person->id);
         $this->approvals->informOthers($run, $person);
         if ($approve && $run->excluded !== null && $run->automation !== null && $this->action($run->automation) instanceof RemembersLeftOut) {

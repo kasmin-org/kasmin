@@ -59,12 +59,6 @@ class AutomationRun extends BaseModel
         return $this->belongsTo(Person::class, 'decided_by_id');
     }
 
-    /** @return HasMany<AutomationApprovalToken, $this> */
-    public function tokens(): HasMany
-    {
-        return $this->hasMany(AutomationApprovalToken::class);
-    }
-
     public function isPending(): bool
     {
         return $this->status === 'pending_approval' && ($this->expires_at === null || $this->expires_at->isFuture());

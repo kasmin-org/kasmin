@@ -191,7 +191,7 @@ Kasmin führt neben den Personen keine Konten. Jede Person kann der Zugang sein,
 | Notfall-Sperre | seit wann, die Begründung und wer die Anmeldung gesperrt hat |
 
 Sitzungen, Anmeldelinks und Codes, gemerkte Geräte ([Wie lange eine Anmeldung gilt](#wie-lange-eine-anmeldung-gilt)), API-Tokens,
-Freigabe-Links von Automatisierungen, die Spalten *angelegt von*, *geändert von* und *entschieden von*, Benachrichtigungen
+die Spalten *angelegt von*, *geändert von* und *entschieden von*, Benachrichtigungen
 und das Audit-Protokoll (Akteursart `person`) beziehen sich alle auf die Person. So gibt es
 eine Regel, wer sich anmelden darf, an einem Ort, und sie wird bei jeder Anfrage geprüft. Es gibt **kein Passwort**, auch kein
 verstecktes.
@@ -436,7 +436,6 @@ die Begründung einer Sperre nicht.
 - jede Sitzung der Person, die in der Datenbank gespeichert ist;
 - gemerkte Geräte: sie werden gelöscht (und das Token älterer Cookies erneuert), das Cookie funktioniert nicht mehr;
 - alle Anmeldelinks und Codes und die Links in Mails (Rechnungen, Erinnerungen, Newsletter);
-- offene Freigabe-Links von Automatisierungen;
 - eine offene Änderung der Adresse im Portal;
 - der persönliche Kalender-Feed;
 - alle API-Tokens der Person (sie werden widerrufen).
@@ -483,7 +482,6 @@ Code wieder an, und API-Tokens werden neu erstellt.
  gesperrt (Zeit, Begründung, von wem) ──┬──► Sitzungen in der Datenbank gelöscht
                                         ├──► gemerkte Geräte beendet
                                         ├──► Anmeldelinks, Codes und Links in Mails gelöscht
-                                        ├──► offene Freigabe-Links gelöscht
                                         ├──► offene Änderung der Adresse gelöscht
                                         ├──► API-Tokens widerrufen
                                         └──► Audit-Protokoll: login.locked (Begründung, Zahlen)

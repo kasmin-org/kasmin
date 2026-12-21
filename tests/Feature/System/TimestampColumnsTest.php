@@ -24,7 +24,7 @@ class TimestampColumnsTest extends TestCase
     private const array COLUMNS = [
         'participations' => 'registered_at', 'login_tokens' => 'expires_at', 'sign_ups' => 'expires_at',
         'email_changes' => 'expires_at', 'public_submissions' => 'expires_at',
-        'automation_approval_tokens' => 'expires_at', 'invoice_reminders' => 'sent_at',
+        'invoice_reminders' => 'sent_at',
     ];
 
     private function onMariaDbOrMySql(): bool

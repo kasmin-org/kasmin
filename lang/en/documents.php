@@ -46,8 +46,8 @@ return [
     'settings' => [
         'section' => 'Templates of invoices and letters',
         'section_without_letters' => 'Templates for invoices',
-        'description' => 'Which template prints what. An empty field uses the template of "Invoices". The templates are edited under "Invoice and letter templates".',
-        'description_without_letters' => 'Which template prints what. An empty field uses the template of "Invoices". The templates are edited under "Invoice templates".',
+        'description' => 'Which template prints what. An empty field uses the template of "Invoices". With more than one invoice template, membership fees, events, reminders and credit notes can have their own. The templates are edited under "Invoice and letter templates".',
+        'description_without_letters' => 'Which template prints what. An empty field uses the template of "Invoices". With more than one invoice template, membership fees, events, reminders and credit notes can have their own. The templates are edited under "Invoice templates".',
         'edit_link' => 'Edit templates',
         'same_as_invoices' => 'As invoices',
         'hints' => [

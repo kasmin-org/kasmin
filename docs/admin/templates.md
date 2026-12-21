@@ -256,7 +256,9 @@ with the pre-printed slips.
 
 ## 8. Which template prints what
 
-*Finance → Settings → Invoices*, section **Templates of invoices and letters**:
+*Finance → Settings → Invoices*, section **Templates of invoices and letters**. With one invoice template only *Invoices* and
+*Letters* are asked; the four rows between them appear once there is a second invoice template (e.g. one with a payment slip for
+membership fees):
 
 | Purpose | Used for | Empty |
 |---|---|---|

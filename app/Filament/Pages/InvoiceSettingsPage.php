@@ -149,8 +149,16 @@ class InvoiceSettingsPage extends SettingsPage
                     ->options(fn () => DocumentTemplate::query()->where('kind', DocumentTemplates::PURPOSES[$purpose])->orderBy('name')->pluck('name', 'id')->all())
                     ->required(in_array($purpose, ['invoice', 'letter'], true))->placeholder(__('documents.settings.same_as_invoices'))
                     ->helperText(__('documents.settings.hints.'.$purpose))
-                    ->visible(fn (): bool => in_array(DocumentTemplates::PURPOSES[$purpose], DocumentTemplates::kinds(), true)), array_keys(DocumentTemplates::PURPOSES))),
+                    ->visible(fn (): bool => in_array(DocumentTemplates::PURPOSES[$purpose], DocumentTemplates::kinds(), true)
+                        // With one invoice template every purpose prints with it: only invoices and letters are asked.
+                        && (in_array($purpose, ['invoice', 'letter'], true) || $this->severalInvoiceTemplates())), array_keys(DocumentTemplates::PURPOSES))),
         ];
+    }
+
+    /** Whether there is more than one invoice template; only then can membership fees, events, reminders and credit notes print with another one. */
+    private function severalInvoiceTemplates(): bool
+    {
+        return once(fn (): bool => DocumentTemplate::query()->where('kind', 'invoice')->count() > 1);
     }
 
     protected function storing(string $key, mixed $value): mixed

@@ -141,7 +141,14 @@ class DocumentTemplateEditorTest extends TestCase
     public function test_the_invoice_settings_assign_a_template_to_each_purpose(): void
     {
         $this->login('treasurer');
+        // With one invoice template everything prints with it: only invoices (and letters) are asked.
+        $this->assertSame(1, DocumentTemplate::query()->where('kind', 'invoice')->count());
+        $page = Livewire::test(InvoiceSettingsPage::class)->assertFormFieldVisible('document_template_invoice');
+        foreach (['membership', 'event', 'reminder', 'credit_note'] as $purpose) {
+            $page->assertFormFieldHidden('document_template_'.$purpose);
+        }
         $membership = DocumentTemplates::create('Membership', 'invoice');
+        Livewire::test(InvoiceSettingsPage::class)->assertFormFieldVisible('document_template_membership')->assertFormFieldVisible('document_template_credit_note');
         $letter = DocumentTemplate::query()->where('kind', 'letter')->sole();
         Livewire::test(InvoiceSettingsPage::class)->fillForm(['document_template_membership' => $membership->id])->call('save')->assertHasNoFormErrors();
         $this->assertSame((string) $membership->id, Settings::get('document_template_membership'));

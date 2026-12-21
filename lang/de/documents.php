@@ -46,8 +46,8 @@ return [
     'settings' => [
         'section' => 'Vorlagen für Rechnungen und Briefe',
         'section_without_letters' => 'Vorlagen für Rechnungen',
-        'description' => 'Welche Vorlage was druckt. Ein leeres Feld verwendet die Vorlage von „Rechnungen“. Bearbeitet werden die Vorlagen unter „Rechnungs- und Briefvorlagen“.',
-        'description_without_letters' => 'Welche Vorlage was druckt. Ein leeres Feld verwendet die Vorlage von „Rechnungen“. Bearbeitet werden die Vorlagen unter „Rechnungsvorlagen“.',
+        'description' => 'Welche Vorlage was druckt. Ein leeres Feld verwendet die Vorlage von „Rechnungen“. Gibt es mehr als eine Rechnungsvorlage, lassen sich auch Mitgliedsbeiträge, Veranstaltungen, Mahnungen und Gutschriften eigens zuordnen. Bearbeitet werden die Vorlagen unter „Rechnungs- und Briefvorlagen“.',
+        'description_without_letters' => 'Welche Vorlage was druckt. Ein leeres Feld verwendet die Vorlage von „Rechnungen“. Gibt es mehr als eine Rechnungsvorlage, lassen sich auch Mitgliedsbeiträge, Veranstaltungen, Mahnungen und Gutschriften eigens zuordnen. Bearbeitet werden die Vorlagen unter „Rechnungsvorlagen“.',
         'edit_link' => 'Vorlagen bearbeiten',
         'same_as_invoices' => 'Wie Rechnungen',
         'hints' => [

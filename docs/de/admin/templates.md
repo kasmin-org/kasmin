@@ -263,7 +263,9 @@ Seite ausgefüllt; beide Blätter kommen dann aus dem Fach mit den vorgedruckten
 
 ## 8. Welche Vorlage druckt was
 
-*Finanzen → Einstellungen → Rechnungen*, Abschnitt **Vorlagen für Rechnungen und Briefe**:
+*Finanzen → Einstellungen → Rechnungen*, Abschnitt **Vorlagen für Rechnungen und Briefe**. Mit einer Rechnungsvorlage fragt
+Kasmin nur nach *Rechnungen* und *Briefen*; die vier Zeilen dazwischen erscheinen, sobald es eine zweite Rechnungsvorlage gibt
+(z. B. eine mit Zahlschein für Mitgliedsbeiträge):
 
 | Zweck | Verwendet für | Leer |
 |---|---|---|

@@ -112,6 +112,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **The invoice settings ask only for the templates of invoices and letters** while there is one invoice template: every invoice prints with
+  it anyway. Membership fees, invoices of events, reminders and credit notes can be given a template of their own once there is a second
+  invoice template; how a document finds its template is unchanged ([Templates](docs/admin/templates.md#8-which-template-prints-what)).
 - **BREAKING: the reports open with the income and expenditure account.** Balance sheet and income statement count open invoices and show
   another result; they are offered, also in the report pack, only while *Fixed assets and deferrals (for the balance sheet)* is on. The
   pack's figure *result of the income statement* needs the same switch (REST `GET /accounting/report-pack`, MCP `get_report_pack`:

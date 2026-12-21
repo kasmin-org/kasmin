@@ -51,4 +51,4 @@ cosign verify ghcr.io/kasmin-org/kasmin:latest \
 Für ein Release nehmen Sie `--certificate-identity https://github.com/kasmin-org/kasmin/.github/workflows/ci.yml@refs/tags/v1.2.0`.
 Ein fremdes oder verändertes Image scheitert mit `no matching signatures`. Tragen Sie den geprüften Digest
 (`ghcr.io/kasmin-org/kasmin@sha256:…`) in die `compose.yaml` ein ([Docker](../docker.md)); Sigstore Policy Controller und Kyverno nehmen
-dieselbe Identität. Wie die Signaturen entstehen: [Signing releases](../../development/signing.md) (englisch).
+dieselbe Identität. Wie die Signaturen entstehen: [Signing releases](../../../development/signing.md) (englisch).

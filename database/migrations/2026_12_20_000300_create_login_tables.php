@@ -134,14 +134,5 @@ return new class extends Migration
             $table->datetimes();
             $table->unique(['person_id', 'topic']);
         });
-
-        Schema::create('calendar_links', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('person_id')->unique()->constrained()->cascadeOnDelete();
-            $table->string('token_hash', 64)->unique();
-            $table->string('prefix', 12);
-            $table->dateTime('last_used_at')->nullable();
-            $table->datetimes();
-        });
     }
 };

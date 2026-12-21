@@ -47,20 +47,6 @@ Wenn Ihre Organisation einen Newsletter verschickt, sagt der Abschnitt *Newslett
 *Sie bekommen den Newsletter nicht.*, mit einer Schaltfläche zum Ändern (**Für den Newsletter eintragen** / **Vom
 Newsletter abmelden**). Jeder Newsletter hat außerdem einen Link zum Abmelden.
 
-## Kalender-Abo
-
-*Kalender-Abo → Kalender-Adresse erstellen* gibt Ihnen eine persönliche Adresse für Ihr Kalenderprogramm (Handy,
-Outlook, Google, Apple): Ihre Anmeldungen, die Ihrer Kinder und die Veranstaltungen, die Sie veranstalten oder leiten,
-immer aktuell.
-
-1. Tippen Sie auf **Kalender-Adresse erstellen**.
-2. Die Adresse wird **nur jetzt** angezeigt. Kopieren Sie sie.
-3. Fügen Sie in Ihrem Kalenderprogramm einen Kalender **über eine Adresse (URL)** hinzu und setzen Sie sie dort ein.
-
-Wer die Adresse hat, sieht diese Termine ohne Anmeldung – behalten Sie sie für sich. **Neue Adresse erstellen** beendet
-die alte (etwa nach dem Verlust Ihres Handys); **Kalender-Adresse beenden** beendet sie ohne neue. Die Seite zeigt, seit
-wann Sie die Adresse haben und wann ein Kalenderprogramm sie zuletzt abgerufen hat.
-
 ## Geräte und Links
 
 - **Wo Sie angemeldet sind**: die Geräte und Browser, die mit Ihrer Adresse angemeldet sind. **Überall sonst abmelden**

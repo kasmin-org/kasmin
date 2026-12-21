@@ -9,6 +9,5 @@
                 <pre class="text-xs" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:.3rem;padding:.4rem;background:rgba(127,127,127,.12);border-radius:.4rem">{{ '<iframe src="'.$row['list'].(str_contains($row['list'], '?') ? '&' : '?').'embed=1" style="width:100%;height:700px;border:0"></iframe>' }}</pre>
             </div>
         @endforeach
-        <p class="text-sm" style="margin-top:1rem">{{ \App\Support\People\Children::text('calendar.admin.personal') }}</p>
     </x-filament::section>
 </x-filament-panels::page>

@@ -13,7 +13,6 @@ use App\Models\Role;
 use App\Support\Accounting\FourEyes;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Approvals;
-use App\Support\Calendar\Feeds;
 use App\Support\Install\Defaults;
 use App\Support\People\GroupMembers;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -58,12 +57,6 @@ class RolesOfPeopleTest extends TestCase
         $event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => 10]);
 
         return $event;
-    }
-
-    /** @return list<string> the titles of the events in the personal calendar because of a role */
-    private function calendar(Person $person): array
-    {
-        return array_map(fn ($entry) => $entry->event->title, app(Feeds::class)->personal($person));
     }
 
     /**
@@ -136,7 +129,6 @@ class RolesOfPeopleTest extends TestCase
             $this->assertFalse(Permissions::administrativeNowOrLater($member), $source);
             $this->assertSame([], Permissions::ownEvents($member), $source);
             $this->assertFalse(Permissions::allowsEvent($member, $event->id), $source);
-            $this->assertSame([], $this->calendar($member), $source);
         }
         // Whoever may edit people changes the members of every group, also its own membership, and gains nothing by it.
         $this->assertSame(1, PeopleBulkActions::addToGroup($group->id, [$board->id]));
@@ -158,12 +150,10 @@ class RolesOfPeopleTest extends TestCase
         $this->assertSame([$mine->id], Permissions::ownEvents($cora, 'events', 'edit'));
         $this->assertFalse(Permissions::allowsEvent($cora, $other->id));
         $this->assertFalse(Permissions::allows($cora, 'events'));
-        $this->assertSame(['My camp'], $this->calendar($cora));
 
         foreach ([['ends_on' => now()->subDay()->toDateString()], ['ends_on' => null, 'starts_on' => now()->addDay()->toDateString()]] as $period) {
             $role->update($period);
             $this->assertSame([], Permissions::ownEvents($cora));
-            $this->assertSame([], $this->calendar($cora));
         }
     }
 

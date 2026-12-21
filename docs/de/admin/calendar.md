@@ -371,20 +371,18 @@ Ein Kalender-Feed (iCal, `.ics`) ist eine Adresse, die Kalenderprogramme abonnie
 Apple Kalender und Thunderbird zeigen dann die Termine und holen Änderungen von selbst (Kasmin schlägt alle sechs Stunden vor;
 Google entscheidet selbst und braucht bis zu einem Tag).
 
-| | Öffentlicher Feed | Persönlicher Feed |
-|---|---|---|
-| Adresse | `https://ihr-kasmin.example/calendar.ics` | eine geheime Adresse je Person, im Portal erstellt |
-| Zeigt | Veranstaltungen mit öffentlicher Seite – keine Entwürfe, keine archivierten; auch abgesagte | eigene Anmeldungen, die der eigenen Kinder, Veranstaltungen, die die Person veranstaltet oder für die sie eine Rolle hat – auch ohne öffentliche Seite |
-| Filter | `?series=3` (mehrere: `?series=3,5`), `?recurrence=7` | – |
-| Wer | alle | wer die Adresse hat |
+| | Öffentlicher Feed |
+|---|---|
+| Adresse | `https://ihr-kasmin.example/calendar.ics` |
+| Zeigt | Veranstaltungen mit öffentlicher Seite – keine Entwürfe, keine archivierten; auch abgesagte |
+| Filter | `?series=3` (mehrere: `?series=3,5`), `?recurrence=7` |
+| Wer | alle |
 
 Die Adressen des öffentlichen Feeds, für alle Veranstaltungen und je Reihe, stehen unter *Veranstaltungen → Kalender und
 Website*.
 
-**Was ein Eintrag zeigt:** Titel, Ort und Adresse, die veranstaltende Person, die Beschreibung, den Link zur öffentlichen Seite
-(oder zum Portal), und im persönlichen Feed, was die Person damit zu tun hat (*Ihre Anmeldung: Angemeldet*, *Anmeldung von Kit:
-Bestätigt*, *Sie veranstalten diese Veranstaltung.*, *Ihre Rolle: Leitung*). Eine Anmeldung, die erst angeboten
-oder auf der Warteliste ist, ist *vorläufig*. Veranstaltungen, die vor mehr als 90 Tagen endeten, fallen heraus; höchstens 500
+**Was ein Eintrag zeigt:** Titel, Ort und Adresse, die veranstaltende Person, die Beschreibung und den Link zur öffentlichen
+Seite. Veranstaltungen, die vor mehr als 90 Tagen endeten, fallen heraus; höchstens 500
 Veranstaltungen je Feed.
 
 **Zeitzone:** Kasmin speichert Zeiten in UTC und zeigt sie in der Zeitzone der Einstellungen (*Administration → Globale
@@ -399,26 +397,6 @@ richtig zeigt:
 
 Jede Veranstaltung behält ihren Eintrag (ihre ID ist die `UID`): Ein verschobener Termin wandert im Kalender, ein abgesagter wird
 markiert – nichts kommt doppelt dazu.
-
-### Persönlicher Feed
-
-> Für die Personen, die eine erstellen: [Portal → Meine Daten → Kalender-Abo](../portal/my-data.md#kalender-abo).
-
-Im Portal unter *Profil → Kalender-Abo → Kalender-Adresse erstellen*. Die Adresse wird **nur einmal** angezeigt – kopieren Sie
-sie in das Kalenderprogramm (*Kalender hinzufügen → Per URL*). Kasmin speichert nur einen Fingerabdruck (Hash) davon, wie bei
-einem Passwort.
-
-- **Neue Adresse erstellen** beendet die alte (z. B. bei einem verlorenen Handy); **Kalender-Adresse beenden** beendet sie ohne
-  neue.
-- Die Seite zeigt, seit wann es die Adresse gibt und wann ein Kalenderprogramm sie zuletzt abgerufen hat.
-- Administrator:innen und *Personen: Bearbeiten* beenden sie auf der Personenseite (*Kalender-Adresse beenden*), z. B. wenn sie
-  weitergegeben wurde; REST `DELETE /api/v1/people/{id}/calendar-link`, MCP `revoke_calendar_link`.
-  `GET /api/v1/people/{id}/calendar-link` (MCP `get_calendar_link`) sagt, ob es eine gibt und wann sie zuletzt abgerufen wurde.
-- Die [Notfall-Sperre](login.md#notfall-sperre) der Anmeldung und das Anonymisieren beenden sie sofort.
-- Jedes Erstellen und Beenden steht im Protokoll (Kategorie *Anmeldung und Sicherheit*), nie die Adresse selbst.
-
-**Warum die API keine erstellen kann:** Wer die Adresse hat, liest die Anmeldungen der Person und ihrer Kinder ohne Anmeldung.
-Nur die Person entscheidet, wer sie bekommt; deshalb wird sie nur im Portal erstellt und nie wieder angezeigt.
 
 ## Terminliste auf der Website
 

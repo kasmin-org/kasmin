@@ -623,6 +623,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   participations and group waitlist entries and the mark *Skipped* are gone. The first in line gets the offer; the team can offer a place out of turn with a reason or give a reserve place.
   REST and MCP: `skip_reason` of `PATCH /participations/{id}` (and `update_participation_status`) and `skipped` in the answer are gone; a request that still sends a
   reason is answered with `422`, as ignoring it would offer the place to somebody who was to be left out.
+- **BREAKING: the personal calendar address is gone.** The portal no longer makes a secret address with the own registrations, those of the children and
+  the events one organises; it showed names of children and the state of every registration to whoever had it, for a few dates a year. The public
+  calendar (all events or per series) and the confirmation mail stay. Gone with it: the button *End the calendar address* on the person page, the
+  address `/calendar/{token}.ics`, REST `GET|DELETE /people/{id}/calendar-link` and the MCP tools `get_calendar_link` and `revoke_calendar_link`.
 
 <!-- N10 -->
 

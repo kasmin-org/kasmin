@@ -162,8 +162,6 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::delete('/recurrences/{recurrence}', [RecurrencesController::class, 'destroy'])->whereNumber('recurrence');
     // Calendar feeds (0.36).
     Route::get('/calendar', [CalendarController::class, 'addresses']);
-    Route::get('/people/{person}/calendar-link', [CalendarController::class, 'show']);
-    Route::delete('/people/{person}/calendar-link', [CalendarController::class, 'destroy']);
     Route::get('/events/{event}/lists', [EventListsController::class, 'index']);
     Route::get('/events/{event}/lists/{key}', [EventListsController::class, 'show']);
     Route::get('/events/{event}/lists/{key}/export', [EventListsController::class, 'export']);

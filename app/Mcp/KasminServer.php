@@ -55,7 +55,7 @@ class KasminServer extends Server
         Tools\ListEvents::class, Tools\GetEvent::class, Tools\CreateEvent::class, Tools\UpdateEvent::class, Tools\CancelEvent::class, Tools\ReinstateEvent::class, Tools\GetEventSchedule::class,
         Tools\ListEventSeries::class, Tools\CreateEventSeries::class, Tools\UpdateEventSeries::class, Tools\DeleteEventSeries::class,
         Tools\ListRecurrences::class, Tools\GetRecurrence::class, Tools\CreateRecurrence::class, Tools\UpdateRecurrence::class, Tools\ApplyToRecurrence::class, Tools\DeleteRecurrence::class, // recurring dates (0.36)
-        Tools\GetCalendarAddresses::class, Tools\GetCalendarLink::class, Tools\RevokeCalendarLink::class, // calendar feeds (0.36)
+        Tools\GetCalendarAddresses::class, // calendar feeds (0.36)
         Tools\ListEventTemplates::class, Tools\CreateEventTemplate::class, Tools\UpdateEventTemplate::class, Tools\DeleteEventTemplate::class,
         Tools\ListEventDocuments::class, Tools\DownloadEventDocument::class, Tools\DeleteEventDocument::class,
         Tools\ListParticipants::class, Tools\RegisterParticipant::class, Tools\UpdateParticipationStatus::class, Tools\SetReducedPlace::class, Tools\SetParticipationBus::class,

@@ -349,19 +349,16 @@ A calendar feed (iCal, `.ics`) is an address that calendar programs subscribe to
 Calendar and Thunderbird then show the dates and look for changes by themselves (Kasmin suggests every six hours; Google
 decides itself and can take up to a day).
 
-| | Public feed | Personal feed |
-|---|---|---|
-| Address | `https://your-kasmin.example/calendar.ics` | a secret address per person, made in the portal |
-| Shows | events with a public page – not drafts, not archived; also cancelled ones | own registrations, those of the own children, events the person organises or has a role for – also without a public page |
-| Filter | `?series=3` (several: `?series=3,5`), `?recurrence=7` | – |
-| Who | everybody | whoever has the address |
+| | Public feed |
+|---|---|
+| Address | `https://your-kasmin.example/calendar.ics` |
+| Shows | events with a public page – not drafts, not archived; also cancelled ones |
+| Filter | `?series=3` (several: `?series=3,5`), `?recurrence=7` |
+| Who | everybody |
 
 The addresses of the public feed, for all events and per series, are on *Events → Calendar and website*.
 
-**What an entry shows:** title, place and address, the organiser, the description, the link to the public page (or to the
-portal), and for the personal feed what the person has to do with it (*Your registration: Registered*, *Registration of
-Kit: Confirmed*, *You organise this event.*, *Your role: Leader*). A registration that is only offered or on
-the waitlist is *tentative*. Events that ended more than 90 days ago drop out; at most 500 events per feed.
+**What an entry shows:** title, place and address, the organiser, the description and the link to the public page. Events that ended more than 90 days ago drop out; at most 500 events per feed.
 
 **Time zone:** Kasmin stores times in UTC and shows them in the time zone of the settings (*Administration → Global
 settings*). The feed writes them in UTC and names the time zone (`X-WR-TIMEZONE`), so every calendar program shows them right in its own time zone:
@@ -374,24 +371,6 @@ settings*). The feed writes them in UTC and names the time zone (`X-WR-TIMEZONE`
 
 Each event keeps its entry (its id is the `UID`): a moved date moves in the calendar, a cancelled one is marked – nothing is
 added twice.
-
-### Personal feed
-
-> For the people who make one: [Portal → My data → Calendar subscription](../portal/my-data.md#calendar-subscription).
-
-In the portal, *Profile → Calendar subscription → Make a calendar address*. The address is shown **only once** – copy it into
-the calendar program (*Add calendar → From URL*). Kasmin stores only a fingerprint (hash) of it, like a password.
-
-- **Make a new address** ends the old one (e.g. a lost phone); **End the calendar address** ends it without a new one.
-- The page shows since when the address exists and when a calendar program last used it.
-- Administrators and *People: edit* end it on the person page (*End the calendar address*), e.g. when it was passed on;
-  REST `DELETE /api/v1/people/{id}/calendar-link`, MCP `revoke_calendar_link`. `GET /api/v1/people/{id}/calendar-link`
-  (MCP `get_calendar_link`) says whether there is one and when it was last used.
-- The [emergency lock](login.md#emergency-lock) of the login and anonymising end it at once.
-- Every making and ending is in the audit log (category *Login and security*), never the address itself.
-
-**Why the API cannot make one:** whoever has the address reads the registrations of the person and its children without
-logging in. Only the person decides who gets it, so it is made only in the portal and never shown again.
 
 ## List of dates on the website
 

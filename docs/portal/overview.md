@@ -64,7 +64,7 @@ The name of your organisation stands at the top of every page. Technical details
 | Page | What you do there | Help |
 |---|---|---|
 | Log in | log in with your e-mail address, stay logged in, log out | [Logging in](login.md) |
-| My data | address, e-mail addresses, phone numbers, further fields, newsletter, calendar subscription | [My data](my-data.md) |
+| My data | address, e-mail addresses, phone numbers, further fields, newsletter | [My data](my-data.md) |
 | Children | add a child, change its data, give it an own login | [Children](children.md) |
 | Registrations | register for an event, waitlist, accept a place, cancel | [Registrations](registrations.md) |
 | Forms and safety sheet | fill in, change and confirm forms | [Forms and safety sheet](forms.md) |

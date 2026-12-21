@@ -406,7 +406,6 @@ an AI assistant does not lock anybody out on its own. Such a token does not see 
 - remembered devices: they are deleted (and the token of older cookies renewed), so the cookie stops working;
 - all login links and codes, and the links in mails (invoices, reminders, newsletter);
 - a pending change of the address in the portal;
-- the personal calendar feed;
 - all API tokens of the person (they are revoked).
 
 Whatever stores the sessions (database, file, Redis …), the login only finds people who may log in – so also a session outside the

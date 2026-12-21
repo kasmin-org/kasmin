@@ -78,26 +78,14 @@ return [
         ],
     ],
     'feed' => [
-        'public' => 'Dates', 'personal' => 'Dates of :name', 'none' => 'There are no dates at the moment.',
+        'public' => 'Dates', 'none' => 'There are no dates at the moment.',
         'subscribe' => 'Subscribe to the calendar', 'subscribe_hint' => 'Copy the address of the link into your calendar program (e.g. "Add calendar from URL"); it then shows new and changed dates by itself.',
-        'registered' => 'Your registration: :status', 'registered_child' => 'Registration of :name: :status', 'organiser' => 'You organise this event.', 'role' => 'Your role: :role',
-    ],
-    'portal' => [
-        'title' => 'Calendar subscription',
-        'hint' => 'A personal address for your calendar program (phone, Outlook, Google, Apple): your registrations, those of your children, and the events you organise or lead. Whoever has the address sees these dates without logging in – keep it to yourself.',
-        'hint_without_children' => 'A personal address for your calendar program (phone, Outlook, Google, Apple): your registrations and the events you organise or lead. Whoever has the address sees these dates without logging in – keep it to yourself.',
-        'create' => 'Make a calendar address', 'renew' => 'Make a new address', 'renew_confirm' => 'The address so far stops working. Make a new one?', 'revoke' => 'End the calendar address',
-        'once' => 'Your calendar address – it is shown only now. Copy it into your calendar program:', 'active' => 'You have a calendar address since :date.', 'used' => 'Last used by a calendar program: :date.',
-        'created' => 'The calendar address was made.', 'revoked' => 'The calendar address no longer works.',
     ],
     'admin' => [
         'title' => 'Calendar and website',
         'hint' => 'Public events (with a public page, not drafts or archived; cancelled ones are marked) as a calendar to subscribe to and as a list of dates for the website of the organisation. Times are in the time zone of the settings.',
         'all' => 'All public events', 'feed' => 'Calendar feed (iCal)', 'list' => 'List of dates',
         'embed_any' => 'Any website can embed the list with the code below – no setting needed. Embedded, Kasmin always shows it as to a guest, without a login.',
-        'personal' => 'Everybody who logs in makes a personal calendar address in the portal (profile): own registrations, those of the own children, and the events the person organises or leads.',
-        'personal_without_children' => 'Everybody who logs in makes a personal calendar address in the portal (profile): own registrations and the events the person organises or leads.',
-        'revoke' => 'End the calendar address', 'revoke_hint' => 'The personal calendar address of the person stops working at once (last used: :date). The person can make a new one in the portal.', 'revoked' => 'The calendar address of :name no longer works.',
     ],
     'public' => ['cancelled' => 'This event is cancelled.'],
     'attendance' => [

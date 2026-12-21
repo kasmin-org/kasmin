@@ -3,23 +3,16 @@
 namespace Tests\Feature\Events;
 
 use App\Filament\Pages\CalendarPage;
-use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Models\ApiToken;
-use App\Models\AuditEvent;
-use App\Models\CalendarLink;
 use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\EventTemplate;
-use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Support\Auth\LoginLock;
-use App\Support\Calendar\CalendarLinks;
 use App\Support\Calendar\ICal;
 use App\Support\Calendar\Recurrences;
 use App\Support\Install\Defaults;
 use App\Support\LocalTime;
-use App\Support\Privacy\Privacy;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,8 +22,7 @@ use Tests\TestCase;
 
 /**
  * Calendars: the public iCal feed and the list of dates for websites (public events only, filters by series and
- * recurrence, time zone of the settings), and the personal feed by a secret link – made once in the portal, renewed,
- * revoked by the person, administrators, the REST API, the emergency lock and anonymising.
+ * recurrence, time zone of the settings).
  */
 class CalendarFeedsTest extends TestCase
 {
@@ -123,88 +115,11 @@ class CalendarFeedsTest extends TestCase
             ->assertJsonPath('data.0.organiser', 'Olli Example')->assertJsonPath('data.0.series', 'Open evenings')->assertJsonPath('data.1.status', 'cancelled');
     }
 
-    public function test_the_personal_feed(): void
-    {
-        $me = $this->person('Gale');
-        $child = $this->person('Kit');
-        $me->wards()->attach($child->id, ['starts_on' => '2020-01-01']);
-        $mine = $this->event('Board meeting', '2027-01-10 18:00', ['public_page' => false]);
-        $camp = $this->event('Camp', '2027-07-20 10:00', ['status' => 'open']);
-        $waiting = $this->event('Full evening', '2027-02-10 19:00', ['status' => 'open']);
-        $this->event('Hike', '2027-04-04 08:00', ['organiser_id' => $me->id]);
-        $this->event('Draft I organise', '2027-04-05 08:00', ['organiser_id' => $me->id, 'status' => 'draft']);
-        $led = $this->event('Workshop', '2027-05-05 09:00');
-        $other = $this->event('Somebody else', '2027-03-03 19:00');
-        $me->roleAssignments()->create(['role_id' => Role::query()->where('key', 'leader')->value('id'), 'event_id' => $led->id]);
-        foreach ([[$mine, $me, 'registered'], [$camp, $child, 'confirmed'], [$waiting, $me, 'waitlist'], [$other, $this->person('Sam'), 'registered'], [$camp, $me, 'cancelled']] as [$event, $who, $status]) {
-            Participation::query()->create(['event_id' => $event->id, 'person_id' => $who->id, 'role_key' => 'guest', 'status' => $status, 'registered_at' => now()]);
-        }
-        $user = self::loginAddress($me->id, 'gale@example.org');
-        $this->actingAs($user);
-        $this->get(route('portal.profile'))->assertOk()->assertSee('Calendar subscription')->assertSee('Make a calendar address');
-        $this->post(route('portal.profile.calendar'))->assertRedirect()->assertSessionHas('calendar_link');
-        $url = (string) session('calendar_link');
-        $this->assertMatchesRegularExpression('#/calendar/[A-Za-z0-9]{40}\.ics$#', $url);
-        $this->assertSame(1, CalendarLink::query()->count());
-        $this->assertNotSame(substr($url, -44, 40), CalendarLink::query()->value('token_hash'), 'only the hash is stored');
-        // Shown once: on the page after making it, not later.
-        $this->get(route('portal.profile'))->assertSee($url)->assertSee('it is shown only now');
-        $this->get(route('portal.profile'))->assertSee('You have a calendar address since')->assertDontSee($url);
-        auth()->logout();
-
-        $ics = str_replace("\r\n ", '', (string) $this->get($url)->assertOk()->assertHeader('Content-Type', 'text/calendar; charset=utf-8')->getContent());
-        $this->assertSame(5, substr_count($ics, 'BEGIN:VEVENT'));
-        $this->assertStringContainsString('SUMMARY:Board meeting', $ics);
-        $this->assertStringContainsString('Your registration: Registered', $ics);
-        $this->assertStringContainsString('SUMMARY:Camp – Kit', $ics);
-        $this->assertStringContainsString('Registration of Kit Example: Confirmed', $ics);
-        $this->assertStringContainsString('SUMMARY:Hike', $ics);
-        $this->assertStringContainsString('You organise this event.', $ics);
-        $this->assertStringContainsString('Your role: Leader', $ics);
-        $this->assertMatchesRegularExpression('/SUMMARY:Full evening\r\nSTATUS:TENTATIVE/', $ics);
-        $this->assertStringNotContainsString('Somebody else', $ics);
-        $this->assertStringNotContainsString('Draft I organise', $ics);
-        $this->assertNotNull(CalendarLink::query()->value('last_used_at'));
-
-        // A new address ends the old one; revoking ends it too.
-        $this->actingAs($user);
-        $this->post(route('portal.profile.calendar'));
-        $renewed = (string) session('calendar_link');
-        $this->get($url)->assertNotFound();
-        $this->get($renewed)->assertOk();
-        $this->post(route('portal.profile.calendar.revoke'))->assertRedirect();
-        $this->get($renewed)->assertNotFound();
-        $this->assertSame(['calendar.link_created', 'calendar.link_created', 'calendar.link_revoked'], AuditEvent::query()->where('action', 'like', 'calendar.%')->orderBy('id')->pluck('action')->all());
-        $this->assertSame(['security'], AuditEvent::query()->where('action', 'like', 'calendar.%')->distinct()->pluck('category')->all());
-        $this->get('/calendar/'.str_repeat('a', 40).'.ics')->assertNotFound();
-    }
-
-    public function test_administrators_the_lock_and_anonymising_end_the_address(): void
+    public function test_the_page_for_the_website(): void
     {
         $admin = $this->person('Ada');
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $second = $this->person('Abe');
-        $second->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        self::loginAddress($second->id, 'abe@example.org');
-        $me = self::loginAddress($this->person('Gale')->id, 'gale@example.org');
-        $links = app(CalendarLinks::class);
-
-        $url = $links->create($me);
         $this->actingAs(self::loginAddress($admin->id, 'ada@example.org'))->withSession(['two_factor_passed' => true]);
-        Livewire::test(ViewPerson::class, ['record' => $me->getRouteKey()])->assertActionVisible('revoke_calendar_link')->callAction('revoke_calendar_link')->assertHasNoActionErrors();
-        $this->get($url)->assertNotFound();
-        Livewire::test(ViewPerson::class, ['record' => $me->getRouteKey()])->assertActionHidden('revoke_calendar_link');
-
-        $url = $links->create($me);
-        app(LoginLock::class)->lock($me, $admin, 'Mailbox taken over');
-        $this->get($url)->assertNotFound();
-        $this->assertSame(0, CalendarLink::query()->count());
-        app(LoginLock::class)->unlock($me, $admin);
-
-        $url = $links->create($me);
-        app(Privacy::class)->anonymise($me, 'asked for it');
-        $this->get($url)->assertNotFound();
-        $this->assertFalse(CalendarLink::query()->where('person_id', $me->id)->exists(), 'anonymising deletes it');
 
         // The page for the website.
         $this->get('/admin/calendar')->assertOk()->assertSee('All public events')->assertSee(route('public.calendar.ics'))->assertSee('embed=1');
@@ -216,17 +131,9 @@ class CalendarFeedsTest extends TestCase
         $admin = $this->person('Ada');
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($admin->id, 'ada@example.org');
-        $me = self::loginAddress($this->person('Gale')->id, 'gale@example.org');
-        $token = ApiToken::issue($admin, 'test', ['people:read', 'people:write', 'events:read'], mcp: true)['plain'];
+        $token = ApiToken::issue($admin, 'test', ['events:read'], mcp: true)['plain'];
         Settings::set('ai_processing', 'non_confidential'); // a token for AI assistants is refused on REST too while AI processing is off (0.40)
-        $reader = ApiToken::issue($admin, 'reader', ['people:read'])['plain'];
         $auth = ['Authorization' => 'Bearer '.$token];
-        $this->getJson('/api/v1/people/'.$me->public_id.'/calendar-link', $auth)->assertOk()->assertJsonPath('data.active', false);
-        $url = app(CalendarLinks::class)->create($me);
-        $this->getJson('/api/v1/people/'.$me->public_id.'/calendar-link', $auth)->assertOk()->assertJsonPath('data.active', true)->assertJsonMissingPath('data.url');
-        $this->deleteJson('/api/v1/people/'.$me->public_id.'/calendar-link', [], ['Authorization' => 'Bearer '.$reader])->assertForbidden();
-        $this->deleteJson('/api/v1/people/'.$me->public_id.'/calendar-link', [], $auth)->assertOk()->assertJsonPath('data.revoked', true);
-        $this->get($url)->assertNotFound();
         $this->getJson('/api/v1/calendar', $auth)->assertOk()->assertJsonPath('data.feed', route('public.calendar.ics'))
             ->assertJsonPath('data.series.0.list', route('public.calendar', ['series' => $this->evenings->id]));
 
@@ -234,7 +141,9 @@ class CalendarFeedsTest extends TestCase
         $mcp = $auth + ['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'];
         $answer = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'get_calendar_addresses', 'arguments' => []]], $mcp)->assertOk();
         $this->assertStringContainsString('calendar.ics', (string) $answer->json('result.content.0.text'));
-        $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'get_calendar_link', 'arguments' => ['person' => $me->public_id]]], $mcp)->assertOk()->assertJsonPath('result.isError', false);
+        // There is no personal calendar address (any more): neither its feed nor its REST route exists.
+        $this->getJson('/api/v1/people/1/calendar-link', $auth)->assertNotFound();
+        $this->get('/calendar/'.str_repeat('a', 40).'.ics')->assertNotFound();
     }
 
     public function test_text_is_escaped_and_folded(): void
@@ -278,12 +187,8 @@ class CalendarFeedsTest extends TestCase
     public function test_the_feeds_set_no_cookie(): void
     {
         $this->event('Winter evening', '2027-01-05 19:00');
-        $me = $this->person('Gale');
-        $link = (string) app(CalendarLinks::class)->create($me);
         // Calendar programs keep no cookies: no session for every poll, and nothing a cache could hand on to others.
-        foreach ([$this->get('/calendar.ics'), $this->get((string) parse_url($link, PHP_URL_PATH))] as $response) {
-            $response->assertOk()->assertCookieMissing((string) config('session.cookie'))->assertCookieMissing('XSRF-TOKEN');
-        }
+        $this->get('/calendar.ics')->assertOk()->assertCookieMissing((string) config('session.cookie'))->assertCookieMissing('XSRF-TOKEN');
         $this->get('/calendar')->assertOk();
     }
 }

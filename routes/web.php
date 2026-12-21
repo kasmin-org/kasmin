@@ -15,7 +15,6 @@ use App\Http\Controllers\MailImageController;
 use App\Http\Controllers\MailPreferencesController;
 use App\Http\Controllers\NewsletterUnsubscribeController;
 use App\Http\Controllers\ParticipationPdfController;
-use App\Http\Controllers\PortalCalendarController;
 use App\Http\Controllers\PortalChildController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PortalExpensesController;
@@ -90,12 +89,11 @@ Route::post('/f/{slug}', [PublicFormController::class, 'store'])->where('slug', 
 Route::get('/events/{publicId}', [PublicEventController::class, 'show'])->name('public.event');
 Route::get('/events/{publicId}/image', [PublicEventController::class, 'image'])->name('public.event.image');
 Route::get('/event-documents/{document}', [PublicEventController::class, 'document'])->whereNumber('document')->name('event.document');
-// Calendars: the public feed, the list of dates for websites (?embed=1) and the personal feed by its secret link.
+// Calendars: the public feed and the list of dates for websites (?embed=1).
 // The feeds are read by calendar programs, which keep no cookies: no session (a new one for every poll otherwise) and no
 // cookie on an answer that caches may keep (public, max-age).
 Route::withoutMiddleware(CalendarController::STATELESS)->group(function () {
     Route::get('/calendar.ics', [CalendarController::class, 'feed'])->middleware('throttle:api')->name('public.calendar.ics');
-    Route::get('/calendar/{token}.ics', [CalendarController::class, 'personal'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:api')->name('calendar.personal');
 });
 Route::get('/calendar', [CalendarController::class, 'list'])->name('public.calendar');
 Route::get('/address/{token}', [PortalProfileController::class, 'confirmation'])->name('address.confirm');
@@ -170,8 +168,6 @@ Route::middleware('auth')->group(function () {
             Route::post('/sessions', [PortalProfileController::class, 'logoutOthers'])->name('portal.profile.sessions');
             Route::post('/links', [PortalProfileController::class, 'revokeLinks'])->name('portal.profile.links');
             Route::post('/newsletter', [PortalNewsletterController::class, 'update'])->name('portal.profile.newsletter');
-            Route::post('/calendar', [PortalCalendarController::class, 'store'])->middleware('throttle:login-send')->name('portal.profile.calendar');
-            Route::post('/calendar/revoke', [PortalCalendarController::class, 'revoke'])->name('portal.profile.calendar.revoke');
             Route::get('/export', [PortalProfileController::class, 'export'])->middleware('throttle:login-send')->name('portal.profile.export');
             Route::post('/deletion', [PortalProfileController::class, 'requestDeletion'])->middleware('throttle:login-send')->name('portal.profile.deletion');
         });

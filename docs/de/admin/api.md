@@ -24,7 +24,7 @@ jedes Token zuletzt verwendet wurde. Jeder schreibende Zugriff über die API ste
 
 | Scope | Erlaubt |
 |---|---|
-| `people:read` / `people:write` | Personen, Kontaktdaten, die erziehungsberechtigte Person, Mitgliedschaften, Gruppen, Mitgliedsarten und die Werte von Stammdatenfeldern lesen / anlegen und ändern; Rollen lesen; doppelte Einträge anführen / zusammenführen; öffentliche Einsendungen lesen / entscheiden; ob eine Person einen persönlichen Kalender-Link hat / ihn widerrufen; Adressetiketten als PDF (Etiketten der Briefe brauchen zusätzlich `mail:read` oder `finance:read`) |
+| `people:read` / `people:write` | Personen, Kontaktdaten, die erziehungsberechtigte Person, Mitgliedschaften, Gruppen, Mitgliedsarten und die Werte von Stammdatenfeldern lesen / anlegen und ändern; Rollen lesen; doppelte Einträge anführen / zusammenführen; öffentliche Einsendungen lesen / entscheiden; Adressetiketten als PDF (Etiketten der Briefe brauchen zusätzlich `mail:read` oder `finance:read`) |
 | `events:read` / `events:write` | Veranstaltungen, Teilnehmende, Dokumente, Vorlagen, Wiederholungen, die Adressen der Kalender-Feeds, Listen, Gruppen und Zimmer, Statistik und Dashboard lesen / Veranstaltungen (inkl. Preise und Ratenplan, Absagen), Reihen, Vorlagen, Wiederholungen und Dokumente anlegen und ändern, anmelden, Teilnahmen ändern, Plätze anbieten, Gruppen und Zimmer |
 | `finance:read` / `finance:write` | Rechnungen (inkl. PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv, Auslagen, die Organisationen des Adressbuchs, die Briefe zu Rechnungen und an Organisationen (inkl. PDF) lesen; die Buchhaltung lesen (Konten, Kostenstellen, Fonds, Perioden, Budgets, Buchungen, Berichte, Anzahlungen, Eingangsrechnungen, Anlagen, Zahlungsausgänge des Kontoauszugs) / Einzelrechnungen schreiben (auch an eine Organisation), Rechnungen ausstellen, senden und stornieren, Zahlungen erfassen und zuordnen, eine Zahlung auf ein anderes Konto buchen, Rückzahlungen erledigen, Auslagen eintragen, freigeben, ablehnen und auszahlen, Organisationen des Adressbuchs anlegen, ändern und löschen, diese Briefe als gedruckt markieren; buchen und stornieren, Perioden abschließen und wiedereröffnen, Budgets planen, Kontenplan, Kostenstellen, Fonds und Umlageschlüssel ändern, Anzahlungen anhalten und ins Ergebnis buchen, Eingangsrechnungen erfassen, bezahlen und stornieren, Anlagen erfassen, ausscheiden und löschen, Zahlungsausgänge des Kontoauszugs zuordnen und buchen. Geld freigeben (Auslagen freigeben und auszahlen, Eingangsrechnungen bezahlen, auch durch Buchen eines Zahlungsausgangs als ihre Zahlung) braucht zusätzlich `approvals:decide`, ebenso Anzahlungen ins Ergebnis buchen, eine Rückzahlung als erledigt markieren und zu viel Überwiesenes buchen |
 | `finance:sepa` | SEPA-Dateien (pain.001) für Auszahlungen von Auslagen und Zahlungen an Lieferant:innen, in `sepa_xml`. Ohne den Scope wird die Auszahlung nur erfasst. Geben Sie ihn nur Tokens, über die ein Mensch bestimmt |
@@ -494,9 +494,7 @@ Esche", "result": "offered", "reason": null, "mail": true, …}, {"person": "01J
   einzelne Veranstaltungen), `POST /recurrences/{number}/apply` (`event`, `scope` = `following` oder `all`, `fields`,
   `configuration`, `dry_run`).
 - Kalender (V14, [Einzelheiten](calendar.md#kalender-feeds)): `GET /calendar` – die Adressen des öffentlichen Feeds und der
-  Terminliste, für alle und je Reihe; `GET /people/{id}/calendar-link` (`people:read`) – ob die Person einen persönlichen Feed
-  hat und wann er zuletzt abgerufen wurde; `DELETE /people/{id}/calendar-link` (`people:write`) beendet ihn. Die geheime Adresse
-  wird nie gezeigt und nur von der Person im Portal erstellt.
+  Terminliste, für alle und je Reihe.
 
 ### Teilnehmende übernehmen
 
@@ -1227,7 +1225,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Veranstaltungen | `list_events`, `get_event`, `get_event_schedule` / `create_event`, `update_event` (das ganze Veranstaltungsformular: Bus, Preise, Ratenplan) | `events:read` / `events:write` |
 | Veranstaltungsreihen und Vorlagen | `list_event_series`, `list_event_templates` / `create_event_series`, `update_event_series`, `delete_event_series`, `cancel_event`, `create_event_template`, `update_event_template`, `delete_event_template` | `events:read` / `events:write` |
 | Wiederkehrende Termine | `list_recurrences`, `get_recurrence` / `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence` | `events:read` / `events:write` |
-| Kalender | `get_calendar_addresses` / `get_calendar_link` / `revoke_calendar_link` | `events:read` / `people:read` / `people:write` |
+| Kalender | `get_calendar_addresses` | `events:read` |
 | Dokumente der Veranstaltungen | `list_event_documents`, `download_event_document` / `delete_event_document` | `events:read` / `events:write` |
 | Teilnehmende und Plätze | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_bus`, `offer_places`, `assign_reserve_place`, `release_reserve_places` / `set_reduced_place` | `events:read` / `events:write` / `events:write` **und** `finance:write` |
 | Gruppen, Zimmer, Dienste einer Veranstaltung | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
@@ -1274,8 +1272,6 @@ Absichtlich nicht über MCP verfügbar:
 - Die [Einstellungen nur in der Verwaltung](#einstellungen-nur-in-der-verwaltung) (Bankdaten, Aufbewahrungsfristen,
   öffentliche Adresse, Mail-Testmodus, die KI-Einstellung selbst), API-Tokens und die eigenen Einstellungen einer
   Person für Benachrichtigungen.
-- **Die geheime Adresse eines persönlichen Kalender-Feeds**: Nur die Person erstellt sie im Portal; `get_calendar_link` sagt, ob es
-  eine gibt, `revoke_calendar_link` beendet sie.
 
 ### Dateien über MCP
 
@@ -1590,7 +1586,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Veranstaltungsreihen, Veranstaltungsvorlagen | ja | ja | ja | – |
 | Veranstaltende Person, Recht „eigene Veranstaltungen anlegen“ | ja | ja (ein Token ist Administrator:in: jede Person) | ja | der Schalter einer Rolle nur in der Verwaltung, wie alle ihre Rechte |
 | Wiederkehrende Termine: wiederholen, für mehrere Termine ändern, neue Regel, einzelne Veranstaltungen | ja | ja | ja | – |
-| Kalender-Feeds, Terminliste für Websites | ja | ja (Adressen; der persönliche Link: Stand und beenden) | ja (wie REST) | n/a: die persönliche Adresse erstellt nur die Person im Portal |
+| Kalender-Feeds, Terminliste für Websites | ja | ja (Adressen) | ja (wie REST) | – |
 | Veranstaltungen: Grunddaten, Rollen | ja | ja | ja | – |
 | Veranstaltungen: absagen, findet doch statt | ja | ja (`POST /events/{id}/cancel` mit den Anzahlungen; `POST /events/{id}/reinstate`; ein `PATCH /events/{id}` des Status nach oder von `cancelled` wird abgelehnt) | ja (`cancel_event`, `reinstate_event`) | – |
 | Veranstaltungen: Sitzplätze im Bus | ja | ja | ja | – |

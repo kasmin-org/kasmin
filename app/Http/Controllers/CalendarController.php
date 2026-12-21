@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\EventSeries;
-use App\Support\Calendar\CalendarLinks;
 use App\Support\Calendar\Feeds;
 use App\Support\Calendar\ICal;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -17,9 +16,9 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Calendars: the public feed of the events with a public page, the list of dates to show on the website of the
- * organisation (?embed=1, like the public forms), and the personal feed by its secret link. Filters: series (one or more
- * ids, comma-separated) and recurrence (id). Times in the time zone of the settings.
+ * Calendars: the public feed of the events with a public page and the list of dates to show on the website of the
+ * organisation (?embed=1, like the public forms). Filters: series (one or more ids, comma-separated) and recurrence (id).
+ * Times in the time zone of the settings.
  */
 class CalendarController extends Controller
 {
@@ -47,14 +46,6 @@ class CalendarController extends Controller
             'months' => $this->feeds->publicEvents($series, $recurrence, upcoming: true, limit: $limit)->groupBy(fn ($e) => $e->starts_at->format('Y-m')),
             'feed' => route('public.calendar.ics', $query),
         ]);
-    }
-
-    public function personal(string $token): Response
-    {
-        $link = app(CalendarLinks::class)->find($token);
-        abort_if($link === null || $link->person === null, 404);
-
-        return $this->ics($this->ical->render(ICal::name((string) __('calendar.feed.personal', ['name' => $link->person->fullName()])), $this->feeds->personal($link->person)), 'private, max-age=900');
     }
 
     /** @return array{0: list<int>, 1: int|null} */

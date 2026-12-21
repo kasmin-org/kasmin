@@ -3,7 +3,6 @@
 namespace App\Support\Auth;
 
 use App\Models\ApiToken;
-use App\Models\CalendarLink;
 use App\Models\EmailChange;
 use App\Models\LoginToken;
 use App\Models\Person;
@@ -19,9 +18,8 @@ use Illuminate\Validation\ValidationException;
  * administrator and the scope logins:write). A reason is required and kept in the audit log, as is lifting the lock.
  *
  * Locking ends at once everything the person could log in with: all sessions (also remembered devices), the links and
- * codes in login mails and in other mails, a pending change of the address, the personal calendar feed
- * and the API tokens. The guard finds only people who may log in and no session that began before the
- * lock, so a session in a cache or file store ends at the next request as well – and stays ended after the lock is lifted.
+ * codes in login mails and in other mails, a pending change of the address and the API tokens. The guard finds only people
+ * who may log in and no session that began before the lock, so a session in a cache or file store ends at the next request as well – and stays ended after the lock is lifted.
  * Administrators cannot lock themselves, and the last administrator who can log in cannot be locked. The rights under
  * the GDPR stay: a locked person gets a copy of the data or the deletion by mail or letter.
  */
@@ -85,7 +83,7 @@ final class LoginLock
      * Ends every way of the person into Kasmin: sessions, remembered devices, login and mail links, a
      * pending change of the address and API tokens. Also used for anonymising and for merging duplicates.
      *
-     * @return array{sessions: int, links: int, api_tokens: int, calendar_links: int}
+     * @return array{sessions: int, links: int, api_tokens: int}
      */
     public static function endEverything(Person $person): array
     {
@@ -96,12 +94,11 @@ final class LoginLock
         $person->saveQuietly();
         $person->timestamps = true;
         RememberedDevices::forgetAll($person); // the remembered devices
-        $links = LoginToken::query()->where('person_id', $person->id)->delete();
+        $links = (int) LoginToken::query()->where('person_id', $person->id)->delete();
         EmailChange::query()->where('person_id', $person->id)->delete();
         $tokens = ApiToken::query()->where('person_id', $person->id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
-        $calendar = CalendarLink::query()->where('person_id', $person->id)->delete(); // the personal calendar feed
 
-        return ['sessions' => $sessions, 'links' => $links, 'api_tokens' => $tokens, 'calendar_links' => $calendar];
+        return ['sessions' => $sessions, 'links' => $links, 'api_tokens' => $tokens];
     }
 
     private function ensureAdministrator(Person $by): void

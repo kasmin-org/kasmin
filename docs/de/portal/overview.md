@@ -65,7 +65,7 @@ Oben auf jeder Seite steht der Name Ihrer Organisation. Technische Details →
 | Seite | Was Sie dort tun | Hilfe |
 |---|---|---|
 | Anmelden | mit der E-Mail-Adresse anmelden, angemeldet bleiben, abmelden | [Anmelden](login.md) |
-| Meine Daten | Adresse, E-Mail-Adressen, Telefonnummern, weitere Felder, Newsletter, Kalender-Abo | [Meine Daten](my-data.md) |
+| Meine Daten | Adresse, E-Mail-Adressen, Telefonnummern, weitere Felder, Newsletter | [Meine Daten](my-data.md) |
 | Kinder | ein Kind hinzufügen, seine Daten ändern, ihm einen eigenen Zugang geben | [Kinder](children.md) |
 | Anmeldungen | zu einer Veranstaltung anmelden, Warteliste, Platz annehmen, stornieren | [Anmeldungen](registrations.md) |
 | Formulare und Sicherheitsblatt | Formulare ausfüllen, ändern und bestätigen | [Formulare und Sicherheitsblatt](forms.md) |

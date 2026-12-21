@@ -113,7 +113,6 @@ class Privacy
             $person->emergencyContacts()->delete();
             DB::table('group_memberships')->where('person_id', $person->id)->delete(); // also ended ones
             Permissions::forget();
-            DB::table('calendar_links')->where('person_id', $person->id)->delete(); // the personal calendar feed
             $person->forceFill([
                 'first_name' => __('privacy.anonymous'), 'last_name' => '#'.$person->id, 'gender' => null, 'payout_iban' => null,
                 'street' => null, 'postal_code' => null, 'city' => null, 'country' => null, 'notes' => null,

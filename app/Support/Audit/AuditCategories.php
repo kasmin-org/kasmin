@@ -38,7 +38,7 @@ final class AuditCategories
     /** The part of the action before the first dot. */
     private const array PREFIXES = [
         'login' => 'security', 'reconfirm' => 'security', 'api' => 'security', 'address' => 'security',
-        'child_login' => 'security', 'role' => 'security', 'portal' => 'security', 'calendar' => 'security',
+        'child_login' => 'security', 'role' => 'security', 'portal' => 'security',
         'person' => 'people', 'guardian' => 'people', 'guardianship' => 'people', 'group' => 'people', 'membership' => 'people',
         'import' => 'people', 'payer' => 'people',
         'event' => 'events', 'participation' => 'events', 'registration' => 'events', 'waitlist' => 'events', 'list' => 'events', 'statistics' => 'events',

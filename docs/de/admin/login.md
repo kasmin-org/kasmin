@@ -426,7 +426,6 @@ die Begründung einer Sperre nicht.
 - gemerkte Geräte: sie werden gelöscht (und das Token älterer Cookies erneuert), das Cookie funktioniert nicht mehr;
 - alle Anmeldelinks und Codes und die Links in Mails (Rechnungen, Erinnerungen, Newsletter);
 - eine offene Änderung der Adresse im Portal;
-- der persönliche Kalender-Feed;
 - alle API-Tokens der Person (sie werden widerrufen).
 
 Gleich, wo die Sitzungen gespeichert sind (Datenbank, Datei, Redis …): Die Anmeldung findet nur Personen, die sich anmelden dürfen –

@@ -46,20 +46,6 @@ If your organisation sends a newsletter, the section *Newsletter* says *You get 
 newsletter*, with a button to change it (**Subscribe to the newsletter** / **Unsubscribe from the newsletter**). Every
 newsletter also has a link to unsubscribe.
 
-## Calendar subscription
-
-*Calendar subscription → Make a calendar address* gives you a personal address for your calendar program (phone,
-Outlook, Google, Apple): your registrations, those of your children and the events you organise or lead, always up to
-date.
-
-1. Press **Make a calendar address**.
-2. The address is shown **only now**. Copy it.
-3. In your calendar program add a calendar **from an address (URL)** and paste it.
-
-Whoever has the address sees these dates without logging in – keep it to yourself. **Make a new address** ends the old
-one (for example after you lost your phone); **End the calendar address** ends it without a new one. The page shows
-since when you have the address and when a calendar program last used it.
-
 ## Devices and links
 
 - **Where you are logged in**: the devices and browsers logged in with your address. **Log out everywhere else** ends all

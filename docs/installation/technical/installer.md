@@ -1,6 +1,6 @@
 # The installer in detail
 
-The step-by-step guide with every click is [Installation on web hosting](../web-hosting.md); this page says what happens
+The step-by-step guide with every click is [Web space step by step](../web-hosting.md); this page says what happens
 underneath.
 
 ## On ordinary web hosting (recommended way)

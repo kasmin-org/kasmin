@@ -1,6 +1,6 @@
 # Installer im Detail
 
-Die Anleitung mit jedem Klick steht unter [Installation auf Webhosting](../web-hosting.md); hier steht, was darunter geschieht.
+Die Anleitung mit jedem Klick steht unter [Webspace Schritt für Schritt](../web-hosting.md); hier steht, was darunter geschieht.
 
 ## Auf gewöhnlichem Webhosting (empfohlener Weg)
 

@@ -113,7 +113,7 @@ Administratorinnen und Administratoren bearbeiten Formulare unter *Formulare*. J
 **Hilfetext (Tooltip)**, *Pflichtfeld*, ein Häkchen **Vertraulich** (Gesundheitsdaten, Versicherungs- und Ausweisnummern). Auf welchen Listen ein Feld steht, wählen Sie bei einer Veranstaltung ([Eigene Listen](lists.md#eigene-listen)). Die Felder sind anfangs **eingeklappt**; ihr Titel zeigt Bezeichnung und Typ. Jede Änderung
 erzeugt eine neue **Version des Formulars**; bestehende Antworten behalten ihre – die Version steht im Verlauf der Person, nicht im Editor.
 
-Es gibt elf Typen:
+Es gibt neun Typen:
 
 | Typ | Wofür | Eigene Einstellungen |
 |---|---|---|
@@ -123,18 +123,11 @@ Es gibt elf Typen:
 | Datum | Ausweis gültig bis | kleinster und größter Wert |
 | Jahr seit Geburt | Impfungen (nur Personenformulare) | [*Möglichkeiten*](#möglichkeiten-einer-auswahl) neben den Jahren, siehe [unten](#jahr-seit-geburt) |
 | Telefon, E-Mail | werden beim Speichern geprüft | – |
-| Wiederholbare Gruppe | mehrere Zeilen mit denselben Spalten, z. B. Medikament, Dosis, Uhrzeit | *Spalten* |
-| Person | die erziehungsberechtigte oder eine andere Person | *Auch die Versicherungsnummer abfragen*, *Nummer prüfen* |
 | Einwilligung | Ja oder Nein, z. B. zu Fotos | – |
 | Stammdatenfeld | nur Fragen einer Veranstaltung, siehe [Fragen, die in Stammdatenfelder schreiben](#fragen-die-in-stammdatenfelder-schreiben) | das Stammdatenfeld |
 
 - **Nummer prüfen**: Textfelder können die Prüfziffer einer österreichischen, deutschen oder Schweizer Versicherungsnummer prüfen. Erweiterungen
   ergänzen weitere Formate in einem Service-Provider (`Formats::register()`).
-- **Person**: die erziehungsberechtigte Person des Kindes oder eine andere Person, auf Wunsch mit ihrer Versicherungsnummer. Eine Nummer, die schon
-  bei einem Geschwisterkind angegeben wurde, wird eingesetzt (Geschwister haben dieselbe erziehungsberechtigte Person). Ist die gewählte
-  Person nicht mehr erziehungsberechtigt, behält
-  das Blatt sie als *andere Person* mit Name und Nummer.
-- **Spalten** einer wiederholbaren Gruppe haben nur eine Bezeichnung. Umbenennen ändert keine Antwort.
 
 ### Möglichkeiten einer Auswahl
 

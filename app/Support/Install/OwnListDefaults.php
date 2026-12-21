@@ -29,7 +29,7 @@ class OwnListDefaults
         ['name' => ['de' => 'Medizinisches', 'en' => 'Medical needs'], 'questions' => ['intolerances', 'allergies', 'medical_needs', 'tetanus', 'tbe', 'notes']],
         ['name' => ['de' => 'Medikamente', 'en' => 'Medication'], 'questions' => ['medication'], 'only_filled' => true],
         ['name' => ['de' => 'Einwilligungen', 'en' => 'Consents'], 'questions' => ['photos_internal', 'photos_public'], 'confidential' => true],
-        ['name' => ['de' => 'Versicherung', 'en' => 'Insurance'], 'questions' => ['insurance_carrier', 'insurance_number', 'co_insured_with'], 'camp' => true],
+        ['name' => ['de' => 'Versicherung', 'en' => 'Insurance'], 'questions' => ['insurance_carrier', 'insurance_number', 'co_insured_with', 'co_insured_number'], 'camp' => true],
         ['name' => ['de' => 'Schwimmen', 'en' => 'Swimmers'], 'questions' => ['swimmer'], 'confidential' => true, 'camp' => true],
     ];
 

@@ -35,7 +35,6 @@ return [
     'notify_changed' => ':form von :name geändert: :fields – siehe Portal',
     'not_saved' => 'Noch nicht gespeichert. Bitte sehen Sie sich diese Angaben noch einmal an:',
     'sensitivity_locked' => 'Es gibt bereits Antworten: Nur Personen mit Zugriff auf die Gesundheitsdaten dürfen vertrauliche Felder entfernen, umbenennen oder weniger vertraulich machen, eine ihrer Möglichkeiten auf „Nichts zu melden“ stellen oder „Enthält Gesundheitsdaten“ ausschalten.',
-    'other_person' => 'Andere Person', 'other_person_name' => 'Name der anderen Person', 'person_number' => 'Versicherungsnummer',
     'format_invalid' => 'Bitte prüfen Sie die Nummer: Die Angabe ist nicht gültig (:format).',
     'formats' => ['at_social_insurance' => 'Österreich: Sozialversicherungsnummer', 'de_health_insurance' => 'Deutschland: Krankenversichertennummer', 'ch_ahv' => 'Schweiz: AHV-Nummer'],
     // Eine Bezeichnung nur einmal je Formular

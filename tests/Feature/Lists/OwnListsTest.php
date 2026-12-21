@@ -65,7 +65,7 @@ class OwnListsTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->form = Form::query()->create(['name' => 'Skills', 'max_age' => 60]);
         $this->form->fields()->create(['key' => 'licence', 'label' => 'Driving licence', 'type' => 'choice', 'sort' => 1, 'choices' => [['label' => 'None', 'means_none' => true], ['label' => 'Yes, namely:', 'with_text' => true]]]);
-        $this->form->fields()->create(['key' => 'tools', 'label' => 'Tools', 'type' => 'repeater', 'sort' => 2, 'options' => ['fields' => ['what' => 'What', 'from' => 'From']]]);
+        $this->form->fields()->create(['key' => 'tools', 'label' => 'Tools', 'type' => 'text', 'sort' => 2, 'options' => ['multiline' => true]]);
         $this->questions = Form::query()->create(['kind' => 'registration', 'name' => 'Arrival']);
         $this->questions->fields()->create(['key' => 'how', 'label' => 'How do you travel?', 'type' => 'text', 'required' => true, 'sort' => 1]);
         $this->event = $this->event('Work weekend', $this->questions);
@@ -167,17 +167,17 @@ class OwnListsTest extends TestCase
 
     public function test_only_people_with_something_to_report_and_who_has_not_answered(): void
     {
-        $this->answer('Änne', ['licence' => ['option' => 'Yes, namely:', 'text' => 'C1'], 'tools' => [['what' => 'Saw', 'from' => 'Club'], ['what' => 'Drill', 'from' => '']]]);
+        $this->answer('Änne', ['licence' => ['option' => 'Yes, namely:', 'text' => 'C1'], 'tools' => "Saw (club)\nDrill"]);
         $this->answer('Ben', ['licence' => 'None']);
         $this->takesPart('Opa', 'Alt', born: '1950-01-01'); // too old for the form: not asked
         $list = $this->list('Licences', ['first_name', $this->field('licence'), $this->field('tools')], ['only_filled' => true]);
         $table = $this->build($list);
-        $this->assertSame([['Cem', 'Still missing', 'Still missing'], ['Änne', 'Yes, namely: C1', "Saw · Club\nDrill"]], $table->rows, 'Ben has nothing to report; Cem has not answered');
+        $this->assertSame([['Cem', 'Still missing', 'Still missing'], ['Änne', 'Yes, namely: C1', "Saw (club)\nDrill"]], $table->rows, 'Ben has nothing to report; Cem has not answered');
         $this->assertSame(['One person has not answered everything yet (“Still missing”).', 'One person is not on the list: none of these questions is for them.'], $table->notes);
 
         // Everybody: Ben with "None" – and the question he may leave empty is not missing.
         OwnLists::save($list, ['only_filled' => false]);
-        $this->assertSame([['Cem', 'Still missing', 'Still missing'], ['Ben', 'None', '–'], ['Änne', 'Yes, namely: C1', "Saw · Club\nDrill"]], $this->build($list->refresh())->rows);
+        $this->assertSame([['Cem', 'Still missing', 'Still missing'], ['Ben', 'None', '–'], ['Änne', 'Yes, namely: C1', "Saw (club)\nDrill"]], $this->build($list->refresh())->rows);
 
         // With nothing to report at all, the empty list says so – and not while somebody has not answered.
         OwnLists::save($list, ['only_filled' => true]);

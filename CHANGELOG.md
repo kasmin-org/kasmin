@@ -646,6 +646,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   `kasmin:config:import` (templates and automations as a file), `kasmin:import:people` with `KASMIN_WEBLING_KEY` (the wizard *People → Import
   people* reads files and Webling the same way), and `kasmin:invoices:remind`, which queued every due payment reminder without the approval
   of the automation *Payment reminders* – reminders now go out only through it.
+- **BREAKING: the field types *Repeatable group* and *Person (choose one or enter a name)* are gone.** Rows of a question (e.g. medicines
+  with dose and time) are a text with several lines, and a person is a text with the name. The safety sheet of a camp asks *Co-insured with*
+  as a name and *Insurance number* as its own text, checked like the number of the child; the own list *Insurance* shows both. REST and MCP:
+  a form definition with a field of the type `repeater` or `person`, or with `options.fields` or `options.number`, is refused with 422
+  ([Forms](docs/admin/forms.md#form-builder)).
 
 <!-- N10 -->
 

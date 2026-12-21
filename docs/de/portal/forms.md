@@ -43,8 +43,6 @@ Einige Arten von Fragen:
   behalten oder eine andere wählen.
 - **Einwilligung**: *Ja* oder *Nein*; eine Pflicht-Einwilligung muss beantwortet werden.
 - **Jahr** (z. B. eine Impfung): das Jahr aus der Liste wählen, oder *Nein* oder *Unbekannt* ganz oben.
-- **Person** (z. B. die versicherte Person): sich selbst wählen oder *Andere Person* und den Namen eingeben; eine
-  Versicherungsnummer, die schon bei einem Geschwisterkind steht, wird übernommen.
 
 ## Unverändert bestätigen
 

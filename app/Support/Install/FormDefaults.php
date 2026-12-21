@@ -19,7 +19,7 @@ class FormDefaults
     private const array NUMBERS = ['AT' => 'at_social_insurance', 'DE' => 'de_health_insurance', 'CH' => 'ch_ahv'];
 
     /** What only a camp asks for: the fields keep their places, so that they can be added later. */
-    private const array CAMP_ONLY = ['co_insured_with', 'tetanus', 'tbe', 'swimmer'];
+    private const array CAMP_ONLY = ['co_insured_with', 'co_insured_number', 'tetanus', 'tbe', 'swimmer'];
 
     /** "None" has nothing to report, "Yes" asks what it is. */
     private const array NONE_OR_WHICH = [
@@ -71,7 +71,9 @@ class FormDefaults
         $fields = [
             ['insurance_carrier', $format === null ? 'text' : 'choice', ['de' => 'Krankenversicherung', 'en' => 'Health insurance'], ['de' => 'Name der Krankenkasse oder Versicherung.', 'en' => 'Name of the health insurance.'], true, $format === null ? null : ['choices' => [...ReadyChoices::insurances($country), $other]]],
             ['insurance_number', 'text', ['de' => 'Versicherungsnummer des Kindes', 'en' => 'Insurance number of the child'], ['de' => 'Wird nur im Notfall für Ärztin oder Arzt bzw. Krankenhaus verwendet.', 'en' => 'Only used in an emergency for a doctor or hospital.'], true, $format === null ? null : ['format' => $format]],
-            ['co_insured_with', 'person', ['de' => 'Mitversichert bei', 'en' => 'Co-insured with'], ['de' => 'Eine erziehungsberechtigte oder andere Person und ihre Versicherungsnummer.', 'en' => 'A legal guardian or another person, and their insurance number.'], true, ['number' => true] + ($format === null ? [] : ['format' => $format])],
+            // Two plain texts: whoever the child is insured with need not be a person in Kasmin.
+            ['co_insured_with', 'text', ['de' => 'Mitversichert bei', 'en' => 'Co-insured with'], ['de' => 'Name der Person, bei der Ihr Kind mitversichert ist, z. B. eine erziehungsberechtigte Person. Leer lassen, wenn es selbst versichert ist.', 'en' => 'Name of the person your child is co-insured with, e.g. a legal guardian. Leave empty if your child is insured in their own right.'], true],
+            ['co_insured_number', 'text', ['de' => 'Versicherungsnummer', 'en' => 'Insurance number'], ['de' => 'Die Versicherungsnummer der Person, bei der Ihr Kind mitversichert ist.', 'en' => 'The insurance number of the person your child is co-insured with.'], true, $format === null ? null : ['format' => $format]],
             ['diet', 'choice', ['de' => 'Ernährung', 'en' => 'Diet'], ['de' => 'Für die Küche.', 'en' => 'For the kitchen.'], true, ['choices' => [
                 ['de' => 'Keine Einschränkung', 'en' => 'No restrictions', 'means_none' => true],
                 ['de' => 'Vegetarisch', 'en' => 'Vegetarian'],

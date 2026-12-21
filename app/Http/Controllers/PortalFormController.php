@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Form;
-use App\Models\FormField;
 use App\Models\FormResponse;
 use App\Models\Person;
 use App\Support\Auth\PortalPerson;
@@ -38,7 +37,6 @@ class PortalFormController extends Controller
             'child' => $person,
             'form' => $model,
             'values' => old('values', $this->forms->prefill($model, $person)),
-            'persons' => $model->fields->where('type', 'person')->mapWithKeys(fn (FormField $f) => [$f->key => $this->forms->personOptions($model, $f, $person, $this->guardian($request))])->all(),
             'status' => $this->forms->status($model, $person),
             'current' => $this->forms->current($model, $person),
             'filler' => $this->guardian($request),

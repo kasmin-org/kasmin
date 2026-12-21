@@ -168,13 +168,18 @@ class ChoicesApiTest extends TestCase
         $this->assertEquals($ids, FieldChoice::query()->where('form_field_id', $this->field('diet')->id)->pluck('label', 'id')->all());
     }
 
-    public function test_columns_of_a_repeatable_group_are_given_by_their_labels(): void
+    public function test_repeatable_groups_and_person_questions_are_refused(): void
     {
+        // Rows of a question and the choice of a person are gone: a plain text says the same and every list can show it.
         $token = $this->token(['people:read', 'settings:write']);
-        $definition = fn (array $columns): array => ['format' => FormDefinitions::FORMAT, 'kind' => 'person', 'name' => 'Medicines', 'fields' => [['key' => 'medicines', 'type' => 'repeater', 'label' => 'Medicines', 'confidential' => true, 'options' => ['fields' => $columns]]]];
-        $this->withToken($token)->putJson('/api/v1/forms/Medicines/definition', $definition(['Name', 'Dose', 'name']))->assertOk()->assertJsonPath('data.fields.0.options.fields', ['name' => 'Name', 'dose' => 'Dose', 'name_2' => 'name']);
-        $this->withToken($token)->putJson('/api/v1/forms/Medicines/definition', $definition(['dose', 'When']))->assertOk()->assertJsonPath('data.fields.0.options.fields', ['dose' => 'dose', 'when' => 'When']);
-        $this->withToken($token)->putJson('/api/v1/forms/Medicines/definition', $definition(['dose' => 'Amount']))->assertOk()->assertJsonPath('data.fields.0.options.fields', ['dose' => 'Amount']);
+        $definition = fn (array $field): array => ['format' => FormDefinitions::FORMAT, 'kind' => 'person', 'name' => 'Medicines', 'fields' => [['key' => 'medicines', 'label' => 'Medicines'] + $field]];
+        foreach (['repeater', 'person'] as $type) {
+            $this->withToken($token)->putJson('/api/v1/forms/Medicines/definition', $definition(['type' => $type]))->assertUnprocessable()->assertJsonValidationErrors('fields.0.type');
+        }
+        $this->withToken($token)->putJson('/api/v1/forms/Medicines/definition', $definition(['type' => 'text', 'options' => ['fields' => ['Name', 'Dose']]]))
+            ->assertUnprocessable()->assertJsonValidationErrors('fields.0.options');
+        $this->withToken($token)->putJson('/api/v1/forms/Medicines/definition', $definition(['type' => 'text', 'options' => ['multiline' => true]]))->assertOk();
+        $this->assertSame(0, FormField::query()->whereIn('type', ['repeater', 'person'])->count());
     }
 
     public function test_the_choices_of_custom_fields(): void

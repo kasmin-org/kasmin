@@ -86,7 +86,6 @@ Das meiste im Portal funktioniert ohne JavaScript im Browser. Diese Teile brauch
 |---|---|---|
 | jedes öffentliche Formular mit **E-Mail-Feld** (auch Registrierung und Newsletter) | der Browser löst eine kleine Aufgabe gegen Spam (etwa eine Sekunde, *Prüfung, einen Moment bitte …*) | das Formular lässt sich nicht absenden: *Bitte JavaScript einschalten: Es wird für den Schutz vor Spam gebraucht.* |
 | Fragen mit einem Text zu einer Möglichkeit (z. B. *Ja, und zwar:*) | das Textfeld erscheint erst, wenn Sie die Möglichkeit wählen | jedes Textfeld ist immer da; wer einen Text einträgt, ohne die Möglichkeit zu wählen, wird beim Absenden danach gefragt |
-| Fragen der Art **Person** mit **Andere Person** | das Feld für den Namen erscheint erst bei dieser Wahl | der Name lässt sich nicht angeben |
 
 Jeder gängige Browser hat JavaScript eingeschaltet. Lässt sich ein Formular nicht absenden, prüfen Sie, ob ein Add-on es
 blockiert.

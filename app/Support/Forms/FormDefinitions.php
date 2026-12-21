@@ -108,7 +108,6 @@ class FormDefinitions
             foreach (array_values($fields) as $i => $field) {
                 $values = array_intersect_key($field, array_flip([...self::FIELD, 'choices'])) + ['options' => null, 'help' => null, 'sort' => ($i + 1) * 10];
                 $existing = isset($field['key']) ? $form->fields()->where('key', $field['key'])->first() : null;
-                $values['options'] = self::options($values['options'], $existing);
                 if ($existing === null && $field['type'] === YearSinceBirth::TYPE) {
                     $values += ['choices' => ReadyChoices::besidesYears()]; // as the form editor proposes them
                 }
@@ -145,25 +144,6 @@ class FormDefinitions
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
-    }
-
-    /**
-     * The options of a field as they are stored. The columns of a repeatable group are key => label; a list of labels is taken too: a column that has
-     * this label already keeps its key, as answers refer to it, a new one gets its own (Columns).
-     *
-     * @return array<string, mixed>|null
-     */
-    private static function options(mixed $options, ?FormField $existing): ?array
-    {
-        if (! is_array($options)) {
-            return null;
-        }
-        if (is_array($options['fields'] ?? null) && array_is_list($options['fields'])) {
-            $options['fields'] = Columns::keyed(array_map(fn (mixed $label): array => ['label' => $label], $options['fields']), (array) ($existing->options['fields'] ?? []));
-        }
-
-        /** @var array<string, mixed> $options */
-        return $options;
     }
 
     /**
@@ -242,12 +222,10 @@ class FormDefinitions
             'fields.*.type' => ['required', Rule::in(FormField::TYPES)],
             'fields.*.label' => ['required', 'string', 'max:500'],
             'fields.*.help' => ['nullable', 'string', 'max:2000'],
-            'fields.*.options' => ['nullable', 'array:multiline,multiple,fields,format,number,min,max,person_field'],
+            'fields.*.options' => ['nullable', 'array:multiline,multiple,format,min,max,person_field'],
             'fields.*.options.person_field' => ['nullable', 'string', 'max:64'],
             'fields.*.choices' => ['sometimes', 'array'], // its entries: ChoiceList::errors()
-            'fields.*.options.fields' => ['nullable', 'array', 'max:10'],
-            'fields.*.options.fields.*' => ['string', 'max:200'],
-            'fields.*.options.multiline' => ['nullable', 'boolean'], 'fields.*.options.multiple' => ['nullable', 'boolean'], 'fields.*.options.number' => ['nullable', 'boolean'],
+            'fields.*.options.multiline' => ['nullable', 'boolean'], 'fields.*.options.multiple' => ['nullable', 'boolean'],
             'fields.*.options.format' => ['nullable', 'string', 'max:64'],
             'fields.*.options.min' => ['nullable', 'regex:/^-?\d+(\.\d+)?$|^\d{4}-\d{2}-\d{2}$/'], 'fields.*.options.max' => ['nullable', 'regex:/^-?\d+(\.\d+)?$|^\d{4}-\d{2}-\d{2}$/'],
             'fields.*.required' => ['boolean'], 'fields.*.confidential' => ['boolean'],

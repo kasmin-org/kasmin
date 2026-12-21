@@ -107,7 +107,7 @@ a tick **Confidential** (health data, insurance and ID numbers). On which lists 
 chosen at an event ([Own lists](lists.md#own-lists)). The fields start **collapsed**; their title shows label and type. Every change creates a new
 **form version**; existing answers keep theirs – the version is shown in the history of the person, not in the editor.
 
-There are eleven types:
+There are nine types:
 
 | Type | For | Settings of its own |
 |---|---|---|
@@ -117,18 +117,11 @@ There are eleven types:
 | Date | passport valid until | smallest and largest value |
 | Year since birth | vaccinations (person forms only) | [*Choices*](#choices-of-a-field) besides the years, see [below](#year-since-birth) |
 | Phone, e-mail | checked when saving | – |
-| Repeatable group | several rows with the same columns, e.g. medicine, dose, time | *Columns* |
-| Person | the legal guardian or another person | *Also ask for the insurance number*, *Check number* |
 | Consent | yes or no, e.g. to photos | – |
 | Custom field | questions of an event only, see [Questions that write into custom fields](#questions-that-write-into-custom-fields) | the custom field |
 
 - **Check number**: text fields can check the check digit of an Austrian, German or Swiss insurance number. Extensions
   add further formats in a service provider (`Formats::register()`).
-- **Person**: the legal guardian of the child or another person, if wanted with their insurance number. A number already
-  given for a sibling is filled in (siblings have the same legal guardian). If the person chosen is no longer the legal
-  guardian, the sheet keeps it as *another person* with its
-  name and number.
-- **Columns** of a repeatable group have only a label. Renaming one changes no answer.
 
 ### Choices of a field
 

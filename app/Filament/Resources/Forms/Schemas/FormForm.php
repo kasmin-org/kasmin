@@ -5,12 +5,10 @@ namespace App\Filament\Resources\Forms\Schemas;
 use App\Filament\Support\ChoicesEditor;
 use App\Models\Form;
 use App\Models\FormField;
-use App\Models\Group;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Support\Fields\ReadyChoices;
 use App\Support\Forms\Audience;
-use App\Support\Forms\Columns;
 use App\Support\Forms\FieldLabels;
 use App\Support\Forms\Formats;
 use App\Support\Forms\YearSinceBirth;
@@ -21,7 +19,6 @@ use App\Support\Records\UniqueName;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -37,8 +34,7 @@ use Illuminate\Support\Str;
  * Form builder: fields with type, label and help text and whether they are confidential; the lists of events choose the fields they show
  * (own lists). A
  * field gets its internal key from the label when it is added; answers and placeholders refer to it, so it does
- * not change when the label changes. The same holds for the columns of a repeatable group (Columns); the choices of a field are records of their own
- * (ChoicesEditor).
+ * not change when the label changes. The choices of a field are records of their own (ChoicesEditor).
  */
 class FormForm
 {
@@ -123,12 +119,9 @@ class FormForm
             Checkbox::make('options.multiline')->label(__('admin.form.multiline'))->inline(false)->visible($is('text')),
             Checkbox::make('options.multiple')->label(__('fields.multiple'))->helperText(__('fields.multiple_hint'))->visible($is('choice')),
             ChoicesEditor::make($is('choice', YearSinceBirth::TYPE), needed: $is('choice')),
-            Repeater::make('options.fields')->label(__('admin.form.sub_fields'))->addActionLabel(__('admin.form.add_column'))->columnSpanFull()->defaultItems(0)->reorderable()->maxItems(10)
-                ->schema([Hidden::make('key'), TextInput::make('label')->label(__('admin.form.label'))->required()->maxLength(200)->distinct()])->visible($is('repeater')),
-            Checkbox::make('options.number')->label(__('admin.form.with_number'))->inline(false)->visible($is('person')),
             Select::make('options.person_field')->label(__('person_fields.singular'))->options(fn () => self::customFields())->required($is('person_field'))->visible($is('person_field'))
                 ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.question_hint')),
-            Select::make('options.format')->label(__('admin.form.format'))->options(Formats::options())->visible($is('text', 'person'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.form.hints.format')),
+            Select::make('options.format')->label(__('admin.form.format'))->options(Formats::options())->visible($is('text'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.form.hints.format')),
             TextInput::make('options.min')->label(__('admin.form.min'))->numeric()->visible($is('number')),
             TextInput::make('options.max')->label(__('admin.form.max'))->numeric()->visible($is('number')),
             DatePicker::make('options.min')->label(__('admin.form.min'))->visible($is('date')),
@@ -137,7 +130,7 @@ class FormForm
     }
 
     /**
-     * The choices and columns of a field as rows; a column keeps its key unseen.
+     * The choices of a field as rows.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -145,11 +138,7 @@ class FormForm
     private static function toRows(array $data, ?FormField $field): array
     {
         $data['choices'] = $field === null ? [] : ChoicesEditor::rows($field->choices);
-        $options = is_array($data['options'] ?? null) ? $data['options'] : [];
-        if (is_array($options['fields'] ?? null)) {
-            $options['fields'] = array_map(fn (int|string $key, mixed $label): array => ['key' => (string) $key, 'label' => $label], array_keys($options['fields']), $options['fields']);
-        }
-        $data['options'] = $options;
+        $data['options'] = is_array($data['options'] ?? null) ? $data['options'] : [];
 
         return $data;
     }
@@ -165,9 +154,6 @@ class FormForm
             $data['choices'] = ChoicesEditor::copied($data['choices']);
         }
         $options = is_array($data['options'] ?? null) ? $data['options'] : [];
-        if (is_array($options['fields'] ?? null)) {
-            $options['fields'] = Columns::keyed($options['fields'], (array) ($field->options['fields'] ?? []));
-        }
         $options = array_filter($options, fn (mixed $option): bool => ! in_array($option, [null, '', false, []], true));
         $data['options'] = $options === [] ? null : $options;
 

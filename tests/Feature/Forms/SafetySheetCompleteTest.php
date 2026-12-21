@@ -143,52 +143,26 @@ class SafetySheetCompleteTest extends TestCase
         $this->get($url)->assertSee('World Health')->assertSee('Chess');
     }
 
-    public function test_co_insured_person_is_a_guardian_or_free_and_the_number_is_taken_over(): void
+    public function test_co_insured_with_is_a_name_and_a_number_checked_like_that_of_the_child(): void
     {
-        [$user, $guardian, $child] = $this->family();
-        $sibling = $this->child([$guardian], 'Lou');
-        $url = fn (Person $p) => '/portal/children/'.$p->public_id.'/forms/'.self::formId('safety_sheet');
-        $stranger = Person::factory()->create();
-
-        $this->actingAs($user)->post($url($child), ['values' => ['co_insured_with' => ['person' => $stranger->public_id]] + $this->answers()])->assertSessionHasErrors('values.co_insured_with.person');
-        $this->post($url($child), ['values' => ['co_insured_with' => ['person' => $guardian->public_id, 'number' => '1237010180']] + $this->answers()])->assertSessionHasNoErrors();
-        $field = $this->sheet->fields->firstWhere('key', 'co_insured_with');
-        $this->assertNotNull($field);
-        $value = app(Forms::class)->current($this->sheet, $child)->values['co_insured_with'] ?? null;
-        $this->assertSame('Robin Example (1237010180)', FormValue::text($field, $value));
-
-        // The number already given for a sibling is offered.
-        $this->get($url($sibling))->assertSeeHtml('data-number="1237010180"');
-
-        $this->post($url($sibling), ['values' => ['co_insured_with' => ['person' => Forms::OTHER_PERSON]] + $this->answers(), 'other' => ['co_insured_with' => 'Alex Aunt']])->assertSessionHasNoErrors();
-        $this->assertSame(['name' => 'Alex Aunt'], app(Forms::class)->current($this->sheet, $sibling)->values['co_insured_with'] ?? null);
-
-        // A new legal guardian of the sibling (changed by the administration) does not get the number given for the child.
-        $other = Person::factory()->create();
-        app(Guardianships::class)->change($sibling, $other, 'test');
-        $this->assertNull(app(Forms::class)->personOptions($this->sheet, $field, $sibling, $other)[0]['number']);
-    }
-
-    public function test_co_insured_with_a_former_legal_guardian_becomes_another_person(): void
-    {
-        // Kim is co-insured with Robin; the administration makes Alex the legal guardian (or the upgrade made
-        // Robin an emergency contact). Confirming the sheet unchanged failed ("selected value is invalid") and the page showed
-        // no choice: Robin is no legal guardian any more. Robin stays the person Kim is co-insured with – as "another person".
-        [$user, $guardian, $child] = $this->family();
+        // Whoever the child is insured with need not be in Kasmin: a name and a number, both confidential.
+        $this->sheet->delete();
+        Settings::set('organisation_country', 'AT');
+        app(FormDefaults::class)->install(camp: true);
+        $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        [$user, , $child] = $this->family();
         $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
-        $this->actingAs($user)->post($url, ['values' => ['co_insured_with' => ['person' => $guardian->public_id, 'number' => '1237010180']] + $this->answers()])->assertSessionHasNoErrors();
+        $fields = $this->sheet->fields->keyBy('key');
+        $this->assertSame(['text', 'text'], [$fields['co_insured_with']->type, $fields['co_insured_number']->type]);
+        $this->assertTrue($fields['co_insured_with']->isConfidential() && $fields['co_insured_number']->isConfidential());
+        $this->assertSame(['format' => 'at_social_insurance'], $fields['co_insured_number']->options);
 
-        $alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1980-01-01']);
-        app(Guardianships::class)->change($child, $alex, 'test');
-        $this->assertSame(['name' => 'Robin Example', 'number' => '1237010180'], app(Forms::class)->prefill($this->sheet, $child)['co_insured_with']);
-
-        auth()->forgetUser();
-        $this->actingAs(self::loginAddress($alex->id, 'alex@example.org'));
+        $this->actingAs($user)->post($url, ['values' => ['co_insured_with' => 'Robin Example', 'co_insured_number' => '1237010181'] + $this->answers()])
+            ->assertSessionHasErrors('values.co_insured_number');
+        $this->post($url, ['values' => ['co_insured_with' => 'Robin Example', 'co_insured_number' => '1237010180'] + $this->answers()])->assertSessionHasNoErrors();
+        $values = app(Forms::class)->current($this->sheet, $child)->values ?? [];
+        $this->assertSame(['Robin Example', '1237010180'], [$values['co_insured_with'] ?? null, $values['co_insured_number'] ?? null]);
         $this->get($url)->assertOk()->assertSeeHtml('value="Robin Example"');
-        // Confirmed as the browser sends the prefilled form (no one-click confirmation any more).
-        $values = ['co_insured_with' => ['person' => Forms::OTHER_PERSON, 'number' => '1237010180']] + app(Forms::class)->prefill($this->sheet, $child);
-        $this->post($url, ['values' => $values, 'other' => ['co_insured_with' => 'Robin Example']])->assertSessionHasNoErrors();
-        $this->assertSame(['name' => 'Robin Example', 'number' => '1237010180'], app(Forms::class)->current($this->sheet, $child)->values['co_insured_with'] ?? null);
     }
 
     public function test_vaccinations_offer_the_choices_of_the_field_before_the_years(): void
@@ -382,7 +356,7 @@ class SafetySheetCompleteTest extends TestCase
         $after = FormField::query()->where('form_id', $this->sheet->id)->get()->keyBy('key');
         $this->assertEquals($before, $after->map(fn (FormField $f) => $f->options)->all(), 'saved without a change');
         $this->assertEquals($choices, FieldChoice::query()->orderBy('id')->get()->toArray(), 'the same choices with the same ids');
-        $this->assertTrue((bool) ($after['co_insured_with']->options['number'] ?? false));
+        $this->assertSame($after['insurance_number']->options, $after['co_insured_number']->options, 'both numbers are checked alike');
         Livewire::test(ListForms::class)->assertOk()->assertActionVisible('import')->assertTableActionVisible('export', $this->sheet);
     }
 

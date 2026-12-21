@@ -61,7 +61,7 @@ class ListQueriesTest extends TestCase
         $type = MembershipType::query()->create(['name' => 'Guest member', 'pays_fee' => false]);
         $this->questions = Form::query()->create(['kind' => 'registration', 'name' => 'Questions']);
         $this->questions->fields()->create(['key' => 'arrival', 'label' => 'Arrival', 'type' => 'text', 'sort' => 1]);
-        $this->questions->fields()->create(['key' => 'fetch', 'label' => 'Who fetches the child', 'type' => 'person', 'sort' => 2]);
+        $this->questions->fields()->create(['key' => 'fetch', 'label' => 'Who fetches the child', 'type' => 'text', 'sort' => 2]);
         $this->earlier = $this->event('Camp 2026', '2026-08-01', '2026-08-08');
         $this->event = $this->event('Camp 2027', '2027-08-01', '2027-08-08', ['bus_seats' => 60]);
         $this->event->roles()->update(['registration_form_id' => $this->questions->id, 'event_membership_type_id' => $type->id]);
@@ -112,7 +112,7 @@ class ListQueriesTest extends TestCase
             $participation = Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $person->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now(), 'bus' => $i % 2 === 0]);
             $this->answer($person, self::yes('Nuts'), $guardian);
             $answer = ['event_id' => $this->event->id, 'form_id' => $this->questions->id, 'form_version' => 1];
-            RegistrationAnswer::query()->create($answer + ['participation_id' => $participation->id, 'values' => ['arrival' => 'Train'] + ($guardian !== null ? ['fetch' => ['person' => $guardian->public_id, 'name' => 'old name']] : [])]);
+            RegistrationAnswer::query()->create($answer + ['participation_id' => $participation->id, 'values' => ['arrival' => 'Train'] + ($guardian !== null ? ['fetch' => $guardian->fullName()] : [])]);
             if ($guardian === null) {
                 Membership::query()->create(['person_id' => $person->id, 'membership_type_id' => $regular->id, 'starts_on' => '2026-01-01']);
             }
@@ -121,7 +121,7 @@ class ListQueriesTest extends TestCase
 
     private function answer(Person $person, mixed $allergies, ?Person $guardian = null): void
     {
-        $insured = $guardian === null ? [] : ['co_insured_with' => ['person' => $guardian->public_id, 'number' => '1234 010180']];
+        $insured = $guardian === null ? [] : ['co_insured_with' => $guardian->fullName(), 'co_insured_number' => '1234 010180'];
         app(Forms::class)->save($this->sheet, $person, $insured + ['diet' => 'Vegan', 'allergies' => $allergies, 'intolerances' => 'None', 'medical_needs' => 'None', 'swimmer' => 'Yes', 'photos_internal' => 'yes', 'photos_public' => 'no'], null);
     }
 
@@ -186,8 +186,8 @@ class ListQueriesTest extends TestCase
         $lists = app(EventLists::class);
         $answers = $lists->build($this->event, 'answers');
         $this->assertSame(['Name', 'Arrival', 'Who fetches the child', 'How'], $answers->headers);
-        $this->assertSame([['P1 Ash', 'Train', 'G1 Ash', '–'], ['P2 Ash', 'Train', 'G2 Ash', '–'], ['P3 Ash', 'Train', '–', '–'], ['P4 Ash', 'Train', 'G4 Ash', '–']], $answers->rows, 'the name follows the person');
-        $this->assertSame([['P1 Ash', 'Co-insured with', 'G1 Ash (1234 010180)'], ['P1 Ash', 'Known allergies', 'Yes, namely: Nuts']],
+        $this->assertSame([['P1 Ash', 'Train', 'G1 Ash', '–'], ['P2 Ash', 'Train', 'G2 Ash', '–'], ['P3 Ash', 'Train', '–', '–'], ['P4 Ash', 'Train', 'G4 Ash', '–']], $answers->rows);
+        $this->assertSame([['P1 Ash', 'Co-insured with', 'G1 Ash'], ['P1 Ash', 'Insurance number', '1234 010180'], ['P1 Ash', 'Known allergies', 'Yes, namely: Nuts']],
             array_values(array_map(fn (array $row): array => array_slice($row, 0, 3), array_filter($lists->build($this->event, 'changes')->rows, fn (array $row): bool => $row[0] === 'P1 Ash'))));
         $this->assertSame([(string) __('event_memberships.list_member')], array_values(array_unique(array_column(array_filter($lists->build($this->event, 'event_members')->rows, fn (array $row): bool => $row[1] === 'P3 Ash'), 3))));
         $this->assertSame(['Journey'], array_values(array_unique(array_column($lists->build($this->event, 'missing')->rows, 1))), 'a form for a group, asked of its members');

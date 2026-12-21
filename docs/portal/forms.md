@@ -40,8 +40,6 @@ Some kinds of questions:
   and that is gone for everybody else: you can keep it or choose another one.
 - **Consent**: *Yes* or *No*; a required consent must be answered.
 - **Year** (e.g. a vaccination): choose the year from the list, or *No* or *Unknown* at its top.
-- **Person** (e.g. the insured person): choose yourself or *Another person* and type the name; an insurance number given
-  for a brother or sister is filled in.
 
 ## Confirming unchanged
 

@@ -35,7 +35,6 @@ return [
     'notify_changed' => ':form of :name changed: :fields – see portal',
     'not_saved' => 'Not saved yet. Please look at these answers again:',
     'sensitivity_locked' => 'There are already answers: only people with access to the health data may remove or rename confidential fields, make them less confidential, let one of their choices mean "Nothing to report", or switch "Contains health data" off.',
-    'other_person' => 'Another person', 'other_person_name' => 'Name of the other person', 'person_number' => 'Insurance number',
     'format_invalid' => 'Please check the number: it is not a valid entry (:format).',
     'formats' => ['at_social_insurance' => 'Austria: social insurance number', 'de_health_insurance' => 'Germany: health insurance number', 'ch_ahv' => 'Switzerland: AHV number'],
     // A label once per form

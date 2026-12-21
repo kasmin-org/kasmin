@@ -21,7 +21,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
@@ -186,18 +185,14 @@ class Forms
         return $this->periods ??= Event::query()->whereNotNull('forms_confirm_days')->where('ends_at', '>', now())->whereNotIn('status', ['draft', 'cancelled'])->get()->keyBy('id')->toBase();
     }
 
-    /** The entry "another person" in the list of a question for a person; its name is in the text field beside it. */
-    public const string OTHER_PERSON = 'other';
-
     /**
-     * What the page of a form sent (portal, public form) as answers in the request: the texts of choices and the name of another person stand
-     * beside the values there, and the ids of choices arrive as text.
+     * What the page of a form sent (portal, public form) as answers in the request: the texts of choices stand beside the values there, and the ids
+     * of choices arrive as text.
      */
     public function fromPage(Form $form, Request $request): void
     {
         $values = (array) $request->input('values', []);
         $texts = (array) $request->input('texts', []);
-        $other = (array) $request->input('other', []);
         foreach ($form->fields as $question) {
             $field = $question->asAsked();
             $value = $values[$field->key] ?? null;
@@ -208,13 +203,6 @@ class Forms
                 $values[$field->key] = Choices::fromPage($field->choices, $value, $texts[$field->key] ?? null);
             } elseif ($field->type === YearSinceBirth::TYPE) {
                 $values[$field->key] = YearSinceBirth::fromPage($field->choices, $value, $texts[$field->key] ?? null);
-            } elseif ($field->type === 'person' && is_array($value) && ($value['person'] ?? '') !== '') {
-                // A free name belongs to "another person" only.
-                unset($values[$field->key]['name']);
-                if ($value['person'] === self::OTHER_PERSON) {
-                    $name = $other[$field->key] ?? '';
-                    $values[$field->key] = ['name' => is_scalar($name) ? trim((string) $name) : ''] + (isset($value['number']) ? ['number' => $value['number']] : []);
-                }
             }
         }
         $request->merge(['values' => $values]);
@@ -268,30 +256,7 @@ class Forms
     }
 
     /**
-     * The legal guardians that can be picked in a person field, with the number already given for another child of the
-     * person filling in the form.
-     *
-     * @return list<array{id: string, name: string, number: string|null}>
-     */
-    public function personOptions(Form $form, FormField $field, Person $person, Person $by): array
-    {
-        $numbers = [];
-        if ($field->options['number'] ?? false) {
-            foreach ($by->wards()->whereKeyNot($person->id)->get() as $sibling) {
-                $value = $this->status($form, $sibling) === 'not_applicable' ? null : ($this->current($form, $sibling)->values[$field->key] ?? null);
-                if (is_array($value) && ! empty($value['person']) && ! empty($value['number'])) {
-                    $numbers[(string) $value['person']] = (string) $value['number'];
-                }
-            }
-        }
-
-        return array_values($person->guardians()->get()->map(fn (Person $g) => ['id' => $g->public_id, 'name' => $g->fullName(), 'number' => $numbers[$g->public_id] ?? null])->all());
-    }
-
-    /**
-     * Values to pre-fill: the current version of the answers, always – also in a new year, when the confirmation is due again. A
-     * field "person" that names somebody who is no longer the legal guardian (a change, or the other legal guardian after the upgrade
-     * to 0.44) names that person as "another person" with its stored name: the choice offers the legal guardian only.
+     * Values to pre-fill: the current version of the answers, always – also in a new year, when the confirmation is due again.
      *
      * A question that takes only one choice since is asked again when there are several: which one counts is not for Kasmin to say.
      *
@@ -304,15 +269,9 @@ class Forms
             return [];
         }
         $values = $current->values;
-        $guardian = null;
         foreach ($form->fields as $field) {
             if ($field->takesChoices() && ! $field->isMultiple() && count(Choices::entries($values[$field->key] ?? null)) > 1) {
                 unset($values[$field->key]);
-            } elseif ($field->type === 'person' && is_array($values[$field->key] ?? null) && ! empty($values[$field->key]['person'])) {
-                $guardian ??= (string) Guardianships::guardianOf($person)?->public_id;
-                if ($values[$field->key]['person'] !== $guardian) {
-                    $values[$field->key] = array_filter(['name' => (string) ($values[$field->key]['name'] ?? ''), 'number' => $values[$field->key]['number'] ?? null], fn ($v) => $v !== null && $v !== '');
-                }
             }
         }
 
@@ -320,7 +279,7 @@ class Forms
     }
 
     /**
-     * The rules for the "values" of a request; a reference to a person: only the legal guardians of $person.
+     * The rules for the "values" of a request.
      *
      * @param  array<string, mixed>  $before  the answers of the person so far: a choice that is no longer offered stays possible
      * @return array<string, mixed>
@@ -339,20 +298,8 @@ class Forms
                 'date' => [$presence, 'date', ...$this->range($field, 'after_or_equal', 'before_or_equal')],
                 'choice', YearSinceBirth::TYPE, 'person_field' => [$presence, $this->readable($field, $person, $before[$field->key] ?? null)],
                 'consent' => [$presence, 'in:yes,no'],
-                'repeater' => [$presence, 'array', 'max:20'],
-                'person' => [$presence, 'array:person,name,number', $this->personRule($field)],
                 default => [$presence],
             };
-            if ($field->type === 'person') {
-                $rules[$base.'.person'] = ['nullable', 'string', Rule::in($person?->guardians()->pluck('people.public_id')->all() ?? [])];
-                $rules[$base.'.name'] = ['nullable', 'string', 'max:200'];
-                $rules[$base.'.number'] = ['nullable', 'string', 'max:60', ...$this->format($field)];
-            }
-            if ($field->type === 'repeater') {
-                foreach ($field->subFields() as $sub) {
-                    $rules[$base.'.*.'.$sub] = ['nullable', 'string', 'max:500'];
-                }
-            }
         }
 
         return $rules;
@@ -376,15 +323,6 @@ class Forms
                 $this->read($field, $value, $person, $before);
             } catch (InvalidArgumentException $e) {
                 $fail($e->getMessage());
-            }
-        };
-    }
-
-    private function personRule(FormField $field): Closure
-    {
-        return function (string $attribute, mixed $value, Closure $fail) use ($field): void {
-            if ($field->required && is_array($value) && blank($value['person'] ?? null) && blank($value['name'] ?? null)) {
-                $fail(__('validation.required', ['attribute' => $field->labelText()]));
             }
         };
     }
@@ -456,18 +394,8 @@ class Forms
         $clean = [];
         foreach ($form->fields as $field) {
             $value = $values[$field->key] ?? null;
-            if ($field->type === 'repeater' && is_array($value)) {
-                $value = array_values(array_filter($value, fn ($row) => is_array($row) && array_filter($row, fn ($v) => $v !== null && $v !== '') !== []));
-            }
             if ($field->type === 'email') {
                 $value = EmailAddress::value($value); // an address in one spelling, as everywhere
-            }
-            if ($field->type === 'person' && is_array($value)) {
-                $value = array_filter(array_intersect_key($value, array_flip(['person', 'name', 'number'])), fn ($v) => $v !== null && $v !== '');
-                if (isset($value['person'])) {
-                    $value['name'] = Person::query()->where('public_id', $value['person'])->first()?->fullName() ?? '';
-                }
-                ksort($value);
             }
             if (FormValue::given($value)) {
                 $clean[$field->key] = $value;

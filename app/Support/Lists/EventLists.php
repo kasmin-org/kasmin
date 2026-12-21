@@ -431,7 +431,7 @@ class EventLists
             $person = $this->person($p);
             $row = [$person->fullName(), ...array_values(array_map(fn (FormField $field): string => $people->questionCell($field, $p), $questions))];
             foreach ($columns as [$form, $field]) {
-                $row[] = $people->forms->applies($form, $person) ? FormValue::cell($field, $people->forms->current($form, $person)->values[$field->key] ?? null, names: $people->names($form, $field)) : '–';
+                $row[] = $people->forms->applies($form, $person) ? FormValue::cell($field, $people->forms->current($form, $person)->values[$field->key] ?? null) : '–';
             }
             $rows[] = $row;
         }
@@ -491,7 +491,7 @@ class EventLists
                 foreach ($people->forms->changedSince($form, $person, $event) ?? [] as $key) {
                     $field = $form->fields->firstWhere('key', $key);
                     if ($field !== null) {
-                        $rows[] = [$person->fullName(), $field->labelText(), FormValue::text($field, $current->values[$key] ?? null, names: $people->names($form, $field)) ?? '–', $this->date($current?->created_at)];
+                        $rows[] = [$person->fullName(), $field->labelText(), FormValue::text($field, $current->values[$key] ?? null) ?? '–', $this->date($current?->created_at)];
                     }
                 }
             }

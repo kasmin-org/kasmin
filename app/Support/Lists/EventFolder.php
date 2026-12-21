@@ -103,7 +103,7 @@ class EventFolder
                 $changed = $read->forms->changedSince($form, $person, $event) ?? [];
                 $fields = [];
                 foreach ($current === null ? [] : $form->fields as $field) {
-                    $fields[] = ['label' => $field->labelText(), 'value' => FormValue::cell($field, $current->values[$field->key] ?? null, $person, $read->names($form, $field)), 'changed' => in_array($field->key, $changed, true)];
+                    $fields[] = ['label' => $field->labelText(), 'value' => FormValue::cell($field, $current->values[$field->key] ?? null, $person), 'changed' => in_array($field->key, $changed, true)];
                 }
                 $forms[] = ['title' => $form->label(), 'status' => (string) __('forms.status.'.$status), 'fields' => $fields];
             }

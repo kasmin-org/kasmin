@@ -82,7 +82,6 @@ Most of the portal works without JavaScript in the browser. These parts need it:
 |---|---|---|
 | every public form with an **e-mail field** (also the sign-up and the newsletter) | the browser solves a small task against spam (about a second, *Checking, one moment please …*) | the form cannot be sent: *Please switch on JavaScript: it is needed for the protection against spam.* |
 | questions with a text for a choice (e.g. *Yes, namely:*) | the text box appears only when you take the choice | every text box is always there; whoever types a text without taking the choice is asked about it when sending |
-| questions of the kind **Person** with **Another person** | the field for the name appears only with this choice | the name cannot be given |
 
 Every common browser has JavaScript switched on. If a form does not send, check that it is not blocked by an add-on.
 

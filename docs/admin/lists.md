@@ -60,7 +60,6 @@ name, and you can change or delete it there.
   the list at once. Answers from a form with health data – also ordinary ones, e.g. about swimming – are opened to others only by who may see health data; a
   list with them never opens by itself, also not when a question is taken out of the form.
 - What **changed** since the last event of the person is highlighted and stays on the list, also when it says *None* now.
-- The entries of a repeatable group, e.g. medicines with dose and time, stand one below the other in the cell.
 
 Below the list it says how many people have not answered everything yet, and how many are not on the list because none of the questions is for them (also in the PDF and
 XLSX; a CSV file has only the table):

@@ -104,7 +104,7 @@ final readonly class AttendanceList
     }
 
     /**
-     * The questions of the event that may be on the list: not confidential, not a list of entries, visible to the user.
+     * The questions of the event that may be on the list: not confidential, visible to the user.
      *
      * @return array<string, FormField>
      */
@@ -113,7 +113,7 @@ final readonly class AttendanceList
         $questions = [];
         foreach ($event->roles()->pluck('role_key')->unique() as $role) {
             foreach ($this->answers->form($event, (string) $role)->fields ?? [] as $field) {
-                if (! $field->isConfidential() && $field->type !== 'repeater' && EventLists::visibleQuestion($field, $event->id)) {
+                if (! $field->isConfidential() && EventLists::visibleQuestion($field, $event->id)) {
                     $questions[ListColumns::question($field)] = $field;
                 }
             }
@@ -146,7 +146,7 @@ final readonly class AttendanceList
                     return '';
                 }
 
-                return FormValue::text($question, $people->answers($r)[$question->key] ?? null, names: $people->names(null, $question)) ?? '';
+                return FormValue::text($question, $people->answers($r)[$question->key] ?? null) ?? '';
             },
         }, $chosen);
     }

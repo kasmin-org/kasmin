@@ -61,7 +61,6 @@ Eine Liste, die bei einer Veranstaltung nichts zeigt, z. B. weil ihr Formular au
   Frage später vertraulich, gilt das sofort auch für die Liste. Antworten aus einem Formular mit Gesundheitsdaten – auch gewöhnliche, z. B. zum Schwimmen –
   gibt nur frei, wer Gesundheitsdaten sehen darf; eine Liste damit geht nie von selbst auf, auch nicht, wenn eine Frage aus dem Formular entfernt wird.
 - **Geändertes** seit der letzten Veranstaltung der Person ist hervorgehoben und bleibt auf der Liste, auch wenn jetzt *Keine* dort steht.
-- Einträge einer wiederholbaren Gruppe, z. B. Medikamente mit Dosis und Uhrzeit, stehen in der Zelle untereinander.
 
 Unter der Liste steht, bei wie vielen Personen noch Angaben fehlen und wie viele nicht auf der Liste stehen, weil keine der Fragen sie betrifft (auch in PDF und XLSX;
 eine CSV-Datei enthält nur die Tabelle):

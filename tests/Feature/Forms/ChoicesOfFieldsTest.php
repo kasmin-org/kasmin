@@ -172,7 +172,7 @@ class ChoicesOfFieldsTest extends TestCase
         $this->assertSame('Yes, namely: Nuts', FormValue::text($field->forceFill(['type' => 'text']), $yes));
         $this->assertSame('2019', FormValue::text($field, ['year' => 2019]));
         $this->assertSame('An old text', FormValue::text($field->forceFill(['type' => 'choice']), 'An old text'));
-        $this->assertSame('Ada · 1', FormValue::text($field, [['name' => 'Ada', 'phone' => '1', 'note' => null]]));
+        $this->assertNull(FormValue::text($field, [['name' => 'Ada', 'phone' => '1']]), 'no question stores rows: a list that is no choice says nothing');
     }
 
     // --- The list of choices ------------------------------------------------------------------------------------------
@@ -432,18 +432,6 @@ class ChoicesOfFieldsTest extends TestCase
         app(PersonFields::class)->setMany($ann, [$field->id => ['Van']]);
         Livewire::test(ManagePersonFields::class)->callTableAction('edit', $field, data: ['multiple' => false])->assertHasNoTableActionErrors();
         $this->assertSame(self::chosen($field, 'Van'), app(PersonFields::class)->values($ann)[$field->id], 'one now');
-    }
-
-    public function test_columns_of_a_repeatable_group_keep_their_key_unseen(): void
-    {
-        $this->actingAs($this->user('administrator'));
-        $field = $this->question(['type' => 'repeater', 'label' => 'Medicines', 'choices' => null, 'options' => ['fields' => ['name' => 'Name', 'dose' => 'Dose']]]);
-        $this->answer($field, [['name' => 'Spray', 'dose' => '2']]);
-        $list = 'data.fields.record-'.$field->id.'.options.fields';
-        $page = Livewire::test(EditForm::class, ['record' => $field->form_id]);
-        $this->assertSame([['key' => 'name', 'label' => 'Name'], ['key' => 'dose', 'label' => 'Dose']], array_values((array) $page->get($list)));
-        $page->set($list, [['key' => 'name', 'label' => 'Medicine'], ['key' => 'dose', 'label' => 'Dose'], ['key' => null, 'label' => 'E-Mail'], ['key' => null, 'label' => '2. Dose']])->call('save')->assertHasNoFormErrors();
-        $this->assertSame(['name' => 'Medicine', 'dose' => 'Dose', 'e_mail' => 'E-Mail', 'column_2_dose' => '2. Dose'], $field->refresh()->options['fields'] ?? null);
     }
 
     // --- Nothing to report --------------------------------------------------------------------------------------------

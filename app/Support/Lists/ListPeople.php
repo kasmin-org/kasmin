@@ -46,9 +46,6 @@ final class ListPeople
     /** @var array<int, string>|null id of the participation => its groups, rooms and duties */
     private ?array $units = null;
 
-    /** @var array<string, array<string, string>> the names in the answers to a question for a person */
-    private array $names = [];
-
     /** @var array<int, Dates>|null by person: since when and until when they are members */
     private ?array $memberDates = null;
 
@@ -159,7 +156,7 @@ final class ListPeople
     {
         $response = $this->forms->current($form, $person);
 
-        return $response === null ? (string) __('forms.status.missing') : FormValue::cell($field, $response->values[$field->key] ?? null, names: $this->names($form, $field));
+        return $response === null ? (string) __('forms.status.missing') : FormValue::cell($field, $response->values[$field->key] ?? null);
     }
 
     /** The answer of a participant to a question of the event, for a list; "–" for a role that is not asked. */
@@ -167,23 +164,6 @@ final class ListPeople
     {
         $form = $this->questions($participation->role_key);
 
-        return $form === null || $form->id !== $field->form_id ? '–' : FormValue::cell($field, $this->answers($participation)[$field->key] ?? null, names: $this->names(null, $field));
-    }
-
-    /**
-     * The names of the people in all answers to a question for a person, read at once.
-     *
-     * @param  Form|null  $form  a person form; null: a question of the event
-     * @return array<string, string>
-     */
-    public function names(?Form $form, FormField $field): array
-    {
-        if ($field->type !== 'person') {
-            return [];
-        }
-
-        return $this->names[$field->form_id.':'.$field->key] ??= FormValue::names($form !== null
-            ? array_map(fn (Person $person): mixed => $this->forms->current($form, $person)?->values[$field->key] ?? null, $this->people)
-            : $this->participations->map(fn (Participation $participation): mixed => $this->questions($participation->role_key)?->id === $field->form_id ? ($this->answers($participation)[$field->key] ?? null) : null));
+        return $form === null || $form->id !== $field->form_id ? '–' : FormValue::cell($field, $this->answers($participation)[$field->key] ?? null);
     }
 }

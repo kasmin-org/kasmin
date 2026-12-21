@@ -76,10 +76,10 @@ class InstallationTemplatesTest extends TestCase
         $this->assertSame('camp', Settings::get('installed_template'));
         $sheet = Form::query()->sole();
         $this->assertSame(['safety_sheet', 'all', 15], [$sheet->key, $sheet->applies_to, $sheet->max_age]);
-        $this->assertSame(['insurance_carrier', 'insurance_number', 'co_insured_with', 'diet', 'intolerances', 'allergies', 'medication', 'medical_needs', 'tetanus', 'tbe', 'swimmer', 'photos_internal', 'photos_public', 'notes'], $sheet->fields()->orderBy('sort')->pluck('key')->all());
+        $this->assertSame(['insurance_carrier', 'insurance_number', 'co_insured_with', 'co_insured_number', 'diet', 'intolerances', 'allergies', 'medication', 'medical_needs', 'tetanus', 'tbe', 'swimmer', 'photos_internal', 'photos_public', 'notes'], $sheet->fields()->orderBy('sort')->pluck('key')->all());
         // What was confidential before (health, insurance and identity numbers) is confidential with the one tick; the rest was and is open.
         $this->assertSame(['swimmer', 'photos_internal', 'photos_public'], $sheet->fields()->where('confidential', false)->orderBy('sort')->pluck('key')->all());
-        $this->assertCount(11, $sheet->fields()->where('confidential', true)->get());
+        $this->assertCount(12, $sheet->fields()->where('confidential', true)->get());
         $this->assertSame(['form_reminder'], MailTemplate::query()->where('group', 'form')->pluck('key')->all(), 'one mail template for every form');
         // The base for adults, what every club with children has, and the camp.
         // The same three membership types everywhere: children and junior counsellors are members of one of them, for good or for a camp.
@@ -118,7 +118,7 @@ class InstallationTemplatesTest extends TestCase
         Schema::dropAllTables();
         $this->install('camp', 'de', 'IT');
         $fields = Form::query()->sole()->fields()->get()->keyBy('key');
-        $this->assertSame(['text', null, ['number' => true]], [$fields['insurance_carrier']->type, $fields['insurance_number']->options, $fields['co_insured_with']->options]);
+        $this->assertSame(['text', null, null], [$fields['insurance_carrier']->type, $fields['insurance_number']->options, $fields['co_insured_number']->options]);
     }
 
     public function test_without_children_the_base_for_adults(): void
@@ -205,15 +205,15 @@ class InstallationTemplatesTest extends TestCase
         }
         $forms->save($sheet->load('fields'), $child, $answers + ['photos_internal' => true, 'photos_public' => false, 'notes' => 'Schläft gern lang.'], null);
         $this->assertSame('confirmed', $forms->status($sheet, $child));
-        $this->assertEquals(['form_fields' => 4, 'event_templates' => 1, 'lists' => 2] + $nothing, app(CampDefaults::class)->install('de'));
+        $this->assertEquals(['form_fields' => 5, 'event_templates' => 1, 'lists' => 2] + $nothing, app(CampDefaults::class)->install('de'));
         // The lists of a camp, and its new questions on the list that shows such questions, at their places; the others stay as they are.
         $this->assertSame(['Einwilligungen', 'Küche', 'Medikamente', 'Medizinisches', 'Schwimmen', 'Versicherung'], OwnList::query()->orderBy('name')->pluck('name')->sort()->values()->all());
         $this->assertSame(['first_name', 'last_name', 'intolerances', 'allergies', 'medical_needs', 'tetanus', 'tbe', 'notes'], $columns('Medizinisches'));
-        $this->assertSame(['first_name', 'last_name', 'insurance_carrier', 'insurance_number', 'co_insured_with'], $columns('Versicherung'));
+        $this->assertSame(['first_name', 'last_name', 'insurance_carrier', 'insurance_number', 'co_insured_with', 'co_insured_number'], $columns('Versicherung'));
         $this->assertFalse(OwnList::query()->where('name', 'Küche')->sole()->only_filled);
         $this->assertTrue(OwnList::query()->get()->every(fn (OwnList $list): bool => $list->isConfidential()), 'as before only for who may see health data');
         $sheet = Form::query()->with('fields')->sole();
-        $this->assertSame(['insurance_carrier', 'insurance_number', 'co_insured_with', 'diet', 'intolerances', 'allergies', 'medication', 'medical_needs', 'tetanus', 'tbe', 'swimmer', 'photos_internal', 'photos_public', 'notes'], $sheet->fields->sortBy('sort')->pluck('key')->values()->all());
+        $this->assertSame(['insurance_carrier', 'insurance_number', 'co_insured_with', 'co_insured_number', 'diet', 'intolerances', 'allergies', 'medication', 'medical_needs', 'tetanus', 'tbe', 'swimmer', 'photos_internal', 'photos_public', 'notes'], $sheet->fields->sortBy('sort')->pluck('key')->values()->all());
         $this->assertSame(['Unser Blatt', 'all', null, 'Allergien aller Art'], [$sheet->name, $sheet->applies_to, $sheet->max_age, $sheet->fields->firstWhere('key', 'allergies')?->label]);
         $kept = $forms->current($sheet, $child)->values ?? [];
         $this->assertSame([['option' => $none], 'Schläft gern lang.'], [$kept['allergies'] ?? null, $kept['notes'] ?? null]);
@@ -237,7 +237,7 @@ class InstallationTemplatesTest extends TestCase
         $press('children_content')->assertNotified('Created');
         $this->assertSame(10, Form::query()->sole()->fields()->count());
         $press('camp_content')->assertNotified('Created');
-        $this->assertSame(14, Form::query()->sole()->fields()->count());
+        $this->assertSame(15, Form::query()->sole()->fields()->count());
         $press('camp_content')->assertNotified('Everything is there already; nothing was created.');
 
         $this->assertSame('one form, 4 mail templates.', GlobalSettingsPage::createdText(['forms' => 1, 'form_fields' => 0, 'mail_templates' => 4]));

@@ -21,8 +21,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $type one of TYPES
  * @property string|null $label
  * @property string|null $help
- * @property array<string, mixed>|null $options by type – text: multiline, format; choice: multiple; number, date: min, max; person: number (asks for it), format;
- *                                              repeater: fields (key => label of a column); person_field: person_field (key of the custom field)
+ * @property array<string, mixed>|null $options by type – text: multiline, format; choice: multiple; number, date: min, max;
+ *                                              person_field: person_field (key of the custom field)
  * @property-read Collection<int, FieldChoice> $choices
  * @property bool $required
  * @property bool $confidential never in mails, notifications or logs; only for who may see health data
@@ -33,7 +33,7 @@ class FormField extends BaseModel
     use HasChoices;
     use HasInternalKey;
 
-    public const TYPES = ['text', 'choice', 'number', 'date', YearSinceBirth::TYPE, 'phone', 'email', 'person', 'consent', 'repeater', 'person_field'];
+    public const TYPES = ['text', 'choice', 'number', 'date', YearSinceBirth::TYPE, 'phone', 'email', 'consent', 'person_field'];
 
     protected $guarded = ['id'];
 
@@ -113,19 +113,6 @@ class FormField extends BaseModel
     public function expectsAnswer(): bool
     {
         return $this->required || $this->asAsked()->choices->contains(fn (FieldChoice $choice): bool => $choice->active && $choice->means_none);
-    }
-
-    /** @return list<string> sub-field keys of a repeater */
-    public function subFields(): array
-    {
-        return array_map(strval(...), array_keys((array) ($this->options['fields'] ?? [])));
-    }
-
-    public function subFieldLabel(string $key): string
-    {
-        $label = ((array) ($this->options['fields'] ?? []))[$key] ?? null;
-
-        return is_scalar($label) && (string) $label !== '' ? (string) $label : $key;
     }
 
     private PersonField|false|null $custom = false;

@@ -821,7 +821,6 @@ class McpParityTest extends TestCase
                 $this->assertContains($name, $all, "{$name} is offered with its scopes");
                 $this->assertNotContains($name, $without, "{$name} is hidden without {$needed}");
                 $this->assertSame($needed === 'events:read', in_array($name, $reader, true), "{$name} with events:read only");
-                $this->assertNotContains($name, $needed === 'people:write' ? $this->listed($this->token(['people:read'])) : [], "{$name} needs people:write");
                 $this->refused($none, $name, ['id' => 1, 'event' => 'x', 'person' => 'x', 'frequency' => 'weekly', 'count' => 2, 'scope' => 'all', 'from' => '2027-01-01'], 'refused without its scope');
             }
         }

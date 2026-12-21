@@ -1,38 +1,38 @@
 # Expenses
 
-Did you pay something for your organisation – food for the camp, materials, a train ticket? Hand in the receipt in the
-portal, and you get the money back after it has been approved. The link **Expenses** on the overview is
-there for team members and for everybody who already has expense claims, as long as your organisation keeps
-its books in Kasmin.
+Did you pay something for your club – food for the camp, material, a train ticket? Submit the receipt in the portal; after the
+approval you get the money back. Team members and everybody who already has expense claims see the link **Expenses** on the
+overview – as long as your club has expense claims switched on.
 
-## Handing in a receipt
+## How to do it
 
-Under **Submit expense claim**:
+### Enter an IBAN for refunds
 
-1. **Date of the receipt** (today is filled in) and the **amount**, e.g. `23.80`.
-2. **What for?** – a short text, e.g. "Vegetables for the kitchen".
-3. Optional: the **event** it was for. The treasurer assigns the rest when approving.
-4. **Receipt (photo or PDF, up to 10 MB)**: on a phone you can take a photo of the receipt directly.
-5. If you want to give the amount as a gift: tick *I waive the refund – the amount is a donation.*
-6. Press **Submit expense claim**.
+1. *Expenses → IBAN for refunds*: Enter your IBAN and tap **Save IBAN**.
 
-```text
- submitted ──► approved ──► paid            (money to your IBAN)
-     │             └──────► donated         (you waived the refund)
-     └──► rejected (with the reason)
-```
+It is stored encrypted and used only to pay back your expenses.
 
-No receipt, e.g. for mileage? Tick *There is no receipt* and say in *what for* how the amount came about, e.g. *Mileage: 230 km ×
-0.42, to the camp and back*.
+### Submit a receipt
 
-## Your expense claims
+1. *Expenses*: Enter **Date of the receipt** and **Amount**, for example `23.80`.
+2. **What for?**: a short text, for example "Vegetables for the kitchen". Optionally the **Event**.
+3. **Receipt (photo or PDF, up to 10 MB)**: On a phone you can take a photo of the receipt directly.
+4. If you want to give the amount away, tick *I waive the refund – the amount is a donation.*
+5. Tap **Submit expense claim**.
 
-Below the form every claim shows its purpose, date, event, a link to the **Receipt**, the amount and its state:
-*submitted*, *approved*, *rejected* (with the reason), *paid* or *donated*. While a claim is
-submitted or approved, **Waive the refund (donation)** turns it into a donation. After some years the receipt file is
-deleted (the law only asks to keep it for a time); the claim stays.
+If there is no receipt, for example for mileage, tick *There is no receipt* and write under *What for?* how the amount came
+about: *Mileage: 230 km × 0.42*.
 
-## IBAN for refunds
+### Look at the state of your claims
 
-Enter your **IBAN** once under *IBAN for refunds* and press **Save IBAN**. It is stored encrypted, shown only masked
-(e.g. `AT** **** **** **** 5864`) and used only to pay back your expenses. Enter a new IBAN to replace it.
+Under **Your expense claims** every claim shows its state: *submitted*, *approved*, *rejected* (with a reason), *paid* or
+*donated*. As long as it is submitted or approved, **Waive the refund (donation)** turns it into a donation.
+
+## Typical mistakes
+
+- **Neither a receipt nor the tick.** Without a photo or PDF Kasmin asks for the tick *There is no receipt*.
+
+## Related topics
+
+- [Invoices and payments](invoices.md)
+- [My data](my-data.md)

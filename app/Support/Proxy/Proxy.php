@@ -22,7 +22,7 @@ use Throwable;
  *
  * Read cheaply on every request: the settings are compiled into a small PHP file (storage/framework/kasmin-proxy.php, kept in
  * OPcache), written again whenever they or the Cloudflare list change and every hour by the cron job; only a missing file
- * costs one database query (docs/operations/hosting.md, "Reverse proxies and Cloudflare").
+ * costs one database query (docs/installation/technical/requirements.md, "Reverse proxies and Cloudflare").
  */
 final class Proxy
 {

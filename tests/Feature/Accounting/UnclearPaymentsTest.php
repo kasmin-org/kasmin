@@ -39,7 +39,7 @@ use Tests\TestCase;
  * A payment that is not assigned yet is booked from the bank to "Unclear payments" on the day it was paid, so the
  * bank in the books always matches the statement; assigning it books it to the receivables on the day of the assignment,
  * a split and a credit follow the same idea, money that is no invoice payment is booked on another account, and a row
- * that is no payment of the account is ignored and booked back. The examples of docs/admin/invoices.md are tests here.
+ * that is no payment of the account is ignored and booked back. The examples of docs/money/invoices.md are tests here.
  */
 class UnclearPaymentsTest extends TestCase
 {
@@ -111,7 +111,7 @@ class UnclearPaymentsTest extends TestCase
         return $list;
     }
 
-    /** The example of docs/admin/invoices.md (section 4, "Unclear payments"). */
+    /** The example of docs/money/invoices.md (section 4, "Unclear payments"). */
     public function test_the_bank_matches_the_statement_and_unclear_payments_wait_on_their_own_account(): void
     {
         $alex = $this->invoice('Alex', 'Ash', 30000);

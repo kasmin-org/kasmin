@@ -58,7 +58,7 @@ use App\Http\Middleware\RequiresAccounting;
 use App\Http\Middleware\RequiresLetters;
 use Illuminate\Support\Facades\Route;
 
-// REST API v1. Bearer token with scopes; see docs/admin/api.md and /api/openapi.json.
+// REST API v1. Bearer token with scopes; see docs/api/rest.md and /api/openapi.json.
 // Public events and forms for own websites, without a token.
 Route::prefix('v1/public')->group(function () {
     Route::get('/events', [PublicController::class, 'events'])->middleware('throttle:api');

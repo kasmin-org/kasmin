@@ -30,7 +30,7 @@ use Tests\TestCase;
 /**
  * A budget per account within a cost centre and period; the planned result of the cost centre is their sum (planned
  * income minus planned costs). The report "Budget" compares plan and actual per account. The examples of
- * docs/admin/accounting.md, "Budget".
+ * docs/accounting/chart-of-accounts.md, "Budget".
  */
 class AccountBudgetsTest extends TestCase
 {

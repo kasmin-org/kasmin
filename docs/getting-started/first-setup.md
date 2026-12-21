@@ -1,187 +1,99 @@
-# First setup
+# Your club in one hour
 
-This page sets up the basics step by step: a membership type and a group, the first member, an event series with an
-event, and a registration form whose link you send to your members and put on your website. Every step names the exact
-place in the administration (area in the top bar → page on the left → button). It takes about half an hour.
+## What is it for?
 
-If you installed the **standard content**, some things exist already – e.g. membership types such as *Regular member*
-and, with children, the form *Safety sheet*. Use them, change them or make your own as shown here.
+After the installation, this page leads you through the essentials: your organisation, membership types, groups, the first
+people and a first event. After that Kasmin is set up far enough to work with. You build up everything else later.
 
-## Membership type or group?
+The example is the **Sportverein Beispieltal** ([example clubs](example-clubs.md)). Replace the names and amounts with
+your own.
 
-Both put people together, but for different purposes:
+## Before you start
 
-| | **Membership type** | **Group** |
-|---|---|---|
-| What it is | a **legal membership** of your organisation | a **set of people** |
-| Examples | *Regular member*, *Associate member*, *Honorary member* | *Team*, *Board*, *Kitchen*, *Children 8–12*, *Members with a member number* |
-| Has | a first and a last day, a **fee** per month, quarter, half year or year, a joining fee | members by hand, or by **rules** (age, membership, role, custom field …) |
-| A person has | one running membership of a type at a time (memberships of the same type never overlap) – usually just one | **any number** of groups at the same time |
-| Used for | who is a member, the yearly fee invoices, the member number | mailings, rights in the administration, forms and fields for some people only, lists |
+- Kasmin is installed and you are logged in with your e-mail address (at `/admin`). During the installation you named
+  your club and entered the mail server.
+- If you created the **standard content**, there are already membership types (*Ordentliches Mitglied*,
+  *Außerordentliches Mitglied*, *Ehrenmitglied*), a custom field *Mitgliedsnummer* and event templates. Change or delete
+  what does not fit.
+- The areas are in the bar at the top, the pages of the area on the left. "*People → Groups*" means: **People** at the
+  top, **Groups** on the left.
+- Mail sending is set up by a person with administrator rights (step 2). Everybody else does not see that page.
 
-```text
-                     Alex                      Kim (10)                  Robin
- Membership type     Regular member            –                         Associate member 
-                     since 2024, pays 30.00                              since 2026, pays 15.00
- Groups              Team, Board,              Children 8–12             Members (by rule)
-                     Members (by rule)         (by rule: age)
-```
+## How to set up
 
-**Rule of thumb:** if it is about *being a member* (with a fee and dates that count legally), it is a membership type.
-For everything else – who gets a mail, who may do what, who sees a form – use a group. A group **by rules** can follow
-the memberships: the rule *Membership* puts everybody with a running membership of a type into the group, and it stays
-up to date by itself.
+### 1. Check the organisation
 
-## 1. The first membership type
+1. *Administration → Organisation*: Check **Name of the organisation**, **E-mail address**, **Postal address** and **Website**.
+   They appear on invoices and in mails.
+2. Choose the **Country of the organisation** and, if you like, upload a **Logo**.
+3. Tap **Save**.
 
-*People → Membership types → New membership type* (a window opens):
+### 2. Check the mail sending (administration)
 
-1. **Name**: e.g. `Regular member`.
-2. **Membership fee**: ticked, then **Yearly fee**, e.g. `30.00`.
-3. **Create**. Everything else (fee interval, joining fee, income account …) can be added later with *Add more functions*.
+Login links, invoices and reminders go out by mail. A person with administrator rights checks this once:
 
-The standard content already brings *Regular member*, *Associate member* and *Honorary member*; rename or delete them as you
-like. People who are members only for one event need no type of their own
-([Membership for the duration of an event](../admin/event-memberships.md)).
+1. *Administration → E-mail sending*: Are the **Sender** (name and address) and the **Mail account** right?
+2. Send a **Test mail** to your own address. If it arrives, mail sending is fine.
 
-The yearly fee is invoiced later by the automation *Membership fees* ([Memberships](../admin/memberships.md#membership-types-and-fees)).
+Mails go through a queue that the cron job works off every few minutes. A mail can therefore take a few minutes.
 
-## 2. The first group
+### 3. Create a membership type
 
-*People → Groups → New group*:
+1. *People → Membership types → Create membership type*. A window opens.
+2. **Name**: `Erwachsene`.
+3. Tick **Membership fee** and enter the **Yearly fee**: `60.00`.
+4. Tap **Create**. Create `Jugend` with `30.00` the same way.
 
-1. **Name**: e.g. `Team`.
-2. **Kind**: *By hand* – you add the members yourself. (*By rules* fills the group by itself, e.g. *Membership* is
-   *Regular member*, or *Age* from 8 to 12.)
-3. **Create group**. The page of the group opens; below it is the list **Members** with **Add person**.
+A joining fee, another fee interval or a fee in the year of joining are added with **Add more functions**. More:
+[Memberships](../people/memberships.md).
 
-You add people to it in step 3. More: [Groups](../admin/groups.md).
+### 4. Create a group
 
-## 3. The first member
+1. *People → Groups → Create group*.
+2. **Name**: `Tennis`. **Kind**: *By hand* – you add the people yourself. (*By rules* fills a group by itself, for
+   example with everybody whose membership is *Erwachsene*.)
+3. Tap **Create group**. The group opens; under **Members** you add people later.
 
-*People → People → New person*:
+Which kind for what? [Terms](terms.md).
 
-1. **Person**: *First name*, *Last name*, *Date of birth*, *Gender*.
-2. **Address**: street, postcode, city, country (searchable list, e.g. *AT – Austria*).
-3. **Contact data**: *E-mail* and *Mobile number* – one of each per person. The address is used for the login to the portal,
-   information and invoices.
-4. **Create person**. The page of the person opens.
+### 5. Create the first people
 
-Now give the person the membership: on the person page, list **Memberships** → **Add membership** → *Membership type*
-`Regular member`, *First day* (today is filled in), no *Last day* → save.
+1. *People → People → Create person*.
+2. Enter **First name**, **Last name**, **Date of birth**, the **Address** and the **E-mail**, for example `Thomas Wagner`,
+   `thomas.wagner@example.org`. Whoever is to log in to the portal needs an e-mail address.
+3. In the section **Membership**: **Membership type** `Erwachsene`, **Date of joining** (today is entered).
+4. Tap **Create person**.
+5. Add the person to the group: *People → Groups → Tennis*, under **Members** **Add person**.
 
-And into the group: on the page of the group (*People → Groups → Team*) **Add person** and choose the person – or select
-several people in *People → People* and use the bulk action **Add to a group**.
+You bring in many people at once with the [import](../people/import.md). You add several existing people to a group in
+*People → People* with a tick in front of each row and the bulk action **Add to a group**.
 
-```text
- Alex Example ── membership: Regular member, from 1 Jan 2027, no last day ── pays 30.00 a year
-              └─ groups: Team
-```
+### 6. Create a first event
 
-Many members at once come with the import ([Import](../admin/import.md)).
+1. *Events → Events → Create event → Start empty*. (With **From a template …** you start from a template, for example
+   *Event with registration* from the standard content.)
+2. **Title**: `Hallenturnier 2027`. Enter **Start**, **End** and **Place**.
+3. **Status**: *Registration open*, as soon as people may register. With **Registration opens** and **Registration
+   closes** the status changes by itself at those times.
+4. Tab **Roles and places**, **Add role**: **Name** `Teilnahme`, **Kind of role** *Participant*, **Places** `48`,
+   **Price** `15.00`, **Registered by** *The person*.
+5. Tap **Create event**.
 
-## 4. Event series and event
+How people register, and how instalments, forms and the waiting list work: [Events](../events/events.md) and
+[Registration](../events/registration.md).
 
-An **event series** holds the events that repeat, e.g. every year's *Holiday camp*; Kasmin uses it for statistics,
-"took part last time" on the waitlist and groups by rules.
+## Typical mistakes
 
-*Events → Event series → New event series*: **Name** `Holiday camp` → **Create event series**.
+- **The yearly fee is missing.** The field only appears when **Membership fee** is ticked.
+- **Nobody can register.** The event is still on *Draft*. Only with *Registration open* does it take registrations.
+- **The test mail does not arrive.** Look in the spam folder and check *Administration → E-mail sending*; more under
+  [Installation](../installation/overview.md).
+- **A person cannot log in.** They have no e-mail address, or the address already belongs to another person.
 
-The event itself comes in step 6, after its registration form – so that you can choose the form right away.
+## Related topics
 
-## 5. The registration form with the cancellation conditions
-
-The questions that are asked when somebody registers are a form of the kind *Questions of an event*.
-
-*People → Forms → Forms → New form*:
-
-1. **Kind**: *Questions of an event* (cannot be changed later). **Name**: e.g. `Questions holiday camp`.
-2. **Fields → Add field** for each question. For the cancellation conditions:
-   - **Type** *Consent*,
-   - **Label** `I accept the cancellation conditions.`,
-   - **Help text (tooltip)** a short summary, e.g. `Free cancellation until 1 June; after that the deposit is not refunded.`,
-   - **Required** on – a required consent must be answered with *yes*, otherwise the registration is not sent.
-3. Further questions as you like, e.g. *Arrives by bus?* (*Yes / No*).
-4. **Create form**.
-
-The text of a consent is stored with the answer exactly as it was shown, so you can always prove what was accepted.
-
-## 6. The event: date, price, places
-
-*Events → Events → Create event → Start empty*:
-
-1. **Event**: **Title** `Holiday camp 2027`, **Series** `Holiday camp`, **Start** and **End**, **Location**.
-2. **Status**: *Registration open* – only open events can be registered for (keep *Draft* while you prepare). With
-   *Registration opens* and *Registration closes* the status changes by itself at these times.
-3. Tab **Roles and places**, *Add role*:
-   - **Name**: e.g. `Child` (or `Participant`), **Kind of role** *Participant*;
-   - **Places**: e.g. `40` (empty = unlimited) – when they are taken, further registrations go to the waitlist;
-   - **Minimum age** / **Maximum age**: e.g. `8` and `12`;
-   - **Registered by**: *Legal guardians* for children (they register in the portal), *The person* for adults;
-   - **Price**: e.g. `300.00`;
-   - **Questions when registering**: the form of step 5.
-4. Tab **Prices and instalments**: a **payment plan** with instalments (deposit and balance) if you want, and under *Add more functions* →
-   *Cancellation* the **cancellation fee** and **terms** (the text shown before registering and when cancelling)
-   ([Invoices](../admin/invoices.md)).
-5. **Create event**.
-
-```text
- Holiday camp 2027 · 5–12 Aug 2027 · Registration open
-   role Child: 40 places, age 8–12, registered by legal guardians, 300.00, questions "Questions holiday camp"
-   cancellation conditions: "Free cancellation until 1 June …"
-```
-
-More: [Events](../admin/events.md), [Participant roles](../admin/participant-roles.md).
-
-## 7. The link: public form or portal
-
-How people register depends on who registers:
-
-| Who registers | Way | Link to send |
-|---|---|---|
-| **adults themselves** (members, team, a club without children) | a **public form** *Register for an event* – no login needed | `https://club.example.org/f/summer-camp-2027` |
-| **children, by their legal guardian** | the **portal**: the legal guardian logs in, adds the child and registers it (public forms do not take children) | `https://club.example.org/` (start page with *Log in* and *Sign up for the first time*) |
-
-**Public form** – *People → Forms → Public forms → New public form*:
-
-1. **Kind** *Register for an event*, **Title** `Holiday camp 2027`.
-2. **Address**: suggested from the title; below it *Address of the form:* shows the full address with **Copy**.
-3. **Event** `Holiday camp 2027`, **Role** the role of step 6. The questions of the role (step 5, with the consent to the
-   cancellation conditions) are asked on the form.
-4. **Minimum age**: 18 by default; **Opens** / **Closes** if you like.
-5. Switch on **Active** – a new form starts switched off – and **Create**.
-
-Whoever sends the form confirms the address with a link in a mail; only then is the registration saved
-([Registration → Public forms](../admin/registration.md#public-forms)).
-
-**Portal for families** – families who are not in Kasmin yet sign up themselves with the form *Sign-up (family
-account)*. Every installation has one, switched off: *People → Forms → Public forms → Sign-up (family account)* → switch
-on **Active**. Then the start page shows *Sign up for the first time*. Families you imported or entered just log in. The
-[portal handbook](../portal/registrations.md) explains the registration to them.
-
-## 8. Send the link
-
-**By mail to your members:**
-
-1. *Communication → Mail templates → New mail template*: **Name** `Registration holiday camp`, **Group** *General*,
-   **Subject** and **Body** with the link – a link alone in a paragraph becomes a button. **Create mail template**.
-2. *Communication → Mailings → New mailing*: **Name**, **Mail template** of step 1, **Recipients** → **Groups**: a group
-   by rules *Membership is Regular member* (or *Team* of step 2). With children, **Send to** decides whether the legal
-   guardians, the person or both get it. **Save as draft**.
-3. In the list of mailings: **Prepare** makes all mails and holds them, **Review** shows them one by one and who is left
-   out, **Send** asks once more and then sends them.
-
-Instead of a group you can filter *People → People* (e.g. by membership type), select the people and use **Write to the
-selected**: it makes a draft mailing for them.
-
-**On your website:** put the address of the public form (or of the start page) as a link or button on your website. A
-public form can also be shown inside a page of your website: add `?embed=1` to the address; nothing has to be set up in
-Kasmin ([Event planning → Public page and embedding](../admin/event-planning.md#public-page-and-embedding)).
-
-## What next
-
-- [Roles](../admin/roles.md): give your team access to the administration.
-- [Forms and safety sheet](../admin/forms.md): the safety sheet and the forms kept from year to year.
-- [Invoices](../admin/invoices.md): organisation data, the invoice run, payments.
-- [Automations](../admin/automations.md): reminders, membership fees, safety sheet reminders.
-- The [portal handbook](../portal/overview.md) for your families and members.
+- [Roles](../administration/roles.md): give your team access to the administration.
+- [Invoices](../money/invoices.md): fee invoices and payments.
+- [Mails and templates](../communication/mail.md): the first mailing.
+- [The portal](../portal/overview.md): what your members and families see.
+- [Import](../people/import.md): bring over your list.

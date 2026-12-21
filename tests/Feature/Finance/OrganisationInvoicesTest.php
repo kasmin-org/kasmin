@@ -39,7 +39,7 @@ use Tests\TestCase;
 
 /**
  * Organisations of the address book (firms, organisers, municipalities) as recipients of invoices and credit notes,
- * in one address book with the suppliers – the example of docs/admin/organisations.md: the riding club invoices the
+ * in one address book with the suppliers – the example of docs/money/organisations.md: the riding club invoices the
  * municipality of Hilltown 1,200.00 for a performance.
  */
 class OrganisationInvoicesTest extends TestCase

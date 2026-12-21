@@ -669,7 +669,7 @@ jobs:
 
   # A keyless signature (Sigstore) of every image published from main, develop or a tag (also the weekly and the
   # manual run), by its digest: the certificate names this workflow and the ref, issued for the OIDC token of GitHub, and the
-  # signature is recorded in the public transparency log Rekor. How to verify: docs/admin/docker.md.
+  # signature is recorded in the public transparency log Rekor. How to verify: docs/installation/docker.md.
   # A job of its own after the build – only it has id-token: write, and it never runs for a pull request (its job-level
   # condition is checked before the job gets any token). It runs no code of the repository: no checkout, only the digest.
   docker-sign:

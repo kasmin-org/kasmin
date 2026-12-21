@@ -44,18 +44,18 @@ final class NotificationTargets
         $guide = fn (string $page): string => Docs::url($page);
         [$url, $action, $second, $secondAction] = match (true) {
             str_starts_with($key, 'proxy_cloudflare_') => [ProxyMonitor::settingsUrl(), 'proxy_settings', ProxyMonitor::docsUrl(), 'guide'],
-            $key === 'public_url_missing' => [PublicUrl::settingsUrl(), 'public_url', $guide('admin/system'), 'guide'],
+            $key === 'public_url_missing' => [PublicUrl::settingsUrl(), 'public_url', $guide('administration/system'), 'guide'],
             $key === 'app_key_not_saved' => [KeyBackup::pageUrl(), 'key_backup', KeyBackup::docsUrl(), 'guide'],
-            $key === 'database_engine' => [$status, 'system_status', $guide('admin/hosting'), 'guide'],
-            $key === FourEyes::NOTIFICATION => [url('/admin/settings/accounting'), 'accounting_settings', $guide('admin/accounting'), 'guide'],
-            $key === 'accounting_booking' => [url('/admin/periods'), 'periods', $guide('admin/accounting'), 'guide'],
+            $key === 'database_engine' => [$status, 'system_status', $guide('installation/technical/database'), 'guide'],
+            $key === FourEyes::NOTIFICATION => [url('/admin/settings/accounting'), 'accounting_settings', $guide('accounting/chart-of-accounts'), 'guide'],
+            $key === 'accounting_booking' => [url('/admin/periods'), 'periods', $guide('accounting/bookings'), 'guide'],
             $key === MembershipOverlaps::NOTIFICATION => [MembershipOverlaps::peopleUrl(), 'overlapping_people', $status, 'system_status'],
             str_starts_with($key, 'kasmin_update:') => [url('/admin/updates'), 'update', null, null],
-            str_starts_with($key, 'cron_') => [$guide('admin/hosting'), 'guide_open', $status, 'system_status'],
+            str_starts_with($key, 'cron_') => [$guide('installation/cron'), 'guide_open', $status, 'system_status'],
             str_starts_with($key, 'php_lowest:') => [$guide('development/versioning'), 'guide_open', $status, 'system_status'],
-            $key === 'app_debug' => [$guide('admin/system'), 'guide_open', $status, 'system_status'],
-            $key === 'database_version' => [$guide('admin/hosting'), 'guide_open', $status, 'system_status'],
-            $key === 'files_exposed' => [$guide('admin/installation-problems'), 'guide_open', $status, 'system_status'],
+            $key === 'app_debug' => [$guide('installation/troubleshooting'), 'guide_open', $status, 'system_status'],
+            $key === 'database_version' => [$guide('installation/technical/requirements'), 'guide_open', $status, 'system_status'],
+            $key === 'files_exposed' => [$guide('installation/troubleshooting'), 'guide_open', $status, 'system_status'],
             default => [null, null, null, null],
         };
 

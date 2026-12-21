@@ -33,7 +33,7 @@ use Tests\TestCase;
  * younger is not taken: "Please let your legal guardian register you", with a link to the login of the portal. Forms
  * without a date of birth (newsletter, sign-up) ask for a tick "I am at least … years old". The way of 0.37 (minors name a
  * legal guardian, who confirms by mail) is gone. The address of the form becomes the address of the person.
- * The example of docs/admin/registration.md: Mia (12) and Alex (36) send the form of the vision quest.
+ * The example of docs/events/registration.md: Mia (12) and Alex (36) send the form of the vision quest.
  */
 class PublicFormMinimumAgeTest extends TestCase
 {

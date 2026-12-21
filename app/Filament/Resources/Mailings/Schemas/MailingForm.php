@@ -58,7 +58,7 @@ class MailingForm
                     ->helperText(fn (Get $get) => self::documentsHint(self::eventId($get))),
             ]),
             // One sentence and "More" (the technical page), and below the choice in words who gets the mailing.
-            Section::make(__('admin.mail.recipients'))->columns(2)->description(new HtmlString(e(__('admin.mail.recipients_hint')).' <a href="'.e(Docs::url('operations/mailings')).'" target="_blank" rel="noopener" class="underline">'.e(__('admin.mail.more')).'</a>'))->schema([
+            Section::make(__('admin.mail.recipients'))->columns(2)->description(new HtmlString(e(__('admin.mail.recipients_hint')).' <a href="'.e(Docs::url('communication/mailings')).'" target="_blank" rel="noopener" class="underline">'.e(__('admin.mail.more')).'</a>'))->schema([
                 Checkbox::make('is_newsletter')->label(__('newsletter.mailing'))->helperText(__('newsletter.mailing_hint'))->live()->columnSpanFull()
                     // A newsletter goes only by e-mail: the locked check boxes show that state (on, off), not a stale one.
                     ->afterStateUpdated(function ($state, Set $set): void {

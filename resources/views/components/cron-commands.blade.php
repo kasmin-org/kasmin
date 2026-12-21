@@ -1,7 +1,7 @@
 {{-- The ready commands of the cron job of this installation, each with a copy button (system status, end of the installer).
      "create": the page has the method createCronAddress(), which makes the address of the web cron where it is missing. --}}
 @props(['create' => false])
-@php $web = \App\Support\System\CronCommands::webUrl(); $docs = \App\Support\System\SystemStatus::docsUrl('admin/hosting').'#cron'; @endphp
+@php $web = \App\Support\System\CronCommands::webUrl(); $docs = \App\Support\System\SystemStatus::docsUrl('installation/cron'); @endphp
 <div class="space-y-3 text-sm" data-cron-commands>
     <p>{{ __('system.cron_commands.intro') }}</p>
     <div>

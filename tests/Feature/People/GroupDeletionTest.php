@@ -83,7 +83,7 @@ class GroupDeletionTest extends TestCase
         $this->assertStringContainsString('- Form "Knife course"'."\n", $message);
         $this->assertStringNotContainsString('field', $message);
         $this->assertStringContainsString('(https://www.kasmin.org/docs/', $message);
-        $this->assertStringContainsString('admin/groups/#deleting-a-group', $message);
+        $this->assertStringContainsString('people/groups/#deleting-a-group', $message);
         $this->assertStringContainsString('Delete this group?', GroupDeletion::message(Group::query()->create(['name' => 'Unused', 'kind' => 'manual'])));
 
         $this->actingAs($this->admin());

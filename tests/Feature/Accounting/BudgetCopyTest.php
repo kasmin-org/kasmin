@@ -25,7 +25,7 @@ use Tests\TestCase;
  * A new period starts with no budget. It takes over the budget of the period before only when asked – with the
  * checkbox when it is created (off by default) or with the button "Budget from previous period", only while the period
  * has no budget yet (a budget that is there is changed directly). Never into a closed period. The example of
- * docs/admin/accounting.md, "Taking over the budget of the previous period".
+ * docs/accounting/chart-of-accounts.md, "Taking over the budget of the previous period".
  */
 class BudgetCopyTest extends TestCase
 {

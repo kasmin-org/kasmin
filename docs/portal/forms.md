@@ -1,68 +1,43 @@
 # Forms and safety sheet
 
-Your organisation can ask for information that is kept from year to year, in **forms**: for example a **safety sheet**
-(insurance, allergies, medication, swimming, consents to photos) or general information such as how you travel. You fill
-them in once and confirm them when your organisation asks for it – usually once a year.
+Your club can ask for details that stay the same from year to year in **forms**: for example a **safety sheet** (insurance,
+allergies, medication, swimming, consent to photos) or the journey. You fill them in once and confirm them when the club asks
+for it – usually once a year.
 
-## Where the forms are
+Forms for a child are on the page of the child under **Information**, your own under *My registrations*. Each shows its
+state.
 
-- **For a child:** on the page of the child under *Information*. You fill them in as its legal guardian.
-- **For yourself:** under *My registrations*, if your organisation asks adults too (e.g. the team).
+*Still missing* means: never filled in. *Please confirm*: filled in, but the confirmation is due. *Confirmed*: up to date. For
+the first two the overview shows a task like *Safety sheet of Kim is missing or has to be confirmed*.
 
-Each form shows its state:
+## How to do it
 
-| State | Meaning | What to do |
-|---|---|---|
-| Still missing | never filled in | open it, fill it in, **Save and confirm** |
-| Please confirm | filled in, but the confirmation is due (e.g. once a year, or before an event) | check it and **Confirm unchanged**, or change it |
-| Confirmed | up to date | nothing; you can still change it |
+### Fill in or change a form
 
-The overview shows a task such as *Safety sheet of Kim is missing or has to be confirmed* when a child (or you) is
-registered for an event and the sheet is missing or due. The card of the child shows the state of its safety sheet too.
+1. Open the form. The values from last time are already entered.
+2. Change what is no longer right. Questions with `*` are mandatory.
+3. Tap **Save and confirm**.
 
-## Filling in and changing
+If something is wrong, Kasmin does not save yet: At the top it says *Not saved yet* with the questions you should look at
+again; tapping one takes you there. What you entered stays. *History* at the end shows when it was saved and which fields
+changed, never the values.
 
-1. Open the form.
-2. The values of the last time are filled in already. Change what is no longer right.
-3. Questions marked `*` are required. Some questions have a help text below the label.
-4. Press **Save and confirm**.
+With choice questions, *None* is a real answer and different from an empty field. A mandatory consent must be answered with
+*Yes*.
 
-If something does not fit yet, nothing is lost: at the top you see *Not saved yet* with the questions to look at again. A tap leads to each of
-them, and the question says what is missing.
+### Understand the safety sheet
 
-Every save is a new version with date and person. *History* at the end of the form shows when it was saved and which
-fields changed – never the values.
+The safety sheet contains health data. It is stored **encrypted**, only the people responsible for safety see it, and every
+view is logged. It never appears in mails. Your [emergency contacts](emergency-contacts.md) are on the sheet as well.
 
-Some kinds of questions:
+### Answer the questions of an event
 
-- **Choice** (e.g. allergies): choose *None*, or *Yes, namely:* and describe in the text box below. *None* is a real answer and
-  different from an empty field. Some questions let you tick several. *(no longer offered)* stands at a choice you took earlier
-  and that is gone for everybody else: you can keep it or choose another one.
-- **Consent**: *Yes* or *No*; a required consent must be answered.
-- **Year** (e.g. a vaccination): choose the year from the list, or *No* or *Unknown* at its top.
+Questions that belong to an event, for example *Journey by bus?*, are not under *Information*. They are asked at the
+registration, and you change them under the registration with **Answers**
+([Registrations](registrations.md#change-answers)). Every child gets the questions on its own.
 
-## Confirming unchanged
+## Related topics
 
-When a form is due, its page starts with *Is the information from last time still correct?* If nothing changed, press
-**Confirm unchanged** – one click. If something changed, change it below and press **Save and confirm**. Confirming
-unchanged works only while all required questions are answered.
-
-## The safety sheet
-
-The safety sheet holds health data. That is why:
-
-- its values are stored **encrypted**; in the office only people with the right to see health data see them, and every view is
-  logged;
-- the values never appear in mails;
-- your **emergency contacts** are shown on the sheet (you first, then further contacts) with the link **Change the
-  emergency contacts** (see [Emergency contacts](emergency-contacts.md)).
-
-A child with an own login sees its safety sheet but cannot change it.
-
-## Questions of an event
-
-Questions that belong to one event (e.g. "arrives by bus?", the consent to the cancellation conditions) are not a form
-on the child's page: they are asked when you register, and you change them under the registration with **Answers** (see
-[Registrations](registrations.md#changing-answers)).
-
-Every child gets the questions on its own: with two children you answer them twice, or write "see sibling".
+- [Emergency contacts](emergency-contacts.md)
+- [Registrations](registrations.md)
+- [Children](children.md)

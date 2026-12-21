@@ -1,47 +1,24 @@
 # Emergency contacts
 
-Emergency contacts are the people your organisation calls when something happens – at a camp, at an event, on a trip.
-They appear on the safety sheet.
+Emergency contacts are the people your club calls when something happens at an event. They are on the safety sheet. **First**
+comes always the legal guardian, with the numbers and the address from [My data](my-data.md): you do not enter yourself
+again. Then follow the contacts that you enter, in that order.
 
-## Who is called first
+## How to do it
 
-1. **The legal guardian** of a child is always the first emergency contact – with the phone numbers and the e-mail
-   address of *My data*. You do not enter yourself again.
-2. Then the **further contacts** you enter, in the order you enter them.
+### Enter emergency contacts
 
-```text
- Safety sheet of Kim
-   1. Alex Example (legal guardian)        +43 660 1234567     ← from "My data"
-   2. Robin Birch (other legal guardian)   +43 664 7654321     ← "Only for Kim"
-   3. Chris Example (grandmother)          +43 1 2345678       ← "For me and all my children"
-```
+1. On the overview, under the children, tap **Emergency contacts**. (Without children the link is next to *My data*.)
+2. Enter the contacts in one of the sections:
+   - **For me and all my children**: contacts for all your children, for example the grandmother;
+   - **Only for Kim**: contacts for one child only, for example the other legal guardian.
+3. Every contact has **Name**, **Relation** (for example grandmother), **Phone**, optionally **E-mail** and a **Note** (for
+   example "evenings only"). Name and phone number are needed; an empty row is skipped.
+4. Tap **Save**. All sections are saved together.
 
-## Entering contacts
+You remove a contact by emptying its row and saving. Up to ten contacts per section are possible.
 
-Organisations without children show emergency contacts only when one of their forms asks for them, or when you have entered some.
+## Typical mistakes
 
-The page **Emergency contacts** opens from the overview (below the children) and from a safety sheet (**Change the
-emergency contacts**).
-
-- **For me and all my children:** contacts that count for you and every child of yours, e.g. a grandmother.
-- **Only for Kim:** contacts of one child only, e.g. **the other legal guardian**. This person is an emergency contact of
-  the child, without access to the portal.
-
-Each contact has a **name**, a **relation** (e.g. grandmother), a **phone number**, an **e-mail address** (optional) and
-a **note** (e.g. "only in the evening"). A contact needs a name and a phone number; an empty row is ignored. One empty
-row is always there for the next contact; up to ten contacts are possible. Press **Save** at the end – all sections are
-saved together.
-
-To remove a contact, empty its row and save.
-
-## Without children
-
-If you have no children in Kasmin (e.g. you are in the team or take part yourself), the page asks: *Who should be called
-in an emergency?* Your contacts appear on your own safety sheet if your organisation has one for adults. The link to the
-page is then next to *My data* on the overview.
-
-## Good to know
-
-- Keep the phone numbers up to date before every event; the team uses exactly what is entered here.
-- A note the office wrote for a contact is kept when you save.
-- Your organisation stores the contacts only for emergencies and shows them only to the people responsible.
+- **A phone number is missing.** An emergency contact needs one; otherwise the page says *Please add a phone number*.
+- **The numbers are out of date.** The team calls exactly what is entered here. Check them before every event.

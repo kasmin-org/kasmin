@@ -137,7 +137,7 @@ class DocumentBookingsTest extends TestCase
         $this->assertSame(2000, $this->balance('discounts', $this->camp->id));
     }
 
-    /** The example of docs/admin/invoices.md, "Bookings" (every example of the documentation is a test). */
+    /** The example of docs/money/invoices.md, "Bookings" (every example of the documentation is a test). */
     public function test_the_example_of_the_documentation(): void
     {
         $this->start();

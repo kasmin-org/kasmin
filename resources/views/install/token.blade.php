@@ -30,5 +30,5 @@
         </label>
         <button type="submit" class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white hover:bg-kasmin-700">{{ __('install.token.submit') }}</button>
     </form>
-    <p class="mt-4 text-sm"><a class="underline" href="{{ \App\Support\System\Docs::url('admin/installation') }}" target="_blank" rel="noopener">{{ __('install.token.docs') }}</a></p>
+    <p class="mt-4 text-sm"><a class="underline" href="{{ \App\Support\System\Docs::url('installation/technical/installer') }}" target="_blank" rel="noopener">{{ __('install.token.docs') }}</a></p>
 @endsection

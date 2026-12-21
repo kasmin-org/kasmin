@@ -54,7 +54,7 @@ class SingleInvoicesTest extends TestCase
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
-        // The example of docs/admin/invoices.md: an own income account "Sales" that belongs to the summer camp.
+        // The example of docs/money/invoices.md: an own income account "Sales" that belongs to the summer camp.
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
         $this->sales = Account::query()->create(['name' => 'Sales', 'type' => 'income', 'sort' => 125]);
     }
@@ -135,7 +135,7 @@ class SingleInvoicesTest extends TestCase
         $this->assertSame([['Camp T-shirt', 1500, Account::system('other_income')->id, CostCenter::default()->id]], $this->stored(Invoice::query()->sole()));
     }
 
-    /** The example of docs/admin/invoices.md, "Single invoices": every line is booked on its account and cost centre. */
+    /** The example of docs/money/invoices.md, "Single invoices": every line is booked on its account and cost centre. */
     public function test_the_lines_are_booked_on_their_account_and_cost_centre_and_the_credit_note_mirrors_them(): void
     {
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');

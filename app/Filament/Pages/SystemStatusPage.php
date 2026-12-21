@@ -81,8 +81,8 @@ class SystemStatusPage extends Page
             'dns' => app(MailDns::class)->report(),
             'notifications' => SystemNotification::query()->whereNull('resolved_at')->orderByDesc('id')->get(),
             'dismissed' => $this->dismissedIds(),
-            'cronDocs' => SystemStatus::docsUrl('admin/hosting'),
-            'aboutDocs' => SystemStatus::docsUrl('admin/installation'),
+            'cronDocs' => SystemStatus::docsUrl('installation/cron'),
+            'aboutDocs' => SystemStatus::docsUrl('installation/overview'),
             'disclaimer' => app(Disclaimer::class)->accepted(),
             'cronBudget' => CronBudget::report(),
         ];

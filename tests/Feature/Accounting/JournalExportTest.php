@@ -23,7 +23,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * The export of the journal for the tax adviser (docs/admin/accounting.md, "Export for the tax adviser"): two documented
+ * The export of the journal for the tax adviser (docs/accounting/reports.md, "Export for the tax adviser"): two documented
  * layouts, persons by their public id unless names are wanted, every export logged.
  */
 class JournalExportTest extends TestCase

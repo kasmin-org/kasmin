@@ -33,7 +33,7 @@ class WebProtection
 
     /** The .htaccess of the folder of Kasmin (the same as the file .htaccess of the package). */
     public const ROOT = <<<'HTACCESS'
-        # Kasmin: the domain points to this folder (docs/admin/installation.md). Every request is passed to public/ inside –
+        # Kasmin: the domain points to this folder (docs/installation/overview.md). Every request is passed to public/ inside –
         # no address contains "/public", nothing else is delivered – and hidden files such as .env are refused. Without
         # mod_rewrite everything is refused (Apache 2.4 and 2.2). Pointing the domain to public/ itself works as well.
         # kasmin-managed: an update replaces this file as long as this line is in it.
@@ -63,7 +63,7 @@ class WebProtection
      */
     public const DENY = <<<'HTACCESS'
         # Kasmin: the web server delivers nothing from this folder – a second line of defence when the domain points to the
-        # folder of Kasmin instead of its folder public/. See docs/admin/hosting.md.
+        # folder of Kasmin instead of its folder public/. See docs/installation/overview.md.
         # kasmin-managed: Kasmin replaces this file with a newer version as long as this line is in it.
         <IfModule mod_rewrite.c>
             RewriteEngine On

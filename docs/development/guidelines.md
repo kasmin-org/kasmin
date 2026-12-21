@@ -6,7 +6,7 @@
 ## 1. Purpose
 
 These guidelines describe **how** Kasmin is developed: which principles apply, which standards we follow and which
-tools check them. What Kasmin **does** is described in the user documentation ([`docs/admin/`](../admin/)). If a rule
+tools check them. What Kasmin **does** is described in the user documentation ([`docs/`](../getting-started/overview.md)). If a rule
 here and a tool contradict each other, the rule wins and the tool is adjusted.
 
 ## 2. Principles of the product
@@ -43,7 +43,7 @@ here and a tool contradict each other, the rule wins and the tool is adjusted.
   JavaScript as far as possible (exceptions are documented).
 - **REST API and MCP** are meant to do what the user interface can do, so that an AI assistant can help with everything. At present
   this is **paused** for the sake of faster development: new functions come to the user interface first, what exists keeps working, and
-  what is missing is listed in the [description of the API](../admin/api.md#what-is-missing-at-present). The MCP server only passes REST
+  what is missing is listed in the [description of the API](../api/missing.md). The MCP server only passes REST
   calls through (see 4).
 
 ### Terms (glossary)

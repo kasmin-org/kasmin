@@ -214,7 +214,7 @@ jobs:
           # website has built it – the latest one (the website redirects). A 404 here is what users would get.
           # Since 0.46.2 Kasmin links the full version (docs/0.46.2/…, Docs::versionSlug()), so that is checked.
           for prefix in "" "de/"; do
-            help="https://www.kasmin.org/${prefix}docs/${TAG#v}/admin/system/"
+            help="https://www.kasmin.org/${prefix}docs/${TAG#v}/administration/system/"
             hcode=$(curl -s -L -o /dev/null -w '%{http_code}' --max-time 30 "$help" || true)
             echo "help link ${help}: ${hcode}"
             [ "$hcode" = 200 ] || { echo "::error::The help link ${help} answers ${hcode}."; exit 1; }

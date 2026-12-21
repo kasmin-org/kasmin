@@ -119,7 +119,7 @@ class SystemStatusTest extends TestCase
         $this->assertSame('error', $check['status'] ?? null);
         $this->assertStringContainsString('Database server: MariaDB 10.6.28. Needed: at least MariaDB 10.11 or MySQL 8.4.', (string) $check['detail']);
         $this->assertStringContainsString('The hoster (the operator of the web space) has to upgrade the database server', (string) $check['detail'], 'the text of the update page (0.47.1)');
-        $this->assertStringEndsWith('/admin/hosting/', (string) $check['url']);
+        $this->assertStringEndsWith('/installation/technical/requirements/', (string) $check['url']);
         // Kasmin keeps working: the requirements of the installation are not failed for it.
         $this->assertNull(collect($checks)->firstWhere('key', 'requirement'));
         $this->assertTrue(app(Requirements::class)->passes(databaseVersion: false));
@@ -337,10 +337,10 @@ class SystemStatusTest extends TestCase
 
     public function test_help_links_follow_the_language_of_the_interface(): void
     {
-        $this->assertStringStartsWith('https://www.kasmin.org/docs/', Docs::url('admin/hosting'));
+        $this->assertStringStartsWith('https://www.kasmin.org/docs/', Docs::url('installation/overview'));
         app()->setLocale('de');
-        $this->assertStringStartsWith('https://www.kasmin.org/de/docs/', Docs::url('admin/hosting'));
-        $this->assertStringEndsWith('/admin/hosting/', Docs::url('admin/hosting'));
+        $this->assertStringStartsWith('https://www.kasmin.org/de/docs/', Docs::url('installation/overview'));
+        $this->assertStringEndsWith('/installation/overview/', Docs::url('installation/overview'));
     }
 
     public function test_the_page_shown_while_files_are_replaced_needs_no_framework(): void

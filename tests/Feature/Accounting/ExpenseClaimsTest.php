@@ -34,7 +34,7 @@ use Tests\TestCase;
 /**
  * Expense claims: submitted in the portal or entered centrally, approved (expense to "expenses to pay back"),
  * paid out by bank (SEPA file) or in cash, or waived as a donation. The numbers are those of the walkthrough in
- * docs/admin/expenses.md.
+ * docs/money/expenses.md.
  */
 class ExpenseClaimsTest extends TestCase
 {
@@ -295,7 +295,7 @@ class ExpenseClaimsTest extends TestCase
         $this->assertSame(1, OutgoingMail::query()->where('subject', 'Thank you for your donation')->where('html', 'like', '%Snacks%')->count());
     }
 
-    /** The table "Bookings, step by step" of docs/admin/expenses.md. */
+    /** The table "Bookings, step by step" of docs/money/expenses.md. */
     public function test_the_walkthrough_of_the_documentation(): void
     {
         $camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);

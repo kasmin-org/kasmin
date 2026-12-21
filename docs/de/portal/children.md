@@ -1,77 +1,54 @@
 # Kinder
 
-Kinder werden im Portal von **ihrer erziehungsberechtigten Person** angemeldet, bezahlt und betreut. In Kasmin hat jedes
-Kind **genau eine** erziehungsberechtigte Person: die, die es im Portal hinzugefügt hat (oder die die Verwaltung
-eingetragen hat). Hat ein Kind im echten Leben zwei Erziehungsberechtigte, ist die andere Person ein **Notfallkontakt**
-des Kindes – ohne eigenen Zugang zum Kind (siehe [Notfallkontakte](emergency-contacts.md)).
+Kinder werden im Portal von **ihrer erziehungsberechtigten Person** angemeldet, bezahlt und betreut. Jedes Kind hat **genau
+eine** erziehungsberechtigte Person: die, die es im Portal hinzugefügt hat, oder die der Verein eingetragen hat. Ist im echten
+Leben ein zweiter Elternteil da, tragen Sie ihn als **Notfallkontakt** ein ([Notfallkontakte](emergency-contacts.md)). Er
+bekommt keinen eigenen Zugang zum Kind.
 
-```text
-  Alex (erziehungsberechtigt) ──┬── Kim (12)    Alex meldet Kim und Sam an, zahlt für sie,
-                                └── Sam (9)     füllt ihre Formulare aus und sieht beide im Portal.
-  Robin ··· Notfallkontakt von Kim und Sam (Name, Telefon) – kein Zugang zu den Kindern
-```
+## So geht’s
 
-## Ein Kind hinzufügen
+### Ein Kind hinzufügen
 
 1. Tippen Sie auf der Übersicht auf **Kind hinzufügen**.
-2. Geben Sie Vorname, Nachname und Geburtsdatum ein. Unter dem Datum erscheint sofort das Alter am heutigen Tag (ohne JavaScript
-   nach dem Speichern), z. B. *Alter heute: 10 Jahre*; ein Datum in der Zukunft bekommt einen Hinweis – bitte prüfen.
-3. Wählen Sie das Geschlecht: weiblich, männlich oder divers. Ihre Organisation plant damit die Zimmer, darum gibt es
-   „keine Angabe“ hier nicht. Bei manchen Auswahlen erscheint darunter ein Hinweis Ihrer Organisation – bitte lesen Sie
-   ihn.
-4. Tippen Sie auf **Speichern**. Die Seite des Kindes öffnet sich.
+2. Geben Sie Vorname, Nachname und Geburtsdatum ein. Unter dem Datum steht das Alter am heutigen Tag, zum Beispiel *Alter
+   heute: 10 Jahre* – prüfen Sie es. Wenn Ihr Verein danach fragt, wählen Sie auch das Geschlecht.
+3. Tippen Sie auf **Speichern**. Die Seite des Kindes öffnet sich.
 
-Das Kind bekommt **Ihre Adresse**; Sie können sie auf seiner Seite ändern. Sie sind seine erziehungsberechtigte Person:
-Sie melden es an und zahlen für es.
+Das Kind bekommt **Ihre Adresse**; Sie können sie auf seiner Seite ändern. Kennt der Verein das Kind schon, etwa vom letzten
+Jahr, steht es bereits auf Ihrer Übersicht. Fehlt die Schaltfläche, wenden Sie sich an den Verein.
 
-Die Schaltfläche erscheint, solange Ihre Organisation Familien die Registrierung erlaubt. Haben Sie noch kein Kind in
-Kasmin und fehlt die Schaltfläche, oder sagt die Seite *Kinder können hier gerade nicht hinzugefügt werden.*, wenden Sie
-sich bitte an Ihre Organisation. Sobald Sie ein Kind in Kasmin haben, können Sie jederzeit weitere hinzufügen.
+### Die Seite eines Kindes ansehen
 
-Bitte fügen Sie jedes Kind **einmal** hinzu. Kennt Ihre Organisation das Kind schon (etwa vom letzten Jahr), steht es
-bereits auf Ihrer Übersicht. Ein doppelt angelegtes Kind fällt der Verwaltung auf und wird zusammengeführt.
+Tippen Sie auf der Übersicht auf die Karte des Kindes. Die Seite zeigt:
 
-## Die Seite eines Kindes
+- **Adresse** und weitere Felder, die Ihr Verein zeigt;
+- **Angaben**: die Formulare des Kindes mit ihrem Stand, zum Beispiel das Sicherheitsblatt ([Formulare](forms.md));
+- **Anmeldungen** und **Offene Veranstaltungen**, zu denen das Kind passt ([Anmeldungen](registrations.md));
+- **Rechnungen** mit einer Zeile für das Kind und **Einwilligungen**, zum Beispiel zu Fotos.
 
-Tippen Sie auf der Übersicht auf die Karte des Kindes. Seine Seite zeigt von oben nach unten:
+Wer erziehungsberechtigt ist, ändert nur der Verein.
 
-| Abschnitt | Inhalt |
-|---|---|
-| Name, Geburtsdatum, Alter | – |
-| **Adresse** (aufklappen) | die Adresse des Kindes: ändern und **Speichern** |
-| weitere Felder | Felder, die Ihre Organisation zeigt, z. B. die Schulklasse (manche nur zum Lesen) |
-| **Angaben** | die Formulare des Kindes mit ihrem Stand, z. B. das Sicherheitsblatt – siehe [Formulare und Sicherheitsblatt](forms.md) |
-| **Anmeldungen** | seine Anmeldungen mit ihrem Stand – siehe [Anmeldungen](registrations.md) |
-| **Wartelisten** | Plätze auf Wartelisten von Gruppen, falls es welche gibt |
-| **Offene Veranstaltungen** | Veranstaltungen, zu denen das Kind jetzt angemeldet werden kann (passend zu seinem Alter) |
-| **Rechnungen** | Rechnungen mit einer Zeile für dieses Kind |
-| **Einwilligungen** | Einwilligungen für das Kind, z. B. zu Fotos, mit Ja/Nein und Datum |
-| **Eigener Zugang für das Kind** | ab dem Mindestalter, siehe unten |
+### Einen eigenen Zugang für ein älteres Kind anlegen
 
-Wer die erziehungsberechtigte Person eines Kindes ist, kann nur die **Verwaltung** ändern – etwa wenn die andere
-erziehungsberechtigte Person übernimmt. Schreiben Sie Ihrer Organisation; bis dahin ändert sich im Portal nichts.
-
-## Ein eigener Zugang für ein älteres Kind
-
-Ab einem Alter, das Ihre Organisation festlegt (oft **14**), können Sie Ihrem Kind einen eigenen Zugang geben:
+Ab einem Alter, das der Verein festlegt (oft 14), können Sie Ihrem Kind einen eigenen Zugang geben:
 
 1. Öffnen Sie auf der Seite des Kindes **Eigener Zugang für das Kind**.
-2. Geben Sie **die eigene E-Mail-Adresse des Kindes** ein (nicht Ihre: Eine Adresse gehört nur zu einer Person).
-3. Tippen Sie auf **Zugang anlegen**. Das Kind bekommt sofort eine Anmeldemail.
+2. Geben Sie die **eigene E-Mail-Adresse des Kindes** ein, nicht Ihre.
+3. Tippen Sie auf **Zugang anlegen**. Das Kind bekommt einen Anmeldelink.
 
-Was das Kind mit eigenem Zugang tun kann:
+Mit eigenem Zugang sieht das Kind seine Anmeldungen und liest sein Sicherheitsblatt, kann es aber nicht ändern. Eine
+Anmeldung, die Sie gemacht haben, kann es weder ändern noch stornieren. Sie sehen und ändern weiterhin alles. *Ein eigener
+Zugang mit dieser Adresse ist nicht möglich.* heißt: Die Adresse gehört schon einer anderen Person.
 
-- es sieht seine eigene Seite mit seinen Anmeldungen und Formularen;
-- es **liest** sein Sicherheitsblatt und seine anderen Formulare, kann sie aber nicht ändern (*Nur deine
-  erziehungsberechtigte Person kann das ändern.*);
-- es kann eine Anmeldung, die **Sie** gemacht haben, weder stornieren noch ändern und keinen dafür angebotenen Platz
-  beantworten;
-- es kann sich selbst zu Veranstaltungen anmelden, deren Rollen für Personen gedacht sind, die sich selbst anmelden, und
-  diese Anmeldungen ändern; Sie sehen auch diese Anmeldungen, und ihre Rechnungen gehen an Sie.
+Wird das Kind 18, endet die Erziehungsberechtigung von selbst; Sie beide bekommen eine Mail.
 
-Sie sehen und ändern weiterhin alles. Der Abschnitt erscheint nicht vor dem Mindestalter und nicht, wenn das Kind schon
-eine Anmeldeadresse hat. *Ein eigener Zugang mit dieser Adresse ist nicht möglich.* heißt, dass die Adresse schon eine
-andere Person verwendet.
+## Typische Fehler
 
-Wird das Kind 18, endet die Erziehungsberechtigung von selbst: Sie bekommen beide
-eine Mail, und ab dann kümmert sich das Kind selbst um sich und bekommt eigene Rechnungen.
+- **Ein Kind doppelt anlegen.** Der Verein muss es später zusammenführen. Sehen Sie zuerst auf der Übersicht nach.
+
+## Verwandte Themen
+
+- [Anmeldungen](registrations.md)
+- [Formulare und Sicherheitsblatt](forms.md)
+- [Notfallkontakte](emergency-contacts.md)
+- [Anmelden](login.md)

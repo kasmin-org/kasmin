@@ -43,7 +43,7 @@ use Tests\TestCase;
 /**
  * Deposits for later events (0.33, variant C): income and expenses of an event in a later period wait on "Prepaid
  * expenses" / "Deferred income" and are moved into the period of the event when it starts. The first test is the worked
- * example of the documentation (docs/admin/accounting.md, "Deposits for later events").
+ * example of the documentation (docs/accounting/advanced.md, "Deposits for later events").
  */
 class DeferralsTest extends TestCase
 {

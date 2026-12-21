@@ -1,8 +1,8 @@
 # Signing releases
 
 For maintainers. What administrators see:
-[Updating → Signature of the packages](../admin/upgrading.md#signature-of-the-packages) and
-[Docker → Verify the image](../admin/docker.md#verify-the-image).
+[Verify a signature](../installation/technical/signature.md) (packages, set-up script) and
+[Verify the image](../installation/technical/signature.md#verify-the-image).
 
 ## What is signed
 

@@ -62,13 +62,13 @@ final readonly class ProxyMonitor
     /** The section of the documentation (an anchor in both languages). */
     public static function docsUrl(?string $locale = null): string
     {
-        return Docs::url('operations/hosting', $locale).'#reverse-proxy';
+        return Docs::url('installation/technical/requirements', $locale).'#reverse-proxy';
     }
 
     /** The page with a configuration of every kind of proxy, linked below the choice in the settings. */
     public static function configurationsUrl(?string $locale = null): string
     {
-        return Docs::url('admin/proxies', $locale);
+        return Docs::url('installation/technical/proxies', $locale);
     }
 
     /** Once a night (cron job): the three checks. */

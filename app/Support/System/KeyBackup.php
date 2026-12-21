@@ -19,7 +19,7 @@ use Throwable;
  * backups (e.g. in a password safe). Kasmin remembers when the key was saved last (with a fingerprint of the key, so a
  * new key counts as not saved) and reminds the administrators with a system notification while it was never saved.
  *
- * The file is JSON and can be opened without Kasmin (docs/admin/system.md): the password is stretched with Argon2id
+ * The file is JSON and can be opened without Kasmin (docs/installation/backup.md): the password is stretched with Argon2id
  * (libsodium crypto_pwhash, 16 random bytes of salt) to a key of 32 bytes, which encrypts the lines for the file .env
  * with XChaCha20-Poly1305 (IETF, 24 random bytes of nonce; the tag of 16 bytes at the end of the ciphertext). A wrong
  * password or a changed file is noticed: decrypting fails.
@@ -46,7 +46,7 @@ class KeyBackup
     /** The section of the documentation, in the language of the interface. */
     public static function docsUrl(): string
     {
-        return Docs::url('admin/system').(app()->getLocale() === 'de' ? '#schlüssel-sichern' : '#saving-the-key');
+        return Docs::url('installation/backup').(app()->getLocale() === 'de' ? '#schlüssel-sichern' : '#saving-the-key');
     }
 
     /** The section on the backups page (on the system page before), where administrators save the key. */

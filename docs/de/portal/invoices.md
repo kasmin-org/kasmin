@@ -1,70 +1,44 @@
 # Rechnungen und Zahlungen
 
-Rechnungen für Anmeldungen und Mitgliedsbeiträge gehen an **die Person, die bezahlt**: für ein Kind an seine
-erziehungsberechtigte Person, sonst an die Person selbst. Ihre Rechnungen stehen am Ende der Übersicht unter
-**Rechnungen**.
+Rechnungen für Anmeldungen und Mitgliedsbeiträge gehen an **die Person, die bezahlt** ([Wer zahlt](../people/families.md#wer-zahlt)). Sie stehen am Ende der Übersicht unter **Rechnungen**.
 
-## Die Liste der Rechnungen
+## So geht’s
 
-Jede Zeile zeigt:
+### Eine Rechnung ansehen
 
-- **Rechnung** (oder **Gutschrift**) mit ihrer Nummer – antippen öffnet das **PDF**;
-- die Veranstaltung, zu der sie gehört, falls es eine gibt;
-- den **noch offenen Betrag** (bei einer offenen Rechnung) oder die Summe;
-- den **Stand**: *Offen*, *Teilweise bezahlt*, *Bezahlt*, *Überfällig*, *Storniert* oder *Korrigiert*;
-- bei einer offenen Rechnung: **Fällig am** mit Datum und den **Verwendungszweck** für die Überweisung.
+Jede Zeile zeigt die Nummer (antippen öffnet das **PDF**), den **noch offenen Betrag** und den **Stand**: *Offen*,
+*Teilweise bezahlt*, *Bezahlt*, *Überfällig*, *Storniert* oder *Korrigiert*. Bei einer offenen Rechnung stehen auch das
+Fälligkeitsdatum und der **Verwendungszweck**.
 
-Die Seite eines Kindes listet außerdem die Rechnungen, die eine Zeile für dieses Kind haben.
+### Eine Rechnung bezahlen
 
-## Bezahlen
+1. Tippen Sie unter der offenen Rechnung auf **Zahlungsdaten**.
+2. Überweisen Sie den Betrag an die angezeigte IBAN. Mit der Banking-App scannen Sie den **QR-Code**, dann müssen Sie nichts
+   abtippen.
+3. Geben Sie immer den **Verwendungszweck** an. Mit ihm ordnet der Verein Ihre Zahlung automatisch der Rechnung zu.
 
-Öffnen Sie **Zahlungsdaten** unter einer offenen Rechnung. Dort stehen Kontoinhaber, IBAN und BIC Ihrer Organisation,
-der noch offene Betrag und der Verwendungszweck und – wo möglich – ein **QR-Code**, den Banking-Apps scannen, damit Sie
-nichts abtippen müssen.
+Eine Zahlung erscheint im Portal, sobald der Verein sie vom Kontoauszug erfasst hat; es kann einige Tage dauern, bis die
+Rechnung *Bezahlt* zeigt.
 
-```text
- Rechnung 2027-0042 · Ferienlager           300,00  [Offen]
-   Fällig am 15. Mai 2027 · Verwendungszweck 2027-0042
-   ▸ Zahlungsdaten
-       Beispiel-Ferienlager · IBAN AT61 1904 3002 3457 3201 · Betrag 300,00 · Verwendungszweck 2027-0042
-       [QR-Code]
-```
+### Raten verstehen
 
-Verwenden Sie bitte immer den **Verwendungszweck**: Mit ihm ordnet die Verwaltung Ihre Zahlung automatisch der Rechnung
-zu. Eine Zahlung erscheint im Portal, sobald die Verwaltung sie (vom Kontoauszug) erfasst hat; es kann also einige Tage
-dauern, bis eine Rechnung *Bezahlt* zeigt.
+Manche Veranstaltungen werden in **Raten** bezahlt, zum Beispiel eine Anzahlung nach der Anmeldung und der Rest später. Jede
+Rate ist eine **eigene Rechnung**. Alle Ihre Kinder in einer Veranstaltung stehen zusammen auf einer Rechnung je Rate;
+Ermäßigungen wie ein Geschwisterrabatt sind Zeilen darauf.
 
-Die Übersicht erinnert Sie mit der Aufgabe *Rechnung 2027-0042 (300,00) bis 15. Mai 2027 bezahlen*; eine überfällige
-Rechnung steht fett. Ihre Organisation kann zusätzlich Erinnerungen per Mail schicken.
+### Beitrag, Gutschrift und Adresse
 
-## Raten
+- Den **Mitgliedsbeitrag** bekommen Mitglieder meist einmal im Jahr. Ihre Art der Mitgliedschaft steht unter
+  **Mitgliedschaft** auf der Übersicht.
+- Haben Sie zu viel bezahlt oder wurde eine bezahlte Rechnung storniert, haben Sie ein **Guthaben**: Der Verein zahlt es
+  zurück oder verrechnet es mit der nächsten Rechnung. Eine **Gutschrift** steht in der Liste wie eine Rechnung.
+- Die Rechnung trägt die Adresse aus [Meine Daten](my-data.md).
 
-Manche Veranstaltungen werden in **Raten** bezahlt, zum Beispiel eine Anzahlung nach der Anmeldung und der Rest vor der
-Veranstaltung. Jede Rate ist eine **eigene Rechnung**, ausgestellt zu dem Zeitpunkt, den Ihre Organisation festgelegt
-hat. Die Seite, auf der Sie anmelden, zeigt die Raten vor der Anmeldung.
+## Typische Fehler
 
-Alle Ihre Kinder in einer Veranstaltung stehen auf **einer Rechnung je Rate**, zusammen mit Ihrer eigenen Anmeldung,
-wenn Sie selbst teilnehmen. Ermäßigungen, etwa für Geschwister, sind Zeilen der Rechnung.
+- **Der Verwendungszweck fehlt.** Dann muss der Verein die Zahlung von Hand zuordnen, und die Rechnung bleibt länger offen.
 
-```text
- Ferienlager, 300,00 je Kind, zwei Raten
-   1. Februar   Rechnung 1: Anzahlung Kim 100,00 + Anzahlung Sam 100,00 − Geschwisterrabatt  …
-   1. Juni      Rechnung 2: Rest Kim 200,00 + Rest Sam 200,00
-```
+## Verwandte Themen
 
-## Mitgliedsbeiträge
-
-Mitglieder bekommen einmal im Jahr eine Rechnung über ihren Mitgliedsbeitrag (für ein Kind: seine erziehungsberechtigte
-Person). Der Abschnitt **Mitgliedschaft** der Übersicht zeigt die Art der Mitgliedschaft und seit wann (und bis wann) sie
-läuft.
-
-## Gutschriften und Rückzahlungen
-
-Haben Sie zu viel bezahlt oder wurde eine bezahlte Rechnung storniert, ist der Betrag ein **Guthaben** für Sie: Die
-Verwaltung zahlt es zurück oder verwendet es für Ihre nächste Rechnung. Eine **Gutschrift** steht in der Liste wie eine
-Rechnung.
-
-## Die Adresse auf der Rechnung
-
-Die Rechnung trägt die Adresse aus *Meine Daten*. Fehlt sie, bittet die Übersicht *Bitte Adresse ergänzen*. Änderungen
-gelten für die nächsten Rechnungen; eine schon ausgestellte Rechnung behält ihre Adresse.
+- [Anmeldungen](registrations.md)
+- [Meine Daten](my-data.md)

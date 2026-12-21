@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
- * The journal of a span for the tax adviser, as CSV in two documented layouts (docs/admin/accounting.md, "Export for the
+ * The journal of a span for the tax adviser, as CSV in two documented layouts (docs/accounting/reports.md, "Export for the
  * tax adviser"):
  * - "kasmin": one row per line of a booking with every column – stable, new columns only ever at the end;
  * - "bmd_datev": one row per account and counter account, as the imports of accounting software such as BMD and DATEV

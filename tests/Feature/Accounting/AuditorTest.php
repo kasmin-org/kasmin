@@ -51,7 +51,7 @@ use Tests\TestCase;
 /**
  * The standard role "Auditor" (Rechnungsprüfung): reads everything of the accounting – bookings with their receipts,
  * periods, reports, expense claims, invoices, payments, refunds – and the part of the audit log about it, and changes
- * nothing. It has no access to people, the rest of the audit log or the privacy pages (docs/admin/roles.md, "Auditors").
+ * nothing. It has no access to people, the rest of the audit log or the privacy pages (docs/administration/roles.md, "Auditors").
  */
 class AuditorTest extends TestCase
 {

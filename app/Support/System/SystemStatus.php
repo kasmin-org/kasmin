@@ -80,7 +80,7 @@ class SystemStatus
         // Since 0.46.2: error pages with details show data of people (and the SQL of database errors) to anybody. An error
         // since 0.47.1, with a system notification (notify()).
         if (self::debugExposed()) {
-            $checks[] = ['key' => 'debug', 'label' => __('system.debug.label'), 'status' => 'error', 'detail' => __('system.debug.on'), 'url' => self::docsUrl('admin/system')];
+            $checks[] = ['key' => 'debug', 'label' => __('system.debug.label'), 'status' => 'error', 'detail' => __('system.debug.on'), 'url' => self::docsUrl('installation/troubleshooting')];
         }
         // The public address (links of every mail) – red while it is missing or invalid, with the proposal.
         $checks[] = PublicUrl::check();
@@ -88,7 +88,7 @@ class SystemStatus
         $checks[] = self::privacyPolicyCheck();
         // Since 0.46.2: in production one log file per day and only warnings and errors.
         if (app()->isProduction() && ($problem = self::logProblem()) !== null) {
-            $checks[] = ['key' => 'log', 'label' => __('system.log.label'), 'status' => 'warning', 'detail' => __('system.log.'.$problem), 'url' => self::docsUrl('admin/system')];
+            $checks[] = ['key' => 'log', 'label' => __('system.log.label'), 'status' => 'warning', 'detail' => __('system.log.'.$problem), 'url' => self::docsUrl('installation/troubleshooting')];
         }
         foreach ($this->requirements->check(databaseVersion: false) as $req) {
             if (! $req['ok']) {
@@ -98,14 +98,14 @@ class SystemStatus
         $items = $this->requirements->details();
         $missing = collect($items)->where('ok', false);
         $checks[] = [
-            'key' => 'requirements', 'label' => __('system.status.requirements'), 'items' => $items, 'url' => self::docsUrl('admin/hosting'),
+            'key' => 'requirements', 'label' => __('system.status.requirements'), 'items' => $items, 'url' => self::docsUrl('installation/technical/requirements'),
             'status' => $this->requirements->passes(databaseVersion: false) ? ($missing->isNotEmpty() ? 'warning' : 'ok') : 'error',
             'detail' => $missing->isEmpty() ? __('system.requirements.all', ['count' => count($items)]) : __('system.requirements.some', ['names' => $missing->pluck('name')->implode(', ')]),
         ];
         $memory = Requirements::memoryLimitMb();
         [$memoryStatus, $memoryText] = Requirements::memoryStatus($memory); // 0.45: below 128 MB a warning, 256 MB recommended
         $checks[] = [
-            'key' => 'memory', 'label' => __('system.requirements.memory'), 'url' => self::docsUrl('admin/hosting'), 'status' => $memoryStatus,
+            'key' => 'memory', 'label' => __('system.requirements.memory'), 'url' => self::docsUrl('installation/technical/requirements'), 'status' => $memoryStatus,
             'detail' => __($memoryText, ['mb' => $memory, 'needed' => Requirements::memoryMb(), 'recommended' => Requirements::recommendedMemoryMb()])
                 // 0.49: no function needs more than 128 MB any more (the event folder is made in blocks); more is room only.
                 .' '.__(Requirements::moreMemory() ? 'system.requirements.memory_more' : 'system.requirements.memory_kept'),
@@ -116,34 +116,34 @@ class SystemStatus
             $checks[] = [
                 // The error says what to do when the web server ignores .htaccess (nginx), with the page that shows how.
                 'key' => 'web_protection', 'label' => __('system.web_protection.label'), 'status' => $exposed === [] ? 'ok' : 'error',
-                'url' => self::docsUrl($exposed === [] ? 'admin/hosting' : 'admin/installation-problems'),
+                'url' => self::docsUrl($exposed === [] ? 'installation/overview' : 'installation/troubleshooting'),
                 'detail' => $exposed === [] ? __('system.web_protection.ok') : __('system.web_protection.ignored', ['files' => implode(', ', $exposed)]),
             ];
         }
         // Since 0.46.2: OPcache, and whether the server notices changed files by itself (Kasmin empties it after an update).
         $opcache = Opcache::status();
         $checks[] = [
-            'key' => 'opcache', 'label' => 'OPcache', 'status' => $opcache['enabled'] ? 'ok' : 'info', 'url' => self::docsUrl('admin/upgrading'),
+            'key' => 'opcache', 'label' => 'OPcache', 'status' => $opcache['enabled'] ? 'ok' : 'info', 'url' => self::docsUrl('installation/upgrading'),
             'detail' => ! $opcache['enabled'] ? __('system.opcache.off') : ($opcache['validate_timestamps']
                 ? __('system.opcache.on', ['seconds' => $opcache['revalidate_freq']]) : __('system.opcache.no_check'))
                 .' '.__(Opcache::available() ? 'system.opcache.reset' : 'system.opcache.no_reset'),
         ];
         // Whether the self-update checks the signature of a package (once this version has a public key). Not in
-        // Docker: the image is updated there, not the files (its signature: cosign, docs/admin/docker.md).
+        // Docker: the image is updated there, not the files (its signature: cosign, docs/installation/docker.md).
         if (app(Updater::class)->available()) {
             $signature = ReleaseSignature::status();
-            $checks[] = ['key' => 'release_signature', 'label' => __('system.signature.label'), 'status' => $signature['status'], 'detail' => $signature['text'], 'url' => self::docsUrl('admin/upgrading')];
+            $checks[] = ['key' => 'release_signature', 'label' => __('system.signature.label'), 'status' => $signature['status'], 'detail' => $signature['text'], 'url' => self::docsUrl('installation/upgrading')];
         }
         $last = $this->lastSchedulerRun();
         $checks[] = [
             'key' => 'cron', 'label' => __('system.status.cron'), 'status' => $this->cronMissing() ? 'error' : 'ok',
             'detail' => $last ? __('system.status.cron_last', ['time' => $last->diffForHumans()]) : __('system.status.cron_never'),
-            'url' => self::docsUrl('admin/hosting'),
+            'url' => self::docsUrl('installation/cron'),
         ];
         // 0.48: the shared budget of a call, where it comes from, and how the tasks run.
         $budget = CronBudget::report();
         $checks[] = [
-            'key' => 'cron_budget', 'label' => __('system.cron_budget.label'), 'url' => self::docsUrl('admin/hosting'),
+            'key' => 'cron_budget', 'label' => __('system.cron_budget.label'), 'url' => self::docsUrl('installation/cron'),
             'status' => $budget['source'] === 'start' ? 'info' : 'ok',
             'detail' => self::budgetText($budget).($budget['mode'] !== null ? ' '.__('system.cron_budget.mode_'.$budget['mode']) : '')
                 // A single measurement below 20 s is measured again before it counts.
@@ -155,7 +155,7 @@ class SystemStatus
         $short = CronBudget::tooShort();
         if ($short !== null) {
             $checks[] = [
-                'key' => 'cron_too_short', 'label' => __('system.cron_budget.too_short_label'), 'status' => 'error', 'url' => self::docsUrl('admin/hosting'),
+                'key' => 'cron_too_short', 'label' => __('system.cron_budget.too_short_label'), 'status' => 'error', 'url' => self::docsUrl('installation/cron'),
                 'detail' => __('system.cron_budget.too_short', ['seconds' => $short, 'minimum' => CronBudget::MINIMUM_SECONDS]),
                 'forward' => self::hosterText($short),
             ];
@@ -163,7 +163,7 @@ class SystemStatus
         // The PHP for the command line is another version or php-cgi – the tasks run in the call itself.
         $php = Cron::phpProblem();
         if ($php !== null) {
-            $checks[] = ['key' => 'cron_php', 'label' => __('system.cron_php.label'), 'status' => 'warning', 'url' => self::docsUrl('admin/hosting'), 'detail' => self::phpText($php)];
+            $checks[] = ['key' => 'cron_php', 'label' => __('system.cron_php.label'), 'status' => 'warning', 'url' => self::docsUrl('installation/cron'), 'detail' => self::phpText($php)];
         }
         $queued = DB::table('outgoing_mails')->where('status', 'queued')->where('created_at', '<', now()->subMinutes(30))->count();
         $checks[] = ['key' => 'queue', 'label' => __('system.status.queue'), 'status' => $queued > 0 ? 'warning' : 'ok', 'detail' => __('system.status.queue_old', ['count' => $queued])];
@@ -173,7 +173,7 @@ class SystemStatus
         $server = app(DatabaseServer::class)->detect();
         if ($server !== null && ! DatabaseServer::isSupported($server)) {
             $checks[] = [
-                'key' => 'database_version', 'label' => __('system.database_version.label'), 'status' => 'error', 'url' => self::docsUrl('admin/hosting'),
+                'key' => 'database_version', 'label' => __('system.database_version.label'), 'status' => 'error', 'url' => self::docsUrl('installation/technical/requirements'),
                 'detail' => DatabaseServer::tooOldMessage($server), // 0.47.1: the text of the update page, to forward to the hoster
             ];
         }
@@ -181,7 +181,7 @@ class SystemStatus
         $other = app(DatabaseEngine::class)->tablesNotInnoDb();
         if ($other !== null) {
             $checks[] = [
-                'key' => 'engine', 'label' => __('system.engine.label'), 'status' => $other === [] ? 'ok' : 'error', 'url' => self::docsUrl('admin/hosting'),
+                'key' => 'engine', 'label' => __('system.engine.label'), 'status' => $other === [] ? 'ok' : 'error', 'url' => self::docsUrl('installation/technical/database'),
                 'detail' => $other === [] ? __('system.engine.ok', ['count' => $this->tableCount()]) : __('system.engine.error', ['count' => count($other), 'tables' => self::tableList($other)]).' '.__('system.engine.hint'),
                 'convert' => $other !== [],
             ];
@@ -190,7 +190,7 @@ class SystemStatus
         $checks[] = [
             'key' => 'backup', 'label' => __('system.status.backup'), 'status' => $backup === null || $backup['at']->lt(now()->subDays(2)) ? 'warning' : 'ok',
             'detail' => $backup === null ? __('system.status.backup_none') : __('system.status.backup_last', ['time' => $backup['at']->diffForHumans(), 'size' => number_format($backup['size'] / 1048576, 1)]),
-            'url' => self::docsUrl('admin/upgrading'),
+            'url' => self::docsUrl('installation/backup'),
         ];
         // The key of the installation is not in any backup.
         $saved = app(KeyBackup::class)->lastSaved();
@@ -201,7 +201,7 @@ class SystemStatus
         ];
         $remote = RemoteBackup::configured() ? RemoteBackup::state() : null;
         $checks[] = [
-            'key' => 'backup_remote', 'label' => __('system.backup.remote'), 'url' => self::docsUrl('admin/upgrading'),
+            'key' => 'backup_remote', 'label' => __('system.backup.remote'), 'url' => self::docsUrl('installation/backup'),
             'status' => $remote === null ? 'warning' : ($remote['ok'] === false || ($remote['at'] !== null && Carbon::parse($remote['at'])->lt(now()->subDays(2))) ? 'error' : ($remote['ok'] === null ? 'info' : 'ok')),
             'detail' => $remote === null ? __('system.backup.remote_off') : ($remote['ok'] === null ? __('system.backup.remote_never') : __($remote['ok'] ? 'system.backup.remote_ok' : 'system.backup.remote_failed', ['time' => Carbon::parse((string) $remote['at'])->diffForHumans(), 'error' => (string) $remote['error']])),
         ];
@@ -219,7 +219,7 @@ class SystemStatus
         // 0.47.2: the cron job asks once a day, a few minutes before the time of the automatic update.
         $github = $this->releases->checks();
         $checks[] = [
-            'key' => 'github', 'label' => __('system.github.label'), 'url' => self::docsUrl('admin/upgrading'),
+            'key' => 'github', 'label' => __('system.github.label'), 'url' => self::docsUrl('installation/upgrading'),
             'status' => $github['limited_until'] !== null ? 'warning' : ($github['at'] !== null && ! $github['ok'] ? 'info' : 'ok'),
             'detail' => implode(' ', array_filter([
                 // The next check of the cron job (0.47.2: the nightly one, a retry or at once) – never before the reset.

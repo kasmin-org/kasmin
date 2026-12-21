@@ -35,7 +35,7 @@ use Tests\TestCase;
  * Every entry of the audit log has exactly one category, derived from its action when it is written. The permission
  * "Audit log" of a role counts for the categories of the areas the role may see – entries of the others are not shown, also
  * not in the exports or through REST/MCP. The standard role "Auditor" sees the category Finance and accounting. See
- * docs/admin/privacy.md, "Categories of the audit log".
+ * docs/administration/privacy.md, "Categories of the audit log".
  */
 class AuditCategoriesTest extends TestCase
 {

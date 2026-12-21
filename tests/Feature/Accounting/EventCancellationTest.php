@@ -39,7 +39,7 @@ use Tests\TestCase;
 /**
  * Cancelling an event asks "Book deposits into the result now?" – the deposits deferred for it, each with a tick.
  * The ticked ones go into the result on their account and cost centre, the others stay deferred and held; "Take place after
- * all" takes the hold back. The example of docs/admin/calendar.md and accounting.md.
+ * all" takes the hold back. The example of docs/events/events.md and docs/accounting/advanced.md.
  */
 class EventCancellationTest extends TestCase
 {

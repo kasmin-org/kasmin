@@ -1,56 +1,38 @@
 # My data
 
-*My data* (link on the overview) holds what your organisation knows about you and what you can change yourself. Changes
-count at once; the office is told about them.
+*My data* (link on the overview) shows what your club knows about you and what you can change yourself. Changes apply at once;
+the club is informed about them.
 
-## E-mail address
+## How to do it
 
-You have **one e-mail address**: you log in with it, and your organisation sends you information and invoices to it. To change
-it, type the new address under *New e-mail address* and press **Change**.
+### Change your e-mail address
 
-The new address counts **only after you have confirmed it**: Kasmin sends a link to the new address (valid 24 hours), and the
-page that opens says which address is replaced by which. Your old address gets a mail that the address was changed – so you
-notice if somebody else tried it. Links sent to the old address stop working.
+You log in with your e-mail address, and your club sends invoices and information there.
 
-```text
- old: alex@example.org      new: alex.example@example.net
-   Change ──► mail to alex.example@example.net ──► open the link ──► "Confirm your address"
-                                                                     └─► from now on you log in with the new address
-```
+1. *My data → New e-mail address*: Enter the new address and tap **Change**.
+2. Open the link in the mail to the new address (valid for 24 hours) and confirm the address.
 
-The address cannot be removed: without it you could not log in. Should a child need an own address, its legal guardian gives
-it one on the page of the child (see [Children](children.md)).
+The new address counts only after the confirmation. The old address gets a mail about the change. The address cannot be
+removed: Without it you could not log in.
 
-## Mobile number
+### Change your mobile number and address
 
-Under *Mobile number* enter or change your number and press **Save**; an empty field removes it. Allowed are digits, spaces,
-`+`, `(`, `)`, `/`, `.` and `-`, for example `+43 660 1234567`. Your number is also used in an emergency: you are the first
-emergency contact of your children. Further numbers (e.g. of a partner) are emergency contacts.
+1. *My data → Mobile number*: Enter the number, for example `+43 660 1234567`, and **Save**. An empty field removes it. You
+   are the first emergency contact of your children, so the number should be right.
+2. *My data → Address*: Enter street, postcode, town and country and **Save**. The address is on your invoices. An invoice
+   that was already issued keeps its address.
 
-## Address
+You change the address of a child on the [page of the child](children.md).
 
-Street, postal code, town and country (chosen from the list, e.g. *AT – Austria*; type the code to jump to it), then
-**Save**. The address goes on the invoices you pay. If you have children, the task *Please add your address* appears on
-the overview until it is there. The address of a child is changed on the page of the child (see
-[Children](children.md)).
+### Fill in more fields
 
-## Further fields
+Your club can show more fields, for example a **member number**. Some you can only read, the others you change with **Save**.
 
-Your organisation can show further fields here, for example a **member number** or a **driving licence**, under their own
-headings. Some can only be read; those with a field to type in you can change and **Save**. A field marked `*` is
-required.
+### Newsletter
 
-## Newsletter
+If your club sends a newsletter, this section says *You get the newsletter.* or *You do not get the newsletter.* With
+**Subscribe to the newsletter** or **Unsubscribe from the newsletter** you change that. Every newsletter also has a link to
+unsubscribe.
 
-If your organisation sends a newsletter, the section *Newsletter* says *You get the newsletter* or *You do not get the
-newsletter*, with a button to change it (**Subscribe to the newsletter** / **Unsubscribe from the newsletter**). Every
-newsletter also has a link to unsubscribe.
-
-## Devices and links
-
-- **Where you are logged in**: the devices and browsers logged in with your address. **Log out everywhere else** ends all
-  but this one.
-- **Links in e-mails**: **Make all links in older e-mails invalid** ends the personal links in all mails you got so far
-  (see [Logging in](login.md#links-in-mails)).
-
-The copy of your data and the request to delete it are at the end of the page: see [Your data](privacy.md).
+Here you also find *Where you are logged in* and *Links in e-mails* ([Log in](login.md)) and, at the end, the [copy and
+deletion of your data](privacy.md).

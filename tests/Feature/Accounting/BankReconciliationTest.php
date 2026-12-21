@@ -499,7 +499,7 @@ class BankReconciliationTest extends TestCase
     }
 
     /**
-     * More was transferred than is booked (docs/admin/correcting-mistakes.md): 80.00 for a claim of 50.00. The line confirms
+     * More was transferred than is booked (docs/money/correcting-mistakes.md): 80.00 for a claim of 50.00. The line confirms
      * the payout and the difference on "Other receivables"; the money that comes back closes it.
      */
     public function test_more_transferred_than_booked_waits_on_other_receivables_until_it_comes_back(): void

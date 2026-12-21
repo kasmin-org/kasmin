@@ -29,7 +29,7 @@ use Tests\TestCase;
 
 /**
  * Corrections of expense claims: taking back an approval (BH4) and a cash payout recorded by mistake (BK8),
- * a payout that came back for several claims of one transfer (BK6). The numbers are those of docs/admin/expenses.md.
+ * a payout that came back for several claims of one transfer (BK6). The numbers are those of docs/money/expenses.md.
  */
 class ExpenseCorrectionsTest extends TestCase
 {

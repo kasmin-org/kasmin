@@ -204,7 +204,7 @@ DB_CONNECTION=mariadb DB_HOST=127.0.0.1 DB_DATABASE=kasmin_webhoster DB_USERNAME
   ([php-src #26124](https://github.com/php/php-src/issues/26124)), and web hosters have it off.
 - `WEBHOSTER_MEMORY_MB=1024` lifts the limit to see how much a failing operation needs.
   `WEBHOSTER_CAMP_SIZE=<n>` changes the number of participants
-  ([Hosting](../operations/hosting.md#how-many-participants-fit-into-128-mb)).
+  ([Hosting](../installation/technical/requirements.md#how-many-participants-fit-into-128-mb)).
 - *Test was run in child process and ended unexpectedly* without a PHP error means the process was killed. The step
   *Crashed processes* shows what the kernel logged.
 

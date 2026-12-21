@@ -761,24 +761,16 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   ersten Periode, die noch keine Buchung hat; die Antwort enthält `booked` (wie viele), `failures` (die ersten 20 Texte) und `failed` (wie viele). Viele Belege werden in Etappen
   gebucht: Solange die Antwort `202` mit `pending: true` ist (`done` von `total` Belegen), senden Sie die Anfrage erneut – oder überlassen
   den Rest dem Cronjob; bis dahin kann keine Periode abgeschlossen werden. MCP: `book_documents`.
-- **Budget:** `GET /accounting/periods/{id}/budgets` – je Kostenstelle `amount` (das geplante Ergebnis), `per_account` und `accounts`
-  (`account`, `type`, `amount`: das Budget je Konto, wie die Erfolgsrechnung es zeigt – Erträge und Kosten positiv).
-  `PUT /accounting/periods/{id}/budgets` mit `budgets`: `cost_center` (ID oder genauer Name) und `amount` setzt das geplante Ergebnis
-  (ein geplanter Verlust mit Minus); mit `account` (ID, genauer Name oder Kontonummer eines Ertrags- oder Aufwandskontos) setzt es das
-  Budget dieses Kontos, z. B. `{"cost_center": "Ferienlager", "account": "Verpflegung", "amount": 2000}`. `0` entfernt eines; was
-  nicht angeführt ist, bleibt. Eine Kostenstelle mit Budgets je Konto hat deren Summe als geplantes Ergebnis: ein vorher eingetipptes
-  wird entfernt, ein anderes mit `422` abgelehnt. Eine abgeschlossene Periode behält ihr Budget, wie sie abgeschlossen wurde: `422` (P30; zuerst
-  wiedereröffnen). MCP: `get_budgets`, `save_budgets`.
-  `POST /accounting/periods/{id}/budgets/copy` übernimmt das Budget der Periode davor (für die in der Periode aktiven Kostenstellen):
-  es ersetzt das ganze Budget der Periode. Sofort, solange das keinen Wert überschreibt; ändern sich Werte der Periode oder fallen sie
-  weg, nur mit `confirm_overwrite` `true` – ohne antwortet es mit `422`, deren Zahl (`values`) und Liste (`changes`:
-  `cost_center`, `account` – `null` für ein geplantes Ergebnis –, `old`, `new` wie im Dialog, `new` `null` für einen Wert, der
-  wegfällt), und nichts ändert sich, z. B. `{"message": "Das Übernehmen würde Budget-Werte der Periode 2028 überschreiben (2). …",
-  "values": 2, "changes": [{"cost_center": "Verwaltung", "account": null, "old": -400, "new": -300}, {"cost_center": "Jugendgruppe",
-  "account": null, "old": 100, "new": null}]}`. Die Antwort ist das Budget mit `from`, `copied`, `replaced` (die überschriebenen Werte)
-  und `changes`.
-  Abgelehnt (`422`) bei einer abgeschlossenen Periode, ohne Periode davor oder wenn diese kein Budget für die aktiven Kostenstellen
-  hat. MCP: `copy_budgets` (fragen Sie den Menschen, bevor Sie `confirm_overwrite` senden). Solange *Budgets verwenden* aus ist
+- **Budget:** `GET /accounting/periods/{id}/budgets` – je Kostenstelle `amount` (das geplante Ergebnis, die Summe ihrer Konten) und
+  `accounts` (`account`, `type`, `amount`: das Budget je Konto, wie die Erfolgsrechnung es zeigt – Erträge und Kosten positiv).
+  `PUT /accounting/periods/{id}/budgets` mit `budgets`: `cost_center` (ID oder genauer Name), `account` (ID, genauer Name oder
+  Kontonummer eines Ertrags- oder Aufwandskontos) und `amount`, z. B. `{"cost_center": "Ferienlager", "account": "Verpflegung",
+  "amount": 2000}`. `0` entfernt eines; was nicht angeführt ist, bleibt; ein Eintrag ohne `account` wird mit `422` abgelehnt. Eine
+  abgeschlossene Periode behält ihr Budget, wie sie abgeschlossen wurde: `422` (zuerst wiedereröffnen). MCP: `get_budgets`, `save_budgets`.
+  `POST /accounting/periods/{id}/budgets/copy` übernimmt das Budget der Periode davor (für die in der Periode aktiven Kostenstellen),
+  nur solange die Periode noch kein Budget hat; die Antwort ist das Budget mit `from` und `copied`. Abgelehnt (`422`) bei einer Periode
+  mit Budget, einer abgeschlossenen Periode, ohne Periode davor oder wenn diese kein Budget für die aktiven Kostenstellen hat. MCP:
+  `copy_budgets`. Solange *Budgets verwenden* aus ist
   (`use_budgets`), antworten diese drei Endpunkte und `GET /accounting/reports/budget` mit **`409`** und dem Grund, und der Bericht
   `cost_centers` hat keine Spalten Budget und Differenz; gespeicherte Budgets bleiben (siehe [Budgets verwenden](accounting.md#budgets-verwenden)).
 - **Umlageschlüssel:** `GET /accounting/periods/{id}/allocation-keys` (einer je umzulegender Kostenstelle),

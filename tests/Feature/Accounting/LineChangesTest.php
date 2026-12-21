@@ -218,7 +218,7 @@ class LineChangesTest extends TestCase
         $food = $this->account('Food');
         $admin = CostCenter::query()->create(['name' => 'Administration', 'carries' => false]);
         AllocationRule::query()->create(['period_id' => $this->period->id, 'source_cost_center_id' => $admin->id, 'target_cost_center_id' => $this->camp->id, 'kind' => 'percent', 'value' => 10000]);
-        app(Budgets::class)->save($this->period, [$this->camp->id => -20000], []);
+        app(Budgets::class)->save($this->period, [$this->camp->id => [$food->id => 20000]]); // planned costs of 200.00: a planned result of −200.00
         $entry = app(Journal::class)->post(['date' => '2027-05-01', 'text' => 'Food'], [['account' => $food->id, 'debit' => 30000, 'cost_center' => $this->general->id], ['account' => 'bank', 'credit' => 30000]]);
         $entry2 = app(Journal::class)->post(['date' => '2027-05-02', 'text' => 'Paper'], [['account' => $food->id, 'debit' => 1000, 'cost_center' => $this->general->id], ['account' => 'bank', 'credit' => 1000]]);
 

@@ -59,8 +59,8 @@ class BudgetsOptionalTest extends TestCase
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
         $this->period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->next = app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
-        // Planned while budgets were used: the summer camp 1,500.00, food 2,000.00 per account on the general cost centre.
-        Budget::query()->create(['period_id' => $this->period->id, 'cost_center_id' => $this->camp->id, 'account_id' => null, 'amount_cents' => 150000]);
+        // Planned while budgets were used: the summer camp income 1,500.00, food 2,000.00 on the general cost centre.
+        Budget::query()->create(['period_id' => $this->period->id, 'cost_center_id' => $this->camp->id, 'account_id' => Account::system('event_income')->id, 'amount_cents' => 150000]);
         Budget::query()->create(['period_id' => $this->period->id, 'cost_center_id' => CostCenter::default()->id,
             'account_id' => Account::query()->where('name', 'Food')->value('id'), 'amount_cents' => -200000]);
     }
@@ -149,8 +149,8 @@ class BudgetsOptionalTest extends TestCase
     public function test_off_the_budgets_cannot_be_saved_or_taken_over(): void
     {
         foreach ([
-            fn () => app(Budgets::class)->save($this->period, [$this->camp->id => 100000]),
-            fn () => app(Budgets::class)->copyFromPrevious($this->next, true),
+            fn () => app(Budgets::class)->save($this->period, [$this->camp->id => [Account::system('event_income')->id => 100000]]),
+            fn () => app(Budgets::class)->copyFromPrevious($this->next),
             fn () => app(Periods::class)->create('2029', '2029-01-01', '2029-12-31', true),
         ] as $call) {
             try {
@@ -173,13 +173,13 @@ class BudgetsOptionalTest extends TestCase
         $token = $this->token();
         $message = __('accounting.switch.budgets_switched_off_api');
         $this->withToken($token)->getJson('/api/v1/accounting/periods/2027/budgets')->assertStatus(409)->assertJsonPath('message', $message);
-        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Summer camp', 'amount' => 100]]])->assertStatus(409);
-        $this->withToken($token)->postJson('/api/v1/accounting/periods/2028/budgets/copy', ['confirm_overwrite' => true])->assertStatus(409);
+        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Summer camp', 'account' => 'Food', 'amount' => 100]]])->assertStatus(409);
+        $this->withToken($token)->postJson('/api/v1/accounting/periods/2028/budgets/copy')->assertStatus(409);
         $this->withToken($token)->getJson('/api/v1/accounting/reports/budget?period=2027')->assertStatus(409)->assertJsonPath('message', $message);
         $this->withToken($token)->getJson('/api/v1/accounting/reports/cost_centers?period=2027')->assertOk()->assertJsonCount(5, 'data.headers');
         $this->withToken($token)->postJson('/api/v1/accounting/periods', ['name' => '2029', 'ends_on' => '2029-12-31', 'copy_budgets' => true])->assertStatus(409);
         $this->withToken($token)->postJson('/api/v1/accounting/periods', ['name' => '2029', 'ends_on' => '2029-12-31', 'copy_budgets' => false])->assertCreated();
-        foreach (['get_budgets' => ['period' => '2027'], 'save_budgets' => ['period' => '2027', 'budgets' => [['cost_center' => 'Summer camp', 'amount' => 100]]],
+        foreach (['get_budgets' => ['period' => '2027'], 'save_budgets' => ['period' => '2027', 'budgets' => [['cost_center' => 'Summer camp', 'account' => 'Food', 'amount' => 100]]],
             'copy_budgets' => ['period' => '2028'], 'get_report' => ['report' => 'budget', 'period' => '2027']] as $tool => $arguments) {
             $this->assertStringContainsString('HTTP 409', $this->mcp($tool, $arguments), $tool);
         }

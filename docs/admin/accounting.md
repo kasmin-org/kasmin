@@ -894,38 +894,28 @@ tests of Kasmin.
 
 A budget is the plan of a period: what each cost centre should earn and spend. It books nothing and can be changed at any time
 while the period is open. Budgets are optional: they are only there while *Use budgets* is on ([below](#use-budgets)).
-*Periods → Budget* plans every cost centre that is active or has bookings or a budget in the period in **one of two ways**:
-
-1. **Planned result** – one amount: income minus costs, so a planned loss is negative. Example: the administration plans −300.00.
-2. **Budget per account** (*Add account*) – the planned amount of each income and expense account, as the income statement shows
-   it: planned income and planned costs are both positive (food 2,000.00, not −2,000.00). The planned result of the cost centre is
-   then **their sum: planned income minus planned costs**. The dialog shows it below the accounts; it cannot be typed in as well.
+*Periods → Budget* plans every cost centre that is active or has bookings or a budget in the period **per account** (*Add
+account*): the planned amount of each income and expense account, as the income statement shows it – planned income and planned
+costs are both positive (food 2,000.00, not −2,000.00). The planned result of the cost centre is **their sum: planned income minus
+planned costs**; the dialog shows it below the accounts.
 
 ```text
-Holiday camp 2027, budget per account
+Holiday camp 2027
   Income from events   9,000.00  (income)   ┐
   Food                 2,000.00  (costs)    ├──► planned result = 9,000.00 − 2,000.00 − 1,800.00 = 5,200.00
   Travel               1,800.00  (costs)    ┘
 ```
 
-**Why two ways:** a small cost centre needs one number; a project like the holiday camp is better planned per account – the board sees
-early where it goes off plan (food more expensive than planned), and the plan of the next year can start from real figures.
-
 Rules:
 
-- **One way per cost centre and period.** Adding accounts to a cost centre with a planned result replaces it by the sum of the
-  accounts. Taking all accounts out (or setting them to 0) lets you type in a planned result again. Through REST and MCP a planned
-  result next to account budgets is refused, unless it is exactly their sum.
-- Only **income and expense accounts** have a budget. In a cost centre planned per account, an account without a budget counts as
-  planned with 0: everything booked on it is a difference.
+- Only **income and expense accounts** have a budget. In a cost centre with a budget, an account without one counts as planned with 0: everything booked on it is a difference.
 - *Discounts given* is an income account that lowers the income: plan it negative (e.g. −150.00), as the income statement shows it.
 - **Allocations** are booked at the closing on the expense account *Internal allocations*. To compare them, plan them there: the
   holiday camp that bears the costs of the administration plans *Internal allocations* 300.00; the administration plans its costs
   (e.g. postage 300.00) and *Internal allocations* −300.00 – its planned result is 0.00, as its result is after every closing.
 - A budget belongs to one period. A new period starts without one; the one of the previous period can be taken over (below).
-- **Deleting a cost centre** moves its budget with its bookings to the cost centre you choose: account by account where both
-  are planned the same way, as one planned result – the sum of both – where one is planned per account and the other with a
-  planned result. The planned result of the two together stays the same.
+- **Deleting a cost centre** moves its budget with its bookings to the cost centre you choose, account by account; where both
+  planned the same account, the amounts are added. The planned result of the two together stays the same.
 - An account without bookings can still change its type; as an asset or liability account its budget no longer counts.
 - **A closed period keeps its budget as it was closed**: *Budget* shows it read only, with the hint *The period
   2027 is closed: its budget stays as it was closed*, and has no *Save*; REST and MCP (`save_budgets`, `copy_budgets`) answer `422`
@@ -934,11 +924,11 @@ Rules:
   reopening is in the audit log with its reason.
 
 ```text
-2027 closed with "Holiday camp: planned result 1,500.00"
+2027 closed with "Holiday camp: food 2,000.00"
    │
-   ├── Budget → change to 1,200.00 ──────────────────► read only, nothing saved (REST/MCP 422)
+   ├── Budget → change to 2,200.00 ──────────────────► read only, nothing saved (REST/MCP 422)
    │
-   └── Reopen 2027 (reason "Budget corrected") ──► Budget 1,200.00 ──► close 2027 again
+   └── Reopen 2027 (reason "Budget corrected") ──► Budget 2,200.00 ──► close 2027 again
 ```
 
 ### Taking over the budget of the previous period
@@ -947,41 +937,14 @@ A new period starts with **no budget** – Kasmin never copies one by itself, be
 fits as a start, take it over and change what is different:
 
 - **When creating the period:** tick *Take over the budgets of the previous period* (off by default) in *Periods → New period*.
-- **Later:** *Periods → Budget from previous period* in the row of the period. While taking over **overwrites no value** – the period
-  has none, or only gets values where it has none, or has the same ones already –, it is taken over at once. When values of the period
-  **change or go**, a dialog lists them and asks for the box *Yes, I want to overwrite N values*; without it nothing changes.
-Only the values that really change count: up to five are listed directly as *cost centre / account: old → new*
-  (*removed* for a value the previous period did not plan); with more, the first five and a line *… and N more* that opens the
-  others on a tap (no hover – it works on the phone as well).
+- **Later:** *Periods → Budget from previous period* in the row of the period – only while the period has **no budget yet**. A budget
+  that is there already is changed directly under *Budget*.
 
-What is taken over: the planned results and the budgets per account of every **active** cost centre, as they
-were planned – per account stays per account. Taking over **replaces the whole budget** of the period: also values the previous period
-did not plan are removed. The previous period stays as it is. **Closed periods** cannot take over a budget (the button is not shown,
-REST and MCP answer 422); reopen the period first. Every value that goes and comes is in the audit log, and the take-over itself as
-`period.budgets_copied` (with the period it came from and the number of values).
-
-Example (the budget of 2027 above, invented numbers):
-
-```text
-2027 (closed or open)                      2028 before            2028 after "Budget from previous period"
-  Holiday camp  Income from events 9,000.00   Administration −400.00   Holiday camp  Income from events 9,000.00
-               Food               2,000.00   Youth group     100.00                Food               2,000.00
-               Travel             1,800.00                                         Travel             1,800.00
-  Administration  planned result   −300.00                            Administration  planned result   −300.00
-                                             = 2 values change ──► dialog: "These 2 values change:
-                                                                 • Administration / Planned result: −400.00 → −300.00
-                                                                 • Youth group / Planned result: 100.00 → removed
-                                                                 [ ] Yes, I want to overwrite 2 values" ──► 4 values taken over
-```
-
-The youth group had 100.00 in 2028 and nothing in 2027: after taking over it has no budget. Had 2028 been empty – or had it held only
-*Administration −300.00*, the same value as 2027 –, the four values would have been taken over without a dialog: nothing is
-overwritten. Had 2028 planned eight accounts of the holiday camp differently, the dialog would list five of them and *… and 3 more*;
-the box then says *Yes, I want to overwrite 8 values*.
-
-Through REST and MCP the same rule applies: `POST /accounting/periods/{period}/budgets/copy` (`copy_budgets`) answers **422 with the
-number of values that change** (`values`) and their list (`changes`, see [API](api.md)) while `confirm_overwrite` is not `true`; with it, the
-answer names `from`, `copied`, `replaced` (the values overwritten) and `changes`. `POST /accounting/periods` takes `copy_budgets: true` (`create_period`).
+What is taken over: the budgets per account of every **active** cost centre, as they were planned. The previous period stays as it
+is. **Closed periods** cannot take over a budget (the button is not shown, REST and MCP answer 422); reopen the period first. Every
+value that comes is in the audit log, and the take-over itself as `period.budgets_copied` (with the period it came from and the number
+of values). Through REST and MCP: `POST /accounting/periods/{period}/budgets/copy` (`copy_budgets`), `422` for a period with a budget;
+`POST /accounting/periods` takes `copy_budgets: true` (`create_period`).
 
 ### Plan and actual
 
@@ -991,8 +954,7 @@ difference (result − plan; positive = better than planned).
 The report **Budget (plan and actual)** shows per cost centre – or for the one chosen – every income and expense account that has a
 budget or bookings in the period, with plan, actual and difference, the totals of income and expenses and the result. Amounts are
 shown as in the income statement (income and costs positive); the **difference is positive where it is better than planned**: more
-income, fewer costs. Allocations count once they are booked (at the closing), the closing bookings do not. A cost centre with only a
-planned result shows its accounts without a plan and compares the result.
+income, fewer costs. Allocations count once they are booked (at the closing), the closing bookings do not.
 
 Example (invented numbers): the holiday camp is planned as above. Booked in 2027: participation fees 9,350.00 with 150.00 discounts,
 food 2,140.00 and travel 1,800.00.
@@ -1057,7 +1019,7 @@ switched on, everything is there again.
 | Budgets entered before | used | **kept**, only not shown |
 
 ```text
- 2027: Use budgets on ──► holiday camp planned 5,200.00, administration −300.00 (3 + 1 values stored)
+ 2027: Use budgets on ──► holiday camp planned 5,200.00, administration postage 300.00 (3 + 1 values stored)
           │ switch off
           ▼
  2028: no dialog, no report, no columns ──► the 4 values of 2027 stay in the database

@@ -112,6 +112,12 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **BREAKING: a budget is always planned per account.** The second way, a planned result typed in per cost centre (a loss with a minus sign), is
+  gone; the planned result of a cost centre is the sum of its accounts. *Budget from previous period* only fills a period that has no budget
+  yet – the list of values that change and the box *Yes, I want to overwrite N values* are gone; a budget that is there is changed directly.
+  REST: in `PUT /accounting/periods/{id}/budgets` every item needs `account` (422 without); `POST …/budgets/copy` answers 422 for a period
+  with a budget, ignores `confirm_overwrite` and no longer returns `replaced` and `changes`; `per_account` is gone from the budget list. MCP:
+  `save_budgets`, `copy_budgets` (without `confirm_overwrite`) and `get_budgets` likewise ([Budget](docs/admin/accounting.md#budget)).
 - **The invoice settings ask only for the templates of invoices and letters** while there is one invoice template: every invoice prints with
   it anyway. Membership fees, invoices of events, reminders and credit notes can be given a template of their own once there is a second
   invoice template; how a document finds its template is unchanged ([Templates](docs/admin/templates.md#8-which-template-prints-what)).

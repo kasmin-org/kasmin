@@ -139,7 +139,7 @@ class Reports
 
     /**
      * Per cost centre: income, expenses, allocation, result, budget and difference. The budget is the planned result –
-     * the sum of the account budgets where the cost centre is planned per account. While "Use budgets" is off (0.39)
+     * the sum of the account budgets of the cost centre. While "Use budgets" is off (0.39)
      * the columns budget and difference are left out, and so are cost centres that only have a budget.
      */
     public function costCenters(Period $period): ListTable
@@ -171,8 +171,7 @@ class Reports
      * Budget and actual per account: per cost centre the income and expense accounts with a budget or with bookings
      * in the period – as the income statement shows them, income and costs positive, allocations included, the closing
      * left out –, their totals and the result. The difference is positive where it is better than planned (more income,
-     * fewer costs). A cost centre planned per account compares every account, one without a plan for it with 0; one with
-     * only a planned result compares the result.
+     * fewer costs). An account without a plan is compared with 0; a cost centre without any budget shows no plan.
      */
     public function budget(Period $period, ?CostCenter $only = null): ListTable
     {

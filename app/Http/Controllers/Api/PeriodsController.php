@@ -202,9 +202,8 @@ class PeriodsController extends AccountingController
 
     /**
      * The budget of a period, per cost centre: amount is the planned result (income minus costs, negative for a planned
-     * loss); per_account says whether it is the sum of the budgets per account, which accounts lists with the planned
-     * amount of each account as the income statement shows it (income and costs positive). While "Use budgets" is off
-     * (0.39): 409.
+     * loss), the sum of the budgets per account, which accounts lists with the planned amount of each account as the
+     * income statement shows it (income and costs positive). While "Use budgets" is off (0.39): 409.
      */
     public function budgets(string $period): JsonResponse
     {
@@ -215,12 +214,11 @@ class PeriodsController extends AccountingController
     }
 
     /**
-     * Sets budgets of a period: an item with cost_center and amount sets the planned result of the cost centre; an item
-     * with cost_center, account (an income or expense account) and amount sets the budget of the account – the planned
-     * income or the planned costs as the income statement shows them, usually positive. Amount 0 removes one; what is not
-     * listed stays. A cost centre with account budgets has their sum as its planned result: a planned result typed in
-     * before is removed, and a different one is refused (422). The budget of a closed period stays as it was closed:
-     * refused (422) – reopen the period to correct it. While "Use budgets" is off (0.39): 409.
+     * Sets budgets of a period: every item has cost_center, account (an income or expense account) and amount – the
+     * planned income or the planned costs as the income statement shows them, usually positive. Amount 0 removes one; what
+     * is not listed stays. The planned result of a cost centre is the sum of its accounts; an item without account is
+     * refused (422). The budget of a closed period stays as it was closed: refused (422) – reopen the period to correct it.
+     * While "Use budgets" is off (0.39): 409.
      */
     public function saveBudgets(Request $request, string $period): JsonResponse
     {
@@ -228,10 +226,9 @@ class PeriodsController extends AccountingController
         $this->budgetsUsed();
         $model = $this->find(Period::class, $period, 'period', true);
         $data = $request->validate([
-            'budgets' => ['required', 'array', 'max:500'], 'budgets.*.cost_center' => ['required'], 'budgets.*.account' => ['sometimes', 'nullable'],
+            'budgets' => ['required', 'array', 'max:500'], 'budgets.*.cost_center' => ['required'], 'budgets.*.account' => ['required'],
             'budgets.*.amount' => ['required', 'numeric', Amount::rule(), 'min:-1000000', 'max:1000000'],
-        ]);
-        $results = [];
+        ], ['budgets.*.account.required' => 'Every budget is planned per account: give the income or expense account.']);
         $accounts = [];
         foreach (array_values($data['budgets']) as $i => $item) {
             $center = $this->find(CostCenter::class, $item['cost_center'], "budgets.{$i}.cost_center");
@@ -239,66 +236,36 @@ class PeriodsController extends AccountingController
                 // As in the admin interface: only cost centres that are active or have bookings or a budget in the period.
                 throw ValidationException::withMessages(["budgets.{$i}.cost_center" => ["The cost centre {$center->getAttribute('name')} is not active."]]);
             }
-            $account = $this->findOptional(Account::class, $item['account'] ?? null, "budgets.{$i}.account");
+            $account = $this->find(Account::class, $item['account'], "budgets.{$i}.account");
             $cents = $this->cents($item['amount']);
-            if ($account === null) {
-                $results[(int) $center->getKey()] = $cents;
-            } elseif (! $account->isResult() && $cents !== 0) { // 0 removes a row, also of an account that changed its type
+            if (! $account->isResult() && $cents !== 0) { // 0 removes a row, also of an account that changed its type
                 throw ValidationException::withMessages(["budgets.{$i}.account" => [(string) __('accounting.errors.budget_account')]]);
             } else {
                 $accounts[(int) $center->getKey()][$account->id] = $cents;
             }
         }
-        app(Budgets::class)->save($model, $results, $accounts);
+        app(Budgets::class)->save($model, $accounts);
 
         return response()->json(['data' => $this->budgetList($model)]);
     }
 
     /**
-     * Takes over the budget of the period before, as the button *Budget from previous period*: the planned results
-     * and budgets per account of every cost centre active in the period; it replaces the whole budget of the period. At
-     * once while that overwrites no value; when values of the period change or go, only with confirm_overwrite true
-     * – without it the answer is 422 with their number (values) and the list (changes: cost_center, account – null for a
-     * planned result –, old and new as the dialog shows them, new null for a value that goes), and nothing changes. The
-     * answer names from, copied, replaced (the values overwritten) and changes. Refused (422) for a closed period, without
-     * a period before, or when that has no budget for the active cost centres. While "Use budgets" is off (0.39): 409.
+     * Takes over the budget of the period before, as the button *Budget from previous period*: the budgets per account of
+     * every cost centre active in the period. Only while the period has no budget yet – one that has is changed with PUT
+     * …/budgets. The answer names from and copied. Refused (422) for a closed period, one with a budget, without a period
+     * before, or when that has no budget for the active cost centres. While "Use budgets" is off (0.39): 409.
      */
-    public function copyBudgets(Request $request, string $period): JsonResponse
+    public function copyBudgets(string $period): JsonResponse
     {
         $this->scope('finance:write');
         $this->budgetsUsed();
         $model = $this->find(Period::class, $period, 'period', true);
-        $data = $request->validate(['confirm_overwrite' => ['sometimes', 'boolean']]);
-        if ($model->isClosed()) {
-            throw AccountingException::because('closed', ['period' => $model->name]);
-        }
-        if (Budgets::previous($model) === null) {
-            throw AccountingException::because('budget_no_previous', ['period' => $model->name]);
-        }
-        $budgets = app(Budgets::class);
-        $changes = $budgets->changes($model);
-        $confirmed = (bool) ($data['confirm_overwrite'] ?? false);
-        if ($changes !== [] && ! $confirmed) {
-            return response()->json(['message' => __('accounting.errors.budget_overwrite_changes', ['period' => $model->name, 'count' => count($changes)]).' Send confirm_overwrite true to replace them.',
-                'values' => count($changes), 'changes' => self::changes($changes)], 422);
-        }
-        $copy = $budgets->copyFromPrevious($model, $confirmed);
+        $copy = app(Budgets::class)->copyFromPrevious($model);
 
-        return response()->json(['data' => $this->budgetList($model), 'from' => AccountingPresenter::ref($copy['from']), 'copied' => $copy['copied'], 'replaced' => $copy['replaced'],
-            'changes' => self::changes($copy['changes'])]);
+        return response()->json(['data' => $this->budgetList($model), 'from' => AccountingPresenter::ref($copy['from']), 'copied' => $copy['copied']]);
     }
 
-    /**
-     * @param  list<array{cost_center: string, account: string|null, old: int, new: int|null}>  $changes
-     * @return list<array{cost_center: string, account: string|null, old: float|int, new: float|int|null}>
-     */
-    private static function changes(array $changes): array
-    {
-        return array_map(fn (array $c) => ['cost_center' => $c['cost_center'], 'account' => $c['account'], 'old' => AccountingPresenter::amount($c['old']),
-            'new' => $c['new'] !== null ? AccountingPresenter::amount($c['new']) : null], $changes);
-    }
-
-    /** @return list<array{cost_center: array{id: int, name: string}|null, amount: float|int, per_account: bool, accounts: list<array<string, mixed>>}> */
+    /** @return list<array{cost_center: array{id: int, name: string}|null, amount: float|int, accounts: list<array<string, mixed>>}> */
     private function budgetList(Period $period): array
     {
         $budgets = app(Budgets::class);
@@ -313,7 +280,7 @@ class PeriodsController extends AccountingController
                     $accounts[] = ['account' => AccountingPresenter::ref($account), 'type' => $account->type, 'amount' => AccountingPresenter::amount($perAccount[$center->id][$account->id])];
                 }
             }
-            $list[] = ['cost_center' => AccountingPresenter::ref($center), 'amount' => AccountingPresenter::amount($planned[$center->id]), 'per_account' => $accounts !== [], 'accounts' => $accounts];
+            $list[] = ['cost_center' => AccountingPresenter::ref($center), 'amount' => AccountingPresenter::amount($planned[$center->id]), 'accounts' => $accounts];
         }
 
         return $list;

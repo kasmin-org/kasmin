@@ -732,23 +732,16 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   the first period on that has no booking yet; the answer has `booked` (how many), `failures` (the first 20 texts) and `failed` (how many). Many documents are booked in blocks:
   while the answer is `202` with `pending: true` (`done` of `total` documents), send the request again – or leave the rest to the cron
   job; no period can be closed until then. MCP: `book_documents`.
-- **Budget:** `GET /accounting/periods/{id}/budgets` – per cost centre `amount` (the planned result), `per_account` and `accounts`
-  (`account`, `type`, `amount`: the budget per account, as the income statement shows it – income and costs positive).
-  `PUT /accounting/periods/{id}/budgets` with `budgets`: `cost_center` (id or exact name) and `amount` sets the planned result
-  (negative for a planned loss); with `account` (id, exact name or account number of an income or expense account) it sets the
-  budget of that account, e.g. `{"cost_center": "Holiday camp", "account": "Food", "amount": 2000}`. `0` removes one; what is not
-  listed stays. A cost centre with account budgets has their sum as its planned result: one typed in before is removed, a different
-  one is refused with `422`. A closed period keeps its budget as it was closed: `422` (P30; reopen it first). MCP: `get_budgets`, `save_budgets`.
-  `POST /accounting/periods/{id}/budgets/copy` takes over the budget of the period before (the cost centres active in the period):
-  it replaces the whole budget of the period. At once while that overwrites no value; when values of the period change or go,
-  only with `confirm_overwrite` `true` – without it the answer is `422` with their number (`values`) and their list (`changes`:
-  `cost_center`, `account` – `null` for a planned result –, `old`, `new` as the dialog shows them, `new` `null` for a value that goes),
-  and nothing changes, e.g. `{"message": "Taking over the budget would overwrite values of the period 2028 (2). …", "values": 2,
-  "changes": [{"cost_center": "Administration", "account": null, "old": -400, "new": -300}, {"cost_center": "Youth group",
-  "account": null, "old": 100, "new": null}]}`. The answer is the budget with `from`, `copied`, `replaced` (the values overwritten)
-  and `changes`.
-  Refused (`422`) for a closed period, without a period before, or when that has no budget for the active cost centres. MCP:
-  `copy_budgets` (ask the human before sending `confirm_overwrite`). While *Use budgets* is off (`use_budgets`), these three
+- **Budget:** `GET /accounting/periods/{id}/budgets` – per cost centre `amount` (the planned result, the sum of its accounts) and
+  `accounts` (`account`, `type`, `amount`: the budget per account, as the income statement shows it – income and costs positive).
+  `PUT /accounting/periods/{id}/budgets` with `budgets`: `cost_center` (id or exact name), `account` (id, exact name or account
+  number of an income or expense account) and `amount`, e.g. `{"cost_center": "Holiday camp", "account": "Food", "amount": 2000}`.
+  `0` removes one; what is not listed stays; an item without `account` is refused with `422`. A closed period keeps its budget as it
+  was closed: `422` (reopen it first). MCP: `get_budgets`, `save_budgets`.
+  `POST /accounting/periods/{id}/budgets/copy` takes over the budget of the period before (the cost centres active in the period),
+  only while the period has no budget yet; the answer is the budget with `from` and `copied`. Refused (`422`) for a period with a
+  budget, a closed period, without a period before, or when that has no budget for the active cost centres. MCP: `copy_budgets`.
+  While *Use budgets* is off (`use_budgets`), these three
   endpoints and `GET /accounting/reports/budget` answer **`409`** with the reason, and the report `cost_centers` has no columns
   budget and difference; the budgets stored stay (see [Use budgets](accounting.md#use-budgets)).
 - **Allocation keys:** `GET /accounting/periods/{id}/allocation-keys` (one per allocated cost centre),

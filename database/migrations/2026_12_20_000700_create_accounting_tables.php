@@ -81,8 +81,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('period_id')->constrained()->cascadeOnDelete();
             $table->foreignId('cost_center_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('account_id')->nullable()->constrained()->cascadeOnDelete();
-            $table->bigInteger('amount_cents'); // planned result: income positive, costs negative
+            $table->foreignId('account_id')->constrained()->cascadeOnDelete();
+            $table->bigInteger('amount_cents'); // income positive, costs negative: the rows of a cost centre add up to its planned result
             $table->unique(['period_id', 'cost_center_id', 'account_id']);
         });
 

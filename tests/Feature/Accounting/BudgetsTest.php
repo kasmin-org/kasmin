@@ -24,7 +24,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** The budget of a period: the planned result per cost centre, compared in the cost centre report. */
+/** The budget of a period: the planned result per cost centre (the sum of its accounts), compared in the cost centre report. */
 class BudgetsTest extends TestCase
 {
     use RefreshDatabase;
@@ -52,7 +52,10 @@ class BudgetsTest extends TestCase
         $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $general = CostCenter::default();
 
-        Livewire::test(ManagePeriods::class)->callTableAction('budget', $period, ['c'.$camp->id => '1500.00', 'c'.$general->id => '-300.50'])->assertHasNoTableActionErrors();
+        $fees = Account::system('event_income')->id;
+        $postage = Account::query()->where('name', 'Postage')->value('id');
+        Livewire::test(ManagePeriods::class)->callTableAction('budget', $period, ['a'.$camp->id => [['account' => $fees, 'amount' => '1500.00']],
+            'a'.$general->id => [['account' => $postage, 'amount' => '300.50']]])->assertHasNoTableActionErrors();
         $this->assertEquals([$camp->id => 150000, $general->id => -30050], app(Budgets::class)->of($period));
 
         // Income of 2,000.00 on the camp: result 2,000.00, budget 1,500.00, difference +500.00.
@@ -63,8 +66,8 @@ class BudgetsTest extends TestCase
         $row = collect(app(Reports::class)->costCenters($period)->rows)->first(fn (array $row) => $row[0] === 'Camp');
         $this->assertSame(['Camp', Money::format(200000), Money::format(0), '', Money::format(200000), Money::format(150000), Money::format(50000)], $row);
 
-        // Empty removes the budget.
-        Livewire::test(ManagePeriods::class)->callTableAction('budget', $period, ['c'.$camp->id => '', 'c'.$general->id => '-300.50'])->assertHasNoTableActionErrors();
+        // A row taken out removes the budget.
+        Livewire::test(ManagePeriods::class)->callTableAction('budget', $period, ['a'.$camp->id => [], 'a'.$general->id => [['account' => $postage, 'amount' => '300.50']]])->assertHasNoTableActionErrors();
         $this->assertSame([$general->id => -30050], app(Budgets::class)->of($period));
     }
 
@@ -77,12 +80,13 @@ class BudgetsTest extends TestCase
         $camp = CostCenter::query()->create(['name' => 'Camp', 'carries' => true]);
         $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $budgets = app(Budgets::class);
-        $budgets->save($period, [$camp->id => 150000]);
+        $fees = Account::system('event_income')->id;
+        $budgets->save($period, [$camp->id => [$fees => 150000]]);
         app(Closing::class)->close($period);
         $period->refresh();
 
         try {
-            $budgets->save($period, [$camp->id => 0]);
+            $budgets->save($period, [$camp->id => [$fees => 0]]);
             $this->fail('the budget of a closed period was changed');
         } catch (AccountingException $e) {
             $this->assertSame('The period 2027 is closed. Reopen it first to change anything in it.', $e->getMessage());
@@ -90,15 +94,15 @@ class BudgetsTest extends TestCase
         // The dialog shows it read only, with the hint; a request that saves anyway is refused.
         Livewire::test(ManagePeriods::class)->mountTableAction('budget', $period)
             ->assertMountedActionModalSee('The period 2027 is closed: its budget stays as it was closed. To correct it, reopen the period.');
-        Livewire::test(ManagePeriods::class)->callTableAction('budget', $period, ['c'.$camp->id => '1.00'])
+        Livewire::test(ManagePeriods::class)->callTableAction('budget', $period, ['a'.$camp->id => [['account' => $fees, 'amount' => '1.00']]])
             ->assertNotified('The period 2027 is closed. Reopen it first to change anything in it.');
         $token = ApiToken::issue($this->user, 'test', ['finance:read', 'finance:write'])['plain'];
-        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Camp', 'amount' => 10]]])
+        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Camp', 'account' => $fees, 'amount' => 10]]])
             ->assertUnprocessable()->assertJsonPath('message', 'The period 2027 is closed. Reopen it first to change anything in it.');
         Settings::set('ai_processing', 'non_confidential');
         $mcp = ApiToken::issue($this->user, 'mcp', ['finance:read', 'finance:write'], mcp: true)['plain'];
         $answer = (string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
-            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'save_budgets', 'arguments' => ['period' => '2027', 'budgets' => [['cost_center' => 'Camp', 'amount' => 10]]]]])->getContent();
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'save_budgets', 'arguments' => ['period' => '2027', 'budgets' => [['cost_center' => 'Camp', 'account' => $fees, 'amount' => 10]]]]])->getContent();
         $this->assertStringContainsString('is closed', $answer);
         $this->assertSame([$camp->id => 150000], $budgets->of($period));
         // A cost centre with a budget in a closed period is not deleted (its budget would move).
@@ -107,7 +111,7 @@ class BudgetsTest extends TestCase
 
         // Reopened, it can be corrected again.
         app(Periods::class)->reopen($period, 'Budget corrected');
-        $budgets->save($period->refresh(), [$camp->id => 120000]);
+        $budgets->save($period->refresh(), [$camp->id => [$fees => 120000]]);
         $this->assertSame([$camp->id => 120000], $budgets->of($period));
         $this->assertSame([], app(CostCenters::class)->whyNotDelete($camp));
     }
@@ -119,19 +123,20 @@ class BudgetsTest extends TestCase
         $camp = CostCenter::query()->create(['name' => 'Camp', 'carries' => true]);
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
 
-        $this->withToken($read)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Camp', 'amount' => 10]]])->assertForbidden();
-        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Nowhere', 'amount' => 10]]])->assertUnprocessable();
-        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Camp', 'amount' => 1500.5], ['cost_center' => CostCenter::default()->id, 'amount' => -300]]])
+        $fees = Account::system('event_income')->id;
+        $this->withToken($read)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Camp', 'account' => $fees, 'amount' => 10]]])->assertForbidden();
+        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Nowhere', 'account' => $fees, 'amount' => 10]]])->assertUnprocessable();
+        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Camp', 'account' => $fees, 'amount' => 1500.5], ['cost_center' => CostCenter::default()->id, 'account' => 'Postage', 'amount' => 300]]])
             ->assertOk()->assertJsonPath('data.0.cost_center.name', 'Camp')->assertJsonPath('data.0.amount', 1500.5);
         $this->withToken($read)->getJson('/api/v1/accounting/periods/2027/budgets')->assertOk()->assertJsonCount(2, 'data');
 
         // Only active cost centres (or those with bookings in the period), as in the admin interface.
         CostCenter::query()->create(['name' => 'Old project', 'carries' => true, 'active' => false]);
-        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Old project', 'amount' => 10]]])
+        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Old project', 'account' => $fees, 'amount' => 10]]])
             ->assertUnprocessable()->assertJsonValidationErrors('budgets.0.cost_center');
 
         // Amount 0 removes one, the others stay.
-        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => $camp->id, 'amount' => 0]]])->assertOk()->assertJsonCount(1, 'data');
+        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => $camp->id, 'account' => $fees, 'amount' => 0]]])->assertOk()->assertJsonCount(1, 'data');
         $this->assertSame(1, Budget::query()->count());
     }
 }

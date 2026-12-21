@@ -28,8 +28,8 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * A budget per account within a cost centre and period; the planned result of the cost centre is then their sum
- * (planned income minus planned costs). The report "Budget" compares plan and actual per account. The examples of
+ * A budget per account within a cost centre and period; the planned result of the cost centre is their sum (planned
+ * income minus planned costs). The report "Budget" compares plan and actual per account. The examples of
  * docs/admin/accounting.md, "Budget".
  */
 class AccountBudgetsTest extends TestCase
@@ -85,7 +85,7 @@ class AccountBudgetsTest extends TestCase
         foreach ($accounts as $name => $cents) {
             $amounts[$this->account($name)->id] = $cents;
         }
-        app(Budgets::class)->save($this->period, [], [$center->id => $amounts]);
+        app(Budgets::class)->save($this->period, [$center->id => $amounts]);
     }
 
     public function test_the_planned_result_is_the_sum_of_the_account_budgets_and_the_report_compares_every_account(): void
@@ -120,32 +120,18 @@ class AccountBudgetsTest extends TestCase
         $this->assertSame(['Summer camp', $f(920000), $f(394000), '', $f(526000), $f(520000), $f(6000)], $row);
     }
 
-    public function test_a_planned_result_typed_in_is_compared_as_a_result_and_replaced_by_account_budgets(): void
+    public function test_a_cost_centre_of_its_own_and_only_income_and_expense_accounts(): void
     {
         $admin = CostCenter::query()->create(['name' => 'Administration', 'carries' => true]);
-        app(Budgets::class)->save($this->period, [$admin->id => -30000, $this->camp->id => 150000]);
+        $this->plan($admin, ['Postage' => 30000]);
         $this->book('2027-03-01', ['Postage' => 28000, 'Bank' => -28000], $admin);
 
         $f = fn (int $cents) => Money::format($cents);
-        $rows = app(Reports::class)->budget($this->period, $admin)->rows;
-        $this->assertSame([['Administration', '', '', ''], ['  Expenses', '', '', ''], ['    Administration', '', '', ''], ['      Postage', '', $f(28000), ''], ['    Total Administration', '', $f(28000), ''],
-            ['  Total Expenses', '', $f(28000), ''], ['  Result', $f(-30000), $f(-28000), $f(2000)]], $rows);
-        $this->assertStringEndsWith(' – Administration', app(Reports::class)->budget($this->period, $admin)->title);
-
-        // Account budgets replace the planned result typed in; a different one next to them is refused, the same one is fine.
-        $this->plan($this->camp, ['Income from events' => 900000, 'Food' => 200000, 'Travel' => 180000]);
-        $this->assertNull(Budget::query()->where('cost_center_id', $this->camp->id)->whereNull('account_id')->first());
-        app(Budgets::class)->save($this->period, [$this->camp->id => 520000]);
-        try {
-            app(Budgets::class)->save($this->period, [$this->camp->id => 150000]);
-            $this->fail('a planned result next to account budgets');
-        } catch (AccountingException $e) {
-            $this->assertStringContainsString('Summer camp', $e->getMessage());
-        }
-        // Without account budgets the planned result can be typed in again.
-        $this->plan($this->camp, ['Income from events' => 0, 'Food' => 0, 'Travel' => 0]);
-        app(Budgets::class)->save($this->period, [$this->camp->id => 150000]);
-        $this->assertSame([$this->camp->id => 150000, $admin->id => -30000], app(Budgets::class)->of($this->period), 'by cost centre');
+        $report = app(Reports::class)->budget($this->period, $admin);
+        $this->assertSame([['Administration', '', '', ''], ['  Expenses', '', '', ''], ['    Administration', '', '', ''], ['      Postage', $f(30000), $f(28000), $f(2000)],
+            ['    Total Administration', $f(30000), $f(28000), $f(2000)], ['  Total Expenses', $f(30000), $f(28000), $f(2000)], ['  Result', $f(-30000), $f(-28000), $f(2000)]], $report->rows);
+        $this->assertStringEndsWith(' – Administration', $report->title);
+        $this->assertSame([$admin->id => -30000], app(Budgets::class)->of($this->period), 'by cost centre');
 
         $this->expectException(AccountingException::class);
         $this->plan($this->camp, ['Bank' => 100]); // only income and expense accounts
@@ -172,23 +158,23 @@ class AccountBudgetsTest extends TestCase
         $this->assertContains(['  Result', $f(0), $f(0), $f(0)], $rows, 'an allocated cost centre ends at 0');
     }
 
-    /** Deleting a cost centre: its budget goes with its bookings, and the planned result of both together stays. */
+    /** Deleting a cost centre: its budget goes with its bookings, account by account, and the planned result of both together stays. */
     public function test_a_deleted_cost_centre_takes_its_budget_along(): void
     {
         $weekend = CostCenter::query()->create(['name' => 'Weekend', 'carries' => true]);
         $tours = CostCenter::query()->create(['name' => 'Tours', 'carries' => true]);
         $this->plan($this->camp, ['Income from events' => 900000, 'Food' => 200000, 'Travel' => 180000]);
         $this->plan($tours, ['Food' => 50000]);
-        app(Budgets::class)->save($this->period, [$weekend->id => -30000]);
+        $this->plan($weekend, ['Postage' => 30000]);
 
-        // Planned the same way: account by account.
+        // The same account: added.
         app(CostCenters::class)->delete($tours, $this->camp);
         $this->assertSame([$this->account('Income from events')->id => 900000, $this->account('Food')->id => 250000, $this->account('Travel')->id => 180000],
             app(Budgets::class)->accounts($this->period)[$this->camp->id]);
-        // Planned differently: one planned result, the sum of both (4,700 − 300).
+        // Another account: moved (4,700 − 300).
         app(CostCenters::class)->delete($weekend, $this->camp);
         $this->assertSame([$this->camp->id => 440000], app(Budgets::class)->of($this->period));
-        $this->assertSame([], app(Budgets::class)->accounts($this->period));
+        $this->assertSame(30000, app(Budgets::class)->accounts($this->period)[$this->camp->id][$this->account('Postage')->id] ?? null);
     }
 
     /** An account without bookings may change its type: its budget no longer counts and can still be removed. */
@@ -224,26 +210,23 @@ class AccountBudgetsTest extends TestCase
         $fees = $this->account('Income from events')->id;
         Livewire::test(ManagePeriods::class)->callTableAction('budget', $this->period, [
             'a'.$this->camp->id => [['account' => $fees, 'amount' => '9000'], ['account' => $food, 'amount' => '2000.00'], ['account' => $this->account('Travel')->id, 'amount' => '1800']],
-            'c'.$general->id => '-300.50',
+            'a'.$general->id => [['account' => $this->account('Postage')->id, 'amount' => '300.50']],
         ])->assertHasNoTableActionErrors();
         $this->assertSame([$general->id => -30050, $this->camp->id => 520000], app(Budgets::class)->of($this->period));
         $this->assertSame([$fees => 900000, $food => 200000, $this->account('Travel')->id => 180000], app(Budgets::class)->accounts($this->period)[$this->camp->id]);
 
         // The dialog shows the rows again and the planned result as their sum; a row taken out is removed.
         Livewire::test(ManagePeriods::class)->mountTableAction('budget', $this->period)
-            ->assertSchemaStateSet(['c'.$general->id => '-300.50'])
-            ->assertMountedActionModalSee('Planned result: '.Money::format(520000))
-            ->assertFormFieldHidden('c'.$this->camp->id);
+            ->assertMountedActionModalSee('Planned result: '.Money::format(520000))->assertMountedActionModalDontSee('one of two ways');
         Livewire::test(ManagePeriods::class)->callTableAction('budget', $this->period, [
             'a'.$this->camp->id => [['account' => $fees, 'amount' => '9500']],
-            'c'.$general->id => '',
+            'a'.$general->id => [],
         ])->assertHasNoTableActionErrors();
         $this->assertSame([$this->camp->id => 950000], app(Budgets::class)->of($this->period));
 
-        // Back to a planned result typed in: all rows taken out.
-        Livewire::test(ManagePeriods::class)->callTableAction('budget', $this->period, ['a'.$this->camp->id => [], 'c'.$this->camp->id => '1500'])->assertHasNoTableActionErrors();
-        $this->assertSame([$this->camp->id => 150000], app(Budgets::class)->of($this->period));
-        $this->assertSame([], app(Budgets::class)->accounts($this->period));
+        // All rows taken out: no budget.
+        Livewire::test(ManagePeriods::class)->callTableAction('budget', $this->period, ['a'.$this->camp->id => []])->assertHasNoTableActionErrors();
+        $this->assertSame([], app(Budgets::class)->of($this->period));
 
         // The report page offers the budget with period and cost centre, also without cost centres.
         $this->plan($this->camp, ['Income from events' => 900000]);
@@ -263,15 +246,15 @@ class AccountBudgetsTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('budgets.0.account');
         $this->withToken($token)->putJson($url, ['budgets' => [
             ['cost_center' => 'Summer camp', 'account' => 'Income from events', 'amount' => 9000], ['cost_center' => 'Summer camp', 'account' => 'Food', 'amount' => 2000],
-            ['cost_center' => 'Summer camp', 'account' => 'Travel', 'amount' => 1800], ['cost_center' => 'General', 'amount' => -300],
+            ['cost_center' => 'Summer camp', 'account' => 'Travel', 'amount' => 1800], ['cost_center' => 'General', 'account' => 'Postage', 'amount' => 300],
         ]])->assertOk()
-            ->assertJsonPath('data.0.cost_center.name', 'General')->assertJsonPath('data.0.per_account', false)->assertJsonPath('data.0.accounts', [])
-            ->assertJsonPath('data.1.cost_center.name', 'Summer camp')->assertJsonPath('data.1.amount', 5200)->assertJsonPath('data.1.per_account', true)
+            ->assertJsonPath('data.0.cost_center.name', 'General')->assertJsonPath('data.0.amount', -300)->assertJsonMissingPath('data.0.per_account')
+            ->assertJsonPath('data.1.cost_center.name', 'Summer camp')->assertJsonPath('data.1.amount', 5200)
             ->assertJsonPath('data.1.accounts.0.account.name', 'Income from events')->assertJsonPath('data.1.accounts.0.type', 'income')->assertJsonPath('data.1.accounts.0.amount', 9000)
             ->assertJsonPath('data.1.accounts.1.account.name', 'Food')->assertJsonPath('data.1.accounts.1.amount', 2000);
-        // A planned result next to account budgets: refused unless it is their sum.
-        $this->withToken($token)->putJson($url, ['budgets' => [['cost_center' => 'Summer camp', 'amount' => 1500]]])->assertUnprocessable()->assertJsonPath('message', fn (string $m) => str_contains($m, 'Summer camp'));
-        $this->withToken($token)->putJson($url, ['budgets' => [['cost_center' => 'Summer camp', 'amount' => 5200]]])->assertOk();
+        // A planned result without an account, as older versions took it: refused, nothing changes.
+        $this->withToken($token)->putJson($url, ['budgets' => [['cost_center' => 'Summer camp', 'amount' => 1500]]])->assertUnprocessable()
+            ->assertJsonValidationErrors(['budgets.0.account' => 'Every budget is planned per account']);
         $this->withToken($token)->putJson($url, ['budgets' => [['cost_center' => 'Summer camp', 'account' => 'Food', 'amount' => 0]]])->assertOk()->assertJsonPath('data.1.amount', 7200);
 
         // The report through REST and MCP.
@@ -282,7 +265,7 @@ class AccountBudgetsTest extends TestCase
         $tool = fn (string $name, array $arguments) => (array) json_decode((string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]])->assertOk()->json('result.content.0.text'), true);
         $saved = $tool('save_budgets', ['period' => '2027', 'budgets' => [['cost_center' => 'Summer camp', 'account' => 'Food', 'amount' => 2100]]]);
-        $this->assertSame([5100, true], [$saved['data'][1]['amount'] ?? null, $saved['data'][1]['per_account'] ?? null]);
+        $this->assertSame(5100, $saved['data'][1]['amount'] ?? null);
         $this->assertSame('Budget 2027', $tool('get_report', ['report' => 'budget', 'period' => '2027'])['data']['title'] ?? null);
         $this->assertSame(5100, $tool('get_budgets', ['period' => '2027'])['data'][1]['amount'] ?? null);
     }

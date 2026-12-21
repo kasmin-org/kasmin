@@ -123,7 +123,7 @@ class CostCenters
                     DB::table($table)->where('cost_center_id', $center->id)->update(['cost_center_id' => $target->id]);
                 }
                 DB::table('payments')->where('booked_cost_center_id', $center->id)->update(['booked_cost_center_id' => $target->id]);
-                app(Budgets::class)->moveTo($center, $target); // planned per account or as a result
+                app(Budgets::class)->moveTo($center, $target);
             }
             AllocationRule::query()->where('source_cost_center_id', $center->id)->delete();
             Audit::record('cost_center.deleted', $center, null, ['moved_to' => $target?->name, 'bookings' => $count]);

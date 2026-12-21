@@ -917,43 +917,29 @@ Tests von Kasmin.
 
 Ein Budget ist der Plan einer Periode: was jede Kostenstelle einnehmen und ausgeben soll. Es bucht nichts und lässt sich jederzeit
 ändern, solange die Periode offen ist. Budgets sind optional: Es gibt sie nur, solange *Budgets verwenden* eingeschaltet ist
-([unten](#budgets-verwenden)). *Buchungsperioden → Budget* plant jede Kostenstelle, die aktiv ist oder in der Periode Buchungen oder ein Budget hat, auf
-**eine von zwei Arten**:
-
-1. **Geplantes Ergebnis** – ein Betrag: Erträge minus Kosten, ein geplanter Verlust also mit Minus. Beispiel: Die Verwaltung plant
-   −300,00.
-2. **Budget je Konto** (*Konto hinzufügen*) – der geplante Betrag jedes Ertrags- und Aufwandskontos, so wie die Erfolgsrechnung ihn
-   zeigt: geplante Erträge und geplante Kosten sind beide positiv (Verpflegung 2.000,00, nicht −2.000,00). Das geplante Ergebnis der
-   Kostenstelle ist dann **ihre Summe: geplante Erträge minus geplante Kosten**. Der Dialog zeigt es unter den Konten; zusätzlich
-   eintippen lässt es sich nicht.
+([unten](#budgets-verwenden)). *Buchungsperioden → Budget* plant jede Kostenstelle, die aktiv ist oder in der Periode Buchungen oder ein
+Budget hat, **je Konto** (*Konto hinzufügen*): der geplante Betrag jedes Ertrags- und Aufwandskontos, so wie die Erfolgsrechnung ihn
+zeigt – geplante Erträge und geplante Kosten sind beide positiv (Verpflegung 2.000,00, nicht −2.000,00). Das geplante Ergebnis der
+Kostenstelle ist **ihre Summe: geplante Erträge minus geplante Kosten**; der Dialog zeigt es unter den Konten.
 
 ```text
-Ferienlager 2027, Budget je Konto
+Ferienlager 2027
   Einnahmen aus Veranstaltungen   9.000,00  (Ertrag)   ┐
   Verpflegung                     2.000,00  (Kosten)   ├──► geplantes Ergebnis = 9.000,00 − 2.000,00 − 1.800,00 = 5.200,00
   Fahrtkosten                     1.800,00  (Kosten)   ┘
 ```
 
-**Warum zwei Arten:** Eine kleine Kostenstelle braucht eine Zahl; ein Projekt wie das Ferienlager plant man besser je Konto – der
-Vorstand sieht früh, wo es vom Plan abweicht (Verpflegung teurer als geplant), und der Plan des nächsten Jahres kann bei echten Zahlen
-beginnen.
-
 Regeln:
 
-- **Eine Art je Kostenstelle und Periode.** Bekommt eine Kostenstelle mit geplantem Ergebnis Konten, ersetzt deren Summe das Ergebnis.
-  Nimmt man alle Konten heraus (oder setzt sie auf 0), lässt sich wieder ein geplantes Ergebnis eintippen. Über REST und MCP wird ein
-  geplantes Ergebnis neben Budgets je Konto abgelehnt, außer es ist genau ihre Summe.
-- Ein Budget haben nur **Ertrags- und Aufwandskonten**. In einer Kostenstelle, die je Konto geplant ist, gilt ein Konto ohne Budget als
-  mit 0 geplant: alles, was darauf gebucht ist, ist eine Differenz.
+- Ein Budget haben nur **Ertrags- und Aufwandskonten**. In einer Kostenstelle mit Budget gilt ein Konto ohne Budget als mit 0 geplant: alles, was darauf gebucht ist, ist eine Differenz.
 - *Gewährte Ermäßigungen* ist ein Ertragskonto, das die Erträge senkt: Planen Sie es negativ (z. B. −150,00), so wie die Erfolgsrechnung
   es zeigt.
 - **Umlagen** werden beim Abschluss auf das Aufwandskonto *Interne Umlagen* gebucht. Um sie zu vergleichen, planen Sie sie dort: Das
   Ferienlager, das die Kosten der Verwaltung trägt, plant *Interne Umlagen* 300,00; die Verwaltung plant ihre Kosten (z. B. Porto 300,00)
   und *Interne Umlagen* −300,00 – ihr geplantes Ergebnis ist 0,00, wie ihr Ergebnis nach jedem Abschluss.
 - Ein Budget gehört zu einer Periode. Eine neue Periode beginnt ohne; das der vorigen Periode lässt sich übernehmen (unten).
-- **Wird eine Kostenstelle gelöscht,** wandert ihr Budget mit ihren Buchungen zu der Kostenstelle, die Sie wählen: Konto für Konto,
-  wo beide gleich geplant sind, als ein geplantes Ergebnis – die Summe beider –, wo eine je Konto und die andere mit einem geplanten
-  Ergebnis geplant ist. Das geplante Ergebnis beider zusammen bleibt gleich.
+- **Wird eine Kostenstelle gelöscht,** wandert ihr Budget mit ihren Buchungen zu der Kostenstelle, die Sie wählen, Konto für Konto;
+  hatten beide dasselbe Konto geplant, werden die Beträge addiert. Das geplante Ergebnis beider zusammen bleibt gleich.
 - Ein Konto ohne Buchungen kann seine Art noch ändern; als Vermögens- oder Schuldenkonto zählt sein Budget nicht mehr.
 - **Eine abgeschlossene Periode behält ihr Budget so, wie sie abgeschlossen wurde**: *Budget* zeigt es nur zum Lesen,
   mit dem Hinweis *Die Periode 2027 ist abgeschlossen: Ihr Budget bleibt so, wie es abgeschlossen wurde*, und ohne *Speichern*; REST
@@ -962,11 +948,11 @@ Regeln:
   wiedereröffnen, das Budget ändern und sie wieder abschließen – das Wiedereröffnen steht mit Grund im Protokoll.
 
 ```text
-2027 abgeschlossen mit „Ferienlager: geplantes Ergebnis 1.500,00“
+2027 abgeschlossen mit „Ferienlager: Verpflegung 2.000,00“
    │
-   ├── Budget → auf 1.200,00 ändern ──────────────────► nur lesbar, nichts gespeichert (REST/MCP 422)
+   ├── Budget → auf 2.200,00 ändern ──────────────────► nur lesbar, nichts gespeichert (REST/MCP 422)
    │
-   └── 2027 wiedereröffnen (Grund „Budget korrigiert“) ──► Budget 1.200,00 ──► 2027 wieder abschließen
+   └── 2027 wiedereröffnen (Grund „Budget korrigiert“) ──► Budget 2.200,00 ──► 2027 wieder abschließen
 ```
 
 ### Budget der vorigen Periode übernehmen
@@ -975,41 +961,14 @@ Eine neue Periode beginnt **ohne Budget** – Kasmin übernimmt keines von selbs
 ist. Wenn er als Ausgangspunkt passt, übernehmen Sie ihn und ändern, was anders ist:
 
 - **Beim Anlegen der Periode:** *Budgets der vorigen Periode übernehmen* ankreuzen (Standard: aus) unter *Buchungsperioden → Neue Periode*.
-- **Später:** *Buchungsperioden → Budget aus voriger Periode* in der Zeile der Periode. Solange das Übernehmen **keinen Wert
-  überschreibt** – die Periode hat keinen, bekommt nur Werte, wo sie keine hat, oder hat schon dieselben –, wird sofort übernommen.
-  **Ändern sich Werte der Periode oder fallen sie weg,** listet ein Dialog sie auf und verlangt das Häkchen *Ja, ich will N Werte
-  überschreiben*; ohne es ändert sich nichts. Es zählen nur die Werte, die sich wirklich ändern: bis zu fünf stehen direkt
-  als *Kostenstelle / Konto: alt → neu* da (*entfällt* für einen Wert, den die vorige Periode nicht geplant hat); bei mehr die ersten fünf
-  und eine Zeile *… und N weitere*, die die übrigen mit einem Tippen aufklappt (kein Darüberfahren – das geht auch am Handy).
+- **Später:** *Buchungsperioden → Budget aus voriger Periode* in der Zeile der Periode – nur solange die Periode **noch kein Budget**
+  hat. Ein Budget, das schon da ist, ändern Sie direkt unter *Budget*.
 
-Übernommen werden die geplanten Ergebnisse und die Budgets je Konto jeder **aktiven** Kostenstelle, so wie
-sie geplant waren – je Konto bleibt je Konto. Das Übernehmen **ersetzt das ganze Budget** der Periode: Auch Werte, die die vorige Periode
-nicht geplant hat, fallen weg. Die vorige Periode bleibt, wie sie ist. **Abgeschlossene Perioden** können kein Budget übernehmen (der
-Knopf fehlt, REST und MCP antworten 422); öffnen Sie die Periode vorher wieder. Jeder Wert, der geht und kommt, steht im
-Audit-Protokoll, das Übernehmen selbst als `period.budgets_copied` (mit der Periode, aus der es kam, und der Zahl der Werte).
-
-Beispiel (das Budget 2027 von oben, erfundene Zahlen):
-
-```text
-2027 (abgeschlossen oder offen)                       2028 vorher            2028 nach „Budget aus voriger Periode“
-  Ferienlager  Einnahmen aus Veranstaltungen 9.000,00   Verwaltung  −400,00    Ferienlager  Einnahmen aus Veranst. 9.000,00
-               Verpflegung                   2.000,00   Jugendgruppe 100,00                 Verpflegung            2.000,00
-               Fahrtkosten                   1.800,00                                       Fahrtkosten            1.800,00
-  Verwaltung   geplantes Ergebnis             −300,00                          Verwaltung   geplantes Ergebnis      −300,00
-                                                        = 2 Werte ändern sich ──► Dialog: „Diese 2 Werte ändern sich:
-                                                                   • Verwaltung / Geplantes Ergebnis: −400,00 → −300,00
-                                                                   • Jugendgruppe / Geplantes Ergebnis: 100,00 → entfällt
-                                                                   [ ] Ja, ich will 2 Werte überschreiben“ ──► 4 Werte übernommen
-```
-
-Die Jugendgruppe hatte 2028 100,00 und 2027 nichts: Nach dem Übernehmen hat sie kein Budget. Wäre 2028 leer gewesen – oder hätte es nur
-*Verwaltung −300,00* gehabt, denselben Wert wie 2027 –, wären die vier Werte ohne Dialog übernommen worden: Nichts wird überschrieben.
-Hätte 2028 acht Konten des Ferienlagers anders geplant, zeigte der Dialog fünf davon und *… und 3 weitere*; das Häkchen lautet dann
-*Ja, ich will 8 Werte überschreiben*.
-
-Über REST und MCP gilt dieselbe Regel: `POST /accounting/periods/{period}/budgets/copy` (`copy_budgets`) antwortet **422 mit der Zahl der
-Werte, die sich ändern** (`values`), und ihrer Liste (`changes`, siehe [API](api.md)), solange `confirm_overwrite` nicht `true` ist; mit ihm nennt
-die Antwort `from`, `copied`, `replaced` (die überschriebenen Werte) und `changes`. `POST /accounting/periods` nimmt `copy_budgets: true` (`create_period`).
+Übernommen werden die Budgets je Konto jeder **aktiven** Kostenstelle, so wie sie geplant waren. Die vorige Periode bleibt, wie sie ist.
+**Abgeschlossene Perioden** können kein Budget übernehmen (der Knopf fehlt, REST und MCP antworten 422); öffnen Sie die Periode vorher
+wieder. Jeder Wert, der kommt, steht im Audit-Protokoll, das Übernehmen selbst als `period.budgets_copied` (mit der Periode, aus der es
+kam, und der Zahl der Werte). Über REST und MCP: `POST /accounting/periods/{period}/budgets/copy` (`copy_budgets`), bei einer Periode
+mit Budget `422`; `POST /accounting/periods` nimmt `copy_budgets: true` (`create_period`).
 
 ### Plan und Ist
 
@@ -1019,8 +978,7 @@ Der Bericht **Kostenstellen** zeigt das geplante Ergebnis jeder Kostenstelle neb
 Der Bericht **Budget (Plan und Ist)** zeigt je Kostenstelle – oder für die gewählte – jedes Ertrags- und Aufwandskonto, das ein Budget
 oder Buchungen in der Periode hat, mit Plan, Ist und Differenz, die Summen der Erträge und Aufwände und das Ergebnis. Die Beträge stehen
 wie in der Erfolgsrechnung (Erträge und Kosten positiv); die **Differenz ist positiv, wo es besser ist als geplant**: mehr Erträge,
-weniger Kosten. Umlagen zählen, sobald sie gebucht sind (beim Abschluss), die Abschlussbuchungen nicht. Eine Kostenstelle mit nur einem
-geplanten Ergebnis zeigt ihre Konten ohne Plan und vergleicht das Ergebnis.
+weniger Kosten. Umlagen zählen, sobald sie gebucht sind (beim Abschluss), die Abschlussbuchungen nicht.
 
 Beispiel (erfundene Zahlen): Das Ferienlager ist wie oben geplant. Gebucht wurden 2027: Teilnahmebeiträge 9.350,00 mit 150,00
 Ermäßigungen, Verpflegung 2.140,00 und Fahrtkosten 1.800,00.
@@ -1085,7 +1043,7 @@ ist alles wieder da.
 | Schon eingegebene Budgets | werden verwendet | **bleiben gespeichert**, nur nicht sichtbar |
 
 ```text
- 2027: Budgets verwenden ein ──► Ferienlager geplant 5.200,00, Verwaltung −300,00 (3 + 1 Werte gespeichert)
+ 2027: Budgets verwenden ein ──► Ferienlager geplant 5.200,00, Verwaltung Porto 300,00 (3 + 1 Werte gespeichert)
           │ ausschalten
           ▼
  2028: kein Dialog, kein Bericht, keine Spalten ──► die 4 Werte von 2027 bleiben in der Datenbank

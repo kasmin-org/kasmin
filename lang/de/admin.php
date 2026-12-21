@@ -118,7 +118,7 @@ return [
         'registered_by_options' => ['guardian' => 'Erziehungsberechtigte', 'self' => 'Person selbst', 'admin' => 'Nur Team'],
         'participants' => 'Anmeldungen', 'edit_tab' => 'Bearbeiten',
         'tabs' => ['general' => 'Allgemein', 'roles' => 'Rollen und Plätze', 'prices' => 'Preise und Raten'],
-        'more_details' => 'Weitere Angaben', 'more_details_hint' => 'Adresse, Karte, Kontakt, veranstaltende Person, Bild, Dokumente und Fristen – meist nicht nötig.',
+        'more_details' => 'Weitere Angaben', 'more_details_hint' => 'Adresse, Kontakt, veranstaltende Person, Bild, Dokumente und Fristen – meist nicht nötig.',
         'role_places' => '{1} 1 Platz|[2,*] :count Plätze', 'role_ages' => ':min–:max J.',
         'placeholders' => ['series' => 'Keine Reihe', 'form' => 'Keine Fragen', 'membership' => 'Keine Mitgliedschaft'],
         'status_hint' => 'Absagen geht über „Weitere Aktionen“ oben – dabei werden die Angemeldeten informiert.', 'status_hint_cancelled' => 'Abgesagt. Zurück über „Weitere Aktionen → Findet doch statt“.', 'waitlist_position' => 'Warteliste', 'reserve' => 'Reserveplatz', 'registered_at' => 'Angemeldet am',

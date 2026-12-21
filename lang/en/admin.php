@@ -118,7 +118,7 @@ return [
         'registered_by_options' => ['guardian' => 'Legal guardians', 'self' => 'The person', 'admin' => 'Team only'],
         'participants' => 'Registrations', 'edit_tab' => 'Edit',
         'tabs' => ['general' => 'General', 'roles' => 'Roles and places', 'prices' => 'Prices and instalments'],
-        'more_details' => 'More details', 'more_details_hint' => 'Address, map, contact, organiser, image, documents and deadlines – mostly not needed.',
+        'more_details' => 'More details', 'more_details_hint' => 'Address, contact, organiser, image, documents and deadlines – mostly not needed.',
         'role_places' => '{1} 1 place|[2,*] :count places', 'role_ages' => ':min–:max years',
         'placeholders' => ['series' => 'No series', 'form' => 'No questions', 'membership' => 'No membership'],
         'status_hint' => 'Cancel with "More actions" at the top – it tells the people registered.', 'status_hint_cancelled' => 'Cancelled. Back with "More actions → Take place after all".', 'waitlist_position' => 'Waitlist', 'reserve' => 'Reserve place', 'registered_at' => 'Registered at',

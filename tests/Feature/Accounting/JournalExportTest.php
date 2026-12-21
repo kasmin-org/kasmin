@@ -141,7 +141,7 @@ class JournalExportTest extends TestCase
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->actingAs(self::loginAddress($admin->id, 'ada@example.org'));
         Livewire::test(AccountingReportsPage::class)->mountAction('tax_export')->fillForm(['period' => $this->period->id])
-            ->assertMountedActionModalSee('1 accounts used in this period have no number')->assertMountedActionModalSee('Settings → Chart of accounts');
+            ->assertMountedActionModalSee('1 accounts used in this period have no number')->assertMountedActionModalSee('Finance → Chart of accounts');
     }
 
     public function test_the_export_from_the_page_rest_and_mcp(): void

@@ -55,7 +55,7 @@ zone and AI settings, and the emergency lock of a login.
 data*, *Communication*, *Accounting*, *Automations*, *Administration* – with the columns *Read*, *Write* and *Admin* and a row
 *Global / everything*, which never includes health data or SEPA files. Example: a token for the website of the organisation
 needs only *Events: Read*; a token for the bookkeeping software *Accounting: Read*. Details and the presets:
-[API → Choosing the scopes](../api/tokens.md#choosing-the-scopes-the-grid-by-area).
+[API → Choosing the scopes](../api/tokens.md#choose-the-scopes).
 
 *View* means view: no button that changes something is shown – also no delete button – and the server refuses a change anyway.
 

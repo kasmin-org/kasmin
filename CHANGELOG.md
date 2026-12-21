@@ -100,7 +100,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   ([Accounting](docs/accounting/bookings.md#changing-several-bookings-at-once)). Credit notes and cancellations stay with their original,
   a line of an event keeps the cost centre of its series, and the notes are anonymised with the person who made them. The list of
   bookings has a filter by cost centre.
-- REST and MCP do not have this yet ([What is missing at present](docs/api/missing.md#what-is-missing-at-present)).
+- REST and MCP do not have this yet ([What is missing at present](docs/api/missing.md)).
 
 ### Changed: registrations
 
@@ -154,7 +154,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Reports, statistics and the list of people ask less:** the balance sheet and the statement of assets read the balances of all accounts
   in one query, the statistics all years of a series in one, and the list of people checks once whether somebody may see everybody.
 - **REST and MCP pause for new functions.** New functions come to the user interface first, so that development is faster. What REST and MCP offer
-  already keeps working; what is missing is listed in the [description](docs/api/missing.md#what-is-missing-at-present).
+  already keeps working; what is missing is listed in the [description](docs/api/missing.md).
 - **Existing documents are booked in blocks.** The first period of an association with a few hundred invoices and payments took
   longer than the 30 seconds a web hosting allows, and the page broke off. Now the page answers at once (a small association is
   booked in the same moment) and Kasmin goes on booking: the pages of *Finance* show the progress (*120 of 560 documents booked*),
@@ -251,7 +251,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   on the kitchen list, instead of "–" or not being there at all ([Lists](docs/events/lists.md#create-an-own-list)).
 - **BREAKING: choices in REST, MCP and the public API** are `{"option": 12, "label": "Vegan"}`, with `text` where one belongs to it, several as a list;
   they are written by id or label. A year since birth is `{"year": 2019}`. `GET /forms/{form}/definition` has the ids of the choices, `?ids=0` is
-  the file for another installation ([API](docs/api/rest.md#choices)).
+  the file for another installation ([API](docs/api/rest.md#choices-in-forms-and-custom-fields)).
 - **Mails of AI assistants wait for an approval**: whatever a request with such a token sets off – an invoice, a place offered, the
   mail of an automation – is under *Communication → Mails to approve* with its full text and what has changed since, until somebody
   approves or discards it. The answer tells the assistant that the mail waits. On by default for tokens of AI assistants, can be
@@ -300,7 +300,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   subgroups as well. A group can no longer end up below itself ([Groups](docs/people/groups.md)).
 - **BREAKING: REST API and MCP check the rules of groups and automations** completely: an unknown key, a value that does not belong to
   the field or a limit that is missing is refused with its place, and membership types, roles, groups and custom fields can be given by
-  their exact name ([API](docs/api/rest.md#groups)).
+  their exact name ([API](docs/api/rest.md#people-peopleread--peoplewrite)).
 - **All mails of Kasmin in one clean frame**: logo and colour of the organisation on top, dark text on white, a real button that the
   classic Outlook shows as well, the address below it as text, and readable colours in dark mode. The logo is part of the mail, also in
   login mails ([Mail](docs/communication/mailings.md)).
@@ -1958,7 +1958,7 @@ Security, installation, audit log and documentation (package 13).
 - **Downloads in the admin interface are in the audit log, too (91B).** The PDF of an invoice, a document of an event and the
   letters PDF (at once and from the background, also labels) were logged only over REST and MCP (15B). The admin interface now
   writes the same actions with `channel` `admin` – without name, address or amount
-  ([api.md](docs/api/ai-assistants.md#files-over-mcp-package-05)).
+  ([api.md](docs/api/ai-assistants.md#files-over-mcp)).
 - **Set-up script: at most 10 tests of the database in 5 minutes without the access code (86B).** In the 60 minutes after the
   upload the page tests a local database without the code; a stranger could try passwords of the local database server through
   it. Each address now gets 10 tests within 5 minutes (sliding window, counted in `kasmin-setup-dbtests.php` next to the script
@@ -1979,7 +1979,7 @@ Security, installation, audit log and documentation (package 13).
 - **BREAKING: `GET /api/v1/audit?to=<date>` includes that local day (100B).** A date without a time in `to` meant 00:00 of the
   day, so the day itself was missing, while the page *Audit log* includes it. It now means the end of that day in the time zone of
   the settings; with a time or an offset `to` is the moment as before. MCP `read_audit_log` the same
-  ([api.md](docs/api/rest.md#import-settings-and-audit-log)).
+  ([api.md](docs/api/rest.md#people-peopleread--peoplewrite)).
 - **Webling: a group with rules is skipped, the person is imported (93B).** A Webling group with the name of a group with rules
   or of the participants of an event refused the whole row (62B) – the column cannot be left out of a Webling import. From
   Webling only this group is now skipped, with a note in the row; files, REST and MCP still refuse the row
@@ -1988,7 +1988,7 @@ Security, installation, audit log and documentation (package 13).
   again is now an action of its own – in the admin interface, `POST /api/v1/events/{id}/reinstate` (new) and MCP
   `reinstate_event` (new) – with the audit entry *event.reinstated*. The form of a cancelled event offers only *Cancelled*, and
   `PATCH /api/v1/events/{id}` (MCP `update_event`) with another status for it answers 422
-  ([calendar.md](docs/events/events.md#cancel-an-event), [api.md](docs/api/rest.md#events-and-participants)).
+  ([calendar.md](docs/events/events.md#cancel-an-event), [api.md](docs/api/rest.md#events-eventsread--eventswrite)).
 - **"Database currently not reachable": the reason in the error log (85B).** The page names no reason (26B); the error log
   now gets one line with the class of the error, the SQLSTATE and the error number of the driver (e.g. 2002, 1045) – never host,
   port, user or password – at most every 10 minutes, throttled with a file because the cache may be in the database
@@ -2024,7 +2024,7 @@ Security, installation, audit log and documentation (package 13).
 - **Admin interface: the letters PDF downloaded with the click that made its last block was not logged (91B).** A selection
   of more than 40 letters goes to the background; the click that finishes it downloads the file at once – without the audit
   entry the later download of the job writes. It now writes `letters.pdf_downloaded` / `labels.pdf_downloaded` with `channel`
-  `admin` as well ([api.md](docs/api/ai-assistants.md#files-over-mcp-package-05)).
+  `admin` as well ([api.md](docs/api/ai-assistants.md#files-over-mcp)).
 
 - **Membership for the duration: an event ending shortly after local midnight counted as over (84B).** Whether an event is
   still running compared its end with midnight UTC of the local day – east of UTC an event ending at 00:30 in Vienna on its
@@ -2043,7 +2043,7 @@ Security, installation, audit log and documentation (package 13).
 - **New section "Data migration and import" / "Datenmigration / Import" (Felix, 06.12.2026).** `docs/data-migration/` (de/en)
   bundles every way of taking data over: an overview with a table and a decision diagram (import wizard, Webling, invoices of
   the system used before, AI assistant, REST API, command line), **Import with an AI assistant** – step by step with local files
-  and Excel tables, a complete example prompt, the token only linked ([api.md → API tokens](docs/api/tokens.md#api-tokens)) – and
+  and Excel tables, a complete example prompt, the token only linked ([api.md → API tokens](docs/api/tokens.md#create-a-token)) – and
   **Taking over from Webling** (read-only key, fields, groups, repeated imports over the Webling id, one direction, started by
   hand). `docs/admin/migrate-with-ai.md` moved to `docs/data-migration/with-ai.md`; `import.md` stays the reference of the
   wizard and points to the section ([overview](docs/people/import.md)).
@@ -2108,7 +2108,7 @@ zone of the settings, which can now be changed at any time.
   ([system.md](docs/administration/system.md#the-change-to-utc-update-to-package-11)).
 - **REST/MCP: date and time format documented** – answers in ISO 8601 with the offset of the time zone
   (`2027-07-06T19:00:00+02:00`, as before), requests with an offset or `Z` as sent, without an offset as local time (as before)
-  ([api.md](docs/api/rest.md#dates-and-times)).
+  ([api.md](docs/api/rest.md#amounts-dates-and-times)).
 - **BREAKING: `occurred_at` of webhooks and `exported_at` of the data export carry the offset of the time zone** (e.g.
   `+01:00`) instead of `+00:00` – the same moment; programs that compare the text instead of the moment need a change.
 
@@ -2133,7 +2133,7 @@ zone of the settings, which can now be changed at any time.
   for deletion. Weekly digests go out on the local Monday; the mail about a new administrator login names the local
   time and time zone instead of UTC.
 - **REST/MCP: the audit log and the dashboard answer with the offset of the time zone** (`occurred_at`, `starts_at` and the
-  times of the to-dos were UTC with `Z`), as every other answer ([api.md](docs/api/rest.md#dates-and-times)).
+  times of the to-dos were UTC with `Z`), as every other answer ([api.md](docs/api/rest.md#amounts-dates-and-times)).
 - **The age at the start of an event counts the local day.** The start of an event was compared with the birthday as a
   moment in UTC: an event at 20:00 in New York made a child one year older on the day before its birthday, one at 00:30 in
   Vienna one year younger on its birthday (age limits of the roles, prices by age, divisions, bus list, statistics).
@@ -2248,7 +2248,7 @@ zone of the settings, which can now be changed at any time.
   (`invoice.pdf_downloaded`), `GET /event-documents/{id}/download` (`event.document_downloaded`), `GET /letters/pdf` and
   `GET /letters/jobs/{id}/download` (`letters.pdf_downloaded`, address labels `labels.pdf_downloaded`) and their MCP tools write an
   entry with `channel` `api` or `mcp` – no name, address or amount; over MCP the file goes to the provider of the AI assistant
-  ([api.md](docs/api/ai-assistants.md#files-over-mcp-package-05)).
+  ([api.md](docs/api/ai-assistants.md#files-over-mcp)).
 - **The bell entry "Bank import … incomplete" becomes unread again when its number changes (16B)** – at the bell of everybody who
   has it, so the new number is counted; the same number keeps it read
   ([bank-reconciliation.md](docs/money/payments.md#import-a-bank-statement)).
@@ -2402,7 +2402,7 @@ zone of the settings, which can now be changed at any time.
 - **`POST /people` takes custom fields and the country (P43)** – `fields` (field id or exact name => value, checked as by
   `PATCH /people/{id}/fields`, with the scope of the field's area) and `country`; MCP `create_person` the same. A `membership_type`
   still creates the membership without a joining fee, as an import; the fee comes with `POST /people/{id}/memberships`
-  ([api.md](docs/api/rest.md#people)).
+  ([api.md](docs/api/rest.md#people-peopleread--peoplewrite)).
 - **The note of an emergency contact is for the administration only (P44).** The portal no longer shows or takes it (page
   *Emergency contacts* and the safety sheet); saving the contacts in the portal keeps the note of each stored contact (same name
   and phone, else name, else phone) ([families.md](docs/people/families.md#emergency-contacts)).
@@ -2498,7 +2498,7 @@ zone of the settings, which can now be changed at any time.
   (`POST /advances/{id}/settle` with `write_off_reason`, `settle_advance`), marking a refund as done (`POST /refunds/{id}/done`,
   `mark_refund_done` – offered only with it), and booking an outgoing line as `refund` or `overpaid` (money paid too much as an
   advance; `book_outgoing_payment`). Without it: `403`. Booking deposits into the result needed it already (0.42)
-  ([api.md](docs/api/tokens.md#parity-of-rest-and-mcp-special-rights)).
+  ([api.md](docs/api/tokens.md#what-needs-more-than-the-scope-of-the-area)).
 - **BREAKING: the budget of a closed period is locked (P30).** It stays as the period was closed: the dialog *Budget* shows it
   read only, `PUT /accounting/periods/{id}/budgets` (`save_budgets`) answers `422`, and a cost centre with a budget in a closed
   period cannot be deleted (its budget would move along). To correct it, reopen the period
@@ -2589,7 +2589,7 @@ zone of the settings, which can now be changed at any time.
   (a CSV as text, everything else as base64) after a text with `file_name`, `content_type`, `size`, `encoding` and `uri` (the
   REST address); at most 8 MB – a larger file is refused before it is read into memory, with a hint to REST (an 8 MB document
   over MCP: about 42 MB peak). The routes are gone from `NOT_FOR_MCP` (277 tools). Docs: the file goes to the provider of the
-  assistant ([Files over MCP](docs/api/ai-assistants.md#files-over-mcp-package-05)).
+  assistant ([Files over MCP](docs/api/ai-assistants.md#files-over-mcp)).
 - **Bell entry of an incomplete bank import.** A bank import stopped at the time limit leaves *Bank import of … incomplete, N
   rows missing* at the bell of who uploaded it; every further upload of the same file updates the number, and the entry is
   removed for everybody when the file is complete. Stored are only the number and a hash of the file with its bank account
@@ -2846,7 +2846,7 @@ Every page of the navigation says under its heading what it is for.
   and *AI assistant* (the last one also switches MCP on). Writing ticks reading, admin ticks both; unticking reading removes
   the others. Health data and `finance:sepa` are never set by *Global* or the box of a whole area – only on their own, with a
   warning. A summary in plain words follows every tick (*This token may: … It may not see any health data.*). Tokens still
-  store single scopes; the REST API is unchanged ([api.md](docs/api/tokens.md#choosing-the-scopes-the-grid-by-area-since-package-02e)).
+  store single scopes; the REST API is unchanged ([api.md](docs/api/tokens.md#choose-the-scopes)).
 - **Explanations under the heading** (feedback round of 2 December 2026, item 11): the list page of every resource and every
   page of its own in the navigation (57 pages) and the dashboard show under their title, in one to three sentences, what the
   page is for, with two examples from different areas – e.g. *Event series*: “A series brings together events that repeat –

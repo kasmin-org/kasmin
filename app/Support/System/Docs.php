@@ -93,10 +93,11 @@ class Docs
         'portal' => 'portal/overview',
     ];
 
-    /** The page in the language the interface is shown in: German readers get the German documentation. */
+    /** The page in the language the interface is shown in: German readers get the German documentation, except for the API, which is English only. */
     public static function url(string $page, ?string $locale = null): string
     {
-        $base = ($locale ?? app()->getLocale()) === 'de' ? str_replace('/docs/', '/de/docs/', self::BASE) : self::BASE;
+        $german = ($locale ?? app()->getLocale()) === 'de' && ! str_starts_with(trim($page, '/'), 'api/');
+        $base = $german ? str_replace('/docs/', '/de/docs/', self::BASE) : self::BASE;
 
         return $base.self::versionSlug().'/'.trim($page, '/').'/';
     }

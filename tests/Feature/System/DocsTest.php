@@ -23,6 +23,8 @@ class DocsTest extends TestCase
         config(['kasmin.version' => '0.46.2']);
         $this->assertSame('https://www.kasmin.org/docs/0.46.2/communication/mail/', Docs::url('communication/mail', 'en'));
         $this->assertSame('https://www.kasmin.org/de/docs/0.46.2/communication/mail/', Docs::url('communication/mail', 'de'));
+        // The API documentation is English only: German help links go to the English page.
+        $this->assertSame('https://www.kasmin.org/docs/0.46.2/api/tokens/', Docs::url('api/tokens', 'de'));
     }
 
     public function test_every_admin_page_has_a_help_page_that_exists(): void

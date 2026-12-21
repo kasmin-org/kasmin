@@ -77,7 +77,7 @@ Zeitpunkt – ein Login-Link, der in 30 Minuten abläuft, läuft weiter in 30 Mi
 - **Sommerzeit:** Eine Uhrzeit in der Stunde, die im Frühling übersprungen wird (02:30 am letzten Sonntag im März in Wien), gilt
   als 03:30 Sommerzeit; eine in der Stunde, die es im Herbst doppelt gibt, als die zweite (Winterzeit).
 - **REST/MCP** antworten mit dem Versatz der Zeitzone (`2027-07-06T19:00:00+02:00`) und lesen Zeiten ohne Versatz als Ortszeit –
-  siehe [die API](../api/rest.md#datum-und-uhrzeit).
+  siehe [die API](../../api/rest.md#amounts-dates-and-times).
 - **Datenbank:** Kasmin arbeitet auf jeder Verbindung in UTC (MariaDB/MySQL: `time_zone = '+00:00'`); die Zeitzone des Servers
   oder des Hosters spielt keine Rolle.
 

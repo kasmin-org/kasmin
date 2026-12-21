@@ -128,7 +128,7 @@ Excel, CSV oder PDF), `accounting.report_pack_created` (das Berichtspaket für d
 für die Steuerberatung, mit Aufbau und ob Namen dabei waren), `journal.receipt_viewed`, `expense_claim.receipt_viewed` und
 `supplier_invoice.receipt_viewed`; über die REST-API und MCP auch jedes PDF einer Rechnung (`invoice.pdf_downloaded`), Dokument
 einer Veranstaltung (`event.document_downloaded`) und Briefe- oder Etiketten-PDF (`letters.pdf_downloaded`,
-`labels.pdf_downloaded`), siehe [API](../api/ai-assistants.md#dateien-über-mcp). Die Rolle
+`labels.pdf_downloaded`), siehe [API](../../api/ai-assistants.md#files-over-mcp). Die Rolle
 *Rechnungsprüfung* liest nur den Teil des Protokolls, der die Buchhaltung betrifft – die Kategorie *Finanzen und Buchhaltung* –, nicht
 die Anmeldungen, IP-Adressen und Änderungen an Personen (siehe [Rollen und Rechte](roles.md#rechnungsprüfung)).
 

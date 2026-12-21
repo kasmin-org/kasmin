@@ -77,7 +77,7 @@ stored moment – a login link that expires in 30 minutes still expires in 30 mi
 - **Summer time:** a time entered in the hour that is skipped in spring (02:30 on the last Sunday of March in Vienna) counts
   as 03:30 summer time; one in the hour that happens twice in autumn as the second one (winter time).
 - **REST/MCP** answer with the offset of the time zone (`2027-07-06T19:00:00+02:00`) and read times without an offset as
-  local times – see [the API](../api/rest.md#dates-and-times).
+  local times – see [the API](../api/rest.md#amounts-dates-and-times).
 - **Database:** Kasmin works in UTC on every connection (MariaDB/MySQL: `time_zone = '+00:00'`); the time zone of the
   server or the hoster does not matter.
 

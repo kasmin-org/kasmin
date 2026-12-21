@@ -52,7 +52,7 @@ Jeder Termin ist eine eigene Veranstaltung: Was Sie in seinem Formular ändern, 
    folgenden Termine?**; mit *Ja* bekommen sie, was Sie geändert haben (z. B. den Ort; Daten wie *Anmeldung schließt* wandern
    mit dem Tag). Abgesagte und vergangene Termine bleiben, wie sie sind; die Meldung nennt, welche und warum.
 
-Rollen, Preise und Zahlungsplan für viele Termine auf einmal ändern nur REST und MCP ([REST-API](../api/rest.md)).
+Rollen, Preise und Zahlungsplan für viele Termine auf einmal ändern nur REST und MCP ([REST-API](../../api/rest.md)).
 
 ### Die Regel ab einem Tag ändern
 

@@ -124,8 +124,7 @@ Refundable instalments drop out, the cancellation fee is added once. Kasmin then
 
 The automation *Payment reminders* runs daily and asks for approval first ([Automations](../administration/automations.md)). It
 sends a friendly reminder before the due date and reminders after it, each once per invoice, with the days from the invoice
-settings. Paid invoices get none. There are no fees for reminders. Whoever does not pay despite reminders loses the membership on
-proposal ([Memberships](../people/memberships.md)).
+settings. Paid invoices get none. There are no fees for reminders. If the membership type has the function *End on non-payment* (off at first), Kasmin proposes ending the membership of whoever does not pay despite reminders ([Memberships](../people/memberships.md#ending-on-non-payment)).
 
 ## Typical mistakes
 

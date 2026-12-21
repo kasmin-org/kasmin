@@ -16,7 +16,7 @@ with the rule *Membership*, and what the page of a person and the list of people
 
 ## Example
 
-Musikverein Musterdorf has the type *Regular member* with a yearly fee of €48.00. Mira Gruber joins on 01/09/2018 as *Associate
+Musikverein Musterdorf has the type *Regular member* with a yearly fee of €25.00. Mira Gruber joins on 01/09/2018 as *Associate
 member* and becomes *Regular member* on 01/03/2023. Kasmin shows: *Regular member – running*, date of joining 01/09/2018, no date of
 leaving. The fee for 2027 goes to Mira as *Regular member*.
 
@@ -103,7 +103,7 @@ A type has a name and says whether its members pay. The form shows more only whe
 
 The invoice goes to the paying person (for a child the legal guardian, see [Who pays](families.md#who-pays)), one invoice per type. Only
 **lasting** memberships are invoiced. Whoever does not pay is reminded like for any invoice ([Invoices](../money/invoices.md)) and
-stays a member until somebody ends the membership.
+stays a member until somebody ends the membership – or until Kasmin proposes it with the function *End on non-payment* ([below](#ending-on-non-payment)).
 
 ### The fee interval
 
@@ -125,6 +125,17 @@ With *by itself* the automation *Membership fees per period* works (daily). It n
 With the switch *Approve the invoices before they are sent* (default) the invoices wait for the approvers: every paying person is an
 entry you can untick, and an unticked entry is not proposed again ([Automations](../administration/automations.md)). Without the tick they go out at once.
 What one way has invoiced, the other does not invoice again; Kasmin never invoices a day twice.
+
+### Send the fee invoices for the year
+
+Example: in January Sportverein Beispieltal sends the invoices for 2027 to all 240 members (type with *Create invoices*: *by hand for a chosen year*).
+
+1. *Administration → Automations → Automations*: open **Membership fees**.
+2. Enter the year at *Year* (empty = current year) and save.
+3. Click **Dry run** to see who would get an invoice, or go straight to **Run now**.
+4. Kasmin creates one invoice per paying person. If you chose *Approve the invoices before they are sent*, untick in *Runs and approvals* whoever is not to get one, and approve ([Automations](../administration/automations.md#approve-or-deny-a-request)).
+
+Whoever already has an invoice for the year gets no second one.
 
 ### Joining in the middle of a period
 
@@ -154,7 +165,7 @@ accounting a fee is income of the period it belongs to; what is invoiced earlier
 
 ### Ending on non-payment
 
-With the function *End on non-payment* (default 14 days) the automation *End memberships on non-payment* proposes ending a membership if
+The function *End on non-payment* is off at first. Switch it on for a membership type with a fee (default 14 days), then the automation *End memberships on non-payment* proposes ending a membership if
 a fee invoice is still open that many days after the **last reminder** (without reminders: after the due date). Without the function nothing happens.
 
 - **Last day** is the last day of the last period paid (yearly 31 December of the year before, monthly the end of the month before). If nothing was
@@ -162,7 +173,7 @@ a fee invoice is still open that many days after the **last reminder** (without 
 - **Cancelled** with a credit note are the open fee invoices from the unpaid period on. The member gets a mail.
 - **Never without approval:** the approvers see the list with person, invoice, amount and consequences, untick who is to stay, and
   approve. An unticked membership is not proposed again as long as the entry stays the same.
-- **Not affected:** invoices with a payment (also a part payment), instalment plans, waived fees, unclear bank payments that could fit the
+- **Not affected:** invoices with a payment (also a part payment), a fee as an instalment of an event or of the joining fee, waived fees, unclear bank payments that could fit the
   invoice, and memberships that have ended already. A paid joining fee counts as a payment: the list warns, and a person decides.
 - If the money still comes, reset the last day on the page of the person and invoice the fee again.
 
@@ -171,9 +182,9 @@ a fee invoice is still open that many days after the **last reminder** (without 
 Some clubs may only let members take part, for example in a camp. Kasmin makes participants who are not members on the first day members
 **for exactly the days of the event** and keeps their consent.
 
-**Example:** Ferienlager Waldwiese (1–8 August 2027) costs €150.00, of which €5.00 is the fee of an associate membership for the
-duration. Robin Moser (no member) is registered, the mother consents: Robin is an associate member from 1 to 8 August. The invoice of the
-down payment contains €50.00 and €5.00 fee, the rest €95.00. Ann Wagner, a regular member, pays €50.00 and €100.00 and gets no second membership.
+**Example:** Ferienlager Waldwiese (31 July to 7 August 2027) costs €340.00, of which €5.00 is the fee of an associate membership for the
+duration. Robin Moser (no member) is registered, the mother consents: Robin is an associate member from 31 July to 7 August. The invoice of the
+down payment contains €100.00 and €5.00 fee, the rest is €235.00. Ann Wagner, a regular member, pays €100.00 and €240.00 and gets no second membership.
 
 ### Set it up
 
@@ -185,10 +196,10 @@ down payment contains €50.00 and €5.00 fee, the rest €95.00. Ann Wagner, a
 
 | What happens | The membership |
 |---|---|
-| Registration accepted | comes about, from the first to the last day |
-| Waitlist, offer, open request | none yet |
-| Cancelled before the first day | is deleted |
-| Cancelled on or after the first day | ends on the day of the cancellation |
+| *Registered* or *Confirmed* | comes about, from the first to the last day |
+| *Waitlist* or *Place offered* | none yet |
+| *Cancelled* or *Declined* before the first day | is deleted |
+| *Cancelled* or *Declined* on or after the first day | ends on the day of the cancellation |
 | Event moved | moves with it |
 | Person is a lasting member already on the first day | does not come about |
 | A lasting membership begins during the event | ends on the day before |

@@ -17,7 +17,7 @@ und Personenliste zeigen.
 
 ## Beispiel
 
-Der Musikverein Musterdorf hat die Art *Ordentliches Mitglied* mit 48,00 € Jahresbeitrag. Mira Gruber tritt am
+Der Musikverein Musterdorf hat die Art *Ordentliches Mitglied* mit 25,00 € Jahresbeitrag. Mira Gruber tritt am
 01.09.2018 als *Außerordentliches Mitglied* ein und wird am 01.03.2023 *Ordentliches Mitglied*. Kasmin zeigt: *Ordentliches
 Mitglied – läuft*, Eintrittsdatum 01.09.2018, kein Austrittsdatum. Der Beitrag für 2027 geht an Mira als *Ordentliches Mitglied*.
 
@@ -108,7 +108,7 @@ Eine Art hat einen Namen und die Angabe, ob ihre Mitglieder zahlen. Mehr zeigt d
 
 Die Rechnung geht an die zahlende Person (bei einem Kind an die erziehungsberechtigte, siehe [Wer zahlt](families.md#wer-zahlt)),
 eine Rechnung je Art. Verrechnet werden nur **dauerhafte** Mitgliedschaften. Wer nicht zahlt, wird wie bei jeder Rechnung
-erinnert ([Rechnungen](../money/invoices.md)) und bleibt Mitglied, bis jemand die Mitgliedschaft beendet.
+erinnert ([Rechnungen](../money/invoices.md)) und bleibt Mitglied, bis jemand die Mitgliedschaft beendet – oder bis Kasmin es bei der Funktion *Ende bei Nichtzahlung* vorschlägt ([unten](#beenden-bei-nichtzahlung)).
 
 ### Das Beitragsintervall
 
@@ -132,6 +132,17 @@ vor dem laufenden. Mit dem Schalter *Rechnungen vor dem Versand freigeben* (Vore
 Freigebenden: Jede zahlende Person ist ein Eintrag, den Sie abwählen können, und ein abgewählter Eintrag wird nicht noch
 einmal vorgeschlagen ([Automatisierungen](../administration/automations.md)). Ohne Haken gehen sie sofort hinaus.
 Was ein Weg verrechnet hat, verrechnet der andere nicht noch einmal; Kasmin verrechnet nie einen Tag doppelt.
+
+### Die Beitragsrechnungen für das Jahr verschicken
+
+Beispiel: Der Sportverein Beispieltal verschickt im Jänner die Rechnungen für 2027 an alle 240 Mitglieder (Art mit *Rechnungen erstellen*: *von Hand für ein gewähltes Jahr*).
+
+1. *Administration → Automatisierungen → Automatisierungen*: Öffnen Sie **Mitgliedsbeiträge**.
+2. Tragen Sie bei *Jahr* das Jahr ein (leer = aktuelles Jahr) und speichern Sie.
+3. Klicken Sie **Probelauf**, um zu sehen, wer eine Rechnung bekäme, oder gleich **Jetzt ausführen**.
+4. Kasmin legt je zahlende Person eine Rechnung an. Wer *Rechnungen vor dem Versand freigeben* gewählt hat, wählt in *Läufe und Freigaben* ab, wer keine bekommen soll, und gibt frei ([Automatisierungen](../administration/automations.md#eine-anfrage-freigeben-oder-ablehnen)).
+
+Wer schon eine Rechnung für das Jahr hat, bekommt keine zweite.
 
 ### Eintritt mitten im Zeitraum
 
@@ -162,7 +173,7 @@ Buchhaltung ist ein Beitrag Ertrag der Periode seines Zeitraums; was früher ver
 
 ### Beenden bei Nichtzahlung
 
-Mit der Funktion *Ende bei Nichtzahlung* (Voreinstellung 14 Tage) schlägt die Automatisierung *Mitgliedschaften bei Nichtzahlung
+Die Funktion *Ende bei Nichtzahlung* ist anfangs aus. Schalten Sie sie bei einer Mitgliedsart mit Beitrag ein (Voreinstellung 14 Tage), dann schlägt die Automatisierung *Mitgliedschaften bei Nichtzahlung
 beenden* vor, eine Mitgliedschaft zu beenden, wenn eine Beitragsrechnung so viele Tage nach der **letzten Mahnung** noch offen ist
 (gibt es keine Mahnungen, ab der Fälligkeit). Ohne die Funktion geschieht nichts.
 
@@ -171,7 +182,7 @@ beenden* vor, eine Mitgliedschaft zu beenden, wenn eine Beitragsrechnung so viel
 - **Storniert** werden die offenen Beitragsrechnungen ab dem unbezahlten Zeitraum, mit Gutschrift. Das Mitglied bekommt eine Mail.
 - **Nie ohne Freigabe:** Die Freigebenden sehen die Liste mit Person, Rechnung, Betrag und Folgen, wählen ab, wer bleiben
   soll, und geben frei. Eine abgewählte Mitgliedschaft wird nicht noch einmal vorgeschlagen, solange der Eintrag gleich lautet.
-- **Nicht betroffen:** Rechnungen mit Zahlung (auch Teilzahlung), Ratenpläne, erlassene Beiträge, ungeklärte Bankzahlungen, die zur
+- **Nicht betroffen:** Rechnungen mit Zahlung (auch Teilzahlung), eine Beitragsrate einer Veranstaltung oder der Beitrittsgebühr, erlassene Beiträge, ungeklärte Bankzahlungen, die zur
   Rechnung passen könnten, und bereits beendete Mitgliedschaften. Eine bezahlte Beitrittsgebühr zählt als Zahlung: Die Liste warnt
   dann, und ein Mensch entscheidet.
 - Kommt das Geld doch noch, setzen Sie den letzten Tag auf der Personenseite zurück und verrechnen den Beitrag neu.
@@ -181,10 +192,10 @@ beenden* vor, eine Mitgliedschaft zu beenden, wenn eine Beitragsrechnung so viel
 Manche Vereine dürfen nur Mitglieder teilnehmen lassen, etwa bei einem Lager. Kasmin macht Teilnehmende, die am ersten Tag
 noch kein Mitglied sind, **für genau die Tage der Veranstaltung** zu Mitgliedern und bewahrt ihre Zustimmung auf.
 
-**Beispiel:** Das Ferienlager Waldwiese (1.–8. August 2027) kostet 150,00 €, davon 5,00 € Beitrag einer
-außerordentlichen Mitgliedschaft für die Dauer. Robin Moser (kein Mitglied) wird angemeldet, die Mutter stimmt zu: Robin ist vom 1. bis 8. August
-außerordentliches Mitglied. Die Anzahlungsrechnung enthält 50,00 € und 5,00 € Beitrag, der Rest 95,00 €. Ann Wagner, ordentliches Mitglied, zahlt
-50,00 € und 100,00 € und bekommt keine zweite Mitgliedschaft.
+**Beispiel:** Das Ferienlager Waldwiese (31. Juli bis 7. August 2027) kostet 340,00 €, davon 5,00 € Beitrag einer
+außerordentlichen Mitgliedschaft für die Dauer. Robin Moser (kein Mitglied) wird angemeldet, die Mutter stimmt zu: Robin ist vom 31. Juli bis 7. August
+außerordentliches Mitglied. Die Anzahlungsrechnung enthält 100,00 € und 5,00 € Beitrag, der Rest beträgt 235,00 €. Ann Wagner, ordentliches Mitglied, zahlt
+100,00 € und 240,00 € und bekommt keine zweite Mitgliedschaft.
 
 ### So richten Sie es ein
 
@@ -196,10 +207,10 @@ außerordentliches Mitglied. Die Anzahlungsrechnung enthält 50,00 € und 5,00 
 
 | Was passiert | Die Mitgliedschaft |
 |---|---|
-| Anmeldung angenommen | entsteht, vom ersten bis zum letzten Tag |
-| Warteliste, Angebot, offene Anfrage | noch keine |
-| Storniert vor dem ersten Tag | wird gelöscht |
-| Storniert am oder nach dem ersten Tag | endet am Tag der Stornierung |
+| *Angemeldet* oder *Bestätigt* | entsteht, vom ersten bis zum letzten Tag |
+| *Warteliste* oder *Platz angeboten* | noch keine |
+| *Storniert* oder *Abgesagt* vor dem ersten Tag | wird gelöscht |
+| *Storniert* oder *Abgesagt* am oder nach dem ersten Tag | endet am Tag der Absage |
 | Veranstaltung verschoben | wandert mit |
 | Person ist am ersten Tag schon dauerhaft Mitglied | entsteht nicht |
 | Dauerhafte Mitgliedschaft beginnt während der Veranstaltung | endet am Tag davor |

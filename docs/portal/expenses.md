@@ -2,7 +2,7 @@
 
 Did you pay something for your club – food for the camp, material, a train ticket? Submit the receipt in the portal; after the
 approval you get the money back. Team members and everybody who already has expense claims see the link **Expenses** on the
-overview – as long as your club does its bookkeeping in Kasmin.
+overview – as long as your club has expense claims switched on.
 
 ## How to do it
 

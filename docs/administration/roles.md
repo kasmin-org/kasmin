@@ -34,12 +34,11 @@ The **Musikverein Musterdorf** has four role holders:
 | Person | Role | What they see |
 |---|---|---|
 | Anna Beispiel | Administrator | everything |
-| Bernd Muster (chairman) | Board | everything except health data and the audit log |
+| Georg Lechner (chairman) | Board | everything except health data and the audit log |
 | Clara Muster (treasurer) | Treasurer | accounting, invoices, payments; people for viewing only |
-| Dora Beispiel (head of the youth band) | Event organiser | creates and edits the concert in March; sees its 14 performers, but no other events, invoices or mailings |
+| Dora Beispiel (head of the youth band) | Event organiser | creates and edits the spring concert on 17 April 2027; sees its 14 performers, but no other events, invoices or mailings |
 
-For the health data of her performers Dora would also need the permission *Health data* in her role and the role for that event. Being
-the organiser is not enough.
+For the health data of her performers Dora would also need the permission *Health data* ([Who sees health data?](#who-sees-health-data)).
 
 ## How to do it
 
@@ -94,6 +93,17 @@ Whoever can change a mail account could point it to another server and let Kasmi
 **The address of a person with an admin role.** It is the key to the admin interface. Only administrators and the person themselves change
 it, and only administrators delete such a person.
 
+### Who sees health data?
+
+Health data are the answers of forms with *Contains health data* (e.g. the safety sheet), all *confidential* fields, the emergency contacts and the confidential lists of an event including the folder of the event ([Lists](../events/lists.md)).
+
+- **Administrators** always see them.
+- **Everybody else** only with the permission *Health data* in one of their roles: *View* to read, *Edit* to change. The role *Health officer* has it from the start, the *Board* does not.
+- If the role counts for **own events only**, then only for these events. As leader or organiser it is not enough to create the event yourself.
+- The **team** never sees them in the portal, not even with a role ([Team](../portal/team.md)). Legal guardians see the data of their children in the portal.
+
+Every view is logged ([Privacy](privacy.md#the-audit-log)).
+
 **What does not depend on roles.**
 
 - Legal guardians see the registrations and details of their children in the portal until the 18th birthday; this is a fixed rule
@@ -105,7 +115,7 @@ it, and only administrators delete such a person.
 
 - **Somebody in the team sees nothing.** The team of an event gives no permissions. Assign the role *Team* to the person, once, without
   an event.
-- **The leader does not see health data.** That needs the permission *Health data* in the role, and the role must count for the event.
+- **The leader does not see health data.** That is intended: [Who sees health data?](#who-sees-health-data)
 - **The role cannot be removed.** It is the last administrator who can log in.
 - **The treasurer does not change mail accounts.** That is intended; only administrators do.
 

@@ -34,12 +34,11 @@ Der **Musikverein Musterdorf** hat vier Rollenträger:innen:
 | Person | Rolle | Was sie sieht |
 |---|---|---|
 | Anna Beispiel | Administration | alles |
-| Bernd Muster (Obmann) | Vorstand | alles außer Gesundheitsdaten und Protokoll |
+| Georg Lechner (Obmann) | Vorstand | alles außer Gesundheitsdaten und Protokoll |
 | Clara Muster (Kassierin) | Finanzen | Buchhaltung, Rechnungen, Zahlungen; Personen nur zum Ansehen |
-| Dora Beispiel (Obfrau der Jugendkapelle) | Veranstalter:in | legt das Konzert im März an und bearbeitet es; sieht dessen 14 Mitwirkende, aber keine anderen Veranstaltungen, Rechnungen oder Aussendungen |
+| Dora Beispiel (Obfrau der Jugendkapelle) | Veranstalter:in | legt das Frühjahrskonzert am 17. April 2027 an und bearbeitet es; sieht dessen 14 Mitwirkende, aber keine anderen Veranstaltungen, Rechnungen oder Aussendungen |
 
-Für Gesundheitsdaten ihrer Mitwirkenden bräuchte Dora zusätzlich das Recht *Gesundheitsdaten* in ihrer Rolle und die Rolle für diese
-Veranstaltung. Veranstaltende Person zu sein genügt dafür nicht.
+Für Gesundheitsdaten ihrer Mitwirkenden bräuchte Dora zusätzlich das Recht *Gesundheitsdaten* ([Wer sieht Gesundheitsdaten?](#wer-sieht-gesundheitsdaten)).
 
 ## So geht’s
 
@@ -97,6 +96,17 @@ bearbeiten darf. Wer ein Mailkonto ändern kann, könnte den Server umstellen un
 **Die Adresse einer Person mit Verwaltungsrolle.** Sie ist der Schlüssel zur Verwaltung. Nur Administrator:innen und die Person selbst
 ändern sie, und nur Administrator:innen löschen so eine Person.
 
+### Wer sieht Gesundheitsdaten?
+
+Gesundheitsdaten sind die Antworten der Formulare mit *Enthält Gesundheitsdaten* (z. B. das Sicherheitsblatt), alle *vertraulichen* Felder, die Notfallkontakte und die vertraulichen Listen einer Veranstaltung samt der Mappe der Veranstaltung ([Listen](../events/lists.md)).
+
+- **Administrator:innen** sehen sie immer.
+- **Alle anderen** nur mit dem Recht *Gesundheitsdaten* in einer ihrer Rollen: *Ansehen* zum Lesen, *Bearbeiten* zum Ändern. Die Rolle *Gesundheitsdaten* hat es von Haus aus, der *Vorstand* nicht.
+- Gilt die Rolle nur für **eigene Veranstaltungen**, dann nur für diese Veranstaltungen. Als Leitung oder Veranstalter:in genügt es nicht, die Veranstaltung selbst anzulegen.
+- Das **Team** sieht sie im Portal nie, auch nicht mit einer Rolle ([Team](../portal/team.md)). Erziehungsberechtigte sehen die Daten ihrer Kinder im Portal.
+
+Jede Ansicht wird protokolliert ([Datenschutz](privacy.md#das-audit-protokoll)).
+
 **Was nicht an Rollen hängt.**
 
 - Erziehungsberechtigte sehen die Anmeldungen und Angaben ihrer Kinder im Portal bis zum 18. Geburtstag; das ist eine feste Regel
@@ -109,8 +119,7 @@ bearbeiten darf. Wer ein Mailkonto ändern kann, könnte den Server umstellen un
 
 - **Jemand im Team sieht nichts.** Das Team einer Veranstaltung gibt keine Rechte. Weisen Sie der Person die Rolle *Team* zu, einmal,
   ohne Veranstaltung.
-- **Die Leitung sieht die Gesundheitsdaten nicht.** Dafür braucht es das Recht *Gesundheitsdaten* in der Rolle, und die Rolle muss für
-  die Veranstaltung gelten.
+- **Die Leitung sieht die Gesundheitsdaten nicht.** Das ist richtig so: [Wer sieht Gesundheitsdaten?](#wer-sieht-gesundheitsdaten)
 - **Die Rolle lässt sich nicht entfernen.** Es ist die letzte Administration, die sich anmelden kann.
 - **Die Kassierin ändert Mailkonten nicht.** Das ist gewollt; nur Administrator:innen tun es.
 

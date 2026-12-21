@@ -6,7 +6,7 @@ Somebody from the team pays for the club – craft material, train tickets, the 
 Kasmin takes the receipt (a photo or a PDF), the treasurer approves it, Kasmin pays out by transfer or in cash and books every
 step. Whoever waives the refund donates.
 
-In the portal every person with a role in the team submits their claims and sees only their own ([Portal: Expenses](../portal/expenses.md)).
+In the portal every person who has a role or has already submitted claims submits their claims – as long as *Use expense claims* is on. They see only their own ([Portal: Expenses](../portal/expenses.md)).
 The administration works under *Finance → Expense claims*: *Administrator*, *Board* and *Treasurer*; *Auditors* only look.
 
 **Switch it on first:** *Finance → Settings → Accounting*, the switch **Use expense claims**. For that the accounting must run with a

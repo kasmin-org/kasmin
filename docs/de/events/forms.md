@@ -8,7 +8,7 @@ Anreise, Notfallkontakte, Einwilligungen für Fotos. Es gibt zwei Arten:
 - **Person** (z. B. das **Sicherheitsblatt**): gilt für alle Veranstaltungen, wird im Portal ausgefüllt und einmal im Jahr bestätigt.
 - **Fragen einer Veranstaltung**: werden bei der Anmeldung beantwortet, nur für diese Veranstaltung.
 
-Alle Antworten sind verschlüsselt gespeichert. Felder mit dem Häkchen *Vertraulich* sieht nur, wer Gesundheitsdaten sehen darf.
+Alle Antworten sind verschlüsselt gespeichert. Felder mit dem Häkchen *Vertraulich* sieht nur, wer Gesundheitsdaten sehen darf ([Wer sieht Gesundheitsdaten?](../administration/roles.md#wer-sieht-gesundheitsdaten)).
 
 ## Wann nehme ich es, wann etwas anderes?
 
@@ -23,8 +23,8 @@ Alle Antworten sind verschlüsselt gespeichert. Felder mit dem Häkchen *Vertrau
 
 Das Ferienlager Waldwiese hat das Sicherheitsblatt der Installation (Notfallkontakte, Krankenversicherung, Ernährung, Allergien,
 Medikamente, Fotoeinwilligung) und stellt für das Lager 2027 eine Frage der Veranstaltung: *Anreise mit dem Bus oder selbst?* Die
-Erziehungsberechtigten von Kim (9) füllen im Portal das Sicherheitsblatt aus und beantworten bei der Anmeldung die Anreise. Die
-Küche liest *Ja, und zwar: Nüsse* in ihrer Liste; die Anreise steht in der Liste *Antworten*.
+Erziehungsberechtigten von Kim (9) füllen im Portal das Sicherheitsblatt aus und beantworten bei der Anmeldung die Anreise. Wer
+Gesundheitsdaten sehen darf, liest *Ja, und zwar: Nüsse* in der Liste für die Küche; die Anreise steht in der Liste *Antworten*.
 
 ## So geht’s
 

@@ -6,7 +6,7 @@ Jemand aus dem Team zahlt für den Verein – Bastelmaterial, Zugtickets, den Ei
 zurück. Kasmin nimmt den Beleg (ein Foto oder ein PDF) entgegen, die Kassa gibt ihn frei, Kasmin zahlt per Überweisung oder bar
 aus und bucht jeden Schritt. Wer auf die Erstattung verzichtet, spendet.
 
-Im Portal reicht jede Person mit einer Rolle im Team ihre Auslagen ein und sieht nur ihre eigenen ([Portal: Auslagen](../portal/expenses.md)).
+Im Portal reicht jede Person ihre Auslagen ein, die eine Rolle hat oder schon Auslagen eingereicht hat – solange *Auslagen verwenden* eingeschaltet ist. Sie sieht nur ihre eigenen ([Portal: Auslagen](../portal/expenses.md)).
 Die Verwaltung arbeitet unter *Finanzen → Auslagen*: *Administration*, *Vorstand* und *Finanzen*; die *Rechnungsprüfung* sieht nur.
 
 **Zuerst einschalten:** *Finanzen → Einstellungen → Buchhaltung*, der Schalter **Auslagen verwenden**. Dazu muss die Buchhaltung mit

@@ -2,7 +2,7 @@
 
 Haben Sie etwas für Ihren Verein bezahlt – Essen für das Ferienlager, Material, ein Bahnticket? Reichen Sie den Beleg im
 Portal ein; nach der Freigabe bekommen Sie das Geld zurück. Den Link **Auslagen** auf der Übersicht sehen Teammitglieder
-und alle, die schon Auslagen haben – solange Ihr Verein die Buchhaltung in Kasmin führt.
+und alle, die schon Auslagen haben – solange Ihr Verein Auslagen eingeschaltet hat.
 
 ## So geht’s
 

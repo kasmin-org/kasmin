@@ -8,7 +8,7 @@ consent for photos. There are two kinds:
 - **Person** (e.g. the **safety sheet**): kept for all events, filled in in the portal and confirmed once a year.
 - **Questions of an event**: answered when registering, for that event only.
 
-All answers are stored encrypted. Fields with the tick *Confidential* are seen only by whoever may see health data.
+All answers are stored encrypted. Fields with the tick *Confidential* are seen only by whoever may see health data ([Who sees health data?](../administration/roles.md#who-sees-health-data)).
 
 ## When do I use it, when something else?
 
@@ -23,7 +23,7 @@ All answers are stored encrypted. Fields with the tick *Confidential* are seen o
 
 Ferienlager Waldwiese has the safety sheet of the installation (emergency contacts, health insurance, food, allergies, medication,
 photo consent) and asks one question of the event for the camp 2027: *Travel by bus or on your own?* The legal guardians of Kim (9)
-fill in the safety sheet in the portal and answer the travel question when registering. The kitchen reads *Yes, namely: Nuts* in its list;
+fill in the safety sheet in the portal and answer the travel question when registering. Whoever may see health data reads *Yes, namely: Nuts* in the list for the kitchen;
 the travel answer is in the list *Answers*.
 
 ## How to

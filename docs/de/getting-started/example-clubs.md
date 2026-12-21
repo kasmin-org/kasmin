@@ -47,7 +47,7 @@ Nutzt: Mitgliedschaften, Stammdatenfelder, Rechnungen, [Eingangsrechnungen](../m
 Ein Sommerlager für **120 Kinder** von 8 bis 13 Jahren, vom 31. Juli bis 7. August 2027, mit 25 Betreuenden. Leiterin ist
 Julia Steiner. Der Teilnahmebeitrag beträgt 340,00 €: 100,00 € Anzahlung bei der Anmeldung, der Rest im Juni. Geschwister
 bekommen einen Rabatt. Sind alle Plätze vergeben, kommen weitere Kinder auf die Warteliste. Jede Familie füllt das
-Sicherheitsblatt mit Gesundheitsdaten aus; das Team bekommt vor dem Lager Listen mit Allergien und Medikamenten.
+Sicherheitsblatt mit Gesundheitsdaten aus; nur wer Gesundheitsdaten sehen darf, bekommt vor dem Lager die Listen mit Allergien und Medikamenten ([Wer sieht Gesundheitsdaten?](../administration/roles.md#wer-sieht-gesundheitsdaten)).
 
 Nutzt: [Veranstaltungen](../events/events.md) mit [Anmeldung und Warteliste](../events/registration.md),
 [Formulare](../events/forms.md), Raten, Portal, [Auslagen](../money/expenses.md).

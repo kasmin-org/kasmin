@@ -132,7 +132,7 @@ Besucher:innen.
 `KASMIN_TLS=off` (der Proxy stellt HTTPS bereit und leitet an Port 80 weiter), und nennen Sie Kasmin den Proxy – auf einem von
 zwei Wegen oder beiden:
 
-- **Die Einstellung** *Administration → Globale Einstellungen → Proxy*: die Art (Traefik, Caddy, nginx …) und die Adresse oder
+- **Die Einstellung** *Administration → Globale Einstellungen → Technik*: die Art *Eigener Proxy* und die Adresse oder
   das Netz des Proxys. Kasmin vertraut genau den Kopfzeilen dieser Art. Empfohlen.
 - **`KASMIN_TRUSTED_PROXIES`** mit der Adresse oder dem Netz des Proxys: wirkt schon vor der ersten Anmeldung und bleibt beim
   Container. Ohne die Einstellung wird jeder `X-Forwarded-*`-Kopfzeile dieser Adressen vertraut; mit der

@@ -3,16 +3,12 @@
 // Reverse-Proxys und Cloudflare: globale Einstellungen, Systemstatus, Warnungen.
 return [
     'section_hint' => 'Ob Anfragen über einen Reverse-Proxy oder Cloudflare zu Kasmin kommen. Kasmin übernimmt dann die Adresse der Besucher:innen aus den Kopfzeilen des Proxys – nur bei Anfragen vom Proxy selbst – für die Grenzen bei Anmeldungen, Codes und Formularen und für das Audit-Log.',
+    'technical' => 'Technik', 'technical_hint' => 'Nur nötig, wenn Kasmin auf einem eigenen Server hinter einem Reverse-Proxy oder Cloudflare läuft. Auf einfachem Webspace bleibt das aus.',
     'enabled' => 'Betrieb hinter einem Proxy?',
     'type' => 'Art des Proxys',
     'types' => [
         'cloudflare' => 'Cloudflare',
-        'nginx' => 'nginx',
-        'apache' => 'Apache (mod_proxy)',
-        'caddy' => 'Caddy',
-        'traefik' => 'Traefik',
-        'haproxy' => 'HAProxy',
-        'other' => 'Sonstiger Reverse-Proxy',
+        'own' => 'Eigener Proxy (z. B. nginx, Apache, Caddy, Traefik, HAProxy)',
     ],
     'addresses' => 'Adressen des Proxys',
     'addresses_hint' => 'IP-Adressen oder Bereiche (CIDR), von denen der Proxy verbindet, durch Beistriche getrennt – z. B. 127.0.0.1, wenn er auf demselben Server läuft, oder 172.16.0.0/12 für ein Docker-Netz. Kasmin vertraut seinen Kopfzeilen nur von diesen Adressen.',
@@ -21,12 +17,7 @@ return [
     'trusts' => 'Kasmin vertraut: :headers.',
     'explain' => [
         'cloudflare' => 'Kasmin übernimmt die Adresse der Besucher:innen aus CF-Connecting-IP und das Schema aus X-Forwarded-Proto – nur bei Anfragen aus den Adressbereichen von Cloudflare, die der Cronjob jede Nacht abruft (und beim Speichern sofort einmal). Stellen Sie den SSL/TLS-Modus von Cloudflare auf „Vollständig (streng)“. Cloudflare bricht eine Anfrage nach 100 Sekunden ab.',
-        'nginx' => 'Kasmin übernimmt die Adresse der Besucher:innen aus X-Forwarded-For (oder X-Real-IP) und das Schema aus X-Forwarded-Proto, nur von den Adressen unten. nginx sendet sie nur mit proxy_set_header-Zeilen im location-Block von Kasmin (siehe Dokumentation).',
-        'apache' => 'mod_proxy sendet X-Forwarded-For, X-Forwarded-Host und X-Forwarded-Server von selbst, aber nicht das Schema: Ergänzen Sie RequestHeader set X-Forwarded-Proto "https" (mod_headers) im virtuellen Host. Kasmin vertraut ihnen nur von den Adressen unten.',
-        'caddy' => 'reverse_proxy von Caddy sendet X-Forwarded-For, X-Forwarded-Proto und X-Forwarded-Host von selbst. Kasmin vertraut ihnen nur von den Adressen unten.',
-        'traefik' => 'Traefik sendet X-Forwarded-For, X-Forwarded-Proto und X-Forwarded-Host von selbst. Kasmin vertraut ihnen nur von den Adressen unten.',
-        'haproxy' => 'option forwardfor sendet X-Forwarded-For; für das Schema ergänzen Sie http-request set-header X-Forwarded-Proto https if { ssl_fc }. Das PROXY-Protokoll wird nicht unterstützt. Kasmin vertraut den Kopfzeilen nur von den Adressen unten.',
-        'other' => 'Kasmin vertraut X-Forwarded-For, X-Forwarded-Proto, X-Forwarded-Host und X-Forwarded-Port, nur von den Adressen unten. Der Proxy muss diese Kopfzeilen selbst setzen und ersetzen, was der Browser gesendet hat.',
+        'own' => 'Kasmin übernimmt die Adresse der Besucher:innen aus X-Forwarded-For (oder X-Real-IP, wenn X-Forwarded-For fehlt) und das Schema aus X-Forwarded-Proto – nur von den Adressen unten. Der Proxy muss diese Kopfzeilen selbst setzen und den Host unverändert weitergeben (Apache: ProxyPreserveHost On). Beispiele für jeden Proxy stehen in der Dokumentation.',
     ],
     'docs' => 'Dokumentation: Reverse-Proxys und Cloudflare',
     'configurations' => 'Konfigurationen des Proxys (Beispiele)',
@@ -48,7 +39,7 @@ return [
     ],
     'warning' => [
         'unset_title' => 'Anfragen kommen über Cloudflare',
-        'unset' => 'Anfragen kommen über Cloudflare zu Kasmin (gesehene Adressen von Cloudflare: :count), aber die Proxy-Einstellung ist nicht „Cloudflare“. Damit scheint jede Besucherin und jeder Besucher von einem Server von Cloudflare zu kommen: Die Grenzen bei Anmeldungen, Codes und Formularen gelten für viele gemeinsam, und das Audit-Log zeigt Cloudflare statt der Besucher:innen. Wählen Sie „Cloudflare“ in den globalen Einstellungen, Abschnitt Proxy – oder lassen Sie einen eigenen Proxy hinter Cloudflare die Adresse der Besucher:innen weitergeben.',
+        'unset' => 'Anfragen kommen über Cloudflare zu Kasmin (gesehene Adressen von Cloudflare: :count), aber die Proxy-Einstellung ist nicht „Cloudflare“. Damit scheint jede Besucherin und jeder Besucher von einem Server von Cloudflare zu kommen: Die Grenzen bei Anmeldungen, Codes und Formularen gelten für viele gemeinsam, und das Audit-Log zeigt Cloudflare statt der Besucher:innen. Wählen Sie „Cloudflare“ in den globalen Einstellungen, Abschnitt Technik – oder lassen Sie einen eigenen Proxy hinter Cloudflare die Adresse der Besucher:innen weitergeben.',
         // Paket 16: „keine Anfrage“ ist kein Fehler mehr; gewarnt wird nur, wenn Anfragen direkt statt über Cloudflare kommen.
         'direct_title' => 'Anfragen kommen direkt statt über Cloudflare',
         'direct' => 'Anfragen kommen direkt statt über Cloudflare – liegt die Website nicht mehr hinter Cloudflare? Die Proxy-Einstellung ist „Cloudflare“, aber am letzten Tag kam keine Anfrage über Cloudflare, dafür Anfragen von außen direkt an den Server. Liegt die Website nicht mehr hinter Cloudflare, schalten Sie die Einstellung aus oder wählen Sie die richtige Art des Proxys: Den Kopfzeilen von Cloudflare wird sonst unnötig vertraut. Liegt sie noch dahinter, ist der Server auch an Cloudflare vorbei erreichbar – lassen Sie nur Cloudflare zu (Firewall).',

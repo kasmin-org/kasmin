@@ -122,8 +122,8 @@ stored moment – a login link that expires in 30 minutes still expires in 30 mi
 - **the key of the installation**: a warning while it has never been saved, with the link *Save it on the Backups page* – see
   [Saving the key](#saving-the-key)
 - installed and latest Kasmin version
-- **reverse proxy**: whether Kasmin trusts a proxy and which headers – "No proxy set", "nginx at 127.0.0.1; trusted
-  headers: …", "Cloudflare: 22 address ranges from 03.12.2026 …" –, `KASMIN_TRUSTED_PROXIES` and entries of it that are no
+- **reverse proxy**: whether Kasmin trusts a proxy and which headers – "No proxy set", "Own proxy (…) at 127.0.0.1;
+  trusted headers: …", "Cloudflare: 22 address ranges from 03.12.2026 …" –, `KASMIN_TRUSTED_PROXIES` and entries of it that are no
   addresses (warning), a **warning** when Cloudflare is chosen without a list of its addresses or with one older than 3 days,
   and every open warning of the proxy setting (requests through Cloudflare without the setting, Cloudflare chosen but not
   used) – see [Hosting → Reverse proxies and Cloudflare](../operations/hosting.md#reverse-proxy)

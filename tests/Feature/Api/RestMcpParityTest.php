@@ -568,7 +568,7 @@ class RestMcpParityTest extends TestCase
         // The reverse proxy decides which addresses the limits and the audit log see.
         $this->assertSameDecision($token, 'update_settings', ['proxy_type' => 'cloudflare'], 422);
         foreach (['ai_processing' => 'all', 'organisation_iban' => 'AT483200000012345864', 'retention_audit_years' => 1, 'backup_keep' => 1,
-            'proxy_enabled' => true, 'proxy_type' => 'nginx', 'proxy_addresses' => '0.0.0.0/0'] as $key => $value) {
+            'proxy_enabled' => true, 'proxy_type' => 'own', 'proxy_addresses' => '0.0.0.0/0'] as $key => $value) {
             $this->withToken($token)->patchJson('/api/v1/settings', [$key => $value])->assertStatus(422)->assertJsonPath('interface_only', [$key]);
         }
         $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.retention_receipt_years', 7)->assertJsonPath('data.retention_iban_days', 60);

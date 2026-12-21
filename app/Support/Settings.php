@@ -67,7 +67,7 @@ class Settings
         'retention_receipt_years' => '7', // Receipt files of expense claims and typed bookings; "never" = kept for good
         'retention_iban_days' => '60', // IBAN copies of paid expense claims, deleted once the bank statement confirms the payout, at the latest these days after it; "never" = kept for good
         'proxy_enabled' => '0', // Behind a reverse proxy or Cloudflare (App\Support\Proxy\Proxy)
-        'proxy_type' => null, // cloudflare, nginx, apache, caddy, traefik, haproxy, other
+        'proxy_type' => null, // cloudflare or own (a proxy of its own, with proxy_addresses)
         'proxy_addresses' => '', // the addresses of a proxy of the server (IP addresses and ranges)
     ];
 

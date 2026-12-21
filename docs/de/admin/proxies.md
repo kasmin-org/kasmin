@@ -1,8 +1,9 @@
 # Proxy-Konfigurationen
 
 Ein **Reverse-Proxy** nimmt die Anfragen der Browser entgegen und reicht sie an Kasmin weiter – Cloudflare, ein eigener Webserver
-(nginx, Apache, Caddy, Traefik, HAProxy) oder beides hintereinander. Diese Seite zeigt für jede Art von Proxy, die Kasmin kennt,
-**was in Kasmin einzustellen ist** und **eine Konfiguration des Proxys** zum Ausgehen; der längste Abschnitt ist der häufige Fall
+(nginx, Apache, Caddy, Traefik, HAProxy) oder beides hintereinander. Kasmin kennt zwei Arten: **Cloudflare** und **Eigener Proxy**
+(jeder eigene Webserver). Diese Seite zeigt für jeden Proxy, **was in Kasmin einzustellen ist** und **eine Konfiguration des
+Proxys** zum Ausgehen; der längste Abschnitt ist der häufige Fall
 **Cloudflare → eigenes nginx → Kasmin**. Warum die Einstellungen wichtig sind, wie Kasmin die Kopfzeilen liest und
 welche Prüfungen laufen, steht unter [Hosting → Reverse-Proxys und Cloudflare](../operations/hosting.md#reverse-proxy); der Container unter
 [Docker → Hinter einem Reverse Proxy](docker.md#hinter-einem-reverse-proxy).
@@ -11,9 +12,9 @@ welche Prüfungen laufen, steht unter [Hosting → Reverse-Proxys und Cloudflare
 
 Zwei Stellen, die zusammenwirken ([Einzelheiten](../operations/hosting.md#kasmin_trusted_proxies-und-die-einstellung)):
 
-- **Die Einstellung** *Administration → Globale Einstellungen → Proxy* (Administrator:innen): *Betrieb hinter einem Proxy?*, die
-  **Art** des Proxys und – bei jeder Art außer Cloudflare – die **Adressen**, von denen aus der Proxy verbindet. Die Art entscheidet,
-  welchen Kopfzeilen Kasmin glaubt. Nicht über die REST-API oder MCP.
+- **Die Einstellung** *Administration → Globale Einstellungen → Technik* (Administrator:innen): *Betrieb hinter einem Proxy?*, die
+  **Art** – *Cloudflare* oder *Eigener Proxy* – und bei einem eigenen Proxy die **Adressen**, von denen aus er verbindet. Die Art
+  entscheidet, welchen Kopfzeilen Kasmin glaubt. Nicht über die REST-API oder MCP.
 - **`KASMIN_TRUSTED_PROXIES`** – eine Zeile in `.env` von Kasmin (auf Webhosting per FTP) oder eine Variable des Containers: weitere
   Adressen, deren Kopfzeilen zählen, mit den Kopfzeilen der gewählten Art. Nötig, wenn ein eigener Proxy **hinter** Cloudflare
   steht, denn die Einstellung *Cloudflare* hat kein Feld für Adressen.
@@ -23,11 +24,9 @@ Zwei Stellen, die zusammenwirken ([Einzelheiten](../operations/hosting.md#kasmin
 | kein Proxy, Kasmin antwortet den Browsern selbst | aus | – | leer |
 | normales Webhosting, der Hoster hat einen vorgeschalteten Server | aus (fragen Sie das Hosting, ob er die Besucher:innen weitergibt) | – | leer |
 | Cloudflare direkt vor Kasmin | Cloudflare | – (die Liste von Cloudflare) | leer |
-| nginx auf demselben Server | nginx | `127.0.0.1` | leer |
-| Apache (mod_proxy) auf demselben Server | Apache (mod_proxy) | `127.0.0.1` | leer |
-| Caddy oder Traefik in Docker | Caddy / Traefik | das Docker-Netz, z. B. `172.30.0.0/24` | leer (oder dasselbe Netz) |
-| HAProxy auf einem anderen Server | HAProxy | seine Adresse, z. B. `10.0.0.5` | leer |
-| ein anderer Proxy | Sonstiger Reverse-Proxy | seine Adresse | leer |
+| nginx, Apache oder Caddy auf demselben Server | Eigener Proxy | `127.0.0.1` | leer |
+| Caddy oder Traefik in Docker | Eigener Proxy | das Docker-Netz, z. B. `172.30.0.0/24` | leer (oder dasselbe Netz) |
+| HAProxy oder ein anderer Proxy auf einem anderen Server | Eigener Proxy | seine Adresse, z. B. `10.0.0.5` | leer |
 | **Cloudflare → nginx → Kasmin** | **Cloudflare** | – | **die Adresse von nginx**, z. B. `127.0.0.1` |
 
 Eine Zeile in `.env` zählt ab der nächsten Anfrage. In allen Beispielen lauscht Kasmin auf `127.0.0.1:8080` (sein eigener Webserver
@@ -39,7 +38,7 @@ Kasmin auf Webhosting oder in einem Container, die Domain bei Cloudflare mit der
 
 1. Cloudflare: *SSL/TLS → Overview* → **Full (strict)**. Kasmin braucht ein gültiges Zertifikat (das des Hostings, Let's Encrypt
    oder ein *Origin-Zertifikat* von Cloudflare).
-2. Kasmin: *Globale Einstellungen → Proxy* → *Betrieb hinter einem Proxy?* an, Art **Cloudflare**, speichern. Kasmin holt die
+2. Kasmin: *Globale Einstellungen → Technik* → *Betrieb hinter einem Proxy?* an, Art **Cloudflare**, speichern. Kasmin holt die
    Adressliste von Cloudflare sofort (die Seite sagt, ob es geklappt hat) und ab dann einmal am Tag.
 3. `KASMIN_TRUSTED_PROXIES` bleibt leer.
 
@@ -72,9 +71,9 @@ server {
 }
 ```
 
-Kasmin: Art **nginx**, Adressen `127.0.0.1`. Kasmin liest `X-Forwarded-For` von rechts und überspringt die Adresse von nginx;
+Kasmin: Art **Eigener Proxy**, Adressen `127.0.0.1`. Kasmin liest `X-Forwarded-For` von rechts und überspringt die Adresse von nginx;
 `X-Real-IP` und die letzte Adresse in `X-Forwarded-For` müssen dieselbe Person nennen, wie mit diesen Zeilen. Der Host kommt aus der
-Kopfzeile `Host` (`$host`); `X-Forwarded-Host` liest Kasmin von nginx nicht.
+Kopfzeile `Host` – behalten Sie `proxy_set_header Host $host`.
 
 ## Apache (mod_proxy)
 
@@ -89,8 +88,9 @@ ProxyTimeout     300
 RequestHeader set X-Forwarded-Proto "https"
 ```
 
-Kasmin: Art **Apache (mod_proxy)**, Adressen `127.0.0.1`. Apache *hängt* an die Kopfzeilen an, die der Browser gesendet hat; Kasmin
-nimmt von jeder den letzten Wert – den, den Apache dazugeschrieben hat.
+Kasmin: Art **Eigener Proxy**, Adressen `127.0.0.1`. Apache *hängt* an die Kopfzeilen an, die der Browser gesendet hat; Kasmin
+nimmt von jeder den letzten Wert – den, den Apache dazugeschrieben hat. `ProxyPreserveHost On` ist nötig: Kasmin nimmt den Host aus
+der Kopfzeile `Host`, nicht aus `X-Forwarded-Host`.
 
 ## Caddy
 
@@ -102,7 +102,7 @@ verein.example.org {
 }
 ```
 
-Kasmin: Art **Caddy**, Adressen `127.0.0.1` (Caddy in Docker: sein Netz, wie bei Traefik).
+Kasmin: Art **Eigener Proxy**, Adressen `127.0.0.1` (Caddy in Docker: sein Netz, wie bei Traefik).
 
 ## Traefik
 
@@ -133,7 +133,7 @@ networks:
         - subnet: 172.30.0.0/24
 ```
 
-Kasmin: Art **Traefik**, Adressen `172.30.0.0/24`. Veröffentlichen Sie Port 80 des Containers nie ins Internet
+Kasmin: Art **Eigener Proxy**, Adressen `172.30.0.0/24`. Veröffentlichen Sie Port 80 des Containers nie ins Internet
 ([warum](docker.md#hinter-einem-reverse-proxy)).
 
 ## HAProxy
@@ -153,13 +153,13 @@ backend kasmin
     server kasmin 10.0.0.20:8080
 ```
 
-Kasmin: Art **HAProxy**, Adressen: die Adresse, von der aus HAProxy verbindet, z. B. `10.0.0.5`.
+Kasmin: Art **Eigener Proxy**, Adressen: die Adresse, von der aus HAProxy verbindet, z. B. `10.0.0.5`.
 
 ## Ein anderer Reverse-Proxy
 
-Art **Sonstiger Reverse-Proxy**, mit seinen Adressen: Kasmin glaubt `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` und
-`X-Forwarded-Port`. Der Proxy muss diese Kopfzeilen selbst **setzen** und ersetzen, was der Browser gesendet hat – ein Proxy, der sie
-nur weiterreicht, lässt jede Person jede beliebige Adresse behaupten. Die Standard-Kopfzeile `Forwarded` (RFC 7239) wird nicht
+Art **Eigener Proxy**, mit seinen Adressen. Der Proxy muss `X-Forwarded-For` (oder `X-Real-IP`) und `X-Forwarded-Proto` selbst
+**setzen** und die Kopfzeile `Host` unverändert weitergeben – ein Proxy, der nur weiterreicht, was der Browser gesendet hat, lässt
+jede Person jede beliebige Adresse behaupten. Die Standard-Kopfzeile `Forwarded` (RFC 7239) und das PROXY-Protokoll werden nicht
 gelesen.
 
 ## Cloudflare → eigenes nginx → Kasmin
@@ -187,7 +187,7 @@ dem erfahren, was Cloudflare gesagt hat, und nie von jemandem, der nginx an Clou
 
 ### In Kasmin
 
-1. *Globale Einstellungen → Proxy*: *Betrieb hinter einem Proxy?* an, Art **Cloudflare**, speichern (die Liste von Cloudflare wird
+1. *Globale Einstellungen → Technik*: *Betrieb hinter einem Proxy?* an, Art **Cloudflare**, speichern (die Liste von Cloudflare wird
    sofort geholt).
 2. `KASMIN_TRUSTED_PROXIES=127.0.0.1` in `.env` von Kasmin – die Adresse, von der aus nginx verbindet. Kasmin im Container: die
    Variable des Containers mit der Adresse oder dem Netz von nginx (z. B. `172.30.0.0/24`).
@@ -306,9 +306,9 @@ printf 'real_ip_header    CF-Connecting-IP;\nreal_ip_recursive off;\n' >> "$tmp"
 mv "$tmp" "$out" && chmod 644 "$out" && nginx -t && systemctl reload nginx
 ```
 
-**Ein anderer Weg: die Art nginx.** Ohne `map`, mit `X-Real-IP $remote_addr` und `X-Forwarded-For $proxy_add_x_forwarded_for` (wie
-unter [nginx](#nginx)) und den real_ip-Zeilen oben reicht nginx die Besucher:innen selbst weiter; dann wählen Sie die Art **nginx**
-mit der Adresse `127.0.0.1` und lassen `KASMIN_TRUSTED_PROXIES` leer. Die Adresse der Besucher:innen ist dieselbe, aber Kasmin weiß
+**Ein anderer Weg: die Art Eigener Proxy.** Ohne `map`, mit `X-Real-IP $remote_addr` und `X-Forwarded-For $proxy_add_x_forwarded_for` (wie
+unter [nginx](#nginx)) und den real_ip-Zeilen oben reicht nginx die Besucher:innen selbst weiter; dann wählen Sie die Art **Eigener
+Proxy** mit der Adresse `127.0.0.1` und lassen `KASMIN_TRUSTED_PROXIES` leer. Die Adresse der Besucher:innen ist dieselbe, aber Kasmin weiß
 nicht mehr, dass eine Anfrage über Cloudflare kam: Der Cronjob über seine Webadresse behält sein volles Budget (bis zu 240 Sekunden),
 und Cloudflare kann ihn nach 100 Sekunden mit Fehler 524 beenden. Nehmen Sie lieber die Art Cloudflare.
 

@@ -123,8 +123,8 @@ Zeitpunkt – ein Login-Link, der in 30 Minuten abläuft, läuft weiter in 30 Mi
 - **der Schlüssel der Installation**: eine Warnung, solange er noch nie gesichert wurde, mit dem Link *Sichern auf der Seite
 Datensicherungen* – siehe [Schlüssel sichern](#schlüssel-sichern)
 - installierte und neueste Version von Kasmin
-- **Reverse-Proxy**: ob Kasmin einem Proxy vertraut und welchen Kopfzeilen – „Kein Proxy eingestellt“, „nginx unter
-  127.0.0.1; vertraute Kopfzeilen: …“, „Cloudflare: 22 Adressbereiche vom 03.12.2026 …“ –, `KASMIN_TRUSTED_PROXIES` und
+- **Reverse-Proxy**: ob Kasmin einem Proxy vertraut und welchen Kopfzeilen – „Kein Proxy eingestellt“, „Eigener Proxy (…)
+  unter 127.0.0.1; vertraute Kopfzeilen: …“, „Cloudflare: 22 Adressbereiche vom 03.12.2026 …“ –, `KASMIN_TRUSTED_PROXIES` und
   Einträge darin, die keine Adressen sind (Warnung), eine **Warnung**, wenn Cloudflare ohne Liste seiner Adressen oder mit
   einer älter als 3 Tage gewählt ist, und jede offene Warnung der Proxy-Einstellung (Anfragen über Cloudflare ohne die
   Einstellung, Cloudflare gewählt, aber nicht verwendet) – siehe [Hosting → Reverse-Proxys und Cloudflare](../operations/hosting.md#reverse-proxy)

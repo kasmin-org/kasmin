@@ -372,6 +372,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Mails about a registration a minor made itself go to its legal guardians as well** – the confirmation, the offer of a place, the
   confirmation of the cancellation and the mails of automations about it, as the portal and the invoice already do. What somebody of legal
   age at the start of the event registered itself still goes to that person alone.
+- **BREAKING: two kinds of reverse proxy instead of seven.** *Cloudflare* or *Own proxy* (nginx, Apache, Caddy, Traefik, HAProxy …, with the
+  addresses it connects from); the switch moved from the top of the global settings to a section *Technical* at the end. An own proxy is
+  believed the address of the visitor (`X-Forwarded-For`, or `X-Real-IP` without it) and the scheme, only from its addresses – never
+  `X-Forwarded-Host` or `-Port`, so Apache needs `ProxyPreserveHost On` ([Proxy configurations](docs/admin/proxies.md)).
 
 ### Fixed (N11)
 

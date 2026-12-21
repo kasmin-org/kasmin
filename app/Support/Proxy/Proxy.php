@@ -10,11 +10,12 @@ use Symfony\Component\HttpFoundation\IpUtils;
 use Throwable;
 
 /**
- * Kasmin behind a reverse proxy. The global settings name the kind of proxy (Cloudflare or a proxy of the server:
- * nginx, Apache, Caddy, Traefik, HAProxy, another one) and, for a proxy of the server, its addresses. Kasmin then takes the
- * address of the browser and the scheme (https) from exactly the headers this kind of proxy sends – and only when the
- * request comes from one of its addresses (for Cloudflare: the list of its address ranges, CloudflareIps). Headers from
- * anybody else are ignored, so nobody can claim another address to get round the limits of logins, codes and forms.
+ * Kasmin behind a reverse proxy. The global settings name the kind of proxy – Cloudflare, or a proxy of its own (nginx,
+ * Apache, Caddy, Traefik, HAProxy …) with its addresses. Kasmin then takes the address of the browser and the scheme (https)
+ * from the headers of this kind – and only when the request comes from one of its addresses (for Cloudflare: the list of its
+ * address ranges, CloudflareIps). Headers from anybody else are ignored, so nobody can claim another address to get round the
+ * limits of logins, codes and forms. A proxy of its own is believed only the address and the scheme, never a host or port:
+ * links are made from the public address, and a proxy that passes on what the browser sent cannot change them.
  *
  * KASMIN_TRUSTED_PROXIES (environment, e.g. the container) still works: without the setting as before (every X-Forwarded-*
  * header of these addresses); with the setting its addresses are trusted in addition, with the headers of the chosen kind.
@@ -25,7 +26,7 @@ use Throwable;
  */
 final class Proxy
 {
-    public const array TYPES = ['cloudflare', 'nginx', 'apache', 'caddy', 'traefik', 'haproxy', 'other'];
+    public const array TYPES = ['cloudflare', 'own'];
 
     public const string ENABLED = 'proxy_enabled';
 
@@ -66,23 +67,13 @@ final class Proxy
     /** The headers each kind of proxy sends (shown in the settings, the status and the documentation). */
     public const array HEADER_NAMES = [
         'cloudflare' => ['CF-Connecting-IP', 'X-Forwarded-Proto'],
-        'nginx' => ['X-Forwarded-For', 'X-Real-IP', 'X-Forwarded-Proto'],
-        'apache' => ['X-Forwarded-For', 'X-Forwarded-Host', 'X-Forwarded-Proto'],
-        'caddy' => ['X-Forwarded-For', 'X-Forwarded-Proto', 'X-Forwarded-Host'],
-        'traefik' => ['X-Forwarded-For', 'X-Forwarded-Proto', 'X-Forwarded-Host'],
-        'haproxy' => ['X-Forwarded-For', 'X-Forwarded-Proto'],
-        'other' => ['X-Forwarded-For', 'X-Forwarded-Proto', 'X-Forwarded-Host', 'X-Forwarded-Port'],
+        'own' => ['X-Forwarded-For', 'X-Real-IP', 'X-Forwarded-Proto'],
     ];
 
     /** The same as bits of Symfony (CF-Connecting-IP and X-Real-IP are copied into X-Forwarded-For first, see normalise()). */
     private const array HEADERS = [
         'cloudflare' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO,
-        'nginx' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO,
-        'apache' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PROTO,
-        'caddy' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_HOST,
-        'traefik' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_HOST,
-        'haproxy' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO,
-        'other' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT,
+        'own' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO,
     ];
 
     /** Only KASMIN_TRUSTED_PROXIES, no setting: the headers Laravel trusts by default. */
@@ -246,10 +237,10 @@ final class Proxy
      * whatever the browser sent; without it the address of the connection counts). A proxy of KASMIN_TRUSTED_PROXIES in front
      * of Kasmin passes CF-Connecting-IP on from anybody who reaches it: the header counts only when the address that proxy saw
      * (the last one it added to X-Forwarded-For) is one of Cloudflare's – otherwise the address of the connection counts (before
-     * 0.52). nginx: X-Real-IP when there is no X-Forwarded-For; both, and they disagree on the visitor (one of them came
-     * from the browser through a proxy that sets only the other) – the address of the connection. A forwarded scheme, host or
-     * port with several values (a proxy that appends to what the browser sent, like Apache) counts with its last value – the
-     * one the nearest proxy added.
+     * 0.52). A proxy of its own: X-Real-IP when there is no X-Forwarded-For (nginx sends only what its configuration sets);
+     * both, and they disagree on the visitor (one of them came from the browser through a proxy that sets only the other) – the
+     * address of the connection. A forwarded scheme with several values (a proxy that appends to what the browser sent, like
+     * Apache) counts with its last value – the one the nearest proxy added.
      *
      * @param  list<string>  $cloudflare  the ranges of Cloudflare
      */
@@ -266,7 +257,7 @@ final class Proxy
             } else {
                 $headers->remove('X-Forwarded-For');
             }
-        } elseif ($type === 'nginx') {
+        } else {
             $real = trim((string) $headers->get('X-Real-IP'));
             $real = filter_var($real, FILTER_VALIDATE_IP) !== false ? $real : null;
             if (! $headers->has('X-Forwarded-For')) {
@@ -277,12 +268,10 @@ final class Proxy
                 $headers->remove('X-Forwarded-For');
             }
         }
-        foreach (['X-Forwarded-Proto', 'X-Forwarded-Host', 'X-Forwarded-Port'] as $name) {
-            $value = $headers->get($name);
-            if (is_string($value) && str_contains($value, ',')) {
-                $parts = explode(',', $value);
-                $headers->set($name, trim((string) end($parts)));
-            }
+        $scheme = $headers->get('X-Forwarded-Proto');
+        if (is_string($scheme) && str_contains($scheme, ',')) {
+            $parts = explode(',', $scheme);
+            $headers->set('X-Forwarded-Proto', trim((string) end($parts)));
         }
     }
 

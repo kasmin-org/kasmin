@@ -366,7 +366,7 @@ wird nichts angezeigt.
 Ein **Reverse-Proxy** nimmt die Anfragen der Browser entgegen und reicht sie an Kasmin weiter: ein eigener Webserver davor (nginx,
 Apache, Caddy, Traefik, HAProxy), der Frontserver eines Hosters oder **Cloudflare** (auch vor kasmin.org und den
 Demos). Kasmin sieht dann jede Verbindung vom Proxy kommen, nicht von den Besucher:innen. Ohne Einstellung hat das Folgen
-(vollständige Konfigurationen jeder Art, Schritt für Schritt: [Proxy-Konfigurationen](../admin/proxies.md)):
+(vollständige Konfigurationen für jeden Proxy, Schritt für Schritt: [Proxy-Konfigurationen](../admin/proxies.md)):
 
 - **Grenzen je Adresse** gelten für alle gemeinsam: Anmeldecodes senden (5 je Minute), Codes eingeben und Anmeldelinks öffnen
   (je 10 je Minute), öffentliche Formulare und Anmeldungen (5 je Minute), der Installer, der Code beim Sichern des Schlüssels, die REST-API ohne
@@ -394,13 +394,13 @@ wirklich vom Proxy kommt – sonst könnte jede:r dieselben Kopfzeilen senden un
 
 ### Die Einstellung
 
-*Administration → Globale Einstellungen → Proxy* (Administrator:innen; eine Warnung verlinkt direkt dorthin):
+*Administration → Globale Einstellungen*, Abschnitt **Technik** am Ende der Seite (Administrator:innen; eine Warnung verlinkt direkt
+dorthin):
 
 1. **Betrieb hinter einem Proxy?** – aus: Kasmin vertraut keiner Kopfzeile (nur `KASMIN_TRUSTED_PROXIES`, [unten](#kasmin_trusted_proxies-und-die-einstellung)).
-2. **Art des Proxys** (durchsuchbar): Cloudflare, nginx, Apache (mod_proxy), Caddy, Traefik, HAProxy, Sonstiger Reverse-Proxy.
-   Unter der Auswahl sagt ein kurzer Text, welchen Kopfzeilen Kasmin dann vertraut, was der Proxy senden muss, und verlinkt
-   hierher.
-3. **Adressen des Proxys** – für jede Art außer Cloudflare: die IP-Adressen oder Bereiche (CIDR), von denen der Proxy verbindet,
+2. **Art des Proxys**: *Cloudflare* oder *Eigener Proxy (z. B. nginx, Apache, Caddy, Traefik, HAProxy)*. Unter der Auswahl sagt
+   ein kurzer Text, welchen Kopfzeilen Kasmin dann vertraut, was der Proxy senden muss, und verlinkt hierher.
+3. **Adressen des Proxys** – nur bei einem eigenen Proxy: die IP-Adressen oder Bereiche (CIDR), von denen der Proxy verbindet,
    durch Beistriche getrennt, z. B. `127.0.0.1` (der Proxy läuft auf demselben Server), `10.0.0.5, 10.0.0.6` oder
    `172.16.0.0/12` (ein Docker-Netz). Höchstens 50 Einträge; ein Bereich weiter als `/8` (IPv4) oder `/16` (IPv6) wird
    abgelehnt – er würde den Kopfzeilen fast aller vertrauen. Für Cloudflare verwendet Kasmin die Liste von Cloudflare
@@ -418,14 +418,19 @@ Adressen:
 | Art | Kasmin vertraut | Was der Proxy tun muss |
 |---|---|---|
 | Cloudflare | `CF-Connecting-IP` (Adresse), `X-Forwarded-Proto` | nichts – Cloudflare setzt beide und überschreibt, was der Browser gesendet hat. SSL/TLS-Modus „Vollständig (streng)“ |
-| nginx | `X-Forwarded-For` (ohne sie `X-Real-IP`), `X-Forwarded-Proto` | nginx sendet **keine** von selbst: die `proxy_set_header`-Zeilen unten |
-| Apache (mod_proxy) | `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` | mod_proxy sendet `X-Forwarded-For`, `-Host` und `-Server` (Kasmin braucht `-Server` nicht), aber **nicht** das Schema: `RequestHeader set X-Forwarded-Proto "https"` |
-| Caddy | `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` | nichts – `reverse_proxy` sendet sie |
-| Traefik | `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` | nichts – Traefik sendet sie |
-| HAProxy | `X-Forwarded-For`, `X-Forwarded-Proto` | `option forwardfor`; für das Schema `http-request set-header X-Forwarded-Proto https if { ssl_fc }`. Das **PROXY-Protokoll** (`send-proxy`) wird **nicht unterstützt** |
-| Sonstiger Reverse-Proxy | `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Forwarded-Port` | diese Kopfzeilen selbst setzen und ersetzen, was der Browser gesendet hat |
+| Eigener Proxy | `X-Forwarded-For` (ohne sie `X-Real-IP`), `X-Forwarded-Proto` | sie selbst setzen und dabei ersetzen, was der Browser gesendet hat, und die Kopfzeile `Host` unverändert weitergeben |
 
-Die Standard-Kopfzeile `Forwarded` (RFC 7239) wird nicht gelesen. Beispiele (Kasmin hört auf `127.0.0.1:8080`, der Proxy stellt
+Was jeder eigene Proxy dafür braucht:
+
+- **nginx** sendet **keine** von selbst: die `proxy_set_header`-Zeilen unten, samt `Host $host`.
+- **Apache (mod_proxy)** sendet `X-Forwarded-For`, aber **nicht** das Schema: `RequestHeader set X-Forwarded-Proto "https"`, und
+  für den Host `ProxyPreserveHost On`.
+- **Caddy** und **Traefik**: nichts – sie senden beide und behalten den Host. Die Einstellung bekommt die Adresse des Containers
+  oder seines Docker-Netzes.
+- **HAProxy**: `option forwardfor`; für das Schema `http-request set-header X-Forwarded-Proto https if { ssl_fc }`.
+
+`X-Forwarded-Host` und `X-Forwarded-Port` liest Kasmin von keinem Proxy: Links entstehen aus der öffentlichen Adresse. Die
+Standard-Kopfzeile `Forwarded` (RFC 7239) und das **PROXY-Protokoll** (`send-proxy`) werden nicht gelesen. Beispiele (Kasmin hört auf `127.0.0.1:8080`, der Proxy stellt
 HTTPS bereit):
 
 ```
@@ -465,8 +470,6 @@ backend kasmin
     server kasmin 127.0.0.1:8080
 ```
 
-Traefik braucht für Kasmin nichts; die Einstellung bekommt die Adresse des Traefik-Containers oder seines Docker-Netzes.
-
 ### Wie Kasmin die Kopfzeilen liest
 
 - **Nur von den Adressen des Proxys.** Von jeder anderen Adresse wird jede weitergeleitete Kopfzeile ignoriert – auch eine,
@@ -480,13 +483,13 @@ Traefik braucht für Kasmin nichts; die Einstellung bekommt die Adresse des Trae
   Kasmin            von rechts: 203.0.113.7 ist nicht der Proxy → Besucher:in 203.0.113.7
   ```
 
-- **nginx:** Ohne `X-Forwarded-For` zählt `X-Real-IP`. Mit beiden müssen sie dieselbe Person nennen (`X-Real-IP` = die letzte
-  Adresse in `X-Forwarded-For`, wie mit den Zeilen unten); sonst kam einer davon vom Browser an einem Proxy vorbei, der nur den
+- **Eigener Proxy:** Ohne `X-Forwarded-For` zählt `X-Real-IP`. Mit beiden müssen sie dieselbe Person nennen (`X-Real-IP` = die letzte
+  Adresse in `X-Forwarded-For`, wie mit den nginx-Zeilen oben); sonst kam einer davon vom Browser an einem Proxy vorbei, der nur den
   anderen setzt, und es zählt die Adresse der Verbindung.
 - **Cloudflare:** `CF-Connecting-IP` ist die Besucherin oder der Besucher (sie ersetzt `X-Forwarded-For`, das Cloudflare mit
   dem weiterreicht, was der Browser gesendet hat). Ohne sie zählt die Adresse der Verbindung.
-- **Schema, Host und Port mit mehreren Werten** (Apache *hängt an*, was der Browser gesendet hat): Der **letzte** Wert zählt –
-  der, den der nächste Proxy angefügt hat. `X-Forwarded-Proto: http, https` von Apache bedeutet `https`.
+- **Ein Schema mit mehreren Werten** (Apache *hängt an*, was der Browser gesendet hat): Der **letzte** Wert zählt – der, den
+  der nächste Proxy angefügt hat. `X-Forwarded-Proto: http, https` von Apache bedeutet `https`.
 
 ### KASMIN_TRUSTED_PROXIES und die Einstellung
 
@@ -498,8 +501,8 @@ Die Umgebungsvariable `KASMIN_TRUSTED_PROXIES` (durch Beistriche getrennt, für 
 |---|---|---|---|
 | aus | leer | keine | keine |
 | aus | `10.0.0.5` | 10.0.0.5 | jede `X-Forwarded-*` (For, Host, Port, Proto, Prefix, AWS ELB) |
-| nginx, `127.0.0.1` | leer | 127.0.0.1 | die von nginx |
-| nginx, `127.0.0.1` | `10.0.0.5` | 127.0.0.1 **und** 10.0.0.5 | die von nginx (auch von 10.0.0.5) |
+| Eigener Proxy, `127.0.0.1` | leer | 127.0.0.1 | die eines eigenen Proxys |
+| Eigener Proxy, `127.0.0.1` | `10.0.0.5` | 127.0.0.1 **und** 10.0.0.5 | die eines eigenen Proxys (auch von 10.0.0.5) |
 | Cloudflare | leer | die Liste von Cloudflare | die von Cloudflare |
 | Cloudflare | `172.18.0.2` | die Liste von Cloudflare **und** 172.18.0.2 | die von Cloudflare (auch von 172.18.0.2) |
 
@@ -517,8 +520,8 @@ für beide: [Proxy-Konfigurationen → Cloudflare → eigenes nginx → Kasmin](
   Cloudflare ist; eine Anfrage, die Ihren Proxy an Cloudflare vorbei erreicht, zählt mit der Adresse Ihres Proxys. Besser
   noch: Nur Cloudflare darf Ihren Proxy erreichen (Firewall: nur die [Bereiche von Cloudflare](https://www.cloudflare.com/ips/)).
 - Den eigenen Proxy die Besucher:innen ermitteln lassen (nginx: `set_real_ip_from` mit den Bereichen von Cloudflare und
-  `real_ip_header CF-Connecting-IP`; er sendet die Adresse dann in `X-Real-IP` und `X-Forwarded-For`) und diesen Proxy in der
-  Einstellung wählen.
+  `real_ip_header CF-Connecting-IP`; er sendet die Adresse dann in `X-Real-IP` und `X-Forwarded-For`) und **Eigener Proxy** mit
+  seiner Adresse wählen.
 
 ### Die Adressliste von Cloudflare
 

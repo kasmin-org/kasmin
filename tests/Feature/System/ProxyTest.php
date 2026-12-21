@@ -128,26 +128,19 @@ class ProxyTest extends TestCase
         $spoof = ['X-Forwarded-For' => '198.51.100.1', 'X-Real-IP' => '198.51.100.1', 'CF-Connecting-IP' => '198.51.100.1', 'X-Forwarded-Proto' => 'https'];
 
         return [
-            'nginx: X-Forwarded-For and the scheme from the proxy' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
-            'nginx: X-Real-IP without X-Forwarded-For' => ['nginx', '10.0.0.5', ['X-Real-IP' => self::VISITOR], self::VISITOR, false],
-            'nginx: an address the browser put in front is not taken' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1, '.self::VISITOR], self::VISITOR, false],
+            'own: X-Forwarded-For and the scheme from the proxy' => ['own', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
+            'own: X-Real-IP without X-Forwarded-For' => ['own', '10.0.0.5', ['X-Real-IP' => self::VISITOR], self::VISITOR, false],
+            'own: an address the browser put in front is not taken' => ['own', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1, '.self::VISITOR], self::VISITOR, false],
             // Both headers must name the same visitor – one of them may come from the browser, past a proxy
             // that sets only the other.
-            'nginx: X-Real-IP and X-Forwarded-For of the proxy agree' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1, '.self::VISITOR, 'X-Real-IP' => self::VISITOR], self::VISITOR, false],
-            'nginx: X-Forwarded-For of the browser past a proxy that sets X-Real-IP' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1', 'X-Real-IP' => self::VISITOR], '10.0.0.5', false],
-            'nginx: X-Real-IP of the browser past a proxy that sets X-Forwarded-For' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Real-IP' => '198.51.100.1'], '10.0.0.5', false],
-            'nginx: a range of the setting' => ['nginx', '172.18.0.3', ['X-Forwarded-For' => self::VISITOR], self::VISITOR, false],
-            'nginx: headers of anybody else are ignored' => ['nginx', '192.0.2.44', $spoof, '192.0.2.44', false],
-            'nginx: CF-Connecting-IP is not an nginx header' => ['nginx', '10.0.0.5', ['CF-Connecting-IP' => self::VISITOR], '10.0.0.5', false],
-            'apache: X-Forwarded-For' => ['apache', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
-            'apache: headers of anybody else are ignored' => ['apache', '192.0.2.44', $spoof, '192.0.2.44', false],
-            'caddy' => ['caddy', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
-            'traefik' => ['traefik', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
-            'traefik: headers of anybody else are ignored' => ['traefik', '192.0.2.44', $spoof, '192.0.2.44', false],
-            'haproxy' => ['haproxy', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
-            'haproxy: X-Real-IP is not taken' => ['haproxy', '10.0.0.5', ['X-Real-IP' => self::VISITOR], '10.0.0.5', false],
-            'other' => ['other', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
-            'other: headers of anybody else are ignored' => ['other', '192.0.2.44', $spoof, '192.0.2.44', false],
+            'own: X-Real-IP and X-Forwarded-For of the proxy agree' => ['own', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1, '.self::VISITOR, 'X-Real-IP' => self::VISITOR], self::VISITOR, false],
+            'own: X-Forwarded-For of the browser past a proxy that sets X-Real-IP' => ['own', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1', 'X-Real-IP' => self::VISITOR], '10.0.0.5', false],
+            'own: X-Real-IP of the browser past a proxy that sets X-Forwarded-For' => ['own', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Real-IP' => '198.51.100.1'], '10.0.0.5', false],
+            'own: a range of the setting' => ['own', '172.18.0.3', ['X-Forwarded-For' => self::VISITOR], self::VISITOR, false],
+            // A visitor who is not behind the trusted proxy: none of its headers counts, also not the scheme.
+            'own: headers of anybody else are ignored' => ['own', '192.0.2.44', $spoof, '192.0.2.44', false],
+            'own: headers from just outside a range are ignored' => ['own', '172.19.0.3', $spoof, '172.19.0.3', false],
+            'own: CF-Connecting-IP is not a header of a proxy of its own' => ['own', '10.0.0.5', ['CF-Connecting-IP' => self::VISITOR], '10.0.0.5', false],
             'cloudflare: CF-Connecting-IP, not X-Forwarded-For' => ['cloudflare', self::CLOUDFLARE, ['CF-Connecting-IP' => self::VISITOR, 'X-Forwarded-For' => '198.51.100.1', 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
             'cloudflare: IPv6 range' => ['cloudflare', '2400:cb00::1', ['CF-Connecting-IP' => self::VISITOR], self::VISITOR, false],
             'cloudflare: without CF-Connecting-IP the connection counts' => ['cloudflare', self::CLOUDFLARE, ['X-Forwarded-For' => '198.51.100.1'], self::CLOUDFLARE, false],
@@ -168,21 +161,15 @@ class ProxyTest extends TestCase
         $this->assertSame([$address, $https], [$seen['ip'], $seen['secure']]);
     }
 
-    public function test_the_host_and_port_are_taken_only_from_the_kinds_that_send_them_and_with_the_value_of_the_nearest_proxy(): void
+    public function test_no_proxy_of_the_setting_changes_the_host_and_the_scheme_counts_with_the_value_of_the_nearest_proxy(): void
     {
         $headers = ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Host' => 'evil.example, kasmin.example', 'X-Forwarded-Port' => '8443', 'X-Forwarded-Proto' => 'http, https'];
-        $this->proxy('apache', '10.0.0.5');
+        $this->proxy('own', '10.0.0.5');
         $seen = $this->probe('10.0.0.5', $headers);
-        // Apache appends to what the browser sent: the last value is the one of the proxy.
-        $this->assertSame(['kasmin.example', true, 443], [$seen['host'], $seen['secure'], $seen['port']]);
-
-        $this->proxy('other', '10.0.0.5');
-        $this->assertSame(['kasmin.example', 8443], [($seen = $this->probe('10.0.0.5', $headers))['host'], $seen['port']]);
-
-        foreach (['haproxy', 'nginx'] as $type) {
-            $this->proxy($type, '10.0.0.5');
-            $this->assertSame('localhost', $this->probe('10.0.0.5', $headers)['host'], $type.' sends no X-Forwarded-Host');
-        }
+        // A proxy like Apache appends to what the browser sent: the last value is the one of the proxy. Links are made from the
+        // public address, so neither a forwarded host nor a port is believed – a proxy that passes them on cannot change them.
+        $this->assertSame(['localhost', true], [$seen['host'], $seen['secure']]);
+        $this->assertNotSame(8443, $seen['port']);
         $this->storeCloudflareList();
         $this->proxy('cloudflare');
         $this->assertSame('localhost', $this->probe(self::CLOUDFLARE, $headers + ['CF-Connecting-IP' => self::VISITOR])['host']);
@@ -211,7 +198,7 @@ class ProxyTest extends TestCase
         $this->assertStringContainsString('not-an-address', (string) ($check['detail'] ?? ''));
 
         // With the setting: the addresses of both, the headers of the chosen kind.
-        $this->proxy('nginx', '10.0.0.5');
+        $this->proxy('own', '10.0.0.5');
         $this->assertSame(self::VISITOR, $this->probe('10.0.0.5', ['X-Forwarded-For' => self::VISITOR])['ip']);
         $seen = $this->probe('10.0.0.9', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Host' => 'kasmin.example']);
         $this->assertSame([self::VISITOR, 'localhost'], [$seen['ip'], $seen['host']]);
@@ -283,7 +270,7 @@ class ProxyTest extends TestCase
 
     public function test_switched_off_the_settings_trust_nothing(): void
     {
-        $this->proxy('nginx', '10.0.0.5');
+        $this->proxy('own', '10.0.0.5');
         Settings::set(Proxy::ENABLED, '0');
         app(Proxy::class)->refresh();
 
@@ -293,7 +280,7 @@ class ProxyTest extends TestCase
     public function test_the_settings_are_read_from_a_compiled_file_without_the_database(): void
     {
         $file = $this->useCacheFile();
-        $this->proxy('nginx', '10.0.0.5');
+        $this->proxy('own', '10.0.0.5');
         $this->assertFileExists($file);
 
         // Changed behind its back: a new request still reads the file – no query of the settings.
@@ -495,7 +482,7 @@ class ProxyTest extends TestCase
 
         // Another kind of proxy: nothing is noted, an open warning resolves on saving.
         $monitor->checkDirect();
-        $this->proxy('nginx', '10.0.0.5');
+        $this->proxy('own', '10.0.0.5');
         $this->probe('192.0.2.44', []);
         $this->assertFileDoesNotExist($cache.'.direct');
     }
@@ -571,15 +558,15 @@ class ProxyTest extends TestCase
         // A switch with values – switching on opens the dialog with the kind of proxy and its addresses.
         $page = Livewire::test(GlobalSettingsPage::class)->assertSchemaStateSet([Proxy::ENABLED => false])->assertFormFieldDoesNotExist(Proxy::TYPE)
             ->set('data.'.Proxy::ENABLED, true)->assertActionMounted('switchValues')
-            ->setActionData([Proxy::TYPE => 'nginx'])
+            ->setActionData([Proxy::TYPE => 'own'])
             ->setActionData([Proxy::ADDRESSES => '127.0.0.1, 0.0.0.0/0, example.org'])->callMountedAction()->assertHasActionErrors([Proxy::ADDRESSES])
             ->setActionData([Proxy::ADDRESSES => ''])->callMountedAction()->assertHasActionErrors([Proxy::ADDRESSES => 'required']);
         $this->assertFalse(Settings::bool(Proxy::ENABLED));
-        $page->setActionData([Proxy::ADDRESSES => " 127.0.0.1 ,172.18.0.0/16\n::1 "])->callMountedAction()->assertHasNoActionErrors()->assertSee('nginx · 127.0.0.1, 172.18.0.0/16, ::1');
+        $page->setActionData([Proxy::ADDRESSES => " 127.0.0.1 ,172.18.0.0/16\n::1 "])->callMountedAction()->assertHasNoActionErrors()->assertSee('Own proxy (e.g. nginx, Apache, Caddy, Traefik, HAProxy) · 127.0.0.1, 172.18.0.0/16, ::1');
         Settings::flush();
-        $this->assertSame(['1', 'nginx', '127.0.0.1, 172.18.0.0/16, ::1'], [Settings::get(Proxy::ENABLED), Settings::get(Proxy::TYPE), Settings::get(Proxy::ADDRESSES)]);
+        $this->assertSame(['1', 'own', '127.0.0.1, 172.18.0.0/16, ::1'], [Settings::get(Proxy::ENABLED), Settings::get(Proxy::TYPE), Settings::get(Proxy::ADDRESSES)]);
         $entry = AuditEvent::query()->where('action', 'settings.proxy_changed')->sole();
-        $this->assertEquals(['before' => ['enabled' => false, 'type' => null, 'addresses' => ''], 'after' => ['enabled' => true, 'type' => 'nginx', 'addresses' => '127.0.0.1, 172.18.0.0/16, ::1']], $entry->changes);
+        $this->assertEquals(['before' => ['enabled' => false, 'type' => null, 'addresses' => ''], 'after' => ['enabled' => true, 'type' => 'own', 'addresses' => '127.0.0.1, 172.18.0.0/16, ::1']], $entry->changes);
         $this->assertSame('system', $entry->category);
 
         // Cloudflare ("change" while on): no field for addresses; the list is fetched at once.

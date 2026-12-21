@@ -128,7 +128,7 @@ output of the container) therefore shows the address of the connection, the audi
 
 `KASMIN_TLS=off` (the proxy provides HTTPS and forwards to port 80), and tell Kasmin the proxy – in one of two ways, or both:
 
-- **The setting** *Administration → Global settings → Proxy*: the kind (Traefik, Caddy, nginx …) and the address or network of
+- **The setting** *Administration → Global settings → Technical*: the kind *Own proxy* and the address or network of
   the proxy. Kasmin trusts exactly the headers of that kind. Recommended.
 - **`KASMIN_TRUSTED_PROXIES`** with the address or network of the proxy: works before the first login and is kept with the
   container. Without the setting every `X-Forwarded-*` header of these addresses is trusted; with the setting

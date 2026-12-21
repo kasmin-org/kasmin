@@ -355,7 +355,7 @@ check is skipped in the official Docker image (it serves `public/` only) and for
 A **reverse proxy** takes the requests of the browsers and passes them on to Kasmin: a web server of your own in front of it
 (nginx, Apache, Caddy, Traefik, HAProxy), the front server of a hoster, or **Cloudflare**. Kasmin then
 sees every connection coming from the proxy, not from the visitor. Without a setting this has
-consequences (complete configurations of every kind, step by step: [Proxy configurations](../admin/proxies.md)):
+consequences (complete configurations of every proxy, step by step: [Proxy configurations](../admin/proxies.md)):
 
 - **Limits per address** count for all visitors together: sending login codes (5 per minute), entering codes and opening login
   links (10 per minute each), public forms and registrations (5 per minute), the installer, the code that confirms saving the key, the REST API
@@ -382,12 +382,12 @@ proxy – anybody else could send the same headers and claim any address:
 
 ### The setting
 
-*Administration → Global settings → Proxy* (administrators; a warning links straight to it):
+*Administration → Global settings*, section **Technical** at the end of the page (administrators; a warning links straight to it):
 
 1. **Running behind a proxy?** – off: Kasmin trusts no header (only `KASMIN_TRUSTED_PROXIES`, [below](#kasmin_trusted_proxies-and-the-setting)).
-2. **Kind of proxy** (searchable): Cloudflare, nginx, Apache (mod_proxy), Caddy, Traefik, HAProxy, Other reverse proxy. Below
-   the choice a short text says which headers Kasmin then trusts, what the proxy must send, and links here.
-3. **Addresses of the proxy** – for every kind except Cloudflare: the IP addresses or ranges (CIDR) the proxy connects from,
+2. **Kind of proxy**: *Cloudflare* or *Own proxy (e.g. nginx, Apache, Caddy, Traefik, HAProxy)*. Below the choice a short
+   text says which headers Kasmin then trusts, what the proxy must send, and links here.
+3. **Addresses of the proxy** – only for an own proxy: the IP addresses or ranges (CIDR) the proxy connects from,
    separated by commas, e.g. `127.0.0.1` (the proxy runs on the same server), `10.0.0.5, 10.0.0.6` or `172.16.0.0/12` (a Docker
    network). At most 50 entries; a range wider than `/8` (IPv4) or `/16` (IPv6) is refused – it would trust the headers of
    nearly anybody. For Cloudflare Kasmin uses the list of Cloudflare ([below](#the-address-list-of-cloudflare)).
@@ -403,14 +403,19 @@ Kasmin trusts exactly the headers the proxy sends **by itself** (or with the lin
 | Kind | Kasmin trusts | What the proxy must do |
 |---|---|---|
 | Cloudflare | `CF-Connecting-IP` (address), `X-Forwarded-Proto` | nothing – Cloudflare sets both and overwrites what the browser sent. SSL/TLS mode "Full (strict)" |
-| nginx | `X-Forwarded-For` (or `X-Real-IP` without it), `X-Forwarded-Proto` | nginx sends **none** by itself: the `proxy_set_header` lines below |
-| Apache (mod_proxy) | `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` | mod_proxy sends `X-Forwarded-For`, `-Host` and `-Server` (Kasmin needs no `-Server`), but **not** the scheme: `RequestHeader set X-Forwarded-Proto "https"` |
-| Caddy | `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` | nothing – `reverse_proxy` sends them |
-| Traefik | `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` | nothing – Traefik sends them |
-| HAProxy | `X-Forwarded-For`, `X-Forwarded-Proto` | `option forwardfor`; for the scheme `http-request set-header X-Forwarded-Proto https if { ssl_fc }`. The **PROXY protocol** (`send-proxy`) is **not supported** |
-| Other reverse proxy | `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Forwarded-Port` | set these headers itself and replace what the browser sent |
+| Own proxy | `X-Forwarded-For` (or `X-Real-IP` without it), `X-Forwarded-Proto` | set them itself, replacing what the browser sent, and pass the `Host` header on unchanged |
 
-The standard header `Forwarded` (RFC 7239) is not read. Examples (Kasmin listens on `127.0.0.1:8080`, the proxy provides HTTPS):
+What each own proxy needs for this:
+
+- **nginx** sends **none** by itself: the `proxy_set_header` lines below, `Host $host` included.
+- **Apache (mod_proxy)** sends `X-Forwarded-For`, but **not** the scheme: `RequestHeader set X-Forwarded-Proto "https"`, and
+  `ProxyPreserveHost On` for the host.
+- **Caddy** and **Traefik**: nothing – they send both and keep the host. The setting gets the address of the container or its
+  Docker network.
+- **HAProxy**: `option forwardfor`; for the scheme `http-request set-header X-Forwarded-Proto https if { ssl_fc }`.
+
+Kasmin never reads `X-Forwarded-Host` or `X-Forwarded-Port` from a proxy: links are made from the public address. The standard
+header `Forwarded` (RFC 7239) and the **PROXY protocol** (`send-proxy`) are not read. Examples (Kasmin listens on `127.0.0.1:8080`, the proxy provides HTTPS):
 
 ```
 # nginx – in the server block of the site
@@ -449,8 +454,6 @@ backend kasmin
     server kasmin 127.0.0.1:8080
 ```
 
-Traefik needs nothing for Kasmin; the setting gets the address of the Traefik container or its Docker network.
-
 ### How Kasmin reads the headers
 
 - **Only from the addresses of the proxy.** From any other address every forwarded header is ignored – also a correct-looking
@@ -464,13 +467,13 @@ Traefik needs nothing for Kasmin; the setting gets the address of the Traefik co
   Kasmin            from the right: 203.0.113.7 is not the proxy → visitor 203.0.113.7
   ```
 
-- **nginx:** without `X-Forwarded-For`, `X-Real-IP` counts. With both, they must name the same visitor (`X-Real-IP` = the
-  last address in `X-Forwarded-For`, as with the lines below); otherwise one of them came from the browser past a proxy that
+- **Own proxy:** without `X-Forwarded-For`, `X-Real-IP` counts. With both, they must name the same visitor (`X-Real-IP` = the
+  last address in `X-Forwarded-For`, as with the nginx lines above); otherwise one of them came from the browser past a proxy that
   sets only the other, and the address of the connection counts.
 - **Cloudflare:** `CF-Connecting-IP` is the visitor (it replaces `X-Forwarded-For`, which Cloudflare passes on with what the
   browser sent). Without it, the address of the connection counts.
-- **Scheme, host and port with several values** (Apache *appends* to what the browser sent): the **last** value counts – the
-  one the nearest proxy added. `X-Forwarded-Proto: http, https` from Apache means `https`.
+- **A scheme with several values** (Apache *appends* to what the browser sent): the **last** value counts – the one the
+  nearest proxy added. `X-Forwarded-Proto: http, https` from Apache means `https`.
 
 ### KASMIN_TRUSTED_PROXIES and the setting
 
@@ -481,8 +484,8 @@ server of your own) works as before and is **combined** with the setting:
 |---|---|---|---|
 | off | empty | none | none |
 | off | `10.0.0.5` | 10.0.0.5 | every `X-Forwarded-*` (For, Host, Port, Proto, Prefix, AWS ELB) |
-| nginx, `127.0.0.1` | empty | 127.0.0.1 | those of nginx |
-| nginx, `127.0.0.1` | `10.0.0.5` | 127.0.0.1 **and** 10.0.0.5 | those of nginx (also from 10.0.0.5) |
+| Own proxy, `127.0.0.1` | empty | 127.0.0.1 | those of an own proxy |
+| Own proxy, `127.0.0.1` | `10.0.0.5` | 127.0.0.1 **and** 10.0.0.5 | those of an own proxy (also from 10.0.0.5) |
 | Cloudflare | empty | the list of Cloudflare | those of Cloudflare |
 | Cloudflare | `172.18.0.2` | the list of Cloudflare **and** 172.18.0.2 | those of Cloudflare (also from 172.18.0.2) |
 
@@ -499,7 +502,7 @@ for both: [Proxy configurations → Cloudflare → own nginx → Kasmin](../admi
   reaches your proxy past Cloudflare counts with the address of your proxy. Better still, let only Cloudflare reach your proxy
   (firewall: only the [ranges of Cloudflare](https://www.cloudflare.com/ips/)).
 - Let your proxy find the visitor (nginx: `set_real_ip_from` with the ranges of Cloudflare and `real_ip_header
-  CF-Connecting-IP`; it then sends the visitor in `X-Real-IP` and `X-Forwarded-For`) and choose that proxy in the setting.
+  CF-Connecting-IP`; it then sends the visitor in `X-Real-IP` and `X-Forwarded-For`) and choose **Own proxy** with its address.
 
 ### The address list of Cloudflare
 

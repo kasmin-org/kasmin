@@ -39,8 +39,8 @@ use RuntimeException;
 
 /**
  * Global settings, for administrators only: at the top the switches that take effect at once – children and
- * legal guardians, automatic updates, the reverse proxy (a switch with values) –, below them language, public address,
- * times, approvals, backups and AI, each section with its own "Save". Cost centres, funds and budgets are switched in the
+ * legal guardians, letters, automatic updates –, below them language, public address, times, approvals, backups and AI, each
+ * section with its own "Save", and at the end "Technical" with the reverse proxy (a switch with values). Cost centres, funds and budgets are switched in the
  * accounting settings (a hint with a link stays here).
  */
 class GlobalSettingsPage extends SettingsPage
@@ -140,8 +140,7 @@ class GlobalSettingsPage extends SettingsPage
                 Toggle::make(Letters::SETTING)->label(__('letters.switch.use'))->helperText(__('letters.switch.use_hint')),
                 Toggle::make('auto_update')->label(__('system.auto_update.enabled'))
                     ->helperText(fn () => app(Updater::class)->available() ? __('system.auto_update.hint') : __('system.auto_update.docker')),
-                Toggle::make(Proxy::ENABLED)->label(__('proxy.enabled'))->helperText(__('proxy.section_hint')),
-            ])->id('proxy')->visible(fn () => Permissions::administrator()),
+            ])->visible(fn () => Permissions::administrator()),
             // What is switched on and off on other pages, with its state.
             $this->withoutSave(Section::make(__('switches.elsewhere.title'))->description(__('switches.elsewhere.hint'))->visible(fn (): bool => Functions::elsewhere() !== [])
                 ->schema([View::make('filament.functions')])),
@@ -176,6 +175,10 @@ class GlobalSettingsPage extends SettingsPage
                 Radio::make('ai_processing')->label(__('admin.settings.ai_processing'))->options(__('admin.settings.ai_options'))->required()
                     ->helperText(__('admin.settings.ai_hint')),
             ]),
+            // Rarely needed, and only for whoever runs the server: last.
+            $this->switchesSection([
+                Toggle::make(Proxy::ENABLED)->label(__('proxy.enabled'))->helperText(__('proxy.section_hint')),
+            ], __('proxy.technical'), __('proxy.technical_hint'), 'technical')->id('proxy')->visible(fn () => Permissions::administrator()),
         ];
     }
 
@@ -187,7 +190,7 @@ class GlobalSettingsPage extends SettingsPage
     private function proxyFields(): array
     {
         return [
-            Select::make(Proxy::TYPE)->label(__('proxy.type'))->searchable()->live()->options(fn () => (array) __('proxy.types'))->required()->in(Proxy::TYPES),
+            Radio::make(Proxy::TYPE)->label(__('proxy.type'))->live()->options(fn () => (array) __('proxy.types'))->required()->in(Proxy::TYPES),
             Text::make(fn ($get) => self::proxyExplanation($get(Proxy::TYPE)))->visible(fn ($get) => in_array($get(Proxy::TYPE), Proxy::TYPES, true)),
             TextInput::make(Proxy::ADDRESSES)->label(__('proxy.addresses'))->helperText(__('proxy.addresses_hint'))->maxLength(1000)->placeholder('127.0.0.1')
                 ->visible(fn ($get) => in_array($get(Proxy::TYPE), Proxy::TYPES, true) && $get(Proxy::TYPE) !== 'cloudflare')
@@ -203,7 +206,7 @@ class GlobalSettingsPage extends SettingsPage
         ];
     }
 
-    /** "nginx · 127.0.0.1" next to the switch while it is on. */
+    /** "Own proxy · 127.0.0.1" next to the switch while it is on. */
     private static function proxySummary(): ?string
     {
         $current = ProxyMonitor::current();

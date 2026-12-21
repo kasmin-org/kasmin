@@ -46,7 +46,7 @@ return [
         'by_number' => 'Nach Kontonummer sortieren',
         'edit' => 'Kontenplan bearbeiten',
         'opening' => 'Eröffnungsbilanz bearbeiten',
-        'no_period' => 'Es gibt noch keine Periode: Die Stände beginnen mit der ersten Periode (Finanzen → Einstellungen → Perioden).',
+        'no_period' => 'Es gibt noch keine Periode: Die Stände beginnen mit der ersten Periode (Finanzen → Perioden).',
         'fund_line' => 'davon :fund',
     ],
     'edit' => [
@@ -79,7 +79,7 @@ return [
     'opening' => [
         'title' => 'Eröffnungsbilanz',
         'intro' => 'Was der Verein am :date, dem ersten Tag der Buchhaltung, hatte und schuldete: die Stände der Bank- und Kassakonten, die Ausstattung, Schulden und die Fonds – meist die Schlusszahlen der bisherigen Buchhaltung (Vermögensübersicht des Vorjahres). Tragen Sie sie ein und speichern Sie; Kasmin bucht die Änderung als Buchung der Art „Eröffnung“ an diesem Tag. Sie lässt sich ändern, solange die erste Periode offen ist – jedes Speichern bucht nur die Differenz, so bleibt jede Änderung im Journal nachvollziehbar.',
-        'no_period' => 'Die Eröffnungsbilanz gehört zum ersten Tag der Buchhaltung: Legen Sie zuerst die erste Periode an (Finanzen → Einstellungen → Perioden).',
+        'no_period' => 'Die Eröffnungsbilanz gehört zum ersten Tag der Buchhaltung: Legen Sie zuerst die erste Periode an (Finanzen → Perioden).',
         'closed' => 'Die erste Periode ist abgeschlossen: Die Eröffnungsbilanz lässt sich nicht mehr ändern. Öffnen Sie die erste Periode wieder, um sie zu korrigieren.',
         'automatic' => 'aus den Belegen',
         'automatic_hint' => 'Zeilen mit „aus den Belegen“ sind die offenen Posten, die Kasmin am Starttag selbst findet – noch zu bezahlende Rechnungen, offene Guthaben, ungeklärte Zahlungen, offene Auslagen. Sie sind hier nur lesbar und werden über ihre Belege korrigiert.',

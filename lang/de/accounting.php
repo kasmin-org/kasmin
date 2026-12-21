@@ -111,7 +111,7 @@ return [
         'expense_status' => '„:purpose“ ist :status – das geht jetzt nicht.',
         'iban' => 'Die IBAN ist nicht gültig.',
         'overpaid_none' => 'Es bleibt nichts übrig: Die gewählten Buchungen sind so viel wie die Zeile des Kontoauszugs oder mehr.',
-        'no_accounting' => 'Die Buchhaltung hat noch nicht begonnen: Legen Sie zuerst die erste Periode an (Finanzen → Einstellungen → Perioden).',
+        'no_accounting' => 'Die Buchhaltung hat noch nicht begonnen: Legen Sie zuerst die erste Periode an (Finanzen → Perioden).',
         'supplier_inactive' => 'Diese:r Lieferant:in ist ausgeschaltet.',
         'supplier_name_missing' => 'Geben Sie den Namen der Lieferant:in ein.',
         'supplier_name' => 'Diesen Namen hat schon ein:e andere:r Lieferant:in.',

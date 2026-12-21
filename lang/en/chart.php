@@ -46,7 +46,7 @@ return [
         'by_number' => 'Sort by account number',
         'edit' => 'Edit chart of accounts',
         'opening' => 'Edit opening balance sheet',
-        'no_period' => 'There is no period yet: the balances start with the first period (Finance → Settings → Periods).',
+        'no_period' => 'There is no period yet: the balances start with the first period (Finance → Periods).',
         'fund_line' => 'of it :fund',
     ],
     'edit' => [
@@ -79,7 +79,7 @@ return [
     'opening' => [
         'title' => 'Opening balance sheet',
         'intro' => 'What your organisation had and owed on :date, the first day of the accounting: the balances of the bank and cash accounts, the equipment, debts and the funds – usually the closing figures of the bookkeeping used before (statement of assets of the last year). Type them in and save; Kasmin books the change as a booking of the kind “Opening” on that day. You can change it as long as the first period is open – each save books only the difference, so every change stays in the journal.',
-        'no_period' => 'The opening balance sheet belongs to the first day of the accounting: create the first period first (Finance → Settings → Periods).',
+        'no_period' => 'The opening balance sheet belongs to the first day of the accounting: create the first period first (Finance → Periods).',
         'closed' => 'The first period is closed: the opening balance sheet can no longer be changed. Reopen the first period to correct it.',
         'automatic' => 'from the documents',
         'automatic_hint' => 'Lines marked “from the documents” are the open items Kasmin finds itself on the start day – invoices still to be paid, unused credits, unclear payments, expenses to pay back. They are read only here and corrected through their documents.',

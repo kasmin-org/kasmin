@@ -81,7 +81,7 @@ class PeriodsNeverAutomaticTest extends TestCase
         $this->assertSame(0, JournalEntry::query()->where('kind', 'payment')->count());
         $notice = SystemNotification::query()->where('key', 'accounting_booking')->whereNull('resolved_at')->sole();
         $this->assertStringContainsString($this->d('2028-01-03').' is after the last period “2027” ('.$this->d('2027-01-01').' – '.$this->d('2027-12-31').')', $notice->text('message', 'en'));
-        $this->assertStringContainsString('create it (Finance → Settings → Periods → New period)', $notice->text('message', 'en'));
+        $this->assertStringContainsString('create it (Finance → Periods → New period)', $notice->text('message', 'en'));
         $this->assertStringContainsString('Buchungsperioden → Neue Periode', $notice->text('message', 'de'));
         $this->assertSame(url('/admin/periods'), $notice->url);
 

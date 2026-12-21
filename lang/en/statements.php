@@ -58,7 +58,7 @@ return [
             'bmd_datev' => 'Accounting software – one row per account and counter account (close to BMD and DATEV)',
         ],
         'names' => 'With names of persons', 'names_hint' => 'Without: the person column has the public id of the person and the notes of the lines (e.g. names of participants on invoices) are left out. Booking texts stay as they were booked.',
-        'no_number' => ':count accounts used in this period have no number: the layout for accounting software then shows the name. Give them the numbers of the chart of accounts of your tax adviser (Settings → Chart of accounts).',
+        'no_number' => ':count accounts used in this period have no number: the layout for accounting software then shows the name. Give them the numbers of the chart of accounts of your tax adviser (Finance → Chart of accounts).',
         'columns' => [
             'date' => 'Date', 'number' => 'Booking number', 'receipt' => 'Receipt', 'account_number' => 'Account number', 'account' => 'Account',
             'counter_number' => 'Counter account number', 'counter' => 'Counter account', 'debit' => 'Debit', 'credit' => 'Credit', 'cost_center' => 'Cost centre',

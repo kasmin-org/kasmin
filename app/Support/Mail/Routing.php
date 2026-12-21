@@ -8,17 +8,18 @@ use App\Models\Person;
 
 /**
  * Who gets a mail about a person: as set in the template. Minors' mails go to the legal guardians by default; what
- * somebody registered without them goes only to that person.
+ * somebody of legal age registered itself goes only to that person, what a minor registered itself to it and its legal
+ * guardians.
  */
 class Routing
 {
     /** @return list<Person> */
     public static function recipients(string $templateKey, Person $person, ?Participation $participation = null): array
     {
+        $guardians = array_values($person->guardians()->get()->all());
         if ($participation?->isOwn() === true) {
-            return [$person];
+            return $participation->ownRecipients($guardians);
         }
-        $guardians = $person->guardians()->get()->all();
         $audience = MailTemplate::query()->where('key', $templateKey)->value('audience') ?? 'guardians';
 
         return array_values(match ($audience) {

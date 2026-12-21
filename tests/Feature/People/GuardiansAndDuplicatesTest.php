@@ -94,7 +94,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
         $p = app(Registrations::class)->register($this->event, $this->child, 'guest', $this->child);
         $this->assertTrue($p->isOwn());
-        $this->assertSame(['kim@example.org'], OutgoingMail::query()->where('kind', 'transactional')->pluck('to_address')->all(), 'the confirmation goes to who registered');
+        $this->assertEqualsCanonicalizing(['kim@example.org', 'alex@example.org'], OutgoingMail::query()->where('kind', 'transactional')->pluck('to_address')->all(), 'the confirmation goes to who registered and, for a minor, to its legal guardian');
         // The legal guardian sees the registration the child made itself, on both pages of the portal.
         foreach ([route('portal'), route('portal.child', $this->child->public_id)] as $url) {
             $this->actingAs($this->user)->get($url)->assertOk()->assertSee('Young weekend');

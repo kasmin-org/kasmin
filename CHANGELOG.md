@@ -369,6 +369,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   the portal no longer ask for a *category* and a *cost centre*: the treasurer chooses them at the approval. The import of people from a file no
   longer asks for a *name of the source*: every file has the source `datei`. The buttons *Import* and *Export* of forms (JSON) are gone from the
   admin interface; REST and MCP keep the definition of a form.
+- **Mails about a registration a minor made itself go to its legal guardians as well** – the confirmation, the offer of a place, the
+  confirmation of the cancellation and the mails of automations about it, as the portal and the invoice already do. What somebody of legal
+  age at the start of the event registered itself still goes to that person alone.
 
 ### Fixed (N11)
 

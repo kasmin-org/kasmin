@@ -287,8 +287,9 @@ Example: Claude is asked to issue the fee of Anna Berger as an invoice. The invo
 ## Registrations a child made itself
 
 A mailing to an event reaches the legal guardian of a minor also for a registration the child made with its own login, as for any
-other registration of the child. The mails of the registration itself (confirmation, offered place, cancellation) go to the one who
-registered.
+other registration of the child. The mails of the registration itself (confirmation, offered place, cancellation, and the mails of automations about it) go to the
+child and its legal guardians – as the portal and the invoice do. What somebody of legal age at the start of the event registered
+itself goes to that person alone.
 
 ## Unsubscribing
 

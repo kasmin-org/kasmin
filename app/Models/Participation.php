@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Events\Waitlist;
+use App\Support\Finance\Billing;
 use App\Support\People\EventMemberships;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -88,6 +89,33 @@ class Participation extends BaseModel
     public function isOwn(): bool
     {
         return $this->registered_by_id !== null && $this->registered_by_id === $this->person_id;
+    }
+
+    /**
+     * Registered by the person itself while of legal age at the start of the event: its mails go to it alone. What a minor
+     * registered itself is the business of its legal guardians too – they see it in the portal and pay its invoice
+     * (Billing::byGuardian) –, so they get its mails as well.
+     */
+    public function isOwnOfAdult(): bool
+    {
+        return $this->isOwn() && ! Billing::byGuardian($this);
+    }
+
+    /**
+     * Who gets a mail about this registration besides the legal guardians when it is the person's own: the person alone
+     * (of legal age), or the person and its legal guardians (a minor).
+     *
+     * @param  list<Person>  $guardians
+     * @return list<Person>
+     */
+    public function ownRecipients(array $guardians): array
+    {
+        $person = $this->person;
+        if ($person === null) {
+            return $guardians;
+        }
+
+        return $this->isOwnOfAdult() ? [$person] : [$person, ...array_values(array_filter($guardians, fn (Person $g): bool => ! $g->is($person)))];
     }
 
     /**

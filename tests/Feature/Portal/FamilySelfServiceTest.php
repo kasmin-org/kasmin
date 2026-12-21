@@ -263,11 +263,11 @@ class FamilySelfServiceTest extends TestCase
         $this->post('/mail/preferences/'.$this->guardian->public_id, ['List-Unsubscribe' => 'One-Click'])->assertForbidden();
     }
 
-    public function test_the_legal_guardian_sees_what_the_child_registered_itself_without_an_extra_notice(): void
+    public function test_the_legal_guardian_sees_what_the_child_registered_itself_and_gets_its_confirmation(): void
     {
         $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
         app(Registrations::class)->register($this->event, $this->child, 'child', $this->child);
-        $this->assertSame(0, OutgoingMail::query()->where('to_address', 'alex@example.org')->count(), 'no notice: the portal shows the registration');
+        $this->assertSame(1, OutgoingMail::query()->where('to_address', 'alex@example.org')->count(), 'the confirmation, no extra notice');
         $this->assertFalse(MailTemplate::query()->where('key', 'own_registration_notice')->exists());
         $this->actingAs($this->person)->get(route('portal.child', $this->child->public_id))->assertOk()->assertSee($this->event->title);
     }

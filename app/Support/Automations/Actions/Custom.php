@@ -153,7 +153,7 @@ class Custom implements Action
         $sent = 0;
         $recipients = match ($step['to'] ?? 'template') {
             'person' => [$person],
-            'guardians' => $participation?->isOwn() === true ? [$person] : ($person->guardians()->get()->all() ?: [$person]),
+            'guardians' => $participation?->isOwn() === true ? $participation->ownRecipients(array_values($person->guardians()->get()->all())) : ($person->guardians()->get()->all() ?: [$person]),
             default => Routing::recipients($template->key, $person, $participation),
         };
         foreach ($recipients as $recipient) {

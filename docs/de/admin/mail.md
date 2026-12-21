@@ -297,7 +297,9 @@ Kassier öffnet *Mails zur Freigabe*, liest sie und klickt auf *Freigeben und se
 
 Eine Aussendung an eine Veranstaltung erreicht die erziehungsberechtigte Person eines minderjährigen Kindes auch für eine
 Anmeldung, die das Kind mit dem eigenen Zugang gemacht hat, wie für jede andere Anmeldung des Kindes. Die Mails zur Anmeldung selbst
-(Bestätigung, angebotener Platz, Stornierung) gehen an die Person, die angemeldet hat.
+(Bestätigung, angebotener Platz, Stornierung und die Mails von Automatisierungen dazu) gehen an das Kind und seine
+Erziehungsberechtigten – wie Portal und Rechnung. Was jemand, der bei Beginn der Veranstaltung volljährig ist, selbst angemeldet hat,
+geht nur an diese Person.
 
 ## Abbestellen
 

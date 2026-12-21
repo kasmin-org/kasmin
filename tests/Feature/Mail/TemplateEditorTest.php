@@ -162,7 +162,7 @@ class TemplateEditorTest extends TestCase
     public function test_layout_has_footer_and_colour(): void
     {
         Settings::set('mail_color', '#0055aa');
-        Settings::set('mail_footer', "Example Camp\n<b>Street 1</b>");
+        Settings::set('organisation_footer', "Example Camp\n<b>Street 1</b>");
         $html = app(Composer::class)->layout('S', '<p><a href="https://example.org">Go</a></p>', 'en', null);
         $this->assertStringContainsString('background-color:#0055aa', $html);
         $this->assertStringContainsString('&lt;b&gt;Street 1&lt;/b&gt;', $html);

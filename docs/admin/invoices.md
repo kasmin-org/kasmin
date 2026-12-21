@@ -16,7 +16,7 @@ nothing. In the portal, everybody sees the invoices they pay.
 | Setting | Meaning |
 |---|---|
 | Name, address, e-mail, website | printed on every invoice |
-| Footer (legal notice) | e.g. register number, seat, contact – small print at the bottom of every invoice |
+| Footer (*Administration → Organisation*) | e.g. register number, seat, contact – small print at the bottom of every invoice and in every mail; something else on invoices: change the footer of their document template |
 | IBAN, BIC, bank | bank account for transfers; the IBAN is checked. Without IBAN no QR code is printed |
 | Number format | `{number}` = sequential number, `{year}` = year, e.g. `R{number}` → R516 or `{year}-{number}` → 2027-516. With `{year}` the numbers start with 1 every year (2027-1, 2027-2 … 2028-1); without it they run on over the years |
 | Next number | the next invoice gets this number. After importing old invoices, set it to the next free number |

@@ -340,6 +340,12 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **"Save for other dates" of recurring events asks one question: *Also for the following dates?*** The three questions (for this and the following or all dates, what
   I changed or all details, also roles and prices) are gone from the dialog: *Yes* carries what was changed to the following dates. All dates at once, all details and the
   roles, prices and payment plan stay with REST and MCP (`apply_to_recurrence`).
+- **BREAKING: one logo and one footer.** *Administration → Organisation* has one field **Logo** instead of *Public logo* and the logo of
+  the mails, and one field **Footer** instead of *Footer (legal notice)* and the footer of the mails. The logo is in the head of the portal and
+  the public forms, in every mail and on documents whose template shows it; the footer is in every mail and at the bottom of invoices and
+  letters. What should differ on invoices is written into the footer of their document template. The logo takes PNG or JPG (no more WebP or
+  GIF: not every mail program and PDF shows them). REST and MCP: `logo` and `organisation_footer` instead of `public_logo` and
+  `organisation_legal_footer`; the old keys answer `422`. Docker: `KASMIN_ORGANISATION_FOOTER` instead of `KASMIN_ORGANISATION_LEGAL_FOOTER`.
 
 ### Fixed (N11)
 

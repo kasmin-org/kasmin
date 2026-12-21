@@ -244,7 +244,7 @@ beidseitigen Druck: Ein Brief kann eine ungerade Seitenzahl haben.
 │     … der Text der Mail …                            │
 │ -   Beilagen: Rechnung-R17.pdf                       │  ◄ Lochmarke 148,5 mm
 │ ─                                                    │  ◄ Falzmarke 210 mm
-│                 Fußzeile (Impressum)                 │
+│                 Fußzeile der Organisation            │
 └──────────────────────────────────────────────────────┘
 ```
 

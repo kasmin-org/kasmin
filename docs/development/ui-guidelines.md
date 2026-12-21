@@ -107,7 +107,7 @@ user interface.
 
 ## 8. Public forms and portal
 
-- A header with the name and the public logo of the organisation.
+- A header with the name and the logo of the organisation.
 - The consent to data protection links the privacy policy of the organisation (`http`/`https` only); if it is missing,
   the system status warns.
 - Links to files say so ("Rechnung R1 (PDF)").

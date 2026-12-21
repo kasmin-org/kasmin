@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\Invoices;
 use App\Support\Mail\Letters;
+use App\Support\Organisation\Logo;
 use App\Support\Settings;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Storage;
@@ -70,8 +71,8 @@ class DocumentTemplatesTest extends WebhosterTestCase
         ob_start();
         imagepng($image, null, 9);
         Storage::fake('local');
-        Storage::disk('local')->put('mail-images/webhoster-logo.png', (string) ob_get_clean());
-        Settings::set('mail_logo', 'mail-images/webhoster-logo.png');
+        Storage::disk('local')->put(Logo::DIRECTORY.'/'.str_repeat('w', 32).'.png', (string) ob_get_clean());
+        Settings::set(Logo::SETTING, Logo::DIRECTORY.'/'.str_repeat('w', 32).'.png');
         $admin = $this->admin();
         foreach (DocumentTemplate::query()->get() as $template) {
             $template->update(['blocks' => array_map(fn (array $block) => $block['type'] === 'letterhead' ? ['type' => 'letterhead', 'data' => ['logo' => true] + $block['data']] : $block, $template->blockList())]);

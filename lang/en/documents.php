@@ -154,7 +154,7 @@ return [
         'line_pitch' => 'Line pitch',
     ],
     'styles' => ['normal' => 'Normal', 'heading' => 'Heading', 'small' => 'Small and grey'],
-    'sources' => ['logo' => 'Logo of the organisation (settings of the mails)', 'upload' => 'Upload an image'],
+    'sources' => ['logo' => 'Logo of the organisation (settings of the organisation)', 'upload' => 'Upload an image'],
     'placements' => [
         'flow' => 'In the text (below the block before)',
         'window_left' => 'Window left (DIN 5008 / ÖNORM A 1080: 20 mm from the left, 45 mm from the top)',

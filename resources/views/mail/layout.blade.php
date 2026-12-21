@@ -1,5 +1,5 @@
 {{-- A mail made of a template, or a notification: its text between the marks (MailBody), the footer of the organisation and the links. --}}
-@php($footer = trim((string) \App\Support\Settings::get('mail_footer')))
+@php($footer = trim((string) \App\Support\Settings::get('organisation_footer')))
 <x-mail.frame :title="$subject" :locale="$locale">
 {!! \App\Support\Mail\MailBody::START !!}{!! $body !!}{!! \App\Support\Mail\MailBody::END !!}
 <x-slot:footer>

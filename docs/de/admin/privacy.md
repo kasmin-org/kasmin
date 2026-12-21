@@ -9,10 +9,10 @@ Eingegebenes verloren geht). Solange die Adresse fehlt, steht der Text ohne Link
 zeigt eine **Warnung**. REST/MCP: `privacy_policy_url` in `PATCH /settings` / `update_settings`. Mehr:
 [Öffentliche Formulare und Portal](../operations/public-forms.md#datenschutzerklärung-und-organisation).
 
-*Administration → Organisation → Öffentliches Logo*: ein PNG, JPG oder WebP (höchstens 1 MB), das im Kopf des Portals
-und der öffentlichen Formulare neben dem Namen der Organisation steht – für alle sichtbar, anders als das Logo der Mails.
-*Land der Organisation* wird bei einer neuen Person als Land vorgeschlagen. REST/MCP: `public_logo` (Base64) und
-`organisation_country` ([Details](../operations/public-forms.md#das-öffentliche-logo)).
+*Administration → Organisation → Logo*: ein PNG oder JPG (höchstens 1 MB), das im Kopf des Portals und der öffentlichen
+Formulare neben dem Namen der Organisation steht, in jeder Mail und auf Dokumenten, deren Vorlage es zeigt – für alle
+sichtbar. *Land der Organisation* wird bei einer neuen Person als Land vorgeschlagen. REST/MCP: `logo` (Base64) und
+`organisation_country` ([Details](../operations/public-forms.md#das-logo)).
 
 ## Löschanfragen
 

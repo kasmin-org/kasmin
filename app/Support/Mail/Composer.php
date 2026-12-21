@@ -134,7 +134,7 @@ class Composer
 
     private static function textFooter(): string
     {
-        $footer = trim((string) Settings::get('mail_footer'));
+        $footer = trim((string) Settings::get('organisation_footer'));
 
         return $footer === '' ? '' : $footer."\n\n";
     }

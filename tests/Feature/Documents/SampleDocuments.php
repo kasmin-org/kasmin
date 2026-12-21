@@ -31,7 +31,7 @@ trait SampleDocuments
         Settings::set('organisation_website', 'https://example.org');
         Settings::set('organisation_iban', 'AT611904300234573201');
         Settings::set('organisation_bic', 'BKAUATWW');
-        Settings::set('organisation_legal_footer', "Summer Club · Register no. 123456789\nBank: Example Bank");
+        Settings::set('organisation_footer', "Summer Club · Register no. 123456789\nBank: Example Bank");
         $this->payer = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Krause', 'birth_date' => '1950-04-01',
             'street' => 'Garden lane 4', 'postal_code' => '1234', 'city' => 'Hilltown', 'country' => 'AT', 'postal_mail' => true]);
     }

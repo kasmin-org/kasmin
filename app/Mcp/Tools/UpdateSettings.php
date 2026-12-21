@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('update_settings')]
-#[Description('Changes settings of the organisation; only the fields that are sent change. They apply to everybody at once (e.g. the name and legal footer on all invoices and mails). Changing expense_four_eyes (expense claims approved by a second person) also needs the permission approvals:decide. use_accounting alone also works with finance:write. Retention periods, bank data and other settings that delete something or redirect money or data are changed only in the admin interface (refused here). Show the human the change and ask first.')]
+#[Description('Changes settings of the organisation; only the fields that are sent change. They apply to everybody at once (e.g. the name and footer on all invoices and mails). Changing expense_four_eyes (expense claims approved by a second person) also needs the permission approvals:decide. use_accounting alone also works with finance:write. Retention periods, bank data and other settings that delete something or redirect money or data are changed only in the admin interface (refused here). Show the human the change and ask first.')]
 #[IsDestructive]
 class UpdateSettings extends ApiTool
 {
@@ -25,7 +25,7 @@ class UpdateSettings extends ApiTool
 
     public function handle(Request $request): Response
     {
-        return $this->callEndpoint($this->argsWithClear($request, ['organisation_address', 'organisation_email', 'organisation_website', 'organisation_country', 'privacy_policy_url', 'public_logo', 'organisation_legal_footer', 'digest_time', 'approval_days', 'approval_summary_time']));
+        return $this->callEndpoint($this->argsWithClear($request, ['organisation_address', 'organisation_email', 'organisation_website', 'organisation_country', 'privacy_policy_url', 'logo', 'organisation_footer', 'digest_time', 'approval_days', 'approval_summary_time']));
     }
 
     /** @return array<string, Type> */
@@ -39,8 +39,8 @@ class UpdateSettings extends ApiTool
             'currency' => $schema->string()->enum(['EUR', 'CHF'])->description('currency of every amount; only until something is invoiced, paid or booked'),
             'organisation_country' => $schema->string()->description('country of the organisation (ISO code, e.g. AT), proposed for a new person'),
             'privacy_policy_url' => $schema->string()->description('address (URL) of the privacy policy, linked at the consent of the public forms; empty: the system status warns'),
-            'public_logo' => $schema->string()->description('public logo next to the name in the head of the portal and the public forms: base64 of a PNG, JPEG or WebP image (at most 1 MB, also a data URI); visible to everybody. get_settings returns its address'),
-            'organisation_legal_footer' => $schema->string()->description('legal footer of invoices and mails'),
+            'logo' => $schema->string()->description('logo of the organisation – head of the portal and the public forms, the mails and documents whose template shows it: base64 of a PNG or JPEG image (at most 1 MB, also a data URI); visible to everybody. get_settings returns its address'),
+            'organisation_footer' => $schema->string()->description('footer of every mail and of the documents whose template shows it (legal notice: seat, register number, contact)'),
             'invoice_due_days' => $schema->integer()->description('days until an invoice is due'),
             'invoice_reminder_days_before' => $schema->integer()->description('days before the due date for the reminder'),
             'invoice_overdue_days' => $schema->string()->description('days after the due date for the overdue reminders, separated by commas, e.g. "7,21"'),
@@ -57,7 +57,7 @@ class UpdateSettings extends ApiTool
             'use_expenses' => $schema->boolean()->description('use expense claims of the team: false = the tools of the expense claims answer HTTP 409 and the portal has no page for them; off only while no claim is open'),
             'use_balance_sheet' => $schema->boolean()->description('fixed assets with depreciation, and amounts for later periods wait for them (for a balance sheet): false = their tools answer HTTP 409 and an amount counts when it is booked; off only while there is neither a fixed asset nor a deferred amount'),
             'expense_four_eyes' => $schema->boolean()->description('expense claims are approved by a second person (not the one who entered it, not the person it is for); switched on only with at least two people who can approve. Needs approvals:decide'),
-            'clear' => $schema->array()->items($schema->string())->description('names of fields to empty: organisation_address, organisation_email, organisation_website, organisation_country, privacy_policy_url, public_logo, organisation_legal_footer, digest_time, approval_days, approval_summary_time'),
+            'clear' => $schema->array()->items($schema->string())->description('names of fields to empty: organisation_address, organisation_email, organisation_website, organisation_country, privacy_policy_url, logo, organisation_footer, digest_time, approval_days, approval_summary_time'),
         ];
     }
 }

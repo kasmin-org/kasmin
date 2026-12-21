@@ -233,7 +233,7 @@ class DemoData
         Settings::set('organisation_name', $de ? 'Demo-Feriencamp' : 'Demo Holiday Camp');
         Settings::set('organisation_address', $de ? "Beispielgasse 1\n1010 Wien" : "1 Example Street\nLondon W1A 1AA");
         Settings::set('organisation_iban', 'AT611904300234573201');
-        Settings::set('organisation_legal_footer', $de ? 'Demo-Daten – kein echter Verein. Beispiel-IBAN, bitte nicht überweisen.' : 'Demo data – not a real organisation. Example IBAN, please do not transfer money.');
+        Settings::set('organisation_footer', $de ? 'Demo-Daten – kein echter Verein. Beispiel-IBAN, bitte nicht überweisen.' : 'Demo data – not a real organisation. Example IBAN, please do not transfer money.');
         $service = app(Invoices::class);
         $event->load('roles', 'installments');
         $deposit = $event->installments->firstWhere('key', 'deposit');

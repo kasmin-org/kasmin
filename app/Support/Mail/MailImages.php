@@ -2,7 +2,7 @@
 
 namespace App\Support\Mail;
 
-use App\Support\Settings;
+use App\Support\Organisation\Logo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -52,20 +52,33 @@ class MailImages
      */
     public static function logo(): ?array
     {
-        $file = basename((string) Settings::get('mail_logo'));
-        $size = self::exists($file) ? @getimagesizefromstring((string) Storage::disk('local')->get(self::path($file))) : false;
-        if ($size === false || $size[0] < 1 || $size[1] < 1) {
+        $contents = Logo::contents();
+        $size = $contents !== null ? @getimagesizefromstring($contents) : false;
+        $url = Logo::url();
+        if ($size === false || $size[0] < 1 || $size[1] < 1 || $url === null) {
             return null;
         }
         $scale = min(1, 220 / $size[0], 80 / $size[1]);
 
-        return ['url' => self::url($file), 'width' => max(1, (int) round($size[0] * $scale)), 'height' => max(1, (int) round($size[1] * $scale))];
+        return ['url' => $url, 'width' => max(1, (int) round($size[0] * $scale)), 'height' => max(1, (int) round($size[1] * $scale))];
     }
 
-    /** Replaces the addresses of the images by embedded images. */
+    /** Replaces the addresses of the images and of the logo by embedded images. */
     public static function embed(Email $email, string $html): string
     {
         $done = [];
+        $html = (string) preg_replace_callback('#src="https?://[^"\s]+/logo/([A-Za-z0-9]{32}\.(?:png|jpg))"#', function (array $m) use ($email, &$done): string {
+            $path = Logo::path();
+            if ($path === null || basename($path) !== $m[1]) {
+                return 'src=""';
+            }
+            if (! isset($done[$m[1]])) {
+                $email->embed((string) Logo::contents(), $m[1], Logo::mimeOf($m[1]));
+                $done[$m[1]] = true;
+            }
+
+            return 'src="cid:'.$m[1].'"';
+        }, $html);
 
         return (string) preg_replace_callback('#src="https?://[^"\s]+/mail-images/([A-Za-z0-9_.-]+)"#', function (array $m) use ($email, &$done): string {
             if (! self::exists($m[1])) {

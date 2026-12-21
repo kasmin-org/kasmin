@@ -230,7 +230,7 @@ can have an odd number of pages.
 │     … the text of the mail …                         │
 │ -   Enclosures: Invoice-R17.pdf                      │  ◄ hole mark 148.5 mm
 │ ─                                                    │  ◄ fold mark 210 mm
-│                 footer (legal notice)                │
+│                 footer of the organisation           │
 └──────────────────────────────────────────────────────┘
 ```
 

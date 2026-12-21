@@ -9,8 +9,7 @@ use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Countries;
 use App\Support\Finance\Currency;
-use App\Support\Mail\MailImages;
-use App\Support\Organisation\PublicLogo;
+use App\Support\Organisation\Logo;
 use App\Support\People\Children;
 use App\Support\Settings;
 use BackedEnum;
@@ -27,7 +26,7 @@ use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
- * Settings of the organisation: name, address, legal footer, look of the mails, families and how long data is kept.
+ * Settings of the organisation: name, address, logo, footer, colour of the mails, families and how long data is kept.
  */
 class OrganisationSettingsPage extends SettingsPage
 {
@@ -56,7 +55,7 @@ class OrganisationSettingsPage extends SettingsPage
 
     protected static function keys(): array
     {
-        return ['organisation_name', 'organisation_address', 'organisation_email', 'organisation_website', 'organisation_country', Currency::SETTING, 'privacy_policy_url', 'organisation_legal_footer', 'public_logo', 'mail_logo', 'mail_color', 'mail_footer',
+        return ['organisation_name', 'organisation_address', 'organisation_email', 'organisation_website', 'organisation_country', Currency::SETTING, 'privacy_policy_url', 'organisation_footer', 'logo', 'mail_color',
             'own_event_days', 'min_login_age',
             'retention_health_years', 'retention_mail_years', 'retention_invoice_years', 'audit_ip_days', 'retention_audit_years'];
     }
@@ -88,24 +87,21 @@ class OrganisationSettingsPage extends SettingsPage
                             $fail($why);
                         }
                     }),
-                // The public logo, next to the name in the head of the portal and of the public forms. Only real images (no SVG).
-                Uploads::allowStored(FileUpload::make('public_logo'), fn () => (string) Settings::get('public_logo'))->label(__('admin.settings.public_logo'))->helperText(__('admin.settings.public_logo_hint'))
-                    ->image()->disk('local')->directory(PublicLogo::DIRECTORY)->visibility('private')->acceptedFileTypes(array_keys(PublicLogo::TYPES))->maxSize(PublicLogo::MAX_KB)
+                // One logo for the portal, the public forms, the mails and the documents. Only real images (no SVG).
+                Uploads::allowStored(FileUpload::make('logo'), fn () => (string) Settings::get(Logo::SETTING))->label(__('admin.settings.logo'))->helperText(__('admin.settings.logo_hint'))
+                    ->image()->disk('local')->directory(Logo::DIRECTORY)->visibility('private')->acceptedFileTypes(array_keys(Logo::TYPES))->maxSize(Logo::MAX_KB)
                     ->rule('dimensions:min_width=16,min_height=16')
-                    ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => Str::random(32).'.'.(PublicLogo::TYPES[$file->getMimeType()] ?? 'png'))
+                    ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => Str::random(32).'.'.(Logo::TYPES[$file->getMimeType()] ?? 'png'))
                     ->columnSpanFull(),
                 // Linked at the consent of every public form and the sign-up; missing, the system status warns.
                 TextInput::make('privacy_policy_url')->label(__('admin.settings.privacy_policy_url'))->url()->maxLength(500)
                     ->helperText(__('admin.settings.privacy_policy_url_hint'))->columnSpanFull(),
-                Textarea::make('organisation_legal_footer')->label(__('admin.settings.legal_footer'))->rows(3)->columnSpanFull()
-                    ->hintIcon(...$hint('legal_footer')),
+                // One footer for the mails and the documents; what differs on invoices is set in their template.
+                Textarea::make('organisation_footer')->label(__('admin.settings.footer'))->rows(3)->maxLength(1000)->columnSpanFull()
+                    ->hintIcon(...$hint('footer')),
             ]),
             Section::make(__('admin.settings.mail_layout'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(['md' => 2])->schema([
-                // A setting has no record: besides a new upload only the logo saved.
-                Uploads::allowStored(FileUpload::make('mail_logo'), fn () => (string) Settings::get('mail_logo'))->label(__('admin.settings.mail_logo'))->disk('local')->directory(MailImages::DIRECTORY)->visibility('private')->acceptedFileTypes(MailImages::TYPES)->maxSize(1024)
-                    ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => Str::random(32).'.'.($file->getMimeType() === 'image/png' ? 'png' : ($file->getMimeType() === 'image/gif' ? 'gif' : 'jpg'))),
                 ColorPicker::make('mail_color')->label(__('admin.settings.mail_color'))->helperText(__('admin.settings.mail_color_hint'))->regex('/^#[0-9a-fA-F]{6}$/')->required(),
-                Textarea::make('mail_footer')->label(__('admin.settings.mail_footer'))->rows(3)->maxLength(1000)->columnSpanFull()->hintIcon(...$hint('mail_footer')),
             ]),
             Section::make(fn () => __(Children::used() ? 'admin.settings.families' : 'admin.settings.own_events'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(2)->schema([
                 TextInput::make('min_login_age')->label(__('admin.settings.min_login_age'))->visible(fn () => Children::used())->numeric()->minValue(6)->maxValue(18)->required(),
@@ -123,17 +119,16 @@ class OrganisationSettingsPage extends SettingsPage
 
     protected function filling(array &$data): void
     {
-        $data['mail_logo'] = Settings::get('mail_logo') ?: null;
-        $data['public_logo'] = PublicLogo::path();
+        $data[Logo::SETTING] = Logo::path();
         $data['organisation_name'] ??= config('app.name');
     }
 
     protected function storing(string $key, mixed $value): mixed
     {
-        if ($key === PublicLogo::SETTING) {
+        if ($key === Logo::SETTING) {
             // A replaced or removed logo is deleted (the setting is written by persist() afterwards, the same value).
             $path = is_string($value) && $value !== '' ? $value : null;
-            PublicLogo::replace($path);
+            Logo::replace($path);
 
             return $path;
         }

@@ -44,7 +44,7 @@ ersten Start (mit einer Datensicherung im Volume `storage`; `KASMIN_AUTO_UPGRADE
 | `KASMIN_LOCALE` (`de`/`en`) | die Sprache der Installation und der Standardinhalte |
 | `KASMIN_TEMPLATE` (`club`/`children`/`camp`/`none`) | die [Vorlage](../operations/installation.md#vorlagen), mit der die Installation beginnt: Verein, Verein mit Kindern, Ferienlager (Voreinstellung) oder ohne Standardinhalte |
 | `KASMIN_ACCOUNTING` (`true`/`false`) | die [Buchhaltung](../operations/installation.md#buchhaltung): verwendet (Voreinstellung `true`); Budgets, Kostenstellen und Fonds schalten Sie später in den Einstellungen ein |
-| `KASMIN_ORGANISATION_ADDRESS`, `_EMAIL`, `_WEBSITE`, `_IBAN`, `_BIC`, `_BANK`, `_LEGAL_FOOTER` | Daten auf Rechnungen |
+| `KASMIN_ORGANISATION_ADDRESS`, `_EMAIL`, `_WEBSITE`, `_IBAN`, `_BIC`, `_BANK`, `_FOOTER` | Daten auf Rechnungen |
 | `KASMIN_ORGANISATION_COUNTRY` | das Land der Organisation, z. B. `AT`: Vorschlag bei neuen Personen |
 | `KASMIN_CURRENCY` (`EUR`/`CHF`) | die [Währung](invoices.md#die-währung) aller Beträge (Voreinstellung: die des Landes, sonst Euro) |
 | `KASMIN_INVOICE_NUMBER_FORMAT`, `KASMIN_INVOICE_DUE_DAYS`, `KASMIN_INVOICE_ATTACH_PAID`, `KASMIN_INVOICE_REMINDER_DAYS_BEFORE`, `KASMIN_INVOICE_OVERDUE_DAYS` | [Rechnungen](invoices.md) |

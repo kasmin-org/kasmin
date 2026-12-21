@@ -2,8 +2,7 @@
 
 namespace App\Support\Documents;
 
-use App\Support\Mail\MailImages;
-use App\Support\Settings;
+use App\Support\Organisation\Logo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -45,15 +44,12 @@ final class Images
         return $path !== null && self::isStored($path) ? self::embed((string) Storage::disk('local')->get($path)) : null;
     }
 
-    /** The logo of the organisation (settings of the mails) as data URI, null without one. */
+    /** The logo of the organisation as data URI, null without one. */
     public static function logo(): ?string
     {
-        $path = (string) Settings::get('mail_logo');
-        if (preg_match('#^'.MailImages::DIRECTORY.'/[A-Za-z0-9_-]{8,64}\.(jpe?g|png|gif)$#', $path) !== 1 || ! Storage::disk('local')->exists($path)) {
-            return null;
-        }
+        $contents = Logo::contents();
 
-        return self::embed((string) Storage::disk('local')->get($path));
+        return $contents === null ? null : self::embed($contents);
     }
 
     /** The content as data URI when it really is a PNG, JPEG or GIF (by its bytes, not its name). */

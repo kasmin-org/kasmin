@@ -135,7 +135,7 @@ exhausted*) oder minutenlang laufen – beim Webhoster für jede Mail, die mit i
 
 ## Aussehen
 
-*Administration → Organisation → Aussehen der E-Mails*: Logo, Farbe und Fußzeile aller Mails.
+*Administration → Organisation*: das Logo und die Fußzeile (dieselben wie auf Rechnungen und Briefen) und unter *Aussehen der E-Mails* die Farbe aller Mails.
 
 Die **Farbe** ist die der Schaltflächen und der Linie oben. Die Schrift darauf ist schwarz oder weiß, je nachdem, was besser lesbar ist.
 Das Logo wird höchstens 220 × 80 Pixel groß gezeigt. [Technische Details →](../operations/mailings.md#der-rahmen-einer-mail)

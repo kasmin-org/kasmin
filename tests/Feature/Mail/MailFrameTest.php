@@ -7,6 +7,7 @@ use App\Mail\LoginLinkMail;
 use App\Support\Mail\MailHtml;
 use App\Support\Mail\MailImages;
 use App\Support\Mail\TemplateHtml;
+use App\Support\Organisation\Logo;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -46,8 +47,9 @@ class MailFrameTest extends TestCase
     public function test_the_logo_has_its_size_and_is_embedded_in_a_login_mail(): void
     {
         Storage::fake('local');
-        $file = MailImages::store(UploadedFile::fake()->image('logo.png', 880, 200));
-        Settings::set('mail_logo', MailImages::path($file));
+        $file = str_repeat('f', 32).'.png';
+        Storage::disk('local')->put(Logo::DIRECTORY.'/'.$file, (string) UploadedFile::fake()->image('logo.png', 880, 200)->get());
+        Settings::set(Logo::SETTING, Logo::DIRECTORY.'/'.$file);
         $this->assertSame(['width' => 220, 'height' => 50], array_diff_key((array) MailImages::logo(), ['url' => '']));
         $sent = null;
         Event::listen(MessageSent::class, function (MessageSent $event) use (&$sent): void {
@@ -57,7 +59,7 @@ class MailFrameTest extends TestCase
         $this->assertNotNull($sent);
         $this->assertStringContainsString('src="cid:'.$file.'" width="220" height="50"', (string) $sent->getHtmlBody());
         $this->assertCount(1, $sent->getAttachments());
-        Settings::set('mail_logo', MailImages::path('missing-file.png'));
+        Settings::set(Logo::SETTING, Logo::DIRECTORY.'/'.str_repeat('m', 32).'.png');
         $this->assertNull(MailImages::logo());
     }
 

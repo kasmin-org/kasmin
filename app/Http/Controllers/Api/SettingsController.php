@@ -10,7 +10,7 @@ use App\Support\Audit\Audit;
 use App\Support\Countries;
 use App\Support\Finance\Currency;
 use App\Support\Mail\Letters;
-use App\Support\Organisation\PublicLogo;
+use App\Support\Organisation\Logo;
 use App\Support\People\Children;
 use App\Support\Settings;
 use Dedoc\Scramble\Attributes\BodyParameter;
@@ -29,8 +29,8 @@ class SettingsController extends ApiController
 {
     private const array RULES = [
         'organisation_name' => ['required', 'string', 'max:70'], 'organisation_address' => ['nullable', 'string', 'max:500'], 'organisation_email' => ['nullable', 'email'],
-        'organisation_website' => ['nullable', 'url'], 'privacy_policy_url' => ['nullable', 'url', 'max:500'], 'organisation_legal_footer' => ['nullable', 'string', 'max:1000'],
-        'organisation_country' => ['nullable', 'string', 'max:2'], 'currency' => ['required', 'in:EUR,CHF'], 'public_logo' => ['nullable', 'string'],
+        'organisation_website' => ['nullable', 'url'], 'privacy_policy_url' => ['nullable', 'url', 'max:500'], 'organisation_footer' => ['nullable', 'string', 'max:1000'],
+        'organisation_country' => ['nullable', 'string', 'max:2'], 'currency' => ['required', 'in:EUR,CHF'], 'logo' => ['nullable', 'string'],
         'invoice_due_days' => ['required', 'integer', 'min:0', 'max:365'], 'invoice_reminder_days_before' => ['required', 'integer', 'min:0', 'max:365'],
         'invoice_overdue_days' => ['required', 'regex:/^\d+(\s*,\s*\d+)*$/'], 'invoice_attach_paid' => ['required', 'boolean'],
         'use_children' => ['required', 'boolean'], 'use_letters' => ['required', 'boolean'],
@@ -85,7 +85,7 @@ class SettingsController extends ApiController
     private function current(): JsonResponse
     {
         $data = array_map(fn (string $key) => Settings::get($key), array_combine(array_keys(self::RULES), array_keys(self::RULES)));
-        $data[PublicLogo::SETTING] = PublicLogo::url(); // Its public address (PATCH takes base64 data)
+        $data[Logo::SETTING] = Logo::url(); // Its public address (PATCH takes base64 data)
 
         return response()->json(['data' => [...$data, ...array_combine(self::RETENTION, [Retention::receiptYears(), Retention::ibanDays()])]]);
     }
@@ -144,10 +144,10 @@ class SettingsController extends ApiController
         if (array_key_exists(Currency::SETTING, $data) && $data[Currency::SETTING] !== Currency::code() && ($why = Currency::whyStays()) !== null) {
             throw ValidationException::withMessages([Currency::SETTING => [$why]]);
         }
-        // The public logo as base64 (PNG, JPEG or WebP, at most 1 MB) or null to remove it; checked like an upload.
-        if (array_key_exists(PublicLogo::SETTING, $data)) {
-            PublicLogo::setFromBase64(is_string($data[PublicLogo::SETTING]) ? $data[PublicLogo::SETTING] : null);
-            unset($data[PublicLogo::SETTING]);
+        // The logo as base64 (PNG or JPEG, at most 1 MB) or null to remove it; checked like an upload.
+        if (array_key_exists(Logo::SETTING, $data)) {
+            Logo::setFromBase64(is_string($data[Logo::SETTING]) ? $data[Logo::SETTING] : null);
+            unset($data[Logo::SETTING]);
         }
         // "Use children and legal guardians": switched off only while no person has a running legal guardian.
         if (array_key_exists(Children::SETTING, $data) && ! $data[Children::SETTING] && Children::used() && ($why = Children::whyStays()) !== null) {

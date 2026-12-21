@@ -30,9 +30,9 @@
         {{-- The name of the organisation in the head of the portal and the public forms, so it is clear whose page it is;
              not during the installation and the upgrade, where there may be no database yet. --}}
         @php($organisation = request()->routeIs('install*', 'system.*') ? '' : trim(\App\Support\Mail\Placeholders::organisationName()))
-        {{-- The public logo of the organisation next to its name (decorative beside the name; its alt text is the name
+        {{-- The logo of the organisation next to its name (decorative beside the name; its alt text is the name
              when no name is shown). --}}
-        @php($publicLogo = request()->routeIs('install*', 'system.*') ? null : \App\Support\Organisation\PublicLogo::url())
+        @php($publicLogo = request()->routeIs('install*', 'system.*') ? null : \App\Support\Organisation\Logo::url())
         @php($named = $organisation !== '' && $organisation !== 'Kasmin')
         <div class="mb-6 flex items-center justify-between gap-4">
             <div class="flex min-w-0 items-center gap-3">

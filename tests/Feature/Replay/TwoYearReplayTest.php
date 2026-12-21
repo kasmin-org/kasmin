@@ -156,7 +156,7 @@ class TwoYearReplayTest extends TestCase
         Settings::set('organisation_email', 'camp@'.$domain);
         Settings::set('organisation_iban', 'AT611904300234573201');
         Settings::set('organisation_bic', 'BKAUATWW');
-        Settings::set('organisation_legal_footer', 'Testdaten – kein echter Verein. Beispiel-IBAN, bitte nichts überweisen.');
+        Settings::set('organisation_footer', 'Testdaten – kein echter Verein. Beispiel-IBAN, bitte nichts überweisen.');
 
         $person = Person::query()->create(['first_name' => 'Demo', 'last_name' => 'Admin', 'birth_date' => '1985-05-05']);
         $person->contactPoints()->create(['type' => 'email', 'value' => 'admin@'.$domain]);

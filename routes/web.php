@@ -11,6 +11,7 @@ use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\InvoicePdfController;
 use App\Http\Controllers\JournalReceiptController;
+use App\Http\Controllers\LogoController;
 use App\Http\Controllers\MailImageController;
 use App\Http\Controllers\MailPreferencesController;
 use App\Http\Controllers\NewsletterUnsubscribeController;
@@ -26,7 +27,6 @@ use App\Http\Controllers\PortalTeamController;
 use App\Http\Controllers\PrintJobController;
 use App\Http\Controllers\PublicEventController;
 use App\Http\Controllers\PublicFormController;
-use App\Http\Controllers\PublicLogoController;
 use App\Http\Controllers\PublicRegistrationController;
 use App\Http\Controllers\StatisticsExportController;
 use App\Http\Controllers\SupplierInvoiceReceiptController;
@@ -76,7 +76,7 @@ Route::get('/docs/api.json', [ApiDescriptionController::class, 'json'])->name('a
 
 Route::get('/mail-images/{file}', [MailImageController::class, 'show'])->where('file', '[A-Za-z0-9_.-]+')->name('mail.image');
 // The public logo of the organisation (head of the portal and of the public forms), without login.
-Route::get('/logo/{file}', [PublicLogoController::class, 'show'])->where('file', '[A-Za-z0-9]{32}\.(png|jpg|webp)')->name('public.logo');
+Route::get('/logo/{file}', [LogoController::class, 'show'])->where('file', '[A-Za-z0-9]{32}\.(png|jpg)')->name('public.logo');
 Route::get('/mail/preferences/{person}', [MailPreferencesController::class, 'show'])->middleware('signed')->name('mail.preferences');
 Route::post('/mail/preferences/{person}', [MailPreferencesController::class, 'update'])->middleware(['signed', 'throttle:preferences'])->name('mail.preferences.update');
 // The link to unsubscribe in every newsletter.

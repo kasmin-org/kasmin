@@ -23,11 +23,11 @@ class Settings
         'privacy_policy_url' => '',       // The privacy policy, linked at the consent of the public forms
         'organisation_country' => '',     // The country of the organisation, proposed for a new person (ISO code)
         'currency' => 'EUR',              // The currency of every amount, EUR or CHF (Currency)
-        'public_logo' => '',              // The public logo (path in its folder), head of the portal and the public forms
+        'logo' => '',                     // The logo (path in its folder): portal, public forms, mails, documents
         'organisation_iban' => '',
         'organisation_bic' => '',
         'organisation_bank' => '',
-        'organisation_legal_footer' => '',
+        'organisation_footer' => '',      // Every mail and the documents whose template shows it (legal notice)
         'invoice_number_format' => 'R{number}',
         'invoice_next_number' => '1',
         'invoice_due_days' => '14',
@@ -45,9 +45,7 @@ class Settings
         'backup_keep' => '7',
         'backup_remote_url' => '',      // WebDAV folder (https)
         'backup_remote_user' => '',
-        'mail_logo' => '',
         'mail_color' => '#187f22',       // Darker than the logo green, white text 5.1:1 (WCAG AA)
-        'mail_footer' => '',
         'audit_ip_days' => '30',         // 0 = never shortened
         'retention_audit_years' => '10', // 0 = kept for good
         'retention_mail_years' => '0',   // 0 = as long as the person exists

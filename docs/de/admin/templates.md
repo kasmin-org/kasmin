@@ -87,7 +87,7 @@ Der Editor hat zwei Spalten (am Handy untereinander):
 | Schriftgröße | 10 pt | der Text der Seite; Blöcke können eine eigene haben |
 | Ränder | 22 / 20 / 28 / 20 mm (oben, rechts, unten, links) | der Platz für den Inhalt; Kopf- und Fußzeile stehen in den Rändern |
 | Kopfzeile auf jeder Seite | aus | ein Text mit Platzhaltern der Organisation (z. B. `{{ organisation.name }}`) und/oder das Logo, im oberen Rand |
-| Fußzeile auf jeder Seite | an, `{{ organisation.footer }}` | im unteren Rand: die rechtliche Fußzeile aus den Einstellungen der Organisation |
+| Fußzeile auf jeder Seite | an, `{{ organisation.footer }}` | im unteren Rand: die Fußzeile aus den Einstellungen der Organisation (auch in jeder Mail); ein anderer Text hier gilt nur für diese Dokumente |
 | Falz- und Lochmarken | an in den Brief-Designvorlagen | kurze Linien bei 105 und 210 mm (Falz) und 148,5 mm (Lochung), 5 mm vom linken Rand |
 
 ## 5. Blöcke

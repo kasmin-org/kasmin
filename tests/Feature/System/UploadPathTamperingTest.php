@@ -22,8 +22,8 @@ use App\Support\Files\StoredFiles;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailException;
-use App\Support\Mail\MailImages;
 use App\Support\Mail\Sender;
+use App\Support\Organisation\Logo;
 use App\Support\Settings;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
@@ -205,20 +205,20 @@ class UploadPathTamperingTest extends TestCase
         $this->assertTrue(SupplierInvoiceResource::receiptUpload()->shouldPreventFilePathTampering());
     }
 
-    public function test_the_logo_of_the_mails_names_only_an_uploaded_image_and_the_form_import_only_an_upload(): void
+    public function test_the_logo_names_only_an_uploaded_image_and_the_form_import_only_an_upload(): void
     {
         $this->login('administrator');
-        $page = Livewire::test(OrganisationSettingsPage::class)->set('data.mail_logo', ['x' => self::BACKUP]);
-        $this->assertSame(['x' => null], $this->previews($page, 'data.mail_logo'));
-        $page->call('save')->assertHasFormErrors(['mail_logo']);
-        $this->assertSame('', (string) Settings::get('mail_logo'));
+        $page = Livewire::test(OrganisationSettingsPage::class)->set('data.logo', ['x' => self::BACKUP]);
+        $this->assertSame(['x' => null], $this->previews($page, 'data.logo'));
+        $page->call('save')->assertHasFormErrors(['logo']);
+        $this->assertSame('', (string) Settings::get(Logo::SETTING));
 
         // The logo saved stays valid when the page is saved again.
-        $logo = MailImages::DIRECTORY.'/'.str_repeat('b', 32).'.png';
+        $logo = Logo::DIRECTORY.'/'.str_repeat('b', 32).'.png';
         Storage::disk('local')->put($logo, 'png');
-        Settings::set('mail_logo', $logo);
+        Settings::set(Logo::SETTING, $logo);
         Livewire::test(OrganisationSettingsPage::class)->call('save')->assertHasNoFormErrors();
-        $this->assertSame($logo, Settings::get('mail_logo'));
+        $this->assertSame($logo, Settings::get(Logo::SETTING));
 
         $page = Livewire::test(ListForms::class)->mountAction('import')->fillForm(['file' => ['x' => self::BACKUP]]);
         $page->callMountedAction()->assertHasFormErrors(['file']);

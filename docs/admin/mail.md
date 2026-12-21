@@ -134,7 +134,7 @@ exhausted*) or run for minutes – on a web host for every mail made with it.
 
 ## Look
 
-*Administration → Organisation → Look of the e-mails*: logo, colour and footer of all mails.
+*Administration → Organisation*: the logo and the footer (the same as on invoices and letters) and, under *Look of the e-mails*, the colour of all mails.
 
 The **colour** is the one of the buttons and of the line on top. The text on it is black or white, whichever is easier to read.
 The logo is shown at most 220 × 80 pixels large. [Technical details →](../operations/mailings.md#the-frame-of-a-mail)

@@ -110,7 +110,7 @@ class InvoicePdf
             'iban' => strtoupper(str_replace(' ', '', (string) Settings::get('organisation_iban'))),
             'bic' => strtoupper(str_replace(' ', '', (string) Settings::get('organisation_bic'))),
             'bank' => (string) Settings::get('organisation_bank'),
-            'footer' => (string) Settings::get('organisation_legal_footer'),
+            'footer' => (string) Settings::get('organisation_footer'),
         ];
     }
 

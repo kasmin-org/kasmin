@@ -154,7 +154,7 @@ return [
         'line_pitch' => 'Zeilenabstand',
     ],
     'styles' => ['normal' => 'Normal', 'heading' => 'Überschrift', 'small' => 'Klein und grau'],
-    'sources' => ['logo' => 'Logo der Organisation (Einstellungen der Mails)', 'upload' => 'Bild hochladen'],
+    'sources' => ['logo' => 'Logo der Organisation (Einstellungen der Organisation)', 'upload' => 'Bild hochladen'],
     'placements' => [
         'flow' => 'Im Text (unter dem Block davor)',
         'window_left' => 'Fenster links (DIN 5008 / ÖNORM A 1080: 20 mm von links, 45 mm von oben)',

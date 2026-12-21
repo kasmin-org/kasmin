@@ -83,7 +83,7 @@ The editor is two columns (on a phone one below the other):
 | Font size | 10 pt | the text of the page; blocks can have their own |
 | Margins | 22 / 20 / 28 / 20 mm (top, right, bottom, left) | the space for the content; header and footer are in the margins |
 | Header on every page | off | a text with placeholders of the organisation (e.g. `{{ organisation.name }}`) and/or the logo, in the top margin |
-| Footer on every page | on, `{{ organisation.footer }}` | in the bottom margin: the legal footer of the settings of the organisation |
+| Footer on every page | on, `{{ organisation.footer }}` | in the bottom margin: the footer of the settings of the organisation (also in every mail); write another text here for these documents only |
 | Fold and hole marks | on in the letter designs | short lines at 105 and 210 mm (folding) and 148.5 mm (hole punch), 5 mm from the left edge |
 
 ## 5. Blocks

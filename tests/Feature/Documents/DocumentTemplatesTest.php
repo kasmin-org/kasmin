@@ -25,6 +25,7 @@ use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
 use App\Support\Mail\Letters;
+use App\Support\Organisation\Logo;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -170,8 +171,8 @@ class DocumentTemplatesTest extends TestCase
         ob_start();
         imagepng($image);
         $png = (string) ob_get_clean();
-        Storage::disk('local')->put('mail-images/logo-for-test.png', $png);
-        Settings::set('mail_logo', 'mail-images/logo-for-test.png');
+        Storage::disk('local')->put(Logo::DIRECTORY.'/'.str_repeat('l', 32).'.png', $png);
+        Settings::set(Logo::SETTING, Logo::DIRECTORY.'/'.str_repeat('l', 32).'.png');
         $letter = self::template([['type' => 'letterhead', 'data' => ['logo' => true]], ['type' => 'letter_body']], 'letter');
 
         // 40 letters with a logo of 1 MB held it 80 times (115 MB of HTML, a web host gives 128 MB): now once.

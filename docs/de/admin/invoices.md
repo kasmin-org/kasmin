@@ -16,7 +16,7 @@ nichts ändern. Im Portal sieht jede Person die Rechnungen, die sie zahlt.
 | Einstellung | Bedeutung |
 |---|---|
 | Name, Anschrift, E-Mail, Website | stehen auf jeder Rechnung |
-| Fußzeile (Impressum) | z. B. Registernummer, Sitz, Kontakt – klein gedruckt am Ende jeder Rechnung |
+| Fußzeile (*Administration → Organisation*) | z. B. Registernummer, Sitz, Kontakt – klein gedruckt am Ende jeder Rechnung und in jeder Mail; anderes auf Rechnungen: die Fußzeile ihrer Dokumentvorlage ändern |
 | IBAN, BIC, Bank | Bankverbindung für Überweisungen; die IBAN wird geprüft. Ohne IBAN wird kein QR-Code gedruckt |
 | Nummernformat | `{number}` = laufende Nummer, `{year}` = Jahr, z. B. `R{number}` → R516 oder `{year}-{number}` → 2027-516. Mit `{year}` beginnen die Nummern jedes Jahr mit 1 (2027-1, 2027-2 … 2028-1); ohne laufen sie über die Jahre weiter |
 | Nächste Nummer | die nächste Rechnung bekommt diese Nummer. Nach dem Import alter Rechnungen stellen Sie hier die nächste freie Nummer ein |

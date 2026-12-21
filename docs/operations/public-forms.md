@@ -84,18 +84,19 @@ neither the portal nor the forms showed whose page it was – only the Kasmin lo
 
 <a id="the-public-logo-247b"></a>
 
-### The public logo
+### The logo
 
-The logo of the mails is private (embedded in each mail). For the head of the portal and the public forms there is a logo of
-its own: *Administration → Organisation → Public logo*.
+One logo for everything: *Administration → Organisation → Logo*. It is in the head of the portal and the public forms, in every
+mail (embedded, so mail programs load nothing) and on the documents whose template shows it (letterhead *Logo* or an image
+block).
 
 | What | How |
 |---|---|
 | Where it is shown | the head of every page of the portal and of the public forms (`layouts.plain`), between the Kasmin logo and the name of the organisation; its `alt` is empty beside the name (decorative) and the name without one |
-| Only real images | PNG, JPEG or WebP, recognised by their **content** (finfo and an image the server can read, `PublicLogo::imageType()`), at most 1 MB, at least 16 × 16 px. **No SVG**: an SVG can carry script. The upload field goes through the check of the uploads (`Uploads::allowStored`, only its own folder) |
-| Storage | the private disk, folder `public-logo/`, a random name of 32 letters and digits with the extension of the type; a replaced or removed logo is deleted |
+| Only real images | PNG or JPEG – what every mail program and the PDF documents show –, recognised by their **content** (finfo and an image the server can read, `Logo::imageType()`), at most 1 MB, at least 16 × 16 px. **No SVG**: an SVG can carry script. The upload field goes through the check of the uploads (`Uploads::allowStored`, only its own folder) |
+| Storage | the private disk, folder `logo/`, a random name of 32 letters and digits with the extension of the type; a replaced or removed logo is deleted |
 | Public address | `/logo/<name>` (route `public.logo`, no login): only names of that form in that folder, served with its image type, `X-Content-Type-Options: nosniff` and a cache of one day |
-| REST / MCP | `GET /settings` gives `public_logo` as its address (or `null`); `PATCH /settings` / `update_settings` take `public_logo` as base64 (also a data URI) with the same checks, `null` (MCP: `clear`) removes it. The change is in the audit log (`settings.public_logo`) |
+| REST / MCP | `GET /settings` gives `logo` as its address (or `null`); `PATCH /settings` / `update_settings` take `logo` as base64 (also a data URI) with the same checks, `null` (MCP: `clear`) removes it. The change is in the audit log (`settings.logo`) |
 
 ## The start page of the portal
 

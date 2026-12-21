@@ -32,7 +32,7 @@ class EnvConfig
         'KASMIN_ORGANISATION_IBAN' => 'organisation_iban',
         'KASMIN_ORGANISATION_BIC' => 'organisation_bic',
         'KASMIN_ORGANISATION_BANK' => 'organisation_bank',
-        'KASMIN_ORGANISATION_LEGAL_FOOTER' => 'organisation_legal_footer',
+        'KASMIN_ORGANISATION_FOOTER' => 'organisation_footer',
         'KASMIN_LOCALE' => 'default_locale',
         'KASMIN_TEMPLATE' => 'installed_template',
         'KASMIN_ACCOUNTING' => 'use_accounting', // 0.39: chosen at the set-up like in the installers

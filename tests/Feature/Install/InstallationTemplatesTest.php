@@ -281,7 +281,7 @@ class InstallationTemplatesTest extends TestCase
         $this->assertFalse(Children::used());
         $this->assertSame(0, Form::query()->count());
         $this->assertSame(0, PersonField::query()->count());
-        $this->assertSame(9, Role::query()->count(), 'the roles are always created');
+        $this->assertSame(8, Role::query()->count(), 'the roles are always created');
     }
 
     public function test_the_web_installer_asks_one_question(): void

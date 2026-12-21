@@ -67,8 +67,6 @@ Das Setup-Skript zeigt den Hinweis einmal: Passwort erneut eingeben und noch ein
 - Eine geteilte Datenbank trennt nichts: Halten Sie alle Anwendungen aktuell und nehmen Sie eine eigene Datenbank, wo es geht.
 - Die Grenzen des Hosters (Größe, Verbindungen) gelten für beide.
 
-**Beispiel:** Die Website nutzt die einzige Datenbank `web123_db1` mit `wp_`. Das Setup-Skript meldet *Die Datenbank enthält schon 12 Tabellen anderer Anwendungen …*; Passwort erneut eingeben, noch einmal klicken. phpMyAdmin zeigt danach `kasmin_…` und `wp_…` nebeneinander.
-
 ## InnoDB: die Speicher-Engine der Tabellen
 
 Kasmin braucht **InnoDB**, bei MariaDB und MySQL der Standard: Transaktionen (Rechnung und Buchung werden gemeinsam gespeichert oder gar nicht), Zeilensperren (keine doppelten

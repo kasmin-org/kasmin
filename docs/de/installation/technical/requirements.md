@@ -88,7 +88,6 @@ Der Ordner von Kasmin enthält `.htaccess`, `.env`, `storage/`, `vendor/`, `app/
 - Die Domain stattdessen auf `public/` zu richten geht genauso (gleiche Adressen, `APP_URL` ohne `/public`; so installieren und danach den Ordner
   umstellen); auf nginx ist es der einzige Weg.
 - `kasmin/.htaccess` verweigert versteckte Dateien und alles ohne `mod_rewrite`, reicht `.well-known/` unverändert aus. Eine vorhandene `.htaccess` des Hosters (z. B. die PHP-Version) behält das Setup-Skript unter den Regeln von Kasmin; ihre `Rewrite…`-Zeilen werden Kommentare.
-- In jedem Ordner mit Code und Daten (`app/`, `config/`, `storage/`, `vendor/` …) liegt eine `.htaccess`, die alles verweigert; Updates ergänzen sie.
 - LiteSpeed liest `.htaccess` wie Apache; OpenLiteSpeed nur Rewrite-Regeln und nur mit *Auto Load from .htaccess* (sonst werden `.env` und `storage/`
   ausgeliefert: Domain auf `public/`). nginx und Apache mit `AllowOverride None` ignorieren `.htaccess`:
   [Konfiguration für nginx](../troubleshooting.md#server-die-htaccess-nicht-beachten-nginx).
@@ -158,8 +157,6 @@ Verwaltung und eine Zeile im Systemstatus mit dem Knopf *Proxy-Einstellungen öf
 - **Keine Adressliste** oder **veraltet** (älter als 3 Tage): behoben mit einer neuen Liste.
 - *An Cloudflare vorbei erreichbar* (nur Hinweis): Anfragen kamen über Cloudflare und direkt; Schutz und Zwischenspeicher gelten für die direkten nicht. Die Firewall kann
   Port 443 auf [die Bereiche von Cloudflare](https://www.cloudflare.com/ips/) beschränken.
-
-„Direkt“ zählt nur eine Anfrage von einer nicht lokalen Adresse an den Host der Installation; Roboter, Aufrufe von `/system/cron` und der Hooks lösen nichts aus.
 
 ### Hinter Cloudflare: 100 Sekunden
 

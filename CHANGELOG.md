@@ -316,6 +316,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   before anything is downloaded and says which version to install first ([Updating](docs/admin/upgrading.md#how-an-update-works)).
 - **Prices by age or registration date** (a list that is empty for most events) come with *Add more functions* in the tab *Prices and instalments* and stay open
   once they have lines; *Remove* takes them out when the event is saved.
+- **"Save for other dates" of recurring events asks one question: *Also for the following dates?*** The three questions (for this and the following or all dates, what
+  I changed or all details, also roles and prices) are gone from the dialog: *Yes* carries what was changed to the following dates. All dates at once, all details and the
+  roles, prices and payment plan stay with REST and MCP (`apply_to_recurrence`).
 
 ### Fixed (N11)
 

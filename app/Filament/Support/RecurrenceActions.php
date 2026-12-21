@@ -74,7 +74,8 @@ final class RecurrenceActions
     }
 
     /**
-     * Saves the date and carries the changes – or all details – over to the following or all dates.
+     * Saves the date and, after one question – "Also for the following dates?" –, carries what was changed over to the following
+     * dates. (Roles, prices and the other dates or all details are for REST and MCP: Recurrences::apply().)
      *
      * @param  \Closure(): Event  $event
      */
@@ -82,13 +83,9 @@ final class RecurrenceActions
     {
         return Action::make('apply_recurrence')->label(__('calendar.recurrence.apply'))->icon('heroicon-o-document-duplicate')->color('gray')
             ->visible(fn () => $event()->getAttribute('recurrence_id') !== null && EventResource::canEdit($event()))
-            ->modalDescription(__('calendar.recurrence.apply_hint'))
-            ->schema([
-                Radio::make('scope')->label(__('calendar.recurrence.scope'))->options(__('calendar.recurrence.scopes'))->default('following')->required(),
-                Radio::make('what')->label(__('calendar.recurrence.what'))->options(__('calendar.recurrence.whats'))->default('changed')->required(),
-                Checkbox::make('configuration')->label(__('calendar.recurrence.configuration'))->helperText(__('calendar.recurrence.configuration_hint')),
-            ])
-            ->action(function (array $data) use ($page, $event) {
+            ->requiresConfirmation()->modalHeading(__('calendar.recurrence.apply_question'))->modalDescription(__('calendar.recurrence.apply_hint'))
+            ->modalSubmitActionLabel(__('calendar.recurrence.apply_yes'))
+            ->action(function () use ($page, $event) {
                 $before = $event()->getAttributes();
                 $page->save(shouldRedirect: false, shouldSendSavedNotification: false);
                 $record = $event()->refresh();
@@ -101,8 +98,7 @@ final class RecurrenceActions
                 if (array_intersect($changed, ['starts_at', 'ends_at']) !== []) {
                     $changed[] = 'time';
                 }
-                $fields = ($data['what'] ?? 'changed') === 'all' ? ['*'] : $changed;
-                $result = app(Recurrences::class)->apply($record, (string) $data['scope'], $fields, (bool) ($data['configuration'] ?? false));
+                $result = app(Recurrences::class)->apply($record, 'following', $changed);
                 self::report($result['changed'], [...$result['skipped'], ...$result['configuration_kept']]);
             });
     }

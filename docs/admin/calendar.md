@@ -128,31 +128,27 @@ Every date is an event of its own. Change it in its form as usual – **only thi
 - **Cancel**: *Cancel this date* (see [Cancelling an event](#cancelling-an-event)). The other dates take place.
 - Registrations, waitlist, invoices and lists are per date: somebody who comes on 2 February is registered for 2 February.
 
-### This and the following dates, or all dates
+### The following dates
 
-Change the date in its form and choose **Save for other dates** instead of *Save*:
-
-- **For**: *this and the following dates* (from this date on) or *all dates of the recurrence*.
-- **What**: *what I changed now* (e.g. only the place) or *all details of this date* – title, place, address, contact,
-  description, time of day and length, public page, settings of the registration, cancellation terms. The day of each date
-  stays; dates such as *registration closes* move with the day of each date.
-- **Also roles, prices, payment plan, questions and documents**: copied to the dates nobody is registered for yet and without
-  invoices. Dates with registrations keep theirs – the people registered with them.
+Change the date in its form and choose **Save for other dates** instead of *Save*. Kasmin asks one question – **Also for the following
+dates?** – and with *Yes* the following dates (from this date on) get what you changed (e.g. only the place; the time of day
+and the length too; dates such as *registration closes* move with the day of each date).
 
 Cancelled and finished dates are never changed, and neither are dates the person may not edit (e.g. somebody else organises
-them now). The message says which dates were left as they are and why. Example: six monthly evenings, the evening of 4 May
-already has two registrations, 6 April is cancelled. On the date of 2 March the place changes to *Garden*, the time to
-18:30–22:00 and the price from 5.00 to 6.00, saved for *this and the following dates* with roles and prices:
+them now). The message says which dates were left as they are and why. Example: six monthly evenings, 6 April is cancelled. On the date of
+2 March the place changes to *Garden* and the time to 18:30–22:00, saved with *Yes*:
 
 ```
- date      status      place        time          price   why
- 5 Jan     finished    Club house   19:00–21:30   5.00    before 2 March: unchanged
- 2 Feb     finished    Club house   19:00–21:30   5.00    before 2 March: unchanged
- 2 Mar     open        Garden       18:30–22:00   6.00    the date that was changed
- 6 Apr     cancelled   Club house   19:00–21:30   5.00    cancelled: left as it is
- 4 May     open        Garden       18:30–22:00   5.00    registrations: details yes, price no
- 1 Jun     announced   Garden       18:30–22:00   6.00
+ date      status      place        time          why
+ 5 Jan     finished    Club house   19:00–21:30   before 2 March: unchanged
+ 2 Feb     finished    Club house   19:00–21:30   before 2 March: unchanged
+ 2 Mar     open        Garden       18:30–22:00   the date that was changed
+ 6 Apr     cancelled   Club house   19:00–21:30   cancelled: left as it is
+ 4 May     open        Garden       18:30–22:00
+ 1 Jun     announced   Garden       18:30–22:00
 ```
+
+Roles, prices, the payment plan and all dates at once, or all details of a date, are for REST and MCP (`apply_to_recurrence`, [API](api.md)).
 
 ### Change the rule from a day on
 

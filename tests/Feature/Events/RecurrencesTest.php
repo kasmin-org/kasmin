@@ -368,9 +368,11 @@ class RecurrencesTest extends TestCase
         $dates = Event::query()->where('title', 'Open evening')->oldest('starts_at')->get()->all();
         $this->assertCount(3, $dates);
 
+        // One question instead of three: "Also for the following dates?"
+        Livewire::test(EditEvent::class, ['record' => $dates[1]->getRouteKey()])->mountAction('apply_recurrence')->assertMountedActionModalSee('Also for the following dates?')->assertMountedActionModalDontSee(['All details of this date', 'Also roles, prices']);
         Livewire::test(EditEvent::class, ['record' => $dates[1]->getRouteKey()])->assertActionHidden('repeat')
             ->fillForm(['location' => 'Library'])
-            ->callAction('apply_recurrence', data: ['scope' => 'following', 'what' => 'changed', 'configuration' => false])->assertHasNoActionErrors()
+            ->callAction('apply_recurrence')->assertHasNoActionErrors()
             ->assertNotified('One more date was changed.');
         $this->assertSame(['Club house', 'Library', 'Library'], collect($dates)->map(fn (Event $e) => $e->refresh()->location)->all());
 

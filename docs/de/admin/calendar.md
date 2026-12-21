@@ -139,32 +139,27 @@ Jeder Termin ist eine eigene Veranstaltung. Ändern Sie ihn wie gewohnt in seine
   finden statt.
 - Anmeldungen, Warteliste, Rechnungen und Listen gelten je Termin: Wer am 2. Februar kommt, ist für den 2. Februar angemeldet.
 
-### Dieser und die folgenden Termine, oder alle Termine
+### Die folgenden Termine
 
-Ändern Sie den Termin in seinem Formular und wählen Sie statt *Speichern* **Für weitere Termine speichern**:
-
-- **Für**: *diesen und die folgenden Termine* (ab diesem Termin) oder *alle Termine der Wiederholung*.
-- **Was**: *was ich jetzt geändert habe* (z. B. nur den Ort) oder *alle Angaben dieses Termins* – Titel, Ort, Adresse,
-  Kontakt, Beschreibung, Uhrzeit und Dauer, öffentliche Seite, Einstellungen der Anmeldung, Stornobedingungen. Der Tag jedes
-  Termins bleibt; Daten wie *Anmeldung schließt* wandern mit dem Tag jedes Termins.
-- **Auch Rollen, Preise, Zahlungsplan, Fragen und Dokumente**: in die Termine, für die noch niemand angemeldet ist und die keine
-  Rechnungen haben. Termine mit Anmeldungen behalten ihre – mit ihnen haben sich die Leute angemeldet.
+Ändern Sie den Termin in seinem Formular und wählen Sie statt *Speichern* **Für weitere Termine speichern**. Kasmin stellt eine
+Frage – **Auch für die folgenden Termine?** – und mit *Ja* bekommen die folgenden Termine (ab diesem Termin), was Sie geändert haben
+(z. B. nur den Ort; auch Uhrzeit und Dauer; Daten wie *Anmeldung schließt* wandern mit dem Tag jedes Termins).
 
 Abgesagte und vergangene Termine werden nie geändert, ebenso Termine, die die Person nicht bearbeiten darf (z. B. weil sie jetzt
 jemand anderer veranstaltet). Die Meldung nennt, welche Termine unverändert blieben und warum. Beispiel: sechs Abende im Monat,
-der Abend am 4. Mai hat schon zwei Anmeldungen, der 6. April ist abgesagt. Am Termin vom 2. März ändern sich der Ort auf
-*Garten*, die Zeit auf 18:30–22:00 und der Preis von 5,00 auf 6,00, gespeichert für *diesen und die folgenden Termine* mit
-Rollen und Preisen:
+der 6. April ist abgesagt. Am Termin vom 2. März ändern sich der Ort auf *Garten* und die Zeit auf 18:30–22:00, gespeichert mit *Ja*:
 
 ```
- Termin    Status        Ort            Zeit          Preis   warum
- 5. Jän    beendet       Vereinshaus    19:00–21:30   5,00    vor dem 2. März: unverändert
- 2. Feb    beendet       Vereinshaus    19:00–21:30   5,00    vor dem 2. März: unverändert
- 2. März   offen         Garten         18:30–22:00   6,00    der geänderte Termin
- 6. Apr    abgesagt      Vereinshaus    19:00–21:30   5,00    abgesagt: bleibt, wie er ist
- 4. Mai    offen         Garten         18:30–22:00   5,00    Anmeldungen: Angaben ja, Preis nein
- 1. Juni   angekündigt   Garten         18:30–22:00   6,00
+ Termin    Status        Ort            Zeit          warum
+ 5. Jän    beendet       Vereinshaus    19:00–21:30   vor dem 2. März: unverändert
+ 2. Feb    beendet       Vereinshaus    19:00–21:30   vor dem 2. März: unverändert
+ 2. März   offen         Garten         18:30–22:00   der geänderte Termin
+ 6. Apr    abgesagt      Vereinshaus    19:00–21:30   abgesagt: bleibt, wie er ist
+ 4. Mai    offen         Garten         18:30–22:00
+ 1. Juni   angekündigt   Garten         18:30–22:00
 ```
+
+Rollen, Preise, den Zahlungsplan und alle Termine auf einmal oder alle Angaben eines Termins gibt es über REST und MCP (`apply_to_recurrence`, [API](api.md)).
 
 ### Die Regel ab einem Tag ändern
 

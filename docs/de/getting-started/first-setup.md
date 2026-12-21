@@ -161,7 +161,7 @@ Wie angemeldet wird, hängt davon ab, wer anmeldet:
 5. **Aktiv** einschalten – ein neues Formular beginnt ausgeschaltet – und **Anlegen**.
 
 Wer das Formular absendet, bestätigt die Adresse mit einem Link in einer Mail; erst dann wird die Anmeldung gespeichert
-([Anmeldung → Öffentliche Formulare](../events/registration.md#öffentliche-formulare)).
+([Anmeldung → Öffentliche Formulare](../events/registration.md#öffentliche-formulare-einrichten)).
 
 **Portal für Familien** – Familien, die noch nicht in Kasmin sind, registrieren sich selbst mit dem Formular
 *Registrierung (Familienkonto)*. Jede Installation hat eines, ausgeschaltet: *Personen → Formulare → Öffentliche
@@ -187,7 +187,7 @@ die Auswahl schreiben** verwenden: Das legt einen Entwurf einer Aussendung für 
 **Auf Ihrer Website:** Setzen Sie die Adresse des öffentlichen Formulars (oder der Startseite) als Link oder Schaltfläche
 auf Ihre Website. Ein öffentliches Formular lässt sich auch in eine Seite Ihrer Website einbetten: Hängen Sie `?embed=1` an
 die Adresse; in Kasmin ist nichts einzurichten
-([Planung → Öffentliche Seite und Einbettung](../events/templates.md#öffentliche-seite-und-einbettung)).
+([Planung → Öffentliche Seite und Einbettung](../events/templates.md#seiten-auf-der-website-einbetten)).
 
 ## Wie es weitergeht
 

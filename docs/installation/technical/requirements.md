@@ -52,7 +52,7 @@ which also holds the framework and the test data – a real request needs less):
 **Why 256 MB are recommended anyway:** room for what grows with your organisation – large exports and reports of the
 accounting ask PHP for 256 MB for their request where the hoster allows it – and for the next versions. **No function needs
 them** (the event folder is made in blocks of 30 children – see
-[Lists → Event folder](../../events/lists.md#up-to-30-children-at-once-more-in-the-background)). Below 128 MB the system status
+[Lists → Event folder](../../events/lists.md#make-the-event-folder)). Below 128 MB the system status
 warns; from 128 MB it is fine and recommends 256 MB until they are reached.
 
 ### How many participants fit into 128 MB
@@ -131,7 +131,7 @@ administration tells who started the PDF when it is ready. Each block stays far 
 **Example – event folder:** 300 children with safety sheets = **10 blocks of 30**, about 3 seconds each on the test server. The
 click on *Make event folder* makes six of them within its 20 seconds, the open lists page the other four with its next
 question – ready after about 30 seconds; with the page closed the next run of the cron job finishes it. Each block stays far
-below the limits (3 s, 49 MB of 128); see [Lists → Event folder](../../events/lists.md#up-to-30-children-at-once-more-in-the-background).
+below the limits (3 s, 49 MB of 128); see [Lists → Event folder](../../events/lists.md#make-the-event-folder).
 
 ## JavaScript
 

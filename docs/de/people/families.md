@@ -219,7 +219,7 @@ Nummer 1 sie selbst (fest), dann die Kontakte des Kindes und ihre eigenen, mit *
 gehört (sichtbar bei zwei oder mehr Kindern). Die **Beziehung** ist eine Auswahl mit Vorschlägen (*erziehungsberechtigt, Großeltern,
 Verwandte, Bekannte, Nachbar:in*) und freier Eingabe – im Portal, auf der Personenseite und im Blatt; REST und MCP schicken weiter
 einen Text. Die E-Mail-Adresse ist freiwillig; ihr Hilfetext sagt, wozu sie nützt: *Nur nötig, damit die Person eine Datenauskunft
-(DSGVO) ohne Ausweis anfordern kann.* Einzelheiten: [Formulare – im Sicherheitsblatt](../events/forms.md#im-sicherheitsblatt).
+(DSGVO) ohne Ausweis anfordern kann.* Einzelheiten: [Formulare – im Sicherheitsblatt](../events/forms.md#notfallkontakte-im-sicherheitsblatt).
 
 ## Eigener Zugang eines Kindes
 
@@ -260,7 +260,7 @@ anlegen, was noch fehlt: **Kinder-Inhalte anlegen** (kurzes Sicherheitsblatt, *V
 | Import | Zeilen mit Spalten für Erziehungsberechtigte werden mit Meldung abgelehnt |
 | REST / MCP | eine erziehungsberechtigte Person festlegen oder wechseln antwortet 422 „Kinder und Erziehungsberechtigte werden nicht verwendet“ |
 | Listen | Kontaktspalten zeigen Telefon und E-Mail der Person selbst (es gibt keine Erziehungsberechtigten) |
-| Formulare | jede Person füllt ihre Formulare selbst aus, auch das Sicherheitsblatt (siehe [Formulare](../events/forms.md#für-kinder-für-erwachsene-oder-für-alle)); Formulare *für Kinder* gelten für niemanden |
+| Formulare | jede Person füllt ihre Formulare selbst aus, auch das Sicherheitsblatt (siehe [Formulare](../events/forms.md#festlegen-für-wen-ein-formular-gilt)); Formulare *für Kinder* gelten für niemanden |
 
 Was bleibt: Geburtsdatum und Alter, Altersgrenzen je Rolle, Geburtstagsliste, Teilnahmebestätigung, Gesundheitsfragen und
 vertrauliche Listen, Warteliste, Einteilungen, Bus.

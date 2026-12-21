@@ -47,7 +47,7 @@ available):
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location` | event |
 | `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child`, `.role` | registration; in one mail about two children what differs is said per child (*Ann: Confirmed, Ben: Waitlist*) |
 | `{{ invoice.number }}`, `.total`, `.open`, `.paid`, `.due_on`, `.reference`, `.iban`, `.overdue`, `.children` | invoice (invoice, reminder and payment mails), see [Invoices](../money/invoices.md) |
-| `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}` | form (group *Forms*): its name, its address in the portal (login needed) and the start of the event it is needed for – see [Form settings](../events/forms.md#mail-templates-and-placeholders) |
+| `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}` | form (group *Forms*): its name, its address in the portal (login needed) and the start of the event it is needed for – see [Form settings](../events/forms.md#fill-in-confirm-remind) |
 | `{{ membership.member }}`, `.type`, `.starts_on`, `.ends_on`, `.invoice`, `.cancelled`, `.never_paid` | membership (template *Membership ended on non-payment*): the member, its type, first and last day, the unpaid invoice, the invoices cancelled with it (comma-separated) and whether it was never paid (ends on the day before its first day) – see [Memberships](../people/memberships.md#ending-on-non-payment) |
 | `{{ organisation.name }}` | your organisation |
 | `{{ links.login }}`, `{{ links.portal }}` | personal login link (limited, valid 30 days) and portal |

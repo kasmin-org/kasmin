@@ -54,8 +54,7 @@ After the login you land on the **overview** (address `…/portal`). From top to
   registrations*.
 - **Invoices**: *Invoice R1 (PDF)* opens the invoice as a PDF; *Payment data* shows IBAN, amount and QR code.
 
-The name of your organisation stands at the top of every page. Technical details →
-[Public forms and portal](../events/registration.md#the-start-page-of-the-portal)
+The name of your organisation stands at the top of every page.
 
 - **Membership** lists your memberships ([Invoices and payments](invoices.md) explains the fees).
 

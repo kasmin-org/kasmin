@@ -120,7 +120,7 @@ Die Anmeldemail enthält einen Link und einen Code:
   (*Anmeldelink senden*), die erste Anmeldung eines Kindes, die Erziehungsberechtigte einrichten, eine Registrierung über die API,
   Links, die am Server erzeugt werden. Ihr Betreff lautet *Anmelde-Link für demo.example.org*.
 - **Die Bestätigungsmail einer Registrierung** funktioniert genauso (Code im Betreff, nur im Browser der Registrierung; der Link
-  überall), und die Bestätigung meldet die Person an ([Registrierung](../events/registration.md#eine-registrierung-bestätigen-erziehungsberechtigte)).
+  überall), und die Bestätigung meldet die Person an ([Registrierung](../portal/public-forms.md#als-familie-registrieren)).
 - **REST-API und MCP** melden sich mit API-Tokens an, nie mit Codes. Eine öffentliche Registrierung über
   die API für eine Adresse, mit der sich schon jemand anmeldet, schickt die Anmeldemail nur mit dem Link.
 
@@ -535,7 +535,7 @@ Startseite) und ihre Rechnungen; **Erziehungsberechtigte** ihre Kinder. Die Verw
   gewählt ist (und dann als nicht bestätigt; der Dialog wählt bei der Adresse nichts vor); sonst steht sie danach in den Notizen der behaltenen Person: Ein Eintrag, den jemand
   anderer angelegt hat – z. B. eine Registrierung mit dem Namen der Person –, darf nie von selbst zu einem Weg in die behaltene
   Person werden. Eine bestätigte Adresse der behaltenen Person ersetzt ein Zusammenführen nie. Die Mobilnummer des doppelten
-  Eintrags wird übernommen, wenn die behaltene Person keine hat. Ein Zusammenführen gibt weiterhin nie mehr Rechte ([Anmeldung](../events/registration.md#doppelte-einträge)).
+  Eintrags wird übernommen, wenn die behaltene Person keine hat. Ein Zusammenführen gibt weiterhin nie mehr Rechte ([Doppelte Einträge](../people/people.md#doppelte-einträge-zusammenführen)).
 
 ## Vorteile
 

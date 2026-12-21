@@ -47,7 +47,7 @@ zur Verfügung):
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location` | Veranstaltung |
 | `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child`, `.role` | Anmeldung; in einer Mail zu zwei Kindern steht je Kind, was verschieden ist (*Ann: Bestätigt, Ben: Warteliste*) |
 | `{{ invoice.number }}`, `.total`, `.open`, `.paid`, `.due_on`, `.reference`, `.iban`, `.overdue`, `.children` | Rechnung (Mails zu Rechnung, Erinnerung und Zahlung), siehe [Rechnungen](../money/invoices.md) |
-| `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}` | Formular (Gruppe *Formulare*): sein Name, seine Adresse im Portal (Anmeldung nötig) und der Beginn der Veranstaltung, für die es gebraucht wird – siehe [Einstellungen von Formularen](../events/forms.md#mailvorlagen-und-platzhalter) |
+| `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}` | Formular (Gruppe *Formulare*): sein Name, seine Adresse im Portal (Anmeldung nötig) und der Beginn der Veranstaltung, für die es gebraucht wird – siehe [Einstellungen von Formularen](../events/forms.md#ausfüllen-bestätigen-erinnern) |
 | `{{ membership.member }}`, `.type`, `.starts_on`, `.ends_on`, `.invoice`, `.cancelled`, `.never_paid` | Mitgliedschaft (Vorlage *Mitgliedschaft wegen Nichtzahlung beendet*): das Mitglied, seine Art, erster und letzter Tag, die offene Rechnung, die mit ihr stornierten Rechnungen (mit Beistrich getrennt) und ob nie bezahlt wurde (endet mit dem Tag vor dem ersten Tag) – siehe [Mitgliedschaften](../people/memberships.md#beenden-bei-nichtzahlung) |
 | `{{ organisation.name }}` | Ihre Organisation |
 | `{{ links.login }}`, `{{ links.portal }}` | persönlicher Anmeldelink (eingeschränkt, 30 Tage gültig) und Portal |

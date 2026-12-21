@@ -155,4 +155,4 @@ The switch **May create own events** of a role (*Administration → Roles*) lets
 organiser and edit only these – e.g. the leaders of groups or circles. The standard role **Event organiser** has it (own events
 only, *People: view*, *Events: edit*). Editing **all** events stays *Events: edit* with *Counts for: everything*; administrators
 and these roles enter any person as organiser. Details, examples and the REST/MCP
-rules: [Recurring dates, calendars and organisers](../events/calendar.md#delegating-the-right-may-create-own-events).
+rules: [Recurring dates, calendars and organisers](../events/calendar.md#let-members-create-their-own-events).

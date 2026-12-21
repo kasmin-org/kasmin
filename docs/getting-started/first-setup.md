@@ -152,7 +152,7 @@ How people register depends on who registers:
 5. Switch on **Active** – a new form starts switched off – and **Create**.
 
 Whoever sends the form confirms the address with a link in a mail; only then is the registration saved
-([Registration → Public forms](../events/registration.md#public-forms)).
+([Registration → Public forms](../events/registration.md#set-up-public-forms)).
 
 **Portal for families** – families who are not in Kasmin yet sign up themselves with the form *Sign-up (family
 account)*. Every installation has one, switched off: *People → Forms → Public forms → Sign-up (family account)* → switch
@@ -176,7 +176,7 @@ selected**: it makes a draft mailing for them.
 
 **On your website:** put the address of the public form (or of the start page) as a link or button on your website. A
 public form can also be shown inside a page of your website: add `?embed=1` to the address; nothing has to be set up in
-Kasmin ([Event planning → Public page and embedding](../events/templates.md#public-page-and-embedding)).
+Kasmin ([Event planning → Public page and embedding](../events/templates.md#embed-pages-on-a-website)).
 
 ## What next
 

@@ -18,7 +18,7 @@ Kasmin hat zwei Arten, mehr über eine Person zu speichern, nebeneinander:
 | Versionen | ein Wert; das Protokoll nennt nur das geänderte Feld | **jede gespeicherte Version bleibt**: wer wann was geändert hat |
 | Bestätigung und Status | keine – ein Wert ist einfach da oder nicht | einmal im Jahr oder vor einer Veranstaltung **bestätigt**; Status *fehlt*, *abgelaufen*, *bestätigt*, Erinnerungen und Aufgaben im Portal |
 | Filter, Spalte, Export, Mail | ja | nein (nur eigene Listen einer Veranstaltung; nie in Mails) |
-| Für wen | alle | Kinder, Erwachsene, alle oder Mitglieder bestimmter Gruppen ([Formulare](../events/forms.md#nur-für-mitglieder-bestimmter-gruppen)) |
+| Für wen | alle | Kinder, Erwachsene, alle oder Mitglieder bestimmter Gruppen ([Formulare](../events/forms.md#festlegen-für-wen-ein-formular-gilt)) |
 | Wer füllt es aus | die Verwaltung (Personenseite, Import, API); die Person im Portal oder in einem Formular, wo das Feld es erlaubt | die Person (Erwachsene) oder die Erziehungsberechtigten (Kinder) im Portal |
 
 **Faustregel:** Was Sie nicht auf eine Liste schreiben würden, die an der Wand der Küche hängt, gehört in ein
@@ -97,7 +97,7 @@ die Werte zu behalten, schalten Sie das Feld stattdessen aus.
 
 ### Möglichkeiten einer Auswahl
 
-Die Möglichkeiten funktionieren genau wie in Formularen: [Möglichkeiten einer Auswahl](../events/forms.md#möglichkeiten-einer-auswahl) beschreibt
+Die Möglichkeiten funktionieren genau wie in Formularen: [Möglichkeiten einer Auswahl](../events/forms.md#möglichkeiten-einer-auswahl-festlegen) beschreibt
 den Editor, *Mit Textfeld*, *Nichts zu melden* und die Knöpfe *Ja/Nein einfügen* und *Krankenversicherungen einfügen*. Für Stammdatenfelder
 heißt das:
 
@@ -325,7 +325,7 @@ Browser für ein Feld schickt, das nicht geändert werden darf, wird ignoriert. 
 
 ### 10. In den Listen einer Veranstaltung
 
-Im Reiter *Listen* einer Veranstaltung, Liste *Teilnehmende*, *Stammdatenfelder als Spalten*: siehe [Listen](../events/lists.md#stammdatenfelder-in-der-liste-der-teilnehmenden).
+Im Reiter *Listen* einer Veranstaltung, Liste *Teilnehmende*, *Stammdatenfelder als Spalten*: siehe [Listen](../events/lists.md#eine-liste-öffnen).
 
 ### 11. In den Regeln von Gruppen
 
@@ -340,7 +340,7 @@ Spalten `field:<Feld>`, im Assistenten ein Abschnitt *Stammdatenfelder*: siehe [
 
 Eine Frage der Art *Stammdatenfeld* in den Fragen einer Veranstaltung oder eines öffentlichen Formulars schreibt die
 Antwort in das Feld – in ein leeres Feld immer, über einen Wert nur im Portal und nur, wenn die Person das Feld dort ändern
-darf: siehe [Formulare](../events/forms.md#fragen-die-in-stammdatenfelder-schreiben). **Beispiel:** Der Mitgliedsantrag (öffentliches
+darf: siehe [Formulare](../events/forms.md#fragen-in-stammdatenfelder-schreiben-lassen). **Beispiel:** Der Mitgliedsantrag (öffentliches
 Formular, Art *Bewerbung*) fragt *Kraftname* und *Erste Hilfe bis*; nach der Bestätigung hat das neue Mitglied beide Felder
 ausgefüllt und, bei *Nummer vergeben bei: erster Mitgliedschaft*, mit seiner Mitgliedschaft seine Mitgliedsnummer.
 
@@ -362,7 +362,7 @@ Ein Stammdatenfeld gilt **für alle**: Wo es jemanden nicht betrifft, bleibt es 
 Kind). *Wer sieht und bearbeitet es* regelt, wer mit dem Feld arbeitet, nicht, wen es betrifft.
 
 Für eine Frage, die nur manche **beantworten müssen**, legen Sie stattdessen ein
-[Formular für ihre Gruppe](../events/forms.md#nur-für-mitglieder-bestimmter-gruppen) an – gefragt werden nur die Mitglieder, mit Status,
+[Formular für ihre Gruppe](../events/forms.md#festlegen-für-wen-ein-formular-gilt) an – gefragt werden nur die Mitglieder, mit Status,
 Erinnerungen und einer Aufgabe im Portal. Beispiel: das Formular *Team-Blatt* (*Für: Nur Mitglieder ausgewählter Gruppen* →
 *Team*) mit den Fragen *Auto* und *Erste-Hilfe-Kurs bis*.
 

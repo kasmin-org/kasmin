@@ -41,7 +41,7 @@ The start page of the admin interface shows:
   registrations, waitlist, places still open before the waitlist starts, free reserve places, places per role written out
   (*Child: 19 of 20 places, 26 on the waiting list*), the last three registrations (*No registration yet.* while there is
   none) and – for finance roles – invoices paid / open / overdue with sums. The title and the number of registrations open
-  the [registrations of the event](../events/events.md#the-pages-of-an-event).
+  the [registrations of the event](../events/events.md#know-the-pages-of-an-event).
 - **To do today**: first the **warnings** of the events – *Bus overbooked: Camp 2027 – 2 too many*, *Registration closes in
   3 days: Camp 2027* (within 7 days; not when it simply closes at the start) –, then only the tasks with a number above 0: approvals waiting, *Mails to approve*, registration
   requests to confirm, *Submissions to review*, *Possible duplicate entries*, *Undeliverable addresses*, deletion requests, *Mail log:

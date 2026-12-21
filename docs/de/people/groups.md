@@ -175,7 +175,7 @@ für jedes ihrer Mitglieder, egal in welchen Gruppen es sonst noch ist:
 
 | Eine Gruppe entscheidet … | für eine Person in mehreren Gruppen | für Mitglieder einer Untergruppe |
 |---|---|---|
-| **Personenformulare** für die Gruppe ([Formulare](../events/forms.md#nur-für-mitglieder-bestimmter-gruppen)) | das Formular gilt, wenn die Person in mindestens einer seiner Gruppen ist | gilt nicht, außer die Untergruppe ist mit ausgewählt |
+| **Personenformulare** für die Gruppe ([Formulare](../events/forms.md#festlegen-für-wen-ein-formular-gilt)) | das Formular gilt, wenn die Person in mindestens einer seiner Gruppen ist | gilt nicht, außer die Untergruppe ist mit ausgewählt |
 | die Regel *Mitglied der Gruppe* einer anderen Gruppe oder einer Automation | passt, wenn die Person in dieser Gruppe ist | passt nicht |
 | **Aussendungen** an die Gruppe | eine Mail je Person, auch wenn sie in mehreren der Gruppen ist | **eingeschlossen** – eine Aussendung an eine Gruppe geht auch an ihre Untergruppen |
 
@@ -186,7 +186,7 @@ Eine Gruppe gibt **keine Rechte**: Rollen bekommt immer eine Person ([Rollen](..
 *Löschen* auf der Seite einer Gruppe (oder mehrere auf einmal in der Liste). Ihre Mitglieder verlassen sie; Gruppen mit der Regel
 *Mitglied der Gruppe* folgen sofort.
 
-Auch eine Gruppe, für die [Personenformulare](../events/forms.md#nur-für-mitglieder-bestimmter-gruppen) „nur gelten“, **lässt sich
+Auch eine Gruppe, für die [Personenformulare](../events/forms.md#festlegen-für-wen-ein-formular-gilt) „nur gelten“, **lässt sich
 löschen**: Sie **fällt aus deren Einstellung weg**. Der Dialog nennt, welche Formulare, mit einem Link auf diese Seite. Ein
 Formular, dessen **letzte** Gruppe sie war, **gilt dann für alle** – prüfen Sie es vorher, wenn es weiter nur für manche gelten soll:
 
@@ -212,7 +212,7 @@ Formular und die Gruppe). Über REST und MCP kommt dieselbe Liste als Antwort `4
 ## Wartelisten von Gruppen
 
 Gruppen von Hand können eine **Warteliste** und eine Zahl an Plätzen haben, z. B. für künftige Nachwuchs-Betreuung. Das Team setzt
-die Personen auf die Liste; die Reihung ist die der Veranstaltungen: zuerst Vorrang, dann das Datum ([Warteliste](../events/events.md#warteliste)). Die
+die Personen auf die Liste; die Reihung ist die der Veranstaltungen: zuerst Vorrang, dann das Datum ([Warteliste](../events/registration.md#die-warteliste-führen)). Die
 Automatisierung *Freie Plätze in Gruppen anbieten* (standardmäßig aus) oder das Team bietet einen Platz bis zu einer Frist an;
 Erziehungsberechtigte nehmen im Portal an oder lehnen ab. Eine Person kann auf mehreren Wartelisten stehen.
 

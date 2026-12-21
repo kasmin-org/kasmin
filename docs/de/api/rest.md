@@ -265,7 +265,7 @@ Scopes `events:read` / `events:write`.
   Status – auch `cancelled` –, `series_id`, `organiser` = die ID einer Person oder `null`, Anmeldezeitraum, Ort, Kontakt,
   `bus_seats`, `membership_fee`) und `roles` (`id`, `name`, `kind`, `capacity`, `reserve_places`,
   `waitlist_first`, `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`, `event_membership_type`, `registration_form` = ID
-  oder Name eines Formulars mit Fragen einer Veranstaltung …; siehe [Teilnehmerrollen](../events/events.md#rest-api-und-mcp)).
+  oder Name eines Formulars mit Fragen einer Veranstaltung …; siehe [Teilnehmerrollen](../events/events.md#rollen-festlegen)).
   Überall sonst ist eine Rolle ihre ID oder ihr genauer Name in der Veranstaltung. Der Mitgliedsrabatt ist ein Betrag oder
   ein Prozentsatz: Der gesendete ersetzt den anderen (z. B. `member_discount: 5` an eine Rolle mit 10 % ergibt 5,00 und 0 %),
   `null` leert ihn.
@@ -312,7 +312,7 @@ Scopes `events:read` / `events:write`.
   und `open_invoices`, ohne etwas zu ändern. Die Antwort enthält `event`, `deposits_held`, `booking`, `mails_queued` und
   `letters_queued`. `cancel_registrations: true` storniert auch die Anmeldungen, die noch in der Veranstaltung sind,
   und die offenen Rechnungen mit einer Gutschrift (mit offenen Rechnungen zusätzlich `finance:write`, sonst 403); die Antwort nennt
-  `registrations_cancelled` und `invoices_cancelled`. MCP `cancel_event`. Siehe [Kalender → Eine Veranstaltung absagen](../events/calendar.md#eine-veranstaltung-absagen).
+  `registrations_cancelled` und `invoices_cancelled`. MCP `cancel_event`. Siehe [Kalender → Eine Veranstaltung absagen](../events/events.md#eine-veranstaltung-absagen).
 - `POST /events/{id}/reinstate`: Eine abgesagte Veranstaltung **findet doch statt** – die Aktion *Findet doch
   statt* der Verwaltung. `status` = der Status, den sie bekommt (`draft`, `announced`, `open`, `closed`, `running`, `finished`,
   `archived`; Standard `announced`; `cancelled` oder ein unbekannter Status: 422). Ihre Anzahlungen werden nicht mehr
@@ -330,7 +330,7 @@ Scopes `events:read` / `events:write`.
   `finance:read`). MCP: `set_reduced_place`.
 - `POST /events/{id}/registrations` nimmt auch `membership_consent` (eine anderswo gegebene Zustimmung zur Mitgliedschaft für die
   Dauer, siehe [Mitgliedschaft für die Dauer einer Veranstaltung](../people/memberships.md)).
-- Plätze anbieten ([Einzelheiten](../events/events.md#plätze-anbieten)): `POST /events/{id}/offers` mit `people` (IDs, höchstens 200), `role`,
+- Plätze anbieten ([Einzelheiten](../events/registration.md#plätze-anbieten)): `POST /events/{id}/offers` mit `people` (IDs, höchstens 200), `role`,
   `until` (Datum) und `reason` (Pflicht, nur für das Team). Jede Person bekommt ein eigenes Angebot und eine eigene Mail. Die Antwort
   hat `offers` (wie viele es wurden), `free` und `waiting` (davor) und für jede Person in `people` das `result` `offered` (mit `mail`
   und `participation`) oder `skipped` mit dem `reason`: `already`, `offered`, `declined`, `age`, `anonymised`, `no_place`. `dry_run:
@@ -348,13 +348,13 @@ Esche", "result": "offered", "reason": null, "mail": true, …}, {"person": "01J
 - Veranstaltende Person (V14): `GET /events?organiser={person}` und `?series={number}` filtern die Liste; die Antwort hat
   `organiser` (`id`, `name`) und `recurrence` (`id`, `day`). Ein Token handelt für eine Administratorin oder einen
   Administrator und darf jede Person eintragen; die Regeln des Rechts *Darf eigene Veranstaltungen anlegen* werden beim Speichern
-  geprüft ([Einzelheiten](../events/calendar.md#die-veranstaltende-person)).
-- Wiederkehrende Termine (V14, [Einzelheiten](../events/calendar.md#rest-api-und-mcp)): `GET|POST /recurrences` (`event`, `frequency`,
+  geprüft ([Einzelheiten](../events/calendar.md#die-veranstaltende-person-eintragen)).
+- Wiederkehrende Termine (V14, [Einzelheiten](../events/calendar.md#eine-veranstaltung-wiederholen)): `GET|POST /recurrences` (`event`, `frequency`,
   `interval`, `weekdays`, `monthly_by`, `month_day`, `week_of_month`, `weekday`, `until` oder `count`, `dry_run`),
   `GET|PATCH|DELETE /recurrences/{number}` (`PATCH`: `from` und die Regel – antwortet `added`, `removed`, `kept`; `DELETE`: wieder
   einzelne Veranstaltungen), `POST /recurrences/{number}/apply` (`event`, `scope` = `following` oder `all`, `fields`,
   `configuration`, `dry_run`).
-- Kalender (V14, [Einzelheiten](../events/calendar.md#kalender-feeds)): `GET /calendar` – die Adressen des öffentlichen Feeds und der
+- Kalender (V14, [Einzelheiten](../events/calendar.md#kalender-abonnieren)): `GET /calendar` – die Adressen des öffentlichen Feeds und der
   Terminliste, für alle und je Reihe.
 
 ### Teilnehmende übernehmen
@@ -405,7 +405,7 @@ Scopes `events:read` / `events:write`.
 ### Listen einer Veranstaltung
 
 - `GET /events/{id}/lists` – die Listen, die das Token lesen darf, mit `key`, `title`, `own` und `confidential`: die eingebauten und die
-  [eigenen Listen](../events/lists.md#eigene-listen) der Organisation mit ihrer ID als Schlüssel.
+  [eigenen Listen](../events/lists.md#eine-eigene-liste-anlegen) der Organisation mit ihrer ID als Schlüssel.
 - `GET /events/{id}/lists/{key}` (`role` optional: die ID oder der genaue Name einer Rolle der Veranstaltung) – `headers` und `rows` wie im Reiter
   *Listen*; eine eigene Liste auch über ihren genauen Namen. `events:read` genügt für `participants`, `attendance`, `figures`, `contacts`, `bus`,
   `not_on_bus`, `groups`, `birthdays`, `answers`, `missing` und `event_members` und für eigene Listen, die nicht vertraulich sind. Eine Liste ohne
@@ -418,7 +418,7 @@ Scopes `events:read` / `events:write`.
   `health:read` …): sonst `403`, `422` für ein unbekanntes Feld oder eine andere Liste.
 - `emergency` (Notfallkontakte), `changes` (Änderungen) und vertrauliche eigene Listen, z. B. *Küche*, brauchen zusätzlich `health:read`, und jeder
   Lesezugriff steht im Audit-Protokoll (`list.viewed`), wie in der Verwaltung.
-- Die Anwesenheitsliste (`attendance`, V12, [Einzelheiten](../events/lists.md#anwesenheitsliste-zum-unterschreiben)) nimmt `columns` (die
+- Die Anwesenheitsliste (`attendance`, V12, [Einzelheiten](../events/lists.md#eine-anwesenheitsliste-zum-unterschreiben-drucken)) nimmt `columns` (die
   Schlüssel stehen in `columns` der Antwort), `groups` und `members` (mit `people:read`, sonst 403) und `blank`; ihre Teile stehen
   in `sections`.
 - **Eigene Listen** – woraus sie bestehen: `GET /own-lists` (`events:read`) gibt sie mit ihren Spalten, mit `settings:write` oder `people:read` auch in `columns`
@@ -434,7 +434,7 @@ Scopes `events:read` / `events:write`.
   Teilnehmer:in; `?person=<id>` nur die Seite dieser Person. Im Protokoll als `event_folder.exported`. Sofort nur
   bis 30 Teilnehmende (ein Block); bei mehr `422` mit `"error": "too_large"`, `"participants"` und `"limit": 30` – so ein Ferienlager
   entsteht im Hintergrund (unten). Die Seite einer Person kommt immer sofort.
-- **Mappe der Veranstaltung im Hintergrund** (`events:read` und `health:read`, [wie es funktioniert](../events/lists.md#bis-30-kinder-sofort-mehr-im-hintergrund)):
+- **Mappe der Veranstaltung im Hintergrund** (`events:read` und `health:read`, [wie es funktioniert](../events/lists.md#die-mappe-der-veranstaltung-erstellen)):
   - `POST /events/{id}/folder/jobs` – startet die Mappe der ganzen Veranstaltung (jeder Größe) oder gibt die, die
     für die Veranstaltung gerade entsteht. Arbeitet innerhalb der Zeitgrenze der Anfrage: `201`, wenn die Datei fertig ist,
     sonst `202` mit `"status": "running"`; `422`, wenn niemand teilnimmt.
@@ -1053,7 +1053,7 @@ die erste noch läuft, bekommen Sie 409.
 Ohne Token, für Ihre eigene Website: `GET /api/v1/public/events`, `GET /api/v1/public/forms/{name}` und
 `POST /api/v1/public/forms/{name}`. Verfügbar sind nur Veranstaltungen mit öffentlicher Seite und aktive Formulare. Die
 Veranstaltungen haben `organiser`, `series`, `series_id` und `recurrence` und lassen sich mit `?series=3,5` und `?recurrence=7`
-filtern; dieselben Veranstaltungen als Kalender-Feed und als Liste zum Einbetten: [Kalender](../events/calendar.md#kalender-feeds). Das Absenden eines Formulars sendet nur die
+filtern; dieselben Veranstaltungen als Kalender-Feed und als Liste zum Einbetten: [Kalender](../events/calendar.md#kalender-abonnieren). Das Absenden eines Formulars sendet nur die
 Mail zur Bestätigung, und die Antwort ist für bekannte und unbekannte Adressen dieselbe. Eine Frage auf ein
 Stammdatenfeld wird wie eine Frage der Art des Felds beschrieben (`text`, `number`, `date`, `choice`). Eine Auswahl hat `multiple` und
 `choices` (`id`, `label`, `with_text`); die Antworten in `values` haben [dieselbe Form](#auswahl-möglichkeiten) wie oben. `GET /api/v1/public/forms/{name}` nennt auch `ask_address` und das **Mindestalter** des Formulars: `min_age` (0: alle), `asks_birth_date`, `asks_age_confirmation` und `login_url`. Wer jünger als `min_age` ist, wird mit `422`

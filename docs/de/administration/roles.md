@@ -166,4 +166,4 @@ Standardrolle **Veranstalter:in** hat ihn (nur eigene Veranstaltungen, *Personen
 **Alle** Veranstaltungen zu bearbeiten bleibt *Veranstaltungen: Bearbeiten* mit *Gilt für: alles*; Administrator:innen und diese
 Rollen tragen jede Person als veranstaltende Person ein. Einzelheiten,
 Beispiele und die Regeln für REST/MCP: [Wiederkehrende Termine, Kalender und veranstaltende
-Personen](../events/calendar.md#delegieren-das-recht-darf-eigene-veranstaltungen-anlegen).
+Personen](../events/calendar.md#mitgliedern-erlauben-eigene-veranstaltungen-anzulegen).

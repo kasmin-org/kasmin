@@ -52,7 +52,7 @@ Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anf
 **Warum trotzdem 256 MB empfohlen sind:** Platz für das, was mit Ihrem Verein wächst – große Exporte und Berichte der
 Buchhaltung verlangen für ihre Anfrage 256 MB von PHP, wo der Hoster es erlaubt – und für die nächsten Versionen. **Keine
 Funktion braucht sie** (die Mappe der Veranstaltung entsteht in Blöcken zu 30 Kindern – siehe
-[Listen → Mappe der Veranstaltung](../../events/lists.md#bis-30-kinder-sofort-mehr-im-hintergrund)). Unter 128 MB warnt der Systemstatus; ab
+[Listen → Mappe der Veranstaltung](../../events/lists.md#die-mappe-der-veranstaltung-erstellen)). Unter 128 MB warnt der Systemstatus; ab
 128 MB ist alles in Ordnung, und er empfiehlt 256 MB, bis sie erreicht sind.
 
 ### Wie viele Teilnehmende in 128 MB passen
@@ -134,7 +134,7 @@ Grenzen (8 s, 62 MB von 128).
 **Beispiel – Mappe der Veranstaltung:** 300 Kinder mit Sicherheitsblatt = **10 Blöcke zu 30**, je etwa 3 Sekunden auf dem Testserver. Der
 Klick auf *Mappe der Veranstaltung erstellen* macht sechs davon in seinen 20 Sekunden, die offene Seite *Listen* die anderen vier mit ihrer
 nächsten Nachfrage – fertig nach etwa 30 Sekunden; bei geschlossener Seite macht der nächste Lauf des Cronjobs sie fertig. Jeder
-Block bleibt weit unter den Grenzen (3 s, 49 MB von 128); siehe [Listen → Mappe der Veranstaltung](../../events/lists.md#bis-30-kinder-sofort-mehr-im-hintergrund).
+Block bleibt weit unter den Grenzen (3 s, 49 MB von 128); siehe [Listen → Mappe der Veranstaltung](../../events/lists.md#die-mappe-der-veranstaltung-erstellen).
 
 ## JavaScript
 

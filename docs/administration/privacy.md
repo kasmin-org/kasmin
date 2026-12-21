@@ -6,12 +6,11 @@
 public form and the sign-up ask for the tick *I have read the privacy policy and agree …*; with the address, the words
 *privacy policy* link it (in a new tab, so nothing typed is lost). While the address is missing, the text has no link and the
 [system status](system.md#system-status) shows a **warning**. REST/MCP: `privacy_policy_url` in `PATCH /settings` /
-`update_settings`. More: [Public forms and portal](../events/registration.md#privacy-policy-and-organisation).
+`update_settings`.
 
 *Administration → Organisation → Logo*: a PNG or JPG (at most 1 MB) shown in the head of the portal and of the public forms
 next to the name of the organisation, in every mail and on documents whose template shows it – visible to everybody. *Country
-of the organisation* is proposed as the country of a new person. REST/MCP: `logo` (base64) and `organisation_country`
-([details](../events/registration.md#the-logo)).
+of the organisation* is proposed as the country of a new person. REST/MCP: `logo` (base64) and `organisation_country`.
 
 ## Deletion requests
 

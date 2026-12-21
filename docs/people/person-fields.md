@@ -18,7 +18,7 @@ Kasmin has two ways to store more about a person, side by side:
 | Versions | one value; the audit log only names the changed field | **every saved version is kept**: who changed what and when |
 | Confirmation and status | none – a value is simply there or not | **confirmed** once a year or before an event; status *missing*, *expired*, *confirmed*, reminders and tasks in the portal |
 | Filter, column, export, mail | yes | no (only special lists of an event; never in mails) |
-| For whom | everybody | children, adults, everybody or the members of some groups ([Forms](../events/forms.md#only-for-members-of-some-groups)) |
+| For whom | everybody | children, adults, everybody or the members of some groups ([Forms](../events/forms.md#decide-who-a-form-is-for)) |
 | Who fills it in | the administration (person page, import, API); the person in the portal or in a form, where the field allows it | the person (adults) or the legal guardians (children) in the portal |
 
 **Rule of thumb:** whatever you would not write on a list that hangs on the wall of the kitchen belongs into a
@@ -93,7 +93,7 @@ values, switch the field off instead.
 
 ### Choices of a field
 
-The choices work exactly as in forms: [Choices of a field](../events/forms.md#choices-of-a-field) describes the editor, *With a text
+The choices work exactly as in forms: [Choices of a field](../events/forms.md#define-the-choices-of-a-choice-field) describes the editor, *With a text
 field*, *Nothing to report* and the buttons *Insert Yes/No* and *Insert health insurances*. For custom fields this means:
 
 | What you do | What happens to the people |
@@ -311,7 +311,7 @@ in the notifications *Updated information*.
 
 ### 10. In the lists of an event
 
-In the tab *Lists* of an event, list *Participants*, *Custom fields as columns*: see [Lists](../events/lists.md#custom-fields-in-the-list-of-participants).
+In the tab *Lists* of an event, list *Participants*, *Custom fields as columns*: see [Lists](../events/lists.md#open-a-list).
 
 ### 11. In the rules of groups
 
@@ -326,7 +326,7 @@ Columns `field:<field>`, in the wizard a section *Custom fields*: see [Import](i
 
 A question of the type *Custom field* in the questions of an event or of a public form writes the answer into the field
 – into an empty field always, over a value only in the portal and only if the person may change the field there: see
-[Forms](../events/forms.md#questions-that-write-into-custom-fields). **Example:** the membership application (public form, kind
+[Forms](../events/forms.md#let-questions-write-into-custom-fields). **Example:** the membership application (public form, kind
 *application*) asks *Spirit name* and *First aid until*; after the confirmation the new member has both fields filled and,
 with the mode *with the first membership*, its member number.
 
@@ -347,7 +347,7 @@ assistants also the AI setting "All data" (REST and MCP alike).
 A custom field is **for everybody**: where it does not concern somebody, it simply stays empty (*Driving licence* of a
 child). *Who sees and edits it* decides who works with the field, not whom it is about.
 
-For a question that only some people **must answer**, make a [form for their group](../events/forms.md#only-for-members-of-some-groups)
+For a question that only some people **must answer**, make a [form for their group](../events/forms.md#decide-who-a-form-is-for)
 instead – it is asked only of the members, with status, reminders and a task in the portal. Example: the form *Team sheet*
 (*For: Only members of chosen groups* → *Team*) with the questions *Car* and *First aid course until*.
 

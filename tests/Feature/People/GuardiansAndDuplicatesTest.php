@@ -109,7 +109,7 @@ class GuardiansAndDuplicatesTest extends TestCase
 
         // Somebody else who may log in learns nothing about the child or its registration.
         $stranger = self::loginAddress($this->person('Sam', 'Birch', '1980-01-01', null)->id, 'sam@example.org');
-        $this->actingAs($stranger)->get(route('portal'))->assertOk()->assertDontSee('Young weekend')->assertDontSee('Kim');
+        $this->actingAs($stranger)->get(route('portal'))->assertOk()->assertDontSee('Young weekend')->assertDontSee('Kim Ash'); // the whole name: three letters can turn up in a random token of the page
         $this->get(route('portal.child', $this->child->public_id))->assertNotFound();
         $this->post(route('portal.child.cancel', [$this->child->public_id, $p->id]))->assertNotFound();
         $this->get(route('portal.child.confirmation', [$this->child->public_id, $p->id]))->assertNotFound();

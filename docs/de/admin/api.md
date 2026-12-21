@@ -13,6 +13,8 @@ gibt, bleibt nutzbar. REST und MCP bieten immer dasselbe. Gegenüber der Oberfl�
 - **Mehrere auf einmal ändern** (seit 0.66): Kostenstelle oder Konto von Buchungen nachträglich ändern, mit dem Vermerk an der
   Buchung, und eine Eigenschaft für mehrere Anmeldungen, Personen, Auslagen oder Lieferantenrechnungen zugleich setzen. Einzelne
   Änderungen, die es schon gab (`PATCH /participations/{number}`, Personen, Auslagen), gehen weiter einzeln.
+- **Berichte der Bilanz:** `GET /accounting/reports/balance`, `income` und `fixed_assets` antworten auch, solange *Anlagen und
+  Abgrenzungen* (`use_balance_sheet`) aus ist; auf der Seite und im Berichtspaket erscheinen sie nur damit.
 
 ## API-Tokens
 

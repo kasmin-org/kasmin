@@ -13,6 +13,8 @@ working. REST and MCP always offer the same. Missing at present compared with th
 - **Change several at once** (since 0.66): changing the cost centre or the account of bookings afterwards, with the note at the
   booking, and setting a property for several registrations, people, expense claims or supplier invoices at once. Single changes
   that existed before (`PATCH /participations/{number}`, people, expense claims) keep working one by one.
+- **Reports of the balance sheet:** `GET /accounting/reports/balance`, `income` and `fixed_assets` answer also while *Fixed assets and
+  deferrals* (`use_balance_sheet`) is off; on the page and in the report pack they appear only with it.
 
 ## API tokens
 

@@ -100,7 +100,7 @@ frei (**Reserveplätze freigeben**, mit Rolle, Anzahl und Grund). Das Portal zei
 ### Eine Anmeldung stornieren
 
 **Durch die Familie:** Im Portal steht bei jeder Anmeldung **Anmeldung stornieren**; vorher zeigt die Seite, was eine
-Stornierung kostet ([Portal → Stornieren](../portal/registrations.md#stornieren)). Die Bedingungen legen Sie fest:
+Stornierung kostet ([Portal → Stornieren](../portal/registrations.md#eine-anmeldung-stornieren)). Die Bedingungen legen Sie fest:
 
 - bei jeder Rate im Reiter *Preise und Raten*: **Rückerstattbar** und **Erstattbar bis … Tage vor Beginn**,
 - unter **Weitere Funktionen hinzufügen → Storno**: **Stornogebühr** und **Stornobedingungen** (ein Text).

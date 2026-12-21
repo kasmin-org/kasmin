@@ -116,7 +116,7 @@ The login mail carries a link and a code:
   the first login of a child set up by a legal guardian, a sign-up through the API, links created on the server. Their subject is
   *Login link for demo.example.org*.
 - **The confirmation mail of a sign-up** works the same way (code in the subject, only in the browser that signed up; the link
-  anywhere), and confirming logs the person in ([Registration](../portal/public-forms.md#signing-up-as-a-family)).
+  anywhere), and confirming logs the person in ([Registration](../portal/public-forms.md#sign-up-as-a-family)).
 - **REST API and MCP** log in with API tokens, never with codes. A public sign-up through the API for an
   address that already logs in sends the login mail with the link only.
 

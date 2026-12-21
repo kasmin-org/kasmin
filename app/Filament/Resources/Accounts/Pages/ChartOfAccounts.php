@@ -65,7 +65,7 @@ class ChartOfAccounts extends Page
             'periods' => Period::query()->latest('starts_on')->pluck('name', 'id')->all(),
             'selected' => $period,
             'overview' => $period !== null ? app(ChartOverview::class)->build($period, $this->byNumber) : null,
-            'numbers' => Chart::numbers(),
+            'numbers' => Chart::numbered(),
         ];
     }
 }

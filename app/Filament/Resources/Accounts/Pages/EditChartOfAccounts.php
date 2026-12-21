@@ -100,7 +100,7 @@ class EditChartOfAccounts extends Page
             ->modalHeading(__('chart.edit.add_account'))->modalDescription(__('chart.edit.account_hint'))
             ->schema(fn () => [
                 TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(120)->rule(Rule::unique('accounts', 'name')),
-                TextInput::make('number')->label(__('accounting.number'))->maxLength(20)->visible(fn () => Chart::numbers()),
+                TextInput::make('number')->label(__('accounting.number_optional'))->maxLength(20)->helperText(__('accounting.number_hint')),
             ])
             ->action(function (array $data, array $arguments) {
                 $this->authorizeEdit();
@@ -195,7 +195,6 @@ class EditChartOfAccounts extends Page
         return [
             'types' => array_map(fn (string $type) => ['type' => $type, 'groups' => $groups->where('type', $type)->values()], Chart::TYPES),
             'bookings' => $bookings,
-            'numbers' => Chart::numbers(),
         ];
     }
 

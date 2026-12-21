@@ -302,11 +302,10 @@ while membership types book their fees on this account (Youth). Choose another i
 
 ### Account numbers
 
-*Finance → Settings → Accounting → Use account numbers* is **off** in a new installation: the chart works with names
-only – no field *Number*, no number in front of the name. Switch it on when your tax adviser takes the bookings into accounting
-software (the [export](#export-for-the-tax-adviser) in the layout *BMD/DATEV* needs the account numbers of their chart of
-accounts); then every account has the field *Number*, the lists show it in front of the name and the overview can **sort by
-account number** within each group. Numbers typed in are kept while it is off.
+Every account has the field *Number (optional)*. Leave it empty while the chart works with names only. A number is needed when your
+tax adviser takes the bookings into accounting software (the [export](#export-for-the-tax-adviser) in the layout *BMD/DATEV* needs the
+account numbers of their chart of accounts). An account with a number shows it in front of its name (*6100 Food*), and once an account
+has a number the overview can **sort by account number** within each group.
 
 ### Limits
 
@@ -1604,9 +1603,8 @@ Umsatz;Soll/Haben-Kennzeichen;WKZ Umsatz;Konto;Gegenkonto (ohne BU-Schlüssel);B
 - It is **not** the DATEV format with its header line (*EXTF*) and fixed columns, which needs the numbers of the tax adviser and the
   client. Both programs import a CSV file with a **field assignment** that the tax adviser sets up once with the table above.
 - The import needs the **account numbers of the chart of accounts of your tax adviser**. Give your accounts these numbers
-  (switch on *Use account numbers* in the accounting settings, then *Finance → Chart of accounts → ✎ → Number*); an account without a number appears with its name and the import will
-  refuse the row. The export window says how many accounts of the period have no number – and, while *Use account numbers* is
-  off, that it has to be switched on for them (numbers typed in before go into the export anyway; they are only not shown).
+  (*Finance → Chart of accounts → ✎ → Number*); an account without a number appears with its name and the import will refuse
+  the row. The export window says how many accounts of the period have no number.
 - **No VAT:** the tax code stays empty. If the organisation is liable for VAT, the tax adviser adds it.
 - **Cost centres** go by their name; a program that expects numbers needs them named that way or a mapping.
 - Texts longer than 60 characters and receipts longer than 36 are cut; characters that Windows-1252 does not have become `?` (the
@@ -1642,7 +1640,6 @@ on opens a dialog with the period (proposed: 7 years for receipt files, 60 days 
 | Setting | Meaning |
 |---|---|
 | Use accounting | on; off = only invoicing – see [Use accounting, or only invoicing](#use-accounting-or-only-invoicing). While it is off, the page shows only this switch |
-| Use account numbers | off: the chart works with names only; on: every account has a number, shown in front of its name – for the export to accounting software. See [Account numbers](#account-numbers) |
 | Approval by a second person | the four-eyes principle of expense claims, switched on only while at least two people can approve – see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle) |
 | Delete receipt files after a period | on, **7 years** – see below |
 | Delete IBAN copies of paid expense claims | on: as soon as the bank statement confirms the payout, **at the latest after 60 days** – see below |

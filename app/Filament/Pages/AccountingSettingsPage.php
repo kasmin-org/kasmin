@@ -7,7 +7,6 @@ use App\Filament\Support\SettingsPage;
 use App\Filament\Support\Switches\InstantSwitch;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
-use App\Support\Accounting\Chart;
 use App\Support\Accounting\FourEyes;
 use App\Support\Accounting\Retention;
 use App\Support\Auth\Permissions;
@@ -83,8 +82,6 @@ class AccountingSettingsPage extends SettingsPage
                 ->allowed($used)->reloads(),
             Accounting::BALANCE_SHEET => InstantSwitch::make(Accounting::BALANCE_SHEET, fn () => Accounting::balanceSheet(), fn (bool $on) => Accounting::setBalanceSheet($on, 'accounting'))
                 ->confirm(fn (bool $on) => $on ? __('switches.balance_sheet.on') : null)->allowed($used)->reloads(),
-            // Account numbers only for those who need them (the export for accounting software).
-            Chart::NUMBERS => InstantSwitch::make(Chart::NUMBERS, fn () => Chart::numbers(), fn (bool $on) => Chart::setNumbers($on, 'accounting'))->allowed($used),
             // On only with two people who can approve; off lets one person approve alone – asked first.
             FourEyes::SETTING => InstantSwitch::make(FourEyes::SETTING, fn () => FourEyes::on(), function (bool $on): void {
                 if ($on && ! FourEyes::on() && ($why = FourEyes::whyNot()) !== null) {
@@ -127,9 +124,6 @@ class AccountingSettingsPage extends SettingsPage
                 Toggle::make(Accounting::EXPENSES)->label(__('accounting.switch.expenses'))->helperText(__('accounting.switch.expenses_hint'))->visible($used),
                 Toggle::make(Accounting::BALANCE_SHEET)->label(__('accounting.switch.balance_sheet'))->helperText(__('accounting.switch.balance_sheet_hint'))->visible($used),
             ], __('accounting.switch.use_section'), __('accounting.switch.use_intro').' '.__('switches.section_hint'), 'accounting'),
-            $this->switchesSection([
-                Toggle::make(Chart::NUMBERS)->label(__('chart.numbers.use'))->helperText(__('chart.numbers.hint')),
-            ], __('chart.numbers.section'), null, 'numbers')->visible($used),
             $this->switchesSection([
                 Toggle::make(FourEyes::SETTING)->label(__('accounting.expenses.settings.four_eyes'))
                     ->hintIcon('heroicon-m-question-mark-circle', __('accounting.expenses.settings.four_eyes_hint'))

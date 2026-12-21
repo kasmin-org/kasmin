@@ -791,8 +791,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   error `HTTP 409`); invoices, payments, refunds and the invoice archive work as usual.
 - **Switches:** `use_expenses` and `use_balance_sheet` (fixed assets and deferrals) are off in a new installation; off, their endpoints
   answer `409`. They are switched off only while nothing of them is open (`422` with the reason). `use_cost_centers`, `use_funds`,
-  `use_budgets` and `use_account_numbers` (all of them also with `finance:write`;
-  off, the numbers of the accounts are kept but not shown) in `GET|PATCH /settings` (`settings:write`, MCP
+  `use_budgets` (all of them also with `finance:write`) in `GET|PATCH /settings` (`settings:write`, MCP
   `update_settings`), with the rules of the global settings (`use_budgets` can always be changed; with the old and the new value
   in the audit log); `expense_four_eyes` (approval of expense claims by a second person) there too, switched on only while at least two
   people can approve – otherwise `422` with the reason (see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle)).

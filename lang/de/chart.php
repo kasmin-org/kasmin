@@ -76,11 +76,6 @@ return [
         'activated' => ':name ist wieder aktiv.',
         'deactivated' => ':name ist inaktiv: Es ist in der Übersicht und in den Auswahllisten ausgeblendet.',
     ],
-    'numbers' => [
-        'section' => 'Kontonummern',
-        'use' => 'Kontonummern verwenden',
-        'hint' => 'Aus arbeitet der Kontenplan nur mit Namen: Die Nummer eines Kontos wird weder abgefragt noch angezeigt (früher eingetragene Nummern bleiben gespeichert). Schalten Sie es ein, wenn Ihre Steuerberatung die Buchungen in eine Buchhaltungssoftware übernimmt (Aufbau BMD/DATEV des Exports): Dafür braucht es die Nummern aus deren Kontenplan. Ein hat jedes Konto ein Feld „Nummer“, die Listen zeigen sie und die Übersicht kann danach sortieren.',
-    ],
     'opening' => [
         'title' => 'Eröffnungsbilanz',
         'intro' => 'Was der Verein am :date, dem ersten Tag der Buchhaltung, hatte und schuldete: die Stände der Bank- und Kassakonten, die Ausstattung, Schulden und die Fonds – meist die Schlusszahlen der bisherigen Buchhaltung (Vermögensübersicht des Vorjahres). Tragen Sie sie ein und speichern Sie; Kasmin bucht die Änderung als Buchung der Art „Eröffnung“ an diesem Tag. Sie lässt sich ändern, solange die erste Periode offen ist – jedes Speichern bucht nur die Differenz, so bleibt jede Änderung im Journal nachvollziehbar.',

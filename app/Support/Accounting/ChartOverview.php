@@ -69,7 +69,7 @@ class ChartOverview
             foreach ($groups->where('type', $type) as $group) {
                 $rows = [];
                 $sum = 0;
-                $accounts = $byNumber && Chart::numbers()
+                $accounts = $byNumber
                     ? $group->accounts->sortBy(fn (Account $a) => $a->number === null || $a->number === '' ? "\u{10FFFF}" : $a->number, SORT_NATURAL) // without a number last
                     : $group->accounts;
                 foreach ($accounts as $account) {

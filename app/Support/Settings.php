@@ -63,7 +63,6 @@ class Settings
         'approval_summary_time' => '07:00', // One mail with all open approvals at this time; several times with commas; empty = each request at once
         'ai_processing' => 'none', // none, non_confidential, all
         'use_accounting' => '1', // 0.33: off = only invoicing (invoices, payments, refunds), no periods, bookings, expense claims, reports
-        'use_account_numbers' => '0', // Show the numbers of the accounts (the export for accounting software needs them)
         'use_budgets' => '0', // 0.39: budgets of the periods; the installer asks
         'use_expenses' => '0', // Expense claims of the team, in the portal and in the accounting
         'use_balance_sheet' => '0', // Fixed assets with depreciation, and amounts for later periods wait for them

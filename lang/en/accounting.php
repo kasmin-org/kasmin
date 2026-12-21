@@ -183,7 +183,7 @@ return [
         'allocation_text' => 'Allocation of :name, :period',
         'closing_text' => 'Closing :period: results into the funds',
     ],
-    'account' => 'Account', 'chart' => 'Chart of accounts', 'number' => 'Number', 'number_short' => 'No.', 'type' => 'Type',
+    'account' => 'Account', 'chart' => 'Chart of accounts', 'number' => 'Number', 'number_optional' => 'Number (optional)', 'number_hint' => 'Only needed when your tax adviser takes the bookings into their accounting software: the number of their chart of accounts. An account with a number shows it in front of its name.', 'number_short' => 'No.', 'type' => 'Type',
     'types' => ['asset' => 'Assets', 'liability' => 'Liabilities', 'equity' => 'Equity', 'income' => 'Income', 'expense' => 'Expenses'],
     'type_locked' => 'The type of system accounts and of accounts with bookings cannot change.',
     'money' => 'Money account', 'money_kinds' => ['bank' => 'Bank account', 'cash' => 'Cash'], 'money_none' => 'No (other asset)',

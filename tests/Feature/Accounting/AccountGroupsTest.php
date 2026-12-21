@@ -142,18 +142,14 @@ class AccountGroupsTest extends TestCase
         $this->assertSame('Every type keeps at least one group.', Chart::whyGroupStays($lonely));
     }
 
-    public function test_numbers_are_shown_only_while_the_switch_is_on(): void
+    public function test_an_account_shows_its_number_when_it_has_one(): void
     {
         $bank = Account::system('bank');
+        $this->assertFalse(Chart::numbered());
+        $this->assertSame('Bank', $bank->label(), 'an empty number shows nothing');
         $bank->update(['number' => '2800']);
-        $this->assertFalse(Chart::numbers());
-        $this->assertSame('Bank', $bank->refresh()->label());
-        Chart::setNumbers(true, 'test');
-        $this->assertSame('2800 Bank', $bank->label());
-        $this->assertDatabaseHas('audit_events', ['action' => 'accounting.numbers_changed']);
-        Settings::set(Chart::NUMBERS, '0');
-        $this->assertSame('Bank', $bank->label());
-        $this->assertSame('2800', $bank->refresh()->number, 'the number is kept');
+        $this->assertSame('2800 Bank', $bank->refresh()->label());
+        $this->assertTrue(Chart::numbered());
     }
 
     public function test_145b_the_type_stays_while_a_membership_type_or_an_instalment_uses_the_account(): void
@@ -228,9 +224,8 @@ class AccountGroupsTest extends TestCase
         $this->withToken($token)->patchJson('/api/v1/accounting/accounts/Bus', ['group' => AccountGroup::query()->where('system_key', 'current_assets')->value('id')])->assertOk()
             ->assertJsonPath('data.type', 'asset')->assertJsonPath('data.group.name', 'Current assets');
 
-        // "Use account numbers" also with finance:write, in the audit log.
-        $this->withToken($token)->patchJson('/api/v1/settings', ['use_account_numbers' => true])->assertOk()->assertJsonPath('data.use_account_numbers', '1');
-        $this->assertTrue(Chart::numbers());
+        // "Use account numbers" of older versions is gone: sent, it is ignored.
+        $this->withToken($token)->patchJson('/api/v1/settings', ['use_account_numbers' => true, 'use_budgets' => true])->assertOk()->assertJsonMissingPath('data.use_account_numbers');
 
         // MCP passes through: the same answer as REST.
         Settings::set('ai_processing', 'non_confidential');

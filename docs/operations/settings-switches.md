@@ -45,7 +45,7 @@ appears (a separate region with `role="status"`). While saving it is disabled, l
 
 | Page | Switches that take effect at once | Switches with a value |
 |---|---|---|
-| Finance → Settings → Accounting | Use accounting (asks), Use cost centres (set-up dialog on, asks off), Use funds, Use budgets, Use expense claims, Fixed assets and deferrals (asks on), account numbers, four-eyes principle (asks off) | delete receipt files after (years, proposal 7), delete IBAN copies after (days, proposal 60) |
+| Finance → Settings → Accounting | Use accounting (asks), Use cost centres (set-up dialog on, asks off), Use funds, Use budgets, Use expense claims, Fixed assets and deferrals (asks on), four-eyes principle (asks off) | delete receipt files after (years, proposal 7), delete IBAN copies after (days, proposal 60) |
 | Administration → Global settings | Use children and legal guardians (asks), letters by post (off: asks), automatic updates | behind a proxy (kind and addresses) |
 | Finance → Settings → Invoices | attach the paid invoice | numbers per year (number format, proposal `{year}-…`) |
 | Communication → Newsletter | ask on public forms | newsletter (sign-up form) |

@@ -183,7 +183,7 @@ return [
         'allocation_text' => 'Umlage von :name, :period',
         'closing_text' => 'Abschluss :period: Ergebnisse in die Fonds',
     ],
-    'account' => 'Konto', 'chart' => 'Kontenplan', 'number' => 'Nummer', 'number_short' => 'Nr.', 'type' => 'Art',
+    'account' => 'Konto', 'chart' => 'Kontenplan', 'number' => 'Nummer', 'number_optional' => 'Nummer (optional)', 'number_hint' => 'Nur nötig, wenn Ihre Steuerberatung die Buchungen in ihr Buchhaltungsprogramm übernimmt: die Nummer aus deren Kontenplan. Ein Konto mit Nummer zeigt sie vor seinem Namen.', 'number_short' => 'Nr.', 'type' => 'Art',
     'types' => ['asset' => 'Vermögen', 'liability' => 'Verbindlichkeiten', 'equity' => 'Eigenkapital', 'income' => 'Erträge', 'expense' => 'Aufwände'],
     'type_locked' => 'Die Art von Systemkonten und von Konten mit Buchungen lässt sich nicht ändern.',
     'money' => 'Geldkonto', 'money_kinds' => ['bank' => 'Bankkonto', 'cash' => 'Kasse'], 'money_none' => 'Nein (anderes Vermögen)',

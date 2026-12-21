@@ -442,6 +442,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Removed (N11)
 
+- **BREAKING: the switch *Use account numbers* is gone.** Every account has the field *Number (optional)*; an account shows its number
+  whenever it has one, and the overview offers *Sort by account number* once an account has a number. The export for the tax adviser
+  still says how many accounts of the period have no number. REST: `use_account_numbers` is no longer in `GET /settings`; sent with
+  `PATCH /settings` it is ignored ([Account numbers](docs/admin/accounting.md#account-numbers)).
 - **Reminder fees are gone.** The setting *Reminder fees* (amounts per reminder level, separated by semicolons), the fee invoice that came with
   a reminder and the system account *Reminder fees* are removed; reminders themselves work as before. An association that charges a fee
   issues a single invoice for it ([Invoices](docs/admin/invoices.md#5-reminders-deadlines-credit-notes)).

@@ -78,7 +78,7 @@ class Account extends BaseModel
     /** The name, with the number in front while "Use account numbers" is on. */
     public function label(): string
     {
-        return trim(($this->number !== null && $this->number !== '' && Chart::numbers() ? $this->number.' ' : '').$this->name);
+        return trim(($this->number !== null && $this->number !== '' ? $this->number.' ' : '').$this->name);
     }
 
     /** @return BelongsTo<AccountGroup, $this> */

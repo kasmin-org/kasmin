@@ -135,7 +135,6 @@ class LineChangesRulesTest extends TestCase
 
     public function test_one_failing_booking_does_not_stop_the_others_and_long_names_fit(): void
     {
-        Settings::set('use_account_numbers', '1');
         $long = Account::query()->create(['name' => str_repeat('m', 120), 'number' => str_repeat('9', 20), 'type' => 'expense']);
         $post = fn (string $text) => app(Journal::class)->post(['date' => '2027-05-01', 'text' => $text], [['account' => $long->id, 'debit' => 1000], ['account' => 'bank', 'credit' => 1000]]);
         $bad = $post('Breaks');

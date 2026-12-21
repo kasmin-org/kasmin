@@ -43,7 +43,7 @@
                                 <li data-account-item="{{ $account->id }}" wire:key="account-{{ $account->id }}" style="{{ $row }}">
                                     <span data-account-handle aria-hidden="true" title="{{ __('chart.edit.drag') }}" style="{{ $handle }}">⠿</span>
                                     <span style="flex:1 1 12rem;min-width:0;overflow-wrap:anywhere" class="{{ $account->active ? '' : 'text-gray-500' }}">
-                                        @if ($numbers && filled($account->number))<span class="text-gray-500">{{ $account->number }}</span> @endif{{ $account->name }}
+                                        @if (filled($account->number))<span class="text-gray-500">{{ $account->number }}</span> @endif{{ $account->name }}
                                         @if ($account->money)<span class="text-gray-500"> · {{ __('accounting.money_kinds.'.$account->money) }}</span>@endif
                                     </span>
                                     <span class="text-gray-500" style="white-space:nowrap" data-bookings>{{ $bookings[$account->id] ?? 0 }} {{ __('chart.edit.bookings') }}</span>

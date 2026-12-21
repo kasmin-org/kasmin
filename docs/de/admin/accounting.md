@@ -307,11 +307,10 @@ Ertragskonto.*
 
 ### Kontonummern
 
-*Finanzen → Einstellungen → Buchhaltung → Kontonummern verwenden* ist in einer neuen Installation **aus**: Der
-Kontenplan arbeitet nur mit Namen – kein Feld *Nummer*, keine Nummer vor dem Namen. Schalten Sie es ein, wenn Ihre Steuerberatung
-die Buchungen in eine Buchhaltungssoftware übernimmt (der [Export](#export-für-die-steuerberatung) im Aufbau *BMD/DATEV* braucht die
-Kontonummern aus deren Kontenplan); dann hat jedes Konto das Feld *Nummer*, die Listen zeigen sie vor dem Namen, und die Übersicht
-kann innerhalb jeder Gruppe **nach Kontonummer sortieren**. Eingetragene Nummern bleiben gespeichert, solange es aus ist.
+Jedes Konto hat das Feld *Nummer (optional)*. Leer lassen genügt, solange der Kontenplan nur mit Namen arbeitet. Eine Nummer braucht es,
+wenn Ihre Steuerberatung die Buchungen in eine Buchhaltungssoftware übernimmt (der [Export](#export-für-die-steuerberatung) im Aufbau
+*BMD/DATEV* braucht die Kontonummern aus deren Kontenplan). Ein Konto mit Nummer zeigt sie vor seinem Namen (*6100 Verpflegung*), und
+sobald ein Konto eine Nummer hat, kann die Übersicht innerhalb jeder Gruppe **nach Kontonummer sortieren**.
 
 ### Grenzen
 
@@ -1637,10 +1636,9 @@ Umsatz;Soll/Haben-Kennzeichen;WKZ Umsatz;Konto;Gegenkonto (ohne BU-Schlüssel);B
 - Es ist **nicht** das DATEV-Format mit Kopfzeile (*EXTF*) und festen Spalten, das die Nummern der Steuerberatung und der Mandantin
   bzw. des Mandanten braucht. Beide Programme importieren eine CSV-Datei mit einer **Feldzuordnung**, die die Steuerberatung einmal mit der
   Tabelle oben einrichtet.
-- Der Import braucht die **Kontonummern aus dem Kontenplan Ihrer Steuerberatung**. Geben Sie Ihren Konten diese Nummern (schalten Sie *Kontonummern
-  verwenden* in den Buchhaltungseinstellungen ein, dann *Finanzen → Kontenplan → ✎ → Nummer*); ein Konto ohne Nummer erscheint mit seinem Namen, und der Import lehnt die Zeile ab. Das
-  Exportfenster sagt, wie viele Konten der Periode keine Nummer haben – und, solange *Kontonummern verwenden* aus ist, dass es dafür
-  einzuschalten ist (die Nummern selbst gehen auch dann in den Export, sie werden nur nicht angezeigt).
+- Der Import braucht die **Kontonummern aus dem Kontenplan Ihrer Steuerberatung**. Geben Sie Ihren Konten diese Nummern (*Finanzen → Kontenplan → ✎ →
+  Nummer*); ein Konto ohne Nummer erscheint mit seinem Namen, und der Import lehnt die Zeile ab. Das Exportfenster sagt, wie viele Konten
+  der Periode keine Nummer haben.
 - **Keine Umsatzsteuer:** Der Steuercode bleibt leer. Ist die Organisation umsatzsteuerpflichtig, ergänzt ihn die Steuerberatung.
 - **Kostenstellen** gehen mit ihrem Namen; ein Programm, das Nummern erwartet, braucht entsprechend benannte Kostenstellen oder eine
   Zuordnung.
@@ -1681,7 +1679,6 @@ sind auch per Adresse sowie über REST und MCP nicht erreichbar (409). Details:
 | Einstellung | Bedeutung |
 |---|---|
 | Buchhaltung verwenden | ein; aus = nur Rechnungen – siehe [Buchhaltung verwenden – oder nur Rechnungen](#buchhaltung-verwenden--oder-nur-rechnungen). Solange sie aus ist, zeigt die Seite nur diesen Schalter |
-| Kontonummern verwenden | aus: der Kontenplan arbeitet nur mit Namen; ein: jedes Konto hat eine Nummer, vor seinem Namen angezeigt – für den Export in eine Buchhaltungssoftware. Siehe [Kontonummern](#kontonummern) |
 | Freigabe durch eine zweite Person | das Vier-Augen-Prinzip der Auslagen, einschaltbar nur, solange mindestens zwei Personen freigeben können – siehe [Auslagen](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip) |
 | Belegdateien nach einer Frist löschen | ein, **7 Jahre** – siehe unten |
 | IBAN-Kopien ausbezahlter Auslagen löschen | ein: sobald der Kontoauszug die Auszahlung bestätigt, **spätestens nach 60 Tagen** – siehe unten |

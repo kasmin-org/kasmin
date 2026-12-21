@@ -134,22 +134,14 @@ class JournalExportTest extends TestCase
         $this->assertSame(1, $export->withoutNumber($this->period->starts_on, $this->period->ends_on), 'Material has no number');
     }
 
-    /**
-     * While "Use account numbers" is off the field Number is hidden – the hint of the export says to switch
-     * it on instead of only asking for numbers that cannot be typed in.
-     */
-    public function test_review_p19_the_export_says_to_switch_on_account_numbers(): void
+    /** The export window says how many accounts of the period have no number. */
+    public function test_the_export_names_the_accounts_without_a_number(): void
     {
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->actingAs(self::loginAddress($admin->id, 'ada@example.org'))->withSession(['two_factor_passed' => true]);
-        Settings::set('use_account_numbers', '0');
         Livewire::test(AccountingReportsPage::class)->mountAction('tax_export')->fillForm(['period' => $this->period->id])
-            ->assertMountedActionModalSee('Switch on “Use account numbers” in the accounting settings');
-        Settings::set('use_account_numbers', '1');
-        $page = Livewire::test(AccountingReportsPage::class)->mountAction('tax_export')->fillForm(['period' => $this->period->id]);
-        $page->assertMountedActionModalSee('1 accounts used in this period have no number');
-        $page->assertMountedActionModalDontSee('Switch on “Use account numbers”');
+            ->assertMountedActionModalSee('1 accounts used in this period have no number')->assertMountedActionModalSee('Settings → Chart of accounts');
     }
 
     public function test_the_export_from_the_page_rest_and_mcp(): void

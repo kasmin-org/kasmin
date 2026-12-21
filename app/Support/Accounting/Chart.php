@@ -6,8 +6,6 @@ use App\Models\Account;
 use App\Models\AccountGroup;
 use App\Models\Event;
 use App\Models\MembershipType;
-use App\Support\Audit\Audit;
-use App\Support\Settings;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -17,13 +15,10 @@ use Illuminate\Support\Facades\DB;
  * accounts. The order is kept in the sort numbers of the groups and the accounts: after every change the accounts are numbered
  * again through the whole chart (10, 20, 30 …), so every list that sorts accounts by their sort number (reports, choices of an
  * account, exports) follows the chart. Moving an account into another group keeps its type: groups of another type are refused.
- * Also the switch "Use account numbers" and why the type of an account cannot change.
+ * Also why the type of an account cannot change.
  */
 final class Chart
 {
-    /** The setting of "Use account numbers": off, the numbers are kept but not shown. */
-    public const string NUMBERS = 'use_account_numbers';
-
     /** The types in the order of the chart: the balance sheet first, then the income statement. */
     public const array TYPES = ['asset', 'liability', 'equity', 'income', 'expense'];
 
@@ -35,19 +30,10 @@ final class Chart
         return self::$holding > 0;
     }
 
-    public static function numbers(): bool
+    /** Whether any account has a number: only then can the overview sort by number. An empty number shows nothing. */
+    public static function numbered(): bool
     {
-        return Settings::bool(self::NUMBERS);
-    }
-
-    /** Switches "Use account numbers", with the old and the new value in the audit log. */
-    public static function setNumbers(bool $on, string $section): void
-    {
-        $before = self::numbers();
-        Settings::set(self::NUMBERS, $on ? '1' : '0');
-        if ($before !== $on) {
-            Audit::record('accounting.numbers_changed', null, [self::NUMBERS => ['old' => $before, 'new' => $on]], ['section' => $section]);
-        }
+        return Account::query()->whereNotNull('number')->where('number', '!=', '')->exists();
     }
 
     /**

@@ -825,8 +825,7 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   gewohnt.
 - **Schalter:** `use_expenses` und `use_balance_sheet` (Anlagen und Abgrenzungen) sind in einer neuen Installation aus; dann antworten
   ihre Endpunkte mit `409`. Ausschalten geht nur, solange nichts davon offen ist (`422` mit dem Grund). `use_cost_centers`, `use_funds`,
-  `use_budgets` und `use_account_numbers` (alle auch mit `finance:write`; aus,
-  bleiben die Kontonummern gespeichert, werden aber nicht angezeigt) in `GET|PATCH /settings` (`settings:write`, MCP
+  `use_budgets` (alle auch mit `finance:write`) in `GET|PATCH /settings` (`settings:write`, MCP
   `update_settings`), mit den Regeln der globalen Einstellungen (`use_budgets` lässt sich immer ändern; mit altem und neuem Wert im
   Änderungsprotokoll); dort auch `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person), einschaltbar nur, solange
   mindestens zwei Personen freigeben können – sonst `422` mit dem Grund (siehe [Auslagen](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip)).

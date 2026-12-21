@@ -3,7 +3,6 @@
 namespace Tests\Feature\Accounting;
 
 use App\Filament\Pages\AccountingReportsPage;
-use App\Filament\Pages\AccountingSettingsPage;
 use App\Filament\Resources\Accounts\AccountResource;
 use App\Filament\Resources\Accounts\Pages\ChartOfAccounts;
 use App\Filament\Resources\Accounts\Pages\EditChartOfAccounts;
@@ -85,25 +84,17 @@ class ChartOfAccountsPagesTest extends TestCase
         $this->assertSame(['2027-04-01', '2027-04-30'], [$ledger->get('from'), $ledger->get('to')]);
     }
 
-    public function test_inactive_accounts_without_a_balance_are_hidden_and_numbers_only_while_switched_on(): void
+    public function test_inactive_accounts_without_a_balance_are_hidden_and_numbers_shown_when_there_are_some(): void
     {
         $this->year();
         Account::query()->where('name', 'Postage')->update(['active' => false]);
         $this->food()->update(['active' => false]); // has a balance: stays, marked inactive
+        Livewire::test(ChartOfAccounts::class)->assertDontSee('Postage')->assertSee('Food')->assertSee('(inactive)')->assertDontSee('Sort by account number');
         $this->food()->update(['number' => '6100']);
         Account::query()->where('name', 'Travel')->update(['number' => '6050']);
-        Livewire::test(ChartOfAccounts::class)->assertDontSee('Postage')->assertSee('Food')->assertSee('(inactive)')->assertDontSee('6100 Food')->assertDontSee('Sort by account number');
-        Chart::setNumbers(true, 'test');
         $page = Livewire::test(ChartOfAccounts::class)->assertSee('6100 Food')->assertSee('Sort by account number');
         $html = $page->set('byNumber', true)->html();
         $this->assertLessThan(strpos($html, '6100 Food'), strpos($html, '6050 Travel'), 'by number within the group');
-    }
-
-    public function test_the_switch_use_account_numbers_is_explained_in_the_settings(): void
-    {
-        Livewire::test(AccountingSettingsPage::class)->assertSee('Use account numbers')->assertSee('tax adviser')
-            ->fillForm([Chart::NUMBERS => true])->call('save')->assertHasNoFormErrors();
-        $this->assertTrue(Chart::numbers());
     }
 
     public function test_the_editing_view_sorts_switches_and_creates(): void

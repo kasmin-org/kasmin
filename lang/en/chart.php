@@ -76,11 +76,6 @@ return [
         'activated' => ':name is active again.',
         'deactivated' => ':name is switched off: it is hidden in the overview and in the choices of an account.',
     ],
-    'numbers' => [
-        'section' => 'Account numbers',
-        'use' => 'Use account numbers',
-        'hint' => 'Off, the chart works with names only: the number of an account is neither asked for nor shown (numbers typed in before are kept). Switch it on when your tax adviser takes the bookings into accounting software (layout BMD/DATEV of the export): it needs the numbers of their chart of accounts. On, every account has a field “Number”, the lists show it and the overview can sort by it.',
-    ],
     'opening' => [
         'title' => 'Opening balance sheet',
         'intro' => 'What your organisation had and owed on :date, the first day of the accounting: the balances of the bank and cash accounts, the equipment, debts and the funds – usually the closing figures of the bookkeeping used before (statement of assets of the last year). Type them in and save; Kasmin books the change as a booking of the kind “Opening” on that day. You can change it as long as the first period is open – each save books only the difference, so every change stays in the journal.',

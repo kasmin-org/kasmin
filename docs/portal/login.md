@@ -16,7 +16,7 @@ Link and code are valid for **30 minutes** and **once**. The code works only in 
 login; the link works in every browser. After five wrong codes, entering a code is blocked for 30 minutes.
 
 If no mail comes, your club may know you under another address. Ask them. The page deliberately answers the same for every
-address.
+address. At most three login mails go to one address in 15 minutes; after that, wait a quarter of an hour.
 
 ### Stay logged in and log out
 

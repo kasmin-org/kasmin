@@ -17,7 +17,7 @@ Link und Code gelten **30 Minuten** und nur **einmal**. Der Code gilt nur in dem
 haben; der Link funktioniert in jedem Browser. Nach fünf falschen Codes ist die Eingabe 30 Minuten gesperrt.
 
 Kommt keine Mail, kennt der Verein Sie vielleicht unter einer anderen Adresse. Fragen Sie nach. Die Seite antwortet absichtlich
-bei jeder Adresse gleich.
+bei jeder Adresse gleich. An eine Adresse gehen höchstens drei Anmeldemails in 15 Minuten; danach warten Sie eine Viertelstunde.
 
 ### Angemeldet bleiben und abmelden
 

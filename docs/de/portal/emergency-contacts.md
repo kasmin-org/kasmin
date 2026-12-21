@@ -1,47 +1,25 @@
 # Notfallkontakte
 
-Notfallkontakte sind die Personen, die Ihre Organisation anruft, wenn etwas passiert – im Ferienlager, bei einer Veranstaltung,
-auf einem Ausflug. Sie stehen auf dem Sicherheitsblatt.
+Notfallkontakte sind die Personen, die Ihr Verein anruft, wenn bei einer Veranstaltung etwas passiert. Sie stehen auf dem
+Sicherheitsblatt. **Zuerst** steht immer die erziehungsberechtigte Person, mit den Nummern und der Adresse aus
+[Meine Daten](my-data.md): Sie tragen sich nicht noch einmal ein. Danach folgen die Kontakte, die Sie eintragen, in dieser
+Reihenfolge.
 
-## Wer zuerst angerufen wird
+## So geht’s
 
-1. **Die erziehungsberechtigte Person** eines Kindes ist immer der erste Notfallkontakt – mit den Telefonnummern und der
-   E-Mail-Adresse aus *Meine Daten*. Sie tragen sich nicht noch einmal ein.
-2. Danach die **weiteren Kontakte**, die Sie eintragen, in der Reihenfolge, in der Sie sie eintragen.
+### Notfallkontakte eintragen
 
-```text
- Sicherheitsblatt von Kim
-   1. Alex Beispiel (erziehungsberechtigt)         +43 660 1234567   ← aus „Meine Daten“
-   2. Robin Birke (andere erziehungsberechtigte P.) +43 664 7654321  ← „Nur für Kim“
-   3. Chris Beispiel (Großmutter)                  +43 1 2345678     ← „Für mich und alle meine Kinder“
-```
+1. Tippen Sie auf der Übersicht unter den Kindern auf **Notfallkontakte**. (Ohne Kinder steht der Link neben *Meine Daten*.)
+2. Tragen Sie die Kontakte in einen der Abschnitte ein:
+   - **Für mich und alle meine Kinder**: Kontakte für alle Ihre Kinder, zum Beispiel die Großmutter;
+   - **Nur für Kim**: Kontakte nur für ein Kind, zum Beispiel die andere erziehungsberechtigte Person.
+3. Jeder Kontakt hat **Name**, **Beziehung** (zum Beispiel Großmutter), **Telefon**, freiwillig **E-Mail** und einen
+   **Hinweis** (zum Beispiel „nur abends“). Name und Telefonnummer sind nötig, eine leere Zeile wird übergangen.
+4. Tippen Sie auf **Speichern**. Alle Abschnitte werden zusammen gespeichert.
 
-## Kontakte eintragen
+Einen Kontakt entfernen Sie, indem Sie seine Zeile leeren und speichern. Bis zu zehn Kontakte je Abschnitt sind möglich.
 
-Organisationen ohne Kinder zeigen Notfallkontakte nur, wenn eines ihrer Formulare danach fragt oder wenn Sie welche eingetragen haben.
+## Typische Fehler
 
-Die Seite **Notfallkontakte** öffnen Sie von der Übersicht (unter den Kindern) und von einem Sicherheitsblatt aus
-(**Notfallkontakte ändern**).
-
-- **Für mich und alle meine Kinder:** Kontakte, die für Sie und jedes Ihrer Kinder gelten, z. B. eine Großmutter.
-- **Nur für Kim:** Kontakte nur eines Kindes, z. B. **die andere erziehungsberechtigte Person**. Sie ist ein
-  Notfallkontakt des Kindes, ohne Zugang zum Portal.
-
-Jeder Kontakt hat einen **Namen**, eine **Beziehung** (z. B. Großmutter), eine **Telefonnummer**, eine
-**E-Mail-Adresse** (freiwillig) und einen **Hinweis** (z. B. „nur abends“). Ein Kontakt braucht Name und Telefonnummer;
-eine leere Zeile wird übergangen. Für den nächsten Kontakt steht immer eine leere Zeile bereit; bis zu zehn Kontakte sind
-möglich. Tippen Sie am Ende auf **Speichern** – alle Abschnitte werden zusammen gespeichert.
-
-Um einen Kontakt zu entfernen, leeren Sie seine Zeile und speichern.
-
-## Ohne Kinder
-
-Haben Sie keine Kinder in Kasmin (z. B. weil Sie im Team sind oder selbst teilnehmen), fragt die Seite: *Wer soll im
-Notfall angerufen werden?* Ihre Kontakte stehen auf Ihrem eigenen Sicherheitsblatt, wenn Ihre Organisation eines für
-Erwachsene hat. Der Link zur Seite steht dann auf der Übersicht neben *Meine Daten*.
-
-## Gut zu wissen
-
-- Halten Sie die Telefonnummern vor jeder Veranstaltung aktuell; das Team verwendet genau, was hier steht.
-- Einen Hinweis, den die Verwaltung bei einem Kontakt eingetragen hat, behält Kasmin beim Speichern.
-- Ihre Organisation speichert die Kontakte nur für Notfälle und zeigt sie nur den zuständigen Personen.
+- **Eine Telefonnummer fehlt.** Ein Notfallkontakt braucht eine; sonst meldet die Seite *Bitte Telefonnummer ergänzen*.
+- **Die Nummern sind veraltet.** Das Team ruft genau an, was hier steht. Prüfen Sie sie vor jeder Veranstaltung.

@@ -1,92 +1,50 @@
 # Public forms
 
-Some things work **without a login**: your organisation publishes forms with an address such as
-`https://club.example.org/f/summer-camp`, links them on its website or sends the link by mail. The start page of Kasmin
-also lists the forms your organisation chose to show there.
+Some things work **without logging in**: Your club publishes forms with an address like
+`https://verein.example.org/f/hallenturnier`, links them on its website or sends the link by mail. There are four kinds:
+**Register for an event**, **Application** (team, membership; the club decides and answers), **Newsletter** and **Sign-up for
+the portal** for legal guardians.
 
-## The kinds of forms
+## How to do it
 
-| Form | What happens after you confirm |
-|---|---|
-| **Register for an event** | you are registered for the event (places and waitlist count as in the portal) |
-| **Application** (team, membership) | the office decides; you get an answer by mail |
-| **Newsletter** | you get the newsletter |
-| **Sign-up (family account)** | you have an access to the portal as legal guardian and are logged in |
+### Send a form
 
-## How it works: always with a confirmation
+1. Fill in the form. Fields with `*` are mandatory; if something is wrong, the message stands directly below the field, and
+   your entries stay.
+2. Tap **Send**. It says *Thank you! We have sent you an e-mail. Please open the link in it to confirm.*
+3. Open the link in the mail (valid for **3 days**) and tap **Confirm**.
 
-1. Fill in the form and press **Send**.
-2. *Thank you! We have sent you an e-mail. Please open the link in it to confirm.*
-3. Open the link in the mail (valid **3 days**) and press **Confirm**.
+**Nothing is stored before you confirm.** So nobody can register you without your knowledge. If the club already knows you,
+the form adds what it knows; it never overwrites your data.
 
-**Nothing is stored before you confirm.** So nobody can register you, or subscribe you to a newsletter, with your
-address without your knowing. If you do not confirm, the data you sent is deleted.
+### Register yourself for an event
 
-If your organisation already knows you (same e-mail address **and** name), the form adds to what it knows – it never
-overwrites your data. The page never says whether an address is known.
+After the confirmation you are registered and get a confirmation and an invoice. With the same address you then log in to the
+portal.
 
-## Required fields and errors
+**You do not register children with a public form.** Every form has a minimum age, usually 18. Whoever is younger sees *This
+form is for people aged 18 or older …* with a link to the portal. There the legal guardian registers the child
+([Registrations](registrations.md)).
 
-Fields with a red **\*** must be filled in (above the form: *Fields marked \* are required.*). If something is wrong, the
-message stands **directly below the field**, and the field has a red frame:
+### Sign up as a family
 
-```text
- Last name *
- ┌──────────────────────────────┐
- │                              │   ← red frame
- └──────────────────────────────┘
- The last name field is required.
+If you are a legal guardian and new to your club:
 
- E-mail address *
- ┌──────────────────────────────┐
- │ eva@x                        │
- └──────────────────────────────┘
- Please enter a valid e-mail address, e.g. name@example.org.
-```
+1. On the start page, tap **Sign up for the first time** (visible only while the club takes in new families).
+2. Enter name and e-mail address, tick the boxes for your age and the privacy policy, and tap **Sign up and receive a login
+   link**.
+3. Click the link in the mail **or** enter the code on the page that opens. You are logged in.
+4. Tap **Add a child** ([Children](children.md)).
 
-- The page checks the e-mail address, mobile number, dates and required fields **as soon as you leave a field**, not only
-  when you send. When you send, the cursor jumps to the first field with an error.
-- What you typed stays – the ticks too.
-- Forgot the tick *I am at least 18 years old*? Then it says *Please confirm that you are at least 18 years old.*
+If you already have a login, for example from last year, do not sign up again: [Just log in](login.md).
 
-## Registering without an account
+## Typical mistakes
 
-With a form *Register for an event* you register **yourself** – without logging in first. The form asks for your name,
-e-mail address and date of birth (below it your age of today, to check the date), perhaps your address and the questions of
-the event, and shows when the registration opens and closes. After the confirmation you are registered and get the usual confirmation mail and invoice; afterwards
-you can log in to the portal with the same address to see your registration.
+- **The form cannot be sent.** Forms with an e-mail field solve a small task against spam in the browser (*Checking, one moment
+  please …*) and need JavaScript for it. Check whether an add-on blocks it.
 
-**Children are not registered with a public form.** Every form has a minimum age (usually 18). Whoever is younger gets
-below the date of birth *This form is for people aged 18 or older. Please let your legal guardian register you.* and a
-link to the portal:
-children are registered by their legal guardian in the portal (see [Registrations](registrations.md)).
+## Related topics
 
-## Signing up as a family
-
-If you are a legal guardian and new to your organisation:
-
-1. On the start page press **Sign up for the first time** (shown while your organisation accepts new families).
-2. Enter your name and e-mail address, tick that you are at least 18 and the consent to the privacy policy, and
-   **Send**.
-3. Confirm with the link in the mail. You are logged in.
-4. **Add a child** and register it (see [Children](children.md)).
-
-If the start page says that signing up is not possible at the moment, please contact your organisation directly. If you
-already have an access (e.g. from last year), do not sign up again – simply [log in](login.md).
-
-## Forms that need JavaScript
-
-Most of the portal works without JavaScript in the browser. These parts need it:
-
-| What | Why | Without JavaScript |
-|---|---|---|
-| every public form with an **e-mail field** (also the sign-up and the newsletter) | the browser solves a small task against spam (about a second, *Checking, one moment please …*) | the form cannot be sent: *Please switch on JavaScript: it is needed for the protection against spam.* |
-| questions with a text for a choice (e.g. *Yes, namely:*) | the text box appears only when you take the choice | every text box is always there; whoever types a text without taking the choice is asked about it when sending |
-
-Every common browser has JavaScript switched on. If a form does not send, check that it is not blocked by an add-on.
-
-## On the website of your organisation
-
-Your organisation can show a form directly on its website. It works the same way: send, confirm the mail, done.
-
-Technical details → [Public forms and portal](../events/registration.md)
+- [Registrations](registrations.md)
+- [Children](children.md)
+- [Log in](login.md)

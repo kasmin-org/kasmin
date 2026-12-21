@@ -261,7 +261,7 @@ class PeopleImporterTest extends TestCase
         Storage::fake('local');
         foreach (['Straße', 'Anschrift', 'Straße und Hausnummer', 'Address', 'street'] as $column) {
             $list = UploadedFile::fake()->createWithContent('list.csv', "first_name;last_name;{$column}\nAnn;Brook;Musterstraße 12/3/5\n");
-            Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => $list])->call('read')->assertSet('data.mapping.street', mb_strtolower($column)); // the headings of a file are read in lower case
+            Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'file' => $list])->call('read')->assertSet('data.mapping.street', mb_strtolower($column)); // the headings of a file are read in lower case
         }
     }
 
@@ -288,8 +288,8 @@ class PeopleImporterTest extends TestCase
         $list = UploadedFile::fake()->createWithContent('list.csv', 'first_name;last_name;groups
 Ula;Vogt;Juniors
 '); // an upload: a stored path in the state is refused
-        Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'webling', 'file' => $list])->call('read')
-            ->assertSet('webling', false)->call('preview')->assertSet('plan.summary.error', 1);
+        Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'file' => $list])->call('read')
+            ->assertSet('webling', false)->assertSet('data.source', ImportPeoplePage::FILE_SOURCE)->call('preview')->assertSet('plan.summary.error', 1);
     }
 
     public function test_the_family_column_only_recognises_the_same_legal_guardians(): void
@@ -385,7 +385,7 @@ Ula;Vogt;Juniors
         $list = UploadedFile::fake()->createWithContent('list.csv', "Vorname;last_name;source_id;guardian1_name\nUla;Vogt;7;Rita Vogt\nUwe;Vogt;8;Rita Vogt\n"); // an upload: a stored path in the state is refused
 
         $page = Livewire::test(ImportPeoplePage::class)
-            ->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => $list])
+            ->fillForm(['type' => 'file', 'file' => $list])
             ->call('read')
             ->assertSet('columns', ['vorname', 'last_name', 'source_id', 'guardian1_name']);
         $this->assertSame([], Storage::disk('local')->allFiles('imports'), 'the file is deleted after reading');
@@ -404,7 +404,7 @@ Ula;Vogt;Juniors
         Storage::fake('local');
         $list = UploadedFile::fake()->createWithContent('list.csv', "first_name;last_name;guardian1_email;family\nUla;Vogt;rita@example.org;Vogt\n"); // an upload: a stored path in the state is refused
 
-        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'members', 'file' => $list])->call('read')
+        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'file' => $list])->call('read')
             ->assertFormFieldExists('mapping.first_name')->assertFormFieldDoesNotExist('mapping.guardian1_email')->assertFormFieldDoesNotExist('mapping.family')
             ->assertSet('data.mapping.guardian1_email', null);
         $page->call('preview')->assertSet('plan.summary.create', 1)->assertDontSee(__('import.families'));
@@ -424,7 +424,7 @@ Ula;Vogt;Juniors
         Storage::fake('local');
         $list = UploadedFile::fake()->createWithContent('list.csv', "Given name;last_name;birth_date\nUla;Vogt;2015-03-04\n"); // an upload: a stored path in the state is refused
 
-        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'members', 'file' => $list])->call('read')
+        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'file' => $list])->call('read')
             ->assertFormFieldExists('mapping.first_name', fn (Field $field) => $field->getLabel() === 'Given name (first_name)')
             ->assertFormFieldDoesNotExist('mapping.birth_date')
             ->assertSet('data.mapping.first_name', 'given name')->assertSet('data.mapping.birth_date', 'birth_date');

@@ -412,11 +412,11 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->actingAs($this->user('board', 'board@example.org'));
         Storage::fake('local');
         $list = UploadedFile::fake()->createWithContent('list.csv', "first_name;last_name;source_id;Rank;Lifeguard badge until\nUla;Vogt;7;Private;2029-01-01\n"); // an upload: a stored path in the state is refused
-        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => $list])->call('read');
+        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'file' => $list])->call('read');
         $this->assertSame(['rank' => 'rank'], array_filter((array) $page->get('data.mapping.fields')), 'the board may change the rank (finance), not the badge (health data)');
         $this->actingAs($admin);
         $list = UploadedFile::fake()->createWithContent('list.csv', "first_name;last_name;source_id;Rank;Lifeguard badge until\nUla;Vogt;7;Private;2029-01-01\n"); // an upload: a stored path in the state is refused
-        Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => $list])->call('read')
+        Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'file' => $list])->call('read')
             ->assertSet('data.mapping.fields.rank', 'rank')->assertSet('data.mapping.fields.lifeguard_badge_until', 'lifeguard badge until')
             ->call('preview')->assertSet('plan.summary.create', 1)->call('import');
         $this->assertSame([$badge->id => '2029-01-01', $rank->id => 'Private'], app(PersonFields::class)->values(Person::query()->where('first_name', 'Ula')->firstOrFail()));

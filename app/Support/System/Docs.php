@@ -23,7 +23,6 @@ class Docs
         'resources.import-batches' => 'admin/import',
         'pages.notifications' => 'admin/mail',
         'pages.privacy' => 'admin/privacy',
-        'resources.consents' => 'admin/privacy',
         'resources.audit-events' => 'admin/privacy',
         'resources.events.schedule' => 'admin/event-planning',
         'resources.events.groups' => 'admin/events',

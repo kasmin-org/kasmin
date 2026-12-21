@@ -56,15 +56,19 @@ class ExpensesPortalTest extends TestCase
     {
         $this->actingAs($this->kim)->get('/portal')->assertOk()->assertSeeHtml('data-expenses-link');
         $page = $this->actingAs($this->kim)->get('/portal/expenses')->assertOk();
-        $page->assertSeeHtml('enctype="multipart/form-data"')->assertSeeHtml('accept="image/*,application/pdf"')->assertSee('No IBAN saved yet.');
+        $page->assertSeeHtml('enctype="multipart/form-data"')->assertSeeHtml('accept="image/*,application/pdf"')->assertSee('No IBAN saved yet.')
+            // The account and the cost centre are chosen by the treasurer at the approval, not by whoever paid.
+            ->assertDontSeeHtml('name="account_id"')->assertDontSeeHtml('name="cost_center_id"');
 
         $this->actingAs($this->kim)->post('/portal/expenses', [
             'date' => now()->subDay()->toDateString(), 'amount' => '61.70', 'purpose' => 'Craft material',
-            'receipt' => UploadedFile::fake()->image('IMG_0001.jpg', 1200, 1600),
+            'receipt' => UploadedFile::fake()->image('IMG_0001.jpg', 1200, 1600), 'account_id' => '999', 'cost_center_id' => '999',
         ])->assertRedirect(route('portal.expenses'))->assertSessionHas('status', 'Your expense claim has been submitted.');
 
         $claim = ExpenseClaim::query()->sole();
         $this->assertSame([6170, 'submitted', $this->kim->id, $this->kim->id], [$claim->amount_cents, $claim->status, $claim->person_id, $claim->submitted_by_id]);
+        $this->assertNotSame(999, $claim->account_id, 'what the page sends besides is ignored');
+        $this->assertNotSame(999, $claim->cost_center_id);
         Storage::disk('local')->assertExists((string) $claim->receipt_path);
         $this->actingAs($this->kim)->get('/portal/expenses')->assertSee('Craft material')->assertSee('61,70')->assertSee('submitted');
         $this->actingAs($this->kim)->get(route('portal.expenses.receipt', $claim->id))->assertOk()->assertHeader('Cache-Control', 'no-store, private');

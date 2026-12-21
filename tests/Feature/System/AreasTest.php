@@ -56,7 +56,7 @@ class AreasTest extends TestCase
         return [
             'people' => ['/admin/people', ['/admin/groups', '/admin/duplicates', '/admin/membership-types', '/admin/forms', '/admin/public-submissions'], ['/admin/roles', '/admin/refunds', '/admin/households']],
             'events' => ['/admin/events', ['/admin/event-series', '/admin/event-templates', '/admin/reports'], ['/admin/refunds', '/admin/forms', '/admin/automations']],
-            'communication' => ['/admin/mailings', ['/admin/mail-templates', '/admin/outgoing-mails', '/admin/consents'], ['/admin/event-series']],
+            'communication' => ['/admin/mailings', ['/admin/mail-templates', '/admin/outgoing-mails'], ['/admin/event-series']],
             'finance' => ['/admin/invoices', ['/admin/refunds', '/admin/settings/invoices'], ['/admin/groups']],
             'administration' => ['/admin/roles', ['/admin/settings/global', '/admin/settings/organisation', '/admin/system', '/admin/backups', '/admin/updates', '/admin/api-tokens', '/admin/automations'], ['/admin/refunds']],
         ];

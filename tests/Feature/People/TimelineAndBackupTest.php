@@ -3,7 +3,6 @@
 namespace Tests\Feature\People;
 
 use App\Filament\Resources\AuditEvents\AuditEventResource;
-use App\Filament\Resources\Consents\Pages\ListConsents;
 use App\Filament\Resources\Groups\Pages\EditGroup;
 use App\Filament\Resources\Groups\RelationManagers\PeopleRelationManager;
 use App\Filament\Resources\Invoices\Pages\ListInvoices;
@@ -146,8 +145,9 @@ class TimelineAndBackupTest extends TestCase
         $admin = $this->user('administrator');
         Livewire::actingAs($admin)->test(PersonTimeline::class, ['record' => $this->child->id])->assertSee('Joined Choir (by hand, several at once)')->assertDontSee('(bulk)');
         Livewire::actingAs($admin)->test(PeopleRelationManager::class, ['ownerRecord' => $choir, 'pageClass' => EditGroup::class])->assertSee('by hand, several at once')->assertDontSee('bulk');
-        Livewire::actingAs($admin)->test(ListConsents::class)->assertSee('Messages by e-mail')->assertSee('link in a mail')
-            ->assertDontSeeText('optout_all')->assertDontSeeText('mail_link');
+        // The person page lists the consents in words, not by their keys.
+        $consent = Consent::query()->where('person_id', $this->child->id)->where('kind', 'optout_all')->latest('id')->firstOrFail();
+        $this->assertSame(['Messages by e-mail', 'link in a mail'], [$consent->label(), Consent::sourceLabel('mail_link')]);
         $this->assertSame(['a_kind_of_later', null], [Consent::kindLabel('a_kind_of_later'), Consent::sourceLabel(null)], 'what has no words yet stays as stored');
 
         auth()->forgetUser();
@@ -186,7 +186,9 @@ class TimelineAndBackupTest extends TestCase
         $this->assertSame(['Kim'], $names());
         $template->update(['audience' => 'both']);
         $own = new Participation(['person_id' => $this->child->id, 'registered_by_id' => $this->child->id]);
-        $this->assertSame(['Kim'], $names($own), 'own registrations stay private');
+        $this->assertSame(['Kim', 'Alex'], $names($own), 'what a minor registered itself reaches its legal guardian as well');
+        $this->child->forceFill(['birth_date' => now()->subYears(20)->toDateString()])->save();
+        $this->assertSame(['Kim'], $names($own->setRelation('person', $this->child->fresh())), 'what an adult registered itself stays its own');
         $event = Event::query()->create(['title' => 'E', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addDay(), 'status' => 'open']);
         $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 5]);
         app(Registrations::class)->register($event, $this->child, 'child', $this->guardian);

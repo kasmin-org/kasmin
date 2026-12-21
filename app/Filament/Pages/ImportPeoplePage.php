@@ -93,6 +93,12 @@ class ImportPeoplePage extends Page
     /** Folder of the uploaded files, deleted once read. */
     public const UPLOADS = 'imports';
 
+    /**
+     * The source of every file: importing a file again updates the people of its rows (by source_id) instead of adding them
+     * again, whatever the file is called. Webling has its own ("webling"), REST and MCP name theirs.
+     */
+    public const string FILE_SOURCE = 'datei';
+
     public static function canAccess(): bool
     {
         $person = auth()->user();
@@ -142,8 +148,6 @@ class ImportPeoplePage extends Page
         return $schema->statePath('data')->components([
             Section::make(__('import.step_source'))->columns(2)->schema([
                 Radio::make('type')->label(__('import.source_type'))->options(['file' => __('import.type_file'), 'webling' => 'Webling'])->live()->required(),
-                TextInput::make('source')->label(__('import.source'))->helperText(__('import.source_hint'))->regex('/^[a-z0-9_.-]+$/')->maxLength(60)
-                    ->visible(fn (Get $get) => $get('type') === 'file'),
                 FileUpload::make('file')->label(__('import.file'))->disk('local')->directory(self::UPLOADS)->maxSize(20480)
                     ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
                     ->visible(fn (Get $get) => $get('type') === 'file'),
@@ -174,12 +178,13 @@ class ImportPeoplePage extends Page
             } else {
                 $path = (string) ($data['file'] ?? '');
                 // Only the file uploaded here: never another file to read and delete.
-                if (! StoredFiles::isIn($path, self::UPLOADS) || ($data['source'] ?? '') === '') {
+                if (! StoredFiles::isIn($path, self::UPLOADS)) {
                     Notification::make()->title(__('import.need_file'))->danger()->send();
 
                     return;
                 }
                 $this->webling = false;
+                $this->data['source'] = self::FILE_SOURCE;
                 $raw = ImportFile::rows(Storage::disk('local')->path($path), $path);
                 StoredFiles::delete($path, self::UPLOADS); // personal data are not kept as a file
                 $this->columns = array_keys($raw[0] ?? []);

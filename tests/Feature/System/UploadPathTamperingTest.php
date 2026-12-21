@@ -7,7 +7,6 @@ use App\Filament\Pages\OrganisationSettingsPage;
 use App\Filament\Resources\ArchivedInvoices\Pages\ListArchivedInvoices;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\ExpenseClaims\Pages\ManageExpenseClaims;
-use App\Filament\Resources\Forms\Pages\ListForms;
 use App\Filament\Resources\Mailings\Pages\CreateMailing;
 use App\Filament\Resources\MailTemplates\Pages\EditMailTemplate;
 use App\Filament\Resources\Payments\Pages\ListPayments;
@@ -178,7 +177,7 @@ class UploadPathTamperingTest extends TestCase
     public function test_the_imports_read_and_delete_only_their_own_upload(): void
     {
         $this->login('board');
-        Livewire::test(ImportPeoplePage::class)->set('data.type', 'file')->set('data.source', 'club')->set('data.file', ['x' => self::BACKUP])->call('read');
+        Livewire::test(ImportPeoplePage::class)->set('data.type', 'file')->set('data.file', ['x' => self::BACKUP])->call('read');
         $this->backupIsThere();
 
         $this->login('treasurer');
@@ -205,7 +204,7 @@ class UploadPathTamperingTest extends TestCase
         $this->assertTrue(SupplierInvoiceResource::receiptUpload()->shouldPreventFilePathTampering());
     }
 
-    public function test_the_logo_names_only_an_uploaded_image_and_the_form_import_only_an_upload(): void
+    public function test_the_logo_names_only_an_uploaded_image(): void
     {
         $this->login('administrator');
         $page = Livewire::test(OrganisationSettingsPage::class)->set('data.logo', ['x' => self::BACKUP]);
@@ -219,9 +218,6 @@ class UploadPathTamperingTest extends TestCase
         Settings::set(Logo::SETTING, $logo);
         Livewire::test(OrganisationSettingsPage::class)->call('save')->assertHasNoFormErrors();
         $this->assertSame($logo, Settings::get(Logo::SETTING));
-
-        $page = Livewire::test(ListForms::class)->mountAction('import')->fillForm(['file' => ['x' => self::BACKUP]]);
-        $page->callMountedAction()->assertHasFormErrors(['file']);
     }
 
     public function test_a_new_upload_is_saved_and_stays_valid_when_saved_again(): void

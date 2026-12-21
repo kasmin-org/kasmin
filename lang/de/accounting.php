@@ -472,7 +472,7 @@ return [
             'iban' => 'IBAN für Erstattungen', 'iban_current' => 'Gespeichert: :iban', 'iban_none' => 'Noch keine IBAN gespeichert.', 'iban_hint' => 'Wird verschlüsselt gespeichert und nur für die Erstattung Ihrer Auslagen verwendet.',
             'iban_save' => 'IBAN speichern', 'iban_saved' => 'Die IBAN wurde gespeichert.', 'iban_removed' => 'Die IBAN wurde entfernt.',
             'submit' => 'Auslage einreichen', 'date' => 'Datum des Belegs', 'amount' => 'Betrag', 'purpose' => 'Wofür?',
-            'category' => 'Kategorie', 'event' => 'Veranstaltung', 'none' => '– keine –', 'cost_center' => 'Kostenstelle',
+            'event' => 'Veranstaltung', 'none' => '– keine –',
             'receipt' => 'Beleg (Foto oder PDF, bis 10 MB)', 'receipt_hint' => 'Am Handy können Sie den Beleg direkt fotografieren.', 'receipt_needed' => 'Fügen Sie ein Foto oder PDF des Belegs hinzu, oder kreuzen Sie an, dass es keinen gibt.', 'no_receipt' => 'Dafür gibt es keinen Beleg, z. B. Kilometergeld. Bitte oben angeben, wie der Betrag zustande kommt.',
             'waive_label' => 'Ich verzichte auf die Erstattung – der Betrag ist eine Spende.',
             'waive' => 'Auf Erstattung verzichten (Spende)', 'waive_confirm' => 'Möchten Sie auf die Erstattung verzichten? Der Betrag wird dann als Spende gebucht.',

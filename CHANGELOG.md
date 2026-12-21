@@ -364,6 +364,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   days, reply-to, sending limits, IMAP and the mail test mode. A removed variable that is still set is named in the log at every start;
   `KASMIN_MAIL_TEST_ADDRESS` stops the set-up, so that no real mail goes out while somebody tests
   ([Docker](docs/admin/docker.md#how-the-variables-work)).
+- **Four things less to understand.** The menu item *Consents and opt-outs* is gone: the person page shows the consents of a person, the filter
+  *Newsletter* of the list of people who gets it; every consent stays stored as proof (REST `GET /consents`, the data copy). Expense claims in
+  the portal no longer ask for a *category* and a *cost centre*: the treasurer chooses them at the approval. The import of people from a file no
+  longer asks for a *name of the source*: every file has the source `datei`. The buttons *Import* and *Export* of forms (JSON) are gone from the
+  admin interface; REST and MCP keep the definition of a form.
 
 ### Fixed (N11)
 

@@ -257,7 +257,8 @@ automatic numbers; the lists of the event show such answers only to people who m
 
 ## Export and import
 
-*People → Forms → Export* saves the definition of a form as a JSON file (no answers), *Import* reads it. The file holds an
+The REST API and MCP save the definition of a form as JSON (no answers) and read it again; the admin interface has no buttons
+for it. The definition holds an
 internal key of the form and of each field, which Kasmin makes once from the name or label and never shows; ids are
 different in every installation, the keys stay the same. A form that was exported from the same form – or, without
 such a form, the form with the same name – gets a new version; fields are matched by their key, fields that are not in

@@ -21,26 +21,11 @@
             </div>
             <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.purpose') }}</span>
                 <input name="purpose" maxlength="250" value="{{ old('purpose') }}" class="{{ $input }}" required></label>
-            <div class="grid gap-3 sm:grid-cols-2">
-                <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.event') }}</span>
-                    <select name="event_id" class="{{ $input }}">
-                        <option value="">{{ __('accounting.expenses.portal.none') }}</option>
-                        @foreach ($events as $id => $title)<option value="{{ $id }}" @selected((int) old('event_id') === $id)>{{ $title }}</option>@endforeach
-                    </select></label>
-                @if ($accounts->count() > 1)
-                    <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.category') }}</span>
-                        <select name="account_id" class="{{ $input }}">
-                            @foreach ($accounts as $account)<option value="{{ $account->id }}" @selected((int) old('account_id', $defaultAccount) === $account->id)>{{ $account->name }}</option>@endforeach
-                        </select></label>
-                @endif
-                @if ($costCenters->isNotEmpty())
-                    <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.cost_center') }}</span>
-                        <select name="cost_center_id" class="{{ $input }}">
-                            <option value="">{{ __('accounting.expenses.portal.none') }}</option>
-                            @foreach ($costCenters as $id => $name)<option value="{{ $id }}" @selected((int) old('cost_center_id') === $id)>{{ $name }}</option>@endforeach
-                        </select></label>
-                @endif
-            </div>
+            <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.event') }}</span>
+                <select name="event_id" class="{{ $input }}">
+                    <option value="">{{ __('accounting.expenses.portal.none') }}</option>
+                    @foreach ($events as $id => $title)<option value="{{ $id }}" @selected((int) old('event_id') === $id)>{{ $title }}</option>@endforeach
+                </select></label>
             <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.receipt') }}</span>
                 {{-- No "capture": phones then offer the camera and the files. --}}
                 <input type="file" name="receipt" accept="image/*,application/pdf" class="block w-full rounded-lg border border-kasmin-field bg-white px-3 py-3 text-sm">

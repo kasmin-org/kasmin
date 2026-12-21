@@ -85,8 +85,8 @@ claims that were approved before.
 In the portal the link **Expenses** opens the page of the person:
 
 1. **Date of the receipt**, **amount** and **what for**.
-2. Optional: the **event** (its cost centre is used), the **category** (expense account, default *Other expenses*),
-   the cost centre (when cost centres are switched on).
+2. Optional: the **event** (its cost centre is proposed). The expense account (default *Other expenses*) and the cost centre
+   are chosen at the approval, not in the portal.
 3. **Receipt**: on a phone the field offers the camera and the files; photos and PDFs up to 10 MB. Once the claim is done,
    the file is kept for the retention period of the accounting (default 7 years) and then deleted – the claim stays (see
    [Retention](accounting.md#retention-of-receipts-and-iban-copies)). Nothing to photograph, e.g. for mileage? Tick

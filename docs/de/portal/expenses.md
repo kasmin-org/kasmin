@@ -11,8 +11,7 @@ Unter **Auslage einreichen**:
 
 1. **Datum des Belegs** (heute ist eingetragen) und **Betrag**, z. B. `23,80`.
 2. **Wofür?** – ein kurzer Text, z. B. „Gemüse für die Küche“.
-3. Freiwillig: die **Veranstaltung**, für die es war, eine **Kategorie** und eine **Kostenstelle**, wenn Ihre
-   Organisation sie verwendet.
+3. Freiwillig: die **Veranstaltung**, für die es war. Den Rest ordnet die Kassa bei der Freigabe zu.
 4. **Beleg (Foto oder PDF, bis 10 MB)**: Am Handy können Sie den Beleg direkt fotografieren.
 5. Wollen Sie den Betrag schenken: Häkchen bei *Ich verzichte auf die Erstattung – der Betrag ist eine Spende.*
 6. Tippen Sie auf **Auslage einreichen**.

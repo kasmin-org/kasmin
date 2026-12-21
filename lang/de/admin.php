@@ -135,13 +135,13 @@ return [
         'sensitivity_gone' => 'Der Wert „sensitivity“ gibt es nicht mehr: Setzen Sie „confidential“ auf wahr, damit das Feld vertraulich bleibt.',
         'send_reminders_gone' => 'Der Wert „send_reminders“ gibt es nicht mehr: Erinnert wird an jedes Formular, das für Veranstaltungen verlangt wird. Setzen Sie „track_missing“ auf falsch, wenn keine Erinnerungen gehen sollen.',
         'kind' => 'Art', 'kinds' => ['person' => 'Person (gilt für alle Veranstaltungen)', 'registration' => 'Fragen einer Veranstaltung'], 'singular' => 'Formular', 'plural' => 'Formulare', 'name_taken' => 'Dieser Name ist schon vergeben. Bitte wählen Sie einen anderen.',
-        'import_hint_name' => 'Ein Formular aus einer Datei importieren. Ein Formular, das aus demselben Formular exportiert wurde oder denselben Namen hat, bekommt eine neue Version; Felder, die nicht in der Datei stehen, werden entfernt.',
+
         'active' => 'Aktiv', 'name' => 'Name', 'description' => 'Beschreibung',
         'max_age' => 'Höchstalter', 'ages' => 'Alter', 'ages_up_to' => 'bis :age', 'behaviour' => 'Verhalten', 'health_data' => 'Enthält Gesundheitsdaten', 'track_missing' => 'Für Veranstaltungen verlangen (Liste „Fehlende Formulare“, Dashboard, Aufgaben im Portal)', 'confirm_every_days' => 'Bestätigen alle … Tage', 'family_emergency_contacts' => 'Notfallkontakte anzeigen',
         'version' => 'Version', 'fields' => 'Felder', 'fields_hint' => 'Auf welchen Listen eine Frage steht, wählen Sie bei einer Veranstaltung unter „Listen“.', 'add_field' => 'Feld hinzufügen', 'type' => 'Typ', 'label' => 'Bezeichnung', 'help' => 'Hilfetext (Tooltip)',
         'confidential' => 'Vertraulich', 'required' => 'Pflichtfeld',
         'multiline' => 'Mehrzeilig', 'format' => 'Nummer prüfen', 'min' => 'Kleinster Wert', 'max' => 'Größter Wert',
-        'export' => 'Exportieren', 'import' => 'Importieren', 'import_failed' => 'Das Formular konnte nicht importiert werden.', 'imported' => ':form wurde importiert.',
+
         'changed_meanwhile' => 'Nicht gespeichert: Das Formular wurde inzwischen woanders geändert.',
         'changed_meanwhile_hint' => 'In einem anderen Fenster, von einer anderen Person oder über die API. Ihre Eingaben stehen noch auf dieser Seite. Öffnen Sie das Formular in einem neuen Fenster, und übertragen Sie Ihre Änderungen dort.',
         'types' => ['text' => 'Text', 'choice' => 'Auswahl', 'number' => 'Zahl', 'date' => 'Datum', 'year_since_birth' => 'Jahr seit Geburt (z. B. Impfungen)', 'phone' => 'Telefon', 'email' => 'E-Mail', 'consent' => 'Einwilligung', 'person_field' => 'Stammdatenfeld (schreibt in das Feld)'],

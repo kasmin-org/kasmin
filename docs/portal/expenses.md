@@ -11,7 +11,7 @@ Under **Submit expense claim**:
 
 1. **Date of the receipt** (today is filled in) and the **amount**, e.g. `23.80`.
 2. **What for?** – a short text, e.g. "Vegetables for the kitchen".
-3. Optional: the **event** it was for, a **category** and a **cost centre** if your organisation uses them.
+3. Optional: the **event** it was for. The treasurer assigns the rest when approving.
 4. **Receipt (photo or PDF, up to 10 MB)**: on a phone you can take a photo of the receipt directly.
 5. If you want to give the amount as a gift: tick *I waive the refund – the amount is a donation.*
 6. Press **Submit expense claim**.

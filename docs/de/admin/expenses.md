@@ -89,8 +89,8 @@ bearbeiten darf – sie zahlt aber nur Auslagen aus, die vorher freigegeben wurd
 Im Portal öffnet der Link **Auslagen** die Seite der Person:
 
 1. **Datum des Belegs**, **Betrag** und **wofür**.
-2. Optional: die **Veranstaltung** (ihre Kostenstelle wird verwendet), die **Kategorie** (Aufwandskonto, Standard
-   *Sonstige Ausgaben*) und die Kostenstelle (wenn Kostenstellen eingeschaltet sind).
+2. Optional: die **Veranstaltung** (ihre Kostenstelle wird vorgeschlagen). Aufwandskonto (Standard *Sonstige Ausgaben*) und
+   Kostenstelle werden bei der Freigabe gewählt, nicht im Portal.
 3. **Beleg**: Am Handy bietet das Feld die Kamera und die Dateien an; Fotos und PDFs bis 10 MB. Ist die Auslage
    erledigt, bleibt die Datei für die Aufbewahrungsfrist der Buchhaltung (Voreinstellung 7 Jahre) und wird dann gelöscht –
    die Auslage bleibt (siehe [Aufbewahrung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien)). Nichts zum Fotografieren, z. B.

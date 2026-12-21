@@ -21,7 +21,7 @@ Health data are not imported this way.
 
 *People → Import people*:
 
-1. **Source**: a CSV or Excel file whose first row contains column names, plus a source name (e.g. `old-list`); or
+1. **Source**: a CSV or Excel file whose first row contains column names (its source is always `datei`: importing a file again updates the people of its `source_id` column); or
    Webling with its address and an API key with read permission (not stored; spaces and line breaks copied with it at its beginning or end are removed). Files are deleted right after reading; the rows are kept in the cache for at most one hour while you work in the wizard.
 2. **Assign the fields**: for each Kasmin field choose the column. Columns named like the fields (or Webling's
    standard fields) are assigned automatically.
@@ -120,8 +120,7 @@ a group by rules, *Kitchen team* by hand):
 of the member in Webling – it cannot be taken out of a cell, and refusing the whole row would leave the person out of every
 import. So for Webling Kasmin **skips only this group**, writes a **note in the row** (in the preview and in the result of the
 import) and imports or updates the person all the same, with its other groups. A file, the REST API and MCP stay with the rule
-above (the row is refused): there the column can be corrected. What counts is the choice *Webling* in step 1 of the wizard,
-not the name of the source – a file with the source name `webling` is a file.
+above (the row is refused): there the column can be corrected. What counts is the choice *Webling* in step 1 of the wizard.
 
 ```text
  Webling member 201  Ivo Lake, groups "Kitchen team, Juniors"

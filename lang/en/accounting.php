@@ -472,7 +472,7 @@ return [
             'iban' => 'IBAN for refunds', 'iban_current' => 'Saved: :iban', 'iban_none' => 'No IBAN saved yet.', 'iban_hint' => 'Stored encrypted and used only to pay back your expenses.',
             'iban_save' => 'Save IBAN', 'iban_saved' => 'The IBAN has been saved.', 'iban_removed' => 'The IBAN has been removed.',
             'submit' => 'Submit expense claim', 'date' => 'Date of the receipt', 'amount' => 'Amount', 'purpose' => 'What for?',
-            'category' => 'Category', 'event' => 'Event', 'none' => '– none –', 'cost_center' => 'Cost centre',
+            'event' => 'Event', 'none' => '– none –',
             'receipt' => 'Receipt (photo or PDF, up to 10 MB)', 'receipt_hint' => 'On a phone you can take a photo of the receipt.', 'receipt_needed' => 'Add a photo or PDF of the receipt, or tick that there is none.', 'no_receipt' => 'There is no receipt, e.g. for mileage. Please say above how the amount came about.',
             'waive_label' => 'I waive the refund – the amount is a donation.',
             'waive' => 'Waive the refund (donation)', 'waive_confirm' => 'Do you want to waive the refund? The amount is then booked as a donation.',

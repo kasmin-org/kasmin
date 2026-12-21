@@ -7,12 +7,9 @@ use App\Filament\Support\Switches\SwitchColumn;
 use App\Models\Form;
 use App\Models\Group;
 use App\Support\Forms\Audience;
-use App\Support\Forms\FormDefinitions;
-use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Support\Str;
 
 class FormsTable
 {
@@ -30,10 +27,6 @@ class FormsTable
             ])
             ->recordActions([
                 EditAction::make(),
-                Action::make('export')->label(__('admin.form.export'))->icon('heroicon-o-arrow-down-tray')->color('gray')
-                    ->action(fn (Form $record) => response()->streamDownload(function () use ($record) {
-                        echo json_encode(app(FormDefinitions::class)->export($record), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                    }, 'kasmin-form-'.(Str::slug($record->label()) ?: $record->id).'.json', ['Content-Type' => 'application/json'])),
             ]);
     }
 }

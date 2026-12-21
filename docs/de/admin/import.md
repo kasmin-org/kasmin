@@ -21,7 +21,7 @@ Gesundheitsdaten werden auf diesem Weg nicht importiert.
 
 *Personen → Personen importieren*:
 
-1. **Quelle**: eine CSV- oder Excel-Datei, deren erste Zeile die Spaltennamen enthält, dazu ein Name der Quelle (z. B. `old-list`); oder
+1. **Quelle**: eine CSV- oder Excel-Datei, deren erste Zeile die Spaltennamen enthält (ihre Quelle ist immer `datei`: ein erneuter Import aktualisiert die Personen ihrer Spalte `source_id`); oder
    Webling mit seiner Adresse und einem API-Schlüssel mit Leserecht (wird nicht gespeichert; mitkopierte Leerzeichen und Zeilenumbrüche an seinem Anfang oder Ende entfernt Kasmin). Dateien werden gleich nach dem Einlesen gelöscht; die Zeilen bleiben höchstens eine Stunde im Zwischenspeicher, während Sie im Assistenten arbeiten.
 2. **Felder zuordnen**: Wählen Sie für jedes Kasmin-Feld die Spalte. Spalten, die wie die Felder heißen (oder wie die
    Standardfelder von Webling), werden automatisch zugeordnet.
@@ -123,8 +123,7 @@ des Mitglieds in Webling – sie lässt sich nicht aus einer Zelle nehmen, und e
 weg. Deshalb **überspringt** Kasmin bei Webling **nur diese Gruppe**, schreibt einen **Hinweis in die Zeile** (in der Vorschau und
 im Ergebnis des Imports) und importiert oder aktualisiert die Person trotzdem, mit ihren anderen Gruppen. Eine Datei, die REST-API
 und MCP bleiben bei der Regel oben (die Zeile wird abgelehnt): Dort lässt sich die Spalte korrigieren. Entscheidend ist die Wahl
-*Webling* in Schritt 1 des Assistenten, nicht der Name der Quelle – eine Datei mit dem Quellnamen
-`webling` ist eine Datei.
+*Webling* in Schritt 1 des Assistenten.
 
 ```text
  Webling-Mitglied 201  Ivo Lake, Gruppen „Küchenteam, Junioren“

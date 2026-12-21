@@ -24,7 +24,7 @@ return [
     'categories' => ['security' => 'Login and security', 'people' => 'People and memberships', 'events' => 'Events and registrations', 'forms' => 'Forms',
         'health' => 'Health data', 'finance' => 'Finance and accounting', 'mail' => 'Mail and mailings', 'automations' => 'Automations and approvals',
         'privacy' => 'Data protection', 'system' => 'Settings and system'],
-    'consent' => 'Consent', 'consents' => 'Consents and opt-outs', 'kind' => 'Kind', 'granted' => 'Granted', 'source' => 'Source',
+    'consents' => 'Consents and opt-outs',
     // What a consent or an opt-out is about, and where it came from: shown instead of the stored keys.
     'kinds' => ['optout_all' => 'Messages by e-mail', 'newsletter' => 'Newsletter',
         'deletion_request' => 'Request to delete the data', 'deletion_done' => 'Data anonymised'],

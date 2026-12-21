@@ -117,7 +117,7 @@ class AuditorTest extends TestCase
         }
         $this->get('/admin/journal-entries')->assertSee('Shop')->assertDontSee('New booking');
         // Nothing about people beyond what the finance pages show, no settings, no privacy pages; the log of the finance only (AuditCategoriesTest).
-        foreach (['people', 'groups', 'settings/invoices', 'settings/accounting', 'settings/organisation', 'consents', 'privacy', 'mailings', 'forms', 'roles', 'api-tokens'] as $page) {
+        foreach (['people', 'groups', 'settings/invoices', 'settings/accounting', 'settings/organisation', 'privacy', 'mailings', 'forms', 'roles', 'api-tokens'] as $page) {
             $this->get('/admin/'.$page)->assertForbidden();
         }
         $this->assertSame(['finance' => 'view', 'audit' => 'view'], Permissions::ofRole(Role::query()->where('key', 'auditor')->firstOrFail()));

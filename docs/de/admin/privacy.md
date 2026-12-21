@@ -192,5 +192,6 @@ seine Art (z. B. „Firefox, Windows“), und Einträge, die älter als 10 Jahre
 
 ## Einwilligungen und Abmeldungen
 
-*Kommunikation → Einwilligungen und Abmeldungen* führt Einwilligungen zum Newsletter, Abmeldungen, Löschanfragen und erledigte
-Löschungen mit Datum und Quelle an.
+Kasmin bewahrt jede Einwilligung zum Newsletter, jede Abmeldung, Löschanfrage und erledigte Löschung mit Datum und Quelle als
+Nachweis auf. Die Personenseite zeigt die letzten (*Einwilligungen und Abmeldungen*, mit dem Bereich *Datenschutz und Einwilligungen*); wer den
+Newsletter bekommt, der Filter *Newsletter* der Personenliste; alle die Datenauskunft der Person und REST `GET /consents`.

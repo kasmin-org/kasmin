@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\ExpenseClaim;
 use App\Models\Person;
@@ -46,10 +45,7 @@ class PortalExpensesController extends Controller
             'person' => $person,
             'iban' => Iban::mask($person->payout_iban),
             'claims' => ExpenseClaim::query()->where('person_id', $person->id)->with('event')->latest('date')->latest('id')->limit(100)->get(),
-            'accounts' => ExpenseClaims::expenseAccounts(),
-            'defaultAccount' => ExpenseClaims::defaultAccount()?->id,
             'events' => self::events(),
-            'costCenters' => Accounting::costCenters() ? collect(CostCenter::options()) : collect(),
         ]);
     }
 
@@ -61,9 +57,7 @@ class PortalExpensesController extends Controller
             'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.LocalTime::today()->toDateString()],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:100000'],
             'purpose' => ['required', 'string', 'max:250'],
-            'account_id' => ['nullable', 'integer'],
             'event_id' => ['nullable', 'integer', Rule::in(self::events()->keys()->all())],
-            'cost_center_id' => ['nullable', 'integer'],
             'waived' => ['nullable', 'boolean'],
             'no_receipt' => ['nullable', 'boolean'],
             'receipt' => [Rule::requiredIf(! $request->boolean('no_receipt')), 'nullable', 'file', 'max:'.ExpenseClaims::RECEIPT_MAX_KB, 'mimetypes:'.implode(',', ExpenseClaims::RECEIPT_TYPES)],
@@ -73,8 +67,9 @@ class PortalExpensesController extends Controller
         try {
             $this->claims->submit($person, [
                 'date' => (string) $data['date'], 'amount_cents' => (int) round(((float) $data['amount']) * 100), 'purpose' => $data['purpose'],
-                'account_id' => $data['account_id'] ?? null,
-                'event_id' => $data['event_id'] ?? null, 'cost_center_id' => $data['cost_center_id'] ?? null,
+                // The account and the cost centre are the treasurer's choice at the approval; until then the default account and
+                // the cost centre of the event count.
+                'event_id' => $data['event_id'] ?? null,
                 'waived' => (bool) ($data['waived'] ?? false), 'receipt' => $request->file('receipt'),
             ], $user);
         } catch (AccountingException $e) {

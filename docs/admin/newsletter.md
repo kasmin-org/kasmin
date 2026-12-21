@@ -42,7 +42,7 @@ same.
 
 A person is subscribed when its **latest newsletter consent** says *yes*. Every subscription and every unsubscription is a new
 consent with the date, the source and – for a subscription – the text the person agreed to, so the history can always be shown
-(*Communication → Consents and opt-outs*, the data copy of the person). Every change is in the audit log as well
+(the person page, the data copy of the person). Every change is in the audit log as well
 (*newsletter.subscribed*, *newsletter.unsubscribed*).
 
 ```

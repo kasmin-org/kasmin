@@ -357,7 +357,8 @@ class SafetySheetCompleteTest extends TestCase
         $this->assertEquals($before, $after->map(fn (FormField $f) => $f->options)->all(), 'saved without a change');
         $this->assertEquals($choices, FieldChoice::query()->orderBy('id')->get()->toArray(), 'the same choices with the same ids');
         $this->assertSame($after['insurance_number']->options, $after['co_insured_number']->options, 'both numbers are checked alike');
-        Livewire::test(ListForms::class)->assertOk()->assertActionVisible('import')->assertTableActionVisible('export', $this->sheet);
+        // Definitions as files only through REST and MCP: the admin interface has no buttons for them.
+        Livewire::test(ListForms::class)->assertOk()->assertActionDoesNotExist('import')->assertTableActionDoesNotExist('export');
     }
 
     public function test_definitions_by_api_need_the_right_scopes(): void

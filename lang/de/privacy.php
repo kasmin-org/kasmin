@@ -24,7 +24,7 @@ return [
     'categories' => ['security' => 'Anmeldung und Sicherheit', 'people' => 'Personen und Mitgliedschaften', 'events' => 'Veranstaltungen und Anmeldungen', 'forms' => 'Formulare',
         'health' => 'Gesundheitsdaten', 'finance' => 'Finanzen und Buchhaltung', 'mail' => 'Mail und Aussendungen', 'automations' => 'Automatisierungen und Freigaben',
         'privacy' => 'Datenschutz', 'system' => 'Einstellungen und System'],
-    'consent' => 'Einwilligung', 'consents' => 'Einwilligungen und Abmeldungen', 'kind' => 'Art', 'granted' => 'Erteilt', 'source' => 'Quelle',
+    'consents' => 'Einwilligungen und Abmeldungen',
     // What a consent or an opt-out is about, and where it came from: shown instead of the stored keys.
     'kinds' => ['optout_all' => 'Mitteilungen per E-Mail', 'newsletter' => 'Newsletter',
         'deletion_request' => 'Antrag auf Löschung der Daten', 'deletion_done' => 'Daten anonymisiert'],

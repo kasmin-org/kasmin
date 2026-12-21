@@ -135,13 +135,13 @@ return [
         'sensitivity_gone' => 'The value “sensitivity” is gone: set “confidential” to true so that the field stays confidential.',
         'send_reminders_gone' => 'The value “send_reminders” is gone: reminders go for every form that is asked for for events. Set “track_missing” to false if no reminders should be sent.',
         'kind' => 'Kind', 'kinds' => ['person' => 'Person (kept for all events)', 'registration' => 'Questions of an event'], 'singular' => 'Form', 'plural' => 'Forms', 'name_taken' => 'This name is already taken. Please choose another one.',
-        'import_hint_name' => 'Import a form from a file. A form that was exported from the same form, or that has the same name, gets a new version; fields that are not in the file are removed.',
+
         'active' => 'Active', 'name' => 'Name', 'description' => 'Description',
         'max_age' => 'Maximum age', 'ages' => 'Ages', 'ages_up_to' => 'up to :age', 'behaviour' => 'Behaviour', 'health_data' => 'Contains health data', 'track_missing' => 'Ask for it for events (list "Forms still missing", dashboard, tasks in the portal)', 'confirm_every_days' => 'Confirm every … days', 'family_emergency_contacts' => 'Show the emergency contacts',
         'version' => 'Version', 'fields' => 'Fields', 'fields_hint' => 'On which lists a question stands is chosen at an event, under “Lists”.', 'add_field' => 'Add field', 'type' => 'Type', 'label' => 'Label', 'help' => 'Help text (tooltip)',
         'confidential' => 'Confidential', 'required' => 'Required',
         'multiline' => 'Several lines', 'format' => 'Check number', 'min' => 'Smallest value', 'max' => 'Largest value',
-        'export' => 'Export', 'import' => 'Import', 'import_failed' => 'The form could not be imported.', 'imported' => ':form has been imported.',
+
         'changed_meanwhile' => 'Not saved: the form was changed elsewhere meanwhile.',
         'changed_meanwhile_hint' => 'In another window, by somebody else or by the API. What you entered is still on this page. Open the form in a new window and make your changes there.',
         'types' => ['text' => 'Text', 'choice' => 'Choice', 'number' => 'Number', 'date' => 'Date', 'year_since_birth' => 'Year since birth (e.g. vaccinations)', 'phone' => 'Phone', 'email' => 'E-mail', 'consent' => 'Consent', 'person_field' => 'Custom field (writes into the field)'],

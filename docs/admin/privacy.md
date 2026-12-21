@@ -181,5 +181,6 @@ its kind (e.g. "Firefox, Windows"), and entries older than 10 years are deleted 
 
 ## Consents and opt-outs
 
-*Communication → Consents and opt-outs* lists newsletter consents, opt-outs, deletion requests and completed
-deletions with date and source.
+Kasmin keeps every newsletter consent, opt-out, deletion request and completed deletion with date and source as proof. The
+person page shows the latest ones (*Consents and opt-outs*, with the area *Privacy and consents*); who gets the newsletter, the filter
+*Newsletter* of the list of people; all of them the data copy of the person and REST `GET /consents`.

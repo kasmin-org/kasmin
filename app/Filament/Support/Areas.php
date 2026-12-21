@@ -52,7 +52,6 @@ final class Areas
         Resources\HeldMails\HeldMailResource::class => ['communication', null, 33],
         Resources\Letters\LetterResource::class => ['communication', null, 35],
         Resources\BadAddresses\BadAddressResource::class => ['communication', null, 40],
-        Resources\Consents\ConsentResource::class => ['communication', null, 50],
         Pages\NewsletterSettingsPage::class => ['communication', null, 60],
 
         // The area Accounting has its own menu of ten sections with tabs (FinanceMenu); here only which pages belong to it.

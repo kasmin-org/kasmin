@@ -42,7 +42,7 @@ eingetragen wird. Der Filter *Newsletter* zeigt, wer *eingetragen*, *nicht einge
 
 Eine Person ist eingetragen, wenn ihre **letzte Newsletter-Einwilligung** *ja* sagt. Jedes Ein- und jedes Austragen ist eine neue
 Einwilligung mit Datum, Quelle und – beim Eintragen – dem Text, dem die Person zugestimmt hat; so lässt sich der Verlauf immer
-zeigen (*Kommunikation → Einwilligungen und Abmeldungen*, die Datenauskunft der Person). Jede Änderung steht zusätzlich im
+zeigen (die Personenseite, die Datenauskunft der Person). Jede Änderung steht zusätzlich im
 Protokoll (*newsletter.subscribed*, *newsletter.unsubscribed*).
 
 ```

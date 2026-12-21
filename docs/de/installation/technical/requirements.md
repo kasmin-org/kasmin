@@ -114,7 +114,7 @@ Aufruf länger laufen lässt (das gemessene Budget), braucht weniger Aufrufe. Di
 Import und werden mit dem letzten Block gelöscht; ein laufender Import lässt sich jederzeit zurückrollen (*Import → Importe*).
 
 **Beispiel – Briefe-PDF:** Ein Druck von mehr als 40 Briefen entsteht im Hintergrund in Blöcken zu 40 und wird zu einer Datei
-zusammengefügt (siehe [Briefe](../../communication/letters.md#2a-mehr-als-40-briefe-im-hintergrund)). 120 Briefe mit ihren Rechnungen =
+zusammengefügt (siehe [Briefe](../../communication/letters.md#mehr-als-40-briefe-im-hintergrund-drucken)). 120 Briefe mit ihren Rechnungen =
 **3 Blöcke zu 40**, auf dem Testserver je etwa 8 Sekunden:
 
 ```text

@@ -551,7 +551,7 @@ Scopes `finance:read` / `finance:write`.
   wenn die zahlende Person das Guthaben behält.
   `credit_of` ist die Person, der das Guthaben gehört, wie bei Zahlungen.
 - `GET /invoice-archive` (`search`, `status`) – die Rechnungen aus dem bisherigen System, nur zum Lesen.
-- Vorlagen für Rechnungen und Briefe ([Vorlagen](../communication/templates.md#10-rest-api-und-mcp)): `GET /document-templates`
+- Vorlagen für Rechnungen und Briefe ([Vorlagen](../communication/templates.md)): `GET /document-templates`
   listet sie (Id, Name, Art, Designvorlage, `used_for`, `standard`), `GET /document-templates/{id}` liefert eine mit `page`,
   `blocks` und `problems` (die Hinweise des Editors), `GET /document-templates/{id}/preview` ihr PDF mit Beispieldaten
   (`variant` = `open`, `paid`, `credit_note`) oder mit einer echten Rechnung (`invoice` = ihre Id;
@@ -869,7 +869,7 @@ Scopes `mail:read` / `mail:write`.
   (`ids`, `printed` true/false) markiert sie als gedruckt oder legt sie zurück. `GET /labels` (`people:read`: `people` = öffentliche
   IDs, `group` oder `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`) – Adressetiketten als PDF. Das Mailprotokoll
   listet Briefe mit dem Status `print` oder `printed`; `postal_mail` einer Person schaltet sie ein.
-- Briefe-PDF im Hintergrund ([Briefe](../communication/letters.md#2a-mehr-als-40-briefe-im-hintergrund)):
+- Briefe-PDF im Hintergrund ([Briefe](../communication/letters.md#mehr-als-40-briefe-im-hintergrund-drucken)):
   `POST /letters/jobs` (`kind` = `letters` (Vorgabe) oder `labels` (zusätzlich `people:read`); `ids`, Vorgabe alle wartenden; für
   Etiketten `layout`, `start`) startet ein PDF, das in Blöcken zu 40 Briefen entsteht und zu einer Datei zusammengefügt wird;
   `201`, wenn es in der Anfrage fertig wird, sonst `202` mit `status` `running` und `block`/`blocks`. Dieselben Briefe, während ein

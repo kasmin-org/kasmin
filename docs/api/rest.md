@@ -529,7 +529,7 @@ Scopes `finance:read` / `finance:write`.
   when the payer keeps the credit.
   `credit_of` is the person the credit belongs to, as for payments.
 - `GET /invoice-archive` (`search`, `status`) – the invoices of the system used before, read-only.
-- Templates of invoices and letters ([Templates](../communication/templates.md#10-rest-api-and-mcp)): `GET /document-templates`
+- Templates of invoices and letters ([Templates](../communication/templates.md)): `GET /document-templates`
   lists them (id, name, kind, design, `used_for`, `standard`), `GET /document-templates/{id}` gives one with `page`,
   `blocks` and `problems` (what the editor notes), `GET /document-templates/{id}/preview` its PDF with sample data
   (`variant` = `open`, `paid`, `credit_note`) or with a real invoice (`invoice` = its id; logged as
@@ -834,7 +834,7 @@ Scopes `mail:read` / `mail:write`.
   (`ids`, `printed` true/false) marks them as printed or puts them back. `GET /labels` (`people:read`: `people` = public ids,
   `group`, or `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`) – address labels as PDF. The mail log lists
   letters with the status `print` or `printed`; `postal_mail` of a person switches them on.
-- Letters PDF in the background ([Letters](../communication/letters.md#2a-more-than-40-letters-in-the-background)):
+- Letters PDF in the background ([Letters](../communication/letters.md#print-more-than-40-letters-in-the-background)):
   `POST /letters/jobs` (`kind` = `letters` (default) or `labels` (also `people:read`); `ids`, default all waiting; for labels
   `layout`, `start`) starts a PDF that is made in blocks of 40 letters and joined into one file; `201` when it is done within the
   request, `202` with `status` `running` and `block`/`blocks` otherwise. The same letters while a job runs give that job.

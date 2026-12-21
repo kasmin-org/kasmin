@@ -24,7 +24,7 @@ nothing. In the portal, everybody sees the invoices they pay.
 | Reminder before due date | a friendly reminder this many days before the due date (default 3, 0 = none) |
 | Reminders after … days | reminders after the due date, comma-separated (default `7,21`) |
 | Attach the paid invoice | the payment confirmation contains the invoice marked "paid" |
-| Templates of invoices and letters | which template prints invoices, membership fees, invoices of events, payment reminders, credit notes and letters – see [Templates](../communication/templates.md#8-which-template-prints-what) |
+| Templates of invoices and letters | which template prints invoices, membership fees, invoices of events, payment reminders, credit notes and letters – see [Templates](../communication/templates.md#assign-templates) |
 
 **How the invoice looks** is a template (*Finance → Settings → Templates*): letterhead, address, items,
 payment information, GiroCode, a Swiss QR-bill or the content of a pre-printed Austrian payment slip, with a live preview
@@ -186,7 +186,7 @@ a **structured creditor reference** (RF reference, ISO 11649, e.g. `RF32R2`) and
 
 The PDF contains an **EPC QR code** ("GiroCode"/"Scan to pay") for euro invoices: banking apps fill in recipient,
 IBAN, amount and reference automatically. Its place (or a Swiss QR-bill instead) is set in the
-[template](../communication/templates.md#7-payment-codes).
+[template](../communication/templates.md#payment-codes).
 
 ### Single invoices
 

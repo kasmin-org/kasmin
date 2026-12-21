@@ -113,7 +113,7 @@ Zeitpunkt – ein Login-Link, der in 30 Minuten abläuft, läuft weiter in 30 Mi
   Datenschutzerklärung* leer ist – öffentliche Formulare können sie dann nicht verlinken (siehe
   [Datenschutz](privacy.md#datenschutzerklärung-in-öffentlichen-formularen))
 - **Mail-Testmodus**: eine Warnung mit der Adresse, solange jede Mail an eine Testadresse geht – ein- und ausgeschaltet unter
-  [E-Mail-Versand → Testmodus](../communication/mail.md#testmodus) (vorher in den globalen Einstellungen)
+  [E-Mail-Versand → Testmodus](../communication/mail.md#den-testmodus-nutzen) (vorher in den globalen Einstellungen)
 - Datenbank: Produkt und Version des Servers (zum Beispiel „MariaDB 11.4“) und die Schemaversion; ein **Fehler** (rot, seit
   0.47.2; vorher eine Warnung) bei einem Server älter als MariaDB 10.11 oder MySQL 8.4, mit einer Systembenachrichtigung an
   die Administrator:innen – Kasmin läuft dort weiter, bekommt aber keine Updates mehr, siehe

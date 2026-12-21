@@ -1,187 +1,90 @@
-# Aussendungen verschicken
+# Aussendungen
 
-## Aussendungen
+## Wofür ist das?
 
-*Kommunikation → Aussendungen → Aussendung anlegen*, von oben nach unten (solange es keine gibt, erklärt die leere Liste sie
-und bietet den Knopf an):
+Eine **Aussendung** schreibt vielen Personen auf einmal: allen Angemeldeten eines Kurses, einer Gruppe, einzelnen Personen. Sie wird
+zuerst als Entwurf gespeichert und **vorbereitet**: Kasmin erstellt jede Mail, Sie sehen sie durch und erst dann **senden** Sie.
+Niemand bekommt die Aussendung doppelt.
 
-1. **Vorlage** (jene der Gruppe *Allgemein*; mit einer Veranstaltung auch *Veranstaltung*), **Senden ab** – Datum und Uhrzeit
-   eintippen (in der Zeitzone der Einstellungen; leer = sofort beim Senden).
-2. **Anhänge** sind eigene Dateien nur für diese Aussendung. **Dokumente einer Veranstaltung anhängen** bietet die Dokumente
-   an, die bei einer Veranstaltung hochgeladen sind (Feld *Dokumente* der Veranstaltung); die der gewählten Veranstaltung
-   stehen zuerst.
-3. **Empfängerkreis:** Gruppen und eine Veranstaltung werden **zusammengezählt** – alle aus einer der
-   Gruppen plus die Teilnehmenden der Veranstaltung; die Vorschau sagt es dazu. Der **Status** (nur die Status, die bei der gewählten Veranstaltung vorkommen, mit Anzahl)
-   filtert nur die Teilnehmenden, nie die Gruppen. Nur wer beides ist (z. B. das Team, das mitfährt): in der Personenliste
-   mit den Filterregeln *Gruppen* und *Veranstaltung* filtern, alle markieren und *An die Auswahl schreiben*. **Einzelne Personen** kommen zusätzlich
-   dazu, gewählt mit der [Personenauswahl](../people/groups.md#personen-in-formularen-auswählen); eine Gruppe oder Veranstaltung, die
-   Sie dort anklicken, übernimmt die Personen, die jetzt dabei sind (feste Liste), die Felder *Gruppen*, *Veranstaltung* und
-   *Status* ermitteln die Empfänger:innen dagegen erst beim Senden.
-4. **Senden an** Erziehungsberechtigte / die Person selbst / beide. Mit [Briefen per Post](letters.md) gilt: Wer keine E-Mail-Adresse hat oder Briefe **per Post**
-   bekommt, bekommt stattdessen einen Brief; bei *Beide* bekommt ein Kind ohne E-Mail-Adresse nichts Eigenes – seine
-   Erziehungsberechtigten bekommen die Aussendung. Wer weder eine E-Mail-Adresse noch eine vollständige Postanschrift
-   (Straße, Postleitzahl, Ort) hat, entfällt und wird mit dem Grund *keine Adresse* gezählt; *Vorbereiten* nennt diese
-   Personen mit Namen.
-5. **Geschwister in einer Mail zusammenfassen** erscheint nur, wenn eine Familie zwei oder mehr Kinder im Empfängerkreis hat
-   („betrifft 4 Familien“): eine Mail je erziehungsberechtigter Person mit allen Kindern (`{{ children }}`); aus eine Mail je
-   Kind (z. B. wenn der Text Daten eines Kindes enthält).
-6. **Per E-Mail** und **Per Post** (nur mit Briefen per Post) – beide an (Standard): eine Mail, sonst ein Brief; nur E-Mail: Wer keine Adresse hat oder
-   per Post ist, entfällt; nur Post: Alle mit vollständiger Postanschrift bekommen einen Brief. Ein Newsletter geht nur per
-   E-Mail.
-7. Die **Vorschau** sagt in Worten, wer die Aussendung bekommt (*Geht an: Mitglieder von „Chor“ und Angemeldete von
-   „Ferienlager“ (Bestätigt); für Kinder an ihre Erziehungsberechtigten.*), und zählt Mails, Briefe und Ausgeschlossene,
-   während Sie das Formular ändern.
+## Wann nehme ich es, wann etwas anderes?
 
-**Als Entwurf speichern** speichert die Aussendung – gesendet wird noch nichts.
+| Sie wollen … | Nehmen Sie … |
+|---|---|
+| einmal viele Personen informieren (Einladung, Treffpunkt, Absage) | eine Aussendung |
+| nur an die schreiben, die es wollen, mit Abmelde-Link | den [Newsletter](newsletter.md) (eine Aussendung mit dem Kreuz *Newsletter*) |
+| den Text einer automatischen Mail ändern | eine [Mailvorlage](mail.md) |
+| eine einzelne Person anschreiben | die Seite der Person ([Personen](../people/people.md)) |
 
-*Vorbereiten* erstellt alle Mails und hält sie zurück: Blättern Sie sie durch, bearbeiten Sie auf Wunsch einzelne Mails, dann
-*Senden*. Niemand bekommt die Aussendung doppelt. Ausgeschlossene werden mit Grund angeführt: *abgemeldet*, *keine Adresse*
-(weder E-Mail noch vollständige Postanschrift), *nur E-Mail*, *unzustellbare Adresse*, *keine E-Mail-Adresse*, *nicht für den
-Newsletter eingetragen*. Briefe kommen beim Senden unter *Kommunikation → Zu drucken* – siehe
-[Briefe für Personen ohne E-Mail](letters.md). REST und MCP haben dieselben Felder (`by_email`, `by_post`,
-`one_per_family`, `scheduled_at`; `GET /mailings/{number}` hat die `counts`).
+## Beispiel
 
-[Technische Details →](mailings.md)
+Der Musikverein Musterdorf lädt zum Frühjahrskonzert ein. Die Gruppe *Orchester* hat 38 Mitglieder, beim Konzert sind 45 Personen
+angemeldet, 30 davon spielen im Orchester. Der Verein wählt die Gruppe *Orchester* **und** die Veranstaltung *Frühjahrskonzert*.
+Die Vorschau sagt: *Geht an: Mitglieder von „Orchester“ und Angemeldete von „Frühjahrskonzert“.* 38 + 15 = 53 Mails, jede Person einmal.
 
-Wird eine vorbereitete Aussendung danach geändert (Vorlage, Empfängerkreis, Senden an, Newsletter, Anhänge), ist sie wieder ein
-Entwurf: Die zurückgehaltenen Mails werden gelöscht, und *Vorbereiten* erstellt sie neu.
+## So geht's
 
-*Durchsehen* zeigt die fertigen Mails eine nach der anderen, wer ausgenommen ist, und den Fortschritt beim Senden. Eine Aussendung kann dort angehalten,
-fortgesetzt und abgebrochen werden.
+### Eine Aussendung anlegen
 
-## Aussendungen: Empfängerkreis, Versandwege und Vorschau
+1. *Kommunikation → Aussendungen*, **Aussendung anlegen**. Geben Sie einen *Namen* ein und wählen Sie die *Mailvorlage*
+   (Gruppe *Allgemein* oder *Newsletter*; mit einer Veranstaltung auch *Veranstaltung*). Soll der Text von Ihnen sein, [ändern Sie die Vorlage](mail.md#eine-vorlage-ändern) vorher.
+2. *Senden ab*: Datum und Uhrzeit, wann die Mails hinausgehen sollen. Leer heißt sofort beim Senden.
+3. *Anhänge* (PDF, JPG, PNG; höchstens fünf mit 5 MB) gelten nur für diese Aussendung. **Dokumente einer Veranstaltung anhängen** bietet die Dokumente an,
+   die bei Veranstaltungen hochgeladen sind; die der gewählten Veranstaltung stehen zuerst.
+4. Wählen Sie im Block *Empfängerkreis* *Gruppen*, eine *Veranstaltung*, auf Wunsch deren *Status*, und einzelne Personen. Unter der Auswahl
+   sagt die Vorschau in Worten, wer die Aussendung bekommt, und zählt Mails, Briefe und Ausgeschlossene.
+5. Mit [Kindern und Erziehungsberechtigten](../people/families.md) wählen Sie bei *Senden an*: *Erziehungsberechtigte*, *Die Person selbst* oder *Beide*.
+   Erreicht die Aussendung mehrere Kinder einer Familie, erscheint **Geschwister in einer Mail zusammenfassen** („betrifft 4 Familien“). Ist es an, bekommt die
+   erziehungsberechtigte Person eine Mail mit allen Kindern, sonst eine Mail je Kind (sinnvoll, wenn der Text Daten eines Kindes enthält).
+6. Mit [Briefen per Post](letters.md) wählen Sie **Per E-Mail** und **Per Post**; beide an (Standard) heißt: eine Mail, wer keine Adresse hat oder Papier will, einen Brief.
+7. **Als Entwurf speichern.** Gesendet wird noch nichts.
 
-Die Kurzfassung steht unter [Mail → Aussendungen](#aussendungen). Diese Seite erklärt, wie Kasmin ermittelt,
-wer eine Aussendung bekommt, auf welchem Weg, wer ausgeschlossen ist und warum – mit Beispielen.
+### Vorbereiten, durchsehen und senden
 
-### 1. Vom Formular zum Empfängerkreis
+1. In der Liste der Aussendungen in der Zeile **Vorbereiten**. Kasmin erstellt alle Mails und hält sie zurück.
+2. **Durchsehen** zeigt die fertigen Mails eine nach der anderen und, wer ausgenommen ist, mit Grund. Einzelne Mails können Sie bearbeiten.
+3. **Senden** gibt sie frei. Briefe kommen dabei unter *Kommunikation → Zu drucken*. Beim Durchsehen können Sie das Senden **anhalten**,
+   **fortsetzen** und mit **Abbrechen** beenden; was noch nicht gesendet ist, geht dann nie hinaus.
 
-```text
- Gruppen ──┐                 Veranstaltung ── Status-Filter ──┐
-           │                                                  │
-           └─────── ODER: zusammenzählen  /  UND: schneiden ──┘
-                                    │
-                        + einzelne Personen (REST/MCP)
-                                    │
-                    die Personen, um die es geht
-                                    │
-            Senden an: Erziehungsberechtigte / Person / beide
-                                    │
-         Abmeldungen, Newsletter-Eintragung, private Anmeldungen
-                                    │
-           Weg je Empfänger:in: Mail · Brief · ausgeschlossen
-                                    │
-                  eine Mail je Person (Geschwister)
-```
+Ändern Sie eine vorbereitete Aussendung (Vorlage, Empfängerkreis, Anhänge …), ist sie wieder ein Entwurf: Die zurückgehaltenen Mails
+werden gelöscht, und **Vorbereiten** erstellt sie neu.
 
-#### Gruppen und Veranstaltung zählen zusammen
+## Wer eine Aussendung bekommt
 
-| Wahl | Wer | Beispiel: Gruppe *Chor* = Ann, Ben, Cyd; Teilnehmende Ann (angemeldet), Ben (Warteliste), Dan (angemeldet) |
-|---|---|---|
-| Gruppe und Veranstaltung | alle aus einer der Gruppen **plus** die Teilnehmenden | Ann, Ben, Cyd, Dan |
-| mit Status *angemeldet* | die Gruppen plus die angemeldeten Teilnehmenden | Ann, Ben, Cyd, Dan (Ben und Cyd kommen über die Gruppe) |
+**Gruppen und Veranstaltung zählen zusammen.** Wer in einer der Gruppen ist oder bei der Veranstaltung dabei ist, bekommt die Aussendung einmal. Eine Aussendung
+an eine Gruppe erreicht auch ihre Untergruppen. Der *Status* wählt nur unter den Teilnehmenden der Veranstaltung, nie unter den Gruppen; angeboten werden die Status,
+die bei der Veranstaltung vorkommen, mit Anzahl. Soll sie nur erreichen, wer **in beidem** ist, filtern Sie in der Personenliste nach *Gruppen* und *Veranstaltung*,
+markieren alle und wählen **An die Auswahl schreiben** ([Personen](../people/people.md)). Gruppen nach Regeln werden vor dem Vorbereiten neu berechnet.
 
-- Der **Status filtert nur die Teilnehmenden der Veranstaltung**, nie die Mitglieder der Gruppen.
-- **Nur wer beides ist** (im Beispiel Ann und Ben) wählt das Formular nicht: In der Personenliste mit den Filterregeln
-  *Gruppen* und *Veranstaltung* filtern, alle markieren, *An die Auswahl schreiben* – ein Entwurf mit genau diesen Personen.
-  Die Regel *Status bei einer Veranstaltung* daneben meint den Status bei irgendeiner Veranstaltung, nicht nur bei der gewählten.
-- Einzelne Personen (`people` in REST/MCP) kommen immer dazu.
-- Angeboten werden die Status, die bei der gewählten Veranstaltung vorkommen, mit Anzahl („Angemeldet (48)“). Wird eine andere
-  Veranstaltung gewählt, fallen Status, die sie nicht hat, aus der Auswahl; ohne Veranstaltung gibt es keinen Status.
-- Unter der Auswahl sagt die Vorschau in Worten, wer die Aussendung bekommt (`MailingForm::audience()`): *Geht an:
-  Mitglieder von „Chor“ und Angemeldete von „Ferienlager“ (Bestätigt); für Kinder an ihre Erziehungsberechtigten.* –
-  die Gruppen, die Veranstaltung mit ihren Status, die Zahl der einzelnen Personen, der Newsletter und, mit Kindern, der Weg zu
-  den Erziehungsberechtigten. Sind Gruppen und eine Veranstaltung gewählt, steht dabei, dass sie zusammenzählen.
+**Wer angemeldet ist, bekommt Mails zu seiner Veranstaltung immer.** Eine Aussendung an eine Veranstaltung erreicht jede Person, die angemeldet ist
+(sie selbst oder bei einem Kind die erziehungsberechtigte Person), auch auf der Warteliste, auch mit *Keine weiteren Informationen zu Veranstaltungen erhalten*.
+Nach einer Stornierung nicht mehr. Eine allgemeine Aussendung an eine Gruppe lässt Personen mit dieser Wahl aus.
 
-### 2. Der Weg zu jeder Empfängerin und jedem Empfänger
+**Wer ausgeschlossen bleibt**, steht in der Vorschau mit Grund:
 
-Mit [Briefen per Post](letters.md) gibt es zwei Kontrollkästchen, **Per E-Mail** und **Per Post**; mindestens eines muss an sein
-(Formular, REST und MCP lehnen keines ab). Ohne Briefe geht jede Aussendung per E-Mail, und wer keine Adresse hat, wird
-ausgeschlossen (*keine E-Mail-Adresse*).
+| Grund | Was es heißt |
+|---|---|
+| *abgemeldet* | hat Informationsmails abgewählt (siehe oben) |
+| *keine E-Mail-Adresse* | ohne Adresse und (ohne Briefe) nicht erreichbar |
+| *keine Adresse* | weder E-Mail-Adresse noch vollständige Postanschrift (Straße, Postleitzahl, Ort) |
+| *nur E-Mail* | die Aussendung geht nur per E-Mail, die Person hat keine Adresse oder ist *per Post* |
+| *unzustellbare Adresse* | die Adresse steht unter [Unzustellbare Adressen](mail.md#unzustellbare-adressen-prüfen) |
+| *nicht für den Newsletter eingetragen* | nur bei Newsletter-Aussendungen |
 
-| Empfänger:in | beide an (Standard) | nur E-Mail | nur Post |
-|---|---|---|---|
-| E-Mail-Adresse, vollständige Postanschrift | Mail | Mail | Brief |
-| *per Post*, E-Mail-Adresse, vollständige Postanschrift | Brief | ausgeschlossen: *nur E-Mail* | Brief |
-| *per Post*, E-Mail-Adresse, keine Postanschrift | Mail | ausgeschlossen: *nur E-Mail* | ausgeschlossen: *keine Adresse* |
-| keine E-Mail-Adresse, vollständige Postanschrift | Brief | ausgeschlossen: *nur E-Mail* | Brief |
-| keine E-Mail-Adresse, keine vollständige Postanschrift | ausgeschlossen: *keine Adresse* | ausgeschlossen: *nur E-Mail* | ausgeschlossen: *keine Adresse* |
-| E-Mail-Adresse als unzustellbar markiert | ausgeschlossen: *unzustellbare Adresse* | ausgeschlossen: *unzustellbare Adresse* | Brief (mit Anschrift) |
+Bei *Beide* bekommt ein Kind ohne eigene Adresse nichts Eigenes; seine Erziehungsberechtigten bekommen die Aussendung. Das Aussehen jeder Mail
+(Logo, Farbe, Fußzeile) steht unter [Mails und Vorlagen](mail.md#logo-fußzeile-und-farbe-festlegen).
 
-- Eine **vollständige Postanschrift** hat Straße, Postleitzahl und Ort.
-- Briefe werden mit der Aussendung zurückgehalten und kommen beim Senden unter *Kommunikation → Zu drucken*; wird die Aussendung
-  abgebrochen, fallen sie dort wieder heraus ([Briefe](letters.md)).
-- Ein **Newsletter** geht nur per E-Mail (das Häkchen *Newsletter* setzt *Per E-Mail* und nimmt *Per Post* weg; beide sind
-  gesperrt); ohne E-Mail-Adresse: *keine E-Mail-Adresse*.
-- **Abmeldungen** gelten für beide Wege: Wer sich von Aussendungen (oder von der Reihe der Veranstaltung, oder von der einen
-  Gruppe) abgemeldet hat, bekommt weder Mail noch Brief (*abgemeldet*).
-- Bei **Senden an: Beide** bekommt ein Kind ohne E-Mail-Adresse nichts Eigenes, seine Erziehungsberechtigten bekommen die
-  Aussendung (*keine E-Mail-Adresse*), wie bisher.
+## Typische Fehler
 
-### 3. Geschwister in einer Mail zusammenfassen
+- **Es fehlen Personen.** Lesen Sie die Gründe unter *Durchsehen* oder in der Vorschau: meist keine Adresse, abgemeldet oder unzustellbar.
+- **Es gehen zu viele Mails hinaus.** Gruppen und Veranstaltung zählen zusammen, sie schneiden sich nicht. Für „nur wer beides ist“: Personenliste, *An die Auswahl schreiben*.
+- **Der Platzhalter für die Anmeldung ist leer.** Wer die Aussendung ohne Anmeldung bekommt (Gruppenmitglied), hat dort keine Angaben; mit
+  **Bedingung einfügen** lässt sich der Satz dann weglassen.
+- **Die Aussendung ist wieder ein Entwurf.** Sie wurde nach dem Vorbereiten geändert; bereiten Sie sie noch einmal vor.
 
-Kasmin schickt **eine Mail je Person** (eine E-Mail-Adresse je Person). Nur wenn eine erziehungsberechtigte Person **zwei
-oder mehr Kinder im Empfängerkreis** hat, gibt es eine Wahl:
+## Verwandte Themen
 
-```text
- Gina ── Kim ─┐
-      └─ Kai ─┤  an (Standard): Gina bekommt 1 Mail, {{ children }} = „Kim, Kai“
- Olaf ── Kat ─┘  aus: Gina bekommt 2 Mails (eine zu Kim, eine zu Kai); Olaf 1
-```
-
-- Das Kontrollkästchen erscheint nur dann, live, mit der Anzahl („betrifft 4 Familien“); sonst ist es ausgeblendet und
-  wirkungslos.
-- Ist eine erziehungsberechtigte Person selbst Empfängerin (z. B. bei der Veranstaltung angemeldet), ist es eine Mail mit den
-  Kindern – oder, mit dem Kontrollkästchen aus, eine zu ihr selbst und eine je Kind.
-- *Senden an: die Person selbst* und Newsletter fassen nie etwas zusammen.
-
-### 4. Senden ab
-
-*Senden ab* enthält einen echten Zeitpunkt in der **Zeitzone der Einstellungen** (gespeichert in UTC, siehe
-[Einstellungen](../administration/system.md)); leer heißt sofort beim Senden der Aussendung.
-
-### 5. Dokumente und Anhänge
-
-- **Anhänge**: eigene Dateien (PDF, JPG, PNG; höchstens 5 mit 5 MB) nur für diese Aussendung.
-- **Etwas zur Anmeldung sagen.** Ist eine Veranstaltung gewählt, stehen auch die Vorlagen der Gruppe *Veranstaltung* zur Wahl. Sie
-  kennen die Veranstaltung (`{{ event.title }}`, `{{ event.starts_at }}` …) und die Anmeldung jeder empfangenden Person
-  (`{{ registration.status }}`, `{{ registration.waitlist_position }}` …), bei einem Kind die des Kindes:
-
-  ```
-   Vorlage                                                   Mail an Paula (Anna bestätigt, Ben auf der Warteliste)
-   {{ event.title }}: {{ registration.child }}               Ferienlager 2027: Anna Muster und Ben Muster
-   Status: {{ registration.status }}                         Status: Anna: Bestätigt, Ben: Warteliste
-  ```
-
-  Es zählen nur die Anmeldungen mit den gewählten Status. Wer die Aussendung bekommt, ohne angemeldet zu sein (Mitglied einer Gruppe,
-  einzelne Person), hat dort eine leere Stelle; `{% if registration %} … {% endif %}` (*Bedingung einfügen*) lässt den Satz weg.
-- **Dokumente einer Veranstaltung anhängen**: die Dateien, die bei einer Veranstaltung hochgeladen sind (Feld *Dokumente*). Die
-  Dokumente der gewählten Veranstaltung stehen zuerst, die anderen folgen nach Veranstaltung. Ein Dokument dient vielen
-  Aussendungen und der Veranstaltungsseite.
-
-### 6. Vorschau und REST/MCP
-
-Das Formular zählt **Mails · Briefe · ausgeschlossen**, während es geändert wird; *Vorbereiten* und *Durchsehen* zeigen dieselben
-Zahlen und die Ausgeschlossenen mit Grund. `GET /mailings/{number}` (MCP `get_mailing`) liefert jede Empfängerin und jeden
-Empfänger mit `channel` (`mail` oder `post`), `excluded` mit `reason` (`opt_out`, `no_email`, `no_address`, `only_email`,
-`bad_address`, `not_subscribed`) und `counts` (`mails`, `letters`, `excluded`, `families`). `POST /mailings` (MCP
-`create_mailing`) nimmt `by_email`, `by_post`, `one_per_family` und `scheduled_at`.
-
-Die Rechte bleiben, wie sie waren: Wer Aussendungen sehen und erstellen darf, legt die Rolle fest (*Aussendungen*); in den
-Protokollen steht nicht, wer eine Aussendung bekommt.
-
-### Der Rahmen einer Mail
-
-Jede Mail – zur Anmeldung oder zu einer Adresse, aus einer Vorlage, ein Newsletter, eine Freigabe – hat denselben Rahmen: oben Farbe
-und Logo der Organisation (*Administration → Organisation*), dunkle Schrift auf Weiß, darunter die Fußzeile.
-
-- **Knöpfe** haben die Farbe der Organisation, mit schwarzer oder weißer Schrift, je nachdem, was darauf besser lesbar ist. Ein Link
-  allein in seinem Absatz wird ein Knopf. Mails zur Anmeldung oder zu einer Adresse zeigen die Adresse des Knopfs auch als Text.
-- **Das Logo** ist Teil der Mail (nichts wird aus dem Internet geladen), höchstens 220 × 80 Pixel.
-- **Warum Tabellen:** Das klassische Outlook stellt Mails mit Word dar und beachtet Abstände, Hintergründe und Breiten von modernem
-  HTML nicht. Ein damit gebauter Knopf war dort grüne Schrift auf Grün. Rahmen und Knöpfe sind daher Tabellen mit den alten
-  Attributen; nur die runden Ecken fehlen im klassischen Outlook.
-- **Dunkelmodus:** Mailprogramme, die der Mail Bescheid geben (z. B. Apple Mail), bekommen eigene dunkle Farben.
-
-Für die Entwicklung: `<x-mail.frame>` und `App\Support\Mail\MailHtml` (Knopf, Code, Hinweis). Keine eigenen Formatierungen für
-einen Knopf an anderer Stelle.
+- [Mails und Vorlagen](mail.md)
+- [Newsletter](newsletter.md)
+- [Briefe per Post](letters.md)
+- [Gruppen](../people/groups.md)
+- [Anmeldung und Warteliste](../events/registration.md)

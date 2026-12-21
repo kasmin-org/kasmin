@@ -22,52 +22,49 @@ first start (with a backup in the storage volume; `KASMIN_AUTO_UPGRADE=false` sw
 
 ## How the variables work
 
-- **At the set-up** (empty database) the variables marked *database* are written to the database – with
+The container takes only what must be fixed **before the first login**: the address, the answers of the set-up and the mail
+server that sends the first login link. Everything else – invoices, reminders, retention, time zone, accounting, the data of
+the organisation, IMAP, limits of the mail provider, the mail test mode – is set in the interface after the first login.
+
+- **At the set-up** (empty database) the variables of the first two tables are written to the database – with
   `KASMIN_ORGANISATION` and `KASMIN_ADMIN_EMAIL` automatically, otherwise when you finish `/install` in the browser – with
   its one-time token: the log shows the address, `docker logs kasmin` →
   `[kasmin] Not installed yet: open https://…/install?token=… in the browser`, or set `KASMIN_INSTALL_TOKEN` yourself
   (see [Installation → The one-time token](../operations/installation.md#the-one-time-token-of-install)). There the
-  variables of the set-up (organisation, language, template, administrator, accounting) fill the form; what
-  you change in the form counts.
+  variables fill the form; what you change in the form counts. The container installs with the answers the form begins
+  with: no accounting (invoices only), the currency of the country.
 - **Afterwards only the database counts.** A new container with an existing database never overwrites anything.
 - If a variable **differs from the database**, every start writes a warning to the log (`docker logs kasmin`), e.g.
-  `WARNING: KASMIN_INVOICE_DUE_DAYS is "30", but the database contains "21". The variable is ignored …`.
+  `WARNING: KASMIN_PUBLIC_URL is "https://new.example.org", but the database contains "https://club.example.org". The variable is ignored …`.
   Passwords are only named, never printed. Change the value in the admin interface, or correct the variable.
-- Every variable marked *database* and `APP_KEY`, `DB_PASSWORD` can be given as file: `NAME_FILE=/run/secrets/…`.
+- A variable of an earlier image that is **no longer read** is named at every start:
+  `KASMIN_INVOICE_DUE_DAYS is no longer read: set it in the interface after the first login …`. Only `KASMIN_MAIL_TEST_ADDRESS`
+  stops the set-up, because mails would otherwise reach the real recipients: remove it and switch on the
+  [mail test mode](mail.md) after the first login.
+- Every variable of the first two tables and `APP_KEY`, `DB_PASSWORD` can be given as file: `NAME_FILE=/run/secrets/…`.
 
-### Set-up and organisation (database)
+### Set-up (database, once)
 
-| Variable | Meaning |
-|---|---|
-| `KASMIN_PUBLIC_URL` | address of the installation, e.g. `https://club.example.org`: links in mails, redirect, certificate |
-| `KASMIN_ORGANISATION`, `KASMIN_ADMIN_EMAIL`, `KASMIN_ADMIN_NAME` | name of the organisation, first administrator |
-| `KASMIN_LOCALE` (`de`/`en`) | the language of the installation and of the standard content |
-| `KASMIN_TEMPLATE` (`club`/`children`/`camp`/`none`) | the [template](../operations/installation.md#templates) the installation begins with: club, club with children, camp (default) or no standard content |
-| `KASMIN_ACCOUNTING` (`true`/`false`) | the [accounting](../operations/installation.md#accounting): used (default `true`); budgets, cost centres and funds are switched on later in the settings |
-| `KASMIN_ORGANISATION_ADDRESS`, `_EMAIL`, `_WEBSITE`, `_IBAN`, `_BIC`, `_BANK`, `_FOOTER` | data on invoices |
-| `KASMIN_ORGANISATION_COUNTRY` | the country of the organisation, e.g. `AT`: proposed for new people |
-| `KASMIN_CURRENCY` (`EUR`/`CHF`) | the [currency](invoices.md#the-currency) of every amount (default: the one of the country, else euro) |
-| `KASMIN_INVOICE_NUMBER_FORMAT`, `KASMIN_INVOICE_DUE_DAYS`, `KASMIN_INVOICE_ATTACH_PAID`, `KASMIN_INVOICE_REMINDER_DAYS_BEFORE`, `KASMIN_INVOICE_OVERDUE_DAYS` | [invoices](invoices.md) |
-| `KASMIN_RETENTION_HEALTH_YEARS`, `KASMIN_RETENTION_INVOICE_YEARS` | [retention](privacy.md) |
-| `KASMIN_AI_PROCESSING` (`none`/`non_confidential`/`all`) | [AI assistants](api.md) |
-| `KASMIN_TIMEZONE` (e.g. `Europe/Vienna`) | time zone in which times are shown and entered and daily jobs run (stored in UTC) |
-| `KASMIN_DIGEST_TIME` (`07:00`), `KASMIN_APPROVAL_DAYS` (`7`) | digest, approval requests |
+| Variable | What for | Example |
+|---|---|---|
+| `KASMIN_PUBLIC_URL` | address of the installation: links in mails, redirect, certificate | `https://club.example.org` |
+| `KASMIN_ORGANISATION`, `KASMIN_ADMIN_EMAIL`, `KASMIN_ADMIN_NAME` | name of the organisation and the first administrator; with the first two the container installs itself | `Example Club`, `office@example.org`, `Alex Example` |
+| `KASMIN_LOCALE` (`de`/`en`) | language of the installation and of the standard content | `de` |
+| `KASMIN_TEMPLATE` (`club`/`children`/`camp`/`none`) | the [template](../operations/installation.md#templates) the installation begins with (default `camp`) | `club` |
+| `KASMIN_ORGANISATION_COUNTRY` | country of the organisation: the standard content depends on it (e.g. the format of insurance numbers), and so does the currency | `AT` |
 
-### Mail (database)
+### Mail of the first start (database, once)
 
-| Variable | Meaning |
-|---|---|
-| `KASMIN_MAIL_HOST`, `KASMIN_MAIL_PORT`, `KASMIN_MAIL_ENCRYPTION` (`ssl`, `tls`) | mail server; port 465 for `ssl`, 587 for `tls` by default. Unencrypted delivery is not possible |
-| `KASMIN_MAIL_USERNAME`, `KASMIN_MAIL_PASSWORD` | login |
-| `KASMIN_MAIL_FROM_ADDRESS`, `KASMIN_MAIL_FROM_NAME`, `KASMIN_MAIL_REPLY_TO` | sender |
-| `KASMIN_MAIL_RATE_PER_MINUTE`, `_PER_HOUR`, `_PER_DAY` | limits of the provider |
-| `KASMIN_IMAP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_SENT_FOLDER` | copies of sent mails and notices of undeliverable ones |
+| Variable | What for | Example |
+|---|---|---|
+| `KASMIN_MAIL_HOST`, `KASMIN_MAIL_PORT`, `KASMIN_MAIL_ENCRYPTION` (`ssl`, `tls`) | mail server; port 465 for `ssl`, 587 for `tls` by default. Unencrypted delivery is not possible | `mail.example.org`, `ssl` |
+| `KASMIN_MAIL_USERNAME`, `KASMIN_MAIL_PASSWORD` | login | `office@example.org` |
+| `KASMIN_MAIL_FROM_ADDRESS`, `KASMIN_MAIL_FROM_NAME` | sender | `office@example.org` |
 
-The default mail account in the database is also used for login mails. When the installation is done in the browser
+They become the default mail account, which also sends the login mails. When the installation is done in the browser
 (`/install`), its mail server fields show these variables (the password only as *given*), and the mail server is
-[tested](../operations/installation.md#mail-server) – a login and a test mail to the first administrator – before anything is installed; what
-the form does not ask for (IMAP, limits, reply-to) comes from the variables. An installation without the browser (the container
-installs itself) takes the variables as they are, untested.
+[tested](../operations/installation.md#mail-server) – a login and a test mail to the first administrator – before anything is
+installed. An installation without the browser (the container installs itself) takes the variables as they are, untested.
 
 ### Container (always read from the environment)
 

@@ -27,7 +27,7 @@ administration). One approval is enough, and a denial cancels. The other approve
 - The e-mail contains the planned actions and the button **Review and decide**. It opens the request in *Administration → Automations →
   Runs and approvals*, after the normal login – a mail that is forwarded decides nothing. There you approve, can untick single actions
   ("approve with changes"), add a comment or deny.
-- A request expires after 7 days (`KASMIN_APPROVAL_DAYS`).
+- A request expires after 7 days (*Administration → Global settings → System*).
 - Halfway through, the approvers get one reminder. A request that expires without decision does nothing; the
   approvers are informed (notification topic *Approvals*).
 - While a request is open, the scheduler does not create a second one for the same automation and event.

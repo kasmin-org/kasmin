@@ -233,7 +233,7 @@ every 15 seconds only while one of your PDFs is being made (polling, no permanen
 
 ## Test mode
 
-*Administration → E-mail sending → Mail test mode* (administrators; `KASMIN_MAIL_TEST_ADDRESS` for Docker): switch on
+*Administration → E-mail sending → Mail test mode* (administrators): switch on
 **Send every mail to one test address**, then the field **Send everything
 to** appears and is required – a valid e-mail address. While it is on, **every** mail goes to this address, also login links.
 The subject shows the real recipient (`[TEST → anna@example.org] Registration confirmed`), a yellow bar on every page of the
@@ -249,7 +249,7 @@ you can read that mailbox, otherwise nobody can log in.
 - Switching it off and saving ends the test mode at once; no mail goes to the address any more, but Kasmin **remembers** it:
  switched on again, the field shows the address used last, e.g. *test@example.org* – change it or save.
   Only administrators see it.
-- An address set before the update (in the global settings or with `KASMIN_MAIL_TEST_ADDRESS`) is the toggle switched on with
+- An address set before the update (in the global settings) is the toggle switched on with
   that address – nothing to do.
 - Changes are written to the audit log (*settings changed*, section *mail*, with the old and the new address).
 - The REST API and MCP cannot change it (`mail_test_address` is a setting of the admin interface only, see

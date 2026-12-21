@@ -627,8 +627,9 @@ Budgets, Kostenstellen und Fonds sind zu Beginn **aus**: Beim Installieren weiß
 unter *Finanzen → Einstellungen → Buchhaltung* ein ([Budgets](../admin/accounting.md#budgets-verwenden),
 [Kostenstellen](../admin/accounting.md#kostenstellen), [Fonds](../admin/accounting.md#fonds)).
 
-Auf der Kommandozeile beantwortet `--accounting=yes` oder `no` die Frage für Skripte; ein Skript **ohne Terminal** bekommt *ja*. In
-einem [Container](../admin/docker.md) beantwortet sie die Variable `KASMIN_ACCOUNTING` (`true`/`false`).
+Auf der Kommandozeile beantwortet `--accounting=yes` oder `no` die Frage für Skripte; ein Skript **ohne Terminal** bekommt *ja*. Ein
+[Container](../admin/docker.md), der sich selbst installiert, nimmt die Antwort, mit der das Web-Installationsprogramm beginnt: keine
+Buchhaltung, nur Rechnungen; schalten Sie sie in den Einstellungen ein, wenn Sie sie brauchen.
 
 ## Haftungsausschluss
 

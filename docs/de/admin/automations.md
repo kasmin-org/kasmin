@@ -29,7 +29,7 @@ Vorstand und Administration). Eine Freigabe genügt, und eine Ablehnung bricht a
 - Die E-Mail enthält die geplanten Aktionen und die Schaltfläche **Prüfen und entscheiden**. Sie öffnet die Anfrage unter *Administration →
   Automatisierungen → Läufe und Freigaben*, nach der normalen Anmeldung – eine weitergeleitete Mail entscheidet nichts. Dort geben Sie frei,
   können einzelne Aktionen abwählen („mit Änderungen freigeben“), einen Kommentar ergänzen oder ablehnen.
-- Eine Anfrage läuft nach 7 Tagen ab (`KASMIN_APPROVAL_DAYS`).
+- Eine Anfrage läuft nach 7 Tagen ab (*Administration → Globale Einstellungen → System*).
 - Nach der halben Zeit bekommen die Freigebenden eine Erinnerung. Eine Anfrage, die ohne Entscheidung abläuft, bewirkt nichts; die
   Freigebenden werden informiert (Benachrichtigungsthema *Freigaben*).
 - Solange eine Anfrage offen ist, legt der Scheduler für dieselbe Automatisierung und Veranstaltung keine zweite an.

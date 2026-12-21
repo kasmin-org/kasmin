@@ -608,8 +608,9 @@ Budgets, cost centres and funds start **off**: nobody knows at the installation 
 under *Finance → Settings → Accounting* ([budgets](../admin/accounting.md#use-budgets), [cost
 centres](../admin/accounting.md#cost-centres), [funds](../admin/accounting.md#funds)).
 
-On the command line `--accounting=yes` or `no` answers the question for scripts; a script **without a terminal** gets *yes*. In a
-[container](../admin/docker.md) the variable `KASMIN_ACCOUNTING` (`true`/`false`) answers it.
+On the command line `--accounting=yes` or `no` answers the question for scripts; a script **without a terminal** gets *yes*. A
+[container](../admin/docker.md) that installs itself takes the answer the web installer begins with: no accounting, only invoices;
+switch it on in the settings when you need it.
 
 ## Disclaimer
 

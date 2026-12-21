@@ -240,7 +240,7 @@ Verbindung).
 
 ## Testmodus
 
-*Administration → E-Mail-Versand → Mail-Testmodus* (Administrator:innen; `KASMIN_MAIL_TEST_ADDRESS` für Docker): Schalten
+*Administration → E-Mail-Versand → Mail-Testmodus* (Administrator:innen): Schalten
 Sie **Jede Mail an eine Testadresse senden** ein, dann erscheint
 das Feld **Alles senden an** und ist Pflicht – eine gültige E-Mail-Adresse. Solange er eingeschaltet ist, geht **jede** Mail an
 diese Adresse, auch Anmeldelinks. Der Betreff zeigt die echte Empfängeradresse (`[TEST → anna@example.org] Anmeldung bestätigt`),
@@ -257,7 +257,7 @@ sich niemand anmelden.
 - Ausschalten und speichern beendet den Testmodus sofort; an die Adresse geht keine Mail mehr, aber Kasmin **merkt** sie sich:
  Wieder eingeschaltet, zeigt das Feld die zuletzt verwendete Adresse, z. B. *test@example.org* – ändern oder
   speichern. Nur Administrator:innen sehen sie.
-- Eine vor dem Update eingetragene Adresse (in den globalen Einstellungen oder mit `KASMIN_MAIL_TEST_ADDRESS`) ist der
+- Eine vor dem Update eingetragene Adresse (in den globalen Einstellungen) ist der
   eingeschaltete Schalter mit dieser Adresse – nichts zu tun.
 - Änderungen stehen im Änderungsprotokoll (*Einstellungen geändert*, Bereich *mail*, mit alter und neuer Adresse).
 - REST-API und MCP können ihn nicht ändern (`mail_test_address` ist eine Einstellung nur der Verwaltung, siehe [API](api.md)).

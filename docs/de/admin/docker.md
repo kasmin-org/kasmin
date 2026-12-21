@@ -22,52 +22,51 @@ ersten Start (mit einer Datensicherung im Volume `storage`; `KASMIN_AUTO_UPGRADE
 
 ## Wie die Variablen wirken
 
-- **Bei der Einrichtung** (leere Datenbank) werden die mit *Datenbank* gekennzeichneten Variablen in die Datenbank geschrieben – mit
+Der Container übernimmt nur, was **vor der ersten Anmeldung** feststehen muss: die Adresse, die Antworten der Einrichtung und
+den Mailserver, der den ersten Anmeldelink sendet. Alles andere – Rechnungen, Erinnerungen, Aufbewahrung, Zeitzone,
+Buchhaltung, die Daten der Organisation, IMAP, Grenzen des Mailanbieters, der Mail-Testmodus – stellen Sie nach der ersten
+Anmeldung in der Oberfläche ein.
+
+- **Bei der Einrichtung** (leere Datenbank) werden die Variablen der ersten beiden Tabellen in die Datenbank geschrieben – mit
   `KASMIN_ORGANISATION` und `KASMIN_ADMIN_EMAIL` automatisch, sonst wenn Sie `/install` im Browser abschließen – mit seinem
   Einmal-Token: Das Protokoll zeigt die Adresse, `docker logs kasmin` →
   `[kasmin] Not installed yet: open https://…/install?token=… in the browser`, oder setzen Sie `KASMIN_INSTALL_TOKEN` selbst
   (siehe [Installation → Das Einmal-Token](../operations/installation.md#das-einmal-token-von-install)).
-  Dort füllen die Variablen der Einrichtung (Organisation, Sprache, Vorlage, Administration, Buchhaltung) das
-  Formular vor; was Sie im Formular ändern, gilt.
+  Dort füllen die Variablen das Formular vor; was Sie im Formular ändern, gilt. Der Container installiert mit den Antworten,
+  mit denen das Formular beginnt: ohne Buchhaltung (nur Rechnungen), mit der Währung des Landes.
 - **Danach zählt nur die Datenbank.** Ein neuer Container mit einer bestehenden Datenbank überschreibt nie etwas.
 - Wenn eine Variable **von der Datenbank abweicht**, schreibt jeder Start eine Warnung ins Protokoll (`docker logs kasmin`), z. B.
-  `WARNING: KASMIN_INVOICE_DUE_DAYS is "30", but the database contains "21". The variable is ignored …`.
+  `WARNING: KASMIN_PUBLIC_URL is "https://new.example.org", but the database contains "https://club.example.org". The variable is ignored …`.
   Passwörter werden nur genannt, nie ausgegeben. Ändern Sie den Wert in der Verwaltung oder korrigieren Sie die Variable.
-- Jede mit *Datenbank* gekennzeichnete Variable sowie `APP_KEY` und `DB_PASSWORD` können als Datei angegeben werden: `NAME_FILE=/run/secrets/…`.
+- Eine Variable eines früheren Images, die **nicht mehr gelesen** wird, nennt jeder Start:
+  `KASMIN_INVOICE_DUE_DAYS is no longer read: set it in the interface after the first login …`. Nur `KASMIN_MAIL_TEST_ADDRESS`
+  hält die Einrichtung an, weil Mails sonst die echten Empfänger:innen erreichen würden: Entfernen Sie sie und schalten Sie
+  nach der ersten Anmeldung den [Mail-Testmodus](mail.md) ein.
+- Jede Variable der ersten beiden Tabellen sowie `APP_KEY` und `DB_PASSWORD` können als Datei angegeben werden: `NAME_FILE=/run/secrets/…`.
 
-### Einrichtung und Organisation (Datenbank)
+### Einrichtung (Datenbank, einmal)
 
-| Variable | Bedeutung |
-|---|---|
-| `KASMIN_PUBLIC_URL` | Adresse der Installation, z. B. `https://club.example.org`: Links in Mails, Weiterleitung, Zertifikat |
-| `KASMIN_ORGANISATION`, `KASMIN_ADMIN_EMAIL`, `KASMIN_ADMIN_NAME` | Name der Organisation, erste Person mit Administrationsrechten |
-| `KASMIN_LOCALE` (`de`/`en`) | die Sprache der Installation und der Standardinhalte |
-| `KASMIN_TEMPLATE` (`club`/`children`/`camp`/`none`) | die [Vorlage](../operations/installation.md#vorlagen), mit der die Installation beginnt: Verein, Verein mit Kindern, Ferienlager (Voreinstellung) oder ohne Standardinhalte |
-| `KASMIN_ACCOUNTING` (`true`/`false`) | die [Buchhaltung](../operations/installation.md#buchhaltung): verwendet (Voreinstellung `true`); Budgets, Kostenstellen und Fonds schalten Sie später in den Einstellungen ein |
-| `KASMIN_ORGANISATION_ADDRESS`, `_EMAIL`, `_WEBSITE`, `_IBAN`, `_BIC`, `_BANK`, `_FOOTER` | Daten auf Rechnungen |
-| `KASMIN_ORGANISATION_COUNTRY` | das Land der Organisation, z. B. `AT`: Vorschlag bei neuen Personen |
-| `KASMIN_CURRENCY` (`EUR`/`CHF`) | die [Währung](invoices.md#die-währung) aller Beträge (Voreinstellung: die des Landes, sonst Euro) |
-| `KASMIN_INVOICE_NUMBER_FORMAT`, `KASMIN_INVOICE_DUE_DAYS`, `KASMIN_INVOICE_ATTACH_PAID`, `KASMIN_INVOICE_REMINDER_DAYS_BEFORE`, `KASMIN_INVOICE_OVERDUE_DAYS` | [Rechnungen](invoices.md) |
-| `KASMIN_RETENTION_HEALTH_YEARS`, `KASMIN_RETENTION_INVOICE_YEARS` | [Aufbewahrung](privacy.md) |
-| `KASMIN_AI_PROCESSING` (`none`/`non_confidential`/`all`) | [KI-Assistenten](api.md) |
-| `KASMIN_TIMEZONE` (z. B. `Europe/Vienna`) | Zeitzone, in der Uhrzeiten angezeigt und eingegeben werden und tägliche Läufe laufen (gespeichert in UTC) |
-| `KASMIN_DIGEST_TIME` (`07:00`), `KASMIN_APPROVAL_DAYS` (`7`) | Zusammenfassung, Freigabe-Anfragen |
+| Variable | Wofür | Beispiel |
+|---|---|---|
+| `KASMIN_PUBLIC_URL` | Adresse der Installation: Links in Mails, Weiterleitung, Zertifikat | `https://club.example.org` |
+| `KASMIN_ORGANISATION`, `KASMIN_ADMIN_EMAIL`, `KASMIN_ADMIN_NAME` | Name der Organisation und erste Person mit Administrationsrechten; mit den ersten beiden installiert sich der Container selbst | `Beispielverein`, `office@example.org`, `Alex Beispiel` |
+| `KASMIN_LOCALE` (`de`/`en`) | Sprache der Installation und der Standardinhalte | `de` |
+| `KASMIN_TEMPLATE` (`club`/`children`/`camp`/`none`) | die [Vorlage](../operations/installation.md#vorlagen), mit der die Installation beginnt (Voreinstellung `camp`) | `club` |
+| `KASMIN_ORGANISATION_COUNTRY` | Land der Organisation: Davon hängen die Standardinhalte ab (z. B. das Format der Versicherungsnummern) und die Währung | `AT` |
 
-### Mail (Datenbank)
+### Mail des ersten Starts (Datenbank, einmal)
 
-| Variable | Bedeutung |
-|---|---|
-| `KASMIN_MAIL_HOST`, `KASMIN_MAIL_PORT`, `KASMIN_MAIL_ENCRYPTION` (`ssl`, `tls`) | Mailserver; standardmäßig Port 465 für `ssl`, 587 für `tls`. Unverschlüsselter Versand ist nicht möglich |
-| `KASMIN_MAIL_USERNAME`, `KASMIN_MAIL_PASSWORD` | Zugangsdaten |
-| `KASMIN_MAIL_FROM_ADDRESS`, `KASMIN_MAIL_FROM_NAME`, `KASMIN_MAIL_REPLY_TO` | Absender |
-| `KASMIN_MAIL_RATE_PER_MINUTE`, `_PER_HOUR`, `_PER_DAY` | Grenzen des Anbieters |
-| `KASMIN_IMAP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_SENT_FOLDER` | Kopien gesendeter Mails und Meldungen über unzustellbare |
+| Variable | Wofür | Beispiel |
+|---|---|---|
+| `KASMIN_MAIL_HOST`, `KASMIN_MAIL_PORT`, `KASMIN_MAIL_ENCRYPTION` (`ssl`, `tls`) | Mailserver; standardmäßig Port 465 für `ssl`, 587 für `tls`. Unverschlüsselter Versand ist nicht möglich | `mail.example.org`, `ssl` |
+| `KASMIN_MAIL_USERNAME`, `KASMIN_MAIL_PASSWORD` | Zugangsdaten | `office@example.org` |
+| `KASMIN_MAIL_FROM_ADDRESS`, `KASMIN_MAIL_FROM_NAME` | Absender | `office@example.org` |
 
-Das Standardkonto für Mail in der Datenbank wird auch für die Mails zur Anmeldung verwendet. Wird im Browser installiert
-(`/install`), zeigen seine Felder zum Mailserver diese Variablen (das Passwort nur als *vorhanden*), und der Mailserver wird
-[geprüft](../operations/installation.md#mailserver) – Anmeldung und Testmail an die erste Person mit Administrationsrechten –, bevor etwas
-installiert wird; was das Formular nicht fragt (IMAP, Grenzen, Antwortadresse), kommt aus den Variablen. Eine Installation ohne
-Browser (der Container installiert sich selbst) übernimmt die Variablen wie sie sind, ungeprüft.
+Daraus wird das Standardkonto für Mail, das auch die Mails zur Anmeldung sendet. Wird im Browser installiert (`/install`),
+zeigen seine Felder zum Mailserver diese Variablen (das Passwort nur als *vorhanden*), und der Mailserver wird
+[geprüft](../operations/installation.md#mailserver) – Anmeldung und Testmail an die erste Person mit Administrationsrechten –,
+bevor etwas installiert wird. Eine Installation ohne Browser (der Container installiert sich selbst) übernimmt die Variablen
+wie sie sind, ungeprüft.
 
 ### Container (immer aus der Umgebung gelesen)
 

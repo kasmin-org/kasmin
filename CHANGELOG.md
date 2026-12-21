@@ -355,6 +355,15 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   text. *Compare with standard* (lines of HTML with + and −) and the mark *New standard* are replaced by **View standard text**: the shipped
   text as a mail with example data, with *Take over the standard text* or *Keep own text*; the own text stays under *Versions*. REST and
   MCP: a template has no `text` any more; a `text` sent is ignored.
+- **BREAKING: the Docker container reads only what must be fixed before the first login.** It keeps `KASMIN_PUBLIC_URL`, the
+  set-up (`KASMIN_ORGANISATION`, `KASMIN_ADMIN_EMAIL`, `KASMIN_ADMIN_NAME`, `KASMIN_LOCALE`, `KASMIN_TEMPLATE`,
+  `KASMIN_ORGANISATION_COUNTRY`), the mail server of the first start (`KASMIN_MAIL_HOST`, `_PORT`, `_ENCRYPTION`, `_USERNAME`,
+  `_PASSWORD`, `KASMIN_MAIL_FROM_ADDRESS`, `KASMIN_MAIL_FROM_NAME`) and the technical variables of the container. Everything else is set
+  in the interface after the first login: the currency (from the country), the accounting and its parts (the container begins like the
+  web installer, with invoices only), the data of the organisation, invoices, retention, AI processing, time zone, digest time, approval
+  days, reply-to, sending limits, IMAP and the mail test mode. A removed variable that is still set is named in the log at every start;
+  `KASMIN_MAIL_TEST_ADDRESS` stops the set-up, so that no real mail goes out while somebody tests
+  ([Docker](docs/admin/docker.md#how-the-variables-work)).
 
 ### Fixed (N11)
 

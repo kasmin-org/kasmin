@@ -209,7 +209,8 @@ Paths start with `/accounting`. Accounts, cost centres, funds and periods are na
 - Mailings: `GET|POST /mailings`, `GET|PATCH|DELETE /mailings/{number}`, `POST /mailings/{number}/files`, `DELETE /mailings/{number}/files/{file}`,
   `POST /mailings/{number}/prepare`, `POST /mailings/{number}/release` (asks for approval unless the token has `approvals:decide`).
 - Log and addresses: `GET /outgoing-mails` (login links are never in it), `GET /bad-addresses`, `POST /bad-addresses/{address}/clear`,
-  `GET|POST /sender-profiles`, `PATCH /sender-profiles/{profile}`.
+  `GET /mail-sender` (who sends: from name and address, reply-to, name of the mail account; read only – the sender is part of the
+  mail account, which only an administrator changes in the admin interface).
 - Mails that wait for approval (a token with *Send mails only after approval*): `GET /held-mails`, `POST /held-mails/{id}/approve` and
   `POST /held-mails/{id}/discard` (both also need `approvals:decide`).
 - Letters (`mail:*` or `finance:*`; `409` while *Use letters by post* is off): `GET /letters`, `GET /letters/pdf`, `POST /letters/printed`,

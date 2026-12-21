@@ -179,7 +179,7 @@ return [
         'delivery_direct_hint' => 'Without a mail server: Kasmin delivers every mail itself to the mail server of the recipients (port 25, encrypted). Needs an open port 25 and matching SPF and DMARC records; mostly not possible on ordinary web hosting. A DKIM signature is possible, but not required.',
         'dkim_signing_hint' => 'Optional, but recommended: without a DKIM key Kasmin still sends the mails, only unsigned – many receivers then treat them as spam. For the signature save first, then generate the DKIM key above and publish the DNS record shown; the system status checks it.',
         'dkim_domain_hint' => 'Empty: the domain of the sender address.', 'dkim_selector_hint' => 'Empty: set when the key is generated (e.g. kasmin202612).',
-        'account' => 'Mail account', 'sending' => 'E-mail sending', 'sender' => 'Sender', 'sender_hint' => 'Every mail of this installation goes out with this name and address.', 'one_sender' => 'There is one sender. Change it instead of adding another one.',
+        'account' => 'Mail account', 'sending' => 'E-mail sending', 'sender' => 'Sender', 'sender_hint' => 'Every mail of this installation goes out with this name and address.',
         'template' => 'Mail template', 'template_plural' => 'Mail templates',
         'attachments' => 'Attachments', 'attachments_hint' => 'PDF, JPG or PNG, at most 5 files of 5 MB. Large attachments make mails slow and are often rejected; a document at the event is usually better.',
         'mailing' => 'Mailing', 'mailing_plural' => 'Mailings',
@@ -226,7 +226,7 @@ return [
         'statuses' => ['paused' => 'Paused', 'held' => 'Held', 'queued' => 'Queued', 'sending' => 'Sending', 'sent' => 'Sent', 'failed' => 'Failed', 'bounced' => 'Bounced', 'cancelled' => 'Cancelled', 'print' => 'To print', 'printed' => 'Printed'],
         'kinds' => ['transactional' => 'Single mail', 'mailing' => 'Mailing', 'newsletter' => 'Newsletter', 'notification' => 'Notification'],
         'hints' => [
-            'is_default' => 'Used for mails without their own sender profile.', 'reply_to' => 'Where answers go if not to the sender address. Empty = to the sender address.',
+            'reply_to' => 'Where answers go if not to the sender address. Empty = to the sender address.',
             'sent_folder' => 'E.g. Sent. Empty = no copy.',
             'rate_limits' => 'Limits of your mail provider; anything above them goes out in the next run.',
         ],

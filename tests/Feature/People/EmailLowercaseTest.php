@@ -11,7 +11,6 @@ use App\Models\MailAccount;
 use App\Models\Organisation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\SenderProfile;
 use App\Support\Auth\Logins;
 use App\Support\Forms\Forms;
 use App\Support\Import\PeopleImporter;
@@ -106,13 +105,9 @@ class EmailLowercaseTest extends TestCase
         Settings::set('mail_test_address', ' Test@Camp.EXAMPLE ');
         $this->assertSame('test@camp.example', Settings::get('mail_test_address'));
 
-        // The sender and its reply-to address.
-        $account = MailAccount::query()->create(['name' => 'Office', 'smtp_host' => 'smtp.example.org', 'smtp_username' => 'office', 'smtp_password' => 'secret']);
-        $id = $this->withToken($token)->postJson('/api/v1/sender-profiles', ['name' => 'Office', 'from_name' => 'Camp', 'from_address' => 'Office@Camp.EXAMPLE', 'mail_account' => $account->id])
-            ->assertCreated()->json('data.id');
-        $this->assertIsInt($id);
-        $this->withToken($token)->patchJson("/api/v1/sender-profiles/$id", ['reply_to' => 'Reply@Camp.EXAMPLE'])->assertOk()->assertJsonPath('data.reply_to', 'reply@camp.example');
-        $this->assertSame(['office@camp.example', 'reply@camp.example'], [SenderProfile::query()->sole()->from_address, SenderProfile::query()->sole()->reply_to]);
+        // The sender and its reply-to address (part of the mail account; REST and MCP only read them).
+        MailAccount::query()->create(['name' => 'Office', 'smtp_host' => 'smtp.example.org', 'smtp_username' => 'office', 'smtp_password' => 'secret', 'from_name' => 'Camp', 'from_address' => 'Office@Camp.EXAMPLE', 'reply_to' => 'Reply@Camp.EXAMPLE']);
+        $this->withToken(ApiToken::issue($this->admin, 'mail', ['mail:read'], true)['plain'])->getJson('/api/v1/mail-sender')->assertOk()->assertJsonPath('data.from_address', 'office@camp.example')->assertJsonPath('data.reply_to', 'reply@camp.example');
 
         // The contact address of an event, emergency contacts (model and REST), a pending change of an address.
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-07-01 10:00', 'ends_at' => '2027-07-08 16:00', 'status' => 'open', 'contact_email' => 'Leitung@Camp.EXAMPLE']);

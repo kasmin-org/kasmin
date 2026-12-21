@@ -3,7 +3,6 @@
 namespace Tests\Feature\Install;
 
 use App\Models\MailAccount;
-use App\Models\SenderProfile;
 use App\Support\Install\Defaults;
 use App\Support\Install\InstallationRefused;
 use App\Support\Install\InstallationRequest;
@@ -138,7 +137,7 @@ class InstallWizardTest extends TestCase
 
         $account = MailAccount::main();
         $this->assertSame(['w0123.webhost.example', 25, 'none', 'pw-Secret#1'], [$account?->smtp_host, $account?->smtp_port, $account?->smtp_encryption, $account?->smtp_password]);
-        $this->assertSame('Example Camp via Kasmin', SenderProfile::main()?->from_name, 'the proposed sender name');
+        $this->assertSame('Example Camp via Kasmin', MailAccount::main()?->from_name, 'the proposed sender name');
         $this->assertSame(['0', '0'], [Settings::get('use_accounting'), Settings::get('use_budgets')], '"No": only invoices');
         // The cron job: the command line of this installation and the address of the web cron with its token.
         $this->assertStringContainsString(e(CronCommands::commandLine()), $html);

@@ -390,6 +390,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   addresses it connects from); the switch moved from the top of the global settings to a section *Technical* at the end. An own proxy is
   believed the address of the visitor (`X-Forwarded-For`, or `X-Real-IP` without it) and the scheme, only from its addresses – never
   `X-Forwarded-Host` or `-Port`, so Apache needs `ProxyPreserveHost On` ([Proxy configurations](docs/installation/technical/proxies.md)).
+- **BREAKING (REST, MCP): the sender is part of the mail account and can no longer be changed over the API.** Only an administrator
+  changes name, address and reply-to, on the mail page; an API token could otherwise send every reply of the families elsewhere.
+  `GET /mail-sender` (tool `get_mail_sender`, `mail:read`) reads who sends; `/sender-profiles` and the tools `list_sender_profiles`,
+  `create_sender_profile` and `update_sender_profile` are gone. The table `sender_profiles` is gone, its columns are in `mail_accounts`.
 
 ### Fixed (N11)
 

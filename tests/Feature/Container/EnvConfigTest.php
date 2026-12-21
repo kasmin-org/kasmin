@@ -3,7 +3,6 @@
 namespace Tests\Feature\Container;
 
 use App\Models\MailAccount;
-use App\Models\SenderProfile;
 use App\Support\Install\EnvConfig;
 use App\Support\RuntimeSettings;
 use App\Support\Settings;
@@ -69,7 +68,7 @@ class EnvConfigTest extends TestCase
         $this->assertSame('https://club.example.org', Settings::get('public_url'));
         $account = MailAccount::query()->firstOrFail();
         $this->assertSame(['mail.example.org', 465, 'ssl', 'first-secret'], [$account->smtp_host, (int) $account->smtp_port, $account->smtp_encryption, $account->smtp_password]);
-        $this->assertSame('Example Camp', SenderProfile::query()->firstOrFail()->from_name);
+        $this->assertSame('Example Camp', $account->from_name);
         $this->assertCount(0, $this->differences());
 
         // A new container with changed variables and the existing database.

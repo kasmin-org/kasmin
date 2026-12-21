@@ -7,7 +7,6 @@ use App\Models\AuditEvent;
 use App\Models\MailAccount;
 use App\Models\OutgoingMail;
 use App\Models\Person;
-use App\Models\SenderProfile;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Install\ConfiguredMarker;
@@ -122,8 +121,7 @@ class InstallMailTest extends TestCase
         // Encrypted in the database, like the password entered in Settings → Mail.
         $stored = (string) DB::table('mail_accounts')->where('id', $account->id)->value('smtp_password');
         $this->assertStringNotContainsString('secret-Pass#1', $stored);
-        $sender = SenderProfile::main();
-        $this->assertSame(['camp@example.org', 'Example Camp Association via Kasmin', $account->id], [$sender?->from_address, $sender?->from_name, $sender?->mail_account_id]);
+        $this->assertSame(['camp@example.org', 'Example Camp Association via Kasmin'], [$account->from_address, $account->from_name]);
         // The mails with login links take this way (RuntimeSettings, applied on every request).
         RuntimeSettings::apply();
         $this->assertSame('smtp.example.org', config('mail.mailers.smtp.host'));
@@ -319,7 +317,7 @@ class InstallMailTest extends TestCase
 
         $this->assertInstalled($this->installInSteps($this->smtp()));
         $this->assertSame(1, MailAccount::query()->count());
-        $this->assertSame(1, SenderProfile::query()->count());
+        $this->assertSame('camp@example.org', MailAccount::query()->value('from_address'), 'the sender is part of the one account');
         $this->assertSame('tls', MailAccount::main()?->smtp_encryption);
     }
 

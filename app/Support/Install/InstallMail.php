@@ -3,7 +3,6 @@
 namespace App\Support\Install;
 
 use App\Models\MailAccount;
-use App\Models\SenderProfile;
 use App\Support\Input\EmailAddress;
 use App\Support\Mail\MailEncryption;
 use App\Support\Mail\SmtpCheck;
@@ -14,7 +13,7 @@ use App\Support\System\EnvFile;
 /**
  * The mail server of a new installation. The installers ask for the SMTP data, test them (login and a
  * test mail to the first administrator) and store them as the one mail account of the installation with its sender – the same
- * records as *Settings → Mail* (MailAccount::main(), SenderProfile::main()), the password encrypted with the key of the
+ * record as *Settings → Mail* (MailAccount::main(), with its sender), the password encrypted with the key of the
  * installation. Without it the mail with the login link of the first administrator goes nowhere on web hosting.
  *
  * The set-up script kasmin-setup.php may have asked already: it writes the data as KASMIN_MAIL_* to .env, the web installer
@@ -138,10 +137,7 @@ final readonly class InstallMail
         $account->fill([
             'delivery' => 'smtp', 'smtp_host' => $smtp['host'], 'smtp_port' => $smtp['port'], 'smtp_encryption' => $smtp['encryption'],
             'smtp_username' => $smtp['username'], 'smtp_password' => $smtp['password'],
-        ])->save();
-        $sender = SenderProfile::main() ?? new SenderProfile(['name' => 'Standard']);
-        $sender->fill([
-            'from_name' => $smtp['from_name'] ?? (string) Settings::get('organisation_name'), 'from_address' => $smtp['from_address'], 'mail_account_id' => $account->id,
+            'from_name' => $smtp['from_name'] ?? (string) Settings::get('organisation_name'), 'from_address' => $smtp['from_address'],
         ])->save();
 
         return $account;

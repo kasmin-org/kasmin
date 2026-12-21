@@ -101,7 +101,7 @@ class KasminServer extends Server
         Tools\ListOutgoingMails::class, Tools\ListHeldMails::class, Tools\ApproveHeldMail::class, Tools\DiscardHeldMail::class, Tools\ListBadAddresses::class, Tools\ClearBadAddress::class, Tools\ListLetters::class, Tools\DownloadLettersPart::class, Tools\DownloadLabels::class, Tools\MarkLettersPrinted::class,
         Tools\StartLettersPdf::class, Tools\GetLettersPdf::class, Tools\ContinueLettersPdf::class, Tools\DownloadLettersPdf::class, // 0.46: letters PDF in the background
         Tools\MarkLettersPdfPrinted::class, // 0.46.1: marking the letters of the file, not the download
-        Tools\ListSenderProfiles::class, Tools\CreateSenderProfile::class, Tools\UpdateSenderProfile::class,
+        Tools\GetMailSender::class,
         // Privacy, settings, webhooks, audit log
         Tools\ListConsents::class, Tools\ListDeletionRequests::class, Tools\ListUpdateHistory::class, Tools\ExportPersonData::class, Tools\AnonymisePerson::class,
         Tools\GetSettings::class, Tools\UpdateSettings::class, Tools\ListWebhooks::class, Tools\UpdateWebhook::class, Tools\DeleteWebhook::class,

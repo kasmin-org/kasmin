@@ -80,7 +80,7 @@ final class AuditCategories
         'MailTemplate' => 'mail', 'Mailing' => 'mail',
         'Automation' => 'automations',
         'Consent' => 'privacy',
-        'Webhook' => 'system', 'MailAccount' => 'system', 'SenderProfile' => 'system', // the mail accounts belong to the settings
+        'Webhook' => 'system', 'MailAccount' => 'system', // the mail account (with its sender) belong to the settings
     ];
 
     /**

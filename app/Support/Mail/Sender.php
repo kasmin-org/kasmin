@@ -8,7 +8,6 @@ use App\Models\MailAccount;
 use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
 use App\Models\Person;
-use App\Models\SenderProfile;
 use App\Support\Audit\Audit;
 use App\Support\Files\StoredFiles;
 use App\Support\Finance\InvoicePdf;
@@ -115,11 +114,10 @@ class Sender
     private function deliver(OutgoingMail $mail, ?MailAccount $account): bool
     {
         try {
-            $profile = SenderProfile::main();
-            $email = $this->build($mail, $profile, $account);
+            $email = $this->build($mail, $account);
             // Only in direct delivery, and only with a key: without one the mail goes out unsigned. A mail server signs its own mails.
             if ($account !== null && $account->isDirect() && $account->dkim_private_key && MailDns::canSignDkim()) {
-                $email = (new DkimSigner($account->dkim_private_key, $account->dkimDomain(Str::after($profile->from_address ?? '', '@')), (string) $account->dkim_selector))->sign($email);
+                $email = (new DkimSigner($account->dkim_private_key, $account->dkimDomain(Str::after($account->from_address ?? '', '@')), (string) $account->dkim_selector))->sign($email);
             }
             $account?->isDirect() ? $this->sendDirect($email, self::testAddress() ?? $mail->to_address) : $this->transport($account)->send($email);
             $mail->forceFill(['status' => 'sent', 'sent_at' => now(), 'last_error' => null])->save();
@@ -148,10 +146,13 @@ class Sender
         }
     }
 
-    public function build(OutgoingMail $mail, ?SenderProfile $profile, ?MailAccount $account): Email
+    /** The mail as it goes out: from the sender of the account (name, address, reply-to), else from the address of the configuration. */
+    public function build(OutgoingMail $mail, ?MailAccount $account): Email
     {
-        $fromAddress = $profile->from_address ?? (string) config('mail.from.address');
-        $fromName = $profile->from_name ?? (string) config('mail.from.name');
+        [$fromAddress, $fromName] = [(string) $account?->from_address, (string) $account?->from_name];
+        $fromAddress = $fromAddress !== '' ? $fromAddress : (string) config('mail.from.address');
+        $fromName = $fromName !== '' ? $fromName : (string) config('mail.from.name');
+        $replyTo = (string) $account?->reply_to;
         $domain = Str::after($fromAddress, '@') ?: 'localhost';
         $content = MailLinks::resolve($mail);
         $email = (new Email)
@@ -160,8 +161,8 @@ class Sender
             ->subject(self::testAddress() !== null ? '[TEST → '.$mail->to_address.'] '.$mail->subject : $mail->subject)
             ->text($content['text']);
         $email->html(MailImages::embed($email, $content['html']));
-        if ($profile?->reply_to) {
-            $email->replyTo($profile->reply_to);
+        if ($replyTo !== '') {
+            $email->replyTo($replyTo);
         }
         foreach ($mail->attachments ?? [] as $attachment) {
             $file = isset($attachment['document_id']) ? $this->document((int) $attachment['document_id']) : $attachment;
@@ -278,8 +279,7 @@ class Sender
      */
     public function test(MailAccount $account, string $to): void
     {
-        $from = $account->senderProfiles()->orderBy('id')->value('from_address');
-        $from = is_string($from) && $from !== '' ? $from : config()->string('mail.from.address');
+        $from = filled($account->from_address) ? $account->from_address : config()->string('mail.from.address');
         [$subject, $text] = [(string) __('admin.mail.test_subject'), (string) __('admin.mail.test_text', ['name' => $account->name])];
         if ($account->isDirect()) {
             $this->sendDirect((new Email)->from($from)->to($to)->subject($subject)->text($text), $to);

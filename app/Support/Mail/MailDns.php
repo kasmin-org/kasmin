@@ -3,7 +3,6 @@
 namespace App\Support\Mail;
 
 use App\Models\MailAccount;
-use App\Models\SenderProfile;
 use Illuminate\Support\Str;
 use Symfony\Component\Mime\Crypto\DkimSigner;
 
@@ -31,11 +30,12 @@ class MailDns
     public function report(): array
     {
         $rows = [];
-        $sender = SenderProfile::main();
-        $pairs = $sender === null ? [] : [[Str::lower(Str::after($sender->from_address, '@')), MailAccount::main()]];
+        $main = MailAccount::main();
+        $sender = (string) $main?->from_address;
+        $pairs = $sender !== '' ? [[Str::lower(Str::after($sender, '@')), $main]] : [];
         $default = (string) config('mail.from.address');
         if ($default !== '' && str_contains($default, '@')) {
-            $pairs[] = [Str::lower(Str::after($default, '@')), MailAccount::main()];
+            $pairs[] = [Str::lower(Str::after($default, '@')), $main];
         }
         $seen = [];
         foreach ($pairs as [$domain, $account]) {

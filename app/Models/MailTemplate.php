@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property string $key
  * @property string|null $name
- * @property int|null $sender_profile_id
  * @property string $audience
  * @property string|null $locale the language of the installation when the text was written
  * @property string $subject

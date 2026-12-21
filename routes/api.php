@@ -361,9 +361,8 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     });
     Route::get('/bad-addresses', [MailLogController::class, 'badAddresses']);
     Route::post('/bad-addresses/{address}/clear', [MailLogController::class, 'clearBadAddress'])->whereNumber('address');
-    Route::get('/sender-profiles', [MailLogController::class, 'senderProfiles']);
-    Route::post('/sender-profiles', [MailLogController::class, 'createSenderProfile']);
-    Route::patch('/sender-profiles/{profile}', [MailLogController::class, 'updateSenderProfile'])->whereNumber('profile');
+    // Who sends: read only. The sender is part of the mail account, which only administrators change in the interface.
+    Route::get('/mail-sender', [MailLogController::class, 'sender']);
 
     Route::get('/public-forms', [PublicFormsController::class, 'index']);
     Route::get('/public-submissions', [PublicFormsController::class, 'submissions']);

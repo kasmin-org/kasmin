@@ -40,12 +40,12 @@ What the scopes allow, in short:
 - `events:*`: events, participants, documents, templates, series, recurring dates, groups and rooms, lists, statistics, the dashboard.
 - `finance:*`: invoices, payments, refunds, expense claims, the address book, the accounting, supplier invoices, fixed assets, deposits, bank reconciliation,
   letters about invoices. `finance:sepa` adds SEPA files; without it a payout is only recorded.
-- `mail:*`: mail templates, mailings, the mail log, sender profiles, letters to print.
+- `mail:*`: mail templates, mailings, the mail log, who sends (read only), letters to print.
 - `automations:read` / `automations:write` / `automations:run`: read, change, start runs (as approval requests). `automations:write` can switch an approval off.
 - `approvals:decide`: decide approvals, start runs directly, release money, book deposits into the result.
 - `import:write`: import people and roll back. `audit:read`: audit log, consents, deletion requests, data export.
 - `health:read` / `health:write`: confidential data, only with the switch *Health data*. Every read is logged.
-- `settings:write`: settings (except [those of the admin interface only](rest.md#settings-only-in-the-admin-interface)), webhooks, custom fields, sender profiles.
+- `settings:write`: settings (except [those of the admin interface only](rest.md#settings-only-in-the-admin-interface)), webhooks, custom fields.
 - `roles:write`: give and take roles (never *administrator*). `privacy:write`: anonymise people. `logins:write`: lock a login and lift the lock.
 
 Give `approvals:decide`, `finance:sepa`, `settings:write`, `roles:write`, `privacy:write`, `logins:write` and `automations:write` only to tokens a

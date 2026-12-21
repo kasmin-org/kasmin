@@ -21,7 +21,7 @@ class MailAccountResource extends Resource
 
     public static function area(): string
     {
-        return 'mail_settings';
+        return 'settings';
     }
 
     protected static ?string $model = MailAccount::class;

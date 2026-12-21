@@ -189,7 +189,7 @@ class AttendanceListTest extends TestCase
 
     public function test_the_address_needs_the_people_area(): void
     {
-        $this->login('auditor_with_log');
+        $this->login('auditor');
         $this->assertArrayNotHasKey('address', app(AttendanceList::class)->columns($this->meeting), 'the auditor sees events, not people');
         $this->assertSame(['No.', 'Name', 'Signature'], app(AttendanceList::class)->build($this->meeting, null, ['columns' => ['address']])->headers);
         $this->login('leader', $this->meeting);

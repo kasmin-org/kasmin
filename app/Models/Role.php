@@ -5,14 +5,12 @@ namespace App\Models;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\Accounting\FourEyes;
-use App\Support\Audit\AuditCategories;
 
 /**
  * @property string $key
  * @property string|null $name
  * @property bool $is_admin
  * @property array<string, string>|null $permissions
- * @property list<string>|null $audit_categories categories of the audit log its permission counts for; null = all
  * @property string|null $scope
  * @property bool $create_own_events may enter events with itself as organiser and edit the ones it organises
  */
@@ -32,18 +30,7 @@ class Role extends BaseModel
 
     protected function casts(): array
     {
-        return ['is_admin' => 'boolean', 'create_own_events' => 'boolean', 'permissions' => 'array', 'audit_categories' => 'array'];
-    }
-
-    /**
-     * The categories of the audit log the permission "Audit log" of the role counts for; null = all of them.
-     * Administrators always see all.
-     *
-     * @return list<string>|null
-     */
-    public function auditCategories(): ?array
-    {
-        return $this->key === 'administrator' ? null : AuditCategories::clean($this->audit_categories);
+        return ['is_admin' => 'boolean', 'create_own_events' => 'boolean', 'permissions' => 'array'];
     }
 
     /** Counts only for the own events. Administrators are never restricted. */

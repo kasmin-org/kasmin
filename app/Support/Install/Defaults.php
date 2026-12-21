@@ -20,18 +20,17 @@ use App\Support\Settings;
  */
 class Defaults
 {
-    /** @var array<string, array{de: string, en: string, admin: bool, own?: bool, audit?: list<string>, create?: bool}> */
+    /** @var array<string, array{de: string, en: string, admin: bool, own?: bool, create?: bool}> */
     public const ROLES = [
         'administrator' => ['de' => 'Administration', 'en' => 'Administrator', 'admin' => true],
         'board' => ['de' => 'Vorstand', 'en' => 'Board', 'admin' => true],
         'treasurer' => ['de' => 'Finanzen', 'en' => 'Treasurer', 'admin' => true],
         'health_officer' => ['de' => 'Gesundheitsdaten', 'en' => 'Health officer', 'admin' => true],
         // Sees the changes of the registrations of its events in the timeline of a person; never the audit log page.
-        'leader' => ['de' => 'Leitung', 'en' => 'Leader', 'admin' => true, 'own' => true, 'audit' => ['events']],
+        'leader' => ['de' => 'Leitung', 'en' => 'Leader', 'admin' => true, 'own' => true],
         'team' => ['de' => 'Team', 'en' => 'Team', 'admin' => false, 'own' => true],
+        // Reads the accounting and its part of the audit log, changes nothing.
         'auditor' => ['de' => 'Rechnungsprüfung', 'en' => 'Auditor', 'admin' => true],
-        // The auditor with the part of the audit log about the accounting: its permission "Audit log" counts for that category only.
-        'auditor_with_log' => ['de' => 'Rechnungsprüfung mit Protokoll', 'en' => 'Auditor with audit log', 'admin' => true, 'audit' => ['finance']],
         // Enters own events and edits only these, with itself as organiser.
         'event_organiser' => ['de' => 'Veranstalter:in', 'en' => 'Event organiser', 'admin' => true, 'own' => true, 'create' => true],
     ];
@@ -43,7 +42,6 @@ class Defaults
                 'name' => Language::text($role),
                 'is_admin' => $role['admin'],
                 'scope' => ($role['own'] ?? false) ? 'own' : 'all',
-                'audit_categories' => $role['audit'] ?? null,
                 'create_own_events' => $role['create'] ?? false,
             ]);
         }

@@ -121,15 +121,14 @@ adviser, with its layout and whether names were included), `journal.receipt_view
 `supplier_invoice.receipt_viewed`; through the REST API and MCP also every PDF of an invoice (`invoice.pdf_downloaded`), document
 of an event (`event.document_downloaded`) and letters or labels PDF (`letters.pdf_downloaded`, `labels.pdf_downloaded`), see
 [API](api.md#files-over-mcp). The role
-*Auditor* does not read the log itself: it holds logins, IP addresses and changes of people that are not part of the accounting. The
-role *Auditor with audit log* reads the part of the log about the accounting – the category *Finance and accounting* (see
-[Roles and permissions](roles.md#auditors)).
+*Auditor* reads only the part of the log about the accounting – the category *Finance and accounting* –, not the logins, IP
+addresses and changes of people (see [Roles and permissions](roles.md#auditors)).
 
 ### Categories of the audit log
 
 Every entry has **exactly one category**. Kasmin gives it when the entry is written, from its action, and it never changes. The list
-filters by category (*Category*, several at once), the details show it, and the permission *Audit log* of a role can count for some
-categories only ([Roles and permissions](roles.md#audit-log-all-or-selected-categories)).
+filters by category (*Category*, several at once), the details show it, and the permission *Audit log* of a role counts for the
+categories of the areas the role may see ([Roles and permissions](roles.md#audit-log-the-categories-of-the-areas)).
 
 | No. | Category (key) | What belongs to it – examples of actions |
 |---|---|---|
@@ -139,10 +138,10 @@ categories only ([Roles and permissions](roles.md#audit-log-all-or-selected-cate
 | 4 | Forms (`forms`) | forms and their fields, forms without confidential fields filled in (`form.saved`), public forms |
 | 5 | Health data (`health`) | reading and changing safety sheets and health data: forms with confidential fields saved or opened (`form.saved`, `form.viewed`), lists with health data seen or exported (`list.viewed`, `list.exported`), the event folder, emergency contacts (`EmergencyContact.created`, `person.emergency_contacts_viewed`), reminders for missing safety sheets |
 | 6 | Finance and accounting (`finance`) | invoices, payments, refunds, bookings (`journal.posted`), periods, budgets (`Budget.created`, `period.budgets_copied`), chart of accounts, cost centres, funds, expense claims, suppliers, fixed assets, bank reconciliation, reports and exports (`accounting.report_exported`), receipts opened, templates of invoices and letters (`DocumentTemplate.updated`) |
-| 7 | Mail and mailings (`mail`) | mail templates, mail accounts and senders, mailings, failed mails and undeliverable addresses, the newsletter and its subscriptions |
+| 7 | Mail and mailings (`mail`) | mail templates, mailings, failed mails and undeliverable addresses, the newsletter and its subscriptions |
 | 8 | Automations and approvals (`automations`) | automations changed, runs requested, approved, denied and executed (`automation.executed`) |
 | 9 | Data protection (`privacy`) | consents, deletion requests, data exports of a person (`privacy.data_exported`), anonymisations, deletions after the retention |
-| 10 | Settings and system (`system`) | settings, backups, updates (`system.updated`), webhooks, configuration imported, and every action Kasmin does not know (e.g. of an older version) |
+| 10 | Settings and system (`system`) | settings, mail accounts and senders, backups, updates (`system.updated`), webhooks, configuration imported, and every action Kasmin does not know (e.g. of an older version) |
 
 Two actions depend on what they are about, as the entry says:
 

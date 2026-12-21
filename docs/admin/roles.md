@@ -24,19 +24,18 @@ registration is enough:
 *Administration → Roles* (administrators only): access per area – none, view or edit – and own roles, each with a name of
 its own (two roles cannot have the same name). Defaults:
 
-| Area | Administrator | Board | Treasurer | Health officer | Leader | Auditor | Auditor with audit log | Event organiser |
-|---|---|---|---|---|---|---|---|---|
-| People and groups | edit | edit | view | view | view | – | – | view (own events) |
-| Events and participants | edit | edit | prices only | view | edit | view | view | edit (own events, may create them) |
-| Forms | edit | edit | – | – | – | – | – | – |
-| Finance | edit | edit | edit | – | – | view | view | – |
-| Mailings and mail log | edit | edit | – | – | – | – | – | – |
-| Mail accounts and senders | edit | – | – | – | – | – | – | – |
-| Automations | edit | edit | – | – | – | – | – | – |
-| Settings | edit | edit | invoice and accounting settings | – | – | – | – | – |
-| Privacy and consents | edit | edit | – | – | – | – | – | – |
-| Health data | edit | – | – | edit | – | – | – | – |
-| Audit log | edit | – | – | – | view (*Events and registrations*, own events, timeline only) | – | view (*Finance and accounting*) | – |
+| Area | Administrator | Board | Treasurer | Health officer | Leader | Auditor | Event organiser |
+|---|---|---|---|---|---|---|---|
+| People and groups | edit | edit | view | view | view | – | view (own events) |
+| Events and participants | edit | edit | prices only | view | edit | view | edit (own events, may create them) |
+| Forms | edit | edit | – | – | – | – | – |
+| Finance | edit | edit | edit | – | – | view | – |
+| Mailings and mail log | edit | edit | – | – | – | – | – |
+| Automations | edit | edit | – | – | – | – | – |
+| Settings (also mail accounts and senders) | edit | edit | invoice and accounting settings | – | – | – | – |
+| Privacy and consents | edit | edit | – | – | – | – | – |
+| Health data | edit | – | – | edit | – | – | – |
+| Audit log | edit | – | – | – | view (*Events and registrations*, own events, timeline only) | view (*Finance and accounting*) | – |
 
 The column **Event organiser** counts for **own events only** ([below](#own-events-only)) and may create events
 (*May create own events*, [delegation](#create-own-events-delegation)). Example: the leader of the drama group has the role. She
@@ -56,35 +55,40 @@ needs only *Events: Read*; a token for the bookkeeping software *Accounting: Rea
 
 *View* means view: no button that changes something is shown – also no delete button – and the server refuses a change anyway.
 
-## Audit log: all or selected categories
+## Audit log: the categories of the areas
 
 Every entry of the audit log has one of ten categories – from *Login and security* to *Settings and system* (the list with examples:
-[Data protection](privacy.md#categories-of-the-audit-log)). The permission *Audit log* of a role counts for
+[Data protection](privacy.md#categories-of-the-audit-log)). A role with the permission *Audit log* sees the categories of the
+**areas it may see**; entries of the other categories are **not shown**: not in the list, not in the details, not in the filter, not in an
+export (Excel, CSV, PDF) and not through REST and MCP.
 
-- **All categories** – the default; or
-- **Selected categories** – tick them under *Audit log: categories*. Entries of the other categories are **not shown** to the role:
-  not in the list, not in the details, not in the filter, not in an export (Excel, CSV, PDF) and not through REST and MCP.
+| Category | Seen with the area |
+|---|---|
+| *Login and security*, *Settings and system* | Settings |
+| *People and memberships* | People and groups |
+| *Events and registrations* | Events and participants |
+| *Forms* | Forms |
+| *Health data* | Health data |
+| *Finance and accounting* | Finance |
+| *Mail and mailings* | Mailings and mail log |
+| *Automations and approvals* | Automations |
+| *Data protection* | Privacy and consents |
 
 ```text
-Role "Health officer"   Audit log: view   ── selected: 5 Health data
-  sees:     form.viewed (safety sheet), list.exported (medical), EmergencyContact.updated …
+Role "Health officer"   People: view, Events: view, Health data: edit, Audit log: view
+  sees:     form.viewed (safety sheet), EmergencyContact.updated, Person.updated, Participation.updated …
   does not: login.succeeded, journal.posted, privacy.data_exported …
 ```
 
-Somebody with several roles sees what they open together: *Finance and accounting* through one role and *Data protection* through
-another is both; a role that counts for all categories opens all. Administrators always see everything. A role must choose at least
-one category; without the permission *Audit log* the choice is removed. The list of roles shows the choice, e.g. *Audit log (View:
-Finance and accounting)*.
-
-Examples of use: the health officer checks who read or changed health data (*Health data*); auditors check the
-accounting (*Finance and accounting*, the standard role below); a data protection officer sees exports, consents and deletions
-(*Data protection*) and the logins (*Login and security*).
+Somebody with several roles sees what they open together. A role for the own events only sees the changes of the registrations of
+its events, in the timeline of a person. Administrators always see everything. The list of roles names the categories, e.g. *Audit
+log (View: Finance and accounting)*.
 
 ## Auditors
 
 The role **Auditor** is meant for the auditors of an association (in Austria the *Rechnungsprüfer:innen*, who check the finances
-every year, see [Accounting](accounting.md#which-statements-does-an-organisation-need)). It has *Finance: view* and nothing else, so an
-auditor reads the whole accounting and changes nothing:
+every year, see [Accounting](accounting.md#which-statements-does-an-organisation-need)). It has *Finance: view* and *Audit log: view*, so an
+auditor reads the whole accounting and its part of the audit log and changes nothing:
 
 | Can read | Where |
 |---|---|
@@ -94,30 +98,17 @@ auditor reads the whole accounting and changes nothing:
 | expense claims with their receipts, bank and cash accounts, chart of accounts, cost centres, funds | *Accounting* |
 | invoices (also as PDF), payments, refunds, the invoice archive | *Accounting* |
 | events with their prices, instalments and participants, to compare them with the invoices | *Events* |
+| who booked, reversed, paid, closed or reopened what and when, who changed the chart of accounts or a budget, every report, export and receipt opened (`journal.posted`, `Invoice.updated`, `Budget.created`, `journal.receipt_viewed` …) | *Administration → Audit log*, category *Finance and accounting* |
 
 **Personal data** an auditor sees is what these pages show: names of payers and their address on the invoice PDF, payments as they
 came from the bank (name, IBAN, reference), names and IBANs on refunds, names, purposes and receipts of expense claims,
 names on open items and in the journal, participants of events with their status and reduced places. An auditor does **not** see
-the people pages with their contact data, legal guardians, groups, forms and safety sheets, health data, mails and mailings, the audit log,
-the privacy pages (deletion requests, consents), the settings, and cannot search for people.
+the people pages with their contact data, legal guardians, groups, forms and safety sheets, health data, mails and mailings, the rest of
+the audit log (logins, changes of people, health data, mails), the privacy pages (deletion requests, consents), the settings, and cannot search for people.
 
 Every view of a receipt and every download – report, report pack, export – is recorded in the audit log.
 
-### Auditor with audit log
-
-The standard role **Auditor with audit log** is the auditor plus the part of the audit log about the accounting: *Finance: view* and
-*Audit log: view* for the category *Finance and accounting* only. The auditors then also see who booked, reversed, paid, closed or
-reopened what and when, who changed the chart of accounts or a budget, and every report, export and receipt opened – but no logins,
-changes of people, health data or mails.
-
-| | Auditor | Auditor with audit log |
-|---|---|---|
-| the whole accounting, read only | ✓ | ✓ |
-| audit log: `journal.posted`, `Invoice.updated`, `Budget.created`, `accounting.report_exported`, `journal.receipt_viewed` … | – | ✓ |
-| audit log: `login.succeeded`, `Person.updated`, `form.viewed`, `privacy.data_exported` … | – | – |
-
-Give one of the two to the auditors, as the general assembly decided. Like
-all roles its permissions and categories can be changed.
+Without the audit log: set *Audit log* of the role to *No access*.
 
 ## Protected login addresses
 

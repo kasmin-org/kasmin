@@ -10,18 +10,29 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * The categories of the audit log: every entry has exactly one, derived from its action when it is written and
- * stored with it. The permission "Audit log" of a role counts for all categories or for the ones chosen; entries of other
- * categories are not shown – in the admin interface, its exports and REST/MCP.
+ * stored with it. The permission "Audit log" of a role counts for the categories of the areas the role may see (who sees
+ * the finance sees the log of the finance); entries of other categories are not shown – in the admin interface, its exports
+ * and REST/MCP.
  *
- * Everything about the categories is in this class, so that the list is easy to change: the keys in their order, which
- * category an action has (exact actions first, then the part before the first dot, then the model of the automatic
- * entries "Model.created/updated/deleted"), and the two refinements below. A test makes sure that every action written
- * anywhere in the code has a category here. An action that is unknown counts as "system".
+ * Everything about the categories is in this class, so that the list is easy to change: the keys in their order, the
+ * area of the permissions each belongs to, which category an action has (exact actions first, then the part before the
+ * first dot, then the model of the automatic entries "Model.created/updated/deleted"), and the two refinements below. A test
+ * makes sure that every action written anywhere in the code has a category here. An action that is unknown counts as
+ * "system".
  */
 final class AuditCategories
 {
     /** The categories in their order (shown 1–10). */
     public const array CATEGORIES = ['security', 'people', 'events', 'forms', 'health', 'finance', 'mail', 'automations', 'privacy', 'system'];
+
+    /**
+     * The area of the permissions (Permissions::AREAS) whose log each category is. Logins, roles and API tokens go with the
+     * settings, like the rest of the system.
+     */
+    public const array AREA = [
+        'security' => 'settings', 'people' => 'people', 'events' => 'events', 'forms' => 'forms', 'health' => 'health', 'finance' => 'finance',
+        'mail' => 'mailings', 'automations' => 'automations', 'privacy' => 'privacy', 'system' => 'settings',
+    ];
 
     /** Category of an action that is not known. */
     public const string FALLBACK = 'system';
@@ -66,10 +77,10 @@ final class AuditCategories
         'AllocationRule' => 'finance', 'Fund' => 'finance', 'Period' => 'finance', 'ExpenseClaim' => 'finance',
         'FixedAsset' => 'finance', 'Supplier' => 'finance', 'Organisation' => 'finance', 'SupplierInvoice' => 'finance', 'SupplierPayment' => 'finance',
         'OutgoingPayment' => 'finance', 'DocumentTemplate' => 'finance', // Templates of invoices and letters
-        'MailAccount' => 'mail', 'MailTemplate' => 'mail', 'Mailing' => 'mail', 'SenderProfile' => 'mail',
+        'MailTemplate' => 'mail', 'Mailing' => 'mail',
         'Automation' => 'automations',
         'Consent' => 'privacy',
-        'Webhook' => 'system',
+        'Webhook' => 'system', 'MailAccount' => 'system', 'SenderProfile' => 'system', // the mail accounts belong to the settings
     ];
 
     /**
@@ -80,7 +91,7 @@ final class AuditCategories
 
     /** An export of a table of the admin interface belongs to the area of its page (details: 'area'). */
     private const array AREAS = [
-        'people' => 'people', 'events' => 'events', 'forms' => 'forms', 'finance' => 'finance', 'mailings' => 'mail', 'mail_settings' => 'mail',
+        'people' => 'people', 'events' => 'events', 'forms' => 'forms', 'finance' => 'finance', 'mailings' => 'mail',
         'automations' => 'automations', 'settings' => 'system', 'privacy' => 'privacy', 'health' => 'health', 'audit' => 'system',
     ];
 
@@ -132,8 +143,29 @@ final class AuditCategories
     }
 
     /**
-     * The categories a person sees in the audit log: null = all (administrators, and every role whose permission counts
-     * for all), else the ones its roles with the permission choose together; empty when none.
+     * The categories the permission "Audit log" of a role counts for: null = all (administrators), else those of the areas
+     * the role may see; none without the permission. A role for the own events only reads the log of the registrations of
+     * its events (the timeline of a person), so only "events".
+     *
+     * @return list<string>|null
+     */
+    public static function ofRole(Role $role): ?array
+    {
+        if ($role->key === 'administrator') {
+            return null;
+        }
+        $permissions = Permissions::ofRole($role);
+        if (! in_array($permissions['audit'] ?? null, ['view', 'edit'], true)) {
+            return [];
+        }
+        $categories = array_values(array_filter(self::CATEGORIES, fn (string $category) => in_array($permissions[self::AREA[$category]] ?? null, ['view', 'edit'], true)));
+
+        return $role->ownEventsOnly() ? array_values(array_intersect($categories, ['events'])) : $categories;
+    }
+
+    /**
+     * The categories a person sees in the audit log: null = all (administrators), else those its roles with the
+     * permission count for together; empty when none.
      *
      * With $ownEvents the roles for the own events count as well: for entries the caller has already limited to the
      * own events of the person, e.g. the registrations in the timeline of a person page.
@@ -148,10 +180,10 @@ final class AuditCategories
         $chosen = [];
         foreach (Role::query()->whereIn('key', $person->activeRoleKeys())->get() as $role) {
             // As Permissions::allows: a role that counts for the own events only does not open the audit log.
-            if (($role->ownEventsOnly() && ! $ownEvents) || ! in_array(Permissions::ofRole($role)['audit'] ?? null, ['view', 'edit'], true)) {
+            if ($role->ownEventsOnly() && ! $ownEvents) {
                 continue;
             }
-            $categories = $role->auditCategories();
+            $categories = self::ofRole($role);
             if ($categories === null) {
                 return null;
             }
@@ -180,16 +212,5 @@ final class AuditCategories
         }
 
         return $categories === [] ? $query->whereRaw('1 = 0') : $query->whereIn($query->qualifyColumn('category'), $categories);
-    }
-
-    /**
-     * The categories a role chooses for its permission "Audit log": null = all.
-     *
-     * @param  array<array-key, mixed>|null  $chosen
-     * @return list<string>|null
-     */
-    public static function clean(?array $chosen): ?array
-    {
-        return $chosen === null ? null : array_values(array_intersect(self::CATEGORIES, array_map(strval(...), $chosen)));
     }
 }

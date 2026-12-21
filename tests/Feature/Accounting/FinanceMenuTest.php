@@ -189,7 +189,7 @@ class FinanceMenuTest extends TestCase
     /** @return array<string, array{0: string}> */
     public static function roles(): array
     {
-        return ['administrator' => ['administrator'], 'board' => ['board'], 'treasurer' => ['treasurer'], 'auditor' => ['auditor'], 'auditor with log' => ['auditor_with_log'],
+        return ['administrator' => ['administrator'], 'board' => ['board'], 'treasurer' => ['treasurer'], 'auditor' => ['auditor'],
             'camp leader' => ['leader'], 'team' => ['team']];
     }
 

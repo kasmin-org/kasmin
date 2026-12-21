@@ -25,19 +25,18 @@ dem Ende – im nächsten Jahr reicht die Anmeldung:
 *Administration → Rollen* (nur Administratorinnen und Administratoren): Zugriff pro Bereich – kein Zugriff, ansehen oder bearbeiten –
 und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht denselben Namen haben). Voreinstellung:
 
-| Bereich | Administration | Vorstand | Finanzen | Gesundheitsdaten | Leitung | Rechnungsprüfung | Rechnungsprüfung mit Protokoll | Veranstalter:in |
-|---|---|---|---|---|---|---|---|---|
-| Personen und Gruppen | bearbeiten | bearbeiten | ansehen | ansehen | ansehen | – | – | ansehen (nur eigene) |
-| Veranstaltungen und Teilnehmende | bearbeiten | bearbeiten | nur Preise | ansehen | bearbeiten | ansehen | ansehen | bearbeiten (nur eigene, darf sie anlegen) |
-| Formulare | bearbeiten | bearbeiten | – | – | – | – | – | – |
-| Finanzen | bearbeiten | bearbeiten | bearbeiten | – | – | ansehen | ansehen | – |
-| Aussendungen und Mailprotokoll | bearbeiten | bearbeiten | – | – | – | – | – | – |
-| Mailkonten und Absender | bearbeiten | – | – | – | – | – | – | – |
-| Automatisierungen | bearbeiten | bearbeiten | – | – | – | – | – | – |
-| Einstellungen | bearbeiten | bearbeiten | Rechnungs- und Buchhaltungseinstellungen | – | – | – | – | – |
-| Datenschutz und Einwilligungen | bearbeiten | bearbeiten | – | – | – | – | – | – |
-| Gesundheitsdaten | bearbeiten | – | – | bearbeiten | – | – | – | – |
-| Protokoll | bearbeiten | – | – | – | ansehen (*Veranstaltungen und Anmeldungen*, eigene Veranstaltungen, nur im Verlauf) | – | ansehen (*Finanzen und Buchhaltung*) | – |
+| Bereich | Administration | Vorstand | Finanzen | Gesundheitsdaten | Leitung | Rechnungsprüfung | Veranstalter:in |
+|---|---|---|---|---|---|---|---|
+| Personen und Gruppen | bearbeiten | bearbeiten | ansehen | ansehen | ansehen | – | ansehen (nur eigene) |
+| Veranstaltungen und Teilnehmende | bearbeiten | bearbeiten | nur Preise | ansehen | bearbeiten | ansehen | bearbeiten (nur eigene, darf sie anlegen) |
+| Formulare | bearbeiten | bearbeiten | – | – | – | – | – |
+| Finanzen | bearbeiten | bearbeiten | bearbeiten | – | – | ansehen | – |
+| Aussendungen und Mailprotokoll | bearbeiten | bearbeiten | – | – | – | – | – |
+| Automatisierungen | bearbeiten | bearbeiten | – | – | – | – | – |
+| Einstellungen (auch Mailkonten und Absender) | bearbeiten | bearbeiten | Rechnungs- und Buchhaltungseinstellungen | – | – | – | – |
+| Datenschutz und Einwilligungen | bearbeiten | bearbeiten | – | – | – | – | – |
+| Gesundheitsdaten | bearbeiten | – | – | bearbeiten | – | – | – |
+| Protokoll | bearbeiten | – | – | – | ansehen (*Veranstaltungen und Anmeldungen*, eigene Veranstaltungen, nur im Verlauf) | ansehen (*Finanzen und Buchhaltung*) | – |
 
 Die Spalte **Veranstalter:in** gilt **nur für eigene Veranstaltungen** ([unten](#nur-eigene-veranstaltungen)) und darf
 Veranstaltungen anlegen (*Darf eigene Veranstaltungen anlegen*, [Delegieren](#eigene-veranstaltungen-anlegen-delegieren)).
@@ -60,35 +59,40 @@ die Buchhaltungssoftware *Buchhaltung: Lesen*. Einzelheiten und die Vorlagen:
 
 *Ansehen* heißt ansehen: Kein Knopf, der etwas ändert, wird gezeigt – auch kein Löschen –, und der Server lehnt eine Änderung ohnehin ab.
 
-## Protokoll: alle oder ausgewählte Kategorien
+## Protokoll: die Kategorien der Bereiche
 
 Jeder Eintrag des Protokolls hat eine von zehn Kategorien – von *Anmeldung und Sicherheit* bis *Einstellungen und System* (die Liste mit
-Beispielen: [Datenschutz](privacy.md#kategorien-des-protokolls)). Das Recht *Protokoll* einer Rolle gilt für
+Beispielen: [Datenschutz](privacy.md#kategorien-des-protokolls)). Eine Rolle mit dem Recht *Protokoll* sieht die Kategorien der **Bereiche,
+die sie sehen darf**; Einträge der anderen Kategorien sieht sie **nicht**: nicht in der Liste, nicht in den Details, nicht im Filter, nicht in
+einem Export (Excel, CSV, PDF) und nicht über REST und MCP.
 
-- **Alle Kategorien** – die Voreinstellung; oder
-- **Ausgewählte Kategorien** – unter *Protokoll: Kategorien* ankreuzen. Einträge der anderen Kategorien sieht die Rolle **nicht**: nicht in
-  der Liste, nicht in den Details, nicht im Filter, nicht in einem Export (Excel, CSV, PDF) und nicht über REST und MCP.
+| Kategorie | Sichtbar mit dem Bereich |
+|---|---|
+| *Anmeldung und Sicherheit*, *Einstellungen und System* | Einstellungen |
+| *Personen und Mitgliedschaften* | Personen und Gruppen |
+| *Veranstaltungen und Anmeldungen* | Veranstaltungen und Teilnehmende |
+| *Formulare* | Formulare |
+| *Gesundheitsdaten* | Gesundheitsdaten |
+| *Finanzen und Buchhaltung* | Finanzen |
+| *Mail und Aussendungen* | Aussendungen und Mailprotokoll |
+| *Automatisierungen und Freigaben* | Automatisierungen |
+| *Datenschutz* | Datenschutz und Einwilligungen |
 
 ```text
-Rolle „Gesundheitsdaten“   Protokoll: ansehen   ── ausgewählt: 5 Gesundheitsdaten
-  sieht:       form.viewed (Sicherheitsblatt), list.exported (Medizin), EmergencyContact.updated …
+Rolle „Gesundheitsdaten“   Personen: ansehen, Veranstaltungen: ansehen, Gesundheitsdaten: bearbeiten, Protokoll: ansehen
+  sieht:       form.viewed (Sicherheitsblatt), EmergencyContact.updated, Person.updated, Participation.updated …
   sieht nicht: login.succeeded, journal.posted, privacy.data_exported …
 ```
 
-Wer mehrere Rollen hat, sieht, was sie zusammen öffnen: *Finanzen und Buchhaltung* über eine Rolle und *Datenschutz* über eine andere ist
-beides; eine Rolle, die für alle Kategorien gilt, öffnet alle. Administratorinnen und Administratoren sehen immer alles. Eine Rolle muss
-mindestens eine Kategorie wählen; ohne das Recht *Protokoll* fällt die Auswahl weg. Die Liste der Rollen zeigt die Auswahl, z. B.
-*Protokoll (Ansehen: Finanzen und Buchhaltung)*.
-
-Beispiele: Die Sicherheitsbeauftragten prüfen, wer Gesundheitsdaten gelesen oder geändert hat
-(*Gesundheitsdaten*); die Rechnungsprüfung prüft die Buchhaltung (*Finanzen und Buchhaltung*, die Standardrolle unten); Datenschutzbeauftragte
-sehen Exporte, Einwilligungen und Löschungen (*Datenschutz*) und die Anmeldungen (*Anmeldung und Sicherheit*).
+Wer mehrere Rollen hat, sieht, was sie zusammen öffnen. Eine Rolle nur für eigene Veranstaltungen sieht die Änderungen der Anmeldungen zu
+ihren Veranstaltungen im Verlauf einer Person. Administratorinnen und Administratoren sehen immer alles. Die Liste der Rollen nennt die
+Kategorien, z. B. *Protokoll (Ansehen: Finanzen und Buchhaltung)*.
 
 ## Rechnungsprüfung
 
 Die Rolle **Rechnungsprüfung** ist für die Rechnungsprüfer:innen eines Vereins gedacht, die jedes Jahr die Finanzen prüfen (siehe
-[Buchhaltung](accounting.md#welche-abschlüsse-braucht-eine-organisation)). Sie hat *Finanzen: ansehen* und sonst nichts – wer prüft, liest
-die ganze Buchhaltung und ändert nichts:
+[Buchhaltung](accounting.md#welche-abschlüsse-braucht-eine-organisation)). Sie hat *Finanzen: ansehen* und *Protokoll: ansehen* – wer prüft,
+liest die ganze Buchhaltung und ihren Teil des Protokolls und ändert nichts:
 
 | Kann lesen | Wo |
 |---|---|
@@ -98,30 +102,18 @@ die ganze Buchhaltung und ändert nichts:
 | Auslagen mit ihren Belegen, Kontenplan (mit den Ständen der Bank- und Kassakonten und der Eröffnungsbilanz), Kostenstellen, Fonds | *Buchhaltung* |
 | Rechnungen (auch als PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv | *Buchhaltung* |
 | Veranstaltungen mit Preisen, Raten und Teilnehmenden, um sie mit den Rechnungen zu vergleichen | *Veranstaltungen* |
+| wer wann was gebucht, storniert, bezahlt, abgeschlossen oder wieder geöffnet hat, wer den Kontenplan oder ein Budget geändert hat, jeden Bericht, Export und geöffneten Beleg (`journal.posted`, `Invoice.updated`, `Budget.created`, `journal.receipt_viewed` …) | *Administration → Protokoll*, Kategorie *Finanzen und Buchhaltung* |
 
 **Personenbezogene Daten** sieht die Rechnungsprüfung so weit, wie diese Seiten sie zeigen: Namen der Zahlenden und ihre Adresse im PDF
 der Rechnung, Zahlungen, wie sie von der Bank kamen (Name, IBAN, Verwendungszweck), Namen und IBANs bei Rückzahlungen, Namen, Zwecke und
 Belege von Auslagen, Namen in den offenen Posten und im Journal, Teilnehmende von Veranstaltungen mit Stand und ermäßigten
 Plätzen. Die Rechnungsprüfung sieht **nicht** die Personenseiten mit Kontaktdaten, Erziehungsberechtigten, Gruppen, Formulare und Sicherheitsblätter,
-Gesundheitsdaten, Mails und Aussendungen, das Protokoll, die Datenschutzseiten (Löschanträge, Einwilligungen) und die Einstellungen, und
+Gesundheitsdaten, Mails und Aussendungen, den Rest des Protokolls (Anmeldungen, Änderungen an Personen, Gesundheitsdaten, Mails), die Datenschutzseiten (Löschanträge, Einwilligungen) und die Einstellungen, und
 sie kann nicht nach Personen suchen.
 
 Jede Ansicht eines Belegs und jeder Download – Bericht, Berichtspaket, Export – wird im Protokoll vermerkt.
 
-### Rechnungsprüfung mit Protokoll
-
-Die Standardrolle **Rechnungsprüfung mit Protokoll** ist die Rechnungsprüfung plus der Teil des Protokolls, der die Buchhaltung betrifft:
-*Finanzen: ansehen* und *Protokoll: ansehen* nur für die Kategorie *Finanzen und Buchhaltung*. Wer prüft, sieht dann auch, wer wann was
-gebucht, storniert, bezahlt, abgeschlossen oder wieder geöffnet hat, wer den Kontenplan oder ein Budget geändert hat, und jeden Bericht,
-Export und geöffneten Beleg – aber keine Anmeldungen, Änderungen an Personen, Gesundheitsdaten oder Mails.
-
-| | Rechnungsprüfung | Rechnungsprüfung mit Protokoll |
-|---|---|---|
-| die ganze Buchhaltung, nur lesen | ✓ | ✓ |
-| Protokoll: `journal.posted`, `Invoice.updated`, `Budget.created`, `accounting.report_exported`, `journal.receipt_viewed` … | – | ✓ |
-| Protokoll: `login.succeeded`, `Person.updated`, `form.viewed`, `privacy.data_exported` … | – | – |
-
-Geben Sie der Rechnungsprüfung eine der beiden, wie die Generalversammlung es beschlossen hat. Wie bei allen Rollen lassen sich Rechte und Kategorien ändern.
+Ohne Protokoll: *Protokoll* der Rolle auf *Kein Zugriff* stellen.
 
 ## Geschützte Anmelde-Adressen
 

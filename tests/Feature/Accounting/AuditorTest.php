@@ -50,8 +50,8 @@ use Tests\TestCase;
 
 /**
  * The standard role "Auditor" (Rechnungsprüfung): reads everything of the accounting – bookings with their receipts,
- * periods, reports, expense claims, invoices, payments, refunds – and changes nothing. It has no access to
- * people, the audit log or the privacy pages (docs/admin/roles.md, "Auditors").
+ * periods, reports, expense claims, invoices, payments, refunds – and the part of the audit log about it, and changes
+ * nothing. It has no access to people, the rest of the audit log or the privacy pages (docs/admin/roles.md, "Auditors").
  */
 class AuditorTest extends TestCase
 {
@@ -116,11 +116,11 @@ class AuditorTest extends TestCase
             $this->get('/admin/'.$page)->assertOk();
         }
         $this->get('/admin/journal-entries')->assertSee('Shop')->assertDontSee('New booking');
-        // Nothing about people beyond what the finance pages show, no settings, no log, no privacy pages.
-        foreach (['people', 'groups', 'settings/invoices', 'settings/accounting', 'settings/organisation', 'audit-events', 'consents', 'privacy', 'mailings', 'forms', 'roles', 'api-tokens'] as $page) {
+        // Nothing about people beyond what the finance pages show, no settings, no privacy pages; the log of the finance only (AuditCategoriesTest).
+        foreach (['people', 'groups', 'settings/invoices', 'settings/accounting', 'settings/organisation', 'consents', 'privacy', 'mailings', 'forms', 'roles', 'api-tokens'] as $page) {
             $this->get('/admin/'.$page)->assertForbidden();
         }
-        $this->assertSame(['finance' => 'view'], Permissions::ofRole(Role::query()->where('key', 'auditor')->firstOrFail()));
+        $this->assertSame(['finance' => 'view', 'audit' => 'view'], Permissions::ofRole(Role::query()->where('key', 'auditor')->firstOrFail()));
 
         // The receipt of a booking: shown and logged.
         $this->get(route('admin.journal-entries.receipt', $entry->id))->assertOk()->assertHeader('Cache-Control', 'no-store, private');

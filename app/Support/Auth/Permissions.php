@@ -19,11 +19,11 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Who may see and change what. Administrators may do everything; everyone else only what their roles allow.
- * API tokens, roles, mail accounts by default and the system settings stay with administrators.
+ * API tokens and roles stay with administrators.
  */
 class Permissions
 {
-    public const AREAS = ['people', 'events', 'forms', 'finance', 'mailings', 'mail_settings', 'automations', 'settings', 'privacy', 'health', 'audit'];
+    public const AREAS = ['people', 'events', 'forms', 'finance', 'mailings', 'automations', 'settings', 'privacy', 'health', 'audit'];
 
     /** Role => area => view or edit. Not listed = no access. */
     public const DEFAULTS = [
@@ -32,8 +32,7 @@ class Permissions
         'health_officer' => ['people' => 'view', 'events' => 'view', 'health' => 'edit'],
         'leader' => ['people' => 'view', 'events' => 'edit', 'audit' => 'view'], // audit: "Events and registrations" only
         'team' => ['events' => 'view'],
-        'auditor' => ['finance' => 'view'], // reads the accounting, nothing else (0.33)
-        'auditor_with_log' => ['finance' => 'view', 'audit' => 'view'], // and the audit log of the accounting (Role::audit_categories)
+        'auditor' => ['finance' => 'view', 'audit' => 'view'], // reads the accounting and its audit log, nothing else (AuditCategories::ofRole)
         'event_organiser' => ['people' => 'view', 'events' => 'edit'], // own events only, may create them (Role::create_own_events)
     ];
 

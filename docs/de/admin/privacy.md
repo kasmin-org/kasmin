@@ -130,15 +130,14 @@ für die Steuerberatung, mit Aufbau und ob Namen dabei waren), `journal.receipt_
 `supplier_invoice.receipt_viewed`; über die REST-API und MCP auch jedes PDF einer Rechnung (`invoice.pdf_downloaded`), Dokument
 einer Veranstaltung (`event.document_downloaded`) und Briefe- oder Etiketten-PDF (`letters.pdf_downloaded`,
 `labels.pdf_downloaded`), siehe [API](api.md#dateien-über-mcp). Die Rolle
-*Rechnungsprüfung* liest das Protokoll selbst nicht: Es enthält Anmeldungen, IP-Adressen und Änderungen an Personen, die nicht zur
-Buchhaltung gehören. Die Rolle *Rechnungsprüfung mit Protokoll* liest den Teil des Protokolls, der die Buchhaltung betrifft – die
-Kategorie *Finanzen und Buchhaltung* (siehe [Rollen und Rechte](roles.md#rechnungsprüfung)).
+*Rechnungsprüfung* liest nur den Teil des Protokolls, der die Buchhaltung betrifft – die Kategorie *Finanzen und Buchhaltung* –, nicht
+die Anmeldungen, IP-Adressen und Änderungen an Personen (siehe [Rollen und Rechte](roles.md#rechnungsprüfung)).
 
 ### Kategorien des Protokolls
 
 Jeder Eintrag hat **genau eine Kategorie**. Kasmin vergibt sie beim Schreiben aus seiner Aktion, und sie ändert sich nie. Die Liste
-filtert nach Kategorie (*Kategorie*, mehrere zugleich), die Details zeigen sie, und das Recht *Protokoll* einer Rolle kann nur für
-einige Kategorien gelten ([Rollen und Rechte](roles.md#protokoll-alle-oder-ausgewählte-kategorien)).
+filtert nach Kategorie (*Kategorie*, mehrere zugleich), die Details zeigen sie, und das Recht *Protokoll* einer Rolle gilt für die
+Kategorien der Bereiche, die die Rolle sehen darf ([Rollen und Rechte](roles.md#protokoll-die-kategorien-der-bereiche)).
 
 | Nr. | Kategorie (Schlüssel) | Was dazugehört – Beispiele für Aktionen |
 |---|---|---|
@@ -148,10 +147,10 @@ einige Kategorien gelten ([Rollen und Rechte](roles.md#protokoll-alle-oder-ausge
 | 4 | Formulare (`forms`) | Formulare und ihre Felder, ausgefüllte Formulare ohne vertrauliche Felder (`form.saved`), öffentliche Formulare |
 | 5 | Gesundheitsdaten (`health`) | Lesen und Ändern von Sicherheitsblättern und Gesundheitsdaten: Formulare mit vertraulichen Feldern gespeichert oder geöffnet (`form.saved`, `form.viewed`), Listen mit Gesundheitsdaten angesehen oder exportiert (`list.viewed`, `list.exported`), die Mappe der Veranstaltung, Notfallkontakte (`EmergencyContact.created`, `person.emergency_contacts_viewed`), Erinnerungen an fehlende Sicherheitsblätter |
 | 6 | Finanzen und Buchhaltung (`finance`) | Rechnungen, Zahlungen, Rückzahlungen, Buchungen (`journal.posted`), Perioden, Budgets (`Budget.created`, `period.budgets_copied`), Kontenplan, Kostenstellen, Fonds, Auslagen, Lieferant:innen, Anlagen, Bankabgleich, Berichte und Exporte (`accounting.report_exported`), geöffnete Belege, Vorlagen für Rechnungen und Briefe (`DocumentTemplate.updated`) |
-| 7 | Mail und Aussendungen (`mail`) | Mailvorlagen, Mailkonten und Absender, Aussendungen, fehlgeschlagene Mails und ungültige Adressen, der Newsletter und seine Anmeldungen |
+| 7 | Mail und Aussendungen (`mail`) | Mailvorlagen, Aussendungen, fehlgeschlagene Mails und ungültige Adressen, der Newsletter und seine Anmeldungen |
 | 8 | Automatisierungen und Freigaben (`automations`) | Automatisierungen geändert, Läufe angefragt, freigegeben, abgelehnt und ausgeführt (`automation.executed`) |
 | 9 | Datenschutz (`privacy`) | Einwilligungen, Löschanträge, Datenexporte einer Person (`privacy.data_exported`), Anonymisierungen, Löschungen nach der Aufbewahrungsfrist |
-| 10 | Einstellungen und System (`system`) | Einstellungen, Sicherungen, Updates (`system.updated`), Webhooks, importierte Konfiguration und jede Aktion, die Kasmin nicht kennt (z. B. einer älteren Version) |
+| 10 | Einstellungen und System (`system`) | Einstellungen, Mailkonten und Absender, Sicherungen, Updates (`system.updated`), Webhooks, importierte Konfiguration und jede Aktion, die Kasmin nicht kennt (z. B. einer älteren Version) |
 
 Zwei Aktionen hängen davon ab, worum es geht, wie der Eintrag sagt:
 

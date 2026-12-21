@@ -362,7 +362,6 @@ return new class extends Migration
                 $table->boolean('is_admin')->default(false); // may use the admin interface
                 $table->json('permissions')->nullable();
                 $table->string('scope', 8)->default('all'); // all, own
-                $table->json('audit_categories')->nullable();
                 $table->boolean('create_own_events')->default(false);
                 $table->datetimes();
             });

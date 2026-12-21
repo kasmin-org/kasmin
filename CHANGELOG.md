@@ -346,6 +346,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   letters. What should differ on invoices is written into the footer of their document template. The logo takes PNG or JPG (no more WebP or
   GIF: not every mail program and PDF shows them). REST and MCP: `logo` and `organisation_footer` instead of `public_logo` and
   `organisation_legal_footer`; the old keys answer `422`. Docker: `KASMIN_ORGANISATION_FOOTER` instead of `KASMIN_ORGANISATION_LEGAL_FOOTER`.
+- **BREAKING: the form of a role is shorter.** The permission *Audit log* no longer chooses *all* or *selected* of ten categories: a role
+  sees the categories of the areas it may see (who sees the finance sees its log; *Login and security* and *Settings and system* go with
+  the settings), a role for the own events only the changes of the registrations of its events. The area *Mail accounts and senders* is part
+  of *Settings*. One standard role **Auditor** (finance: view, with the log of the finance) replaces *Auditor* and *Auditor with audit
+  log*. No standard role sees more of the log than before ([Roles and permissions](docs/admin/roles.md#audit-log-the-categories-of-the-areas)).
 
 ### Fixed (N11)
 

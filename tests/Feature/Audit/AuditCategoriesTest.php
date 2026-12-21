@@ -24,16 +24,18 @@ use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Tests\TestCase;
 
 /**
- * Every entry of the audit log has exactly one category, derived from its action when it is written; the migration
- * gives it to the entries that are there. The permission "Audit log" of a role counts for all or for chosen categories –
- * entries of the others are not shown, also not in the exports or through REST/MCP. The standard role "Auditor with audit
- * log" sees the category Finance and accounting. See docs/admin/privacy.md, "Categories of the audit log".
+ * Every entry of the audit log has exactly one category, derived from its action when it is written. The permission
+ * "Audit log" of a role counts for the categories of the areas the role may see – entries of the others are not shown, also
+ * not in the exports or through REST/MCP. The standard role "Auditor" sees the category Finance and accounting. See
+ * docs/admin/privacy.md, "Categories of the audit log".
  */
 class AuditCategoriesTest extends TestCase
 {
@@ -206,20 +208,16 @@ class AuditCategoriesTest extends TestCase
         $this->assertSame('forms', $category());
     }
 
-    public function test_the_permission_counts_for_all_or_the_chosen_categories(): void
+    public function test_the_permission_counts_for_the_areas_the_role_sees(): void
     {
         $finance = Audit::record('journal.posted');
         $login = Audit::record('login.failed');
         $privacy = Audit::record('privacy.anonymised');
-        $board = Role::query()->where('key', 'board')->firstOrFail();
-        $board->update(['permissions' => ['audit' => 'view']]);
-        $person = $this->user('board', 'board');
-        $this->assertNull(AuditCategories::visibleTo($person), 'existing roles keep all');
-        $this->actingAs($person)->withSession(['two_factor_passed' => true]);
-        Livewire::test(ListAuditEvents::class)->assertCanSeeTableRecords([$finance, $login, $privacy]);
-
-        $board->update(['audit_categories' => ['finance', 'privacy']]);
+        $treasurer = Role::query()->where('key', 'treasurer')->firstOrFail();
+        $treasurer->update(['permissions' => ['finance' => 'edit', 'privacy' => 'view', 'audit' => 'view']]);
+        $person = $this->user('treasurer', 'treasurer');
         $this->assertSame(['finance', 'privacy'], AuditCategories::visibleTo($person));
+        $this->actingAs($person)->withSession(['two_factor_passed' => true]);
         $page = Livewire::test(ListAuditEvents::class)->assertCanSeeTableRecords([$finance, $privacy])->assertCanNotSeeTableRecords([$login])
             ->filterTable('category', ['privacy'])->assertCanSeeTableRecords([$privacy])->assertCanNotSeeTableRecords([$finance]);
         // The filter offers only the categories the role sees; a hidden entry cannot be opened.
@@ -235,58 +233,79 @@ class AuditCategoriesTest extends TestCase
         $this->assertStringNotContainsString('login.failed', $csv);
         $this->assertSame('system', AuditEvent::query()->where('action', 'table.exported')->latest('id')->firstOrFail()->category, 'the export of the audit log is a system entry');
 
-        // Two roles: their categories together; one that counts for all opens all.
-        $treasurer = Role::query()->where('key', 'treasurer')->firstOrFail();
-        $treasurer->update(['permissions' => ['finance' => 'edit', 'audit' => 'view'], 'audit_categories' => ['security']]);
-        DB::table('role_assignments')->insert(['person_id' => $person->id, 'role_id' => $treasurer->id, 'created_at' => now(), 'updated_at' => now()]);
-        $this->assertSame(['security', 'finance', 'privacy'], AuditCategories::visibleTo($person));
-        $treasurer->update(['audit_categories' => null]);
-        $this->assertNull(AuditCategories::visibleTo($person));
-        // A role without the permission adds nothing; no category chosen means none.
-        $treasurer->update(['permissions' => ['finance' => 'edit'], 'audit_categories' => null]);
-        $board->update(['audit_categories' => []]);
+        // Two roles: their categories together; a role without the permission adds nothing.
+        $board = Role::query()->where('key', 'board')->firstOrFail();
+        DB::table('role_assignments')->insert(['person_id' => $person->id, 'role_id' => $board->id, 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertSame(['finance', 'privacy'], AuditCategories::visibleTo($person), 'the board has no permission "Audit log"');
+        $board->update(['permissions' => ['settings' => 'edit', 'audit' => 'view']]);
+        $this->assertSame(['security', 'finance', 'privacy', 'system'], AuditCategories::visibleTo($person));
+        $board->update(['permissions' => ['settings' => 'edit']]);
+        $treasurer->update(['permissions' => ['finance' => 'edit', 'privacy' => 'view']]);
         $this->assertSame([], AuditCategories::visibleTo($person));
         $this->assertSame(0, AuditCategories::visible(AuditEvent::query(), $person)->count());
         $this->assertNull(AuditCategories::visibleTo($this->admin), 'administrators see all');
         $this->assertSame(0, AuditCategories::visible(AuditEvent::query())->count(), 'nobody logged in: nothing');
     }
 
-    public function test_the_role_form_chooses_all_or_some_categories(): void
+    /**
+     * The standard roles that see each category – before the categories followed from the areas, the leader saw the
+     * registrations of its events and the auditor with audit log the accounting; nobody else but the administrators.
+     *
+     * @return array<string, array{0: string, 1: list<string>}>
+     */
+    public static function categories(): array
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        $board = Role::query()->where('key', 'board')->firstOrFail();
-        Livewire::test(ManageRoles::class)->mountTableAction('edit', $board)
-            ->fillForm(['permissions' => ['audit' => 'view'], 'audit_scope' => 'selected', 'audit_categories' => []])
-            ->callMountedTableAction()->assertHasTableActionErrors(['audit_categories']);
-        Livewire::test(ManageRoles::class)->callTableAction('edit', $board, ['permissions' => ['audit' => 'view', 'finance' => 'edit'], 'audit_scope' => 'selected', 'audit_categories' => ['finance', 'privacy']])
-            ->assertHasNoTableActionErrors();
-        $this->assertSame(['finance', 'privacy'], $board->refresh()->audit_categories);
-        Livewire::test(ManageRoles::class)->assertSee('Audit log (View: Finance and accounting, Data protection)')
-            ->mountTableAction('edit', $board)->assertSchemaStateSet(['audit_scope' => 'selected', 'audit_categories' => ['finance', 'privacy']]);
-        Livewire::test(ManageRoles::class)->callTableAction('edit', $board, ['permissions' => ['audit' => 'view'], 'audit_scope' => 'all'])->assertHasNoTableActionErrors();
-        $this->assertNull($board->refresh()->audit_categories);
-        // Without the permission, no categories are kept.
-        $board->update(['audit_categories' => ['finance']]);
-        Livewire::test(ManageRoles::class)->callTableAction('edit', $board, ['permissions' => ['audit' => null]])->assertHasNoTableActionErrors();
-        $this->assertNull($board->refresh()->audit_categories);
-        $this->assertArrayNotHasKey('audit', Permissions::ofRole($board));
+        $before = ['events' => ['administrator', 'leader'], 'finance' => ['administrator', 'auditor']];
+
+        return array_combine(AuditCategories::CATEGORIES, array_map(fn (string $category) => [$category, $before[$category] ?? ['administrator']], AuditCategories::CATEGORIES));
     }
 
-    public function test_the_role_auditor_with_audit_log(): void
+    /** @param  list<string>  $seenBy */
+    #[DataProvider('categories')]
+    public function test_a_category_is_seen_by_no_more_standard_roles_than_before_and_never_without_its_area(string $category, array $seenBy): void
     {
-        $role = Role::query()->where('key', 'auditor_with_log')->firstOrFail();
-        $this->assertSame(['Auditor with audit log', true, ['finance']], [$role->label(), $role->is_admin, $role->audit_categories]);
+        $roles = Role::query()->whereIn('key', array_keys(Defaults::ROLES))->orderBy('id')->get();
+        $this->assertCount(count(Defaults::ROLES), $roles);
+        $sees = $roles->filter(fn (Role $role) => in_array($category, AuditCategories::ofRole($role) ?? AuditCategories::CATEGORIES, true))->pluck('key')->all();
+        $this->assertSame($seenBy, array_values($sees));
+
+        // A role with the permission "Audit log" and every area but the one of the category does not see it; with that area it does.
+        $area = AuditCategories::AREA[$category];
+        $others = array_fill_keys(array_diff(Permissions::AREAS, [$area]), 'edit');
+        $role = Role::query()->create(['key' => 'own_test', 'name' => 'Test', 'is_admin' => true, 'permissions' => $others]);
+        $this->assertNotContains($category, (array) AuditCategories::ofRole($role));
+        $role->update(['permissions' => [$area => 'view', 'audit' => 'view']]);
+        $this->assertContains($category, (array) AuditCategories::ofRole($role));
+        $role->update(['permissions' => [$area => 'edit']]);
+        $this->assertSame([], AuditCategories::ofRole($role), 'without the permission "Audit log" nothing');
+        // A role for the own events reads only the changes of the registrations of its events.
+        $role->update(['permissions' => [$area => 'edit', 'audit' => 'view'], 'scope' => 'own']);
+        $this->assertSame($category === 'events' ? ['events'] : [], AuditCategories::ofRole($role));
+    }
+
+    public function test_the_role_form_has_no_choice_of_categories_and_the_list_names_them(): void
+    {
+        $this->assertFalse(Schema::hasColumn('roles', 'audit_categories'));
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $treasurer = Role::query()->where('key', 'treasurer')->firstOrFail();
+        Livewire::test(ManageRoles::class)->callTableAction('edit', $treasurer, ['permissions' => ['people' => 'view', 'finance' => 'edit', 'audit' => 'view']])
+            ->assertHasNoTableActionErrors();
+        Livewire::test(ManageRoles::class)->assertSee('Audit log (View: People and memberships, Finance and accounting)');
+    }
+
+    public function test_one_role_auditor_reads_the_accounting_and_its_log(): void
+    {
+        $this->assertFalse(Role::query()->where('key', 'auditor_with_log')->exists());
+        $role = Role::query()->where('key', 'auditor')->firstOrFail();
+        $this->assertSame(['Auditor', true], [$role->label(), $role->is_admin]);
         $this->assertSame(['finance' => 'view', 'audit' => 'view'], Permissions::ofRole($role));
-        $this->assertSame(['finance' => 'view'], Permissions::ofRole(Role::query()->where('key', 'auditor')->firstOrFail()), 'the auditor stays without the log');
-        $auditor = $this->user('auditor_with_log', 'audrey');
-        $plain = $this->user('auditor', 'alex');
+        $this->assertSame(['finance'], AuditCategories::ofRole($role));
+        $auditor = $this->user('auditor', 'audrey');
         $journal = Audit::record('journal.posted');
         $login = Audit::record('login.succeeded');
         $this->actingAs($auditor)->withSession(['two_factor_passed' => true]);
         $this->get('/admin/audit-events')->assertOk();
         Livewire::test(ListAuditEvents::class)->assertCanSeeTableRecords([$journal])->assertCanNotSeeTableRecords([$login]);
-        $this->actingAs($plain)->withSession(['two_factor_passed' => true]);
-        $this->get('/admin/audit-events')->assertForbidden();
     }
 
     public function test_rest_and_mcp_filter_by_category(): void

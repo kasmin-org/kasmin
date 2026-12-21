@@ -120,7 +120,7 @@ class MailTestModeTest extends TestCase
     public function test_only_administrators_see_and_change_it(): void
     {
         Settings::set('mail_test_address', 'old@example.org');
-        $role = Role::query()->create(['key' => 'mail_admin', 'name' => 'Mail settings', 'is_admin' => true, 'permissions' => ['mail_settings' => 'edit']]);
+        $role = Role::query()->create(['key' => 'mail_admin', 'name' => 'Mail settings', 'is_admin' => true, 'permissions' => ['settings' => 'edit']]);
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => $role->id]);
         $this->actingAs(self::loginAddress($person->id, 'mail@example.org'))->withSession(['two_factor_passed' => true]);
@@ -132,7 +132,7 @@ class MailTestModeTest extends TestCase
     public function test_the_address_never_reaches_the_page_of_somebody_else(): void
     {
         Settings::set('mail_test_address', 'old@example.org');
-        $role = Role::query()->create(['key' => 'mail_admin', 'name' => 'Mail settings', 'is_admin' => true, 'permissions' => ['mail_settings' => 'edit']]);
+        $role = Role::query()->create(['key' => 'mail_admin', 'name' => 'Mail settings', 'is_admin' => true, 'permissions' => ['settings' => 'edit']]);
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => $role->id]);
         $this->actingAs(self::loginAddress($person->id, 'mail@example.org'))->withSession(['two_factor_passed' => true]);

@@ -21,6 +21,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\RoleAssignment;
+use App\Support\Audit\AuditCategories;
 use App\Support\Auth\Permissions;
 use App\Support\Install\Defaults;
 use App\Support\People\Duplicates;
@@ -63,11 +64,12 @@ class PermissionsTest extends TestCase
 
         return [
             'administrator' => ['administrator', $all],
-            'board' => ['board', array_values(array_diff($all, ['mail-accounts/create', 'audit-events', 'api-tokens', 'webhooks', 'roles', 'system', 'backups', 'updates', 'settings/global']))],
+            // The mail accounts belong to the settings.
+            'board' => ['board', array_values(array_diff($all, ['audit-events', 'api-tokens', 'webhooks', 'roles', 'system', 'backups', 'updates', 'settings/global']))],
             'treasurer' => ['treasurer', ['people', 'groups', 'membership-types', 'events', 'invoices', 'payments', 'refunds', 'settings/invoices', 'reports']],
             'health_officer' => ['health_officer', ['people', 'groups', 'events', 'event-series', 'event-templates', 'reports']],
             'leader' => ['leader', []], // without own events; with own events: OwnEventsTest
-            'auditor' => ['auditor', ['events', 'invoices', 'payments', 'refunds', 'reports']], // the accounting only: no consents, no audit log (0.33)
+            'auditor' => ['auditor', ['events', 'invoices', 'payments', 'refunds', 'audit-events', 'reports']], // the accounting and its part of the audit log; no consents
         ];
     }
 
@@ -160,7 +162,7 @@ class PermissionsTest extends TestCase
     {
         $role = Role::query()->where('key', 'leader')->firstOrFail();
         $this->assertSame('view', Permissions::ofRole($role)['audit'] ?? null);
-        $this->assertSame(['events'], $role->auditCategories());
+        $this->assertSame(['events'], AuditCategories::ofRole($role));
     }
 
     public function test_permissions_of_a_role_can_be_changed(): void

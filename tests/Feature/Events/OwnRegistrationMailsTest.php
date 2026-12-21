@@ -86,4 +86,15 @@ class OwnRegistrationMailsTest extends TestCase
         app(Registrations::class)->tell('registration_confirmation', $ada);
         $this->assertSame(['ada@example.org'], $this->addresses($last));
     }
+
+    public function test_what_somebody_of_unknown_age_registered_itself_stays_its_own(): void
+    {
+        // Without a date of birth the guardianship never ends by itself: an old legal guardian must not read the mails of an adult.
+        $sam = $this->ownRegistration('Sam', '2012-05-01');
+        $sam->person?->forceFill(['birth_date' => null])->save();
+        $sam->setRelation('person', $sam->person?->fresh());
+        $this->assertTrue($sam->isOwnOfAdult());
+        $this->assertSame([$sam->person_id], array_map(fn (Person $p) => $p->id, Routing::recipients('registration_confirmation', $sam->person ?? new Person, $sam)));
+        $this->assertSame([$sam->person_id], array_map(fn (Person $p) => $p->id, Families::group(collect([$sam]))->sole()['recipients']));
+    }
 }

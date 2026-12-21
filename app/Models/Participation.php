@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Events\Waitlist;
-use App\Support\Finance\Billing;
+use App\Support\People\Children;
 use App\Support\People\EventMemberships;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -92,13 +92,16 @@ class Participation extends BaseModel
     }
 
     /**
-     * Registered by the person itself while of legal age at the start of the event: its mails go to it alone. What a minor
-     * registered itself is the business of its legal guardians too – they see it in the portal and pay its invoice
-     * (Billing::byGuardian) –, so they get its mails as well.
+     * Registered by the person itself while of legal age at the start of the event – or of unknown age: its mails go to it
+     * alone. A guardianship ends by itself only with a date of birth, so without one an old legal guardian would otherwise read
+     * the mails of an adult. What a known minor registered itself is the business of its legal guardians too – they see it in
+     * the portal and pay its invoice (Billing::byGuardian) –, so they get its mails as well.
      */
     public function isOwnOfAdult(): bool
     {
-        return $this->isOwn() && ! Billing::byGuardian($this);
+        $age = $this->person?->ageAt($this->event?->starts_at);
+
+        return $this->isOwn() && ($age === null || $age >= Children::ADULT_AGE);
     }
 
     /**

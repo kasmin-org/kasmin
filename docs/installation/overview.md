@@ -24,7 +24,7 @@ The set-up script checks the rest for you and says what is missing. The full lis
 
 ## Example
 
-Sportverein Beispieltal has web space at a hosting company and the subdomain `kasmin.example.org`. The treasurer creates an empty database in the control panel, uploads the set-up script and follows the seven steps. After about 20 minutes Kasmin is installed. Then she sets up the cron job.
+Sportverein Beispieltal has web space at a hosting company and the subdomain `kasmin.example.org`. The treasurer Peter Hofer creates an empty database in the control panel, uploads the set-up script and follows the seven steps. After about 20 minutes Kasmin is installed. Then he sets up the cron job.
 
 ## What comes next
 

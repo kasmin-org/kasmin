@@ -21,9 +21,9 @@ old system can keep running until you switch over.
 
 ## Example
 
-Musikverein Musterdorf keeps 120 members in an Excel table. The secretary saves it as `members.xlsx` (columns `source_id`, `first_name`, `last_name`,
+Musikverein Musterdorf keeps 60 members in an Excel table. The secretary saves it as `members.xlsx` (columns `source_id`, `first_name`, `last_name`,
 `birth_date`, `email`, `membership_type`, `membership_start`), runs a dry run (3 errors: dates in the wrong format, fixed in the table within a minute)
-and imports 120 new people. In autumn she imports the same file again: Kasmin updates the 7 people who changed.
+and imports 60 new people. In autumn she imports the same file again: Kasmin updates the 5 people who changed.
 
 ## How it works
 

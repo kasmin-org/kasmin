@@ -26,7 +26,7 @@ Ferienlager Waldwiese imports the statement of 1 to 14 July 2027:
 
 | Day | Amount | Reference | What Kasmin does |
 |---|---|---|---|
-| 3 July | +615.00 | 2027-12 Berger | matches the invoice 2027-12 (invoice number in the text) |
+| 3 July | +455.00 | 2027-12 Berger | matches the invoice 2027-12 (invoice number in the text) |
 | 6 July | +120.00 | Thanks from the parish | leaves the payment unmatched; you book it on *Donations* |
 | 2 July | −61.70 | Refund expenses, Kim Example | confirms the payout of 1 July, books nothing new |
 | 5 July | −12.40 | Account fee June | finds no booking; you book it on *Bank fees* |

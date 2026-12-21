@@ -16,7 +16,7 @@ next one – on request together with the people registered.
 ## Example
 
 Ferienlager Waldwiese has finished the camp 2026. For 2027 the treasurer chooses **Copy** in the menu of the camp 2026, enters 31 July 2027 as the
-start and takes along the 38 children and 3 waiting ones. All dates move by the same number of days; the new event is a **draft**, nobody gets a mail or an invoice.
+start and takes along the 120 children and 6 waiting ones. All dates move by the same number of days; the new event is a **draft**, nobody gets a mail or an invoice.
 
 ## How to
 

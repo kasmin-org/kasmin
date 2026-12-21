@@ -8,9 +8,9 @@ event. How much of this you see depends on your [role](roles.md).
 
 ## Example
 
-On Monday morning Lena Beispiel of the **Ferienlager Waldwiese** opens the dashboard. The block of the series *Ferienlager* says: starts
-in 41 days, 62 registrations, 3 on the waitlist, 6 places free. Under *To do today* there are *Approvals waiting: 2* and *Assign payments:
-5*. Above, a red line warns: *Bus overbooked: Ferienlager 2027 – 2 too many*. Lena opens the approvals, then the payments, and the line
+On Monday morning Julia Steiner of the **Ferienlager Waldwiese** opens the dashboard. The block of the series *Ferienlager* says: starts
+in 41 days, 114 registrations, 3 on the waitlist, 6 places free. Under *To do today* there are *Approvals waiting: 2* and *Assign payments:
+5*. Above, a red line warns: *Bus overbooked: Ferienlager 2027 – 2 too many*. Julia opens the approvals, then the payments, and the line
 *All done – nothing is waiting.* replaces the list.
 
 ## How to do it
@@ -70,16 +70,15 @@ accounting: every booking line on an expense account that names the event – ex
 you chose the **event**. A down payment from an earlier period counts as soon as Kasmin moves it into the period of the event; until
 then it appears below the table. The overhead allocation does not count.
 
-Example *Ferienlager Waldwiese 2029*, 20 participants:
+Example *Ferienlager Waldwiese 2027*, 120 participants:
 
 ```text
- Invoiced                                 8,400.00
- Costs (booked for the event)             2,936.60
-   – Accommodation                        1,000.00   (down payment of 2027, moved)
-   – Catering                             1,840.00
-   – Travel                                  96.60
- Result                                   5,463.40
- Costs per participant (20)                 146.83
+ Invoiced                                40,800.00
+ Costs (booked for the event)            27,600.00
+   – Accommodation                       18,000.00   (down payment of 2026, moved)
+   – Catering                             9,600.00
+ Result                                  13,200.00
+ Costs per participant (120)                230.00
 ```
 
 Costs without an event count for none. Without accounting the section shows only the income.

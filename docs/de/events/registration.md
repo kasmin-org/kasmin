@@ -16,7 +16,7 @@ können. Erziehungsberechtigte und Erwachsene melden sich im Portal oder mit ein
 
 ## Beispiel
 
-Das Ferienlager Waldwiese hat 30 Plätze für Kinder. 30 Kinder sind angemeldet, Kim und Lou stehen auf der Warteliste.
+Das Ferienlager Waldwiese hat 120 Plätze für Kinder. 120 Kinder sind angemeldet, Kim und Lou stehen auf der Warteliste.
 
 ```text
  Ada storniert ──► ein Platz wird frei ──► Angebot an Kim (Antwort bis 12. Mai)

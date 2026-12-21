@@ -15,8 +15,8 @@ brauchen keine Datei. Der Import ist derselbe wie bei einer Tabelle ([Importiere
 
 ## Beispiel
 
-Der Kleingartenverein Sonnenwiese hat 300 Mitglieder in Webling. Im März importiert er sie, im April noch einmal: Der Probelauf
-sagt *neu 4, aktualisieren 296* (auch unveränderte Personen zählen als *aktualisieren*), und der Import ändert die 6 geänderten Adressen. Am Umstiegstag
+Der Kleingartenverein Sonnenwiese hat 62 Mitglieder in Webling. Im März importiert er sie, im April noch einmal: Der Probelauf
+sagt *neu 2, aktualisieren 60* (auch unveränderte Personen zählen als *aktualisieren*), und der Import ändert die 3 geänderten Adressen. Am Umstiegstag
 läuft der letzte Import; danach pflegt der Verein alles nur noch in Kasmin.
 
 ## So geht's

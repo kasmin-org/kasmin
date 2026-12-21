@@ -15,9 +15,9 @@ Person kann sich selbst ein- und austragen, und jede Newsletter-Mail enthält ei
 
 ## Beispiel
 
-Der Kleingartenverein Sonnenwiese hat 240 Mitglieder; 95 haben sich im Portal für den Newsletter eingetragen, 60 Interessierte über das
-öffentliche Formular auf der Website. Ein Newsletter ohne weitere Empfängerwahl geht an alle 155. Wählt der Verein dazu die Gruppe
-*Mitglieder*, geht er nur an die 95 davon, die eingetragen sind; die übrigen 145 stehen in der Vorschau als *nicht für den Newsletter eingetragen*.
+Der Kleingartenverein Sonnenwiese hat 62 Mitglieder; 40 haben sich im Portal für den Newsletter eingetragen, 25 Interessierte über das
+öffentliche Formular auf der Website. Ein Newsletter ohne weitere Empfängerwahl geht an alle 65. Wählt der Verein dazu die Gruppe
+*Mitglieder*, geht er nur an die 40 davon, die eingetragen sind; die übrigen 22 stehen in der Vorschau als *nicht für den Newsletter eingetragen*.
 
 ## So geht's
 

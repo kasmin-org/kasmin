@@ -8,9 +8,9 @@ Altersgruppen, Kosten und Einnahmen je Veranstaltung. Wer wie viel davon sieht, 
 
 ## Beispiel
 
-Am Montagmorgen öffnet Lena Beispiel vom **Ferienlager Waldwiese** das Dashboard. Der Block der Reihe *Ferienlager* sagt: Beginn in
-41 Tagen, 62 Anmeldungen, 3 auf der Warteliste, 6 freie Plätze. Unter *Heute zu tun* stehen *Wartende Freigaben: 2* und
-*Zahlungen zuordnen: 5*. Darüber warnt eine rote Zeile: *Bus überbucht: Ferienlager 2027 – 2 zu viel*. Lena öffnet die Freigaben,
+Am Montagmorgen öffnet Julia Steiner vom **Ferienlager Waldwiese** das Dashboard. Der Block der Reihe *Ferienlager* sagt: Beginn in
+41 Tagen, 114 Anmeldungen, 3 auf der Warteliste, 6 freie Plätze. Unter *Heute zu tun* stehen *Wartende Freigaben: 2* und
+*Zahlungen zuordnen: 5*. Darüber warnt eine rote Zeile: *Bus überbucht: Ferienlager 2027 – 2 zu viel*. Julia öffnet die Freigaben,
 dann die Zahlungen, und die Zeile *Alles erledigt – nichts wartet.* ersetzt die Liste.
 
 ## So geht’s
@@ -74,16 +74,15 @@ kommen aus der Buchhaltung: jede Buchungszeile auf einem Aufwandskonto, die die 
 eingegebene Buchungen, bei denen Sie die **Veranstaltung** gewählt haben. Eine Anzahlung aus einer früheren Periode zählt, sobald Kasmin sie
 in die Periode der Veranstaltung umbucht; bis dahin steht sie unter der Tabelle. Die Umlage der Verwaltung zählt nicht.
 
-Beispiel *Ferienlager Waldwiese 2029*, 20 Teilnehmende:
+Beispiel *Ferienlager Waldwiese 2027*, 120 Teilnehmende:
 
 ```text
- Verrechnet                               8.400,00
- Kosten (für die Veranstaltung gebucht)   2.936,60
-   – Unterkunft                           1.000,00   (Anzahlung von 2027, umgebucht)
-   – Verpflegung                          1.840,00
-   – Fahrtkosten                             96,60
- Ergebnis                                 5.463,40
- Kosten pro teilnehmender Person (20)       146,83
+ Verrechnet                              40.800,00
+ Kosten (für die Veranstaltung gebucht)  27.600,00
+   – Unterkunft                          18.000,00   (Anzahlung von 2026, umgebucht)
+   – Verpflegung                          9.600,00
+ Ergebnis                                13.200,00
+ Kosten pro teilnehmender Person (120)      230,00
 ```
 
 Kosten ohne Veranstaltung zählen für keine. Ohne Buchhaltung zeigt der Abschnitt nur die Einnahmen.

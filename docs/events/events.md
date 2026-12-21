@@ -24,7 +24,7 @@ Ferienlager Waldwiese creates the camp 2027, from 31 July to 7 August, in the se
 
 | Role | Kind | Places | Age | Price | Registered by |
 |---|---|---|---|---|---|
-| Child | Participant | 30 | 8–13 | €420.00 | Legal guardians |
+| Child | Participant | 120 | 8–13 | €340.00 | Legal guardians |
 | Junior counsellor | Team | 5 | 14–15 | €270.00 | Legal guardians |
 | Team | Team | unlimited | from 16 | €0.00 | Team only |
 

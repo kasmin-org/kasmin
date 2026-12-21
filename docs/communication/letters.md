@@ -15,7 +15,7 @@ collect under *Communication → To print* and are printed as **one PDF for wind
 
 ## Example
 
-The Kleingartenverein Sonnenwiese has 184 members, 120 without an e-mail address. The treasurer starts the yearly run of membership fees: 64 members get a mail with the invoice, 120 a letter under *To print*.
+Sportverein Beispieltal has 240 members, 120 without an e-mail address. The treasurer starts the yearly run of membership fees: 120 members get a mail with the invoice, 120 a letter under *To print*.
 She chooses **Print all**; as there are more than 40, the PDF is made in the background. After about half a minute it says *Ready: 120 letters*. She downloads the PDF (240 pages, letter plus invoice), prints, folds,
 puts it into DL window envelopes and then clicks **Mark as printed**. For the general meeting the secretary prints *Address labels* (3 × 8) for the 120 letters: five sheets.
 

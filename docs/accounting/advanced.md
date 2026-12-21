@@ -19,10 +19,10 @@ enter ([The event of a booking](bookings.md#the-event-of-a-booking)).
 | Day | Booking | Debit | Credit |
 |---|---|---|---|
 | 10.03.2026 | supplier invoice of the lodging, with the event | *Prepaid expenses* (→ Accommodation) 1,000.00 | *Payables to suppliers* 1,000.00 |
-| 15.11.2026 | invoices for a deposit of 100.00 for 40 children | *Receivables* 4,000.00 | *Deferred income* (→ Income from events) 4,000.00 |
-| 01.01.2027 | moved by Kasmin | *Accommodation* 1,000.00 and *Deferred income* 4,000.00 | *Prepaid expenses* 1,000.00 and *Income from events* 4,000.00 |
+| 15.11.2026 | invoices for a deposit of 100.00 for 120 children | *Receivables* 12,000.00 | *Deferred income* (→ Income from events) 12,000.00 |
+| 01.01.2027 | moved by Kasmin | *Accommodation* 1,000.00 and *Deferred income* 12,000.00 | *Prepaid expenses* 1,000.00 and *Income from events* 12,000.00 |
 
-The result of 2026 has neither the 1,000.00 nor the 4,000.00 (the balance sheet shows them as a claim and an obligation); 2027 has expense and income, and the
+The result of 2026 has neither the 1,000.00 nor the 12,000.00 (the balance sheet shows them as a claim and an obligation); 2027 has expense and income, and the
 statistics of *Ferienlager 2027* count them.
 
 **When Kasmin moves them:** as soon as the period of the event exists and its first day has come – at night, when you create the period, with

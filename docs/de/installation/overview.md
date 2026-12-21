@@ -24,7 +24,7 @@ Das Setup-Skript prüft den Rest für Sie und sagt, was fehlt. Die vollständige
 
 ## Beispiel
 
-Der Sportverein Beispieltal hat Webspace bei einem Hoster und die Subdomain `kasmin.example.org`. Die Kassierin legt im Kundenmenü des Hosters eine leere Datenbank an, lädt das Setup-Skript hoch und folgt den sieben Schritten. Nach etwa 20 Minuten ist Kasmin installiert. Danach richtet sie den Cronjob ein.
+Der Sportverein Beispieltal hat Webspace bei einem Hoster und die Subdomain `kasmin.example.org`. Der Kassier Peter Hofer legt im Kundenmenü des Hosters eine leere Datenbank an, lädt das Setup-Skript hoch und folgt den sieben Schritten. Nach etwa 20 Minuten ist Kasmin installiert. Danach richtet er den Cronjob ein.
 
 ## So geht es weiter
 

@@ -21,10 +21,10 @@ Personen und verdoppelt niemanden; das alte System kann bis zum Umstieg weiterla
 
 ## Beispiel
 
-Der Musikverein Musterdorf führt 120 Mitglieder in einer Excel-Tabelle. Die Schriftführerin speichert sie als `mitglieder.xlsx`
+Der Musikverein Musterdorf führt 60 Mitglieder in einer Excel-Tabelle. Die Schriftführerin speichert sie als `mitglieder.xlsx`
 (Spalten `source_id`, `first_name`, `last_name`, `birth_date`, `email`, `membership_type`, `membership_start`), lässt einen Probelauf
-laufen (3 Fehler: Datumsangaben im falschen Format, in der Tabelle in einer Minute behoben) und importiert 120 neue Personen. Im
-Herbst importiert sie dieselbe Datei erneut: Kasmin aktualisiert die 7 geänderten Personen.
+laufen (3 Fehler: Datumsangaben im falschen Format, in der Tabelle in einer Minute behoben) und importiert 60 neue Personen. Im
+Herbst importiert sie dieselbe Datei erneut: Kasmin aktualisiert die 5 geänderten Personen.
 
 ## So geht's
 

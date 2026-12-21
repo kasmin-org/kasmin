@@ -21,13 +21,13 @@ Familien sehen ihre Rechnungen im Portal ([Portal: Rechnungen und Zahlungen](../
 
 ## Beispiel
 
-Das Ferienlager Waldwiese verlangt 420,00 € je Kind. Die Anzahlung beträgt 100,00 €, den Rest zahlt man später. Ab dem zweiten
+Das Ferienlager Waldwiese verlangt 340,00 € je Kind. Die Anzahlung beträgt 100,00 €, den Rest zahlt man später. Ab dem zweiten
 Kind einer Familie gibt es 25,00 € Geschwisterrabatt. Mara Berger meldet Jonas und Lena an und bekommt zwei Rechnungen:
 
 | Rechnung | Positionen | Summe |
 |---|---|---|
 | Anzahlung | Anzahlung Jonas 100,00 · Anzahlung Lena 100,00 | 200,00 |
-| Restbetrag | Restbetrag Jonas 320,00 · Restbetrag Lena 320,00 · Geschwisterrabatt (2. Kind) −25,00 | 615,00 |
+| Restbetrag | Restbetrag Jonas 240,00 · Restbetrag Lena 240,00 · Geschwisterrabatt (2. Kind) −25,00 | 455,00 |
 
 ## So geht’s
 

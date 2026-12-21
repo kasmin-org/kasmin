@@ -24,7 +24,7 @@ Das Ferienlager Waldwiese legt das Lager 2027 an, vom 31. Juli bis 7. August, in
 
 | Rolle | Art | Plätze | Alter | Preis | Anmeldung durch |
 |---|---|---|---|---|---|
-| Kind | Teilnahme | 30 | 8–13 | 420,00 € | Erziehungsberechtigte |
+| Kind | Teilnahme | 120 | 8–13 | 340,00 € | Erziehungsberechtigte |
 | Nachwuchs-Betreuung | Team | 5 | 14–15 | 270,00 € | Erziehungsberechtigte |
 | Team | Team | unbegrenzt | ab 16 | 0,00 € | Nur Team |
 

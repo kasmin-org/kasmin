@@ -16,7 +16,7 @@ Dokumente. Mit **Kopieren** machen Sie aus einer vorhandenen Veranstaltung die n
 ## Beispiel
 
 Das Ferienlager Waldwiese hat das Lager 2026 abgeschlossen. Für 2027 wählt der Kassier im Menü des Lagers 2026 **Kopieren**, gibt als Beginn
-den 31. Juli 2027 ein und nimmt die 38 Kinder samt 3 Wartenden mit. Alle Termine verschieben sich um gleich viele Tage; die neue
+den 31. Juli 2027 ein und nimmt die 120 Kinder samt 6 Wartenden mit. Alle Termine verschieben sich um gleich viele Tage; die neue
 Veranstaltung ist ein **Entwurf**, niemand bekommt eine Mail oder Rechnung.
 
 ## So geht’s

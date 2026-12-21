@@ -21,13 +21,13 @@ invoices in the portal ([Portal: Invoices and payments](../portal/invoices.md)).
 
 ## Example
 
-Ferienlager Waldwiese charges 420.00 € per child. The deposit is 100.00 €, the rest is paid later. From the second child of a family
+Ferienlager Waldwiese charges 340.00 € per child. The deposit is 100.00 €, the rest is paid later. From the second child of a family
 on there is a sibling discount of 25.00 €. Mara Berger registers Jonas and Lena and gets two invoices:
 
 | Invoice | Lines | Total |
 |---|---|---|
 | Deposit | Deposit Jonas 100.00 · Deposit Lena 100.00 | 200.00 |
-| Remaining amount | Remaining amount Jonas 320.00 · Remaining amount Lena 320.00 · Sibling discount (2nd child) −25.00 | 615.00 |
+| Remaining amount | Remaining amount Jonas 240.00 · Remaining amount Lena 240.00 · Sibling discount (2nd child) −25.00 | 455.00 |
 
 ## How to
 

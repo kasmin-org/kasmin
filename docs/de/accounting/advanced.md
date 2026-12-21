@@ -20,10 +20,10 @@ Konto und ihre Kostenstelle um. **Ohne Veranstaltung wird nichts abgegrenzt** �
 | Tag | Buchung | Soll | Haben |
 |---|---|---|---|
 | 10.03.2026 | Eingangsrechnung der Unterkunft, mit der Veranstaltung | *Geleistete Anzahlungen* (→ Unterkunft) 1.000,00 | *Verbindlichkeiten aus Lieferungen* 1.000,00 |
-| 15.11.2026 | Rechnungen über 100,00 Anzahlung für 40 Kinder | *Forderungen* 4.000,00 | *Erhaltene Anzahlungen* (→ Einnahmen aus Veranstaltungen) 4.000,00 |
-| 01.01.2027 | von Kasmin umgebucht | *Unterkunft* 1.000,00 und *Erhaltene Anzahlungen* 4.000,00 | *Geleistete Anzahlungen* 1.000,00 und *Einnahmen aus Veranstaltungen* 4.000,00 |
+| 15.11.2026 | Rechnungen über 100,00 Anzahlung für 120 Kinder | *Forderungen* 12.000,00 | *Erhaltene Anzahlungen* (→ Einnahmen aus Veranstaltungen) 12.000,00 |
+| 01.01.2027 | von Kasmin umgebucht | *Unterkunft* 1.000,00 und *Erhaltene Anzahlungen* 12.000,00 | *Geleistete Anzahlungen* 1.000,00 und *Einnahmen aus Veranstaltungen* 12.000,00 |
 
-Das Ergebnis 2026 hat weder die 1.000,00 noch die 4.000,00 (die Bilanz zeigt sie als Anspruch bzw. Verpflichtung); 2027 hat Aufwand und Ertrag, und die
+Das Ergebnis 2026 hat weder die 1.000,00 noch die 12.000,00 (die Bilanz zeigt sie als Anspruch bzw. Verpflichtung); 2027 hat Aufwand und Ertrag, und die
 Statistik von *Ferienlager 2027* zählt sie.
 
 **Wann Kasmin umbucht:** sobald es die Periode der Veranstaltung gibt und ihr erster Tag gekommen ist – nachts, beim Anlegen der Periode, bei

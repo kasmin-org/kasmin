@@ -26,7 +26,7 @@ Das Ferienlager Waldwiese importiert den Auszug vom 1. bis 14. Juli 2027:
 
 | Tag | Betrag | Verwendungszweck | Was Kasmin tut |
 |---|---|---|---|
-| 3. Juli | +615,00 | 2027-12 Berger | ordnet der Rechnung 2027-12 zu (Rechnungsnummer im Text) |
+| 3. Juli | +455,00 | 2027-12 Berger | ordnet der Rechnung 2027-12 zu (Rechnungsnummer im Text) |
 | 6. Juli | +120,00 | Danke von der Pfarre | lässt die Zahlung nicht zugeordnet; Sie buchen sie auf *Spenden* |
 | 2. Juli | −61,70 | Erstattung Auslagen, Kim Example | bestätigt die Auszahlung vom 1. Juli, bucht nichts neu |
 | 5. Juli | −12,40 | Kontoführung Juni | findet keine Buchung; Sie buchen sie auf *Bankspesen* |

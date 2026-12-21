@@ -14,8 +14,8 @@ The import is the same as for a table ([Importing](import.md)): dry run, repeata
 
 ## Example
 
-Kleingartenverein Sonnenwiese has 300 members in Webling. In March it imports them, in April once more: the dry run says *new 4, update 296* (unchanged
-people count as *update* too), and the import changes the 6 changed addresses. On the day of the switch the last import runs; after that the club keeps everything only in Kasmin.
+Kleingartenverein Sonnenwiese has 62 members in Webling. In March it imports them, in April once more: the dry run says *new 2, update 60* (unchanged
+people count as *update* too), and the import changes the 3 changed addresses. On the day of the switch the last import runs; after that the club keeps everything only in Kasmin.
 
 ## How it works
 

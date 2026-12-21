@@ -15,7 +15,7 @@ also register people by hand.
 
 ## Example
 
-Ferienlager Waldwiese has 30 places for children. 30 children are registered, Kim and Lou are on the waitlist.
+Ferienlager Waldwiese has 120 places for children. 120 children are registered, Kim and Lou are on the waitlist.
 
 ```text
  Ada cancels ──► a place becomes free ──► offer to Kim (answer until 12 May)

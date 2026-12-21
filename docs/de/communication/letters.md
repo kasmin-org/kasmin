@@ -16,9 +16,9 @@ gedruckt. **Adressetiketten** gibt es dazu. Kasmin versendet keine Briefe selbst
 
 ## Beispiel
 
-Der Kleingartenverein Sonnenwiese hat 184 Mitglieder, 120 ohne E-Mail-Adresse. Die Kassierin startet den Jahreslauf der Mitgliedsbeiträge: 64 Mitglieder bekommen eine
-Mail mit der Rechnung, 120 einen Brief unter *Zu drucken*. Sie wählt **Alle drucken**; weil es mehr als 40 sind, entsteht das PDF im Hintergrund. Nach etwa einer halben Minute
-steht dort *Fertig: 120 Briefe*. Sie lädt das PDF (240 Seiten, Brief plus Rechnung) herunter, druckt, faltet, steckt es in DL-Fensterkuverts und klickt dann
+Der Sportverein Beispieltal hat 240 Mitglieder, 120 ohne E-Mail-Adresse. Der Kassier startet den Jahreslauf der Mitgliedsbeiträge: 120 Mitglieder bekommen eine
+Mail mit der Rechnung, 120 einen Brief unter *Zu drucken*. Er wählt **Alle drucken**; weil es mehr als 40 sind, entsteht das PDF im Hintergrund. Nach etwa einer halben Minute
+steht dort *Fertig: 120 Briefe*. Er lädt das PDF (240 Seiten, Brief plus Rechnung) herunter, druckt, faltet, steckt es in DL-Fensterkuverts und klickt dann
 auf **Als gedruckt markieren**. Für die Generalversammlung druckt die Schriftführung *Adressetiketten* (3 × 8) für die 120 Briefe: fünf Bögen.
 
 ## So geht's

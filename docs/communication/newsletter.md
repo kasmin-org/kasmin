@@ -15,8 +15,8 @@ newsletter mail has a link to unsubscribe. Kasmin records who agreed and when.
 
 ## Example
 
-The Kleingartenverein Sonnenwiese has 240 members; 95 subscribed in the portal, and 60 interested people through the public form on the website. A newsletter without any further choice of recipients goes to all 155.
-If the club also chooses the group *Members*, it goes only to the 95 of them who are subscribed; the other 145 appear in the preview as *not subscribed to the newsletter*.
+The Kleingartenverein Sonnenwiese has 62 members; 40 subscribed in the portal, and 25 interested people through the public form on the website. A newsletter without any further choice of recipients goes to all 65.
+If the club also chooses the group *Members*, it goes only to the 40 of them who are subscribed; the other 22 appear in the preview as *not subscribed to the newsletter*.
 
 ## How it works
 

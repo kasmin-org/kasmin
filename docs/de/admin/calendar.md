@@ -238,9 +238,7 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
   solange sie abgesagt ist; der Dialog nennt die Zahl der offenen Rechnungen. Mit *Findet doch statt* laufen sie weiter (eine
   inzwischen fällige Erinnerung geht dann hinaus). Beispiel: Anzahlung fällig am 29. Jänner, abgesagt am 2. Februar – keine
   Erinnerung am 5. Februar (7 Tage) und keine am 19. Februar (21 Tage, mit Gebühr); am 20. Februar findet sie doch statt, die
-  Erinnerung nach 21 Tagen geht beim nächsten Lauf hinaus.
-  Auch der Vorschlag, den Platz einer unbezahlten Rechnung freizugeben (Automation *Plätze unbezahlter Rechnungen
-  freigeben*), wartet;
+  Erinnerung nach 21 Tagen geht beim nächsten Lauf hinaus;
 - **die Warteliste ruht**: Eine jetzt stornierte Anmeldung macht einen Platz frei, aber keine Automation bietet
   ihn an, und ein vor der Absage angebotener Platz lässt sich nicht annehmen (das Portal sagt, dass eine Anmeldung derzeit
   nicht möglich ist) – das Angebot bleibt bis zu seiner Frist. Beispiel: 20 angemeldet, 3 auf der Warteliste; die

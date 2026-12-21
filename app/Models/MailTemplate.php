@@ -42,7 +42,7 @@ class MailTemplate extends BaseModel
     /** The group of the standard templates; it is fixed for them. */
     public const STANDARD_GROUPS = [
         'registration_confirmation' => 'registration', 'application_welcome' => 'registration', 'place_offer' => 'registration',
-        'waitlist_position' => 'registration', 'waitlist_offer' => 'registration', 'cancellation_confirmation' => 'registration', 'offer_expired' => 'registration', 'event_cancelled' => 'registration',
+        'waitlist_offer' => 'registration', 'cancellation_confirmation' => 'registration', 'offer_expired' => 'registration', 'event_cancelled' => 'registration',
         'event_information' => 'event', 'form_reminder' => 'form',
         'invoice' => 'invoice', 'payment_reminder' => 'invoice', 'payment_overdue' => 'invoice', 'payment_confirmation' => 'invoice',
         'group_place_offer' => 'membership', 'guardianship_ended' => 'general', 'newsletter' => 'newsletter', 'membership_ended_nonpayment' => 'membership',

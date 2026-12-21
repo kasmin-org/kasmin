@@ -1,7 +1,6 @@
 # Automations and approvals
 
-Automations do recurring work: offering free places to the waitlist, sending invoices and reminders, information
-before an event, closing an event. Each automation has a **trigger**, an **action** with settings and an
+Automations do recurring work: offering free places to the waitlist, sending invoices and reminders, ending memberships that are not paid. Each automation has a **trigger**, an **action** with settings and an
 **execution mode**. Everything is recorded: what was planned, who decided, what happened.
 
 *Administration → Automations → Automations* (administrators and board can edit; the list is visible to all administrative roles).
@@ -148,35 +147,22 @@ once a membership type has days for it.
 | Offer free places to the waitlist | the next person on the waitlist gets an offer with a deadline (default 7 days); mail *Place offered from the waitlist* | when a place becomes free · approval |
 | Check the waitlist daily | the same, e.g. after the capacity was raised | daily 08:00 · approval |
 | Expire unanswered offers | after the deadline the offer is declined and the place is free. Kasmin does this by itself, also while this automation is off; switched on, it only lists the offers in its runs | daily 07:30 · automatic |
-| Deposit invoices / Balance invoices | invoices of the first / last instalment of the payment plan per paying person, issued and sent ([Invoices](invoices.md)) | by button / 90 days before · approval |
 | Payment reminders | reminders before and after the due date as set under *Invoice settings* ([Invoices](invoices.md)); **active** | daily · approval |
 | Correct invoices | credit note and new invoice where an issued invoice no longer fits; **active** | daily · approval |
-| Release places of unpaid invoices | cancels places still unpaid some days (default 14) after the last reminder | daily · approval |
 | Membership fees | the yearly membership fees of a chosen year per paying person ([Memberships](memberships.md#membership-types-and-fees)) | by button · approval |
 | Membership fees per period | the invoices of the periods (month, quarter, half year, year) of the membership types that invoice by themselves – on the first day of the period or some days before –, one per paying person, membership type and period; **active** | daily 06:30 · automatic, approval per membership type |
 | Joining fee invoice | the invoice of the joining fee (with instalments: the first one) at once when somebody joins – person page, REST/MCP, confirmed application form; **active** | new membership · automatic |
 | End memberships on non-payment | ends memberships whose fee invoice is still unpaid the days of their type after the last reminder – on the last day of the last period paid, later unpaid fee invoices cancelled; mail *Membership ended on non-payment* to the member or its legal guardians, a summary to the administrators ([Memberships](memberships.md#ending-on-non-payment)); **active** | daily 09:45 · approval (always) |
 | Form reminders | participants (or their legal guardians) with a missing or unconfirmed form – every form asked for for events (e.g. the safety sheet), one mail per family and form with the template *Reminder of a form* –, every 7 days, at most 4 times, for events in the next 60 days; then a "still missing" notification to the team | daily 18:00 · approval |
-| Information before the event | template *Event information* to all participants (or their legal guardians) | 14 days before · approval |
-| Close the event | registered participants become "attended" | 1 day after · approval |
 
 While *Use children and legal guardians* is off ([Families](families.md)), the mails of all automations go to the person itself.
 
 The participants of the last event are taken over by *Copy* at the event, with its waitlist, not by an automation
 ([Taking participants along](event-planning.md#taking-participants-along)).
 
-An invoice run does not name one instalment, as it runs for whatever event it is started with: its setting
-*Instalment* is the position in the payment plan of that event – *1st instalment*, *2nd instalment*, *3rd instalment*
-or *Last instalment*, in the order of the plan. The form reminders choose their form by its name; a chosen form is reminded of only while it is asked for for events.
+The form reminders choose their form by its name; a chosen form is reminded of only while it is asked for for events.
 
-Good to know:
-
-- **Limitation:** the position counts in the order of the plan. If a plan of yours starts with another instalment – e.g. a
-  membership fee before the deposit –, *1st instalment* is that one: choose *2nd instalment* in *Deposit invoices* then.
-  The same at the end: if an instalment follows the balance (e.g. a bus fee), *Last instalment* is that one – check
-  *Balance invoices* if a plan of yours looks like that. By default both automations ask for approval before they
-  send anything, and the approval shows the instalment of every invoice.
-- **Advantage:** one automation fits every event and every language, whatever the instalments are called.
+What a button already does has no automation of its own: the status of many registrations changes with the bulk action *Change status* in the list of registrations, the place on the waitlist shows in the portal, overdue invoices have a filter, instalment invoices come with *Invoice run* in the invoices, and a mail to the participants is a mailing with *Send from*. Whoever wants it automatic builds an own automation (a trigger and the step *Send a mail*, *Change status* or *Create invoice draft*).
 
 ## Offers in the portal
 

@@ -9,9 +9,11 @@ use App\Models\Automation;
 use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\Invoice;
+use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Events\Registrations;
+use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -108,23 +110,26 @@ class RestApiTest extends TestCase
     {
         $child = Person::factory()->create(['birth_date' => now()->subYears(10)->toDateString()]);
         app(Registrations::class)->register($this->event, $child, 'child');
-        Automation::query()->where('key', 'deposit_invoices')->update(['active' => true]);
+        Automation::query()->create(['name' => 'Confirm all', 'action' => 'custom', 'trigger' => 'manual', 'mode' => 'confirm', 'active' => true,
+            'config' => ['target' => ['source' => 'event', 'statuses' => ['registered']], 'steps' => [['type' => 'set_status', 'status' => 'confirmed']]]]);
 
         $runner = $this->token(['automations:read', 'automations:run']);
-        $this->withToken($runner)->postJson('/api/v1/automations/Deposit%20invoices/preview', ['event' => $this->event->public_id])->assertOk()->assertJsonCount(1, 'data');
-        $run = $this->withToken($runner)->postJson('/api/v1/automations/Deposit%20invoices/run', ['event' => $this->event->public_id])
+        $this->withToken($runner)->postJson('/api/v1/automations/Confirm%20all/preview', ['event' => $this->event->public_id])->assertOk()->assertJsonCount(1, 'data');
+        $run = $this->withToken($runner)->postJson('/api/v1/automations/Confirm%20all/run', ['event' => $this->event->public_id])
             ->assertCreated()->assertJsonPath('data.status', 'pending_approval')->json('data.id');
-        $this->assertSame(0, Invoice::query()->count(), 'an approver token without approvals:decide still needs a human decision');
+        $this->assertSame('registered', Participation::query()->sole()->status, 'an approver token without approvals:decide still needs a human decision');
         $this->withToken($runner)->postJson("/api/v1/automation-runs/{$run}/decision", ['decision' => 'approve'])->assertForbidden();
 
         $decider = $this->token(['automations:read', 'approvals:decide']);
         $this->withToken($decider)->getJson('/api/v1/automation-runs')->assertOk()->assertJsonPath('data.0.id', $run)->assertJsonPath('meta', ['total' => 1, 'page' => 1, 'last_page' => 1]);
         $this->withToken($decider)->postJson("/api/v1/automation-runs/{$run}/decision", ['decision' => 'approve'])->assertOk()->assertJsonPath('data.status', 'done');
-        $this->assertSame(1, Invoice::query()->where('status', 'issued')->count());
+        $this->assertSame('confirmed', Participation::query()->sole()->status);
         $this->assertSame('done', AutomationRun::query()->whereKey((int) $run)->value('status'));
 
         $finance = $this->token(['finance:read', 'finance:write']);
-        $invoice = Invoice::query()->firstOrFail();
+        $invoices = app(Invoices::class);
+        $installment = $this->event->installments()->firstOrFail();
+        $invoice = $invoices->issue($invoices->draftFor($this->event, $installment, $invoices->pendingGroups($this->event, $installment)->firstOrFail(), ...$invoices->billed($this->event)) ?? $this->fail('no draft'));
         $this->withToken($finance)->getJson('/api/v1/invoices?status=issued')->assertOk()->assertJsonPath('meta.total', 1);
         $this->withToken($finance)->postJson("/api/v1/invoices/{$invoice->id}/payments", ['amount' => 100, 'paid_on' => now()->toDateString()])
             ->assertCreated()->assertJsonPath('data.status', 'paid');

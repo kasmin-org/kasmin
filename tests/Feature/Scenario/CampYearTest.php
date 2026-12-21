@@ -18,6 +18,7 @@ use App\Support\Automations\Engine;
 use App\Support\Events\EventStatus;
 use App\Support\Events\Registrations;
 use App\Support\Events\TakeOver;
+use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
@@ -117,7 +118,7 @@ class CampYearTest extends TestCase
         $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'discounts_apply' => true, 'refundable' => true, 'sort' => 2]);
 
         // The team switches on the standard automations it wants to use; all of them ask for an approval.
-        Automation::query()->whereIn('key', ['waitlist_offers', 'waitlist_positions', 'deposit_invoices', 'balance_invoices', 'payment_followup', 'form_reminders', 'close_event'])->update(['active' => true]);
+        Automation::query()->whereIn('key', ['waitlist_offers', 'form_reminders'])->update(['active' => true]);
         $this->assertTrue(Automation::query()->where('key', 'payment_reminders')->value('active'), 'payment reminders are switched on by default');
 
         $this->tick();
@@ -175,9 +176,7 @@ class CampYearTest extends TestCase
     private function depositInvoices(): void
     {
         $this->travelTo(Carbon::parse('2027-01-12 12:00'));
-        $run = app(Engine::class)->trigger($this->automation('deposit_invoices'), 'manual', $this->event, null, $this->board);
-        $this->assertSame('done', $run?->status);
-        $this->assertCount(2, $run->plan, 'families on the waitlist get no invoice');
+        $this->assertSame(2, $this->invoiceRun('deposit'), 'families on the waitlist get no invoice');
 
         $ash = $this->invoice('Ash', 'deposit');
         $birch = $this->invoice('Birch', 'deposit');
@@ -225,18 +224,16 @@ class CampYearTest extends TestCase
         $this->assertSame(0, $this->mails('ash', '%reminder: invoice%'), 'who paid is not reminded');
         $this->assertSame('registered', $this->participation('Bay')->status);
 
-        // 14 days after the last reminder the release of the place is proposed.
-        $this->travelTo(Carbon::parse('2027-03-01 12:00'));
-        $this->tick();
-        $this->assertNull($this->pending('payment_followup'), 'one day too early');
+        // After the last reminder the board decides about the place – by hand, after a call: it cancels the registration.
         $this->travelTo(Carbon::parse('2027-03-02 12:00'));
-        $this->tick();
-        $release = $this->approve('payment_followup');
-        $this->assertSame(['Release the place of Bay Birch'], array_map(fn (array $i) => substr($i['label'], 0, 30), $release->plan));
+        app(Registrations::class)->cancel($this->participation('Bay')->load('event'), 'Invoice not paid');
         $this->assertSame('cancelled', $this->participation('Bay')->status);
         $cancellation = $this->mail('birch', 'Cancellation of Camp 2027: Bay Birch');
-        // Nothing was paid, so the invoice ends with the place (credit note); the mail promises exactly that.
+        // The deposit is not refundable, so the invoice stays until the board cancels it by hand (nothing was paid); the mail says that
+        // open invoices are corrected, and the correction automation does not touch what is owed by the rules of the instalment.
         $this->assertStringContainsString('Open invoices for it are corrected', $cancellation->html);
+        $this->assertSame([], app(Engine::class)->preview($this->automation('invoice_corrections')));
+        app(Invoices::class)->cancel($birch->refresh(), 'Invoice not paid', proposeRefund: false);
         $this->assertSame('cancelled', $birch->refresh()->status);
         $this->assertSame([], app(Engine::class)->preview($this->automation('invoice_corrections')));
 
@@ -257,15 +254,8 @@ class CampYearTest extends TestCase
         $this->assertSame('registered', $this->participation('Cy')->status);
         $this->assertSame(2, $this->mails('cedar', 'Registration for Camp 2027: Cy Cedar'), 'a second confirmation after accepting');
 
-        // The next family hears that it moved up.
-        $this->travelTo(Carbon::parse('2027-03-04 12:00'));
-        $this->tick();
-        $this->approve('waitlist_positions');
-        $this->assertSame(1, $this->mails('dogwood', 'Camp 2027: Dale Dogwood is at position 1'));
-
         // The family that moved up gets its deposit invoice with the next run and pays.
-        $run = app(Engine::class)->trigger($this->automation('deposit_invoices'), 'manual', $this->event, null, $this->board);
-        $this->assertCount(1, $run->plan ?? []);
+        $this->assertSame(1, $this->invoiceRun('deposit'));
         $cedar = $this->invoice('Cedar', 'deposit');
         $this->assertSame(['issued', 10000], [$cedar->status, $cedar->total_cents]);
         $this->travelTo(Carbon::parse('2027-03-08 12:00'));
@@ -278,7 +268,7 @@ class CampYearTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2027-05-04 12:00'));
         $this->tick();
-        $this->assertCount(2, $this->approve('balance_invoices')->plan);
+        $this->assertSame(2, $this->invoiceRun('balance'));
         $ash = $this->invoice('Ash', 'balance');
         $cedar = $this->invoice('Cedar', 'balance');
         // 2 × (400 − 100) − 20 for the younger child
@@ -366,10 +356,10 @@ class CampYearTest extends TestCase
         $this->travelTo(Carbon::parse('2027-08-09 12:00'));
         $this->tick();
         $this->assertSame('finished', $this->event->refresh()->status);
-        $this->assertNull($this->pending('close_event'), 'one day after the end');
-        $this->travelTo(Carbon::parse('2027-08-10 12:00'));
-        $this->tick();
-        $this->assertCount(3, $this->approve('close_event')->plan);
+        // The team marks who took part with the bulk action of the list.
+        foreach ($this->event->participations()->whereIn('status', ['registered', 'confirmed'])->get() as $participation) {
+            app(Registrations::class)->setStatus($participation, 'attended');
+        }
         $this->assertSame(
             ['Alder' => 'attended', 'Aspen' => 'attended', 'Bay' => 'cancelled', 'Cy' => 'attended', 'Dale' => 'waitlist'],
             $this->statuses($this->event),
@@ -417,6 +407,18 @@ class CampYearTest extends TestCase
     {
         app(EventStatus::class)->tick();
         app(Engine::class)->tick();
+    }
+
+    /** The button "Invoice run" of the invoices: drafts per paying person for one instalment, issued and sent; how many invoices were made. */
+    private function invoiceRun(string $installmentKey): int
+    {
+        $installment = $this->event->installments()->where('key', $installmentKey)->firstOrFail();
+        $count = app(Invoices::class)->draftRun($this->event, $installment);
+        foreach (Invoice::query()->where('status', 'draft')->where('installment_id', $installment->id)->get() as $draft) {
+            app(Invoices::class)->issueAndSend($draft);
+        }
+
+        return $count;
     }
 
     private function automation(string $key): Automation

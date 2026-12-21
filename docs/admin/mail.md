@@ -62,7 +62,7 @@ exist. A mail to everybody knows no invoice number:
 | General | mail to everybody or to a group, newsletter, mails about the login | none |
 | Event | information about an event, mailings to its participants | event, registration |
 | Forms | asking for a person form: the template *Reminder of a form* | event, form |
-| Registration and waitlist | confirmation, waitlist position, offer of a place, cancellation | event, registration |
+| Registration and waitlist | confirmation, offer of a place, cancellation | event, registration |
 | Invoice and payment | invoice, payment reminder, overdue notice, payment confirmation | invoice, event |
 | Membership and groups | offer of a place in a group, membership ended on non-payment | group, membership |
 

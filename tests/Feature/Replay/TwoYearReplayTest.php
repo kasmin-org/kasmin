@@ -9,7 +9,6 @@ use App\Models\EventSeries;
 use App\Models\Form;
 use App\Models\Group;
 use App\Models\Invoice;
-use App\Models\InvoiceLine;
 use App\Models\Mailing;
 use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
@@ -25,6 +24,7 @@ use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
 use App\Support\Events\Registrations;
 use App\Support\Events\TakeOver;
+use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
@@ -167,7 +167,7 @@ class TwoYearReplayTest extends TestCase
         $this->admin = self::loginAddress($person->id, 'admin@'.$domain);
 
         $this->series = EventSeries::query()->create(['name' => 'Sommerlager']);
-        Automation::query()->whereIn('key', ['waitlist_offers', 'waitlist_positions', 'deposit_invoices', 'balance_invoices', 'payment_followup', 'form_reminders', 'close_event', 'event_information', 'offer_expiry'])->update(['active' => true]);
+        Automation::query()->whereIn('key', ['waitlist_offers', 'form_reminders', 'offer_expiry'])->update(['active' => true]);
 
         foreach ($this->data['families'] as $family) {
             $this->families[$family['id']] = $family;
@@ -230,11 +230,11 @@ class TwoYearReplayTest extends TestCase
                 $byFamily[$this->source[$id]['family'] ?? $id][] = $r;
             }
             foreach (array_unique(array_filter(array_map(fn (array $r) => $r['deposit']['issued_on'] ?? $r['both']['issued_on'] ?? null, $registrations))) as $date) {
-                $this->on($date, fn () => $this->invoiceRun($year, 'deposit_invoices'));
+                $this->on($date, fn () => $this->invoiceRun($year, false));
             }
             foreach (array_unique(array_filter(array_map(fn (array $r) => $r['balance']['issued_on'] ?? $r['both']['issued_on'] ?? null, $registrations))) as $date) {
                 $this->on($date, fn () => $this->reducedPlaces($year, $byFamily));
-                $this->on($date, fn () => $this->invoiceRun($year, 'balance_invoices'));
+                $this->on($date, fn () => $this->invoiceRun($year, true));
             }
             foreach ($byFamily as $family => $rows) {
                 foreach (['deposit', 'balance', 'both'] as $kind) {
@@ -271,6 +271,7 @@ class TwoYearReplayTest extends TestCase
                 $this->on($camp->copy()->subDays(30)->toDateString(), fn () => $this->bus($year));
                 $this->on($camp->copy()->subDays(14)->toDateString(), fn () => $this->makeGroups($year));
                 $this->on($camp->copy()->subDays(7)->toDateString(), fn () => $this->lists($year));
+                $this->on(Carbon::parse(self::CAMP[$year][1])->addDays(1)->toDateString(), fn () => $this->closeCamp($year));
                 $this->on(Carbon::parse(self::CAMP[$year][1])->addDays(5)->toDateString(), fn () => $this->confirmations($year));
             }
             $weekend = $this->data['seasons'][(string) $year]['weekend'];
@@ -421,11 +422,27 @@ class TwoYearReplayTest extends TestCase
         }
     }
 
-    private function invoiceRun(int $year, string $automation): void
+    /** The button "Invoice run": drafts for the first or the last instalment of the plan, issued and sent. */
+    private function invoiceRun(int $year, bool $last): void
     {
-        $run = app(Engine::class)->trigger(Automation::query()->where('key', $automation)->firstOrFail(), 'manual', $this->camps[$year], null, $this->admin);
-        $this->check($run === null || in_array($run->status, ['done', 'pending_approval'], true), "{$automation} {$year}: ".json_encode($run?->result));
+        $plan = $this->camps[$year]->installments()->orderBy('id')->get();
+        $installment = $last ? $plan->last() : $plan->first();
+        if ($installment === null) {
+            return;
+        }
+        app(Invoices::class)->draftRun($this->camps[$year], $installment);
+        foreach (Invoice::query()->where('event_id', $this->camps[$year]->id)->where('status', 'draft')->where('installment_id', $installment->id)->get() as $draft) {
+            app(Invoices::class)->issueAndSend($draft);
+        }
         $this->approveAll();
+    }
+
+    /** The day after the camp the team marks who took part (bulk action "Change status" in the registrations). */
+    private function closeCamp(int $year): void
+    {
+        foreach (Participation::query()->where('event_id', $this->camps[$year]->id)->whereIn('status', ['registered', 'confirmed'])->get() as $participation) {
+            app(Registrations::class)->setStatus($participation, 'attended');
+        }
     }
 
     /** The family pays what is open for this instalment by bank transfer; the statement is imported. */
@@ -633,7 +650,7 @@ class TwoYearReplayTest extends TestCase
                 });
             }
         }
-        $this->on($issued, fn () => $this->invoiceRun(-$year, 'deposit_invoices'));
+        $this->on($issued, fn () => $this->invoiceRun(-$year, false));
     }
 
     // ---- the system -------------------------------------------------------------------------------------------------
@@ -659,34 +676,8 @@ class TwoYearReplayTest extends TestCase
     private function approveAll(): void
     {
         foreach (AutomationRun::query()->where('status', 'pending_approval')->with('automation')->get() as $run) {
-            $this->attempt('approval of run '.$run->id, fn () => app(Engine::class)->decide($run, $this->admin, true, $run->automation?->key === 'payment_followup' ? $this->latePayers($run) : []));
+            $this->attempt('approval of run '.$run->id, fn () => app(Engine::class)->decide($run, $this->admin, true));
         }
-    }
-
-    /**
-     * The treasurer knows the families: places of people who pay late, but pay, are not released (in the data their
-     * invoices are paid in the end). Returns the items to leave out of the approval.
-     *
-     * @return list<string>
-     */
-    private function latePayers(AutomationRun $run): array
-    {
-        $keep = [];
-        $ids = array_flip(array_map(fn (Person $p) => $p->id, $this->people));
-        foreach ($run->plan ?? [] as $item) {
-            $line = InvoiceLine::query()->with('participation')->find((int) substr((string) $item['key'], 5));
-            $participation = $line?->participation;
-            if ($participation === null) {
-                continue;
-            }
-            $year = array_search($participation->event_id, array_map(fn (Event $e) => $e->id, $this->camps), true);
-            $dataset = $ids[$participation->person_id] ?? null;
-            if ($year !== false && $dataset !== null && isset($this->pays[$year][$dataset])) {
-                $keep[] = (string) $item['key'];
-            }
-        }
-
-        return $keep;
     }
 
     private function attempt(string $what, callable $step): void

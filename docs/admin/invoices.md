@@ -356,8 +356,6 @@ invoice after all, *Assign* books *Donations* 120.00 to *Receivables* 120.00 on 
   (template *Payment reminder (overdue)*), each once per invoice. Paid invoices get none; invoices issued within
   the reminder window get no "due soon" reminder.
 - A **reminder fee** (optional) is an own invoice attached to the reminder; there is no fee on a fee.
-- The automation *Release places of unpaid invoices* proposes to cancel places that are still unpaid some days after the last
-  reminder.
 - The automation *End memberships on non-payment* proposes to end a membership whose fee invoice is still unpaid some
   days after the last reminder (days per membership type): it ends on the last day of the last period paid, and the unpaid fee
   invoices of that and later periods are cancelled with credit notes (with their reminder fees). Invoices with a payment – also a

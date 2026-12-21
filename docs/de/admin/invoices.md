@@ -362,8 +362,6 @@ Die Bank zeigt vom ersten Tag an 500,00, genau wie der Auszug. Stellt sich herau
   (Vorlage *Zahlungserinnerung (überfällig)*), jede einmal pro Rechnung. Bezahlte Rechnungen bekommen keine; Rechnungen, die innerhalb
   der Erinnerungsfrist ausgestellt wurden, bekommen keine Erinnerung „bald fällig“.
 - **Mahnspesen** (optional) sind eine eigene Rechnung, die der Mahnung beiliegt; auf Mahnspesen gibt es keine weiteren Spesen.
-- Die Automatisierung *Plätze unbezahlter Rechnungen freigeben* schlägt vor, Plätze zu stornieren, die einige Tage nach der letzten
-  Mahnung noch unbezahlt sind.
 - Die Automatisierung *Mitgliedschaften bei Nichtzahlung beenden* schlägt vor, eine Mitgliedschaft zu beenden, deren
   Beitragsrechnung einige Tage nach der letzten Mahnung noch offen ist (Tage je Mitgliedsart): Sie endet mit dem letzten Tag des
   letzten bezahlten Zeitraums, die offenen Beitragsrechnungen dieses und späterer Zeiträume werden mit Gutschriften storniert (mit

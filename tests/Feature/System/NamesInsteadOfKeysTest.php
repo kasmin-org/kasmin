@@ -23,7 +23,6 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Automations\Engine;
-use App\Support\Automations\InstallmentPosition;
 use App\Support\Finance\Invoices;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
@@ -95,11 +94,7 @@ class NamesInsteadOfKeysTest extends TestCase
         $this->assertNoKeyField($page);
         $this->assertMatchesRegularExpression('/="data\.installments\.[^"]+\.label"/', $page->html());
 
-        // The invoice run chooses the instalment by its position, the safety sheet reminder its form by name.
-        $run = Automation::query()->where('key', 'deposit_invoices')->firstOrFail();
-        Livewire::test(EditAutomation::class, ['record' => $run->id])
-            ->assertFormFieldExists('config.installment', fn ($field) => $field instanceof Select && array_keys($field->getOptions()) === InstallmentPosition::CHOICES)
-            ->assertFormSet(['config.installment' => 'pos:1'])->assertDontSee('(key)');
+        // The safety sheet reminder chooses its form by name.
         $reminder = Automation::query()->where('action', 'form_reminder')->firstOrFail();
         Livewire::test(EditAutomation::class, ['record' => $reminder->id])
             ->assertFormFieldExists('config.form', fn ($field) => $field instanceof Select && in_array('Safety sheet', $field->getOptions(), true));
@@ -143,7 +138,7 @@ class NamesInsteadOfKeysTest extends TestCase
         Livewire::test(CreateForm::class)->fillForm(['name' => 'safety SHEET', 'kind' => 'person', 'active' => true])->call('create')->assertHasFormErrors(['name']);
         $newsletter = MailTemplate::query()->where('key', 'newsletter')->firstOrFail();
         Livewire::test(EditMailTemplate::class, ['record' => $newsletter->id])->fillForm(['name' => MailTemplate::query()->where('key', 'invoice')->firstOrFail()->label()])->call('save')->assertHasFormErrors(['name']);
-        Livewire::test(CreateAutomation::class)->fillForm(['name' => Automation::query()->where('key', 'deposit_invoices')->firstOrFail()->label()])->call('create')->assertHasFormErrors(['name']);
+        Livewire::test(CreateAutomation::class)->fillForm(['name' => Automation::query()->where('key', 'payment_reminders')->firstOrFail()->label()])->call('create')->assertHasFormErrors(['name']);
 
         $event = $this->event();
         Livewire::test(EditEvent::class, ['record' => $event->id])
@@ -245,25 +240,5 @@ class NamesInsteadOfKeysTest extends TestCase
         $deposit->update(['label' => 'First payment']);
         $this->assertSame(0, $invoices->pendingGroups($event, $deposit->refresh())->count(), 'already invoiced');
         $this->assertSame('First payment', $made->refresh()->installmentName());
-    }
-
-    public function test_an_invoice_run_takes_the_instalment_by_its_position_in_the_plan(): void
-    {
-        $event = $this->event();
-        $balance = $event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_days' => 14, 'sort' => 2]);
-        $deposit = $event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'sort' => 1]);
-        $member = $event->installments()->create(['key' => 'third', 'label' => 'Third', 'kind' => 'fixed', 'amount_cents' => 500, 'sort' => 3]);
-        foreach (['pos:1' => $deposit, 'pos:2' => $balance, 'pos:3' => $member, 'pos:last' => $member, 'pos:4' => null, 'balance' => null, '' => $deposit] as $setting => $expected) {
-            $this->assertSame($expected?->id, InstallmentPosition::resolve($event, $setting)?->id, "setting {$setting}");
-        }
-        // The standard automations: the first and the last instalment.
-        $this->assertSame(['pos:1', 'pos:last'], [Automation::query()->where('key', 'deposit_invoices')->firstOrFail()->setting('installment'), Automation::query()->where('key', 'balance_invoices')->firstOrFail()->setting('installment')]);
-
-        $child = Person::factory()->create(['birth_date' => now()->subYears(10)->toDateString()]);
-        Participation::query()->create(['event_id' => $event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
-        $run = Automation::query()->where('key', 'deposit_invoices')->firstOrFail();
-        $this->assertSame(['Deposit'], array_column(app(Engine::class)->preview($run, $event), 'details'));
-        $run->update(['config' => ['installment' => 'pos:last', 'send' => false]]);
-        $this->assertSame(['Third'], array_column(app(Engine::class)->preview($run->refresh(), $event), 'details'));
     }
 }

@@ -31,16 +31,11 @@ class Engine
         'waitlist_offer' => Actions\WaitlistOffer::class,
         'offer_expiry' => Actions\OfferExpiry::class,
         'group_waitlist_offer' => Actions\GroupWaitlistOffer::class,
-        'waitlist_positions' => Actions\WaitlistPositions::class,
         'mailing_release' => Actions\MailingRelease::class,
-        'invoice_run' => Actions\InvoiceRun::class,
         'custom' => Actions\Custom::class,
-        'send_template' => Actions\SendTemplate::class,
         'form_reminder' => Actions\FormReminder::class,
-        'close_event' => Actions\CloseEvent::class,
         'payment_reminders' => Actions\PaymentReminders::class,
         'invoice_corrections' => Actions\InvoiceCorrections::class,
-        'payment_followup' => Actions\PaymentFollowup::class,
         'membership_invoices' => Actions\MembershipInvoices::class,
         'membership_period_invoices' => Actions\MembershipPeriodInvoices::class,
         'joining_fee_invoices' => Actions\JoiningFeeInvoices::class,
@@ -53,14 +48,11 @@ class Engine
      */
     public const CONFIRM_ONLY = ['membership_nonpayment'];
 
-    /** Actions that work on one event and need it from the trigger or the button. */
-    public const NEEDS_EVENT = ['invoice_run', 'send_template', 'close_event'];
-
     public function __construct(private readonly Approvals $approvals, private readonly Schedule $schedule) {}
 
     public static function needsEvent(Automation $automation): bool
     {
-        return in_array($automation->action, self::NEEDS_EVENT, true) || ($automation->action === 'custom' && Actions\Custom::needsEvent($automation));
+        return $automation->action === 'custom' && Actions\Custom::needsEvent($automation);
     }
 
     public function action(Automation $automation): Action

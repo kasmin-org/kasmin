@@ -36,25 +36,10 @@ class AutomationDefaults
                 'description' => ['de' => 'Nach Ablauf der Frist geht der Platz an die nächste Person.', 'en' => 'After the deadline the place goes to the next person.'],
                 'action' => 'offer_expiry', 'trigger' => 'daily', 'trigger_config' => ['time' => '07:30'], 'mode' => 'automatic',
             ],
-            'deposit_invoices' => [
-                'name' => ['de' => 'Anzahlungsrechnungen', 'en' => 'Deposit invoices'],
-                'description' => ['de' => 'Erstellt und versendet die Anzahlungsrechnungen pro zahlender Person.', 'en' => 'Creates and sends the deposit invoices per paying person.'],
-                'action' => 'invoice_run', 'config' => ['installment' => 'pos:1', 'send' => true], 'trigger' => 'manual', 'mode' => 'confirm',
-            ],
-            'balance_invoices' => [
-                'name' => ['de' => 'Restzahlungsrechnungen', 'en' => 'Balance invoices'],
-                'description' => ['de' => 'Erstellt und versendet die Restzahlungsrechnungen 90 Tage vor Beginn.', 'en' => 'Creates and sends the balance invoices 90 days before the start.'],
-                'action' => 'invoice_run', 'config' => ['installment' => 'pos:last', 'send' => true], 'trigger' => 'before_event', 'trigger_config' => ['days' => 90], 'mode' => 'confirm',
-            ],
             'group_waitlist_offers' => [
                 'name' => ['de' => 'Freie Plätze in Gruppen anbieten', 'en' => 'Offer free places in groups'],
                 'description' => ['de' => 'Bietet freie Plätze in Gruppen mit Warteliste den nächsten Personen an.', 'en' => 'Offers free places in groups with a waitlist to the next people.'],
                 'action' => 'group_waitlist_offer', 'config' => ['offer_days' => 14], 'trigger' => 'daily', 'trigger_config' => ['time' => '09:30'], 'mode' => 'confirm',
-            ],
-            'waitlist_positions' => [
-                'name' => ['de' => 'Neuer Platz auf der Warteliste', 'en' => 'New position on the waitlist'],
-                'description' => ['de' => 'Informiert Familien, wenn ein Kind auf der Warteliste vorgerückt ist.', 'en' => 'Tells families that a child has moved up on the waitlist.'],
-                'action' => 'waitlist_positions', 'trigger' => 'daily', 'trigger_config' => ['time' => '10:00'], 'mode' => 'confirm',
             ],
             'mailing_release' => [
                 'name' => ['de' => 'Aussendungen von KI-Zugängen freigeben', 'en' => 'Approve mailings of AI assistants'],
@@ -65,11 +50,6 @@ class AutomationDefaults
                 'name' => ['de' => 'Zahlungserinnerungen', 'en' => 'Payment reminders'],
                 'description' => ['de' => 'Erinnert vor und nach der Fälligkeit an offene Rechnungen, nach Freigabe.', 'en' => 'Reminds of open invoices before and after the due date, after approval.'],
                 'action' => 'payment_reminders', 'trigger' => 'daily', 'trigger_config' => ['time' => '09:00'], 'mode' => 'confirm', 'active' => true,
-            ],
-            'payment_followup' => [
-                'name' => ['de' => 'Plätze unbezahlter Rechnungen freigeben', 'en' => 'Release places of unpaid invoices'],
-                'description' => ['de' => 'Schlägt 14 Tage nach der letzten Erinnerung vor, den Platz freizugeben.', 'en' => 'Proposes to release the place 14 days after the last reminder.'],
-                'action' => 'payment_followup', 'config' => ['days' => 14], 'trigger' => 'daily', 'trigger_config' => ['time' => '09:15'], 'mode' => 'confirm',
             ],
             'invoice_corrections' => [
                 'name' => ['de' => 'Rechnungen korrigieren', 'en' => 'Correct invoices'],
@@ -104,16 +84,6 @@ class AutomationDefaults
                 'name' => ['de' => 'Erinnerungen an Formulare', 'en' => 'Form reminders'],
                 'description' => ['de' => 'Erinnert Familien mit fehlendem oder unbestätigtem Formular (jedes Formular, das für Veranstaltungen verlangt wird, z. B. das Sicherheitsblatt) alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach Liste an das Team.', 'en' => 'Reminds families with a missing or unconfirmed form (every form asked for for events, e.g. the safety sheet) every 7 days, at most 4 times, for events in the next 60 days; then a list to the team.'],
                 'action' => 'form_reminder', 'config' => ['interval_days' => 7, 'max' => 4, 'window_days' => 60], 'trigger' => 'daily', 'trigger_config' => ['time' => '18:00'], 'mode' => 'confirm',
-            ],
-            'event_information' => [
-                'name' => ['de' => 'Informationen vor der Veranstaltung', 'en' => 'Information before the event'],
-                'description' => ['de' => 'Sendet 14 Tage vor Beginn die Vorlage „Informationen zur Veranstaltung“ an alle Familien.', 'en' => 'Sends the template "Event information" to all families 14 days before the start.'],
-                'action' => 'send_template', 'config' => ['template' => 'event_information', 'statuses' => ['registered', 'confirmed'], 'to' => 'guardians'], 'trigger' => 'before_event', 'trigger_config' => ['days' => 14], 'mode' => 'confirm',
-            ],
-            'close_event' => [
-                'name' => ['de' => 'Veranstaltung abschließen', 'en' => 'Close the event'],
-                'description' => ['de' => 'Markiert angemeldete Teilnehmende einen Tag nach dem Ende als „teilgenommen“.', 'en' => 'Marks registered participants as "attended" one day after the end.'],
-                'action' => 'close_event', 'trigger' => 'after_event', 'trigger_config' => ['days' => 1], 'mode' => 'confirm',
             ],
         ];
     }

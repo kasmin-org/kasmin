@@ -24,7 +24,6 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $offer_expires_at
  * @property int|null $price_cents
  * @property string|null $price_reason
- * @property int|null $notified_position
  * @property bool $priority comes first on the waitlist, decided by the team
  * @property string|null $waitlist_note why (internal), or another note of the team
  * @property Carbon|null $skipped_at

@@ -75,7 +75,7 @@ class LocaleAndTimezoneTest extends TestCase
         $this->assertSame('Sicherheitsblatt', DB::table('forms')->where('id', $sheet->id)->value('name'), 'a plain text');
         $diet = $sheet->fields()->where('key', 'diet')->firstOrFail();
         $this->assertSame(['Ernährung', 'Für die Küche.', 'Vegetarisch'], [$diet->label, $diet->help, $diet->choices->get(1)?->label]);
-        $this->assertSame('Anzahlungsrechnungen', DB::table('automations')->where('key', 'deposit_invoices')->value('name'));
+        $this->assertSame('Freie Plätze der Warteliste anbieten', DB::table('automations')->where('key', 'waitlist_offers')->value('name'));
         $this->assertSame('Vorstand', DB::table('roles')->where('key', 'board')->value('name'));
         $invoice = MailTemplate::query()->where('key', 'invoice')->firstOrFail();
         $this->assertSame(['Rechnung', 'de'], [$invoice->name, $invoice->locale]);

@@ -12,7 +12,6 @@ use App\Models\Participation;
 use App\Models\Role;
 use App\Support\Automations\Actions\Custom;
 use App\Support\Automations\Engine;
-use App\Support\Automations\InstallmentPosition;
 use App\Support\People\RuleInput;
 use App\Support\Records\Records;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -45,8 +44,8 @@ class AutomationInput
 
     /** Settings of the standard actions; actions that are not listed have none. */
     private const array CONFIG_KEYS = [
-        'send_template' => ['template', 'statuses', 'to'], 'invoice_run' => ['installment', 'send'], 'invoice_corrections' => ['send'],
-        'membership_invoices' => ['send', 'year'], 'membership_period_invoices' => ['send'], 'joining_fee_invoices' => ['send'], 'payment_followup' => ['days'], 'waitlist_offer' => ['offer_days'], 'group_waitlist_offer' => ['offer_days'],
+        'invoice_corrections' => ['send'],
+        'membership_invoices' => ['send', 'year'], 'membership_period_invoices' => ['send'], 'joining_fee_invoices' => ['send'], 'waitlist_offer' => ['offer_days'], 'group_waitlist_offer' => ['offer_days'],
         'form_reminder' => ['form', 'interval_days', 'max', 'window_days'],
         'custom' => ['target', 'conditions', 'once', 'steps'],
     ];
@@ -197,24 +196,16 @@ class AutomationInput
     {
         $allowed = self::CONFIG_KEYS[$action] ?? [];
         self::known(array_keys($config), $allowed, 'action '.$action, 'config');
-        if (is_scalar($config['template'] ?? null)) {
-            $config['template'] = Records::require(MailTemplate::query(), $config['template'], 'config.template')->key;
-        }
         if (is_scalar($config['form'] ?? null)) {
             $config['form'] = Records::require(Form::query()->where('kind', 'person'), $config['form'], 'config.form')->key;
         }
         $count = ['nullable', 'integer', 'min:1', 'max:100000'];
         $rules = array_intersect_key([
-            'template' => ['nullable', 'string', 'exists:mail_templates,key'],
-            'statuses' => ['nullable', 'array'],
-            'to' => ['nullable', Rule::in(['guardians', 'person', 'both'])],
-            'installment' => ['nullable', 'string', 'max:32', 'regex:'.InstallmentPosition::PATTERN],
             'send' => ['nullable', 'boolean'],
-            'days' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'year' => ['nullable', 'integer', 'between:2000,2100'],
             'offer_days' => $count, 'interval_days' => $count, 'max' => $count, 'window_days' => $count,
             'form' => ['nullable', 'string', 'exists:forms,key'],
-        ], array_flip($allowed)) + ['statuses.*' => ['string', 'distinct', Rule::in(['registered', 'confirmed', 'offered', 'waitlist', 'attended'])]];
+        ], array_flip($allowed));
         $valid = self::prefixed('config', $config, $rules);
         foreach ($valid as $key => $value) {
             if ($key === 'send') {

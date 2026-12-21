@@ -222,8 +222,7 @@ are for events that repeat within a season; both work together – create the fi
 - **invoices stay, but automatic payment reminders and reminder fees stop** for the invoices of the event while it is
   cancelled; the dialog names the number of open invoices. With *Take place after all* they go on (a reminder that became
   due meanwhile is sent then). Example: deposit due on 29 January, event cancelled on 2 February – no reminder on 5 February
-  (7 days) nor on 19 February (21 days, with fee); reinstated on 20 February, the reminder of 21 days goes out the next run.
-  The proposal to release the place of an unpaid invoice (automation *Release places of unpaid invoices*) waits too;
+  (7 days) nor on 19 February (21 days, with fee); reinstated on 20 February, the reminder of 21 days goes out the next run;
 - **the waitlist stands still**: a registration cancelled now frees a place, but no automation offers it,
   and a place offered before the cancellation cannot be accepted (the portal says that registration is not possible at the
   moment) – the offer stays until its deadline. Example: 20 registered, 3 on the waitlist; the event is cancelled and two

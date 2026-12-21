@@ -63,7 +63,7 @@ es gibt. Eine Mail an alle kennt keine Rechnungsnummer:
 | Allgemein | Mail an alle oder an eine Gruppe, Newsletter, Mails zur Anmeldung | keine |
 | Veranstaltung | Informationen zu einer Veranstaltung, Aussendungen an ihre Teilnehmenden | Veranstaltung, Anmeldung |
 | Formulare | Bitte um ein Personenformular: die Vorlage *Erinnerung an ein Formular* | Veranstaltung, Formular |
-| Anmeldung und Warteliste | Bestätigung, Wartelistenplatz, Platzangebot, Abmeldung | Veranstaltung, Anmeldung |
+| Anmeldung und Warteliste | Bestätigung, Platzangebot, Abmeldung | Veranstaltung, Anmeldung |
 | Rechnung und Zahlung | Rechnung, Zahlungserinnerung, Mahnung, Zahlungsbestätigung | Rechnung, Veranstaltung |
 | Mitgliedschaft und Gruppen | Platzangebot einer Gruppe, Mitgliedschaft wegen Nichtzahlung beendet | Gruppe, Mitgliedschaft |
 

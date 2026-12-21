@@ -2,12 +2,10 @@
 
 namespace Tests\Feature\Finance;
 
-use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Invoice;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Support\Automations\Actions\InvoiceRun;
 use App\Support\Finance\Corrections;
 use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
@@ -108,21 +106,5 @@ class InvoiceRunsAtScaleTest extends TestCase
         $first->update(['status' => 'cancelled', 'cancelled_at' => now()]);
         $this->assertSame(1, app(Corrections::class)->refreshDrafts($event));
         $this->assertSame(6 * 2000, Invoice::query()->where('installment_key', 'balance')->with('lines')->get()->flatMap->lines->sum('discount_cents'));
-    }
-
-    public function test_the_invoice_automation_works_out_the_pending_payers_once_per_run(): void
-    {
-        $automation = Automation::query()->create(['name' => 'Balance', 'action' => 'invoice_run', 'config' => ['installment' => 'pos:last', 'send' => false], 'trigger' => 'manual', 'mode' => 'confirm']);
-        $event = Event::query()->with('roles', 'installments')->findOrFail($this->event->id);
-        $action = app(InvoiceRun::class);
-        $items = $action->plan($automation, $event);
-        $this->assertCount(9, $items);
-
-        [$loads, $results] = $this->participationLoads(fn () => array_map(fn (array $item) => $action->execute($automation, $item, $event), $items));
-
-        $this->assertCount(9, array_filter($results, fn (string $r) => str_starts_with($r, 'invoice ')));
-        $this->assertLessThanOrEqual(2, $loads, 'not again for every item');
-        // Started a second time, the run invoices nobody twice.
-        $this->assertSame(['skipped: already invoiced'], array_values(array_unique(array_map(fn (array $item) => app(InvoiceRun::class)->execute($automation, $item, $event), $items))));
     }
 }

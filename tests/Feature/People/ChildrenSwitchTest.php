@@ -4,7 +4,6 @@ namespace Tests\Feature\People;
 
 use App\Filament\Pages\GlobalSettingsPage;
 use App\Filament\Pages\OrganisationSettingsPage;
-use App\Filament\Resources\Automations\Pages\CreateAutomation;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\RelationManagers\WaitlistRelationManager;
 use App\Filament\Resources\Forms\Pages\CreateForm;
@@ -172,8 +171,6 @@ class ChildrenSwitchTest extends TestCase
 
         Livewire::test(CreateForm::class)->assertFormFieldExists('applies_to', fn (Select $field) => array_keys($field->getOptions()) === ['all', 'adults', 'groups']);
         Livewire::test(CreateMailing::class)->assertFormFieldIsHidden('one_per_family');
-        Livewire::test(CreateAutomation::class)->fillForm(['action' => 'send_template'])
-            ->assertFormFieldExists('config.to', fn (Select $field) => array_keys($field->getOptions()) === ['person']);
         Livewire::test(WaitlistRelationManager::class, ['ownerRecord' => $event, 'pageClass' => EditEvent::class])->assertOk()->assertDontSee(__('events.waitlist_sibling'));
         $this->get('/events/'.$event->public_id)->assertOk()->assertDontSee(__('public.register_child'));
 

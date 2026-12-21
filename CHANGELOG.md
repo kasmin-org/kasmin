@@ -538,6 +538,13 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   ([Login](docs/admin/login.md#children-and-the-minimum-age)).
 - The tables of a job queue and `QUEUE_CONNECTION` (Kasmin never used a queue worker), the developer tool `laravel/tinker`, 129
   texts that nothing used, and the code that read data, logins, settings, backups and files of versions before 0.66.
+- **BREAKING: five shipped automations that repeat a button are gone** – *Close the event*, *New position on the waitlist*, *Release places of
+  unpaid invoices*, *Deposit invoices* and *Balance invoices*, and *Information before the event*. What they did is a button: *Change status* in the
+  list of registrations, the place on the waitlist in the portal, the filter *overdue* and cancelling by hand, *Invoice run* in the invoices, and a mailing with
+  *Send from*. Whoever wants it automatic builds an own automation. With them go the actions, the column `participations.notified_position`, the mail
+  template *New position on the waitlist* and the settings of these actions in the form. REST and MCP: the `action` values `close_event`,
+  `waitlist_positions`, `payment_followup`, `invoice_run` and `send_template` and the settings `template`, `statuses`, `to`, `installment` and `days` of a
+  standard automation are gone (a request that still sends one is answered with `422`).
 
 <!-- N10 -->
 

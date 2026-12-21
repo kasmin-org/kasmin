@@ -50,11 +50,6 @@ class ClubDefaults
                 'description' => $de ? 'Erinnert Teilnehmende ohne ausgefülltes oder bestätigtes Formular (jedes Formular, das für Veranstaltungen verlangt wird) alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach Liste an das Team.'
                     : 'Reminds participants without a filled in or confirmed form (every form asked for for events) every 7 days, at most 4 times, for events in the next 60 days; then a list to the team.',
             ],
-            'waitlist_positions' => ['description' => $de ? 'Informiert Personen auf der Warteliste, wenn sie vorgerückt sind.' : 'Tells people on the waitlist that they have moved up.'],
-            'event_information' => [
-                'description' => $de ? 'Sendet 14 Tage vor Beginn die Vorlage „Informationen zur Veranstaltung“ an alle Teilnehmenden.' : 'Sends the template "Event information" to all participants 14 days before the start.',
-                'config' => ['template' => 'event_information', 'statuses' => ['registered', 'confirmed'], 'to' => 'person'],
-            ],
             'invoice_corrections' => ['description' => $de ? 'Schlägt Korrekturen vor, wenn sich Preise oder Anmeldungen geändert haben.' : 'Proposes corrections when prices or registrations have changed.'],
         ];
         foreach (AutomationDefaults::definitions() as $key => $definition) {

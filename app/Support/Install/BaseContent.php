@@ -26,7 +26,7 @@ use App\Support\Settings;
 final class BaseContent
 {
     /** Automations of every installation, also without standard content. */
-    public const array AUTOMATIONS = ['payment_reminders', 'payment_followup', 'invoice_corrections', 'membership_invoices',
+    public const array AUTOMATIONS = ['payment_reminders', 'invoice_corrections', 'membership_invoices',
         'membership_period_invoices', 'joining_fee_invoices', 'membership_nonpayment'];
 
     public static function install(): void

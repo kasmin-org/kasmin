@@ -274,26 +274,6 @@ class FamilySelfServiceTest extends TestCase
         $this->actingAs($this->person)->get(route('portal.child', $this->child->public_id))->assertOk()->assertSee($this->event->title);
     }
 
-    public function test_moving_up_on_the_waitlist_is_told_once(): void
-    {
-        $others = [];
-        foreach ([1, 2] as $i) {
-            $others[$i] = Person::factory()->create(['birth_date' => now()->subYears(10)->toDateString()]);
-            app(Registrations::class)->register($this->event, $others[$i], 'child', $this->guardian);
-        }
-        $mine = app(Registrations::class)->register($this->event, $this->child, 'child', $this->guardian);
-        $this->assertSame(2, $mine->waitlistPosition());
-        $automation = Automation::query()->where('key', 'waitlist_positions')->firstOrFail();
-        $this->assertFalse($automation->active);
-        $this->assertSame([], app(Engine::class)->preview($automation));
-        app(Registrations::class)->cancel(Participation::query()->where('person_id', $others[2]->id)->sole());
-        $automation->update(['active' => true, 'mode' => 'automatic']);
-        app(Engine::class)->trigger($automation, 'daily');
-        $this->assertCount(1, OutgoingMail::query()->where('subject', 'like', '%is at position 1%')->get());
-        app(Engine::class)->trigger($automation, 'daily');
-        $this->assertSame(1, OutgoingMail::query()->where('subject', 'like', '%is at position 1%')->count());
-    }
-
     public function test_proof_of_work(): void
     {
         config(['kasmin.proof_of_work' => true]);

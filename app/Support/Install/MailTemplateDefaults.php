@@ -97,13 +97,6 @@ class MailTemplateDefaults
                 '{{ event.title }}: place for {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} and {% elseif not loop.last %}, {% endif %}{% endfor %}',
                 '<p>Hello {{ recipient.full_name }},</p><p>a place at <strong>{{ event.title }}</strong> ({{ event.starts_at }} – {{ event.ends_at }}) is reserved for {% for child in children %}<strong>{{ child.first_name }}</strong>{% if not loop.last %}, {% endif %}{% endfor %} until <strong>{{ registration.offer_until }}</strong>.</p><p>Please accept or decline the place in the portal. Without an answer it is passed on.</p>'.$button('Open the portal').'<p>Kind regards<br>{{ organisation.name }}</p>',
             ]],
-            'waitlist_position' => ['guardians', ['de' => 'Neuer Platz auf der Warteliste', 'en' => 'New position on the waitlist'], [
-                '{{ event.title }}: {{ registration.child }} ist auf Platz {{ registration.waitlist_position }}',
-                '<p>Guten Tag {{ recipient.full_name }},</p><p>{{ registration.child }} ist auf der Warteliste für <strong>{{ event.title }}</strong> vorgerückt: <strong>Platz {{ registration.waitlist_position }} von {{ registration.waitlist_total }}</strong>.</p><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
-            ], [
-                '{{ event.title }}: {{ registration.child }} is at position {{ registration.waitlist_position }}',
-                '<p>Hello {{ recipient.full_name }},</p><p>{{ registration.child }} has moved up on the waitlist for <strong>{{ event.title }}</strong>: <strong>position {{ registration.waitlist_position }} of {{ registration.waitlist_total }}</strong>.</p><p>Kind regards<br>{{ organisation.name }}</p>',
-            ]],
             ...$this->forms($button),
             'event_information' => ['guardians', ['de' => 'Informationen zur Veranstaltung', 'en' => 'Event information'], [
                 'Informationen zu {{ event.title }}',

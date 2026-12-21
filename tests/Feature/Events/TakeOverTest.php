@@ -9,7 +9,6 @@ use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Automations\Actions\WaitlistOffer;
-use App\Support\Automations\Actions\WaitlistPositions;
 use App\Support\Automations\Engine;
 use App\Support\Events\Registrations;
 use App\Support\Events\TakeOver;
@@ -138,17 +137,14 @@ class TakeOverTest extends TestCase
         $this->assertSame(0, Invoice::query()->count());
     }
 
-    /** What the team prepares in a draft is told to nobody: not by the automations of the waitlist, not in the portal. */
+    /** What the team prepares in a draft is told to nobody: not by the automation of the waitlist, not in the portal. */
     public function test_a_draft_stays_quiet_until_it_is_announced(): void
     {
         $this->join('Wes', '2017-01-01', 'waitlist', '2027-01-20');
         $ann = $this->join('Ann', '2017-01-01');
         $new = app(TakeOver::class)->copy($this->event, 'Camp 2028', self::day(), $this->everybody())['event'];
         $this->assertSame('draft', $new->status);
-        $positions = Automation::query()->where('action', 'waitlist_positions')->firstOrFail();
         $offers = Automation::query()->where('action', 'waitlist_offer')->firstOrFail();
-        $new->participations()->where('status', 'waitlist')->update(['notified_position' => 5]);
-        $this->assertSame([], app(WaitlistPositions::class)->plan($positions, $new));
         $this->assertSame([], app(WaitlistOffer::class)->plan($offers, $new));
         app(Engine::class)->placeFreed($new);
 
@@ -163,7 +159,6 @@ class TakeOverTest extends TestCase
         $new->update(['status' => 'announced']);
         $this->get(route('portal'))->assertOk()->assertSee('Camp 2028');
         $this->get($child)->assertOk()->assertSee('Camp 2028');
-        $this->assertCount(1, app(WaitlistPositions::class)->plan($positions, $new));
         $this->assertCount(1, app(WaitlistOffer::class)->plan($offers, $new->refresh()));
     }
 

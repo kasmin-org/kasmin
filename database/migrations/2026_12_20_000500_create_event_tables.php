@@ -312,7 +312,6 @@ return new class extends Migration
                 $table->dateTime('cancelled_at')->nullable();
                 $table->string('cancel_reason')->nullable();
                 $table->string('offer_reason')->nullable(); // offered by an administrator
-                $table->unsignedInteger('notified_position')->nullable();
                 $table->boolean('priority')->default(false); // comes first on the waitlist
                 $table->string('waitlist_note', 250)->nullable(); // why, or another note of the team
                 $table->dateTime('skipped_at')->nullable();

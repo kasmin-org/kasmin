@@ -26,7 +26,6 @@ use App\Support\Api\Amount;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Actions\Custom;
 use App\Support\Automations\Engine;
-use App\Support\Automations\InstallmentPosition;
 use App\Support\Automations\Triggers;
 use App\Support\Finance\Currency;
 use App\Support\LocalTime;
@@ -160,15 +159,7 @@ class AutomationResource extends Resource
             ]),
             Section::make(__('automations.steps_title'))->columnSpanFull()->visible($is('custom'))->schema([self::steps()]),
             Section::make(__('automations.settings'))->columnSpanFull()->columns(['md' => 2, 'xl' => 3])->visible(fn (Get $get) => $get('action') !== 'custom')->schema([
-                Select::make('config.template')->searchable()->label(__('automations.template'))->visible($is('send_template'))
-                    ->options(fn () => MailTemplate::query()->get()->mapWithKeys(fn (MailTemplate $t) => [$t->key => $t->label()])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all()),
-                CheckboxList::make('config.statuses')->label(__('automations.participant_statuses'))->visible($is('send_template'))
-                    ->options(collect(['registered', 'confirmed', 'offered', 'waitlist', 'attended'])->mapWithKeys(fn ($s) => [$s => __('events.status.'.$s)])->all()),
-                Select::make('config.to')->label(__('automations.to'))->options(fn ($state) => self::recipients('automations.to_options', $state))->visible($is('send_template')),
-                Select::make('config.installment')->label(__('automations.installment_position'))->visible($is('invoice_run'))->selectablePlaceholder(false)->default(InstallmentPosition::DEFAULT)
-                    ->options(fn (?Automation $record) => InstallmentPosition::options($record?->setting('installment')))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('automations.installment_position_hint')),
-                Checkbox::make('config.send')->label(__('automations.send'))->inline(false)->visible($is('invoice_run', 'invoice_corrections', 'membership_invoices', 'membership_period_invoices', 'joining_fee_invoices')),
-                TextInput::make('config.days')->label(__('automations.release_days'))->numeric()->minValue(0)->placeholder('14')->visible($is('payment_followup')),
+                Checkbox::make('config.send')->label(__('automations.send'))->inline(false)->visible($is('invoice_corrections', 'membership_invoices', 'membership_period_invoices', 'joining_fee_invoices')),
                 TextInput::make('config.year')->label(__('automations.year'))->numeric()->minValue(2000)->maxValue(2100)->placeholder(LocalTime::now()->format('Y'))->visible($is('membership_invoices')),
                 TextInput::make('config.offer_days')->label(__('automations.offer_days'))->numeric()->minValue(1)->visible($is('waitlist_offer', 'group_waitlist_offer')),
                 // Without a form, every form that is asked for for events.

@@ -22,7 +22,7 @@ class ConfigTransferTest extends TestCase
 
         $data['mail_templates'][] = ['key' => 'shared_info', 'group' => 'newsletter', 'audience' => 'both', 'name' => 'Shared',
             'subject' => 'Hi {{ recipient.first_name }}', 'html' => '<p>{{ recipient.full_name }}</p>', 'text' => null];
-        $i = (int) array_search('deposit_invoices', array_column($data['automations'], 'key'), true);
+        $i = (int) array_search('waitlist_offers', array_column($data['automations'], 'key'), true);
         $data['automations'][$i]['mode'] = 'automatic';
         $dry = app(ConfigTransfer::class)->import($data, false, true);
         $this->assertSame(['template:shared_info'], $dry['created']);
@@ -31,10 +31,10 @@ class ConfigTransferTest extends TestCase
         app(ConfigTransfer::class)->import($data);
         $shared = MailTemplate::query()->where('key', 'shared_info')->sole();
         $this->assertSame(['Shared', 'newsletter', 'Hi {{ recipient.first_name }}'], [$shared->name, $shared->groupKey(), $shared->subject]);
-        $this->assertSame('confirm', Automation::query()->where('key', 'deposit_invoices')->value('mode'), 'existing entries untouched without update');
+        $this->assertSame('confirm', Automation::query()->where('key', 'waitlist_offers')->value('mode'), 'existing entries untouched without update');
 
         app(ConfigTransfer::class)->import($data, true);
-        $this->assertSame('automatic', Automation::query()->where('key', 'deposit_invoices')->value('mode'));
+        $this->assertSame('automatic', Automation::query()->where('key', 'waitlist_offers')->value('mode'));
     }
 
     public function test_unsafe_templates_are_refused(): void

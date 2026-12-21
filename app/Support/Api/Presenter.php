@@ -189,9 +189,6 @@ class Presenter
             $config['conditions'] = RuleInput::shown($config['conditions']);
         }
         $templates = MailTemplate::query()->pluck('id', 'key');
-        if (is_string($config['template'] ?? null)) {
-            $config['template'] = $templates->get($config['template']);
-        }
         if (is_string($config['form'] ?? null)) {
             $config['form'] = Form::query()->where('key', $config['form'])->value('id');
         }

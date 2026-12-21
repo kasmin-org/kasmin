@@ -1,7 +1,7 @@
 # Automatisierungen und Freigaben
 
-Automatisierungen erledigen wiederkehrende Arbeit: freie Plätze der Warteliste anbieten, Rechnungen und Erinnerungen senden, Informationen
-vor einer Veranstaltung, eine Veranstaltung abschließen. Jede Automatisierung hat einen **Auslöser**, eine **Aktion** mit Einstellungen und einen
+Automatisierungen erledigen wiederkehrende Arbeit: freie Plätze der Warteliste anbieten, Rechnungen und Erinnerungen senden, Mitgliedschaften
+beenden, die nicht bezahlt werden. Jede Automatisierung hat einen **Auslöser**, eine **Aktion** mit Einstellungen und einen
 **Modus**. Alles wird festgehalten: was geplant war, wer entschieden hat, was passiert ist.
 
 *Administration → Automatisierungen → Automatisierungen* (Administration und Vorstand können bearbeiten; die Liste sehen alle Verwaltungsrollen).
@@ -151,35 +151,22 @@ selbst verrechnet, *Mitgliedschaften bei Nichtzahlung beenden* erst, wenn eine M
 | Freie Plätze der Warteliste anbieten | die nächste Person auf der Warteliste bekommt ein Angebot mit Frist (Voreinstellung 7 Tage); Mail *Platzangebot von der Warteliste* | wenn ein Platz frei wird · Freigabe |
 | Warteliste täglich prüfen | dasselbe, z. B. nachdem die Zahl der Plätze erhöht wurde | täglich 08:00 · Freigabe |
 | Unbeantwortete Angebote verfallen lassen | nach der Frist gilt das Angebot als abgesagt, und der Platz ist frei. Das macht Kasmin von selbst, auch wenn diese Automatisierung aus ist; eingeschaltet listet sie die Angebote nur in ihren Läufen | täglich 07:30 · automatisch |
-| Anzahlungsrechnungen / Restzahlungsrechnungen | Rechnungen der ersten / letzten Rate des Ratenplans pro zahlender Person, ausgestellt und gesendet ([Rechnungen](invoices.md)) | per Schaltfläche / 90 Tage davor · Freigabe |
 | Zahlungserinnerungen | Erinnerungen vor und Mahnungen nach der Fälligkeit, wie unter *Rechnungseinstellungen* eingestellt ([Rechnungen](invoices.md)); **aktiv** | täglich · Freigabe |
 | Rechnungen korrigieren | Gutschrift und neue Rechnung, wo eine ausgestellte Rechnung nicht mehr passt; **aktiv** | täglich · Freigabe |
-| Plätze unbezahlter Rechnungen freigeben | storniert Plätze, die einige Tage (Voreinstellung 14) nach der letzten Mahnung noch unbezahlt sind | täglich · Freigabe |
 | Mitgliedsbeiträge | die Jahresbeiträge eines gewählten Jahres pro zahlender Person ([Mitgliedschaften](memberships.md#mitgliedsarten-und-beiträge)) | per Schaltfläche · Freigabe |
 | Mitgliedsbeiträge je Zeitraum | die Rechnungen der Zeiträume (Monat, Quartal, Halbjahr, Jahr) der Mitgliedsarten, die selbst verrechnen – am 1. des Zeitraums oder einige Tage vorher –, eine je zahlender Person, Mitgliedsart und Zeitraum; **aktiv** | täglich 06:30 · automatisch, Freigabe je Mitgliedsart |
 | Rechnung Beitrittsgebühr | die Rechnung über die Beitrittsgebühr (bei Raten die erste) sofort beim Eintritt – Personenseite, REST/MCP, bestätigtes Beitrittsformular; **aktiv** | neue Mitgliedschaft · automatisch |
 | Mitgliedschaften bei Nichtzahlung beenden | beendet Mitgliedschaften, deren Beitragsrechnung die Tage ihrer Art nach der letzten Mahnung noch offen ist – mit dem letzten Tag des letzten bezahlten Zeitraums, spätere offene Beitragsrechnungen storniert; Mail *Mitgliedschaft wegen Nichtzahlung beendet* an das Mitglied bzw. die Erziehungsberechtigten, Zusammenfassung an die Administrator:innen ([Mitgliedschaften](memberships.md#beenden-bei-nichtzahlung)); **aktiv** | täglich 09:45 · Freigabe (immer) |
 | Erinnerungen an Formulare | Teilnehmende (bzw. ihre Erziehungsberechtigten) mit fehlendem oder nicht bestätigtem Formular – jedes Formular, das für Veranstaltungen verlangt wird (z. B. das Sicherheitsblatt), je Familie und Formular eine Mail mit der Vorlage *Erinnerung an ein Formular* –, alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach eine Benachrichtigung „fehlt noch“ an das Team | täglich 18:00 · Freigabe |
-| Informationen vor der Veranstaltung | Vorlage *Informationen zur Veranstaltung* an alle Teilnehmenden (bzw. ihre Erziehungsberechtigten) | 14 Tage davor · Freigabe |
-| Veranstaltung abschließen | angemeldete Teilnehmende werden zu „Teilgenommen“ | 1 Tag danach · Freigabe |
 
 Solange *Kinder und Erziehungsberechtigte verwenden* aus ist ([Familien](families.md)), gehen die Mails aller Automatisierungen an die Person selbst.
 
 Die Teilnehmenden der letzten Veranstaltung übernimmt keine Automatisierung, sondern *Kopieren* bei der Veranstaltung, samt Warteliste
 ([Teilnehmende übernehmen](event-planning.md#teilnehmende-übernehmen)).
 
-Ein Rechnungslauf nennt keine bestimmte Rate, denn er läuft für die Veranstaltung, mit der er gestartet wird: Seine Einstellung
-*Rate* ist die Stelle im Ratenplan dieser Veranstaltung – *1. Rate*, *2. Rate*, *3. Rate* oder *Letzte Rate*, in der Reihenfolge des
-Plans. Die Erinnerungen an Formulare wählen ihr Formular über den Namen; an ein gewähltes Formular wird nur erinnert, solange es für Veranstaltungen verlangt wird.
+Die Erinnerungen an Formulare wählen ihr Formular über den Namen; an ein gewähltes Formular wird nur erinnert, solange es für Veranstaltungen verlangt wird.
 
-Gut zu wissen:
-
-- **Grenze:** Die Stelle zählt in der Reihenfolge des Plans. Beginnt ein Plan mit einer anderen Rate – z. B. einem Mitgliedsbeitrag vor
-  der Anzahlung –, ist *1. Rate* diese; wählen Sie dann in *Anzahlungsrechnungen* die *2. Rate*. Ebenso am Ende: Folgt auf den
-  Restbetrag noch eine Rate (z. B. ein Busbeitrag), ist *Letzte Rate* diese – prüfen Sie *Restzahlungsrechnungen*, wenn
-  ein Plan von Ihnen so aussieht. Standardmäßig bitten beide Automationen um Freigabe, bevor sie etwas senden, und die Freigabe zeigt die Rate jeder
-  Rechnung.
-- **Vorteil:** Eine Automation passt zu jeder Veranstaltung und jeder Sprache, egal wie die Raten heißen.
+Was es schon als Schaltfläche gibt, hat keine eigene Automatisierung: den Status vieler Anmeldungen ändern Sie mit der Sammelaktion *Status ändern* in der Liste der Anmeldungen, den Platz auf der Warteliste sieht man im Portal, überfällige Rechnungen haben einen Filter, Raten-Rechnungen kommen mit *Rechnungslauf* bei den Rechnungen, und eine Mail an die Teilnehmenden ist eine Aussendung mit *Senden ab*. Wer es von selbst will, baut eine eigene Automatisierung (ein Auslöser und der Schritt *E-Mail senden*, *Status der Anmeldung ändern* oder *Rechnungsentwurf erstellen*).
 
 ## Angebote im Portal
 

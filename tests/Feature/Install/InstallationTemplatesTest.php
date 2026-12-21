@@ -81,7 +81,6 @@ class InstallationTemplatesTest extends TestCase
         $this->assertSame(['swimmer', 'photos_internal', 'photos_public'], $sheet->fields()->where('confidential', false)->orderBy('sort')->pluck('key')->all());
         $this->assertCount(11, $sheet->fields()->where('confidential', true)->get());
         $this->assertSame(['form_reminder'], MailTemplate::query()->where('group', 'form')->pluck('key')->all(), 'one mail template for every form');
-        $this->assertSame('guardians', Automation::query()->where('key', 'event_information')->firstOrFail()->config['to'] ?? null, 'the texts of a camp');
         // The base for adults, what every club with children has, and the camp.
         // The same three membership types everywhere: children and junior counsellors are members of one of them, for good or for a camp.
         $this->assertSame(['regular', 'associate', 'honorary'], MembershipType::query()->orderBy('sort')->pluck('key')->all());
@@ -140,7 +139,6 @@ class InstallationTemplatesTest extends TestCase
         $this->assertStringNotContainsString('Sicherheitsblatt', (string) $reminder->getAttribute('description'));
         $this->assertTrue(Automation::query()->where('key', 'membership_invoices')->exists());
         $this->assertTrue(Automation::query()->where('key', 'payment_reminders')->exists());
-        $this->assertSame('person', Automation::query()->where('key', 'event_information')->firstOrFail()->config['to'] ?? null);
 
         $templates = EventTemplate::query()->with('roles')->get();
         $this->assertSame(['Veranstaltung mit Anmeldung', 'Treffen (gratis)', 'Generalversammlung'], $templates->pluck('title')->all());

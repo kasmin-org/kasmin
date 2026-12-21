@@ -50,7 +50,7 @@ abstract class ApiTool extends Tool
 
     /**
      * The largest file a tool hands over, in bytes. The file, its base64 and the JSON of the answer are in memory at once
-     * (about five times the file, docs/admin/api.md): 8 MB stay within the 128 MB of a small web hosting. A larger file
+     * (about five times the file, docs/api/ai-assistants.md): 8 MB stay within the 128 MB of a small web hosting. A larger file
      * is refused with a hint to REST, which streams it. Static, so that a test can lower it.
      */
     public static int $maxFileBytes = 8 * 1048576;

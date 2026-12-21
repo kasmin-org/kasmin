@@ -40,7 +40,7 @@ use Tests\TestCase;
 /**
  * The opening of the open items. What is open of the documents from before the start of the accounting is
  * one opening booking against the general fund; later changes of these documents are booked from their start state, so
- * the open items stay right. Every example of docs/admin/accounting.md, "Start of the accounting", is a test here.
+ * the open items stay right. Every example of docs/accounting/closing.md, "Start of the accounting", is a test here.
  */
 class OpeningTest extends TestCase
 {

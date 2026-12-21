@@ -6,7 +6,7 @@ use App\Models\MailTemplate;
 
 /**
  * Default mail templates installed with the defaults, each in the language of the installation; the texts of both
- * languages are here. Placeholders: see docs/admin/mail.md. The greeting is plain text of the template, formal and gender-neutral; everybody can change it.
+ * languages are here. Placeholders: see docs/communication/mail.md. The greeting is plain text of the template, formal and gender-neutral; everybody can change it.
  */
 class MailTemplateDefaults
 {

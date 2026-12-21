@@ -3,7 +3,7 @@
 namespace App\Support\System;
 
 /**
- * Every task of the cron job (0.48; before in routes/console.php as events of Laravel's scheduler). docs/admin/hosting.md
+ * Every task of the cron job (0.48; before in routes/console.php as events of Laravel's scheduler). docs/installation/cron.md
  * lists them with their purpose and rhythm – a test makes sure that every one is named there.
  *
  * The locks: the tasks of every call keep to the shared time budget of the call (at most 5 minutes): their lock ends after 10

@@ -6,7 +6,7 @@ use Pdo\Mysql;
 // With DB_SSL=tls PDO must get a CA file – asked only to verify the certificate, it connected unencrypted. The file of
 // MYSQL_ATTR_SSL_CA, else the one of the system (openssl.cafile, SSL_CERT_FILE, the file OpenSSL was built with – as
 // ks_default_ca() of the set-up script), else a file in storage that is not there: then the connection fails instead of running
-// unencrypted (docs/operations/hosting.md).
+// unencrypted (docs/installation/technical/requirements.md).
 $kasminDatabaseCa = env('MYSQL_ATTR_SSL_CA');
 if (($kasminDatabaseCa === null || $kasminDatabaseCa === '') && env('DB_SSL') === 'tls') {
     $kasminDatabaseCa = storage_path('app/private/database-ca.pem');
@@ -90,7 +90,7 @@ return [
             'charset' => env('DB_CHARSET', 'utf8mb4'),
             'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
             // The prefix of every table (e.g. kasmin_), so that Kasmin can share a database with other applications;
-            // new installations propose kasmin_, existing ones stay without (docs/admin/database.md).
+            // new installations propose kasmin_, existing ones stay without (docs/installation/technical/database.md).
             'prefix' => env('DB_PREFIX', ''),
             'prefix_indexes' => true,
             'strict' => true,
@@ -118,7 +118,7 @@ return [
             'charset' => env('DB_CHARSET', 'utf8mb4'),
             'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
             // The prefix of every table (e.g. kasmin_), so that Kasmin can share a database with other applications;
-            // new installations propose kasmin_, existing ones stay without (docs/admin/database.md).
+            // new installations propose kasmin_, existing ones stay without (docs/installation/technical/database.md).
             'prefix' => env('DB_PREFIX', ''),
             'prefix_indexes' => true,
             'strict' => true,

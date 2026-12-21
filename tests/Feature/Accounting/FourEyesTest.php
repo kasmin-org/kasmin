@@ -25,7 +25,7 @@ use Tests\TestCase;
 /**
  * The four-eyes principle of expense claims is switched on only while at least two people can approve them
  * (administrators and roles with Finance – Edit); when fewer remain, the administrators get a system notification.
- * The examples of docs/admin/expenses.md, section 1.
+ * The examples of docs/money/expenses.md, section 1.
  */
 class FourEyesTest extends TestCase
 {

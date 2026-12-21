@@ -41,7 +41,7 @@ use Tests\TestCase;
 
 /**
  * The income and expenditure account (cash basis) and the statement of assets (§ 21 VerG): derived from the bookings,
- * open items followed back to what they were for, and every report adds up. Every example of docs/admin/accounting.md,
+ * open items followed back to what they were for, and every report adds up. Every example of docs/accounting/reports.md,
  * "Income and expenditure account", is a test here.
  */
 class AnnualReportsTest extends TestCase
@@ -138,7 +138,7 @@ class AnnualReportsTest extends TestCase
         return app(AnnualReports::class)->incomeAndExpenditure($period->refresh(), $center);
     }
 
-    /** docs/admin/accounting.md: a year of a small association, cash basis against the income statement. */
+    /** docs/accounting/reports.md: a year of a small association, cash basis against the income statement. */
     public function test_the_example_of_the_documentation(): void
     {
         $period = $this->year();
@@ -209,7 +209,7 @@ class AnnualReportsTest extends TestCase
         $this->assertSame($cash, $this->rows($this->cash($period)), 'the year before does not change');
     }
 
-    /** docs/admin/expenses.md, "Bookings, step by step": in the income and expenditure account only money counts. */
+    /** docs/money/expenses.md, "Bookings, step by step": in the income and expenditure account only money counts. */
     public function test_the_example_of_expense_claims_and_a_cash_box_for_the_kitchen(): void
     {
         $period = $this->year();
@@ -244,7 +244,7 @@ class AnnualReportsTest extends TestCase
     }
 
     /**
-     * The cash box for the kitchen over the end of the year, and coins missing in it (docs/admin/expenses.md): what is in the box
+     * The cash box for the kitchen over the end of the year, and coins missing in it (docs/money/expenses.md): what is in the box
      * on the last day is money of the organisation; what is missing is an expense.
      */
     public function test_a_cash_box_for_the_kitchen_over_the_end_of_the_year(): void

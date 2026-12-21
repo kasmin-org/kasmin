@@ -1,5 +1,5 @@
 # Kasmin with MariaDB 11 and a certificate from Let's Encrypt.
-# Every line is explained in docs/getting-started/docker.md (https://www.kasmin.org/docs/latest/getting-started/docker/).
+# Every line is explained in docs/installation/docker.md (https://www.kasmin.org/docs/latest/installation/docker/).
 # Change the five values marked "← change", put the two passwords into secrets/, then: docker compose up -d
 services:
   kasmin:

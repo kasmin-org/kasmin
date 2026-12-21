@@ -34,7 +34,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Retention of receipt files and IBAN copies: the examples of the section "Retention" of docs/admin/accounting.md.
+ * Retention of receipt files and IBAN copies: the examples of the section "Retention" of docs/accounting/chart-of-accounts.md.
  * Periods 19 October to 18 October, receipt files 7 years after the end of the calendar year in which the period of the
  * booking ends, IBAN copies in the night after the payout.
  */

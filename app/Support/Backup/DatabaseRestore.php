@@ -78,7 +78,7 @@ class DatabaseRestore
         $tables = $this->check($gzFile);
         $own = array_values(array_filter($tables, fn (string $table): bool => Tables::isOwn($table)));
         // Without the table of the migrations of this installation the backup holds no Kasmin of this prefix – restoring
-        // it would leave an empty database (another prefix: Kasmin cannot change the prefix of a backup, docs/admin/database.md).
+        // it would leave an empty database (another prefix: Kasmin cannot change the prefix of a backup, docs/installation/technical/database.md).
         if (! in_array(Tables::prefix().'migrations', $own, true)) {
             throw new RuntimeException((string) __('system.restore.other_prefix', [
                 'backup' => $prefix, 'here' => Tables::prefix() === '' ? __('system.restore.no_prefix') : Tables::prefix(),

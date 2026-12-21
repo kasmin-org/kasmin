@@ -1,6 +1,6 @@
 <?php
 
-// Kasmin has no queue: long work runs in blocks of the cron job and of the pages (docs/operations/cron.md). A job of a package
+// Kasmin has no queue: long work runs in blocks of the cron job and of the pages (docs/installation/cron.md). A job of a package
 // runs at once; there are no tables for jobs.
 return [
 

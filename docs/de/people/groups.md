@@ -1,240 +1,132 @@
 # Gruppen
 
-*Personen → Gruppen*. Eine Person kann in beliebig vielen Gruppen sein.
+## Wofür ist das?
 
-**Untergruppen.** Eine Gruppe kann *Untergruppe von* einer anderen sein, beliebig tief. Das bedeutet genau eines: **Aussendungen** und
-Adressetiketten einer Gruppe gehen auch an ihre Untergruppen. **Sonst** wird **nichts** weitergegeben – keine
-Stammdatenfelder, keine Formulare, keine Regeln ([was Gruppen entscheiden](#mehrere-gruppen-untergruppen-und-was-gruppen-entscheiden)).
-Leer bedeutet: eine eigenständige Gruppe.
+*Personen → Gruppen* fasst Menschen zusammen, die Sie gemeinsam ansprechen oder auswerten wollen: den Chor, das Küchenteam, alle
+Jugendlichen. Eine Person kann in beliebig vielen Gruppen sein. Eine Gruppe gibt **keine Rechte**; dafür gibt es [Rollen](../administration/roles.md).
 
-```
- Gruppen                       Mitglieder
- ▾ Team                             12      eine Aussendung an „Team“ erreicht
-   ▾ Küche                           4      Team + Küche + Abwasch + Medizin
-       Abwasch                       2
-     Medizin                         3
-   Vorstand                          5
-```
+## Wann nehme ich es, wann etwas anderes?
 
-Die Liste zeigt die Gruppen als diesen Baum, auf jeder Ebene alphabetisch. Der Pfeil klappt einen Ast auf und zu, *Alle zuklappen* und
-*Alle aufklappen* alle zugleich. Sobald Sie suchen oder nach einer anderen Spalte sortieren, steht jede Gruppe für sich, mit den Gruppen
-darüber (*Team › Küche › Abwasch*) – so wie in jedem Feld, in dem eine Gruppe gewählt wird. Der Export der Liste enthält alle Gruppen
-und die Spalte *Untergruppe von*. Eine Gruppe kann nie Untergruppe von sich selbst oder einer ihrer Untergruppen sein. Wird eine Gruppe
-gelöscht, bleiben ihre Untergruppen als eigenständige Gruppen.
-
-| Art | Mitglieder |
+| Sie wollen … | Nehmen Sie … |
 |---|---|
-| Von Hand | werden auf der Seite der Gruppe hinzugefügt und entfernt, durch Importe, öffentliche Formulare oder nach Zahlungen |
-| Nach Regeln | Personen, die zu den [Regeln](#regeln) passen: Alter, Mitgliedschaft (läuft heute: begonnen und nicht beendet, siehe [Mitgliedschaften](memberships.md)), Rolle, Mitglied einer anderen Gruppe, Anzahl bisheriger Veranstaltungen, der [Newsletter](../communication/newsletter.md#personen-die-nur-den-newsletter-bekommen) (eingetragen, oder nur Newsletter), ein [Stammdatenfeld](person-fields.md). Mit einer Veranstaltung zählt das Alter bei dieser Veranstaltung, und nur Veranstaltungen ihrer Reihe werden gezählt |
-| Teilnehmende einer Veranstaltung | nach Status und Rolle |
+| Menschen zusammenfassen, zum Beispiel für eine Aussendung | eine Gruppe |
+| wissen, wer Mitglied ist, und Beiträge verrechnen | [Mitgliedschaften](memberships.md) |
+| eine Angabe zu jeder Person speichern (Parzelle, Dienstgrad) | ein [Stammdatenfeld](person-fields.md) |
 
-Gruppen nach Regeln und von Veranstaltungen folgen jeder Änderung ihrer Personen **sofort** (siehe
-[Wann Regelgruppen neu berechnet werden](#wann-regelgruppen-neu-berechnet-werden)); zusätzlich werden sie jede Stunde, beim
-Speichern, mit *Neu berechnen* und vor jeder Aussendung neu berechnet. Eine Gruppe ohne Regeln hat keine Mitglieder. Mitgliedschaften werden beendet und nicht gelöscht. So zeigt der Verlauf,
-wer wann und warum in einer Gruppe war.
+Den Unterschied erklärt [Begriffe](../getting-started/terms.md). Es gibt drei Arten von Gruppen:
 
-Die Liste zeigt, wie viele Personen in den letzten 30 Tagen dazugekommen und ausgeschieden sind.
+| Art | Wer drin ist |
+|---|---|
+| *Von Hand* | wer Sie hinzufügen, auch durch Importe, öffentliche Formulare oder bezahlte Raten |
+| *Nach Regeln* | wer zu den [Regeln](#regeln) passt, etwa Alter, Mitgliedschaft, Rolle oder ein Stammdatenfeld |
+| *Teilnehmende einer Veranstaltung* | die Angemeldeten einer Veranstaltung, nach Status und Rolle |
 
-### Regeln
+## Beispiel
 
-*Personen müssen passen zu* legt fest, ob **alle** Regeln erfüllt sein müssen (UND) oder **mindestens eine** (ODER). *Nicht* kehrt
-eine Regel um: Es passt, wer sie nicht erfüllt. Ein anderes Feld leert die Werte der Regel, vom alten bleibt nichts stehen.
+Der Sportverein Beispieltal will die Jugend zum Training erinnern. Er legt die Gruppe *Jugend* *nach Regeln* an: *Alter* bis 17 und
+*Mitgliedschaft* *Ordentliches Mitglied*. Unter den Regeln liest er „Zurzeit passen 23 Personen“. Wird Lena 18, verlässt sie
+die Gruppe von selbst; wer neu eintritt, ist sofort dabei. Eine Aussendung an *Jugend* erreicht immer die Richtigen.
 
-**Blöcke** fassen mehrere Regeln zusammen, wie eine Klammer. *Block hinzufügen* legt einen an, mit eigenem *allen* oder *mindestens
-einer* und eigenem *Nicht*. Ein Block kann weitere Blöcke enthalten, insgesamt höchstens drei Ebenen.
+## So geht's
 
-```
+### Gruppe anlegen
+
+1. *Personen → Gruppen*, **Gruppe anlegen**.
+2. Geben Sie den *Namen* ein und wählen Sie die *Art*. Bei *Teilnehmende einer Veranstaltung* wählen Sie die Veranstaltung, die Status und die Rolle.
+3. Speichern. Bei einer Gruppe von Hand fügen Sie auf der Seite der Gruppe mit **Person hinzufügen** Personen hinzu; **Entfernen** nimmt sie heraus.
+   Für viele Personen auf einmal: in der Personenliste anhaken und *Zu einer Gruppe hinzufügen* ([Personen](people.md)).
+
+<a id="regeln"></a>
+
+### Eine Gruppe nach Regeln einrichten
+
+1. Wählen Sie bei der Art *Nach Regeln*. Im Block *Regeln* wählen Sie bei *Personen müssen passen zu* **allen Regeln (UND)** oder
+   **mindestens einer Regel (ODER)**.
+2. **Regel hinzufügen**: *Alter*, *Mitgliedschaft*, *Jahre der Mitgliedschaft*, *Rolle*, *Mitglied der Gruppe*, *Bisherige
+   Veranstaltungen*, *Newsletter* oder *Stammdatenfeld*. *Nicht* kehrt eine Regel um.
+3. **Block hinzufügen** fasst Regeln zusammen wie eine Klammer, höchstens drei Ebenen tief.
+4. Unter den Regeln stehen dieselben Regeln **in Worten** und wie viele Personen zurzeit passen, noch **vor dem Speichern**.
+
+```text
  Personen müssen passen zu: allen Regeln (UND)
-   Alter                 von 18
+   Alter                  ab 18
    Block: mindestens einer Regel (ODER)
-     Rolle               Team
-     Mitglied der Gruppe Küche
-
- In Worten:  Alter ab 18 UND (Rolle Team ODER Gruppe Küche)
- Zurzeit passen 23 Personen.
+     Rolle                Team
+     Mitglied der Gruppe  Küche
+ In Worten: Alter ab 18 UND (Rolle Team ODER Gruppe Küche) · Zurzeit passen 23 Personen.
 ```
-
-Unter den Regeln stehen dieselben Regeln **in Worten** und wie viele Personen zurzeit passen, **bevor Sie speichern**. Ein Block
-ohne Regeln sagt nichts aus und wird nicht gespeichert.
 
 ### Regeln auf Stammdatenfelder
 
-Eine Regel *Stammdatenfeld* prüft ein [Stammdatenfeld](person-fields.md) der Person:
+Eine Regel *Stammdatenfeld* prüft ein [Stammdatenfeld](person-fields.md):
 
-| Bedingung | Passt, wenn | Beispiel |
-|---|---|---|
-| hat einen Wert | das Feld ausgefüllt ist | *Mitgliedsnummer* hat einen Wert = alle mit Nummer |
-| ist | der Wert der angegebene ist (Groß- und Kleinschreibung zählen nicht). Bei einer Auswahl wählen Sie die Möglichkeit aus einer Liste; hat die Person mehrere gewählt, genügt eine davon | *Dienstgrad* ist *Korporal* |
-| enthält | der Text den angegebenen Teil enthält | *Parzelle* enthält *B-* |
-| von … bis | Zahlen und Datumswerte innerhalb der Grenzen; eine Seite darf leer bleiben; Datumswerte auch relativ: `today`, `today+30`, `today-7` | *Erste-Hilfe-Kurs bis* von `today` bis `today+60` |
+| Bedingung | Passt, wenn |
+|---|---|
+| *hat einen Wert* | das Feld ausgefüllt ist (mit *Nicht*: wer keinen hat) |
+| *ist* | der Wert dem angegebenen gleicht; bei mehreren Möglichkeiten genügt eine |
+| *enthält* | der Text den Teil enthält |
+| *von … bis* | Zahl oder Datum in den Grenzen; eine Seite darf leer sein; Datum auch `today`, `today+30`, `today-7` |
 
-Wer das Feld nicht sehen darf (z. B. Gesundheitsdaten), sieht nur, dass es so eine Regel gibt, und kann die Regeln der Gruppe nicht
-ändern. Auch im Audit-Protokoll steht der Wert nicht.
+Beispiel: Die Gruppe „Erste-Hilfe-Kurs läuft ab“ mit *Erste-Hilfe-Kurs bis* von `today` bis `today+60` enthält immer, wer in den
+nächsten zwei Monaten erneuern muss. Ein gelöschtes oder ausgeschaltetes Feld passt auf niemanden. Wählbar sind nur Felder, die Sie sehen dürfen.
 
-**Beispiel:** Die Gruppe „Erste-Hilfe-Kurs läuft ab“ mit der Regel *Erste-Hilfe-Kurs bis* von `today` bis `today+60`
-enthält immer, wer in den nächsten zwei Monaten erneuern muss – stündlich neu berechnet, eine Aussendung an die Gruppe geht
-also an die Richtigen. Eine Regel auf eine Auswahl merkt sich die Möglichkeit, nicht ihre Bezeichnung: Wird *Korporal* umbenannt, stimmt die
-Gruppe weiter. Wurde die Möglichkeit gelöscht, passt die Regel auf niemanden, auch mit *Nicht*, und der Satz in Worten sagt es. Mit *Nicht* und
-*Mitgliedsnummer hat einen Wert* findet sie Mitglieder ohne Nummer. Wählbar sind nur
-Felder, die der Benutzer sehen darf (sonst verriete eine Gruppe, wer welchen Wert hat). Ein gelöschtes oder ausgeschaltetes Feld
-passt auf niemanden, auch mit *Nicht* und in einem Block mit *Nicht*: Sonst kämen beim Ausschalten eines Feldes alle in die Gruppe. Dieselben Regeln sind die Bedingungen eigener Automationen. REST und MCP: siehe [API](../api/rest.md#gruppen).
+### Untergruppen anlegen
+
+Wählen Sie bei *Untergruppe von* die übergeordnete Gruppe. Eine **Aussendung an die Gruppe erreicht auch ihre Untergruppen**;
+sonst wird nichts weitergegeben: keine Regeln, keine Formulare, keine Felder. Die Liste zeigt die Gruppen als Baum
+(*Alle aufklappen*, *Alle zuklappen*). Wird die obere Gruppe gelöscht, bleiben die Untergruppen als eigenständige Gruppen.
+
+### Warteliste einer Gruppe
+
+Bei einer Gruppe von Hand schalten Sie *Warteliste* ein und tragen die Plätze ein, etwa für künftige Betreuer:innen. Das Team
+setzt Personen auf die Liste (Reihung: zuerst Vorrang, dann Datum, wie bei [Veranstaltungen](../events/registration.md)) und bietet
+mit **Platz anbieten** bis zu einer Frist einen Platz an; die Automatisierung *Freie Plätze in Gruppen anbieten* (Voreinstellung aus)
+kann das auch. Erziehungsberechtigte nehmen im Portal an oder lehnen ab.
 
 ## Wann Regelgruppen neu berechnet werden
 
-Eine Gruppe nach Regeln (und eine Gruppe einer Veranstaltung) wird für eine Person **sofort** neu berechnet, wenn sich
-etwas ändert, das eine Regel liest – auf jedem Weg: Personenseite, Liste oder Massenaktion, Portal, öffentliches Formular, ein
-Formular, das in ein Stammdatenfeld schreibt, REST und MCP, Import, Zahlungen und Automationen.
+Eine Gruppe nach Regeln (und eine einer Veranstaltung) folgt jeder Änderung **sofort**: Geburtsdatum, Stammdatenfeld, Mitgliedschaft,
+Anmeldung, Newsletter, Rolle oder Gruppenwechsel, auf jedem Weg (Personenseite, Portal, Formular, Import, Zahlung, Automatisierung, Schnittstelle).
+Zusätzlich rechnet Kasmin **jede Stunde**, beim Speichern der Gruppe, mit **Neu berechnen** und vor jeder Aussendung neu. Das braucht der Zeitablauf: ein Geburtstag, ein
+Datum wie `today+30`, eine Mitgliedschaft, die an einem Tag beginnt. Nach einem Import oder einem großen Rechnungslauf kann der Rest
+wenige Minuten dauern. Gruppen, die von anderen Gruppen abhängen, kommen nach diesen. Starten Automatisierungen einander im Kreis,
+bricht Kasmin nach drei Runden ab und überlässt den Rest dem stündlichen Lauf.
 
-| Änderung | Beispiele |
-|---|---|
-| Daten der Person | Geburtsdatum (Regel *Alter*), die Person wird anonymisiert (verlässt jede Gruppe) |
-| Werte von [Stammdatenfeldern](person-fields.md) | geändert auf der Personenseite, im Portal, über ein Formular, REST/MCP oder den Import |
-| Mitgliedschaften | angelegt, geändert, beendet oder gelöscht (Regel *Mitgliedschaft*) |
-| Anmeldungen | angemeldet, Status geändert, storniert (Gruppen von Veranstaltungen, Regel *Bisherige Veranstaltungen*) |
-| Newsletter | eingetragen oder abgemeldet |
-| Rollen | eine Rolle, die die Person bekommt oder verliert (Regel *Rolle*) |
-| Gruppen | eine Gruppe betreten oder verlassen – von Hand, Massenaktion, Import, öffentliches Formular, Zahlung, Warteliste oder Automation; eine Gruppe löschen (Regel *Mitglied der Gruppe*) |
-| Duplikate zusammenführen | die behaltene Person mit allem, was sie übernommen hat |
+## Mehrere Gruppen und was sie entscheiden
 
-**So funktioniert es.** Jede solche Änderung *merkt* die Person nur vor. Am Ende – nach der Aktion auf der Seite (die Seite zeigt
-also schon die neuen Gruppen), nach der Antwort von REST und MCP, am Ende eines Befehls oder eines Aufrufs des Cronjobs – werden
-die Regelgruppen nur für die vorgemerkten Personen neu berechnet, und erst nachdem die Datenbank die Änderung gespeichert hat:
-Eine Änderung, die fehlschlägt und zurückgerollt wird, verschiebt niemanden.
-
-```
- Änderung ──► Person vormerken ──► … weitere Änderungen in derselben Anfrage …
-                                                       │
-                  Ende der Aktion / Anfrage            ▼   (nach dem Speichern)
-         ┌──────────────────────────────────────────────────────────────────────┐
-         │ je 200 Personen: jede Regelgruppe, in ihrer Reihenfolge              │
-         │   Beitritte und Austritte starten die Automationen der Gruppe sofort │
-         └──────────────────────────────────────────────────────────────────────┘
-                                                       │ eine Automation hat wieder Personen geändert
-                                                       ▼
-                                     noch einmal für diese (höchstens 3 Runden)
-```
-
-**Automationen, die sich gegenseitig auslösen** – z. B. *tritt R bei → in M* und *verlässt R → aus M* mit R = „nicht in Gruppe M“ –
-würden eine Person endlos hin und her schieben. Nach 3 Runden hört die Neuberechnung auf und überlässt den Rest dem **normalen
-stündlichen Lauf** des Cronjobs (der wieder nach 3 Runden aufhört), nicht seinem nächsten Aufruf: Ein solcher Fehler in den
-Einstellungen startet die Automationen und ihre Mails höchstens einmal pro Stunde, nicht alle 5 Minuten.
-
-```
- Runde 1: tritt R bei ─► in M     Runde 2: verlässt R ─► aus M     Runde 3: tritt R bei ─► in M
- Runde 4: Schluss – der stündliche Lauf macht weiter (um 11:00, 12:00 …; ein Cron-Aufruf um 10:05 tut dafür nichts)
-```
-
-**Gruppen, die von anderen abhängen** („Mitglied der Gruppe“ einer Regelgruppe), kommen nach den Gruppen, die sie nennen – egal in
-welcher Reihenfolge sie angelegt wurden; eine Änderung reicht für die ganze Kette:
-
-```
- Erwachsene (Alter ≥ 18) ─┐
-                          ├──► Erwachsenen-Team (Erwachsene + Team) ──► Erwachsenen-Team mit Auto (+ Feld „Auto“ hat einen Wert)
- Team (von Hand) ─────────┘
-
- Kims Geburtsdatum wird von 2015 auf 1990 korrigiert:
-   Erwachsene ✓ beigetreten ─► Erwachsenen-Team ✓ beigetreten ─► Erwachsenen-Team mit Auto ✓ beigetreten
-   (einmal speichern, eine Neuberechnung)
-```
-
-Gruppen, die einander nennen (A braucht B, B braucht A), werden je einmal neu berechnet, in der Reihenfolge ihrer Nummern, nie im
-Kreis; die nächste Änderung oder der stündliche Lauf holt den Rest nach.
-
-**Viele Änderungen auf einmal** – ein Import, ein Rechnungslauf, übernommene Teilnehmende, eine Massenaktion – werden **einmal am Ende**
-der Anfrage für alle geänderten Personen neu berechnet, nicht Zeile für Zeile. Der Import arbeitet in Blöcken von etwa 20 Sekunden;
-jeder Block berechnet am Ende die Personen neu, die er importiert hat. Automationen der Gruppen („tritt der Gruppe bei“, „verlässt die
-Gruppe“) laufen wie bei jeder anderen Änderung – auch nach einem Import, der selbst ohne Automationen läuft.
-
-**Zeitgrenze.** Eine Anfrage darf beim Webhoster 30 Sekunden dauern. Die Neuberechnung an ihrem Ende dauert **höchstens 5 Sekunden**;
-wer übrig bleibt, geht an den Cronjob: Seine stündliche Neuberechnung aller Gruppen läuft dann beim **nächsten Aufruf** (meist
-innerhalb weniger Minuten), nicht erst in der nächsten Stunde. In einem Aufruf des Cronjobs geht die Neuberechnung nie über dessen
-Zeitbudget hinaus. Gemessen mit 128 MB und 30 s (Webhoster-Tests, SQLite, 4.000 Personen,
-drei Regelgruppen):
-
-| Fall | Zeit | Spitze Speicher | In der Anfrage neu berechnet |
-|---|---:|---:|---|
-| Massenaktion, 200 Personen geändert | 0,2 s | 21 MB | alle 200 |
-| 4.000 Personen geändert, niemand tritt bei oder aus | 5,0 s | 21 MB | alle 4.000 |
-| 4.000 Personen geändert, alle 1.107 Mitgliedschaften neu | 5,1 s | 21 MB | 2.000 – die anderen 2.000 beim nächsten Aufruf des Cronjobs (6,9 s) |
-| Import von 2.000 Personen (6 Anfragen, drei Regelgruppen) | 23 s je Anfrage: 20 s Import + etwa 3 s Gruppen | 46 MB | alle, nichts bleibt für den Cronjob |
-| stündlicher Lauf aller Gruppen, 4.000 Personen | 4,8 s (8,6 s beim ersten Mal) | 24 MB | – |
-
-Grob 1–2,5 ms je Person und drei Regelgruppen; mehr Gruppen dauern entsprechend länger.
-
-**Was der stündliche Lauf weiterhin macht.** Manches ändert sich, ohne dass jemand etwas ändert: ein Geburtstag (Regel *Alter*), eine
-Mitgliedschaft oder Rolle, die an einem Datum beginnt oder endet, eine Datumsregel wie `today+30`, eine Veranstaltung, die endet
-(Regel *Bisherige Veranstaltungen*). Geänderte Regeln einer Gruppe, ausgeschaltete oder gelöschte Stammdatenfelder und
-geänderte Termine von Veranstaltungen warten ebenfalls auf ihn (eine Gruppe wird beim Speichern neu berechnet). Und er ist das
-Sicherheitsnetz für alles andere – jede Stunde werden alle Regelgruppen für alle neu berechnet, wie bisher.
-
-## Mehrere Gruppen, Untergruppen und was Gruppen entscheiden
-
-Eine Person kann **gleichzeitig in beliebig vielen Gruppen** sein, und jede Mitgliedschaft zählt für sich: Alex kann zugleich in
-*Team*, *Team Ferienlager*, *Vorstand* und der Regelgruppe *Erwachsene* sein. Alles, was eine Gruppe entscheidet, entscheidet sie
-für jedes ihrer Mitglieder, egal in welchen Gruppen es sonst noch ist:
-
-| Eine Gruppe entscheidet … | für eine Person in mehreren Gruppen | für Mitglieder einer Untergruppe |
-|---|---|---|
-| **Personenformulare** für die Gruppe ([Formulare](../events/forms.md#festlegen-für-wen-ein-formular-gilt)) | das Formular gilt, wenn die Person in mindestens einer seiner Gruppen ist | gilt nicht, außer die Untergruppe ist mit ausgewählt |
-| die Regel *Mitglied der Gruppe* einer anderen Gruppe oder einer Automation | passt, wenn die Person in dieser Gruppe ist | passt nicht |
-| **Aussendungen** an die Gruppe | eine Mail je Person, auch wenn sie in mehreren der Gruppen ist | **eingeschlossen** – eine Aussendung an eine Gruppe geht auch an ihre Untergruppen |
-
-Eine Gruppe gibt **keine Rechte**: Rollen bekommt immer eine Person ([Rollen](../administration/roles.md#rollen-zuweisen)).
+Jede Mitgliedschaft in einer Gruppe zählt für sich. Eine Person in mehreren Gruppen bekommt eine Aussendung nur einmal. Ein
+Personenformular „nur für ausgewählte Gruppen“ ([Formulare](../events/forms.md#nur-für-mitglieder-bestimmter-gruppen)) gilt, wenn die Person in mindestens einer
+dieser Gruppen ist; Untergruppen zählen dafür nicht mit.
 
 ## Gruppe löschen
 
-*Löschen* auf der Seite einer Gruppe (oder mehrere auf einmal in der Liste). Ihre Mitglieder verlassen sie; Gruppen mit der Regel
-*Mitglied der Gruppe* folgen sofort.
+*Personen → Gruppen*, die Gruppe öffnen, **Löschen** (mehrere gleichzeitig in der Liste). Die Mitglieder verlassen die Gruppe;
+Gruppen mit der Regel *Mitglied der Gruppe* folgen sofort.
 
-Auch eine Gruppe, für die [Personenformulare](../events/forms.md#festlegen-für-wen-ein-formular-gilt) „nur gelten“, **lässt sich
-löschen**: Sie **fällt aus deren Einstellung weg**. Der Dialog nennt, welche Formulare, mit einem Link auf diese Seite. Ein
-Formular, dessen **letzte** Gruppe sie war, **gilt dann für alle** – prüfen Sie es vorher, wenn es weiter nur für manche gelten soll:
-
-```
- Gruppe „Team“ löschen?
-
- Die Gruppe „Team“ wird von diesen Formularen verwendet („nur für Mitglieder ausgewählter Gruppen“).
- Sie fällt aus deren Einstellung weg:
- - Formular „Infoblatt der Veranstaltung“ – ihre letzte Gruppe: gilt dann für alle
- - Formular „Messerkurs“
-```
-
-| Vorher | Nach dem Löschen von „Team“ |
-|---|---|
-| Formular *Infoblatt der Veranstaltung* nur für Team | *Infoblatt der Veranstaltung* für **alle** |
-| Formular *Messerkurs* nur für Team, Küche | *Messerkurs* nur für Küche |
-
-Die gespeicherten Werte bleiben; ein Feld für alle zeigt sie nun bei allen, und Regelgruppen auf das Feld berücksichtigen sie
-sofort. Jede Änderung steht im Änderungsprotokoll (das Feld, das
-Formular und die Gruppe). Über REST und MCP kommt dieselbe Liste als Antwort `409`, bis das Löschen bestätigt wird (siehe
-[API](../api/rest.md#gruppen)).
-
-## Wartelisten von Gruppen
-
-Gruppen von Hand können eine **Warteliste** und eine Zahl an Plätzen haben, z. B. für künftige Nachwuchs-Betreuung. Das Team setzt
-die Personen auf die Liste; die Reihung ist die der Veranstaltungen: zuerst Vorrang, dann das Datum ([Warteliste](../events/registration.md#die-warteliste-führen)). Die
-Automatisierung *Freie Plätze in Gruppen anbieten* (standardmäßig aus) oder das Team bietet einen Platz bis zu einer Frist an;
-Erziehungsberechtigte nehmen im Portal an oder lehnen ab. Eine Person kann auf mehreren Wartelisten stehen.
+Wird die Gruppe von einem [Personenformular](../events/forms.md#nur-für-mitglieder-bestimmter-gruppen) mit „nur für ausgewählte Gruppen“ benutzt,
+nennt der Dialog es: Sie fällt aus dessen Einstellung weg. War es die **letzte** Gruppe, **gilt das Formular dann für alle**; ändern Sie es
+vorher, wenn es weiter nur für manche gelten soll. Gespeicherte Antworten bleiben.
 
 ## Personen in Formularen auswählen
 
-Wo ein Formular nach einer Person fragt (zahlende Person einer Rechnung, Auslage, Teilnahme, Mitglied einer
-Gruppe, erziehungsberechtigte Person, Organisation einer Veranstaltung, einzelne Empfänger:innen einer Aussendung …), öffnet
-sich dasselbe Feld **Personenauswahl**:
+Wo Kasmin nach einer Person fragt (zahlende Person, Teilnehmende, Empfänger:innen einer Aussendung …), öffnet sich dasselbe Feld:
+Ohne Eingabe zeigt es die Gruppen von Hand als Überschriften mit ihren Personen, beim Tippen eine Trefferliste. Mehrere Wörter grenzen ein („ann mai“ findet Anna Maier);
+durchsucht werden Vorname, Nachname und E-Mail-Adresse. Bei mehreren Personen übernimmt ein Klick auf eine Gruppe oder
+Veranstaltung alle Personen zu diesem Zeitpunkt. Das Feld zeigt nur Personen, die Ihre Rolle sehen darf. Dagegen sucht eine
+Aussendung an eine *Gruppe* ihre Empfänger:innen erst beim Senden aus ([Aussendungen](../communication/mailings.md)).
 
-- **Ohne Eingabe** erscheint die Liste sofort: die **Gruppen von Hand** als Überschriften, darunter ihre Personen
-  alphabetisch, am Ende **Ohne Gruppe**. Eine Person in zwei Gruppen steht in beiden; gewählt ist sie überall angehakt. Große
-  Gruppen zeigen zuerst 20 Personen, dann *weitere N anzeigen …*.
-- **Beim Tippen** kommt eine flache Trefferliste: jede Person einmal, dahinter grau ihre Gruppen („Vorstand,
-  Betreuer:innen“), die Fundstelle im Namen unterstrichen. Mehrere Wörter grenzen ein („ann mai“ findet Anna Maier); auch die
-  E-Mail-Adresse wird durchsucht.
-- **Bei Mehrfachauswahl** (z. B. einzelne Empfänger:innen einer Aussendung): Ein Klick auf eine Gruppen-Überschrift übernimmt
-  alle ihre Personen, jede danach einzeln entfernbar. Ganz oben stehen die **Veranstaltungen** (laufende, kommende und die der
-  letzten 12 Monate; ältere über die Suche) mit der Zahl der Teilnehmenden: Ein Klick übernimmt alle Teilnehmenden, der Pfeil
-  zeigt sie nach **Status** (angemeldet, Warteliste …) und nach den **Gruppen der Veranstaltung** (Zimmer, Dienste,
-  Kleingruppen). Das ist eine feste Liste zum Zeitpunkt des Klicks.
-- Tastatur: Pfeil nach unten öffnet die Liste und bewegt sich darin, Enter wählt, Escape schließt. Screenreader sagen an, was
-  hinzugefügt oder entfernt wurde.
+## Typische Fehler
 
-Das Feld zeigt nur Personen, die Ihre Rolle sehen darf; Gruppen und Veranstaltungen ohne solche Personen erscheinen nicht,
-und die Zahlen zählen nur diese Personen. [Technische Details →](people.md)
+- **Eine Person fehlt in der Gruppe nach Regeln.** Prüfen Sie die Regeln „in Worten“, ob *UND* oder *ODER* gewählt ist, und ob ein
+  Stammdatenfeld noch aktiv ist.
+- **Die Gruppe lässt sich nicht von Hand füllen.** Nur Gruppen von Hand nehmen Personen auf; Regelgruppen und Gruppen einer
+  Veranstaltung berechnet Kasmin.
+- **Der Import lehnt eine Zeile ab:** Sie nennt eine Gruppe nach Regeln. Siehe [Importieren](import.md#regelgruppen-in-der-spalte-groups).
+
+## Verwandte Themen
+
+- [Personen](people.md)
+- [Mitgliedschaften](memberships.md)
+- [Stammdatenfelder](person-fields.md)
+- [Aussendungen](../communication/mailings.md)
+- [Automatisierungen](../administration/automations.md)

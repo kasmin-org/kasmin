@@ -675,7 +675,7 @@ A link is only shown to whom may open the page it leads to; an auditor sees all 
 | Item | What happens |
 |---|---|
 | Income or expense | the form below on this page – without debit and credit |
-| Booking with several lines | only with [fixed assets and deferrals](#fixed-assets-and-deferrals-for-the-balance-sheet): the form with debit and credit (below) |
+| Other kinds of booking … (last, set apart) | the form with several lines, debit and credit (below) – for loans, money only passed on and split receipts |
 | Supplier invoice | *Bookings → Supplier invoices* opens with its form *Enter supplier invoice* ([Supplier invoices](supplier-invoices.md)) |
 | Expense claim | *Expense claims* with *Enter expense claim* ([Expense claims](expenses.md)) |
 | Fixed asset | *Bookings → Fixed assets* with *Register asset* ([Fixed assets](fixed-assets.md)) |
@@ -708,8 +708,8 @@ centre. Journal, ledger and exports show the booking with debit and credit like 
 
 ### A booking with several lines
 
-Only while [fixed assets and deferrals](#fixed-assets-and-deferrals-for-the-balance-sheet) is switched on: *Record a booking → Booking
-with several lines*: date, text, receipt number and receipt (photo or PDF), and any number of lines with debit and credit – e.g. one
+For whatever is neither income nor expense – a loan, money the organisation only passes on – and for a receipt split over several
+accounts: *Record a booking → Other kinds of booking …*: date, text, receipt number and receipt (photo or PDF), and any number of lines with debit and credit – e.g. one
 shop receipt for food and material paid in cash:
 
 | Account | Debit | Credit |

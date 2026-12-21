@@ -523,7 +523,7 @@ return [
         'cost_center' => 'Kostenstelle', 'text' => 'Wofür', 'receipt' => 'Rechnung (PDF oder Foto)', 'overdue' => 'überfällig', 'due_in' => 'fällig in :days Tagen',
         'event' => 'Veranstaltung', 'event_hint' => 'Optional: die Veranstaltung, für die die Rechnung ist. Der Aufwand bucht auf die Kostenstelle ihrer Reihe; für eine Veranstaltung in einer späteren Periode (eine Anzahlung) wird er abgegrenzt, bis die Periode der Veranstaltung beginnt.',
         'enter' => 'Eingangsrechnung eintragen', 'enter_hint' => 'Kasmin bucht den Aufwand am Rechnungsdatum gegen die Verbindlichkeiten der Lieferant:in. Bezahlt wird später hier – ganz oder in Teilen, auch mehrere auf einmal mit einer SEPA-Datei.',
-        'pay' => 'Bezahlen', 'pay_selected' => 'Ausgewählte bezahlen', 'from' => 'Bezahlt von', 'paid_on' => 'Bezahlt am', 'sepa' => 'SEPA-Datei erstellen', 'per_supplier' => 'Eine Überweisung je Lieferant:in',
+        'pay' => 'Bezahlen', 'pay_selected' => 'Ausgewählte bezahlen', 'from' => 'Bezahlt von', 'paid_on' => 'Bezahlt am', 'sepa' => 'SEPA-Datei erstellen',
         'sepa_hint' => 'Aus: Das Geld wurde oder wird anders überwiesen (Online-Banking, Lastschrift) – gebucht wird nur die Zahlung.',
         'pay_hint' => 'Jede Rechnung wird mit dem offenen Betrag bezahlt. Die Zahlung gilt an diesem Tag als geleistet und wird sofort gebucht; der Bankimport bestätigt sie später nur.',
         'payees' => 'Bezahlt an – prüfen Sie die IBAN mit der Rechnung, bevor Sie die SEPA-Datei hochladen: :list.', 'payee' => ':name, IBAN :iban', 'payee_no_iban' => ':name (keine IBAN gespeichert)',

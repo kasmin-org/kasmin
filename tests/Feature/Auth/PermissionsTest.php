@@ -60,7 +60,7 @@ class PermissionsTest extends TestCase
     public static function pages(): array
     {
         $all = ['people', 'people/create', 'groups', 'membership-types', 'duplicates', 'import/people', 'events', 'events/create', 'event-series', 'event-templates', 'forms', 'forms/create', 'public-forms', 'public-submissions',
-            'invoices', 'payments', 'refunds', 'mailings', 'mail-templates', 'outgoing-mails', 'mail-accounts/create', 'automations', 'automation-runs', 'settings/organisation', 'settings/invoices', 'settings/global', 'privacy', 'audit-events', 'api-tokens', 'webhooks', 'roles', 'reports', 'system', 'backups', 'updates'];
+            'invoices', 'payments', 'refunds', 'mailings', 'mail-templates', 'outgoing-mails', 'automations', 'automation-runs', 'settings/organisation', 'settings/invoices', 'settings/global', 'privacy', 'audit-events', 'api-tokens', 'webhooks', 'roles', 'reports', 'system', 'backups', 'updates'];
 
         return [
             'administrator' => ['administrator', $all],

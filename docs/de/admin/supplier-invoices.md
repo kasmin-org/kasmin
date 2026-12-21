@@ -96,8 +96,8 @@ gespeichert, aber nicht gebucht werden.
 - **Bezahlen** bei einer Rechnung: der Betrag (Vorschlag: was noch offen ist – ein **Teilbetrag** geht, der Rest bleibt
   offen), das Bank- oder Kassakonto und der Tag. Von einem Bankkonto ist *SEPA-Datei erstellen* eingeschaltet: Kasmin lädt
   eine SEPA-Datei (pain.001.001.09) zum Hochladen im Online-Banking herunter.
-- **Ausgewählte bezahlen** für mehrere Rechnungen auf einmal: Jede wird mit dem offenen Betrag bezahlt; eine Überweisung je
-  Rechnung oder mit *Eine Überweisung je Lieferant:in* die Summe je Lieferant:in mit allen Rechnungsnummern im Text.
+- **Ausgewählte bezahlen** für mehrere Rechnungen auf einmal: Jede wird mit dem offenen Betrag bezahlt, eine Überweisung je
+  Rechnung mit ihrer Rechnungsnummer im Text – so kann die Lieferant:in jede Zahlung zuordnen.
 - *SEPA-Datei erstellen* **aus**: Das Geld wurde oder wird anders überwiesen – im Online-Banking eingetippt, per
   **Lastschrift** eingezogen, mit Karte bezahlt. Kasmin bucht nur die Zahlung.
 - **Die Bestätigung zeigt die ganze IBAN** jeder bezahlten Lieferant:in (die Listen zeigen sie maskiert), z. B. *Bezahlt an –

@@ -8,7 +8,6 @@ use App\Filament\Resources\FixedAssets\FixedAssetResource;
 use App\Filament\Resources\JournalEntries\JournalEntryResource;
 use App\Filament\Resources\SupplierInvoices\SupplierInvoiceResource;
 use App\Filament\Support\ListTools;
-use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Journal;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -27,12 +26,15 @@ class ManageJournalEntries extends ManageRecords
             // Print the list as it is shown (the menu and the buttons are left out); Export → PDF has all rows.
             Action::make('print')->label(__('bookings.print'))->icon('heroicon-o-printer')->color('gray')->alpineClickHandler('window.print()'),
             // Every kind of booking from one place – a simple booking here, the documents on their pages with their form open.
+            // The booking with several lines comes last, apart: it is for the rare cases (a loan, money passed on).
             ActionGroup::make([
-                $this->simpleAction(),
-                $this->bookAction(),
-                self::link('supplier_invoice', 'heroicon-o-inbox-arrow-down', SupplierInvoiceResource::class, 'enter'),
-                self::link('expense', 'heroicon-o-receipt-percent', ExpenseClaimResource::class, 'enter'),
-                self::link('asset', 'heroicon-o-truck', FixedAssetResource::class, 'register'),
+                ActionGroup::make([
+                    $this->simpleAction(),
+                    self::link('supplier_invoice', 'heroicon-o-inbox-arrow-down', SupplierInvoiceResource::class, 'enter'),
+                    self::link('expense', 'heroicon-o-receipt-percent', ExpenseClaimResource::class, 'enter'),
+                    self::link('asset', 'heroicon-o-truck', FixedAssetResource::class, 'register'),
+                ])->dropdown(false),
+                ActionGroup::make([$this->bookAction()])->dropdown(false),
             ])->label(__('bookings.capture'))->icon('heroicon-o-plus')->button()->color('primary')->dropdownPlacement('bottom-end')
                 ->visible(fn () => JournalEntryResource::canCreate()),
         ];
@@ -47,14 +49,15 @@ class ManageJournalEntries extends ManageRecords
     }
 
     /**
-     * A booking with several lines, debit and credit: date, text, receipt and any number of lines. Only for those who keep a
-     * balance sheet ("Fixed assets and deferrals"); everybody else books income and expenses with simpleAction().
+     * A booking with several lines, debit and credit: date, text, receipt and any number of lines – for what is neither income
+     * nor expense (a loan, money passed on) and a receipt split over several accounts. Offered to everybody, as the last item
+     * "Other kinds of booking"; income and expenses are booked with simpleAction().
      */
     private function bookAction(): Action
     {
         return Action::make('book')->label(__('bookings.capture_items.lines'))->modalSubmitActionLabel(__('admin.do.book'))->icon('heroicon-o-pencil-square')
-            ->visible(fn () => JournalEntryResource::canCreate() && Accounting::balanceSheet())
-            ->modalHeading(__('accounting.book'))->modalWidth('6xl')->schema(JournalEntryResource::entrySchema())
+            ->visible(fn () => JournalEntryResource::canCreate())
+            ->modalHeading(__('bookings.lines_heading'))->modalDescription(__('bookings.lines_hint'))->modalWidth('6xl')->schema(JournalEntryResource::entrySchema())
             ->action(function (array $data) {
                 $lines = array_map(fn (array $l) => ['account' => (int) $l['account'], 'debit' => (int) ($l['debit'] ?? 0), 'credit' => (int) ($l['credit'] ?? 0),
                     'cost_center' => $l['cost_center'] ?? null, 'fund' => $l['fund'] ?? null, 'person_id' => isset($l['person_id']) ? (int) $l['person_id'] : null,

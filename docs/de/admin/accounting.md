@@ -685,7 +685,7 @@ Ein Link erscheint nur, wenn man die Seite öffnen darf, zu der er führt; die R
 | Punkt | Was passiert |
 |---|---|
 | Einnahme oder Ausgabe | das Formular unten auf dieser Seite – ohne Soll und Haben |
-| Buchung mit mehreren Zeilen | nur mit [Anlagen und Abgrenzungen](#anlagen-und-abgrenzungen-für-die-bilanz): das Formular mit Soll und Haben (unten) |
+| Weitere Buchungsarten … (zuletzt, abgesetzt) | das Formular mit mehreren Zeilen, Soll und Haben (unten) – für Darlehen, Geld, das nur weitergegeben wird, und aufgeteilte Belege |
 | Eingangsrechnung | *Buchungen → Eingangsrechnungen* öffnet mit dem Formular *Eingangsrechnung eintragen* ([Eingangsrechnungen](supplier-invoices.md)) |
 | Auslage | *Auslagen* mit *Auslage eintragen* ([Auslagen](expenses.md)) |
 | Anlage | *Buchungen → Anlagen* mit *Anlage erfassen* ([Anlagen](fixed-assets.md)) |
@@ -718,8 +718,8 @@ Journal, Kontoblatt und Exporte zeigen die Buchung mit Soll und Haben wie jede a
 
 ### Eine Buchung mit mehreren Zeilen
 
-Nur solange [Anlagen und Abgrenzungen](#anlagen-und-abgrenzungen-für-die-bilanz) eingeschaltet ist: *Buchung erfassen → Buchung mit
-mehreren Zeilen*: Datum, Text, Belegnummer und Beleg (Foto oder PDF) und beliebig viele Zeilen mit Soll und Haben – z. B. ein
+Für alles, was weder Einnahme noch Ausgabe ist – ein Darlehen, Geld, das der Verein nur weitergibt –, und für einen Beleg, der auf
+mehrere Konten aufgeteilt wird: *Buchung erfassen → Weitere Buchungsarten …*: Datum, Text, Belegnummer und Beleg (Foto oder PDF) und beliebig viele Zeilen mit Soll und Haben – z. B. ein
 Einkauf für Verpflegung und Material, bar bezahlt:
 
 | Konto | Soll | Haben |

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Mail;
 
 use App\Filament\Pages\GlobalSettingsPage;
+use App\Filament\Resources\MailAccounts\MailAccountResource;
 use App\Filament\Resources\MailAccounts\Pages\EditMailAccount;
 use App\Models\AuditEvent;
 use App\Models\MailAccount;
@@ -124,8 +125,8 @@ class MailTestModeTest extends TestCase
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => $role->id]);
         $this->actingAs(self::loginAddress($person->id, 'mail@example.org'));
-        Livewire::test(EditMailAccount::class, ['record' => $this->account->id])->assertFormFieldHidden('mail_test_mode')
-            ->fillForm(['from_name' => 'Example Camp', 'from_address' => 'office@example.org'])->call('save')->assertHasNoFormErrors();
+        // Settings: edit is not enough – the mail account opens for administrators only.
+        $this->get(MailAccountResource::getUrl('edit', ['record' => $this->account->id]))->assertForbidden();
         $this->assertSame('old@example.org', Sender::testAddress());
     }
 

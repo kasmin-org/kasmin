@@ -10,6 +10,7 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Periods;
@@ -148,12 +149,12 @@ class SimpleBookingTest extends TestCase
         $this->assertSame(0, JournalEntry::query()->count());
     }
 
-    public function test_the_booking_with_several_lines_only_with_a_balance_sheet(): void
+    public function test_the_booking_with_several_lines_is_there_also_without_a_balance_sheet(): void
     {
-        Livewire::test(ManageJournalEntries::class)->assertActionVisible('simple')->assertActionHidden('book')
+        $this->assertFalse(Accounting::balanceSheet());
+        Livewire::test(ManageJournalEntries::class)->assertActionVisible('simple')->assertActionVisible('book')
             ->mountAction('simple')->assertFormFieldExists('kind')->assertFormFieldDoesNotExist('lines')->assertFormFieldHidden('cost_center')
             ->assertMountedActionModalDontSee('Debit');
-        Settings::set('use_balance_sheet', '1');
-        Livewire::test(ManageJournalEntries::class)->assertActionVisible('simple')->assertActionVisible('book');
+        Livewire::test(ManageJournalEntries::class)->mountAction('book')->assertFormFieldExists('lines')->assertMountedActionModalSee('a loan');
     }
 }

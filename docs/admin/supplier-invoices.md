@@ -94,8 +94,8 @@ the accounting is allowed; the field then says that the invoice, payment or canc
 - **Pay** on one invoice: the amount (default what is still open – a **part** is possible, the rest stays open), the
   bank or cash account and the day. From a bank account *Create a SEPA file* is on: Kasmin downloads a SEPA file
   (pain.001.001.09) to upload in online banking.
-- **Pay selected** for several invoices at once: each is paid with what is still open; one transfer per invoice, or
-  with *One transfer per supplier* the sum per supplier with all invoice numbers in the text.
+- **Pay selected** for several invoices at once: each is paid with what is still open, one transfer per invoice
+  with its invoice number in the text – so the supplier can match each payment.
 - *Create a SEPA file* **off**: the money was or will be transferred elsewhere – typed into online banking, taken by
   **direct debit**, paid by card. Kasmin books only the payment.
 - From a **cash** account no IBAN and no file is needed.

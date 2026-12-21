@@ -33,10 +33,14 @@ und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht dense
 | Finanzen | bearbeiten | bearbeiten | bearbeiten | – | – | ansehen | – |
 | Aussendungen und Mailprotokoll | bearbeiten | bearbeiten | – | – | – | – | – |
 | Automatisierungen | bearbeiten | bearbeiten | – | – | – | – | – |
-| Einstellungen (auch Mailkonten und Absender) | bearbeiten | bearbeiten | Rechnungs- und Buchhaltungseinstellungen | – | – | – | – |
+| Einstellungen | bearbeiten | bearbeiten | Rechnungs- und Buchhaltungseinstellungen | – | – | – | – |
 | Datenschutz und Einwilligungen | bearbeiten | bearbeiten | – | – | – | – | – |
 | Gesundheitsdaten | bearbeiten | – | – | bearbeiten | – | – | – |
 | Protokoll | bearbeiten | – | – | – | ansehen (*Veranstaltungen und Anmeldungen*, eigene Veranstaltungen, nur im Verlauf) | ansehen (*Finanzen und Buchhaltung*) | – |
+
+Die **Mailkonten** (*Administration → E-Mail-Versand*: Server, Zugang, Absender) bearbeitet nur die Rolle **Administration**, auch wenn
+eine andere Rolle *Einstellungen: bearbeiten* hat. Wer ein Mailkonto ändern kann, könnte den Server auf einen eigenen umstellen – Kasmin
+würde ihm beim nächsten Versand das gespeicherte Passwort schicken.
 
 Die Spalte **Veranstalter:in** gilt **nur für eigene Veranstaltungen** ([unten](#nur-eigene-veranstaltungen)) und darf
 Veranstaltungen anlegen (*Darf eigene Veranstaltungen anlegen*, [Delegieren](#eigene-veranstaltungen-anlegen-delegieren)).

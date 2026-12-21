@@ -523,7 +523,7 @@ return [
         'cost_center' => 'Cost centre', 'text' => 'What for', 'receipt' => 'Invoice (PDF or photo)', 'overdue' => 'overdue', 'due_in' => 'due in :days days',
         'event' => 'Event', 'event_hint' => 'Optional: the event the invoice is for. The expense books on the cost centre of its series; for an event in a later period (a deposit) it is deferred until the period of the event starts.',
         'enter' => 'Enter supplier invoice', 'enter_hint' => 'Kasmin books the expense against the payables of the supplier on the invoice date. Pay it later here – partly or in full, also several at once with a SEPA file.',
-        'pay' => 'Pay', 'pay_selected' => 'Pay selected', 'from' => 'Paid from', 'paid_on' => 'Paid on', 'sepa' => 'Create a SEPA file', 'per_supplier' => 'One transfer per supplier',
+        'pay' => 'Pay', 'pay_selected' => 'Pay selected', 'from' => 'Paid from', 'paid_on' => 'Paid on', 'sepa' => 'Create a SEPA file',
         'sepa_hint' => 'Off: the money was or will be transferred elsewhere (online banking, direct debit) – only the payment is booked.',
         'pay_hint' => 'Each invoice is paid with what is still open. The payment counts as made on this day and is booked at once; the bank import later only confirms it.',
         'payees' => 'Paid to – check the IBAN against the invoice before you upload the SEPA file: :list.', 'payee' => ':name, IBAN :iban', 'payee_no_iban' => ':name (no IBAN saved)',

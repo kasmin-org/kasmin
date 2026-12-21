@@ -32,10 +32,14 @@ its own (two roles cannot have the same name). Defaults:
 | Finance | edit | edit | edit | – | – | view | – |
 | Mailings and mail log | edit | edit | – | – | – | – | – |
 | Automations | edit | edit | – | – | – | – | – |
-| Settings (also mail accounts and senders) | edit | edit | invoice and accounting settings | – | – | – | – |
+| Settings | edit | edit | invoice and accounting settings | – | – | – | – |
 | Privacy and consents | edit | edit | – | – | – | – | – |
 | Health data | edit | – | – | edit | – | – | – |
 | Audit log | edit | – | – | – | view (*Events and registrations*, own events, timeline only) | view (*Finance and accounting*) | – |
+
+The **mail accounts** (*Administration → E-mail sending*: server, login, sender) are edited by the role **Administrator** only, even when
+another role has *Settings: edit*. Whoever can change a mail account could point it to a server of their own – Kasmin would send that
+server the stored password with the next mail.
 
 The column **Event organiser** counts for **own events only** ([below](#own-events-only)) and may create events
 (*May create own events*, [delegation](#create-own-events-delegation)). Example: the leader of the drama group has the role. She

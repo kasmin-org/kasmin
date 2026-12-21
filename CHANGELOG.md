@@ -112,6 +112,13 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **Paying several supplier invoices makes one transfer per invoice**, with its number in the text, so the supplier can match each
+  payment; the box *One transfer per supplier* is gone (REST and MCP keep `per_supplier` until their pause ends).
+- **The booking with several lines is there for everybody.** It no longer needs *Fixed assets and deferrals*: *Record a booking ▾*
+  ends, set apart, with *Other kinds of booking …* – for a loan, money the organisation only passes on and a receipt split over
+  several accounts. The switch still decides on fixed assets, deferrals, balance sheet and income statement.
+- **Only administrators edit the mail accounts.** Whoever edits one could point its server elsewhere, and Kasmin would send the
+  stored password there with the next mail; the board keeps all other settings.
 - **Booking without debit and credit.** *Record a booking → Income or expense* asks income or expense, amount, what for (an income or
   expense account), cash or bank, the cost centre (where cost centres are used), date, text and receipt – or money between own money
   accounts (from the bank to the cash box); Kasmin makes the two lines. The form with debit and credit is now *Booking with several

@@ -179,7 +179,7 @@ class SupplierInvoiceResource extends Resource
             ], fn (SupplierInvoice $record) => $record->supplier->name.' '.$record->number),
             BulkAction::make('pay_selected')->label(__('accounting.suppliers.pay_selected'))->icon('heroicon-o-banknotes')->visible(fn () => self::canCreate())
                 ->modalDescription(fn (Collection $records) => __('accounting.suppliers.pay_hint').' '.self::payees($records))
-                ->schema(self::paySchema(true))
+                ->schema(self::paySchema())
                 ->action(function (Collection $records, array $data) {
                     $invoices = [];
                     foreach ($records as $record) {
@@ -199,7 +199,7 @@ class SupplierInvoiceResource extends Resource
             ->visible(fn (SupplierInvoice $record) => self::canCreate() && in_array($record->status, SupplierInvoice::OPEN, true))
             ->modalDescription(fn (SupplierInvoice $record) => __('accounting.suppliers.pay_one_hint').' '.self::payees([$record]))
             ->fillForm(fn (SupplierInvoice $record) => ['amount_cents' => $record->openCents(), 'account_id' => ExpenseClaims::moneyAccounts()->firstWhere('money', 'bank')?->id, 'paid_on' => LocalTime::today()->toDateString(), 'sepa' => true])
-            ->schema([MoneyInput::input('amount_cents', __('accounting.suppliers.amount'))->required(), ...self::paySchema(false)])
+            ->schema([MoneyInput::input('amount_cents', __('accounting.suppliers.amount'))->required(), ...self::paySchema()])
             ->action(fn (SupplierInvoice $record, array $data) => self::pay([$record], $data, (int) $data['amount_cents']));
     }
 
@@ -230,7 +230,7 @@ class SupplierInvoiceResource extends Resource
      *
      * @return list<Field>
      */
-    private static function paySchema(bool $many): array
+    private static function paySchema(): array
     {
         $isBank = fn (Get $get) => Account::query()->whereKey((int) $get('account_id'))->value('money') === 'bank';
 
@@ -240,7 +240,6 @@ class SupplierInvoiceResource extends Resource
                 ->default(fn () => ExpenseClaims::moneyAccounts()->firstWhere('money', 'bank')?->id),
             BookingDate::make('paid_on', __('accounting.suppliers.paid_on'), beforeStart: true, beforeStartText: 'accounting.suppliers.payment_before_start')->required()->default(LocalTime::today())->maxDate(LocalTime::today()->addMonth()),
             Checkbox::make('sepa')->label(__('accounting.suppliers.sepa'))->helperText(__('accounting.suppliers.sepa_hint'))->default(true)->live()->visible($isBank),
-            Checkbox::make('per_supplier')->label(__('accounting.suppliers.per_supplier'))->visible(fn (Get $get) => $many && $isBank($get) && (bool) $get('sepa')),
         ];
     }
 
@@ -252,7 +251,7 @@ class SupplierInvoiceResource extends Resource
     {
         $account = Account::query()->find((int) ($data['account_id'] ?? 0));
         $result = $account === null ? null : CostCenterResource::attempt(fn () => app(SupplierInvoices::class)->pay(
-            $invoices, $account, (string) $data['paid_on'], (bool) ($data['sepa'] ?? false), (bool) ($data['per_supplier'] ?? false), self::user(), $amount,
+            $invoices, $account, (string) $data['paid_on'], (bool) ($data['sepa'] ?? false), false, self::user(), $amount,
         ));
         if (! is_array($result)) {
             return null;

@@ -17,7 +17,9 @@ return [
     'ledger_of' => 'Ledger of :account',
     'capture' => 'Record a booking',
     'capture_items' => [
-        'simple' => 'Income or expense', 'lines' => 'Booking with several lines', 'supplier_invoice' => 'Supplier invoice', 'expense' => 'Expense claim', 'asset' => 'Fixed asset',
+        'simple' => 'Income or expense', 'lines' => 'Other kinds of booking …', 'supplier_invoice' => 'Supplier invoice', 'expense' => 'Expense claim', 'asset' => 'Fixed asset',
     ],
+    'lines_heading' => 'Booking with several lines',
+    'lines_hint' => 'For whatever is neither income nor expense, e.g. a loan or money the organisation only passes on, and for a receipt split over several accounts. Each line with debit or credit; both sides must add up to the same.',
     'print' => 'Print',
 ];

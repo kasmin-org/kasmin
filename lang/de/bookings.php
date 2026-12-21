@@ -17,7 +17,9 @@ return [
     'ledger_of' => 'Kontoblatt von :account',
     'capture' => 'Buchung erfassen',
     'capture_items' => [
-        'simple' => 'Einnahme oder Ausgabe', 'lines' => 'Buchung mit mehreren Zeilen', 'supplier_invoice' => 'Eingangsrechnung', 'expense' => 'Auslage', 'asset' => 'Anlage',
+        'simple' => 'Einnahme oder Ausgabe', 'lines' => 'Weitere Buchungsarten …', 'supplier_invoice' => 'Eingangsrechnung', 'expense' => 'Auslage', 'asset' => 'Anlage',
     ],
+    'lines_heading' => 'Buchung mit mehreren Zeilen',
+    'lines_hint' => 'Für alles, was weder Einnahme noch Ausgabe ist, z. B. ein Darlehen oder Geld, das der Verein nur weitergibt, und für einen Beleg, der auf mehrere Konten aufgeteilt wird. Jede Zeile mit Soll oder Haben; beide Seiten müssen gleich viel ergeben.',
     'print' => 'Drucken',
 ];

@@ -85,6 +85,16 @@ class SettingsSearchTest extends TestCase
         $this->assertSame([], SettingsSearch::search(SettingsSearch::forBrowser(InvoiceSettingsPage::class), __('admin.settings.public_url')));
     }
 
+    public function test_the_board_edits_the_settings_but_not_the_mail_accounts(): void
+    {
+        // Whoever edits a mail account could point its server elsewhere and get the stored password: administrators only.
+        $this->actingAs($this->person('board', 'board@example.org'));
+        $this->get(OrganisationSettingsPage::getUrl())->assertOk();
+        $this->get(MailAccountResource::getUrl())->assertForbidden();
+        $this->get(MailAccountResource::getUrl('create'))->assertForbidden();
+        $this->assertNotContains(MailAccountResource::getUrl(), array_column(SettingsSearch::forBrowser(OrganisationSettingsPage::class), 'url'));
+    }
+
     public function test_a_search_finds_the_field_with_its_page_and_section(): void
     {
         $this->actingAs($this->person('administrator', 'admin@example.org'));

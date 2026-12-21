@@ -193,7 +193,6 @@ class SupplierInvoicesAdminTest extends TestCase
     public function test_a_typed_booking_can_name_the_supplier_of_a_payable(): void
     {
         $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
-        Settings::set('use_balance_sheet', '1'); // the booking with several lines
         $this->actingAs($this->treasurer);
         $payables = Account::system('supplier_payables');
         Livewire::test(ManageJournalEntries::class)->callAction('book', [

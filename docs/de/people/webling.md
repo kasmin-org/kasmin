@@ -1,78 +1,60 @@
-# Aus Webling übernehmen
+# Umstieg von Webling
 
-Kasmin liest die Mitglieder eines Webling-Kontos und ihre Mitgliedergruppen direkt über die Webling-API – kein Export, keine
-Datei. Der Import ist derselbe wie für eine Datei ([Import-Assistent](import.md#import-assistent)): Probelauf,
-Familienvorschläge, wiederholbar, zurückrollbar. Andere Wege: [Datenmigration / Import](import.md).
+## Wofür ist das?
 
-```text
-Webling (Ihr Konto)                            Kasmin
-───────────────────────                        ──────────────────────────────────────────────
-Mitglieder ─── API-Schlüssel (nur Lesen) ────► Assistent: Felder zuordnen ─► Probelauf ─► Import
-Mitgliedergruppen                               Quelle „webling“, source_id = Webling-Mitgliedsnummer (ID)
-        ▲                                                     │
-        └──────────── es wird nie etwas zurückgeschrieben ────┘
-```
+Kasmin liest die Mitglieder und Mitgliedergruppen Ihres Webling-Kontos direkt über die Webling-Schnittstelle. Sie exportieren nichts und
+brauchen keine Datei. Der Import ist derselbe wie bei einer Tabelle ([Importieren](import.md)): Probelauf, wiederholbar, zurückrollbar. Kasmin
+**liest nur** und schreibt nie etwas nach Webling zurück.
 
-## Schritt für Schritt im Assistenten
+## Wann nehme ich es, wann etwas anderes?
 
-1. **API-Schlüssel in Webling**: Legen Sie in Webling einen API-Schlüssel **nur mit Leserecht** an (in Webling unter
-   *Administration → API*). Mehr braucht Kasmin nicht, und ein Schlüssel, der nur lesen kann, kann Ihre Webling-Daten nicht
-   ändern, auch wenn er in falsche Hände gerät. Kasmin **speichert** den Schlüssel **nicht**: Er wird für dieses eine Einlesen
-   verwendet und ist danach weg (mitkopierte Leerzeichen und Zeilenumbrüche entfernt Kasmin).
-2. *Personen → Personen importieren*, Quelle **Webling**: die Adresse Ihres Kontos (`https://<ihre-organisation>.webling.eu`)
-   und der Schlüssel. *Einlesen* lädt die Mitglieder und ihre Gruppen und behält sie höchstens eine Stunde, während Sie im
-   Assistenten arbeiten.
-3. **Felder zuordnen**: Die Standardfelder von Webling (*Vorname*, *Name*, *Geburtstag*, *Geschlecht*, *E-Mail*, *Mobile*,
-   *Strasse*, *PLZ*, *Ort*) werden von selbst zugeordnet; Felder, die Ihre Organisation in Webling angelegt hat (z. B.
-   *Erziehungsberechtigte 1*, *Mitgliedsnummer*), ordnen Sie von Hand zu – den Importfeldern oder
-   [Stammdatenfeldern](import.md#stammdatenfelder).
-4. **Probelauf**: pro Mitglied *anlegen*, *aktualisieren* oder *Fehler*, dazu die Familienvorschläge; dann **Importieren**.
+- **Ihre Mitglieder sind in Webling:** diese Seite.
+- **Ihre Mitglieder sind in einer Tabelle:** [Importieren](import.md).
+- **Alte Rechnungen** aus Webling holt dieser Weg nicht; für sie gibt es das [Rechnungsarchiv](import.md#rechnungen-aus-dem-bisherigen-system).
+  Dokumente und Buchhaltung aus Webling werden nicht übernommen.
 
-**Werte** werden übernommen, wie Webling sie hat – ein Geschlecht `w` bleibt `w`, ein Datum in einem anderen Format wird mit
-einer Meldung abgelehnt. Eine Tabelle zum Übersetzen von Werten gibt es im Assistenten nicht: Ändern Sie sie in Webling, oder
-gehen Sie den Weg über einen [KI-Assistenten](../api/ai-assistants.md), der sie übersetzen kann.
+## Beispiel
 
-## Gruppen
+Der Kleingartenverein Sonnenwiese hat 300 Mitglieder in Webling. Im März importiert er sie, im April noch einmal: Der Probelauf
+sagt *neu 4, aktualisieren 296* (auch unveränderte Personen zählen als *aktualisieren*), und der Import ändert die 6 geänderten Adressen. Am Umstiegstag
+läuft der letzte Import; danach pflegt der Verein alles nur noch in Kasmin.
 
-Die Mitgliedergruppen von Webling werden in Kasmin zu **Gruppen von Hand** mit denselben Namen; eine Gruppe, die es noch nicht
-gibt, wird angelegt. Ein Mitglied in drei Webling-Gruppen ist in Kasmin in den drei Gruppen.
+## So geht's
 
-**Eine Webling-Gruppe mit dem Namen einer Regelgruppe** (einer Gruppe *nach Regeln* oder der *Teilnehmenden einer
-Veranstaltung* in Kasmin) wird für dieses Mitglied **übersprungen**, mit einem Hinweis in der Zeile, und das Mitglied wird
-trotzdem importiert oder aktualisiert – die Spalte der Gruppen lässt sich aus einem Webling-Import nicht
-herausnehmen. Beispiel: Webling-Gruppe *Junioren*, in Kasmin ist *Junioren* eine Gruppe nach Regeln (*Alter unter 14*):
+### Den Schlüssel in Webling anlegen
 
-```text
- Mitglied 201  Ivo Lake, Gruppen „Küchenteam, Junioren“
-   → importiert, in „Küchenteam“; Hinweis: Webling group "Junioren" skipped: in Kasmin it is a group with rules (by rules),
-     its members are calculated – the person is imported without it
-```
+Legen Sie in Webling einen API-Schlüssel **nur mit Leserecht** an (in Webling unter *Administration → API*). Mehr braucht Kasmin nicht, und ein
+Schlüssel, der nur lesen kann, kann Ihre Daten nicht ändern. Kasmin **speichert** den Schlüssel nicht.
 
-Ob Ivo danach in *Junioren* ist, hängt von den Regeln der Gruppe ab. Eine Datei oder die REST-API lehnen eine solche Zeile
-stattdessen ab ([Regelgruppen in der Spalte groups](import.md#regelgruppen-in-der-spalte-groups)).
+### Die Mitglieder importieren
 
-## Erneut importieren aktualisiert
+1. *Personen → Pflege → Personen importieren*, *Quelle*: **Webling**.
+2. Tragen Sie die *Webling-Adresse* ein (`https://<ihre-organisation>.webling.eu`) und den *Webling-API-Schlüssel*. Dann **Quelle einlesen** (höchstens 5.000 Mitglieder).
+3. Prüfen Sie unter *Felder zuordnen* die Zuordnung. Die Standardfelder von Webling (*Vorname*, *Name*, *Geburtstag*, *Geschlecht*, *E-Mail*,
+   *Mobile*, *Strasse*, *PLZ*, *Ort*) ordnet Kasmin selbst zu; eigene Felder Ihrer Organisation (*Erziehungsberechtigte 1*, *Mitgliedsnummer*) ordnen
+   Sie von Hand den Importfeldern oder [Stammdatenfeldern](import.md#stammdatenfelder) zu.
+4. **Probelauf**, dann **Importieren**.
 
-Jedes Mitglied behält seine Webling-ID als `source_id`, mit der Quelle `webling`. Ein erneuter Import – in der nächsten Woche,
-am Tag vor dem Umstieg – **aktualisiert** die Personen, die sich in Webling geändert haben, und legt die neuen an; niemand wird
-verdoppelt. Eine in Webling gelöschte Person bleibt in Kasmin (ein Import löscht nie). Beispiel: 300 Mitglieder im März
-importiert; im April 4 neue Mitglieder und 6 geänderte Adressen → der Probelauf sagt *anlegen 4, aktualisieren 296* (auch
-unveränderte Personen zählen als *aktualisieren*), und der Import ändert die 6 Adressen.
+Die Webling-Gruppen werden zu **Gruppen von Hand** mit denselben Namen; fehlende legt Kasmin an. Trägt eine Webling-Gruppe den Namen einer
+Gruppe nach Regeln, überspringt Kasmin nur diese Gruppe für das Mitglied und sagt es in der Zeile ([Gruppen](groups.md)).
 
-Ein KI-Assistent oder ein Skript kann dieselben Personen später ergänzen: Zeilen mit der Quelle `webling` und der Webling-ID als
-`source_id` aktualisieren sie (z. B. mit den früheren Teilnahmen aus einer Excel-Datei, siehe [KI-Assistent](../api/ai-assistants.md)).
+### Erneut importieren
 
-## Nur in eine Richtung, nur von Hand
+Jedes Mitglied behält seine Webling-ID. Ein weiterer Import **aktualisiert** Geänderte, legt Neue an und verdoppelt niemanden. Wer in
+Webling gelöscht wurde, bleibt in Kasmin. Kasmin überschreibt beim nächsten Import, was Sie nur in Kasmin geändert haben: Korrigieren Sie Daten
+während der Parallelphase in Webling. Es gibt keinen automatischen Abgleich; jeden Import starten Sie selbst.
 
-- **Nur Webling → Kasmin.** Kasmin schreibt nie in Webling. Was nach dem Import in Kasmin geändert wird, bleibt in Kasmin; ein
-  späterer Import aus Webling überschreibt die Felder, die er mitbringt (ein nur in Kasmin korrigierter Name kommt aus Webling
-  zurück) – korrigieren Sie Daten während der Parallelphase in Webling.
-- **Nur von Hand gestartet.** Es gibt keinen automatischen Abgleich: Jeden Import startet eine Person im Assistenten. So steht vor jeder Änderung der Probelauf.
+## Typische Fehler
 
-## Grenzen
+- **Die Quelle lässt sich nicht einlesen.** Prüfen Sie Adresse und Schlüssel (Leerzeichen am Rand entfernt Kasmin) und ob der Schlüssel Leserecht hat.
+- **Werte stimmen nicht.** Ein Geschlecht `w` bleibt `w`, ein Datum in einem anderen Format wird abgelehnt: Kasmin übersetzt keine Werte. Ändern Sie sie in Webling oder
+  nutzen Sie einen [KI-Assistenten](../api/ai-assistants.md).
+- **Gesundheitsdaten fehlen.** Sie werden nie importiert; die Erziehungsberechtigten tragen sie im Portal ein.
 
-- Nur Mitglieder und Mitgliedergruppen: keine Dokumente, keine Rechnungen oder Zahlungen aus Webling (für alte Rechnungen siehe
-  [Rechnungen aus dem bisherigen System](import.md#rechnungen-aus-dem-bisherigen-system)), keine Buchhaltung.
-- Höchstens 5.000 Mitglieder pro Einlesen.
-- Keine Übersetzung von Werten im Assistenten (oben).
-- Gesundheitsdaten werden nicht importiert.
+## Verwandte Themen
+
+- [Importieren](import.md)
+- [Personen](people.md)
+- [Gruppen](groups.md)
+- [KI-Assistenten](../api/ai-assistants.md)
+- [Kinder und Erziehungsberechtigte](families.md)

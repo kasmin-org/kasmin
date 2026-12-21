@@ -76,6 +76,7 @@ missing.
 2. Read the cancellation conditions shown there – what is refunded and what a cancellation costs **today**.
 3. Press **Cancel this registration** and confirm.
 
-You get the mail *Confirmation of the cancellation*; open invoices for it are corrected according to the
-conditions. A registration that is already over (attended), declined or offered cannot be cancelled here; an offered
-place is declined with **Decline**. A child with an own login cannot cancel what you registered.
+You get the mail *Confirmation of the cancellation*; invoices for it are adjusted to the cancellation
+terms: what is still owed under them (e.g. a non-refundable deposit) stays open. A registration that is already over
+(attended), declined or offered cannot be cancelled here; an offered place is declined with **Decline**. A child with an own
+login cannot cancel what you registered.

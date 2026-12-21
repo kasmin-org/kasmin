@@ -145,10 +145,10 @@ class MailTemplateDefaults
             ]],
             'cancellation_confirmation' => ['guardians', ['de' => 'Bestätigung der Abmeldung', 'en' => 'Confirmation of the cancellation'], [
                 'Abmeldung von {{ event.title }}: {{ registration.child }}',
-                '<p>Guten Tag {{ recipient.full_name }},</p><p>{{ registration.child }} ist von <strong>{{ event.title }}</strong> abgemeldet; der Platz wird weitergegeben. Offene Rechnungen dazu werden korrigiert.</p><p>Falls das ein Irrtum ist, antworten Sie bitte gleich auf diese E-Mail.</p><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
+                '<p>Guten Tag {{ recipient.full_name }},</p><p>{{ registration.child }} ist von <strong>{{ event.title }}</strong> abgemeldet; der Platz wird weitergegeben. Rechnungen dazu werden nach den Abmeldebedingungen angepasst: Was danach noch zu bezahlen ist – etwa eine nicht erstattbare Anzahlung oder eine Stornogebühr –, bleibt offen; alles andere entfällt oder wird gutgeschrieben.</p><p>Falls das ein Irrtum ist, antworten Sie bitte gleich auf diese E-Mail.</p><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
             ], [
                 'Cancellation of {{ event.title }}: {{ registration.child }}',
-                '<p>Hello {{ recipient.full_name }},</p><p>{{ registration.child }} is no longer registered for <strong>{{ event.title }}</strong>; the place is passed on. Open invoices for it are corrected.</p><p>If this is a mistake, please answer this e-mail right away.</p><p>Kind regards<br>{{ organisation.name }}</p>',
+                '<p>Hello {{ recipient.full_name }},</p><p>{{ registration.child }} is no longer registered for <strong>{{ event.title }}</strong>; the place is passed on. Invoices for it are adjusted to the cancellation terms: what is still owed under them – such as a non-refundable deposit or a cancellation fee – stays open; everything else is dropped or credited.</p><p>If this is a mistake, please answer this e-mail right away.</p><p>Kind regards<br>{{ organisation.name }}</p>',
             ]],
             // The notice when an event is cancelled, to everybody still registered (also the waitlist).
             'event_cancelled' => ['guardians', ['de' => 'Absage der Veranstaltung', 'en' => 'Event cancelled'], [

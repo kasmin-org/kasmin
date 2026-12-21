@@ -80,7 +80,7 @@ sagt die Seite *Die Antworten können nicht mehr geändert werden.* Die Übersic
 2. Lesen Sie die Stornobedingungen dort – was **heute** erstattet wird und was eine Stornierung kostet.
 3. Tippen Sie auf **Anmeldung stornieren** und bestätigen Sie.
 
-Sie bekommen die Mail *Bestätigung der Abmeldung*; offene Rechnungen dazu werden nach den Bedingungen korrigiert. Eine
-Anmeldung, die schon vorbei (teilgenommen), abgesagt oder angeboten ist, lässt sich hier nicht stornieren; einen
-angebotenen Platz sagen Sie mit **Absagen** ab. Ein Kind mit eigenem Zugang kann nicht stornieren, was Sie angemeldet
-haben.
+Sie bekommen die Mail *Bestätigung der Abmeldung*; Rechnungen dazu werden nach den Abmeldebedingungen angepasst: Was danach
+noch zu bezahlen ist (z. B. eine nicht erstattbare Anzahlung), bleibt offen. Eine Anmeldung, die schon vorbei (teilgenommen),
+abgesagt oder angeboten ist, lässt sich hier nicht stornieren; einen angebotenen Platz sagen Sie mit **Absagen** ab. Ein Kind
+mit eigenem Zugang kann nicht stornieren, was Sie angemeldet haben.

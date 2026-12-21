@@ -230,8 +230,8 @@ class CampYearTest extends TestCase
         $this->assertSame('cancelled', $this->participation('Bay')->status);
         $cancellation = $this->mail('birch', 'Cancellation of Camp 2027: Bay Birch');
         // The deposit is not refundable, so the invoice stays until the board cancels it by hand (nothing was paid); the mail says that
-        // open invoices are corrected, and the correction automation does not touch what is owed by the rules of the instalment.
-        $this->assertStringContainsString('Open invoices for it are corrected', $cancellation->html);
+        // what is owed under the terms stays open, and the correction automation does not touch it.
+        $this->assertStringContainsString('such as a non-refundable deposit or a cancellation fee – stays open', $cancellation->html);
         $this->assertSame([], app(Engine::class)->preview($this->automation('invoice_corrections')));
         app(Invoices::class)->cancel($birch->refresh(), 'Invoice not paid', proposeRefund: false);
         $this->assertSame('cancelled', $birch->refresh()->status);

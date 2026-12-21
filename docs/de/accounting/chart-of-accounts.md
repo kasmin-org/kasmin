@@ -77,7 +77,7 @@ am besten zu Beginn einer Periode. Wieder ausschalten geht nur mit genau einer K
 **Beispiel:** Das Ferienlager Waldwiese hat die Kostenstellen *Ferienlager* und *Verwaltung*. Das Lager 2027 nimmt 40.800,00 ein und gibt
 27.600,00 aus: Ergebnis 13.200,00 für das Ferienlager. Was die Verwaltung kostet (Website, Porto), bleibt davon getrennt.
 
-**So geht's:** *Finanzen → Einstellungen → Kostenstellen* (Rollen mit *Finanzen – Bearbeiten*), *Kostenstelle anlegen*: *Name*, *Art*
+**So geht's:** *Finanzen → Einstellungen → Kostenstellen* (der Tab erscheint mit *Kostenstellen verwenden*), *Kostenstelle anlegen*: *Name*, *Art*
 und mit Fonds der *Fonds*. Jede Kostenstelle hat eine Art, die sich nur mit *Art ändern* wechseln lässt:
 
 - **Trägt ihr Ergebnis:** Beim Abschluss geht ihr Ergebnis in ihren Fonds.
@@ -129,7 +129,7 @@ auch offene Rechnungen mit. Er kann nach einem Verlustjahr negativ werden; der A
 **Wann nehme ich ihn?** *Fonds verwenden* ist aus (nur mit Kostenstellen möglich): Alle Ergebnisse gehen in den *Allgemeinen Fonds*, das freie
 Eigenkapital. Schalten Sie es ein, wenn Projekte ihr Ergebnis getrennt ansparen sollen.
 
-**So geht's:** *Finanzen → Einstellungen → Fonds → Fonds anlegen* (*Name*, *Notiz*), dann bei der Kostenstelle den *Fonds* wählen. Geld von einem
+**So geht's:** *Finanzen → Einstellungen → Fonds* (der Tab erscheint mit *Fonds verwenden*), *Fonds anlegen* (*Name*, *Notiz*), dann bei der Kostenstelle den *Fonds* wählen. Geld von einem
 Fonds in einen anderen legen Sie mit **Geld in einen anderen Fonds umbuchen** in der Zeile des Fonds: *In Fonds*, *Betrag*, *Datum*,
 *Grund (z. B. Vorstandsbeschluss)*. Löschen lässt sich ein Fonds, wenn er leer ist und keine Kostenstelle ihn nutzt.
 
@@ -158,8 +158,7 @@ geplant**. Beispiel, Ferienlager Waldwiese 2027:
 | Verpflegung | 9.000,00 | 9.600,00 | −600,00 |
 | **Ergebnis** | 13.000,00 | 13.200,00 | 200,00 |
 
-Das Lager hat 800,00 mehr eingenommen und 600,00 mehr für Verpflegung ausgegeben: insgesamt 200,00 besser als geplant. Der Bericht
-*Kostenstellen* zeigt dasselbe in einer Zeile je Kostenstelle. Ein Budget gilt je Kostenstelle und Periode, nicht je Veranstaltung. Eine
+Das Lager hat 800,00 mehr eingenommen und 600,00 mehr für Verpflegung ausgegeben: insgesamt 200,00 besser als geplant. Ein Budget gilt je Kostenstelle und Periode, nicht je Veranstaltung. Eine
 abgeschlossene Periode behält ihr Budget, wie sie abgeschlossen wurde; zum Ändern öffnen Sie sie wieder.
 
 ### Budgets verwenden
@@ -215,7 +214,7 @@ Kasmin kann Belegdateien und IBAN-Kopien nach einer Frist löschen – nie Buchu
 Beide Fristen lassen sich ausschalten (dann bleibt alles unbegrenzt). Einschalten öffnet einen Dialog mit der Frist. Würde eine Änderung den
 nächsten Nachtlauf mehr löschen lassen, zeigt die Seite, was (z. B. *38 Belegdateien und 12 IBAN-Kopien*), und speichert erst, wenn Sie
 den genannten Satz eintippen. **Gelöschte Dateien lassen sich nicht wiederherstellen**; die Datensicherungen von Kasmin enthalten keine
-Belegdateien. Die Fristen ändern nur Personen in der Verwaltung, nicht REST oder MCP. Die gesetzliche Aufbewahrung (in Österreich 7 Jahre) klären
+Belegdateien. Die gesetzliche Aufbewahrung (in Österreich 7 Jahre) klären
 Sie mit Ihrer Steuerberatung.
 
 ## Verwandte Themen

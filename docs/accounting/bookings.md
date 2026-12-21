@@ -47,7 +47,6 @@ booking waits. On 10.01. you create the period “2028”: Kasmin books *Bank 30
 - Until everything is booked, reports are incomplete and no period can be closed. Creating the first period with many old documents takes a
   minute or two; the pages of *Finance* show the progress at the top, and you can go on working.
 - When a payment is later assigned to an invoice or split, that rebooking waits in the same way and keeps its own day.
-- As long as a period is missing, the documents of its days appear in no report.
 
 ## Bookings
 
@@ -79,8 +78,8 @@ booking with all its lines, the receipt and who booked it when.
 |---|---|
 | **Income or expense** | money came in or went out, or moved between own money accounts – without debit and credit |
 | **Supplier invoice** | the invoice of a supplier that you pay ([Supplier invoices](../money/organisations.md)) |
-| **Expense claim** | what somebody paid for the club out of pocket ([Expense claims](../money/expenses.md)) |
-| **Fixed asset** | tent, projector … ([For advanced users](advanced.md)) |
+| **Expense claim** | what somebody paid for the club out of pocket, only with *Use expense claims* ([Expense claims](../money/expenses.md)) |
+| **Fixed asset** | tent, projector …, only with *Fixed assets and deferrals* ([For advanced users](advanced.md)) |
 | **Other kinds of booking …** (last, set apart) | the booking with several lines – for loans, money passed on and split receipts |
 
 #### Booking income or an expense
@@ -132,12 +131,10 @@ and records what was changed, when and by whom.
 **Not changed:** bookings in closed periods (reopen first), reversed bookings and reversals, bookings with a credit note or reversal
 for their document, bookings Kasmin makes by its own rules (closing, allocation, opening, depreciation, deferral), and lines on accounts
 with a meaning of their own (discounts, fees, depreciation, allocations, asset sales). An account is replaced only by an active one of the
-same kind. A line of an event stays on the cost centre of the event's series. At most 500 at a time. A period you have already exported
-shows the old values in the file: export it again.
+same kind. A line of an event stays on the cost centre of the event's series. At most 500 at a time.
 
 ### Typical mistakes
 
-- *The … is before the first period / after the last period / the period is closed:* see [above](#which-period-a-date-belongs-to).
 - A document is missing from the reports: its period was not created or is closed – see [Documents wait for their period](#documents-wait-for-their-period).
 - Debit and credit are not equal: Kasmin books nothing until both sides have the same sum.
 - A refund to a person: without *Use expense claims* you book it here as an expense.

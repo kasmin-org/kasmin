@@ -77,7 +77,7 @@ period. Switching off again works only with exactly one cost centre that carries
 **Example:** Ferienlager Waldwiese has the cost centres *Ferienlager* and *Administration*. The camp 2027 takes in 40,800.00 and spends
 27,600.00: result 13,200.00 for the camp. What the administration costs (website, postage) stays separate.
 
-**How:** *Finance → Settings → Cost centres* (roles with *Finance – Edit*), *New cost centre*: *Name*, *Kind* and, with funds, the *Fund*.
+**How:** *Finance → Settings → Cost centres* (the tab appears with *Use cost centres*), *New cost centre*: *Name*, *Kind* and, with funds, the *Fund*.
 Every cost centre has a kind, which can only be changed with *Change kind*:
 
 - **Carries its result:** At the closing its result goes into its fund.
@@ -128,7 +128,7 @@ become negative after a year with a loss; the closing then warns.
 **When do I use it?** *Use funds* is off (possible only with cost centres): All results go to the *General fund*, the free equity. Switch
 it on if projects are to save their results separately.
 
-**How:** *Finance → Settings → Funds → New fund* (*Name*, *Note*), then choose the *Fund* at the cost centre. Move money from one fund to
+**How:** *Finance → Settings → Funds* (the tab appears with *Use funds*), *New fund* (*Name*, *Note*), then choose the *Fund* at the cost centre. Move money from one fund to
 another with **Move money to another fund** in the row of the fund: *To fund*, *Amount*, *Date*, *Reason (e.g. decision of the board)*. A fund
 can be deleted if it is empty and no cost centre uses it.
 
@@ -157,8 +157,7 @@ better than planned**. Example, Ferienlager Waldwiese 2027:
 | Food | 9,000.00 | 9,600.00 | −600.00 |
 | **Result** | 13,000.00 | 13,200.00 | 200.00 |
 
-The camp took in 800.00 more and spent 600.00 more on food: altogether 200.00 better than planned. The report *Cost centres* shows the same
-in one line per cost centre. A budget holds per cost centre and period, not per event. A closed period keeps its budget as it was closed;
+The camp took in 800.00 more and spent 600.00 more on food: altogether 200.00 better than planned. A budget holds per cost centre and period, not per event. A closed period keeps its budget as it was closed;
 to change it, reopen the period.
 
 ### Use budgets
@@ -212,8 +211,7 @@ Kasmin can delete receipt files and IBAN copies after a period – never booking
 
 Both periods can be switched off (then everything stays for good). Switching on opens a dialog for the period. If a change would let the next
 night delete more, the page shows what (e.g. *38 receipt files and 12 IBAN copies*) and saves only when you type the sentence it names.
-**Deleted files cannot be restored**; Kasmin's backups hold no receipt files. Only people in the administration change the periods, not REST
-or MCP. The legal retention (in Austria 7 years) you clarify with your tax adviser.
+**Deleted files cannot be restored**; Kasmin's backups hold no receipt files. The legal retention (in Austria 7 years) you clarify with your tax adviser.
 
 ## Related topics
 

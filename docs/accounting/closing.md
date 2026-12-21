@@ -38,9 +38,7 @@ change the opening balance sheet **while the first period is open**; after that,
 
 For every document from before the start Kasmin remembers its state at the start. If something about it changes later, Kasmin books only the
 difference, on the day it happens: when an invoice that was open at the start is paid, Kasmin books the payment like any other. If an old invoice
-is reversed, the credit note reduces the income of the new period, and the payment of back then becomes a credit. An expense claim from before
-the start does not burden the result of the new period; only its payout is booked. So open items, bank and result are right without
-correcting by hand.
+is reversed, the credit note reduces the income of the new period. An expense claim from before the start does not burden the result of the new period; only its payout is booked.
 
 ### Moving the start
 
@@ -70,8 +68,7 @@ A **closed period is locked**: nothing dated in it can be booked, changed or del
 later closed one, because their starting balances change) and asks for a reason; the closing bookings are removed, the next closing books
 them again. The dates of an **open** period can be changed (*Change name and dates*): bookings move along through their date.
 
-**Typical mistakes:** The closing cannot start because documents still wait for their booking ([Documents wait for their period](bookings.md#documents-wait-for-their-period))
-or an earlier period is open. A fund becomes negative: that is allowed, the closing only warns.
+**Typical mistake:** The closing cannot start because documents still wait for their booking ([Documents wait for their period](bookings.md#documents-wait-for-their-period)).
 
 ## Balances of bank and cash
 

@@ -80,10 +80,6 @@ den Tag vor Beginn der Periode. Die **Bilanz** hat dieselben Zahlen in der forma
 
 ### Grenzen
 
-- Bezahlt eine Buchung nur einen Teil eines offenen Postens, wird der Teil anteilig aufgeteilt.
-- Ein Guthaben, das erst in einer späteren Periode verwendet wird, bleibt unter *sonstige Ein- und Auszahlungen* im Jahr, in dem das Geld kam.
-- Eine Anschaffung, die als Anlage geführt wird, steht unter den sonstigen Auszahlungen; eine Abschreibung ist nie eine Ausgabe. Soll
-  kleine Ausrüstung als Ausgabe erscheinen, buchen Sie sie auf ein Aufwandskonto.
 - Eine Rechnung oder Auslage aus der Zeit **vor dem Start der Buchhaltung**, die danach bezahlt wird, ist eine Einnahme bzw. Ausgabe in dem Jahr,
   in dem das Geld fließt – mit dem Konto ihrer Positionen. Die Erfolgsrechnung ändert sich nicht. Auch das bestätigt Ihre Steuerberatung.
 - Die **Umsatzsteuer** ist nicht Teil der Buchhaltung von Kasmin.

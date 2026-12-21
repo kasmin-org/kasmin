@@ -79,10 +79,6 @@ has the same figures in the formal order of double-entry bookkeeping.
 
 ### Limits
 
-- If a booking pays only part of an open item, the part is split proportionally.
-- A credit that is used only in a later period stays under *other receipts and payments* in the year the money came.
-- A purchase kept as a fixed asset stands under other payments; depreciation is never an expense. If small equipment is to appear as an expense,
-  book it on an expense account.
 - An invoice or expense claim from **before the start of the accounting** that is paid afterwards is income or an expense in the year the money
   moves – on the account of its items. The income statement does not change. Your tax adviser confirms this too.
 - **VAT** is not part of Kasmin's accounting.

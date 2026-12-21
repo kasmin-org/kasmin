@@ -49,7 +49,6 @@ Datum 03.01.2028.
 - Bis alles gebucht ist, sind Berichte unvollständig, und keine Periode lässt sich abschließen. Das Anlegen der ersten Periode mit vielen
   alten Belegen dauert ein, zwei Minuten; die Seiten der *Finanzen* zeigen oben den Fortschritt, Sie können weiterarbeiten.
 - Wird eine Zahlung später einer Rechnung zugeordnet oder aufgeteilt, wartet diese Umbuchung ebenso und behält ihren eigenen Tag.
-- Solange eine Periode fehlt, stehen die Belege ihrer Tage in keinem Bericht.
 
 ## Buchungen
 
@@ -81,8 +80,8 @@ das Auge öffnet die Buchung mit allen Zeilen, Beleg und der Angabe, wer sie wan
 |---|---|
 | **Einnahme oder Ausgabe** | Geld kam herein oder ging hinaus, oder wanderte zwischen eigenen Geldkonten – ohne Soll und Haben |
 | **Eingangsrechnung** | die Rechnung von Lieferant:innen, die Sie bezahlen ([Eingangsrechnungen](../money/organisations.md)) |
-| **Auslage** | was jemand für den Verein vorgestreckt hat ([Auslagen](../money/expenses.md)) |
-| **Anlage** | Zelt, Beamer … ([Für Fortgeschrittene](advanced.md)) |
+| **Auslage** | was jemand für den Verein vorgestreckt hat, nur mit *Auslagen verwenden* ([Auslagen](../money/expenses.md)) |
+| **Anlage** | Zelt, Beamer …, nur mit *Anlagen und Abgrenzungen* ([Für Fortgeschrittene](advanced.md)) |
 | **Weitere Buchungsarten …** (zuletzt, abgesetzt) | die Buchung mit mehreren Zeilen – für Darlehen, durchlaufendes Geld und aufgeteilte Belege |
 
 #### Eine Einnahme oder Ausgabe buchen
@@ -135,11 +134,10 @@ Text, Beleg oder die Geldseite. An jeder Buchung bleibt ein Vermerk, der festhä
 mit Gutschrift oder Storno zum Beleg, Buchungen, die Kasmin nach eigenen Regeln macht (Abschluss, Umlage, Eröffnung, Abschreibung,
 Abgrenzung), und Zeilen auf Konten mit eigener Bedeutung (Ermäßigungen, Gebühren, Abschreibung, Umlagen, Anlagenverkäufe). Ein Konto wird nur
 durch ein aktives derselben Art ersetzt. Eine Zeile einer Veranstaltung bleibt auf der Kostenstelle der Reihe der Veranstaltung. Höchstens 500
-auf einmal. Ein schon exportierter Zeitraum zeigt in der Datei die alten Werte: exportieren Sie ihn neu.
+auf einmal.
 
 ### Typische Fehler
 
-- *Der … liegt vor der ersten Periode / nach der letzten Periode / die Periode ist abgeschlossen:* siehe [oben](#zu-welcher-periode-ein-datum-gehört).
 - Ein Beleg fehlt in den Berichten: Seine Periode wurde nicht angelegt oder ist abgeschlossen – siehe [Belege warten auf ihre Periode](#belege-warten-auf-ihre-periode).
 - Soll und Haben sind nicht gleich: Kasmin bucht nichts, bis beide Seiten dieselbe Summe haben.
 - Eine Rückerstattung an eine Person: Ohne *Auslagen verwenden* buchen Sie sie hier als Ausgabe.

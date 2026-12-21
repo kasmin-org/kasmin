@@ -37,9 +37,7 @@ Journal. Ändern lässt sich die Eröffnungsbilanz, **solange die erste Periode 
 
 Für jeden Beleg von vor dem Start merkt sich Kasmin seinen Stand zum Start. Ändert sich später etwas an ihm, bucht Kasmin nur den Unterschied,
 an dem Tag, an dem es passiert: Wird eine zum Start offene Rechnung bezahlt, bucht Kasmin die Zahlung wie jede andere. Wird eine alte Rechnung
-storniert, mindert die Gutschrift den Ertrag der neuen Periode, und die Zahlung von damals wird ein Guthaben. Eine Auslage von vor dem Start
-belastet das Ergebnis der neuen Periode nicht; gebucht wird nur ihre Auszahlung. So stimmen offene Posten, Bank und Ergebnis ohne
-Korrektur von Hand.
+storniert, mindert die Gutschrift den Ertrag der neuen Periode. Eine Auslage von vor dem Start belastet das Ergebnis der neuen Periode nicht; gebucht wird nur ihre Auszahlung.
 
 ### Den Start verschieben
 
@@ -70,8 +68,7 @@ Perioden, die mitgeöffnet werden (jede spätere abgeschlossene, weil sich ihre 
 Abschlussbuchungen werden entfernt, der nächste Abschluss bucht sie neu. Die Daten einer **offenen** Periode lassen sich ändern (*Name und Daten
 ändern*): Buchungen wandern über ihr Datum mit.
 
-**Typische Fehler:** Der Abschluss lässt sich nicht starten, weil noch Belege auf ihre Buchung warten ([Belege warten auf ihre Periode](bookings.md#belege-warten-auf-ihre-periode))
-oder eine frühere Periode offen ist. Ein Fonds wird negativ: Das ist erlaubt, der Abschluss warnt nur.
+**Typischer Fehler:** Der Abschluss lässt sich nicht starten, weil noch Belege auf ihre Buchung warten ([Belege warten auf ihre Periode](bookings.md#belege-warten-auf-ihre-periode)).
 
 ## Stände von Bank und Kasse
 

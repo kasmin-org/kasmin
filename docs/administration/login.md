@@ -1,535 +1,118 @@
-# Login
+# Log in
 
-Kasmin has **no passwords**. Everybody logs in with an e-mail address and a link or a code that Kasmin sends to it. There
-are no separate accounts either: **the person is the login**. Whether somebody may log in follows from the
-data of the person – its e-mail addresses, its age, a lock – and from nothing else.
+## What is it for?
 
-## How a login works
+Kasmin has **no passwords** and no separate user accounts. Everyone logs in with their **e-mail address**: Kasmin sends a **link** and a
+**code** of six characters (for example `K7M-2QX`) to this address. There is no second factor. Person and login are one: whether
+somebody may log in follows from the data of the person.
 
-- Everyone logs in with their e-mail address: Kasmin sends a **one-time login link** and a **code of six characters**
-  such as `K7M-2QX` (valid for 30 minutes). The link opens a confirmation page; the login happens only after pressing *Continue*,
-  so automatic link scanners of mail providers cannot log anybody in. The code is for the case that the link
-  opens in another browser. The code stands in the **subject** of the mail and works **only in the browser that asked
-  for the mail**; the link works in every browser ([Login mail and code](#login-mail-and-code)).
-- The code uses [Base32H](https://base32h.github.io): digits and letters without I, O, S and U, so it can be read aloud
-  without mix-ups. Typing is forgiving: lower case, with or without the hyphen, and O for 0, I for 1, S for 5 and U
-  for V all work. Six characters give about a billion possibilities.
-- The answer is the same whether or not an address is known and whether or not the person may log in: nobody can find out
-  this way who is in Kasmin.
-- The login mail goes **only to the address that was typed** on the login page – the one e-mail address of the person.
-- **Protection against guessing:** wrong codes are counted per person, over all codes that person has open. After
-  five wrong codes within 30 minutes, entering a code is blocked for that person for 30 minutes – the link in the
-  mail still works. Only the code of the newest login mail is valid (links of older mails keep working until they
-  expire), and an address gets at most three login or sign-up mails within 15 minutes, from wherever the requests
-  come.
-- Every login starts a **new session** (the session id is renewed), so a session id somebody knew before the login is worthless.
-- **Every login of a person with an administrative role is reported to all administrators by e-mail** (person, time, kind
-  of login, IP address, browser). This cannot be switched off. Administrative roles are not remembered on a device, so
-  they log in with a fresh link every time – also somebody who got such a role after a device was remembered.
-- **Links in other mails** (invoice, reminder, offer, newsletter) are valid for 30 days – in a mail **about an event**
-  until the event has ended, if the person or one of their children is registered, on the waitlist or has an open
-  offer for it; never shorter than 30 days and never longer than a year. A cancellation, a cancelled event or the end
-  of the guardianship shortens such a link to the usual 30 days at once. The mail says until when its link is valid.
-  *Make all links in older e-mails invalid* (portal, *My data*) and *Make links in mails invalid* (person page) end
-  them all, e.g. after a mail was forwarded. These links only give a **limited session**:
-  start page of the portal, invoices and offered places. The admin interface, safety sheets, emergency contacts and
-  registrations need a fresh link or code ("confirm your login").
-- The mailbox is the key: whoever can read an administrator's e-mails can log in as this person. Protect these mailboxes
-  well (strong password, second factor at the mail provider).
-- Kasmin has **one way to log in**: the link or the code in a mail. There is no password and no second factor; every login with
-  an administrative role is reported to all administrators by mail.
-- Every login, failed login, logout and confirmation is written to the **audit log**, including the login
-  method and the ID of the token used (never the token itself).
+A login opens only the **person's own data in the portal**. The admin interface opens only through a [role](roles.md). How families and
+members log in is described in the [portal](../portal/login.md). This page covers what the administration can know and do.
 
-**Devices.** *My data* in the portal lists where the person is logged in (kind of browser, IP address, last use) and **until when**
-each device stays logged in. *Log out everywhere else* ends all other logins, also remembered ones. How long a login lasts:
-[How long a login lasts](#how-long-a-login-lasts).
+## Who may log in?
 
-## How long a login lasts
+There is no switch "can log in". A person may log in when all of this is true:
 
-A full login in the portal (with a login link or a code) is remembered on the device for **30 days from its last use**. There
-is no checkbox "stay logged in": every full portal login is remembered.
+1. They have an **e-mail address** (the person's form, section *Contact data*). A person has at most one, and an address belongs to
+   exactly one person. Families do not share an address; invoices go to the paying person.
+2. They are **not anonymised**.
+3. Their login is **not locked** (see below).
+4. They have reached the **minimum age** – only while *Use children and legal guardians* is on. A person without a date of birth
+   counts as old enough.
 
-- **Every use starts the 30 days again** (sliding). A device used every two weeks stays logged in for good; a device nobody uses for
-  30 days is logged out and needs a new link or code.
-- **Renewed at most once a day.** The first request at least 24 hours after the last renewal renews the device: its secret in the
-  cookie is replaced (rotation) and the 30 days start again. All other requests write nothing. Because of this daily step a device
-  stays logged in **between 29 and 30 days** after its last use.
-- **Every device on its own.** Each remembered device has its own secret (only its SHA-256 hash is stored). *Log out* ends the
-  device you are on – the other devices stay logged in. *Log out everywhere else*, the
-  emergency lock, anonymising and merging duplicates end all of them.
-- **Never remembered, as before:** people with an administrative role (every login of theirs is reported) and limited logins with a
-  link from another mail (invoice, newsletter). Their session ends after **120 minutes without a request** (`SESSION_LIFETIME`).
+On the page of the person, the line *Login* shows *May log in* or the reason why not, the address as *confirmed* or *not confirmed
+yet (with the first login)*, and the last login.
 
-```text
- day 0    login with a link            → remembered until day 30
- day 12   portal opened (first today)  → renewed, new secret: until day 42
- day 12   opened again                 → nothing written (renewed today already)
- day 40   portal opened                → renewed: until day 70
- day 70   not used since day 40        → logged out; log in again with a link or code
-```
+## Example
 
-**Example** of *Where you are logged in* on 10 March 2027, 9:00:
+The Sportverein Beispieltal has left the minimum age at 14:
 
-| Device | Last use | Logged in until |
-|---|---|---|
-| Firefox, Linux (this device) | 10 March 2027, 9:00 | 9 April 2027, 9:00 (remembered) |
-| Safari, iOS | 1 March 2027, 10:00 | 31 March 2027, 10:00 (remembered, browser closed since) |
-| Chrome, Android | 10 March 2027, 8:00 | 10 March 2027, 10:00 (link from an invoice mail: 120 minutes without use) |
-
-*Log out everywhere else* here reports "2 other devices were logged out."
-
-**Why 30 days.** A lost or shared device should not stay a key to the data of the children for more than a year. People who use the
-portal regularly do not notice anything; somebody who comes back after a summer break logs in once with a link or code.
-
-## Login mail and code
-
-The login mail carries a link and a code:
-
-```text
- Subject: Login code RZN-FR6 and login link for demo.example.org
-
- Hello Robin,
- use this link to log in:
- [ Log in now ]
-
- ┌──────────────────────────────┐
- │       Your login code        │
- │          R Z N - F R 6       │   large, monospace, easy to copy
- └──────────────────────────────┘
- Enter the code on the page "Enter code" in the same browser in which you requested the login. It does not work in another
- browser – the link above works in every browser.
-```
-
-- The **code is in the subject**, so it shows in the notification of a phone – often without opening the mail. The host is the one
-  of the link, i.e. the public address of the installation (`public_url` or `APP_URL`) – never the host name the request for
-  the mail named (`Host` header): whoever asks for a mail chooses it, and the link with the token must not lead to their server.
-  The same holds for the links in the mails confirming a sign-up, a form or a new address, for guest invitations, for the
-  notifications of the administrators (e.g. *new sign-up*, written in the request of whoever confirmed it) and for the personal
-  links in queued mails – also when the web cron (`/system/cron`) sends them: there the address and its scheme are those of the
-  installation, not the host or `http://` the cron service called.
-- Because a code on a locked phone can be read by others, it **only works in the browser that asked for the mail**: that browser
-  keeps a random secret in its session, and the login token keeps its SHA-256 hash. The right code typed into another browser is
-  refused with *This code belongs to a login that was requested in another browser* (audit `login.failed`, reason
-  `other_browser`; it does not count as a wrong guess). The **link** works in every browser.
-- **Mails nobody asked for in a browser carry only the link**, no code: a login link sent by the administration (*Send login link*),
-  the first login of a child set up by a legal guardian, a sign-up through the API, links created on the server. Their subject is
-  *Login link for demo.example.org*.
-- **The confirmation mail of a sign-up** works the same way (code in the subject, only in the browser that signed up; the link
-  anywhere), and confirming logs the person in ([Registration](../portal/public-forms.md#sign-up-as-a-family)).
-- **REST API and MCP** log in with API tokens, never with codes. A public sign-up through the API for an
-  address that already logs in sends the login mail with the link only.
-
-- The texts of the login mail come from the language files (`auth_link.mail_*`), not from a mail template of the organisation:
-  there is nothing to adopt under *Mail templates*.
-
-```text
- Phone: notification "Login code RZN-FR6 and login link for demo.example.org"
-          │
-          ├── code typed into the laptop that asked for it ─────────────► logged in
-          ├── code typed into another browser ────────────────────────► refused ("requested in another browser")
-          └── link opened anywhere ──► page "Confirm login" → Continue ──► logged in
-```
-
-## A link in a browser where somebody else is logged in
-
-When a login link is opened in a browser where another person is logged in, the page says so:
-
-> This login link belongs to Robin Example; Kim Example is logged in in this browser.
-
-It offers a way out and never logs anybody out by itself:
-
-1. **Enter the code in the other browser** – the code of this very login mail, large, to type into the browser that asked for it
-   (the code only works there anyway). Links in other mails (invoice, newsletter) have no code; the page suggests opening the link
-   in another browser instead (e.g. a private window).
-2. **Please log out first**: the page says *To log in here as Robin Example, first log Kim Example out (menu → Log out), then open
-   the link again.* There is no button that logs the person of this browser out and somebody else in.
-
-Why: a link forwarded by mistake, or opened on a computer that somebody else uses, must not log that person out and somebody else
-in with one click.
-
-Showing the page **uses nothing**: the link stays valid (a GET never changes anything). A link whose
-person is already logged in in this browser simply goes on to the portal; a login link opened in a limited session of the same person
-asks for *Continue* and gives the full login. The audit log notes `login.link_other_person_shown` (the link, who is logged in).
-
-```text
- link opened
-    │
-    ├── nobody logged in ─────────────────► "Confirm login" → Continue → logged in
-    ├── the same person logged in ────────► portal (nothing used)
-    │       └── limited, link is a login link ──► "Confirm login" → full login
-    └── another person logged in ─────────► page "Somebody else is logged in in this browser"
-            ├── code shown → typed into the browser that asked for it → logged in there
-            └── "Please log out first" (no button)
-```
-
-
-## The person is the login
-
-Kasmin keeps no accounts next to the people. Every person can be the login, and what belongs to it is a field of the person:
-
-| Field of the person | What it holds |
-|---|---|
-| Last login | when the person last logged in |
-| Emergency lock | since when, the reason, and who locked the login |
-
-Sessions, login links and codes, remembered devices ([How long a login lasts](#how-long-a-login-lasts)), API tokens, the columns *created by*, *changed by* and *decided by*, notifications and the audit
-log (actor type `person`) all refer to the person. So there is one rule about who may log in, in one place, and it is checked on
-every request. There is **no password**, also no hidden one.
-
-## Who may log in
-
-There is no switch "can log in". A person may log in when all of this holds:
-
-1. it has a **login address**: its e-mail address (person form, section *Contact data*). Every person has exactly one
-   e-mail address, used for the login, information and invoices;
-2. it is **not anonymised**;
-3. its login is **not locked** ([Emergency lock](#emergency-lock));
-4. while *Use children and legal guardians* is on: it has reached the **minimum age** (*Administration → Organisation → Children
-   and legal guardians → Own login from age*, default **14**;
-   [Children and the minimum age](#children-and-the-minimum-age)). A person without a date of birth counts as old enough. While
-   the switch is off, there is no minimum age.
-
-Kasmin checks these in this order and names the first that fails: `anonymised`, `locked`, `no_address`, `too_young`. The same
-rule counts everywhere: on the login page, for every request of an open session and of a remembered device, for API tokens (they
-need an administrator who may log in), for the approvers of automations and expense claims, and for system notifications.
-
-What a login gives is **the own data** in the portal. Everything else comes from links and roles: the children of a legal
-guardian, the invoices of a member, the admin interface of a role (see [The portal](#the-portal-for-everybody-who-may-log-in)).
-
-**Where login addresses come from:**
-
-- The e-mail address in the person form, the portal, a sign-up, a public form, the import, REST and MCP (`email`): every one is
-  the login address of its person – unless another person already logs in with it ([One person per address](#one-person-per-address)).
-- Legal guardians give their child an own login address in the portal from the minimum age.
-
-**What happens on the login page:**
-
-```text
- e-mail address typed on the login page
-          │
-          ▼
- a person (not anonymised) logs in with this address? ── no ────────────────┐
-          │ yes                                                              │
-          ▼                                                                  │
- not locked, old enough (or allowed earlier)? ─────────── no ───────────────┤
-          │ yes                                                              │
-          ▼                                                                  │
- fewer than 3 login mails to this address in 15 minutes? ── no ─────────────┤
-          │ yes                                                              │
-          ▼                                                                  ▼
- login mail with link and code, only to this address          the same answer for everybody:
-          │                                                   "If we know this address, we have sent you
-          ▼                                                    a login link and a code." (no login mail; *)
- link + Continue, or the code (5 wrong codes in 30 minutes block the code)
-          │
-          ▼
- checked again: may the person log in now? ── no ──► "This login link has expired or was already used." (login.failed)
-          │ yes
-          ▼
- logged in with a new session; the address counts as confirmed from now on
-          │
-          ▼
- administrative role? ── yes ──► mail to all administrators, never remembered
-          │ no
-          ▼
- portal (remembered on the device for 30 days from the last use)
-```
-
-**Examples** (minimum age 14, *Use children and legal guardians* on):
-
-| Person | E-mail addresses | Age | Person page shows |
+| Person | E-mail address | Age | The page of the person shows |
 |---|---|---|---|
-| Ada | `ada@example.org` (*Login*, *Invoices*) | 41 | May log in |
-| Ben | `ben@example.org` (*Information* only) | 38 | No login: no e-mail address with the purpose "Login" |
-| Cleo | `cleo@example.org` (*Login*) | 16 | May log in |
-| Kim | `kim@example.org` (*Login*) | 12 | No login yet: younger than the minimum age for an own login |
-| Lou | `lou@example.org` (*Login*) | no date of birth | May log in (counts as old enough) |
-| Max | `max@example.org` (*Login*), login locked | 35 | No login: locked by an administrator |
-| Noa | none (anonymised) | – | No login: the person is anonymised |
+| Ada Beispiel | `ada.beispiel@example.org` | 41 | May log in |
+| Ben Muster | none | 38 | No login: no e-mail address |
+| Kim Muster | `kim.muster@example.org` | 12 | No login yet: younger than the minimum age |
+| Lou Muster | `lou.muster@example.org` | no date of birth | May log in |
+| Max Beispiel | `max.beispiel@example.org` | 35 | No login: locked by an administrator |
 
-With *Use children and legal guardians* off, Kim (12) may log in as well: there is no minimum age then.
+## How to do it
 
-## Confirmed addresses
+### Let a person log in
 
-An address is **confirmed** when Kasmin knows that the person reads the mails of this address. This happens in one of two ways:
+1. *People → Person → Edit*: Enter the e-mail address under *Contact data* and save.
+2. On the page of the person: **Send login link**. The link goes only to this address. You need this only to invite the person;
+   otherwise they enter their address on the login page themselves.
 
-- **Addresses from outside** are confirmed by a link *before* Kasmin stores them, and are stored as confirmed.
-- **Addresses the administration enters** (or a legal guardian for a child) are confirmed by the **first successful login with a
-  code or with the link of a login mail**.
+The address you entered becomes confirmed when the person logs in with a link or code for the first time. Until then you can still fix a
+typing error. An import sends no mails: All members can log in the next day.
 
-| Where the address comes from | Confirmed |
-|---|---|
-| Sign-up form (*Sign-up for the portal*) | by the link in the confirmation mail, before the person is created |
-| Public forms (register for an event, also as a guest; application; newsletter) | by the link in the confirmation mail, before anything is stored |
-| Change of the own address in the portal | by the link to the new address (valid 24 hours) |
-| Person form of the admin interface | with the first login with a code or the link of a login mail |
-| REST and MCP (`POST /people`, `PATCH /people/{id}`) | with the first login, as above |
-| Import (file, Webling, REST, MCP) | with the first login, as above |
-| Installer (the first administrator) | with the first login, as above |
-| A legal guardian gives its child an own login address in the portal | with the first login of the child, as above |
+### Change the minimum age
 
-**Why the first login is enough.** A login mail goes only to the address that was typed on the login page. Whoever enters its code
-or opens its link has read this mailbox – exactly what a confirmation link proves. A separate confirmation mail before the first
-login would give every imported member one more mail and one more step, and the security would be the same.
+*Administration → Organisation → Children and legal guardians → Own login from age* (6 to 18, preset 14). It is the same for all
+children; there is no exception for a single child. Once the child is old enough, the legal guardian gives it an address of its own in the
+portal ([Children](../portal/children.md)).
 
-**What does not confirm:** links in other mails (invoice, reminder, offer, newsletter), because such mails are forwarded – to a
-partner, to a shared mailbox – and the link printed by `kasmin:login-link` on the command line. A confirmation by login is in the
-audit log (`address.confirmed_by_login`, with the login method).
+### Change an address
 
-The person page shows the login address with *confirmed* or *not confirmed yet (with the first login)*. A confirmed address is
-protected ([Protected login addresses](#protected-login-addresses)). Mails about the login itself – e.g. the code to save the key
-of the installation – go to this address.
+- **Not confirmed yet** (the person has never logged in): You change it in the form of the person.
+- **Confirmed:** Only the person changes it, in the portal under *My data*, with a confirmation link to the new address. The form, the
+  import and the interfaces do not allow it; otherwise somebody with rights for people could take another person's login away.
+- **The mailbox is lost or taken over:** Lock the login (see below). While it is locked, administrators may replace the confirmed
+  address in the form of the person. Then lift the lock; the new address is unconfirmed until the person logs in with it.
+- **A person with an admin role:** Only administrators and the person themselves change the address – never a token and never an import.
 
-**Example.** The import brings in 250 members with their e-mail addresses. Nobody gets a mail. All 250 may log in the next day;
-the person page says *not confirmed yet (with the first login)*. When Toni types `toni@example.org` on the login page and enters
-the code from the mail, the address is confirmed. The 249 others stay unconfirmed until they log in for the first time – and the
-administration can still correct a typo in their address.
+### Make all links in older mails invalid
 
-**Nobody else replaces a confirmed address.** Once a person has confirmed its address, only the person changes it – in the
-portal, with a link to the new address; the person form, REST/MCP and the import cannot ([Protected login
-addresses](#protected-login-addresses)). Otherwise whoever may edit people could give a legal guardian an address of their own,
-log in as that person and read the safety sheets of its children.
+If somebody forwarded a mail with a personal link: on the page of the person, **Make links in mails invalid** (*People – Edit*). The person
+does the same in the portal under *My data*. Afterwards the person can log in again at any time.
 
-```
-Robin: robin@example.org (confirmed)
-  the office enters robin.new@example.org  → refused: "The confirmed address … is changed by the person in the portal …"
-  Robin changes the address in the portal  → link to robin.new@example.org → confirmed → login with it
-Kim:   kim@example.org (not confirmed, imported, Kim never logged in)
-  login with kim@example.org               → code mail; the first login confirms it
-```
+### Lock the login of a person
 
-**Unknown addresses.** Every address Kasmin knows is the login of its person. Unknown addresses get no mail, and the page answers
-the same in every case. Its text does not tell a login address from an unknown one, but the **time** of the answer can: sending
-the login mail through the mail server takes some hundred milliseconds.
-The limit of the login page (5 requests a minute per visitor address) slows such a search down; it does not prevent it.
+This is an emergency action for **administrators** only, for example when strangers read the person's mailbox or a login is misused.
 
-```text
-login page, address entered
-   ├── unknown address, or a person who may not log in ──► "If we know this address, we have sent …"
-   └── the address of a person who may log in ───────────► login mail, same text
-```
+1. Page of the person: **Lock the login for now**.
+2. Enter a **reason** (required, at most 500 characters) and confirm with **Lock now**.
 
-When the old mailbox is lost (or taken over), an administrator locks the login, replaces the confirmed address in the person form
-and lifts the lock: the person then has no confirmed address, and the first login with the new one confirms it. A changed address
-is never confirmed because the old one was.
+The person is logged out everywhere at once; their devices, links, codes and API tokens stop working. On the login page they get the same
+answer as everybody and no mail; mails to them keep going out. Only administrators see the reason. You cannot lock your own login or the
+last administrator who can log in.
 
-## One person per address
+**Lift the lock** (with a note if you like) lets the person log in again – with a new link or code. What ended with the lock stays
+invalid. A locked person keeps their GDPR rights: copy and deletion go by mail or letter, and you do them under [Privacy](privacy.md).
 
-An address can be the login of **one** person only (anonymised people do not count). Who logs in with an address is never a
-matter of chance.
+## What Kasmin does to protect it
 
-- Saving the address of another person is refused ("Another person already logs in with toni@example.org …") – in the person
-  form, and with `422` and the same message via REST and MCP.
-- **Families do not share an address.** Every person has one address; invoices for a family go to the paying person (the
-  legal guardian), information about a child to its legal guardian. Who also wants to log in needs an own address.
-- **Public forms and the import do not refuse.** If another person already logs in with the address, the new person is stored
-  without it (the answers of a form keep it); the import says so in the row. A **sign-up** with an address somebody already logs
-  in with creates nobody new: the link in the confirmation mail logs in the person who logs in with it.
+- **Same answer for everybody.** The login page answers the same for every address, known or not. So nobody finds out who is in the club.
+- **Link and code.** Both are valid for 30 minutes and once. The link works in every browser; the code only in the browser that
+  requested the mail. After five wrong codes, entering a code is blocked for 30 minutes; the link stays valid. At most three login mails
+  go to one address in 15 minutes.
+- **Staying logged in.** A device stays logged in for **30 days from its last use**. *My data* in the portal lists all devices; **Log out
+  everywhere else** ends the others.
+- **Admin roles.** Their devices are not remembered; the session ends after 120 minutes without use. **Every login of a person with an
+  admin role is reported to all administrators by mail** (person, time, kind, IP address, browser). You cannot switch this off.
+- **Links in other mails** (invoice, reminder, offered place, newsletter) are valid for 30 days, for an event until its end (at most a
+  year). They give only restricted access: start page, invoices and offered places. For anything else Kasmin asks for a new confirmation
+  with a link or code.
+- **A link in somebody else's browser.** If another person is logged in there, Kasmin never logs anybody out by itself. The page asks you
+  to log out first or to open the link in another browser.
+- **Anonymising and merging** end the login of the person; an address of the duplicate is only taken over if you choose it in the dialog.
+- **Log.** Every login, failed attempt, logout and lock is in the [audit log](privacy.md#the-audit-log).
 
+The mailbox is the key: Whoever can read an administrator's mail can log in as them. Protect these mailboxes with a strong password and
+the second factor of your mail provider.
 
-```text
- home@example.org
-   Sam   ◄── logs in with it, gets the invoices of the family
-   Toni  ◄── own address toni@example.org (or none)
-```
+## Typical mistakes
 
-## E-mail addresses in small letters
+- **"Another person already logs in with …".** An address belongs to one person. Give each person their own or remove the address from
+  the other.
+- **A person gets no mail.** Check the address on the page of the person: *not confirmed yet* means nobody has logged in with it. Look
+  in the spam folder and in the [mail log](../communication/mail.md).
+- **A child cannot log in.** It is younger than the minimum age or has no address of its own.
+- **The confirmed address cannot be changed.** That is intended; see "Change an address".
 
-Kasmin stores every e-mail address in small letters – of people, organisations, the sender and its reply-to address, the
-address of the organisation, the mail test mode, events, emergency contacts and the answers of forms. Whatever is typed or
-imported (`Max.Muster@Example.org`) is saved as `max.muster@example.org`; spaces at the ends are removed. The login and the
-search find an address however it is written.
-[Technical details →](../people/people.md#e-mail-addresses-in-small-letters)
+## Related topics
 
-## Protected login addresses
-
-- A **confirmed** address cannot be changed or removed in the person form ("The confirmed address … is changed by the person in
-  the portal …") nor via REST, MCP or the import (`422`; the import leaves it and says so in the row). The person changes it
-  itself in the portal (*My data*), with a confirmation link to the new address; links sent to the old address end, and the old
-  address is told. This holds **for the person itself, too**: an administrator changes its own confirmed address in the portal,
-  not in the person form – a session or a token in wrong hands could otherwise move the login to another mailbox without a
-  confirmation and without a message to the old address.
-- **Exception: while the login is locked**, administrators may replace or remove a confirmed address – for the case that somebody
-  else took over the mailbox (person form; REST and MCP with a token of an administrator, too).
-- An address that is **not confirmed yet** can still be corrected or removed by the administration (e.g. a typo of an import):
-  nobody has logged in with it.
-- In the portal a person changes its address but cannot remove it.
-- As before, the e-mail address of a person with an administrative role is changed only by administrators and by the person
-  itself ([Roles](roles.md#protected-login-addresses)). **A token** (REST, MCP, an import through the API) never gives such a person
-  a new address (`403`; the import leaves it and says so): whoever reads that mailbox would get into the admin interface. Only an
-  administrator in the admin interface can.
-- **Links end with their address.** When the address is removed or changed, the links and codes sent to it stop working.
-
-## Children and the minimum age
-
-While *Use children and legal guardians* is on, a child logs in only from the **minimum age** (*Administration → Organisation →
-Children and legal guardians → Own login from age*, 6 to 18, default **14**). The minimum age is reached on the birthday.
-
-- **From the minimum age** the legal guardian can give its child an own login address in the portal, on the page of the
-  child, if it has none yet. The child gets a login mail at once; its first login confirms the address. A child with an own
-  login reads its forms (also the safety sheet) but does not change them, and it does not cancel or change registrations its legal
-  guardian made, nor answer a place offered for them; the legal guardian keeps seeing everything.
-- **Before the minimum age** the child cannot log in, even with a login address: the person page says *No login yet: younger than
-  the minimum age for an own login*.
-- There is no exception for a single child. Who wants younger children to log in, e.g. for a junior team, lowers the minimum age
-  in the settings; it then applies to every child.
-
-**Example.** Minimum age 14. Kim was born on 2015-03-10 and is 12 on 2027-06-01. The administration enters `kim@example.org` with
-*Login* – the person page says *No login yet*. On 2029-03-10 Kim turns 14 and can log in from that day. If the organisation lowers
-the minimum age to 12, Kim can log in at once.
-
-```text
- age:        10      11      12      13    │ 14      15
- ──────────────────────────────────────────┼──────────────────►
- login:      no (too_young)                │ yes (minimum age reached)
-```
-
-Without children and legal guardians there is no minimum age; the setting is hidden and its value kept.
-
-## Emergency lock
-
-***Lock the login for now*** is an emergency action for administrators – for example when:
-
-- somebody else got into the mailbox of the person (the mailbox is the key);
-- a login is misused, e.g. on a shared computer or by somebody who left the team;
-- an administrator fell for a phishing mail.
-
-**Who.** Only administrators see and use it: person page → action *Lock the login for now*, with a **reason** (required, at most
-500 characters). REST `POST /people/{id}/login/lock` with `{"reason": "…"}` needs the scope `logins:write` – tokens belong to
-administrators anyway. A token for AI assistants (REST and MCP alike) needs `logins:write` **and** `approvals:decide`:
-an AI assistant does not lock anybody out on its own. Such a token does not see the reason of a lock either.
-
-**What it ends at once:**
-
-- every session of the person stored in the database;
-- remembered devices: they are deleted (and the token of older cookies renewed), so the cookie stops working;
-- all login links and codes, and the links in mails (invoices, reminders, newsletter);
-- a pending change of the address in the portal;
-- all API tokens of the person (they are revoked).
-
-Whatever stores the sessions (database, file, Redis …), the login only finds people who may log in – so also a session outside the
-database ends with the next request. A session also notes when its login began: every session from before the lock **stays ended
-after the lock is lifted**; the person logs in again with a new link or code. The reason and the numbers of what ended are in the audit log (`login.locked`).
-
-**What the person notices.** It is logged out at the next click. The login page gives the same answer as for everybody else and
-sends no mail, so nobody learns from it that a login is locked. Mails to the person still go out, but carry a link to the plain
-login page instead of a personal login link. If the mailbox was taken over, replace the address in the person form – administrators
-may do that while the lock lasts. Also look at the children of a locked legal guardian: a login address given to a child stays the
-child's.
-
-**Limits.** Administrators cannot lock their own login. The last administrator who can log in cannot be locked (a locked
-administrator does not count): with two administrators, one can lock the other, but not the last one left. A locked login cannot
-be locked a second time (`422`).
-
-**Who sees what.** The person page shows the lock to everybody who may see the person: *No login: locked by an administrator* and
-*Locked since …*. The reason and who locked are shown only to administrators (also in `GET /people/{id}/login`; a token always
-acts for an administrator).
-
-**Rights under the GDPR stay.** A locked person can still ask for a copy of its data or for the deletion, by mail or by letter.
-Administrators create the copy on the person page (*Download data*) and handle the deletion under *Administration → Deletion and
-retention* ([Data protection](privacy.md)).
-
-**Lifting the lock.** *Lift the lock* (administrators; REST `POST /people/{id}/login/unlock` with an optional `note`, MCP
-`unlock_login`, same scopes as locking), with an optional note, in the audit log as `login.unlocked` with the lock before. Links and
-tokens that ended with the lock stay invalid: the person logs in again with a new link or code, and API tokens are created anew.
-
-```text
- Administrator: person page → "Lock the login for now" → reason
-          │
-          ▼
- the own login? ───────────────────────────── yes ──► refused: "You cannot lock your own login."
-          │ no
-          ▼
- the last administrator who can log in? ───── yes ──► refused
-          │ no
-          ▼
- locked (time, reason, by whom) ──┬──► sessions in the database deleted
-                                  ├──► remembered devices ended
-                                  ├──► login links, codes and links in mails deleted
-                                  ├──► pending change of the address deleted
-                                  ├──► API tokens revoked
-                                  └──► audit log: login.locked (reason, counts)
-          │
-          ▼
- next request of the person, from any device: nobody is found → logged out
-          │
-          ▼
- later: "Lift the lock" (note optional) → login.unlocked → log in again only with a new link or code
-```
-
-## Login status
-
-The **overview** of the person page has a line *Login*:
-
-- *May log in*, or why not: *No login: the person is anonymised*, *No login: locked by an administrator*, *No login: no e-mail
-  address with the purpose "Login"*, *No login yet: younger than the minimum age for an own login*;
-- every login address with *confirmed* or *not confirmed yet (with the first login)*;
-- a lock: *Locked since …*, for administrators with who locked and the reason;
-- the last login (or *never*).
-
-The actions of the person page: *Send login link* (*People – Edit*, only while the person may log in; the link goes to its login
-address), *Make links in mails invalid* (*People – Edit*), *Lock the login for now* and *Lift the lock* (administrators).
-
-REST `GET /people/{id}/login` (scope `people:read`), MCP `get_login`:
-
-```json
-{"data": {"may_log_in": false, "refusal": "too_young",
-  "addresses": [{"address": "kim@example.org", "confirmed": false}],
-  "last_login_at": null, "locked": null,
-  "minimum_age": 14}}
-```
-
-`refusal` is `null` or one of `anonymised`, `locked`, `no_address`, `too_young`; `locked` is `null` or has `at`, `reason` and `by`.
-The copy of the data of a person has a section `login` with the same facts (addresses with the time of the confirmation, last
-login, lock with its reason).
-
-## The portal for everybody who may log in
-
-> How the portal looks for the people who use it, page by page: the [portal handbook](../portal/overview.md) (login: [Logging in](../portal/login.md)).
-
-Whoever may log in sees in the portal:
-
-- the **own data** (*My data*): name, address, e-mail addresses and phone numbers, devices;
-- the **copy of the data** (*Copy of my data → Download data*);
-- ***Delete my data***: the person asks for the deletion in the portal, with the checkbox "Yes, I ask for the deletion of my data.".
-  The request becomes a task for the administrators, as with the link in every mail; afterwards the portal says "You asked for
-  the deletion of your data on …". It needs a full login, not the link of a mail;
-- the **newsletter** switch, while the newsletter is on – while it is off only to people who are still subscribed, to unsubscribe ([Newsletter](../communication/newsletter.md)).
-
-More comes from links, not from the login: **members** see their memberships (type, since, until – on the start page) and their
-invoices; **legal guardians** their children. The admin interface opens **only through roles** ([Roles](roles.md)).
-
-## Anonymising and merging duplicates
-
-- **Anonymising** empties every field of the login (remembered devices, last login, lock) and ends all
-  sessions, links and tokens; the e-mail addresses are deleted anyway ([Data protection](privacy.md)).
-- **Merging duplicates**: the duplicate is logged out everywhere, its links and tokens end. A lock of either of the two stays; the later last login counts. The **e-mail address**
-  of the duplicate comes along only when it is chosen in the merge dialog (and then as not confirmed; the dialog chooses no
-  address in advance); otherwise it goes into the
-  notes of the kept person: a record somebody else made – e.g. a sign-up with the name of the person – must never become a way
-  into the kept person by itself. A confirmed address of the kept person is never replaced by a merge. The mobile number of the
-  duplicate is taken over when the kept person has none. A merge still never gives more rights ([Merging duplicates](../people/people.md#merge-duplicate-entries)).
-
-## Advantages
-
-- **One record per human.** No account to create, connect, keep in step or forget. Merging and anonymising take the login along.
-- **People look after themselves.** Members, team members and newsletter readers change their address, get the copy of their
-  data or ask for the deletion without writing to the administration.
-- **No extra mail before the first login.** Imported members log in the next day; the first login confirms their address.
-- **One rule, checked on every request.** A lock or a removed login address counts at the next click,
-  whatever stores the sessions.
-- **One step in an emergency.** The lock ends sessions, devices, links, codes and tokens together, instead of hunting them one by one.
-- **Rights stay with roles.** The login gives only the own data; nothing opens the admin interface but a role.
-
-## Limits
-
-- **The mailbox is the key.** Whoever reads the mails of a person can log in as this person. Protect the mailboxes of
-  administrators with a strong password and the second factor of the mail provider.
-- **One address, one person.** In a family with one shared mailbox only one person logs in with it.
-- **A wrong address reaches somebody else.** Mails with personal links give the reader a limited session. If a person says it gets
-  no mails, check its address – *not confirmed yet* is a hint that nobody has logged in with it.
-- **The minimum age follows the date of birth.** A missing date of birth counts as old enough; a wrong one gives a wrong age.
-- **No exception for a single child.** Who wants younger children to log in lowers the minimum age; it applies to everybody.
-- **The lock stops the login, not the mails.** Mails still go to the addresses of the person; replace a taken-over address.
-- **A locked person has no portal.** Copy and deletion go by mail or letter, as long as the lock lasts.
+- [Roles and permissions](roles.md)
+- [Portal: Log in](../portal/login.md)
+- [Children and legal guardians](../people/families.md)
+- [Privacy and audit log](privacy.md)

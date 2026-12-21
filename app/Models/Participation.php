@@ -112,10 +112,10 @@ class Participation extends BaseModel
     {
         $person = $this->person;
         if ($person === null) {
-            return $guardians;
+            return array_values($guardians);
         }
 
-        return $this->isOwnOfAdult() ? [$person] : array_values([$person, ...array_filter($guardians, fn (Person $g): bool => ! $g->is($person))]);
+        return $this->isOwnOfAdult() ? [$person] : [$person, ...array_values(array_filter($guardians, fn (Person $g): bool => ! $g->is($person)))];
     }
 
     /**

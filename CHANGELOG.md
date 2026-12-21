@@ -112,6 +112,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **The documentation is new.** Written for board members with little technical knowledge, in ten areas (getting started,
+  installation, people, events, money, accounting, communication, administration, portal, API), at about a third of the
+  words: each page says what a feature is for, when to use it, an example with one of five invented clubs, and the steps
+  with the buttons as the program names them. The API pages are in English only. Old addresses of the website will be
+  redirected.
 - **Security:** Twig 3.32.1 closes four advisories of 21 December 2026, among them a bypass of the sandbox in which the mail
   templates are rendered (CVE-2026-156287, high).
 - **Paying several supplier invoices makes one transfer per invoice**, with its number in the text, so the supplier can match each

@@ -461,8 +461,7 @@ Scopes `events:read` / `events:write`.
 - `PATCH /participations/{number}` ändert `status` (`registered`, `confirmed`, `attended`, `no_show` – nur von einem dieser aus, sonst `422` – oder `cancelled`) oder `bus` (`true` oder `false`: hat einen Platz im Bus; `422` ohne gebuchten Bus) oder trägt eine später gegebene Zustimmung zur Mitgliedschaft für die Dauer ein (`membership_consent: true`, RL8; 422 ohne solche Mitgliedschaft oder mit Zustimmung). Mit `status` `cancelled` wird ein
   optionaler `reason` gespeichert; die Familie wird informiert, der Platz geht an die Warteliste, und Rechnungsentwürfe werden
   neu berechnet. Eine Teilnahme mit dem Status Storniert, Abgesagt, Teilgenommen oder Nicht erschienen kann nicht storniert werden.
-  Auf der Warteliste: `priority` `true` mit `priority_reason` reiht die Person nach vorne, `skip_reason` nimmt sie von den Angeboten
-  aus (`null`: nicht mehr). Die Antwort hat `priority` und `skipped`; die Gründe zeigt nur die Verwaltung. Ermäßigter Platz: `price` mit
+  Auf der Warteliste: `priority` `true` mit `priority_reason` reiht die Person nach vorne (`skip_reason` gibt es nicht mehr, es wird mit `422` abgelehnt). Die Antwort hat `priority`; die Gründe zeigt nur die Verwaltung. Ermäßigter Platz: `price` mit
   `price_reason` setzt den Preis dieses Platzes von Hand (0 = gratis, `null` = wieder der normale Preis) und braucht zusätzlich
   `finance:write`. Rechnungsentwürfe werden neu berechnet, ausgestellte bleiben. Die Antwort nennt ihn in `reduced_price` (mit
   `finance:read`). MCP: `set_reduced_place`.
@@ -1606,7 +1605,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Veranstaltungen: Sitzplätze im Bus | ja | ja | ja | – |
 | Veranstaltungen: Preise, Raten, Dokumente | ja | ja (Bild in der Verwaltung) | teils (Dokumente: anführen, herunterladen und löschen) | MCP: Dokumente hochladen |
 | Anmeldung, Teilnehmende, Bus | ja | ja | ja | – |
-| Angebote, Reserveplätze, Vorrang und Überspringen auf der Warteliste | ja | ja (die Gründe werden nur geschrieben, nicht gelesen) | ja (wie REST) | – |
+| Angebote, Reserveplätze, und Vorrang auf der Warteliste | ja | ja (die Gründe werden nur geschrieben, nicht gelesen) | ja (wie REST) | – |
 | Gruppen, Zimmer, Dienste einer Veranstaltung | ja | ja | ja | – |
 | Listen einer Veranstaltung (Teilnehmende, Anwesenheitsliste, Bus, Küche …) | ja | ja (JSON und Dateien; Gesundheitslisten brauchen health:read) | ja (JSON und Dateien; Gesundheitslisten wie REST, ein Token für KI-Assistenten nur mit „Alle Daten“) | – |
 | Teilnahmebestätigung (PDF) | ja | nein | nein | REST |

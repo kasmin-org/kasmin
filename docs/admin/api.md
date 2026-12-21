@@ -443,8 +443,8 @@ Scopes `events:read` / `events:write`.
 - `PATCH /participations/{number}` changes `status` (`registered`, `confirmed`, `attended`, `no_show` – only from one of these, `422` else – or `cancelled`) or `bus` (`true` or `false`: has a seat on the bus; `422` without a booked bus), or records a consent to the membership for the duration given later (`membership_consent: true`, RL8; 422 without such a membership or with a consent). With `status` `cancelled` an
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are
   recalculated. A participation that is cancelled, declined, attended or a no-show cannot be cancelled. On the waitlist:
-  `priority` `true` with `priority_reason` puts the person first, `skip_reason` leaves it out of the offers (`null`: no longer). The
-  answer has `priority` and `skipped`; the reasons are shown in the admin interface only. A reduced place: `price` with
+  `priority` `true` with `priority_reason` puts the person first (`skip_reason` is gone and refused with `422`). The
+  answer has `priority`; the reasons are shown in the admin interface only. A reduced place: `price` with
   `price_reason` sets the price of this place by hand (0 = free, `null` = the normal price again); it also needs `finance:write`. Draft
   invoices are recalculated, issued ones stay. The answer has it in `reduced_price` (with `finance:read`). MCP: `set_reduced_place`.
 - Offer places ([details](events.md#offering-places)): `POST /events/{id}/offers` with `people` (ids, at most 200), `role`, `until`
@@ -1559,7 +1559,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Events: seats of the bus | yes | yes | yes | – |
 | Events: prices, instalments, documents | yes | yes (image in the interface) | part (documents: list, download and delete) | MCP: uploading documents |
 | Registration, participants, bus | yes | yes | yes | – |
-| Offers, reserve places, priority and skipping on the waitlist | yes | yes (the reasons are only written, not read) | yes (as REST) | – |
+| Offers, reserve places, and priority on the waitlist | yes | yes (the reasons are only written, not read) | yes (as REST) | – |
 | Groups, rooms, duties of an event | yes | yes | yes | – |
 | Lists of an event (participants, attendance list, bus, kitchen …) | yes | yes (JSON and files; health lists need health:read) | yes (JSON and files; health lists as REST, a token for AI assistants only with "All data") | – |
 | Confirmation of participation (PDF) | yes | no | no | REST |

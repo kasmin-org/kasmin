@@ -125,8 +125,7 @@ roles out.
 - **Siblings**: Kasmin shows when a brother or sister of somebody waiting has a place (the same legal guardian, not if it registered
   itself). That alone changes nothing: whether it means priority is for the team to decide.
 - *Events → Waitlist* shows the order with its reason and open offers with their deadlines. The team can offer a place (out of turn
-  only with a reason), assign a reserve place, set priority, or **skip** somebody with a reason: the position stays, but there are no
-  offers until this is taken back.
+  only with a reason), assign a reserve place, or set priority.
 - Free places are also offered after the registration is closed.
 
 **Reserve places** are not given out by the system: the waitlist starts earlier (bookable places = places −
@@ -140,7 +139,7 @@ Free reserve places can be **released** to the waitlist there, with a reason.
 A place can be **offered** to somebody until a day: to the next on the waitlist, or out of turn with a reason. The legal guardians
 (or the person itself) get a mail and accept or decline in the portal; until then the place is taken. After the day the offer ends
 and the place is free again. The reason is only for the team and the audit log, never in the mail – please no health data. The same
-goes for the reason of a reserve place and for skipping somebody.
+goes for the reason of a reserve place.
 
 - **One person:** *Registrations → Offer a place*, or *Offer a place* in the menu of a row of the waitlist.
 - **Several people:** select them in *People* (or in the registrations of an event), then *Actions for … people → Offer a place*: choose

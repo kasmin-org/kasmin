@@ -95,8 +95,7 @@ class WaitlistRelationManager extends RelationManager
                 TextColumn::make('position')->label('#')->state(fn (GroupWaitlistEntry $record) => $this->places()[$record->id]['position'] ?? '–'),
                 TextColumn::make('person.last_name')->label(__('admin.person.singular'))->formatStateUsing(fn (GroupWaitlistEntry $record) => $record->person?->fullName()),
                 TextColumn::make('status')->label(__('admin.event.status'))->badge()
-                    ->state(fn (GroupWaitlistEntry $record) => $record->status === 'offered' ? __('events.offered_until', ['date' => $record->offer_expires_at?->isoFormat('L') ?? '–']) : ($record->skipped_at !== null ? __('events.waitlist_skipped') : __('events.status.waitlist')))
-                    ->tooltip(fn (GroupWaitlistEntry $record) => $record->skip_reason),
+                    ->state(fn (GroupWaitlistEntry $record) => $record->status === 'offered' ? __('events.offered_until', ['date' => $record->offer_expires_at?->isoFormat('L') ?? '–']) : __('events.status.waitlist')),
                 TextColumn::make('why')->label(__('events.waitlist_why'))->state(fn (GroupWaitlistEntry $record) => $record->priority ? __('events.waitlist_priority') : null)->description(fn (GroupWaitlistEntry $record) => $record->waitlist_note)->wrap(),
                 TextColumn::make('listed_at')->label(__('admin.event.registered_at'))->dateTime(),
             ])

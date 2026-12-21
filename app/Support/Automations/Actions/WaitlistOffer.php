@@ -34,7 +34,7 @@ class WaitlistOffer implements Action
                 if ($free === 0 || ($role->waitlist_first && $automation->mode === 'automatic')) {
                     continue;
                 }
-                $next = array_filter(app(Waitlist::class)->ofEvent($e, $role->role_key), fn (array $place) => $place['entry']->skipped_at === null);
+                $next = app(Waitlist::class)->ofEvent($e, $role->role_key);
                 foreach (array_slice($next, 0, $free) as $place) {
                     $p = $place['entry'];
                     $items[] = [
@@ -52,7 +52,7 @@ class WaitlistOffer implements Action
     public function execute(Automation $automation, array $item, ?Event $event): string
     {
         $p = Participation::query()->with('event', 'person')->find((int) substr($item['key'], 14));
-        if ($p?->event === null || $p->person === null || $p->status !== 'waitlist' || $p->skipped_at !== null) {
+        if ($p?->event === null || $p->person === null || $p->status !== 'waitlist') {
             return 'skipped: no longer on the waitlist';
         }
         try {

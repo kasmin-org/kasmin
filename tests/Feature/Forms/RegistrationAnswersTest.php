@@ -173,7 +173,7 @@ class RegistrationAnswersTest extends TestCase
     public function test_the_reasons_of_the_team_are_in_the_copy_of_the_data_but_not_in_the_log(): void
     {
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes']);
-        $reasons = ['offer_reason' => 'secret offer', 'reserve_reason' => 'secret reserve', 'skip_reason' => 'secret skip', 'cancel_reason' => 'secret cancel', 'price_reason' => 'secret price'];
+        $reasons = ['offer_reason' => 'secret offer', 'reserve_reason' => 'secret reserve', 'cancel_reason' => 'secret cancel', 'price_reason' => 'secret price'];
         Participation::query()->sole()->fill($reasons)->save();
         $this->assertSame('[changed]', AuditEvent::query()->where('action', 'Participation.updated')->latest('id')->firstOrFail()->changes['offer_reason'] ?? null);
         $this->assertStringNotContainsString('secret', AuditEvent::query()->get()->toJson());
@@ -186,7 +186,7 @@ class RegistrationAnswersTest extends TestCase
     public function test_anonymising_deletes_the_answers(): void
     {
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes']);
-        $texts = ['price_reason', 'cancel_reason', 'offer_reason', 'reserve_reason', 'waitlist_note', 'skip_reason'];
+        $texts = ['price_reason', 'cancel_reason', 'offer_reason', 'reserve_reason', 'waitlist_note'];
         Participation::query()->update(array_fill_keys($texts, 'private'));
         app(Privacy::class)->anonymise($this->ann, 'request');
         $this->assertSame(0, RegistrationAnswer::query()->count(), 'all answers of the person');

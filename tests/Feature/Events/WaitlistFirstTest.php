@@ -108,21 +108,20 @@ class WaitlistFirstTest extends TestCase
         $this->assertSame('registered', $this->registers('Next')->status);
     }
 
-    public function test_somebody_skipped_waits_too_and_a_reserve_place_is_no_regular_place(): void
+    public function test_somebody_waiting_keeps_the_line_and_a_reserve_place_is_no_regular_place(): void
     {
         $this->role()->update(['reserve_places' => 1]);
         $this->assertSame('registered', $this->registers('One')->status);
-        $skipped = $this->registers('Skipped');
-        $this->assertSame('waitlist', $skipped->status, 'the reserve place is not given out');
-        $skipped->update(['skipped_at' => now(), 'skip_reason' => 'On holiday']);
+        $waiting = $this->registers('Waiting');
+        $this->assertSame('waitlist', $waiting->status, 'the reserve place is not given out');
         $this->role()->update(['capacity' => 5]);
         $this->assertSame([3, 0, 1], [$this->role()->bookableLeft(), $this->role()->directLeft(), $this->role()->reserveLeft()]);
         $this->assertSame('waitlist', $this->registers('New')->status);
 
-        app(Registrations::class)->assignReservePlace($skipped, 'Special needs');
-        $this->assertSame(['registered', true], [$skipped->refresh()->status, $skipped->reserve_place]);
+        app(Registrations::class)->assignReservePlace($waiting, 'Special needs');
+        $this->assertSame(['registered', true], [$waiting->refresh()->status, $waiting->reserve_place]);
         $this->assertSame([3, 0], [$this->role()->bookableLeft(), $this->role()->reserveLeft()], 'the reserve place takes no regular one');
-        foreach ([$skipped, $this->registers('Second')] as $entry) { // has a place already; no reserve place is left
+        foreach ([$waiting, $this->registers('Second')] as $entry) { // has a place already; no reserve place is left
             try {
                 app(Registrations::class)->assignReservePlace($entry, 'Again');
                 $this->fail('a reserve place given twice');

@@ -220,8 +220,6 @@ return new class extends Migration
                 $table->dateTime('listed_at')->useCurrent();
                 $table->boolean('priority')->default(false); // comes first on the waitlist
                 $table->string('waitlist_note', 250)->nullable(); // why, or another note of the team
-                $table->dateTime('skipped_at')->nullable();
-                $table->string('skip_reason', 250)->nullable();
                 $table->dateTime('offer_expires_at')->nullable();
                 $table->datetimes();
                 $table->index(['group_id', 'status']);
@@ -308,8 +306,6 @@ return new class extends Migration
                 $table->string('offer_reason')->nullable(); // offered by an administrator
                 $table->boolean('priority')->default(false); // comes first on the waitlist
                 $table->string('waitlist_note', 250)->nullable(); // why, or another note of the team
-                $table->dateTime('skipped_at')->nullable();
-                $table->string('skip_reason', 250)->nullable();
                 $table->boolean('bus')->default(true); // has a seat on the bus of the event, if one is booked
                 $table->boolean('quiet')->default(false); // came along from another event without being told: not in the portal while the event is a draft
                 $table->dateTime('membership_consent_at')->nullable();

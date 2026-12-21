@@ -22,7 +22,7 @@ class UpdateParticipationStatus extends ApiTool
 
     public function handle(Request $request): Response
     {
-        return $this->callEndpoint($this->argsWithClear($request, ['skip_reason']), ['participation' => 'id']);
+        return $this->callEndpoint($this->args($request), ['participation' => 'id']);
     }
 
     /** @return array<string, Type> */
@@ -30,12 +30,10 @@ class UpdateParticipationStatus extends ApiTool
     {
         return [
             'id' => $schema->integer()->description('participation id from list_participants')->required(),
-            'status' => $schema->string()->description('registered, confirmed, attended, no_show or cancelled (not needed with membership_consent, priority or skip_reason)'),
+            'status' => $schema->string()->description('registered, confirmed, attended, no_show or cancelled (not needed with membership_consent, priority or price)'),
             'reason' => $schema->string()->description('reason, only with the status cancelled'),
             'priority' => $schema->boolean()->description('only on the waitlist: true puts the person first, false takes that back'),
             'priority_reason' => $schema->string()->description('why the person has priority; needed with priority true, shown in the admin interface only'),
-            'skip_reason' => $schema->string()->description('only on the waitlist: leaves the person out of the offers, with this reason; for the team and the copy of the data of the person, no health data'),
-            'clear' => $schema->array()->items($schema->string()->enum(['skip_reason']))->description('skip_reason: the person gets offers again'),
             'membership_consent' => $schema->boolean()->description('true: records the consent to the membership for the duration of the event, given elsewhere (e.g. on paper), where the list says "Consent missing"; only on the word of the human'),
         ];
     }

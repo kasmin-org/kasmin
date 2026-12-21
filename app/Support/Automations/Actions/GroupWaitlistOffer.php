@@ -25,7 +25,7 @@ class GroupWaitlistOffer implements Action
         $until = LocalTime::now()->addDays((int) $automation->setting('offer_days', 14));
         foreach (Group::query()->where('kind', 'manual')->where('has_waitlist', true)->whereNotNull('capacity')->orderBy('name')->get() as $group) {
             $free = (int) $this->groups->free($group);
-            $next = array_filter($this->waitlist->ofGroup($group), fn (array $place) => $place['entry']->skipped_at === null);
+            $next = $this->waitlist->ofGroup($group);
             foreach (array_slice($next, 0, $free) as $place) {
                 $items[] = [
                     'key' => 'entry:'.$place['entry']->id,
@@ -42,6 +42,6 @@ class GroupWaitlistOffer implements Action
     {
         $entry = GroupWaitlistEntry::query()->with('group', 'person')->find((int) substr($item['key'], 6));
 
-        return $entry !== null && $entry->skipped_at === null && $this->groups->offer($entry, LocalTime::now()->addDays((int) $automation->setting('offer_days', 14))->endOfDay()) ? 'offered' : 'skipped: no free place';
+        return $entry !== null && $this->groups->offer($entry, LocalTime::now()->addDays((int) $automation->setting('offer_days', 14))->endOfDay()) ? 'offered' : 'skipped: no free place';
     }
 }

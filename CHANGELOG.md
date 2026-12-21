@@ -570,6 +570,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **The form of an event loses three fields nobody could explain: *Reminder … days before the due date* per event, *Announce on* and *Map*.** The days of the reminder are the
   setting of the invoices (*Reminder before the due date*), the status *Announced* is set by hand (registration opens and closes by date as before), and the address is the
   place. REST and MCP: `reminder_days_before`, `announce_at` and `map_url` of an event are gone from the answers and ignored in requests.
+- **A person on a waitlist cannot be skipped any more** (events and groups): the action *Skip* and *No longer skip*, the columns `skipped_at` and `skip_reason` of
+  participations and group waitlist entries and the mark *Skipped* are gone. The first in line gets the offer; the team can offer a place out of turn with a reason or give a reserve place.
+  REST and MCP: `skip_reason` of `PATCH /participations/{id}` (and `update_participation_status`) and `skipped` in the answer are gone; a request that still sends a
+  reason is answered with `422`, as ignoring it would offer the place to somebody who was to be left out.
 
 <!-- N10 -->
 

@@ -122,9 +122,8 @@ class WaitlistRelationManager extends RelationManager
                 TextColumn::make('person.last_name')->label(__('admin.person.singular'))->formatStateUsing(fn (Participation $record) => $record->person?->fullName()),
                 TextColumn::make('role_key')->label(__('admin.event.role'))->formatStateUsing(fn (string $state) => EventRole::nameIn($this->event(), $state))->badge()->color('gray')->visibleFrom('md'),
                 TextColumn::make('status')->label(__('admin.event.status'))->badge()
-                    ->state(fn (Participation $record) => $record->status === 'offered' ? __('events.offered_until', ['date' => $record->offer_expires_at?->isoFormat('L') ?? '–']) : ($record->skipped_at !== null ? __('events.waitlist_skipped') : __('events.status.waitlist')))
-                    ->color(fn (Participation $record) => $record->status === 'offered' ? 'success' : ($record->skipped_at !== null ? 'gray' : 'warning'))
-                    ->tooltip(fn (Participation $record) => $record->skip_reason),
+                    ->state(fn (Participation $record) => $record->status === 'offered' ? __('events.offered_until', ['date' => $record->offer_expires_at?->isoFormat('L') ?? '–']) : __('events.status.waitlist'))
+                    ->color(fn (Participation $record) => $record->status === 'offered' ? 'success' : 'warning'),
                 // Siblings are shown, not counted: whether they mean priority is decided by the team.
                 TextColumn::make('why')->label(__('events.waitlist_why'))->state(fn (Participation $record) => $this->hints($record))->description(fn (Participation $record) => $record->waitlist_note)->wrap()->visibleFrom('md'),
                 TextColumn::make('registered_at')->label(__('admin.event.registered_at'))->dateTime()->visibleFrom('md'),

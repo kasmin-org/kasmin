@@ -130,8 +130,7 @@ Freigabe braucht; läuft sie automatisch, lässt sie diese Rollen aus.
 - **Geschwister**: Kasmin zeigt an, wenn ein Geschwisterkind einer wartenden Person einen Platz hat (dieselbe erziehungsberechtigte
   Person, nicht, wenn es sich selbst angemeldet hat). Das allein ändert nichts: Ob es Vorrang bedeutet, entscheidet das Team.
 - *Veranstaltungen → Warteliste* zeigt die Reihung mit ihrem Grund und offene Angebote mit ihren Fristen. Das Team kann einen Platz anbieten (außer der Reihe
-  nur mit Begründung), einen Reserveplatz vergeben, Vorrang setzen oder jemanden mit Begründung **überspringen**: Der Platz auf der Liste bleibt, aber es gibt keine
-  Angebote, bis das zurückgenommen wird.
+  nur mit Begründung), einen Reserveplatz vergeben, oder Vorrang setzen.
 - Freie Plätze werden auch angeboten, nachdem die Anmeldung geschlossen wurde.
 
 **Reserveplätze** vergibt das System nicht: Die Warteliste beginnt früher (buchbare Plätze = Plätze −
@@ -145,8 +144,7 @@ Freie Reserveplätze können dort für die Warteliste **freigegeben** werden, mi
 Ein Platz lässt sich jemandem bis zu einem Tag **anbieten**: der nächsten Person auf der Warteliste oder außer der Reihe mit einem
 Grund. Die Erziehungsberechtigten (oder die Person selbst) bekommen eine Mail und nehmen im Portal an oder sagen ab; bis dahin ist
 der Platz vergeben. Nach dem Tag endet das Angebot, und der Platz ist wieder frei. Der Grund ist nur für das Team und das
-Audit-Protokoll, nie in der Mail – bitte keine Gesundheitsdaten. Dasselbe gilt für den Grund eines Reserveplatzes und fürs
-Überspringen.
+Audit-Protokoll, nie in der Mail – bitte keine Gesundheitsdaten. Dasselbe gilt für den Grund eines Reserveplatzes.
 
 - **Eine Person:** *Anmeldungen → Platz anbieten* oder *Platz anbieten* im Menü einer Zeile der Warteliste.
 - **Mehrere Personen:** in *Personen* (oder bei den Anmeldungen einer Veranstaltung) auswählen, dann *Aktionen für … Personen → Platz

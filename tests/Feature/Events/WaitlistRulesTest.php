@@ -6,6 +6,7 @@ use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\RelationManagers\WaitlistRelationManager;
 use App\Filament\Resources\Groups\Pages\EditGroup;
 use App\Filament\Resources\Groups\RelationManagers\WaitlistRelationManager as GroupWaitlistManager;
+use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Automation;
 use App\Models\Event;
@@ -25,6 +26,7 @@ use App\Support\People\GroupWaitlist;
 use App\Support\People\Guardianships;
 use App\Support\Privacy\Privacy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -158,16 +160,20 @@ class WaitlistRulesTest extends TestCase
         $page()->assertDontSee('Sibling takes part');
     }
 
-    public function test_skipped_people_keep_their_position_but_get_no_offer(): void
+    /** Nobody is skipped any more: the first in line gets the offer; whoever should not, is not on the list. */
+    public function test_the_first_in_line_gets_the_offer_and_nobody_can_be_skipped(): void
     {
         $event = $this->event(capacity: 1);
         $first = $this->join($event, $this->child('First'), minute: 1);
-        $second = $this->join($event, $this->child('Second'), minute: 2);
-        $first->update(['skipped_at' => now(), 'skip_reason' => 'Family asked']);
-        $this->assertSame(1, $first->waitlistPosition());
+        $this->join($event, $this->child('Second'), minute: 2);
+        $this->assertFalse(Schema::hasColumn('participations', 'skipped_at'));
+        $this->assertFalse(Schema::hasColumn('group_waitlist_entries', 'skipped_at'));
         $automation = Automation::query()->where('action', 'waitlist_offer')->firstOrFail();
         $plan = app(Engine::class)->preview($automation, $event);
-        $this->assertSame(['participation:'.$second->id], array_column($plan, 'key'));
+        $this->assertSame(['participation:'.$first->id], array_column($plan, 'key'));
+        $token = ApiToken::issue($this->login('administrator'), 'rest', ['events:write'])['plain'];
+        $this->withToken($token)->patchJson('/api/v1/participations/'.$first->id, ['status' => 'confirmed', 'skip_reason' => 'Family asked'])->assertUnprocessable()->assertJsonValidationErrors('skip_reason');
+        $this->assertSame('waitlist', $first->refresh()->status);
     }
 
     public function test_the_waitlist_moves_after_the_registration_is_closed(): void
@@ -202,14 +208,11 @@ class WaitlistRulesTest extends TestCase
         $this->assertStringNotContainsString('talk to us', AuditEvent::query()->where('action', 'Participation.updated')->get()->toJson(), 'the reason is not in the log');
         $this->assertSame(1, $second->fresh()?->waitlistPosition());
         $page()->assertCanSeeTableRecords([$second, $first], inOrder: true);
-        foreach (['offer_now', 'reserve', 'skip'] as $action) {
+        foreach (['offer_now', 'reserve'] as $action) {
             $page()->mountTableAction($action, $second)->assertMountedActionModalSee('For the team; never in the mail, but in the copy of the data of the person. Please no health data.');
         }
-        $page()->callTableAction('skip', $second, ['reason' => 'On holiday'])->assertHasNoTableActionErrors();
-        $this->assertSame(1, AuditEvent::query()->where('action', 'waitlist.skipped')->count());
-        $this->assertStringNotContainsString('On holiday', AuditEvent::query()->get()->toJson());
-        $this->assertNotNull(Participation::query()->findOrFail($second->id)->skipped_at);
-        $page()->callTableAction('offer_now', $first, ['until' => now()->addDays(5)->toDateString(), 'reason' => 'Skipped the first'])->assertHasNoTableActionErrors();
+        $page()->assertTableActionDoesNotExist('skip', record: $second);
+        $page()->callTableAction('offer_now', $first, ['until' => now()->addDays(5)->toDateString(), 'reason' => 'Out of turn'])->assertHasNoTableActionErrors();
         $this->assertSame('offered', $first->fresh()?->status);
         $this->assertTrue(OutgoingMail::query()->where('subject', 'like', 'A place is free%')->exists());
         $page()->assertCanSeeTableRecords([$first, $second], inOrder: true); // the open offer is first

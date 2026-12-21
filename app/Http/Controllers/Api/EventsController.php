@@ -364,8 +364,9 @@ class EventsController extends ApiController
     /**
      * Change the status of a participation, or record a consent given later (membership_consent true, RL8). bus says whether the
      * person has a seat on the bus of the event (everybody has one until it is set to false); without a booked bus it is refused.
-     * On the waitlist: priority true (with priority_reason) puts it first, false takes that back; skip_reason leaves it out of the
-     * offers until it is sent as null. The reasons are shown in the admin interface; skip_reason is also in the copy of the data of the person: no health data.
+     * On the waitlist: priority true (with priority_reason) puts it first, false takes that back; the reason is shown in the admin
+     * interface only. skip_reason is gone: a request that still sends one is refused, as ignoring it would offer a place to somebody
+     * who was to be left out.
      * A price (with price_reason) sets the price of this place by hand, 0 is a free place; null brings the normal price back. It needs
      * finance:write as well and calculates draft invoices anew; invoices already issued stay as they are.
      * Cancelling (status cancelled, with an optional reason
@@ -379,8 +380,8 @@ class EventsController extends ApiController
         $this->scope('events:write');
         $model = Participation::query()->with('event', 'person')->findOrFail($participation);
         $data = $request->validate([
-            'status' => [Rule::requiredIf(! $request->hasAny(['bus', 'membership_consent', 'priority', 'skip_reason', 'price'])), Rule::in([...Registrations::BY_HAND, 'cancelled'])], 'bus' => ['sometimes', 'boolean'],
-            'priority' => ['sometimes', 'boolean'], 'priority_reason' => ['required_if_accepted:priority', 'nullable', 'string', 'max:250'], 'skip_reason' => ['sometimes', 'nullable', 'string', 'max:250'],
+            'status' => [Rule::requiredIf(! $request->hasAny(['bus', 'membership_consent', 'priority', 'price'])), Rule::in([...Registrations::BY_HAND, 'cancelled'])], 'bus' => ['sometimes', 'boolean'],
+            'priority' => ['sometimes', 'boolean'], 'priority_reason' => ['required_if_accepted:priority', 'nullable', 'string', 'max:250'], 'skip_reason' => ['prohibited'],
             'reason' => ['sometimes', 'nullable', 'string', 'max:250', 'prohibited_unless:status,cancelled'],
             'membership_consent' => ['sometimes', 'accepted'],
             'price' => ['sometimes', 'nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'price_reason' => [Rule::requiredIf($request->filled('price')), 'nullable', 'string', 'max:250'],
@@ -406,15 +407,9 @@ class EventsController extends ApiController
             $person = auth()->user();
             EventMemberships::recordConsent($model, $type->consentText(), $person instanceof Person ? $person : null);
         }
-        if (array_key_exists('priority', $data) || array_key_exists('skip_reason', $data)) {
-            abort_unless($model->status === 'waitlist', 422, 'Only somebody on the waitlist can have priority or be skipped.');
-            if (array_key_exists('priority', $data)) {
-                $model->fill(['priority' => (bool) $data['priority'], 'waitlist_note' => $data['priority_reason'] ?? null]);
-            }
-            if (array_key_exists('skip_reason', $data)) {
-                $model->fill(['skipped_at' => $data['skip_reason'] !== null ? now() : null, 'skip_reason' => $data['skip_reason']]);
-            }
-            $model->save();
+        if (array_key_exists('priority', $data)) {
+            abort_unless($model->status === 'waitlist', 422, 'Only somebody on the waitlist can have priority.');
+            $model->fill(['priority' => (bool) $data['priority'], 'waitlist_note' => $data['priority_reason'] ?? null])->save();
         }
         if (! isset($data['status'])) {
             // only something else was changed

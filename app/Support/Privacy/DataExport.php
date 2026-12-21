@@ -68,13 +68,13 @@ class DataExport
             'memberships' => $person->memberships()->with('type', 'participation.event')->get()->map(fn (Membership $m) => ['type' => $m->type?->label(), 'from' => (string) $m->getAttribute('starts_on'),
                 'to' => $m->getAttribute('ends_on') !== null ? (string) $m->getAttribute('ends_on') : null] + ($m->isForEvent() ? ['event' => $m->participation?->event?->title] : []))->values()->all(),
             'groups' => $person->groups()->pluck('name')->all(),
-            'group_waitlists' => GroupWaitlistEntry::query()->where('person_id', $person->id)->with('group')->get()->map(fn (GroupWaitlistEntry $e) => ['group' => $e->group?->name, 'status' => $e->status, 'since' => $e->listed_at->toIso8601String(), 'skip_reason' => $e->skip_reason])->values()->all(),
+            'group_waitlists' => GroupWaitlistEntry::query()->where('person_id', $person->id)->with('group')->get()->map(fn (GroupWaitlistEntry $e) => ['group' => $e->group?->name, 'status' => $e->status, 'since' => $e->listed_at->toIso8601String()])->values()->all(),
             'registrations' => $person->participations()->with('event', 'person')->get()->map(function (Participation $p) use ($answers) {
                 $form = $p->event !== null ? $answers->form($p->event, $p->role_key) : null;
 
                 return ['event' => $p->event?->title, 'role' => $p->roleName(), 'status' => $p->status, 'registered_at' => $p->registered_at->toIso8601String(),
                     // What was written about the person with a place, a price or a cancellation.
-                    'offer_reason' => $p->offer_reason, 'reserve_reason' => $p->reserve_reason, 'skip_reason' => $p->skip_reason,
+                    'offer_reason' => $p->offer_reason, 'reserve_reason' => $p->reserve_reason,
                     'price_reason' => $p->price_reason, 'cancel_reason' => $p->cancel_reason, 'answers' => $form !== null ? self::texts($form, $answers->values($p, $form)) : []];
             })->values()->all(),
             // Only forms that still apply; from the age limit on, legal guardians no longer see the safety sheet.

@@ -26,8 +26,6 @@ use Illuminate\Support\Carbon;
  * @property string|null $price_reason
  * @property bool $priority comes first on the waitlist, decided by the team
  * @property string|null $waitlist_note why (internal), or another note of the team
- * @property Carbon|null $skipped_at
- * @property string|null $skip_reason
  * @property Carbon|null $cancelled_at
  * @property string|null $cancel_reason
  * @property Carbon|null $membership_consent_at when the consent to the membership for the duration of the event was given
@@ -45,7 +43,7 @@ class Participation extends BaseModel
     protected $attributes = ['priority' => false, 'bus' => true, 'quiet' => false];
 
     /** @var list<string> a reason can be about somebody's private life, and the log stays when a person is anonymised: it only says that there is one */
-    protected array $auditRedacted = ['waitlist_note', 'offer_reason', 'reserve_reason', 'skip_reason', 'cancel_reason', 'price_reason'];
+    protected array $auditRedacted = ['waitlist_note', 'offer_reason', 'reserve_reason', 'cancel_reason', 'price_reason'];
 
     protected static function booted(): void
     {

@@ -103,7 +103,7 @@ bearbeiten darf. Wer ein Mailkonto ändern kann, könnte den Server umstellen un
   ([Kinder und Erziehungsberechtigte](../people/families.md)).
 - Die **Mitgliedsnummer** ändert, wer Personen bearbeiten darf ([Stammdatenfelder](../people/person-fields.md)).
 - Ein **API-Token** handelt für die Administratorin oder den Administrator, die oder der es erstellt hat, und nur mit den angekreuzten
-  Bereichen ([Tokens](../api/tokens.md)).
+  Bereichen ([Tokens](../../api/tokens.md)).
 
 ## Typische Fehler
 
@@ -120,4 +120,4 @@ bearbeiten darf. Wer ein Mailkonto ändern kann, könnte den Server umstellen un
 - [Datenschutz und Audit-Protokoll](privacy.md)
 - [Veranstaltungen anlegen](../events/calendar.md#mitgliedern-erlauben-eigene-veranstaltungen-anzulegen)
 - [Buchhaltung: Berichte](../accounting/reports.md)
-- [API: Tokens](../api/tokens.md)
+- [API: Tokens](../../api/tokens.md)

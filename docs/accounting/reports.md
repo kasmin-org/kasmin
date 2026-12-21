@@ -1,5 +1,9 @@
 # Reports and exports
 
+## What is it for?
+
+Reports turn the bookings into the overviews that the board, the auditors and the tax adviser need. Here you read which report you need for what and how to export it.
+
 ## Reports
 
 <a id="reports"></a>

@@ -9,11 +9,11 @@ minutes ([Cron job](../cron.md)), JavaScript in the browser of the administratio
 ## Why 128 MB and 30 seconds are enough
 
 The smallest packages of common web hosters give PHP 128 MB and 30 seconds per request. Kasmin is built for that case: the CI job *Webhoster limits* runs every
-heavy operation with these limits and fails if one needs more.
+heavy operation with these limits and fails if one needs more. Measured on the test machine (peak of the whole test process; a real request needs less), for example: one block of letter PDFs (40 letters with invoices) 9 s and 62 MB, an import of 2,000 people 6 requests of about 23 s and 46 MB.
 
 ### How many participants fit into 128 MB
 
-The PDF lists of an event are made in one request; memory grows by about 0.13 MB per person. 400 participants need 82 MB (participant list), 700 need 120 MB, with 800 the list fails in 128 MB. So
+The PDF lists of an event are made in one request; memory grows by about 0.13 MB per person. 400 participants need 82 MB (participant list) or 52 MB (attendance list), 700 need 120 or 65 MB, with 800 the participant list fails in 128 MB. So
 128 MB is enough up to about 650 participants, 256 MB up to about twice as many; above that choose fewer columns or export as XLSX or CSV.
 
 ### 256 MB as room: public/.user.ini

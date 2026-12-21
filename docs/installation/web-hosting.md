@@ -29,7 +29,7 @@ Sportverein Beispieltal installs on `kasmin.example.org`. The database is called
 ### 2. Enter the database
 
 1. Enter *Server (host)* and *Port* (usually `localhost` and `3306`), the *Name of the database*, the *User* and the *Password*.
-2. Leave the *Prefix of the tables* at `kasmin_`.
+2. Leave the *Prefix of the tables* at `kasmin_` (more: [Database](technical/database.md)).
 3. If the database is on another server, choose **encrypted connection (TLS)** under *Encryption of the connection*.
 4. Click **Check and continue**.
 
@@ -42,7 +42,7 @@ Simpler: upload `kasmin-setup.php` again. Then the 60 minutes start anew.
 
 ### 3. Download Kasmin
 
-1. The newest version is already chosen. Click **Download, verify and unpack**.
+1. The newest version is already chosen. Click **Download, verify and unpack**. (The script checks the signature itself; you can also [check it by hand](technical/signature.md).)
 2. A bar shows the progress. It takes a few minutes.
 3. If it stops or you close the browser, open the script again. It goes on where it was.
 4. At the end the script deletes itself, and step 4 opens by itself.

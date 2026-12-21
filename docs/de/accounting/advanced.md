@@ -1,5 +1,9 @@
 # Für Fortgeschrittene: Anzahlungen und Anlagen
 
+## Wofür ist das?
+
+Diese Seite ist für Vereine, deren Steuerberatung eine Bilanz macht. Sie zeigt, wie Anzahlungen für spätere Veranstaltungen und große Anschaffungen so gebucht werden, dass jedes Jahr nur seine eigenen Erträge und Aufwände hat.
+
 Beides gibt es nur, wenn *Finanzen → Einstellungen → Buchhaltung → Anlagen und Abgrenzungen (für die Bilanz)* eingeschaltet ist
 ([Einstellungen](chart-of-accounts.md#anlagen-und-abgrenzungen-für-die-bilanz)). Sie brauchen es, wenn Ihre Steuerberatung eine **Bilanz** macht;
 für eine Einnahmen-Ausgaben-Rechnung ist es nicht nötig.
@@ -119,7 +123,7 @@ um 3.000,00 gekauft (10 Jahre = 120 Monate zu 25,00), Buchhaltung ab 1. Jänner 
 - Von fünf Zelten geht eines: Es gibt keinen Teilabgang. Erfassen Sie Teile als eigene Anlagen.
 
 Es gibt nur die lineare Abschreibung nach Monaten (keine degressive, keine Sonderabschreibung); die Anschaffungskosten sind, was bezahlt wurde, ohne Umsatzsteuer.
-REST und MCP: [API](../../api/rest.md).
+REST und MCP: [API (englisch)](../../api/rest.md).
 
 ## Verwandte Themen
 

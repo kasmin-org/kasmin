@@ -95,7 +95,7 @@ Wie sich Personen anmelden, wie Raten, Formulare und die Warteliste funktioniere
 - **Eine Person kann sich nicht anmelden.** Sie hat keine E-Mail-Adresse, oder die Adresse gehört schon einer anderen
   Person.
 
-## Wie es weitergeht
+## Verwandte Themen
 
 - [Rollen](../administration/roles.md): Ihrem Team Zugang zur Verwaltung geben.
 - [Rechnungen](../money/invoices.md): Beitragsrechnungen und Zahlungen.

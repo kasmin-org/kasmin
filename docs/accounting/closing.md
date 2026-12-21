@@ -1,5 +1,9 @@
 # Opening and closing
 
+## What is it for?
+
+This page shows how to begin the accounting (opening) and how to close it at the end of the year. Closing locks the period so that no figure changes any more.
+
 ## Start of the accounting: the opening
 
 When a club starts with Kasmin, it already had money, receivables and debts. The first day of the first period is the **start of the

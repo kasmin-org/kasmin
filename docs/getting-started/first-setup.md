@@ -90,7 +90,7 @@ How people register, and how instalments, forms and the waiting list work: [Even
   [Installation](../installation/overview.md).
 - **A person cannot log in.** They have no e-mail address, or the address already belongs to another person.
 
-## What comes next
+## Related topics
 
 - [Roles](../administration/roles.md): give your team access to the administration.
 - [Invoices](../money/invoices.md): fee invoices and payments.

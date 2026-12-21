@@ -51,3 +51,9 @@ Sicherheitsblatt mit Gesundheitsdaten aus; nur wer Gesundheitsdaten sehen darf, 
 
 Nutzt: [Veranstaltungen](../events/events.md) mit [Anmeldung und Warteliste](../events/registration.md),
 [Formulare](../events/forms.md), Raten, Portal, [Auslagen](../money/expenses.md).
+
+## Verwandte Themen
+
+- [Was ist Kasmin?](overview.md)
+- [Ihr Verein in einer Stunde](first-setup.md)
+- [Begriffe](terms.md)

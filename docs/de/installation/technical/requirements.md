@@ -11,9 +11,7 @@ Cronjob alle 5 Minuten ([Cronjob](../cron.md)), JavaScript im Browser der Verwal
 
 Die kleinsten Pakete üblicher Webhoster geben PHP 128 MB und 30 Sekunden je Anfrage. Kasmin ist für diesen Fall gebaut: Der
 CI-Job *Webhoster limits* führt jeden schweren Vorgang mit diesen Grenzen aus und schlägt fehl, wenn einer mehr braucht. Gemessen auf dem
-Testrechner (Spitze des ganzen Testprozesses; eine echte Anfrage braucht weniger):
-
-Beispiele: ein Block Briefe-PDF (40 Briefe samt Rechnungen) 9 s und 62 MB, ein Import von 2.000 Personen 6 Anfragen zu etwa 23 s und 46 MB.
+Testrechner (Spitze des ganzen Testprozesses; eine echte Anfrage braucht weniger). Beispiele: ein Block Briefe-PDF (40 Briefe samt Rechnungen) 9 s und 62 MB, ein Import von 2.000 Personen 6 Anfragen zu etwa 23 s und 46 MB.
 
 ### Wie viele Teilnehmende in 128 MB passen
 

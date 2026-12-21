@@ -13,7 +13,7 @@ Was Sie sehen, hängt davon ab, wer Sie für Ihren Verein sind:
 - **Erziehungsberechtigt**: Ihre Kinder mit Anmeldungen, Formularen und Rechnungen sowie Ihre eigenen Daten.
 - **Teilnehmend** (Erwachsene, die sich selbst anmelden): Ihre eigenen Anmeldungen und Formulare.
 - **Mitglied**: Ihre Mitgliedschaft und die Rechnungen für den Beitrag.
-- **Im Team**: die Listen Ihrer Veranstaltungen und, wenn Ihr Verein die Buchhaltung in Kasmin führt, **Auslagen**.
+- **Im Team**: die Listen Ihrer Veranstaltungen ([Die Team-Seite](team.md)) und, wenn Ihr Verein Auslagen eingeschaltet hat, **Auslagen**.
 - **Kind mit eigenem Zugang**: die eigene Seite, meist nur zum Lesen.
 
 Wer erziehungsberechtigt ist und im Team hilft, sieht beides.
@@ -27,7 +27,8 @@ Nach der Anmeldung landen Sie auf der **Übersicht**. Von oben nach unten zeigt 
   Dringendes steht fett und zuerst.
 - **Kinder**: eine Karte je Kind. Antippen öffnet die Seite des Kindes.
 - **Meine Daten**, **Meine Anmeldungen** (mit Kindern: **Eigene Anmeldungen (Erwachsene)**) und **Kind hinzufügen**.
-- **Mitgliedschaft**, **Rechnungen** und **Ihre E-Mails**.
+- **Mitgliedschaft**, **Rechnungen** und **Ihre E-Mails** ([Nachrichten](messages.md)).
+- Ihre Daten als Kopie oder die Löschung: [Ihre Daten](privacy.md).
 
 ## Die Seiten des Portals
 

@@ -43,9 +43,9 @@ database. The code is in `kasmin-setup-code.php`, a PHP file that shows nothing 
 stays open for 30 minutes; delete the file and a new code is made.
 
 - **Wrong codes** are answered after 2 seconds, each further one from the same address one second later (at most 10); at most 3 wait at
-  once.
+  once. Wrong codes of one address never hold up others.
 - **Without a code:** at most 10 tests of the database per address and 30 in all within 5 minutes.
-- **GitHub** is asked only after the code or after the database has answered, once per call (limit: 60 requests an hour per address).
+- **GitHub** is asked only after the code or after the database has answered, once per call; the list stays in the session for 10 minutes (limit: 60 requests an hour per address).
 
 **The database is local** if the host is `localhost`, a Unix socket, a loopback address (`127.0.0.1`, `::1`), a private address
 (`10.x`, `172.16–31.x`, `192.168.x`, `fc00::/7`, `fe80::/10`) or an address of this web server (`SERVER_ADDR`, the host name of the machine,

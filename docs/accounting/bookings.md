@@ -1,5 +1,9 @@
 # Booking
 
+## What is it for?
+
+Here you create booking periods and enter income, expenses and other bookings. Kasmin makes most bookings itself from invoices, payments and expense claims; you book by hand only what Kasmin does not know, such as a donation, bank fees or a loan.
+
 ## Periods
 
 <a id="periods"></a>
@@ -113,6 +117,21 @@ amount.** The purchase of the [example](example-year.md) – material 78.30 and 
 Income and expenses always get a cost centre, without one the default cost centre. For an account of a person (receivables, credits,
 expenses to pay back) and of a supplier the line asks for them as well. Nothing can be booked by hand on *Unclear payments* and the
 accounts of the deposits.
+
+#### Receive and repay a loan
+
+A loan is neither income nor expense: the money has to be paid back. On 15.03.2027 Kleingartenverein Sonnenwiese gets €3,000.00 from its member
+Franz Aigner for the new tool shed. The account for the debt is *Liabilities* in the default setup; if you want to see it separately, create an
+account *Loan* of your own (*Finance → Chart of accounts → Create account* in the group *Current liabilities*, see
+[Chart of accounts](chart-of-accounts.md#editing-accounts-and-groups)).
+
+1. *Finance → Bookings → Record a booking ▾ → Other kinds of booking …*. Date *15.03.2027*, text *Loan Franz Aigner*.
+2. First line: *Bank*, debit *3,000.00*. Second line: *Liabilities*, credit *3,000.00*. Book.
+3. For every repayment the same the other way round: on 30.09.2027 the club pays back 1,000.00. Line *Liabilities*, debit *1,000.00*; line
+   *Bank*, credit *1,000.00*. The debt falls to 2,000.00.
+4. Interest is an expense: *Record a booking ▾ → Income or expense*, *Expense*, *What for*: *Other expenses*, *Bank*, e.g. 30.00.
+
+The debt appears in the [statement of assets](reports.md#statement-of-assets) under liabilities, never in the result.
 
 #### Reversing a booking
 

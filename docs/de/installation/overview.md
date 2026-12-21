@@ -1,5 +1,7 @@
 # Kasmin installieren: Welchen Weg?
 
+## Wofür ist das?
+
 Kasmin ist ein Programm, das auf einem Server im Internet läuft. Sie öffnen es im Browser, wie eine Website. Diese Seite hilft Ihnen, den passenden Weg zu wählen.
 
 ## Wann nehme ich welchen Weg?
@@ -8,7 +10,7 @@ Kasmin ist ein Programm, das auf einem Server im Internet läuft. Sie öffnen es
 | --- | --- |
 | **Webspace** bei einem Hoster (PHP und eine MySQL- oder MariaDB-Datenbank, oft schon in einem Paket für Websites enthalten) | [Webspace Schritt für Schritt](web-hosting.md) – der empfohlene Weg, ohne Kommandozeile |
 | einen **eigenen Server** mit Docker | [Docker](docker.md) |
-| einen eigenen Server und Erfahrung mit der Kommandozeile | [Für Techniker:innen](technical/installer.md#auf-der-kommandozeile) |
+| einen eigenen Server und Erfahrung mit der Kommandozeile | [Für Techniker:innen](technical/overview.md) (z. B. [die Kommandozeile](technical/installer.md#auf-der-kommandozeile)) |
 
 Im Zweifel nehmen Sie den Webspace: Er ist am einfachsten und reicht für jeden Verein.
 

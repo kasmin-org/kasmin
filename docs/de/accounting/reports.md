@@ -1,5 +1,9 @@
 # Berichte und Exporte
 
+## Wofür ist das?
+
+Berichte machen aus den Buchungen die Übersichten für Vorstand, Rechnungsprüfung und Steuerberatung. Hier lesen Sie, welchen Bericht Sie wofür brauchen und wie Sie ihn exportieren.
+
 ## Berichte
 
 <a id="reports"></a>

@@ -1,5 +1,9 @@
 # Buchen
 
+## Wofür ist das?
+
+Hier legen Sie Buchungsperioden an und tragen Einnahmen, Ausgaben und andere Buchungen ein. Die meisten Buchungen macht Kasmin selbst aus Rechnungen, Zahlungen und Auslagen; von Hand buchen Sie nur, was Kasmin nicht kennt, etwa eine Spende, Bankspesen oder ein Darlehen.
+
 ## Perioden
 
 <a id="periods"></a>
@@ -115,6 +119,21 @@ gleich viel ergeben.** Der Einkauf aus dem [Beispiel](example-year.md) – Mater
 Aufwände und Erträge bekommen immer eine Kostenstelle, ohne Angabe die Standard-Kostenstelle. Auf ein Konto einer Person (Forderungen, Guthaben,
 Offene Auslagen) und eine Lieferant:in fragt die Zeile zusätzlich nach ihr. Auf *Ungeklärte Zahlungen* und die Konten der Anzahlungen
 lässt sich nicht von Hand buchen.
+
+#### Ein Darlehen erhalten und zurückzahlen
+
+Ein Darlehen ist weder Einnahme noch Ausgabe: Das Geld muss zurück. Der Kleingartenverein Sonnenwiese bekommt am 15.03.2027 von seinem Mitglied
+Franz Aigner 3.000,00 € für den neuen Geräteschuppen. Das Konto für die Schuld ist in der Standardeinstellung *Verbindlichkeiten*; wollen Sie
+sie getrennt sehen, legen Sie ein eigenes Konto *Darlehen* an (*Finanzen → Kontenplan → Konto anlegen* in der Gruppe *Kurzfristige
+Verbindlichkeiten*, siehe [Kontenplan](chart-of-accounts.md#konten-und-gruppen-bearbeiten)).
+
+1. *Finanzen → Buchungen → Buchung erfassen ▾ → Weitere Buchungsarten …*. Datum *15.03.2027*, Text *Darlehen Franz Aigner*.
+2. Erste Zeile: *Bank*, Soll *3.000,00*. Zweite Zeile: *Verbindlichkeiten*, Haben *3.000,00*. Buchen.
+3. Bei jeder Rückzahlung dasselbe umgekehrt: am 30.09.2027 zahlt der Verein 1.000,00 zurück. Zeile *Verbindlichkeiten*, Soll *1.000,00*; Zeile
+   *Bank*, Haben *1.000,00*. Die Schuld sinkt auf 2.000,00.
+4. Zinsen sind eine Ausgabe: *Buchung erfassen ▾ → Einnahme oder Ausgabe*, *Ausgabe*, *Wofür*: *Sonstige Ausgaben*, *Bank*, z. B. 30,00.
+
+Die Schuld steht in der [Vermögensübersicht](reports.md#vermögensübersicht) bei den Verbindlichkeiten, nie im Ergebnis.
 
 #### Eine Buchung stornieren
 

@@ -1,5 +1,9 @@
 # Ein Vereinsjahr als Beispiel
 
+## Wofür ist das?
+
+Diese Seite zeigt an einem ganzen Vereinsjahr, welche Buchungen anfallen und wie Kasmin sie darstellt.
+
 Der Kleingartenverein Sonnenwiese hat 62 Mitglieder: 45 Pächter:innen zahlen 120,00 € im Jahr, 17 Fördernde 20,00 €. Die Kassierin
 Renate Fuchs führt die Buchhaltung 2027 mit Kasmin, von der ersten Buchung bis zum Abschluss. Alle Zahlen sind erfunden; Sie können
 jeden Schritt in einer Testinstallation nachmachen. Eingeschaltet ist nur die Grundeinstellung (keine Kostenstellen, Fonds, Budgets,

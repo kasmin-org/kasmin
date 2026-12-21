@@ -51,3 +51,9 @@ data; before the camp only who may see health data gets the lists of allergies a
 
 Uses: [events](../events/events.md) with [registration and waiting list](../events/registration.md),
 [forms](../events/forms.md), instalments, portal, [expenses](../money/expenses.md).
+
+## Related topics
+
+- [What is Kasmin?](overview.md)
+- [Your club in one hour](first-setup.md)
+- [Terms](terms.md)

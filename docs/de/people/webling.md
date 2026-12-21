@@ -48,7 +48,7 @@ während der Parallelphase in Webling. Es gibt keinen automatischen Abgleich; je
 
 - **Die Quelle lässt sich nicht einlesen.** Prüfen Sie Adresse und Schlüssel (Leerzeichen am Rand entfernt Kasmin) und ob der Schlüssel Leserecht hat.
 - **Werte stimmen nicht.** Ein Geschlecht `w` bleibt `w`, ein Datum in einem anderen Format wird abgelehnt: Kasmin übersetzt keine Werte. Ändern Sie sie in Webling oder
-  nutzen Sie einen [KI-Assistenten](../../api/ai-assistants.md).
+  nutzen Sie einen [KI-Assistenten (englisch)](../../api/ai-assistants.md).
 - **Gesundheitsdaten fehlen.** Sie werden nie importiert; die Erziehungsberechtigten tragen sie im Portal ein.
 
 ## Verwandte Themen
@@ -56,5 +56,5 @@ während der Parallelphase in Webling. Es gibt keinen automatischen Abgleich; je
 - [Importieren](import.md)
 - [Personen](people.md)
 - [Gruppen](groups.md)
-- [KI-Assistenten](../../api/ai-assistants.md)
+- [KI-Assistenten (englisch)](../../api/ai-assistants.md)
 - [Kinder und Erziehungsberechtigte](families.md)

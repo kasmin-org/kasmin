@@ -86,7 +86,7 @@ und Betreff neuer Nachrichten und speichert die Antwort des Servers. Antworten a
 
 ### Mails von KI-Assistenten freigeben
 
-Ein [Token](../../api/tokens.md) kann so eingestellt sein, dass er Mails nicht selbst sendet (*Mails erst nach Freigabe senden*, bei KI-Assistenten
+Ein [Token (englisch)](../../api/tokens.md) kann so eingestellt sein, dass er Mails nicht selbst sendet (*Mails erst nach Freigabe senden*, bei KI-Assistenten
 standardmäßig an). Was seine Anfrage auslöst – Rechnung, Platzangebot, Bestätigung, Brief –, wartet unter *Kommunikation → Mails zur Freigabe*.
 Der Menüpunkt erscheint nur, solange so ein Token besteht oder eine Mail wartet.
 

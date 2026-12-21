@@ -1,5 +1,9 @@
 # Kontenplan, Kostenstellen und Fonds
 
+## Wofür ist das?
+
+Der Kontenplan, die Kostenstellen und die Fonds sagen Kasmin, wohin gebucht wird und wofür das Geld bestimmt ist. Die Standardeinstellung genügt den meisten Vereinen; ändern Sie hier nur, wenn Sie Konten umbenennen, Veranstaltungen getrennt auswerten oder ein Budget führen wollen.
+
 ## Kontenplan
 
 <a id="chart-of-accounts"></a>

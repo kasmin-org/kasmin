@@ -4,7 +4,7 @@
 
 Der **Systemstatus** zeigt Administrator:innen auf einen Blick, ob Kasmin gesund ist: läuft der Cronjob, ist die Datensicherung
 frisch, stimmt die Adresse in den Mails, gibt es eine neue Version? Was nicht in Ordnung ist, meldet Kasmin zusätzlich als
-**Hinweis** auf dem Dashboard und per Mail. Auf dieser Seite stehen auch die Grundeinstellungen: Sprache, Zeitzone und öffentliche Adresse.
+**Hinweis** auf dem [Dashboard](dashboard.md) und per Mail. Auf dieser Seite stehen auch die Grundeinstellungen: Sprache, Zeitzone und öffentliche Adresse.
 
 Was Sie bei Server, Datenbank, Cronjob, Sicherung und Update tun, steht unter [Installation](../installation/overview.md).
 

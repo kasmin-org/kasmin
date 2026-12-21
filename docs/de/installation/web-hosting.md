@@ -29,7 +29,7 @@ Der Sportverein Beispieltal installiert auf `kasmin.example.org`. Die Datenbank 
 ### 2. Die Datenbank eintragen
 
 1. Tragen Sie *Server (Host)* und *Port* ein (meist `localhost` und `3306`), den *Namen der Datenbank*, den *Benutzer* und das *Passwort*.
-2. Lassen Sie den *Präfix der Tabellen* auf `kasmin_`.
+2. Lassen Sie den *Präfix der Tabellen* auf `kasmin_` (mehr: [Datenbank](technical/database.md)).
 3. Liegt die Datenbank auf einem anderen Server, wählen Sie bei *Verschlüsselung der Verbindung* **verschlüsselte Verbindung (TLS)**.
 4. Klicken Sie **Prüfen und weiter**.
 
@@ -42,7 +42,7 @@ Einfacher: Laden Sie `kasmin-setup.php` noch einmal hoch. Dann zählen die 60 Mi
 
 ### 3. Kasmin herunterladen
 
-1. Die neueste Version ist schon gewählt. Klicken Sie **Herunterladen, prüfen und entpacken**.
+1. Die neueste Version ist schon gewählt. Klicken Sie **Herunterladen, prüfen und entpacken**. (Das Skript prüft die Signatur selbst; Sie können sie auch [von Hand prüfen](technical/signature.md).)
 2. Ein Balken zeigt den Fortschritt. Das dauert einige Minuten.
 3. Bricht es ab oder schließen Sie den Browser, öffnen Sie das Skript noch einmal. Es macht dort weiter, wo es stand.
 4. Am Ende löscht sich das Skript, und Schritt 4 öffnet sich von selbst.

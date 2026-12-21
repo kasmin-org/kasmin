@@ -1,5 +1,9 @@
 # Chart of accounts, cost centres and funds
 
+## What is it for?
+
+The chart of accounts, the cost centres and the funds tell Kasmin where to book and what the money is meant for. The default setup is enough for most clubs; change things here only if you want to rename accounts, evaluate events separately or keep a budget.
+
 ## Chart of accounts
 
 <a id="chart-of-accounts"></a>

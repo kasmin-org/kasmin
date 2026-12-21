@@ -1,5 +1,9 @@
 # A club year as an example
 
+## What is it for?
+
+This page shows, over a whole club year, which bookings come up and how Kasmin presents them.
+
 Kleingartenverein Sonnenwiese has 62 members: 45 plot tenants pay €120.00 a year, 17 supporters €20.00. The treasurer Renate Fuchs
 keeps the books for 2027 with Kasmin, from the first booking to the closing. All figures are invented; you can follow every step in a
 test installation. Only the basic setting is on (no cost centres, funds, budgets, expense claims or fixed assets).

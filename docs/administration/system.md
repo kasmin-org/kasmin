@@ -3,7 +3,7 @@
 ## What is it for?
 
 The **system status** shows administrators at a glance whether Kasmin is healthy: Does the cron job run? Is the backup fresh? Is the address
-in the mails right? Is there a new version? What is not in order, Kasmin also reports as a **notice** on the dashboard and by mail. This
+in the mails right? Is there a new version? What is not in order, Kasmin also reports as a **notice** on the [dashboard](dashboard.md) and by mail. This
 page also covers the basic settings: language, time zone and public URL.
 
 What you do about server, database, cron job, backup and update is described under [Installation](../installation/overview.md).

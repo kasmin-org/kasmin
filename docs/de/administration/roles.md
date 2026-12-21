@@ -110,7 +110,7 @@ Jede Ansicht wird protokolliert ([Datenschutz](privacy.md#das-audit-protokoll)).
   ([Kinder und Erziehungsberechtigte](../people/families.md)).
 - Die **Mitgliedsnummer** ändert, wer Personen bearbeiten darf ([Stammdatenfelder](../people/person-fields.md)).
 - Ein **API-Token** handelt für die Administratorin oder den Administrator, die oder der es erstellt hat, und nur mit den angekreuzten
-  Bereichen ([Tokens](../../api/tokens.md)).
+  Bereichen ([Tokens (englisch)](../../api/tokens.md)).
 
 ## Typische Fehler
 
@@ -126,4 +126,4 @@ Jede Ansicht wird protokolliert ([Datenschutz](privacy.md#das-audit-protokoll)).
 - [Datenschutz und Audit-Protokoll](privacy.md)
 - [Veranstaltungen anlegen](../events/calendar.md#mitgliedern-erlauben-eigene-veranstaltungen-anzulegen)
 - [Buchhaltung: Berichte](../accounting/reports.md)
-- [API: Tokens](../../api/tokens.md)
+- [API: Tokens (englisch)](../../api/tokens.md)

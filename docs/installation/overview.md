@@ -1,5 +1,7 @@
 # Installing Kasmin: which way?
 
+## What is it for?
+
 Kasmin is a program that runs on a server on the internet. You open it in the browser, like a website. This page helps you choose the right way.
 
 ## When do I take which way?
@@ -8,7 +10,7 @@ Kasmin is a program that runs on a server on the internet. You open it in the br
 | --- | --- |
 | **web space** at a hosting company (PHP and a MySQL or MariaDB database, often already part of a website package) | [Web space step by step](web-hosting.md) – the recommended way, no command line |
 | a **server of your own** with Docker | [Docker](docker.md) |
-| a server of your own and experience with the command line | [For technicians](technical/installer.md#on-the-command-line) |
+| a server of your own and experience with the command line | [For technicians](technical/overview.md) (e.g. [the command line](technical/installer.md#on-the-command-line)) |
 
 If in doubt, take web space: it is the simplest and enough for every club.
 

@@ -13,7 +13,7 @@ What you see depends on who you are for your club:
 - **Legal guardian**: your children with registrations, forms and invoices, and your own data.
 - **Participant** (adults who register themselves): your own registrations and forms.
 - **Member**: your membership and the invoices for the fee.
-- **In the team**: the lists of your events and, if your club does its bookkeeping in Kasmin, **Expenses**.
+- **In the team**: the lists of your events ([The team page](team.md)) and, if your club has expense claims switched on, **Expenses**.
 - **Child with an own login**: its own page, mostly read-only.
 
 Whoever is a legal guardian and helps in the team sees both.
@@ -26,7 +26,8 @@ After logging in you land on the **overview**. From top to bottom it shows what 
   an invoice, a missing address. Every task is a link to where you do it. Urgent things come first, in bold.
 - **Children**: one card per child. Tapping it opens the page of the child.
 - **My data**, **My registrations** (with children: **Own registrations (adults)**) and **Add a child**.
-- **Membership**, **Invoices** and **Your e-mails**.
+- **Membership**, **Invoices** and **Your e-mails** ([Messages](messages.md)).
+- Your data as a copy, or deletion: [Your data](privacy.md).
 
 ## The pages of the portal
 

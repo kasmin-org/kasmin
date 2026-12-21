@@ -1,5 +1,9 @@
 # Eröffnung und Jahresabschluss
 
+## Wofür ist das?
+
+Diese Seite zeigt, wie Sie die Buchhaltung beginnen (Eröffnung) und am Jahresende abschließen. Der Abschluss sperrt die Periode, damit sich keine Zahl mehr ändert.
+
 ## Start der Buchhaltung: die Eröffnung
 
 Beginnt ein Verein mit Kasmin, hatte er schon Geld, Forderungen und Schulden. Der erste Tag der ersten Periode ist der **Start der Buchhaltung**;

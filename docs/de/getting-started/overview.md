@@ -28,6 +28,41 @@ passt, zeigen die [Beispielvereine](example-clubs.md): Jeder nutzt andere Teile 
   Mail Kasmin.
 - Einen aktuellen Browser.
 
+## Die Bereiche
+
+- [Installation](../installation/overview.md): auf Webspace oder in Docker aufsetzen, sichern, aktualisieren.
+- [Personen](../people/people.md): Mitglieder, Familien, Gruppen, Mitgliedschaften, Import.
+- [Veranstaltungen](../events/events.md): Termine, Anmeldung, Warteliste, Listen, Formulare.
+- [Geld](../money/invoices.md): Rechnungen, Zahlungen, Auslagen, Lieferanten.
+- [Buchhaltung](../accounting/do-i-need-it.md): Buchen, Abschluss, Berichte – nur, wenn Sie sie brauchen.
+- [Kommunikation](../communication/mail.md): Mails, Aussendungen, Newsletter, Briefe.
+- [Verwaltung](../administration/roles.md): Rollen, Anmelden, Datenschutz, Automatisierungen, [Dashboard](../administration/dashboard.md), Systemstatus.
+- [Portal](../portal/overview.md): was Mitglieder und Familien sehen.
+- [Schnittstellen (REST, KI-Assistenten) (englisch)](../../api/rest.md) für Technikerinnen und Techniker.
+
+## Häufige Aufgaben
+
+- [Kasmin auf Webspace installieren](../installation/web-hosting.md)
+- [Den Verein einrichten](first-setup.md)
+- [Die Beitragsrechnungen des Jahres verschicken](../people/memberships.md#die-beitragsrechnungen-für-das-jahr-verschicken)
+- [Ein Sommerlager mit Warteliste und Anzahlung anlegen](../events/registration.md)
+- [Eine Anmeldung stornieren](../events/registration.md#eine-anmeldung-stornieren)
+- [Eine Lieferantenrechnung bezahlen](../money/organisations.md#eingangsrechnungen-bezahlen)
+- [Eine Auslage erstatten](../money/expenses.md)
+- [Eine einfache Buchung eintragen](../accounting/bookings.md#eine-einnahme-oder-ausgabe-buchen)
+- [Ein Darlehen buchen](../accounting/bookings.md#ein-darlehen-erhalten-und-zurückzahlen)
+- [Das Jahr abschließen](../accounting/closing.md#abschluss)
+- [Einen Newsletter schicken](../communication/newsletter.md)
+- [Einen Brief per Post schicken](../communication/letters.md)
+- [Wer sieht Gesundheitsdaten?](../administration/roles.md#wer-sieht-gesundheitsdaten)
+- [Die Datenauskunft für eine Person](../administration/privacy.md)
+- [Niemand kommt hinein](../installation/troubleshooting.md#der-anmeldelink-kommt-nicht-an)
+- [Mails kommen nicht an](../installation/troubleshooting.md#mails-kommen-nicht-an)
+- [Kasmin aktualisieren](../installation/upgrading.md)
+- [Eine Sicherung anlegen](../installation/backup.md)
+- [Einer Person, z. B. dem Kassier, Zugang zur Verwaltung geben](../administration/roles.md#eine-rolle-zuweisen)
+- [Einen KI-Assistenten anbinden (englisch)](../../api/ai-assistants.md)
+
 ## Wie es weitergeht
 
 1. **Installieren** – [Installation](../installation/overview.md) hilft, den passenden Weg zu wählen.
@@ -35,3 +70,10 @@ passt, zeigen die [Beispielvereine](example-clubs.md): Jeder nutzt andere Teile 
    Gruppen, die ersten Personen und eine erste Veranstaltung anlegen.
 3. **Die Begriffe klären** – [Gruppe, Mitgliedsart oder Stammdatenfeld?](terms.md) sagt, was wofür gedacht ist.
 4. **Mitglieder übernehmen** – [Importieren](../people/import.md), wenn Sie schon eine Liste haben.
+
+## Verwandte Themen
+
+- [Beispielvereine](example-clubs.md)
+- [Begriffe: Gruppe, Mitgliedsart oder Stammdatenfeld?](terms.md)
+- [Ihr Verein in einer Stunde](first-setup.md)
+- [Installation](../installation/overview.md)

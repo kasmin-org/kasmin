@@ -1,5 +1,9 @@
 # For advanced users: deposits and fixed assets
 
+## What is it for?
+
+This page is for clubs whose tax adviser prepares a balance sheet. It shows how deposits for later events and large purchases are booked so that every year has only its own income and expenses.
+
 Both exist only if *Finance → Settings → Accounting → Fixed assets and deferrals (for the balance sheet)* is on
 ([settings](chart-of-accounts.md#fixed-assets-and-deferrals-for-the-balance-sheet)). You need it if your tax adviser prepares a **balance sheet**;
 for an income and expenditure account it is not necessary.

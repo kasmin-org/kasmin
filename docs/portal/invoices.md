@@ -1,67 +1,42 @@
 # Invoices and payments
 
-Invoices for registrations and membership fees go to **the person who pays**: for a child its legal guardian,
-otherwise the person itself. You see your invoices at the end of the overview under **Invoices**.
+Invoices for registrations and membership fees go to **the person who pays**: for a child to its legal guardian, otherwise
+to the person themselves. They are at the end of the overview under **Invoices**.
 
-## The list of invoices
+## How to do it
 
-Each line shows:
+### Look at an invoice
 
-- **Invoice** (or **Credit note**) with its number – tap it to open the **PDF**;
-- the event it belongs to, if any;
-- the **amount still open** (for an open invoice) or the total;
-- the **state**: *Open*, *Partially paid*, *Paid*, *Overdue*, *Cancelled* or *Corrected*;
-- for an open invoice: **Due on** with the date and the **Reference** to use for the transfer.
+Every row shows the number (tapping opens the **PDF**), the **amount still open** and the **state**: *Open*, *Partially
+paid*, *Paid*, *Overdue*, *Cancelled* or *Corrected*. An open invoice also shows the due date and the **reference**.
 
-The page of a child also lists the invoices that have a line for this child.
+### Pay an invoice
 
-## Paying
+1. Under the open invoice, tap **Payment data**.
+2. Transfer the amount to the IBAN shown. With a banking app, scan the **QR code** so that you need not type anything.
+3. Always give the **reference**. With it the club assigns your payment to the invoice automatically.
 
-Open **Payment data** under an open invoice. It shows the account holder, IBAN and BIC of your organisation, the amount
-still open and the reference, and – where possible – a **QR code** that banking apps can scan, so you do not have to
-type anything.
-
-```text
- Invoice 2027-0042 · Holiday camp            300.00  [Open]
-   Due on 15 May 2027 · Reference 2027-0042
-   ▸ Payment data
-       Example Camp · IBAN AT61 1904 3002 3457 3201 · Amount 300.00 · Reference 2027-0042
-       [QR code]
-```
-
-Please always use the **reference**: it lets the office match your payment to the invoice automatically. A payment
-appears in the portal once the office has recorded it (from the bank statement), so it can take a few days until an
+A payment appears in the portal as soon as the club has recorded it from the bank statement; it can take a few days until the
 invoice shows *Paid*.
 
-The overview reminds you with the task *Pay invoice 2027-0042 (300.00) until 15 May 2027*; an overdue invoice is shown
-in bold. Your organisation may also send reminders by mail.
+### Understand instalments
 
-## Instalments
+Some events are paid in **instalments**, for example a deposit after the registration and the rest later. Every instalment is
+an **invoice of its own**. All your children at one event are on one invoice per instalment; discounts such as a sibling
+discount are lines on it.
 
-Some events are paid in **instalments**, for example a deposit after the registration and the balance before the
-event. Each instalment is an **invoice of its own**, issued at the time your organisation set. The page where you
-register shows the instalments before you register.
+### Fee, credit note and address
 
-All your children in one event are on **one invoice per instalment**, together with your own registration if you take
-part yourself. Discounts, e.g. for brothers and sisters, are lines of the invoice.
+- Members usually get the **membership fee** once a year. Your kind of membership is under **Membership** on the overview.
+- If you paid too much or a paid invoice was cancelled, you have a **credit**: The club pays it back or sets it off against
+  the next invoice. A **credit note** appears in the list like an invoice.
+- The invoice carries the address from [My data](my-data.md).
 
-```text
- Holiday camp, 300.00 per child, two instalments
-   1 February   Invoice 1: deposit Kim 100.00 + deposit Sam 100.00 − sibling discount  …
-   1 June       Invoice 2: balance Kim 200.00 + balance Sam 200.00
-```
+## Typical mistakes
 
-## Membership fees
+- **Leaving out the reference.** Then the club has to assign the payment by hand, and the invoice stays open longer.
 
-Members get one invoice per year for their membership fee (for a child: its legal guardian). The section
-**Membership** of the overview shows the kind of membership and since when (and until when) it runs.
+## Related topics
 
-## Credit notes and refunds
-
-If you paid too much, or an invoice was cancelled after you paid, the amount is a **credit** for you: the office pays it
-back or uses it for your next invoice. A **credit note** appears in the list like an invoice.
-
-## The address on the invoice
-
-The invoice carries the address from *My data*. If it is missing, the overview asks *Please add your address*. Changes
-count for the next invoices; an invoice already issued keeps its address.
+- [Registrations](registrations.md)
+- [My data](my-data.md)

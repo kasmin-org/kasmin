@@ -1,33 +1,25 @@
 # Die Team-Seite
 
-Teammitglieder, die bei einer Veranstaltung mitarbeiten, aber nicht in der Verwaltung, sehen im Portal die Listen
+Teammitglieder, die bei einer Veranstaltung mitarbeiten, aber keinen Zugang zur Verwaltung haben, sehen im Portal die Listen
 **ihrer** Veranstaltungen. Die Übersicht hat dann den Abschnitt **Meine Veranstaltungen (Team)** mit einer Zeile je
-Veranstaltung (Titel und Beginn).
+Veranstaltung. Eine Veranstaltung erscheint, wenn Sie **im Team** daran teilnehmen oder der Verein sie Ihnen zugeordnet hat,
+zum Beispiel als Leitung.
 
-## Welche Veranstaltungen
+## So geht’s
 
-Eine Veranstaltung erscheint, wenn Sie **im Team** daran teilnehmen oder die Verwaltung sie Ihnen zugeordnet hat (z. B.
-als Leitung). Andere Veranstaltungen und die Verwaltung bleiben zu.
+### Eine Liste öffnen
 
-## Die Listen
+1. Tippen Sie auf der Übersicht auf eine Veranstaltung.
+2. Wählen Sie oben die Liste:
+   - **Teilnehmende**: Name, Geburtsdatum, Alter, Rolle, Stand, erziehungsberechtigte Person und weitere Angaben;
+   - **Kontakte**: Name, erziehungsberechtigte Person, Telefon und E-Mail-Adresse;
+   - **Busliste**: nur, wenn ein Bus gebucht ist: wer mitfährt, mit Telefon der erziehungsberechtigten Person;
+   - **Geburtstage**: wer während der Veranstaltung Geburtstag hat, mit dem erreichten Alter.
 
-Tippen Sie auf eine Veranstaltung. Oben wählen Sie die Liste:
+### Vertraulich behandeln
 
-| Liste | Was sie zeigt |
-|---|---|
-| **Teilnehmende** | wer teilnimmt: Name, Geschlecht, Geburtsdatum, Alter, Rolle, Stand, erziehungsberechtigte Person und weitere Felder der Veranstaltung |
-| **Kontakte** | Name, erziehungsberechtigte Person, Telefon und E-Mail-Adresse |
-| **Busliste** (nur mit gebuchtem Bus) | wer mit dem Bus fährt, mit erziehungsberechtigter Person, Telefon, Hin- und Rückfahrt |
-| **Geburtstage während der Veranstaltung** | Datum, Name und das erreichte Alter |
+*Listen für das Team. Bitte vertraulich behandeln. Jede Ansicht wird protokolliert.* Gesundheitsdaten zeigt die Team-Seite nie:
+Allergien, Medikamente und das Sicherheitsblatt sehen nur die für die Sicherheit zuständigen Personen. Kopieren Sie die Listen
+nicht in Chats, und vernichten Sie Ausdrucke nach der Veranstaltung.
 
-Die Listen sind für das Handy gemacht: Eine breite Tabelle lässt sich seitlich verschieben.
-
-## Vertraulich
-
-*Listen für das Team. Bitte vertraulich behandeln. Jede Ansicht wird protokolliert.* Die Team-Seite zeigt nie
-Gesundheitsdaten – Allergien, Medikamente und das Sicherheitsblatt bleiben bei den für die Sicherheit zuständigen
-Personen. Kopieren Sie die Listen nicht in Chats oder auf Geräte anderer; vernichten Sie Ausdrucke nach der
-Veranstaltung.
-
-Brauchen Sie eine Liste, die hier fehlt, oder sind die Listen leer, fragen Sie die Leitung der Veranstaltung oder die
-Verwaltung.
+Fehlt eine Liste, fragen Sie die Leitung der Veranstaltung.

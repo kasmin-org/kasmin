@@ -77,7 +77,6 @@ Referenz ihrer QR-Rechnung, die Kasmin nicht kennt: Scannen Sie die Rechnung im 
   Kinder verschiedener erziehungsberechtigter Personen sind keine Geschwister. Wer zu Beginn der Veranstaltung 18 ist, ist kein
   Geschwisterkind. Solange *Kinder und Erziehungsberechtigte
   verwenden* aus ist, gibt es keinen Geschwisterrabatt.
-- **Erinnerung … Tage vor Fälligkeit** pro Veranstaltung (optional, sonst die globale Einstellung).
 
 Beispiel: Preis 420 €, Anzahlung 100 € (ohne Ermäßigungen), Restbetrag = 320 €, gestaffelt 25 € mit Obergrenze 3. Drei Geschwister zahlen
 Anzahlungen von 3 × 100 € und Restbeträge von 320 €, 295 € und 270 €. Mit einer Nachwuchs-Betreuung (Preis der Rolle 270 €) als

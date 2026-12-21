@@ -6,8 +6,7 @@
     <p class="text-kasmin-muted">{{ $event->starts_at->isoFormat('LLL') }} – {{ $event->ends_at->isoFormat('LLL') }}</p>
     @if ($event->status === 'cancelled')<p class="mt-2 font-semibold text-red-800" role="status" data-cancelled>{{ __('calendar.public.cancelled') }}</p>@endif
     @if ($organiser = \App\Support\Events\Organisers::name($event))<p class="text-sm">{{ __('calendar.organiser.label') }}: {{ $organiser }}</p>@endif
-    @if ($event->location)<p>{{ $event->location }}@if ($event->address), {{ $event->address }}@endif
-        @if ($event->map_url) · <a class="underline" href="{{ $event->map_url }}" target="_blank" rel="noopener">{{ __('admin.event.map') }}</a>@endif</p>@endif
+    @if ($event->location)<p>{{ $event->location }}@if ($event->address), {{ $event->address }}@endif</p>@endif
     @if ($event->description)<p class="mt-4 whitespace-pre-line">{{ $event->description }}</p>@endif
     <ul class="mt-4 space-y-1">
         @foreach ($event->roles->where('registered_by', '!=', 'admin') as $role)

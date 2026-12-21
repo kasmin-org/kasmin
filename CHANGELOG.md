@@ -567,6 +567,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   proposes *Registered by*. REST and MCP are unchanged.
 - **BREAKING: the instalment of an event no longer has *After payment: add to group / remove from group*.** The payment still confirms the place; whoever wants more builds
   an own automation (*Status of a registration changes* → *Confirmed* → *Add to group*). REST and MCP: `paid_add_group` and `paid_remove_group` of an instalment are gone.
+- **The form of an event loses three fields nobody could explain: *Reminder … days before the due date* per event, *Announce on* and *Map*.** The days of the reminder are the
+  setting of the invoices (*Reminder before the due date*), the status *Announced* is set by hand (registration opens and closes by date as before), and the address is the
+  place. REST and MCP: `reminder_days_before`, `announce_at` and `map_url` of an event are gone from the answers and ignored in requests.
 
 <!-- N10 -->
 

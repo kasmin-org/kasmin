@@ -142,9 +142,8 @@ class Reminders
             return null;
         }
         $diff = (int) $today->diffInDays($dueOn, false); // positive: days left
-        // Days before the due date: per event (list), otherwise the global default. The latest threshold reached is sent;
-        // none for invoices issued after that threshold (they were just sent).
-        $before = array_map(intval(...), $invoice->event->reminder_days_before ?? [Settings::int('invoice_reminder_days_before')]);
+        // Days before the due date (the setting of the invoices). None for an invoice issued after that day (it was just sent).
+        $before = [Settings::int('invoice_reminder_days_before')];
         $reached = array_filter($before, fn (int $d) => $d > 0 && $diff > 0 && $diff <= $d
             && ($invoice->issued_on === null || $invoice->issued_on->copy()->startOfDay()->lt($dueOn->copy()->subDays($d))));
         if ($reached !== []) {

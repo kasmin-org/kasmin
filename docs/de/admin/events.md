@@ -34,7 +34,7 @@ jeder Zeile die beiden meistgebrauchten; das Dashboard verlinkt sie ebenfalls. S
 - **Anmeldungen**: die Liste der Anmeldungen (Person anmelden, Platz anbieten, Status ändern, Bus, Antworten; von Hand nur *Angemeldet*, *Bestätigt*, *Teilgenommen* und *Nicht erschienen* – Warteliste, Platzangebot und Abmeldung haben eigene Aktionen) und die
   Warteliste in ihrer Reihenfolge – nicht mehr ganz unten im Formular.
 - **Bearbeiten**: Das Formular in Reitern – *Allgemein*, *Rollen und Plätze*, *Preise und Raten* – zeigt, was jede Veranstaltung braucht.
-  Unter *Allgemein* ist der Abschnitt **Weitere Angaben** (Adresse, Karte, Kontakt, veranstaltende Person, Bild, Dokumente, Fristen)
+  Unter *Allgemein* ist der Abschnitt **Weitere Angaben** (Adresse, Kontakt, veranstaltende Person, Bild, Dokumente, Fristen)
   eingeklappt; eine gespeicherte Rolle oder Rate ist mit ihrer Zusammenfassung eingeklappt (*Kind · 20 Plätze · 8–13 J. · 420,00 €*)
   und öffnet sich per Klick. Ein Feld mit Fehler öffnet seinen Reiter. Eine Veranstaltung ohne Rolle nimmt keine Anmeldungen an,
   z. B. eine Generalversammlung.

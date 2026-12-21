@@ -257,7 +257,6 @@ class ApiGapsTest extends TestCase
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['registration_closes_at' => now()->toIso8601String()])->assertUnprocessable()->assertJsonValidationErrors('registration_closes_at');
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['status' => 'soon'])->assertUnprocessable()->assertJsonValidationErrors('status');
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['series_id' => 999999])->assertUnprocessable()->assertJsonValidationErrors('series_id');
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['map_url' => 'http://example.org/map'])->assertUnprocessable()->assertJsonValidationErrors('map_url');
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['roles' => [['name' => 'Child'], ['name' => 'child']]])->assertUnprocessable();
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['roles' => [['name' => 'Child', 'min_age' => 12, 'max_age' => 9]]])->assertUnprocessable()->assertJsonValidationErrors('roles.0.max_age');
         $this->withToken($token)->patchJson('/api/v1/events/unknown', ['title' => 'X'])->assertNotFound();

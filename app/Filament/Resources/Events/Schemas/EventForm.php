@@ -31,7 +31,6 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
@@ -142,12 +141,10 @@ class EventForm
     {
         return [
             TextInput::make('address')->label(__('admin.event.address'))->maxLength(250),
-            TextInput::make('map_url')->label(__('admin.event.map'))->url()->startsWith(['https://'])->maxLength(500),
             TextInput::make('contact_name')->label(__('admin.event.contact'))->maxLength(150),
             TextInput::make('contact_email')->label(__('lists.email'))->email()->maxLength(254),
             TextInput::make('contact_phone')->label(__('lists.phone'))->maxLength(40),
             OrganiserField::make(),
-            DateTimePicker::make('announce_at')->label(__('admin.event.announce_at'))->seconds(false)->helperText(__('admin.event.announce_hint')),
             DatePicker::make('answers_until')->label(__('admin.event.answers_until'))->helperText(__('admin.event.answers_until_hint')),
             DatePicker::make('age_reference_date')->label(__('admin.event.age_reference'))->helperText(__('admin.event.age_reference_hint')),
             // Only where a form with health data is asked for (what it checks: Forms::periodOver()), or where it is filled in.
@@ -234,10 +231,6 @@ class EventForm
                         ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.discounts_apply_hint')),
                     AccountingFields::revenueAccount(__('accounting.fields.installment_revenue_hint')),
                 ]),
-            // Nothing to remind of without an instalment.
-            TagsInput::make('reminder_days_before')->label(__('admin.finance.reminder_days'))->placeholder('3')->visible(fn (Get $get) => (array) $get('installments') !== [])
-                ->helperText(__('admin.finance.reminder_days_hint'))
-                ->dehydrateStateUsing(fn (?array $state) => filled($state) ? array_values(array_map(fn (mixed $days): int => (int) self::number($days), $state)) : null),
             Repeater::make('prices')->relationship()->label(__('admin.finance.prices'))->columnSpanFull()->columns(['md' => 3, '2xl' => 6])
                 ->orderColumn('sort')->addActionLabel(__('admin.finance.add_price'))->defaultItems(0)->helperText(__('admin.finance.prices_hint'))
                 ->schema([

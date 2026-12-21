@@ -33,7 +33,7 @@ most; the dashboard links them too. You see only the tabs you have the right for
 - **Registrations**: the list of registrations (register somebody, offer a place, change the status, bus, answers; by hand only *Registered*, *Confirmed*, *Attended* and *No-show* – the waitlist, offers and cancellations have actions of their own) and the
   waiting list in its order – no longer at the bottom of the form.
 - **Edit**: the form in tabs – *General*, *Roles and places*, *Prices and instalments* – shows what every event needs. Under *General*
-  the section **More details** (address, map, contact, organiser, image, documents, deadlines) is collapsed; a saved role or instalment
+  the section **More details** (address, contact, organiser, image, documents, deadlines) is collapsed; a saved role or instalment
   is collapsed with its summary (*Child · 20 places · 8–13 years · 420,00 €*) and opens with a click. A field with an error
   opens its tab. An event without a role takes no registrations, e.g. a general assembly.
 - **Add more functions** at the end of a tab shows what only some events need: the **bus**; the **sibling discount** (with children),

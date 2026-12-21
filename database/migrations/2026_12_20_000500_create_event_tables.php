@@ -161,17 +161,14 @@ return new class extends Migration
                 $table->unsignedInteger('sibling_amount_cents')->default(0);
                 $table->unsignedTinyInteger('sibling_cap_position')->nullable(); // staggered: discount stops growing here
                 $table->unsignedTinyInteger('sibling_min_children')->default(2); // mode "all"
-                $table->json('reminder_days_before')->nullable(); // default [3]
                 $table->unsignedInteger('cancellation_fee_cents')->default(0);
                 $table->text('cancellation_text')->nullable(); // shown before cancelling
                 $table->date('answers_until')->nullable();
                 $table->boolean('is_template')->default(false)->index();
-                $table->dateTime('announce_at')->nullable();
                 $table->dateTime('registration_opens_at')->nullable();
                 $table->dateTime('registration_closes_at')->nullable();
                 $table->dateTime('status_checked_at')->nullable(); // dates before this were already applied
                 $table->string('address')->nullable();
-                $table->string('map_url', 500)->nullable();
                 $table->string('contact_name')->nullable();
                 $table->string('contact_email')->nullable();
                 $table->string('contact_phone', 40)->nullable();

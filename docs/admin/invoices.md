@@ -75,7 +75,6 @@ tried with a bank yet – upload one small payment first.
   Siblings are the children of the same legal guardian – the [family](families.md) – who take part (see the example in
   [Children and their legal guardian](families.md#example-one-legal-guardian-three-children)); children of different legal
   guardians are no siblings. Who is 18 at the start of the event is no sibling. While *Use children and legal guardians* is off there is no sibling discount.
-- **Reminder days** per event (optional, otherwise the global setting).
 
 Example: price 420 €, deposit 100 € (no discounts), balance = 320 €, staggered 25 € with cap 3. Three siblings pay
 deposits of 3 × 100 € and balances of 320 €, 295 € and 270 €. With a junior counsellor (price of the role 270 €) as the oldest:

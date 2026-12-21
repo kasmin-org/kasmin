@@ -220,7 +220,7 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/events', $base + ['roles' => [['name' => 'Child', 'registration_form' => 'Safety sheet']]])->assertUnprocessable()->assertJsonValidationErrors('roles.0.registration_form');
         $created = $this->withToken($token)->postJson('/api/v1/events', $base + [
             'roles' => [['name' => 'Child', 'capacity' => 20, 'price' => 400, 'registration_form' => 'Camp questions']],
-            'sibling_mode' => 'staggered', 'sibling_amount' => 25.5, 'sibling_cap_position' => 3, 'reminder_days_before' => [7, 2],
+            'sibling_mode' => 'staggered', 'sibling_amount' => 25.5, 'sibling_cap_position' => 3,
             'cancellation_fee' => 50, 'cancellation_text' => 'Free until May.',
             'prices' => [['role' => 'child', 'max_age' => 9, 'price' => 350], ['role' => 'child', 'until_date' => '2027-03-01', 'price' => 380]],
             'installments' => [
@@ -229,7 +229,7 @@ class ApiParityTest extends TestCase
                 ['label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'discounts_apply' => true],
             ],
         ])->assertCreated()->assertJsonPath('data.currency', 'EUR')->assertJsonPath('data.sibling_mode', 'staggered')->assertJsonPath('data.sibling_amount', 25.5)->assertJsonPath('data.sibling_cap_position', 3)
-            ->assertJsonPath('data.reminder_days_before', [7, 2])->assertJsonPath('data.cancellation_fee', 50)->assertJsonPath('data.cancellation_text', 'Free until May.')
+            ->assertJsonMissingPath('data.reminder_days_before')->assertJsonPath('data.cancellation_fee', 50)->assertJsonPath('data.cancellation_text', 'Free until May.')
             ->assertJsonPath('data.roles.0.registration_form', $form->id)->assertJsonCount(2, 'data.prices')->assertJsonPath('data.prices.0.max_age', 9)->assertJsonPath('data.prices.1.until_date', '2027-03-01')
             ->assertJsonCount(3, 'data.installments')->assertJsonPath('data.installments.0.confirms_place', true)->assertJsonPath('data.installments.0.refund_until_days', 30)
             ->assertJsonPath('data.installments.1.membership_type', $type->id)->assertJsonPath('data.installments.2.due_date', '2027-06-01')->assertJsonMissingPath('data.installments.0.key')->json('data');
@@ -242,9 +242,9 @@ class ApiParityTest extends TestCase
         // PATCH: prices are replaced, instalments go by id (or name); an instalment with invoices cannot be removed.
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['installments' => [['id' => 999999]]])->assertUnprocessable()->assertJsonValidationErrors('installments.0.id');
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['installments' => [['id' => $plan['Deposit'], 'label' => 'First'], ['label' => 'Deposit']]])->assertUnprocessable()->assertJsonValidationErrors('installments.1');
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['prices' => [['role' => 'child', 'price' => 390]], 'reminder_days_before' => [], 'roles' => [['name' => 'Child', 'registration_form' => null]],
+        $this->withToken($token)->patchJson("/api/v1/events/$id", ['prices' => [['role' => 'child', 'price' => 390]], 'roles' => [['name' => 'Child', 'registration_form' => null]],
             'installments' => [['id' => $plan['Deposit'], 'amount' => 120], ['label' => 'BALANCE']]])
-            ->assertOk()->assertJsonCount(1, 'data.prices')->assertJsonPath('data.reminder_days_before', null)->assertJsonPath('data.roles.0.registration_form', null)->assertJsonPath('data.roles.0.capacity', 20)
+            ->assertOk()->assertJsonCount(1, 'data.prices')->assertJsonPath('data.roles.0.registration_form', null)->assertJsonPath('data.roles.0.capacity', 20)
             ->assertJsonCount(2, 'data.installments')->assertJsonPath('data.installments.0.amount', 120)->assertJsonPath('data.installments.0.label', 'Deposit')->assertJsonPath('data.installments.0.confirms_place', true);
         $this->assertSame([$plan['Deposit'], $plan['Balance']], $event->installments()->pluck('id')->all());
         Invoice::query()->create(['event_id' => $event->id, 'installment_id' => $plan['Deposit'], 'installment_key' => 'deposit', 'payer_name' => 'Alex Ash', 'total_cents' => 12000]);

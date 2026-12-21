@@ -91,9 +91,9 @@ class McpTest extends TestCase
             $tools += array_column((array) $page->json('result.tools'), null, 'name');
             $cursor = $page->json('result.nextCursor');
         } while (is_string($cursor) && $cursor !== '');
-        $description = data_get($tools, 'update_event.inputSchema.properties.reminder_days_before.description');
+        $description = data_get($tools, 'update_event.inputSchema.properties.cancellation_fee.description');
         $this->assertIsString($description);
-        $this->assertStringContainsString('before the due date of an invoice', $description);
+        $this->assertNull(data_get($tools, 'update_event.inputSchema.properties.reminder_days_before'), 'the days of the reminder are a setting of the invoices');
     }
 
     public function test_tools_follow_the_scopes_and_call_the_api(): void

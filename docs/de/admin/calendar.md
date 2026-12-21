@@ -125,7 +125,7 @@ angelegt wird. Beispiele, alle mit einer Veranstaltung am Dienstag, 5. Jänner 2
   sich jemand anmeldet – jeder Termin macht seine eigene, wie jede andere Veranstaltung.
 - **Der Status eines neuen Termins** ist der Status der Veranstaltung, solange das Entwurf, angekündigt oder Anmeldung offen
   ist – aber nicht früher, als seine eigenen Daten es erlauben: Ein Termin, dessen Anmeldung später öffnet, ist *angekündigt*
-  und öffnet an seinem Tag (Status nach Datum); ein Termin, der erst später angekündigt wird, ist ein *Entwurf*. Eine
+  und öffnet an seinem Tag (Status nach Datum). Eine
   Veranstaltung, deren Anmeldung geschlossen ist, die läuft oder vorbei ist, ergibt *angekündigt*.
 - Personen, Anmeldungen, Rechnungen und Buchungen werden nie kopiert.
 

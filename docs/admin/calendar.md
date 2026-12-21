@@ -117,8 +117,7 @@ created. Examples, all starting with an event on Tuesday, 5 January 2027, 19:00�
   of the price / in addition*. A membership for the duration runs for the day of the date somebody registers for – every date
   makes its own, like every other event.
 - **The status of a new date** is the status of the event while that is a draft, announced or open – but not earlier than
-  its own dates: a date whose registration opens later is *announced* and opens on its day (status by date); a date whose
-  announcement is later is a *draft*. An event that is closed, running or over gives *announced*.
+  its own dates: a date whose registration opens later is *announced* and opens on its day (status by date). An event that is closed, running or over gives *announced*.
 - People, registrations, invoices and bookings are never copied.
 
 ### One date only: move, change, cancel

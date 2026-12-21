@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 class EventCopier
 {
-    public const array DATES = ['starts_at', 'ends_at', 'age_reference_date', 'answers_until', 'announce_at', 'registration_opens_at', 'registration_closes_at'];
+    public const array DATES = ['starts_at', 'ends_at', 'age_reference_date', 'answers_until', 'registration_opens_at', 'registration_closes_at'];
 
     public function copy(Event $source, string $title, Carbon $startsOn, bool $asTemplate = false): Event
     {

@@ -27,7 +27,6 @@ class Schedule
                 $items[] = ['at' => $at, 'what' => $what, 'kind' => $kind, 'state' => $state, 'automation' => $automation, 'run' => $run];
             }
         };
-        $add($event->announce_at, (string) __('automations.schedule.announce'));
         $add($event->registration_opens_at, (string) __('automations.schedule.opens'));
         $add($event->registration_closes_at, (string) __('automations.schedule.closes'));
         $add($event->answers_until, (string) __('automations.schedule.answers'));

@@ -12,9 +12,9 @@ class EventSchema
 {
     /** Optional fields that can be emptied by name ("clear"). */
     public const CLEARABLE = [
-        'series_id', 'organiser', 'location', 'address', 'map_url', 'contact_name', 'contact_email', 'contact_phone', 'description',
-        'announce_at', 'registration_opens_at', 'registration_closes_at', 'age_reference_date', 'answers_until', 'forms_confirm_days',
-        'bus_seats', 'sibling_cap_position', 'reminder_days_before', 'cancellation_text',
+        'series_id', 'organiser', 'location', 'address', 'contact_name', 'contact_email', 'contact_phone', 'description',
+        'registration_opens_at', 'registration_closes_at', 'age_reference_date', 'answers_until', 'forms_confirm_days',
+        'bus_seats', 'sibling_cap_position', 'cancellation_text',
     ];
 
     /**
@@ -29,12 +29,10 @@ class EventSchema
             'organiser' => $schema->string()->description('id of the person who organises the event (V14)'),
             'location' => $schema->string()->description('place'),
             'address' => $schema->string()->description('address of the place'),
-            'map_url' => $schema->string()->description('link to a map (https)'),
             'contact_name' => $schema->string()->description('contact person'),
             'contact_email' => $schema->string()->description('e-mail address of the contact'),
             'contact_phone' => $schema->string()->description('phone number of the contact'),
             'description' => $schema->string()->description('description'),
-            'announce_at' => $schema->string()->description('date and time from which the event is announced'),
             'registration_opens_at' => $schema->string()->description('date and time the registration opens'),
             'registration_closes_at' => $schema->string()->description('date and time the registration closes; without it the start of the event, also when the start moves. After the start is possible (late registrations): the answer then has a text in warnings – show it to the human'),
             'age_reference_date' => $schema->string()->description('date the age limits refer to'),
@@ -57,7 +55,6 @@ class EventSchema
             'sibling_amount' => $schema->number()->description('amount of the sibling discount'),
             'sibling_cap_position' => $schema->integer()->description('from this child on the discount does not grow any more'),
             'sibling_min_children' => $schema->integer()->description('number of children from which the discount applies'),
-            'reminder_days_before' => $schema->array()->items($schema->integer())->description('days before the due date of an invoice of this event on which the payment reminder is sent, e.g. [14, 3]; without it the setting of the organisation counts (invoice_reminder_days_before)'),
             'cancellation_fee' => $schema->number()->description('fee for a cancellation'),
             'membership_fee' => $schema->string()->enum(['included', 'extra'])->description('fee of a membership for the duration of the event (V3): included in the price (rest = price − fee) or extra'),
             'cancellation_text' => $schema->string()->description('cancellation terms, shown before cancelling'),

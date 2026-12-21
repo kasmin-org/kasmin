@@ -36,7 +36,7 @@ class Recurrences
     private const array OWN = ['id', 'public_id', 'created_at', 'updated_at', 'status', 'status_checked_at', 'deferrals_held', 'is_template', 'recurrence_id', 'recurrence_date', 'starts_at', 'ends_at'];
 
     /** Date columns that move with the day of each date (as when copying). */
-    private const array RELATIVE = ['age_reference_date', 'answers_until', 'announce_at', 'registration_opens_at', 'registration_closes_at'];
+    private const array RELATIVE = ['age_reference_date', 'answers_until', 'registration_opens_at', 'registration_closes_at'];
 
     public function __construct(private readonly EventCopier $copier) {}
 
@@ -383,17 +383,14 @@ class Recurrences
 
     /**
      * The status of a new date: that of the event it is copied from while it is a draft, announced or open – but no earlier
-     * than its own dates allow (announced from "announce on", open from "registration opens", which the status by date
-     * then sets); a source that is closed, running or over gives "announced".
+     * than its own dates allow (open from "registration opens", which the status by date then sets); a source that is
+     * closed, running or over gives "announced".
      */
     private function status(Event $source, Event $copy): string
     {
         $status = in_array($source->status, ['draft', 'announced', 'open'], true) ? $source->status : 'announced';
         if ($status === 'open' && $copy->registration_opens_at?->isFuture()) {
             $status = 'announced';
-        }
-        if ($status === 'announced' && $copy->announce_at?->isFuture()) {
-            $status = 'draft';
         }
 
         return $status;

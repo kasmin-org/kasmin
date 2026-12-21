@@ -410,7 +410,7 @@ Scopes `events:read` / `events:write`.
   `over` und `not_on_bus`. Ohne `registration_closes_at` schließt die Anmeldung mit dem Beginn und wandert mit; ein Ende nach dem
   Beginn wird gespeichert, und die Antwort hat einen Text in `warnings` (sonst eine leere Liste). Das Bild wird in der Verwaltung gesetzt.
 - Preise und Ratenplan, in denselben Anfragen: `sibling_mode` (`none`, `staggered`, `all`), `sibling_amount`, `sibling_cap_position`, `sibling_min_children`,
-  `cancellation_fee`, `cancellation_text`, `reminder_days_before` (Tage vor der Fälligkeit einer Rechnung für die Zahlungserinnerung), `prices` (Preise nach
+  `cancellation_fee`, `cancellation_text`, `prices` (Preise nach
   Alter oder Datum: `role`, `min_age`, `max_age`, `from_date`, `until_date`, `price` – die Liste ersetzt die
   gespeicherte) und `installments` (`id`, `label` = der Name, eindeutig innerhalb der Veranstaltung, `kind` = `fixed`, `rest`
   oder `member`, `amount`, `due_date`, `due_days`, `membership_type` = ID oder Name, `refundable`, `refund_until_days`,

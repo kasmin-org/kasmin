@@ -530,7 +530,7 @@ class EventsController extends ApiController
         $need = $event === null ? 'required' : 'sometimes';
         $text = fn (int $max) => ['sometimes', 'nullable', 'string', 'max:'.$max];
         // A time without an offset is local time (the time zone of the settings); stored in UTC.
-        LocalTime::requestInputs($request, ['starts_at', 'ends_at', 'announce_at', 'registration_opens_at', 'registration_closes_at']);
+        LocalTime::requestInputs($request, ['starts_at', 'ends_at', 'registration_opens_at', 'registration_closes_at']);
         $data = $request->validate([
             'title' => [$need, 'string', 'max:200'],
             'series_id' => ['sometimes', 'nullable', 'integer', 'exists:event_series,id'],
@@ -539,14 +539,13 @@ class EventsController extends ApiController
             'starts_at' => [$need, 'date'],
             'ends_at' => [$need, 'date'],
             'location' => $text(200), 'address' => $text(250),
-            'map_url' => ['sometimes', 'nullable', 'url', 'starts_with:https://', 'max:500'],
             'contact_name' => $text(150), 'contact_email' => ['sometimes', 'nullable', 'email', 'max:254'], 'contact_phone' => $text(40),
             'description' => $text(20000),
             'public_page' => $template ? ['sometimes', 'declined'] : ['sometimes', 'boolean'],
             'bus_seats' => ['sometimes', 'nullable', 'integer', 'between:1,1000'],
             'forms_confirm_days' => ['sometimes', 'nullable', 'integer', 'between:1,365'],
             'age_reference_date' => ['sometimes', 'nullable', 'date'], 'answers_until' => ['sometimes', 'nullable', 'date'],
-            'announce_at' => ['sometimes', 'nullable', 'date'], 'registration_opens_at' => ['sometimes', 'nullable', 'date'], 'registration_closes_at' => ['sometimes', 'nullable', 'date'],
+            'registration_opens_at' => ['sometimes', 'nullable', 'date'], 'registration_closes_at' => ['sometimes', 'nullable', 'date'],
             'roles' => ['sometimes', 'array', 'max:50'],
             'roles.*.id' => ['sometimes', 'nullable', 'integer'],
             'roles.*.name' => ['sometimes', 'string', 'max:100'],
@@ -567,7 +566,6 @@ class EventsController extends ApiController
             'sibling_mode' => ['sometimes', Rule::in(['none', 'staggered', 'all'])],
             'sibling_amount' => ['sometimes', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
             'sibling_cap_position' => ['sometimes', 'nullable', 'integer', 'between:2,255'], 'sibling_min_children' => ['sometimes', 'integer', 'between:2,255'],
-            'reminder_days_before' => ['sometimes', 'nullable', 'array', 'max:10'], 'reminder_days_before.*' => ['integer', 'between:0,365'],
             'cancellation_fee' => ['sometimes', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
             'cancellation_text' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'currency' => ['prohibited'],
@@ -611,9 +609,6 @@ class EventsController extends ApiController
                 $data[$column] = Amount::cents($data[$key]);
                 unset($data[$key]);
             }
-        }
-        if (array_key_exists('reminder_days_before', $data)) {
-            $data['reminder_days_before'] = $data['reminder_days_before'] ? array_values(array_map(intval(...), $data['reminder_days_before'])) : null;
         }
         if ($template) {
             $data = ['is_template' => true, 'status' => 'draft', 'public_page' => false] + $data;

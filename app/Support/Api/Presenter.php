@@ -69,12 +69,12 @@ class Presenter
             'recurrence' => $e->getAttribute('recurrence_id') !== null ? ['id' => (int) $e->getAttribute('recurrence_id'), 'day' => $e->recurrence_date?->toDateString()] : null,
         ];
         if ($details) {
-            foreach (['address', 'map_url', 'contact_name', 'contact_email', 'contact_phone', 'description', 'forms_confirm_days'] as $key) {
+            foreach (['address', 'contact_name', 'contact_email', 'contact_phone', 'description', 'forms_confirm_days'] as $key) {
                 $data[$key] = $e->getAttribute($key);
             }
             $data += [
                 'public_page' => $e->public_page,
-                'announce_at' => $e->announce_at?->toIso8601String(), 'registration_opens_at' => $e->registration_opens_at?->toIso8601String(),
+                'registration_opens_at' => $e->registration_opens_at?->toIso8601String(),
                 'registration_closes_at' => $e->registration_closes_at?->toIso8601String(), 'age_reference_date' => $e->age_reference_date?->toDateString(),
                 'answers_until' => $e->answers_until?->toDateString(),
             ];
@@ -103,7 +103,7 @@ class Presenter
             ])->values()->all();
             $data += [
                 'currency' => Currency::code(), 'sibling_mode' => $e->sibling_mode, 'sibling_amount' => $e->sibling_amount_cents / 100,
-                'sibling_cap_position' => $e->sibling_cap_position, 'sibling_min_children' => $e->sibling_min_children, 'reminder_days_before' => $e->getAttribute('reminder_days_before'),
+                'sibling_cap_position' => $e->sibling_cap_position, 'sibling_min_children' => $e->sibling_min_children,
                 'cancellation_fee' => ((int) $e->getAttribute('cancellation_fee_cents')) / 100, 'cancellation_text' => $e->getAttribute('cancellation_text'),
                 'membership_fee' => $e->membership_fee, // Included or extra
                 // The cost centre of the series (read only: there is no cost centre per event).

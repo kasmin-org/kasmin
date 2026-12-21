@@ -31,7 +31,6 @@ use Illuminate\Support\Facades\DB;
  * @property int|null $forms_confirm_days
  * @property bool $is_template
  * @property bool $public_page
- * @property Carbon|null $announce_at
  * @property Carbon|null $registration_opens_at
  * @property Carbon|null $registration_closes_at
  * @property Carbon|null $status_checked_at
@@ -44,7 +43,6 @@ use Illuminate\Support\Facades\DB;
  * @property int $sibling_amount_cents
  * @property int|null $sibling_cap_position
  * @property int $sibling_min_children
- * @property list<int>|null $reminder_days_before
  * @property string $membership_fee included or extra: the fee of a membership for the duration of the event
  * @property bool $deferrals_held deposits for the event are not moved into its period by Kasmin (e.g. it is cancelled)
  * @property int|null $organiser_id the person who organises the event
@@ -180,7 +178,7 @@ class Event extends BaseModel
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reminder_days_before' => 'array', 'deferrals_held' => 'boolean', 'recurrence_date' => 'date'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'deferrals_held' => 'boolean', 'recurrence_date' => 'date'];
     }
 
     /** @return BelongsTo<EventSeries, $this> */

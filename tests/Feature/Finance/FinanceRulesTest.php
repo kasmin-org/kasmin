@@ -27,6 +27,7 @@ use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -198,6 +199,12 @@ class FinanceRulesTest extends TestCase
         $this->assertNull(app(Payments::class)->match($payment)[0]);
         $payment->forceFill(['reference' => 'Rechnung '.$invoice->number.' danke'])->save();
         $this->assertTrue(app(Payments::class)->match($payment)[1]);
+    }
+
+    /** The days of the reminder before the due date are the setting of the invoices: an event has none of its own. */
+    public function test_an_event_has_no_reminder_days_of_its_own(): void
+    {
+        $this->assertFalse(Schema::hasColumn('events', 'reminder_days_before'));
     }
 
     /** The payment confirms the place; what follows (the groups) is an own automation on the status "confirmed". */

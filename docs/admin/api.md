@@ -396,7 +396,7 @@ Scopes `events:read` / `events:write`.
   `not_on_bus`. Without `registration_closes_at` the registration closes at the start and moves with it; an end after the start is
   saved, and the answer has a text in `warnings` (else an empty list). The image is set in the admin interface.
 - Prices and payment plan, in the same requests: `sibling_mode` (`none`, `staggered`, `all`), `sibling_amount`, `sibling_cap_position`, `sibling_min_children`,
-  `cancellation_fee`, `cancellation_text`, `reminder_days_before` (days before the due date of an invoice for the payment reminder), `prices` (prices by
+  `cancellation_fee`, `cancellation_text`, `prices` (prices by
   age or date: `role`, `min_age`, `max_age`, `from_date`, `until_date`, `price` – the list replaces the stored
   one) and `installments` (`id`, `label` = the name, unique within the event, `kind` = `fixed`, `rest` or `member`,
   `amount`, `due_date`, `due_days`, `membership_type` = id or name, `refundable`, `refund_until_days`,

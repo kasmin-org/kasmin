@@ -41,7 +41,7 @@ Who may edit the old event can take its participants along. REST and MCP do the 
 
 ## Status by date
 
-*Announce on*, *Registration opens* and *Registration closes* change the status, and so do the start (*running*) and the end
+*Registration opens* and *Registration closes* change the status (*Announced* you set yourself), and so do the start (*running*) and the end
 (*finished*). Each date acts once: a change by hand afterwards stays. Every change is in the audit log. Cancelled events are
 left alone; a date that passed while the event was cancelled does not act after *Take place after all* ([Calendar](calendar.md#cancelling-an-event)).
 

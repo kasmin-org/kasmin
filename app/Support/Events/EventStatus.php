@@ -43,7 +43,6 @@ class EventStatus
         // Who lets people register after the start (41) keeps the registration open until then; the event counts as running afterwards.
         $late = $event->closesAfterStart();
         $steps = [
-            [$event->announce_at, ['draft'], 'announced'],
             [$event->registration_opens_at, ['draft', 'announced'], 'open'],
             [$event->registration_closes_at, ['open'], $late ? 'running' : 'closed'],
             [$event->starts_at, $late ? ['announced', 'closed'] : ['announced', 'open', 'closed'], 'running'],

@@ -41,7 +41,7 @@ Teilnehmende übernehmen kann, wer die alte Veranstaltung bearbeiten darf. REST 
 
 ## Status nach Termin
 
-*Ankündigen am*, *Anmeldung öffnet* und *Anmeldung schließt* ändern den Status, ebenso der Beginn (*Läuft*) und das Ende
+*Anmeldung öffnet* und *Anmeldung schließt* ändern den Status (*Angekündigt* stellen Sie selbst ein), ebenso der Beginn (*Läuft*) und das Ende
 (*Beendet*). Jeder Termin wirkt einmal: Eine spätere Änderung von Hand bleibt. Jede Änderung steht im Audit-Protokoll.
 Abgesagte Veranstaltungen bleiben unberührt; ein Termin, der während der Absage vergangen ist, wirkt nach *Findet doch statt*
 nicht mehr ([Kalender](calendar.md#eine-veranstaltung-absagen)).

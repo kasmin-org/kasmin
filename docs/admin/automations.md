@@ -67,7 +67,7 @@ Every run shows its plan and, after execution, the result per action.
 | Weekly, monthly, once on a date | after the configured time; day 31 means the last day in shorter months |
 | Status of a registration changes | to one of the chosen statuses, optionally only a series and roles |
 | Person joins or leaves a group | the chosen group |
-| New person, field of a person changes | not for imports and demo data |
+| New person | not for imports and demo data (changes of a person are told to the team by the notification *Profile changes*) |
 | New membership | a membership is added (person page, REST/MCP, confirmed application form; not imports and demo data) |
 | When a place becomes free | after a cancellation, a declined or expired offer |
 
@@ -162,7 +162,7 @@ While *Use children and legal guardians* is off ([Families](families.md)), the m
 The participants of the last event are taken over by *Copy* at the event, with its waitlist, not by an automation
 ([Taking participants along](event-planning.md#taking-participants-along)).
 
-The form reminders choose their form by its name; a chosen form is reminded of only while it is asked for for events.
+The form reminders cover every form that is asked for for events; switching that off for a form stops its reminders.
 
 What a button already does has no automation of its own: the status of many registrations changes with the bulk action *Change status* in the list of registrations, the place on the waitlist shows in the portal, overdue invoices have a filter, instalment invoices come with *Invoice run* in the invoices, and a mail to the participants is a mailing with *Send from*. Whoever wants it automatic builds an own automation (a trigger and the step *Send a mail*, *Change status* or *Create invoice draft*).
 

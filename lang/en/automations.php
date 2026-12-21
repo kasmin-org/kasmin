@@ -7,7 +7,6 @@ return [
     'last_run' => 'Last run',
     'settings' => 'Settings', 'days' => 'Days', 'time' => 'Time', 'series' => 'Only events of this series',
     'template' => 'Mail template', 'to' => 'Send to',
-    'form_all' => 'All forms asked for for events', 'form_name' => 'Form',
     'send' => 'Send the invoices right away', 'offer_days' => 'Days to answer an offer',
     'interval_days' => 'Days between reminders', 'max' => 'At most … reminders', 'window_days' => 'Events starting within … days',
     'actions' => [
@@ -19,7 +18,7 @@ return [
         'form_reminder' => 'Form reminders',
     ],
     'triggers' => [
-        'weekly' => 'Weekly', 'monthly' => 'Monthly', 'once' => 'Once on a date', 'on_status' => 'Status of a registration changes', 'on_group_joined' => 'Person joins a group', 'on_group_left' => 'Person leaves a group', 'on_person_created' => 'New person', 'on_person_changed' => 'Field of a person changes', 'on_membership_added' => 'New membership',
+        'weekly' => 'Weekly', 'monthly' => 'Monthly', 'once' => 'Once on a date', 'on_status' => 'Status of a registration changes', 'on_group_joined' => 'Person joins a group', 'on_group_left' => 'Person leaves a group', 'on_person_created' => 'New person', 'on_membership_added' => 'New membership',
         'manual' => 'Only by button',
         'daily' => 'Daily',
         'before_event' => 'Days before an event starts',
@@ -81,7 +80,6 @@ return [
     ],
     'create' => 'Own automation',
     'weekday' => 'Weekday', 'weekdays' => [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'], 'month_day' => 'Day of the month',
-    'fields_label' => 'Changed fields', 'fields' => ['birth_date' => 'Date of birth', 'first_name' => 'First name', 'last_name' => 'Last name', 'gender' => 'Gender'],
     'target' => 'For whom', 'source' => 'People', 'sources' => ['subject' => 'The person of the trigger', 'event' => 'Participants of the event', 'group' => 'Members of a group', 'people' => 'All people that fit the conditions'],
     'source_mismatch' => 'Choose "The person of the trigger" for changes as trigger, and something else for all others.', 'event_needed' => 'This trigger has no event. Choose other people, or a trigger before or after an event.',
     'conditions' => 'Conditions', 'once' => 'Only once per person', 'steps_title' => 'What happens', 'step' => 'Step', 'add_step' => 'Add step',

@@ -10,7 +10,6 @@ use App\Models\Event;
 use App\Models\EventInstallment;
 use App\Models\EventPrice;
 use App\Models\EventRole;
-use App\Models\Form;
 use App\Models\Invoice;
 use App\Models\MailTemplate;
 use App\Models\Participation;
@@ -186,9 +185,6 @@ class Presenter
             $config['conditions'] = RuleInput::shown($config['conditions']);
         }
         $templates = MailTemplate::query()->pluck('id', 'key');
-        if (is_string($config['form'] ?? null)) {
-            $config['form'] = Form::query()->where('key', $config['form'])->value('id');
-        }
         foreach (is_array($config['steps'] ?? null) ? $config['steps'] : [] as $i => $step) {
             if (is_array($step) && is_string($step['template'] ?? null)) {
                 $config['steps'][$i]['template'] = $templates->get($step['template']);

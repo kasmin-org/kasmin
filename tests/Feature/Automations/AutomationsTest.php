@@ -301,7 +301,7 @@ class AutomationsTest extends TestCase
     {
         $this->family('Alpha');
         $automation = $this->automation('form_reminders');
-        $automation->update(['mode' => 'automatic', 'config' => ['form' => 'safety_sheet', 'interval_days' => 7, 'max' => 2, 'window_days' => 120]]);
+        $automation->update(['mode' => 'automatic', 'config' => ['interval_days' => 7, 'max' => 2, 'window_days' => 120]]);
         $this->assertNotNull(Form::query()->where('key', 'safety_sheet')->first());
         $engine = app(Engine::class);
         $count = fn () => OutgoingMail::query()->where('subject', 'like', '%safety sheet%')->count();

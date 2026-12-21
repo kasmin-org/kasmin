@@ -6,7 +6,6 @@ use App\Models\Account;
 use App\Models\Automation;
 use App\Models\CostCenter;
 use App\Models\EventRole;
-use App\Models\Form;
 use App\Models\MailTemplate;
 use App\Models\Participation;
 use App\Support\Automations\Actions\Custom;
@@ -37,7 +36,7 @@ class AutomationInput
     /** Setting of the trigger => triggers that have it. */
     private const array TRIGGER_KEYS = [
         'time' => ['daily', 'weekly', 'monthly', 'once'], 'weekday' => ['weekly'], 'day' => ['monthly'], 'date' => ['once'],
-        'statuses' => ['on_status'], 'roles' => ['on_status'], 'group' => ['on_group_joined', 'on_group_left'], 'fields' => ['on_person_changed'],
+        'statuses' => ['on_status'], 'roles' => ['on_status'], 'group' => ['on_group_joined', 'on_group_left'],
         'days' => ['before_event', 'after_event'], 'series' => ['before_event', 'after_event', 'on_status'],
     ];
 
@@ -45,11 +44,11 @@ class AutomationInput
     private const array CONFIG_KEYS = [
         'invoice_corrections' => ['send'],
         'membership_invoices' => ['send', 'year'], 'membership_period_invoices' => ['send'], 'joining_fee_invoices' => ['send'], 'waitlist_offer' => ['offer_days'], 'group_waitlist_offer' => ['offer_days'],
-        'form_reminder' => ['form', 'interval_days', 'max', 'window_days'],
+        'form_reminder' => ['interval_days', 'max', 'window_days'],
         'custom' => ['target', 'conditions', 'once', 'steps'],
     ];
 
-    private const array CHANGE_TRIGGERS = ['on_status', 'on_group_joined', 'on_group_left', 'on_person_created', 'on_person_changed', 'on_membership_added'];
+    private const array CHANGE_TRIGGERS = ['on_status', 'on_group_joined', 'on_group_left', 'on_person_created', 'on_membership_added'];
 
     private const array EVENT_TRIGGERS = ['manual', 'before_event', 'after_event', 'on_place_freed'];
 
@@ -154,13 +153,11 @@ class AutomationInput
             'statuses' => ['required', 'array', 'min:1'],
             'roles' => ['nullable', 'array'],
             'group' => ['required', 'integer', 'exists:groups,id'],
-            'fields' => ['required', 'array', 'min:1'],
             'days' => ['nullable', 'integer', 'min:0'],
             'series' => ['nullable', 'integer', 'exists:event_series,id'],
         ], array_flip($allowed)) + [
             'statuses.*' => ['string', 'distinct', Rule::in(Participation::STATUSES)],
             'roles.*' => ['string', 'distinct', Rule::in(array_keys(EventRole::catalogue()))],
-            'fields.*' => ['string', 'distinct', Rule::in(['birth_date', 'first_name', 'last_name', 'gender'])],
         ];
         $valid = self::prefixed('trigger_config', $config, $rules);
         if (isset($valid['date'])) {
@@ -184,15 +181,11 @@ class AutomationInput
     {
         $allowed = self::CONFIG_KEYS[$action] ?? [];
         self::known(array_keys($config), $allowed, 'action '.$action, 'config');
-        if (is_scalar($config['form'] ?? null)) {
-            $config['form'] = Records::require(Form::query()->where('kind', 'person'), $config['form'], 'config.form')->key;
-        }
         $count = ['nullable', 'integer', 'min:1', 'max:100000'];
         $rules = array_intersect_key([
             'send' => ['nullable', 'boolean'],
             'year' => ['nullable', 'integer', 'between:2000,2100'],
             'offer_days' => $count, 'interval_days' => $count, 'max' => $count, 'window_days' => $count,
-            'form' => ['nullable', 'string', 'exists:forms,key'],
         ], array_flip($allowed));
         $valid = self::prefixed('config', $config, $rules);
         foreach ($valid as $key => $value) {

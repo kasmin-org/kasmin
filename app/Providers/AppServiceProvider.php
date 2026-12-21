@@ -153,7 +153,6 @@ class AppServiceProvider extends ServiceProvider
         // Webhook events of participations and people.
         Participation::created(fn (Participation $p) => app(Webhooks::class)->emit('participation.created', fn (): array => Presenter::participation($p->loadMissing('event', 'person'))));
         Participation::created(fn (Participation $p) => Triggers::status($p));
-        Person::updated(fn (Person $p) => Triggers::personChanged($p));
         Participation::updated(function (Participation $p): void {
             if ($p->wasChanged('status')) {
                 Triggers::status($p);

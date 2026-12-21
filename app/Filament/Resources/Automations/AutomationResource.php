@@ -17,7 +17,6 @@ use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\EventSeries;
-use App\Models\Form;
 use App\Models\MailTemplate;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
@@ -25,7 +24,6 @@ use App\Support\Api\Amount;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Actions\Custom;
 use App\Support\Automations\Engine;
-use App\Support\Automations\Triggers;
 use App\Support\Finance\Currency;
 use App\Support\LocalTime;
 use App\Support\People\Children;
@@ -88,17 +86,6 @@ class AutomationResource extends Resource
         return $record instanceof Automation && ! $record->is_standard && Permissions::current('automations', 'edit');
     }
 
-    /**
-     * The fields of a person whose change can start an automation, with their names: exactly those the trigger looks at, so
-     * the form never offers one that would start nothing.
-     *
-     * @return array<string, string>
-     */
-    public static function personFields(): array
-    {
-        return array_combine(Triggers::FIELDS, array_map(fn (string $field): string => (string) __('automations.fields.'.$field), Triggers::FIELDS));
-    }
-
     public static function form(Schema $schema): Schema
     {
         $action = fn (Get $get) => (string) $get('action');
@@ -124,7 +111,6 @@ class AutomationResource extends Resource
                 Select::make('trigger_config.statuses')->label(__('admin.event.status'))->multiple()->options(__('events.status'))->visible(fn (Get $get) => $get('trigger') === 'on_status')->required(fn (Get $get) => $get('trigger') === 'on_status'),
                 Select::make('trigger_config.roles')->label(__('admin.event.role'))->multiple()->options(fn () => EventRole::catalogue())->visible(fn (Get $get) => $get('trigger') === 'on_status'),
                 Select::make('trigger_config.group')->searchable()->label(__('admin.group.singular'))->options(fn () => GroupTree::options())->visible(fn (Get $get) => in_array($get('trigger'), ['on_group_joined', 'on_group_left'], true))->required(fn (Get $get) => in_array($get('trigger'), ['on_group_joined', 'on_group_left'], true)),
-                Select::make('trigger_config.fields')->label(__('automations.fields_label'))->multiple()->options(fn (): array => self::personFields())->visible(fn (Get $get) => $get('trigger') === 'on_person_changed')->required(fn (Get $get) => $get('trigger') === 'on_person_changed'),
                 TextInput::make('trigger_config.days')->label(__('automations.days'))->numeric()->minValue(0)
                     ->visible(fn (Get $get) => in_array($get('trigger'), ['before_event', 'after_event'], true)),
                 Select::make('trigger_config.series')->searchable()->label(__('automations.series'))->options(fn () => EventSeries::query()->pluck('name', 'id')->all())
@@ -133,7 +119,7 @@ class AutomationResource extends Resource
             Section::make(__('automations.target'))->columnSpanFull()->visible($is('custom'))->columns(['md' => 2])->schema([
                 Select::make('config.target.source')->label(__('automations.source'))->options(__('automations.sources'))->required()->live()
                     ->rule(fn (Get $get) => function (string $attribute, mixed $value, \Closure $fail) use ($get) {
-                        $change = in_array($get('trigger'), ['on_status', 'on_group_joined', 'on_group_left', 'on_person_created', 'on_person_changed', 'on_membership_added'], true);
+                        $change = in_array($get('trigger'), ['on_status', 'on_group_joined', 'on_group_left', 'on_person_created', 'on_membership_added'], true);
                         if (($value === 'subject') !== $change) {
                             $fail(__('automations.source_mismatch'));
                         }
@@ -153,9 +139,6 @@ class AutomationResource extends Resource
                 Checkbox::make('config.send')->label(__('automations.send'))->inline(false)->visible($is('invoice_corrections', 'membership_invoices', 'membership_period_invoices', 'joining_fee_invoices')),
                 TextInput::make('config.year')->label(__('automations.year'))->numeric()->minValue(2000)->maxValue(2100)->placeholder(LocalTime::now()->format('Y'))->visible($is('membership_invoices')),
                 TextInput::make('config.offer_days')->label(__('automations.offer_days'))->numeric()->minValue(1)->visible($is('waitlist_offer', 'group_waitlist_offer')),
-                // Without a form, every form that is asked for for events.
-                Select::make('config.form')->searchable()->label(__('automations.form_name'))->visible($is('form_reminder'))->placeholder(__('automations.form_all'))
-                    ->options(fn () => Form::query()->where('kind', 'person')->orderBy('sort')->get()->mapWithKeys(fn (Form $f) => [$f->key => $f->label()])->all()),
                 TextInput::make('config.interval_days')->label(__('automations.interval_days'))->numeric()->minValue(1)->visible($is('form_reminder')),
                 TextInput::make('config.max')->label(__('automations.max'))->numeric()->minValue(1)->visible($is('form_reminder')),
                 TextInput::make('config.window_days')->label(__('automations.window_days'))->numeric()->minValue(1)->visible($is('form_reminder')),

@@ -135,7 +135,6 @@ class InstallationTemplatesTest extends TestCase
 
         $this->assertEqualsCanonicalizing(array_keys(AutomationDefaults::definitions()), Automation::query()->pluck('key')->all(), 'the same automations as with children');
         $reminder = Automation::query()->where('key', 'form_reminders')->firstOrFail();
-        $this->assertNull($reminder->config['form'] ?? null, 'every form with reminders');
         $this->assertStringNotContainsString('Sicherheitsblatt', (string) $reminder->getAttribute('description'));
         $this->assertTrue(Automation::query()->where('key', 'membership_invoices')->exists());
         $this->assertTrue(Automation::query()->where('key', 'payment_reminders')->exists());

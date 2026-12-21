@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Automations;
 
-use App\Filament\Resources\Automations\AutomationResource;
 use App\Filament\Resources\Automations\Pages\CreateAutomation;
 use App\Filament\Resources\Automations\Pages\ListAutomations;
+use App\Models\ApiToken;
 use App\Models\Automation;
 use App\Models\AutomationRun;
 use App\Models\Event;
@@ -122,23 +122,24 @@ class OwnAutomationsTest extends TestCase
         GroupMembers::join($from, $old->id, 'manual');
         $this->assertSame([$old->id], $to->people()->pluck('people.id')->all());
 
-        $own = $this->own(['target' => ['source' => 'subject'], 'once' => true, 'steps' => [['type' => 'notify_team', 'text' => 'Changed']]], 'on_person_changed', ['fields' => ['gender']]);
-        $old->update(['gender' => 'female']);
-        $old->update(['gender' => 'male']);
-        $old->update(['last_name' => 'Other']);
-        $this->assertSame(1, $own->runs()->count(), 'once per person, and only for the chosen field');
+        $again = Group::query()->create(['name' => 'Again', 'kind' => 'manual']);
+        $own = $this->own(['target' => ['source' => 'subject'], 'once' => true, 'steps' => [['type' => 'notify_team', 'text' => 'Joined']]], 'on_group_joined', ['group' => $again->id]);
+        GroupMembers::join($again, $old->id, 'manual');
+        GroupMembers::leave($again, $old->id);
+        GroupMembers::join($again, $old->id, 'manual');
+        $this->assertSame(1, $own->runs()->count(), 'once per person');
+        GroupMembers::join($again, $young->id, 'manual');
+        $this->assertSame(2, $own->runs()->count());
     }
 
-    /** The form offers exactly the fields the trigger looks at, each with a name: one it does not know would never start anything. */
-    public function test_the_trigger_for_a_changed_field_offers_only_fields_that_start_it(): void
+    /** What changes in a person does not start an automation: the team reads the notification "Profile changes". */
+    public function test_a_change_of_a_field_of_a_person_starts_nothing(): void
     {
-        foreach (['en', 'de'] as $locale) {
-            app()->setLocale($locale);
-            $offered = AutomationResource::personFields();
-            $this->assertSame(Triggers::FIELDS, array_keys($offered));
-            $this->assertSame(Triggers::FIELDS, array_keys((array) trans('automations.fields')), 'no name is left over for a field that is gone');
-            $this->assertSame([], array_filter($offered, fn (string $name) => str_contains($name, 'automations.')), 'every field has a name');
-        }
+        $this->assertNotContains('on_person_changed', Automation::TRIGGERS);
+        $this->assertArrayNotHasKey('on_person_changed', (array) __('automations.triggers'));
+        $token = ApiToken::issue($this->user('administrator', 'api'), 'rest', ['automations:read', 'automations:write'])['plain'];
+        $this->withToken($token)->postJson('/api/v1/automations', ['name' => 'Changed', 'trigger' => 'on_person_changed', 'trigger_config' => ['fields' => ['gender']],
+            'config' => ['target' => ['source' => 'subject'], 'steps' => [['type' => 'notify_team', 'text' => 'x']]]])->assertUnprocessable()->assertJsonValidationErrors('trigger');
     }
 
     public function test_automations_never_run_in_circles_and_never_stop_a_change(): void

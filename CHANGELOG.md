@@ -555,6 +555,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   *Review and decide*; it opens the request in *Administration → Automations → Runs and approvals* after the normal login. The personal links with their own
   page (`/approvals/…`), the table `automation_approval_tokens` and the closing of such links when a login is locked are gone – a forwarded mail
   decides nothing. REST and MCP have no approval links; `POST /people/{id}/login/lock` no longer counts `approval_links`.
+- **The trigger *Field of a person changes* and the choice of one form in the reminders of forms are gone.** Changes of a person are told to the team by the
+  notification *Profile changes*; the reminders always cover every form that is asked for for events (the switch of each form stays). REST and MCP: the trigger
+  `on_person_changed`, its setting `trigger_config.fields` and `config.form` of the form reminders are answered with `422`.
 
 <!-- N10 -->
 

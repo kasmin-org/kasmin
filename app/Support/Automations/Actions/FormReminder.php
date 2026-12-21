@@ -70,12 +70,7 @@ class FormReminder implements Action, Finishes
     /** @return Collection<int, Form> */
     private function remindedForms(Automation $automation): Collection
     {
-        $chosen = $automation->setting('form');
-        if (is_string($chosen) && $chosen !== '') {
-            // Only while the form is asked for for events: switching that off stops its reminders.
-            return Form::withSetting('track_missing')->where('key', $chosen)->with('fields')->get();
-        }
-
+        // Every form that is asked for for events: switching that off stops the reminders of the form.
         return Form::withSetting('track_missing')->with('fields')->get();
     }
 

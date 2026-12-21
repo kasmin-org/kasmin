@@ -75,12 +75,12 @@ class FormSettingsReviewTest extends TestCase
         $this->assertSame(['sent' => 0, 'skipped' => 2], $missing->remind($this->event, array_keys($missing->labels($this->event))), 'the pause stays');
     }
 
-    /** The reminders of a form stop when it is no longer asked for for events, also when the automation names the form. */
-    public function test_switching_off_asking_for_events_stops_the_automation_that_names_the_form(): void
+    /** The reminders of a form stop when it is no longer asked for for events. */
+    public function test_switching_off_asking_for_events_stops_the_reminders_of_the_form(): void
     {
         $this->child('Birch');
         $automation = Automation::query()->where('key', 'form_reminders')->firstOrFail();
-        $automation->update(['active' => true, 'mode' => 'automatic', 'config' => ['form' => 'safety_sheet', 'interval_days' => 7, 'max' => 4, 'window_days' => 60]]);
+        $automation->update(['active' => true, 'mode' => 'automatic', 'config' => ['interval_days' => 7, 'max' => 4, 'window_days' => 60]]);
         Form::query()->where('key', 'safety_sheet')->firstOrFail()->update(['track_missing' => false]);
 
         $this->travelTo(now()->setTime(19, 0));

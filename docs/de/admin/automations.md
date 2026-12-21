@@ -71,7 +71,7 @@ Jeder Lauf zeigt seinen Plan und nach der Ausführung das Ergebnis pro Aktion.
 | Wöchentlich, monatlich, einmal an einem Tag | nach der eingestellten Uhrzeit; Tag 31 bedeutet in kürzeren Monaten den letzten Tag |
 | Status einer Anmeldung ändert sich | auf einen der gewählten Status, auf Wunsch nur eine Reihe und bestimmte Rollen |
 | Person kommt in eine Gruppe oder verlässt sie | die gewählte Gruppe |
-| Neue Person, Feld einer Person ändert sich | nicht bei Importen und Demodaten |
+| Neue Person | nicht bei Importen und Demodaten (Änderungen einer Person erfährt das Team über die Benachrichtigung *Profiländerungen*) |
 | Neue Mitgliedschaft | eine Mitgliedschaft wird hinzugefügt (Personenseite, REST/MCP, bestätigtes Beitrittsformular; nicht Importe und Demodaten) |
 | Wenn ein Platz frei wird | nach einer Stornierung, einem abgesagten oder abgelaufenen Angebot |
 
@@ -166,7 +166,7 @@ Solange *Kinder und Erziehungsberechtigte verwenden* aus ist ([Familien](familie
 Die Teilnehmenden der letzten Veranstaltung übernimmt keine Automatisierung, sondern *Kopieren* bei der Veranstaltung, samt Warteliste
 ([Teilnehmende übernehmen](event-planning.md#teilnehmende-übernehmen)).
 
-Die Erinnerungen an Formulare wählen ihr Formular über den Namen; an ein gewähltes Formular wird nur erinnert, solange es für Veranstaltungen verlangt wird.
+Die Erinnerungen an Formulare gelten für jedes Formular, das für Veranstaltungen verlangt wird; schalten Sie das bei einem Formular aus, enden seine Erinnerungen.
 
 Was es schon als Schaltfläche gibt, hat keine eigene Automatisierung: den Status vieler Anmeldungen ändern Sie mit der Sammelaktion *Status ändern* in der Liste der Anmeldungen, den Platz auf der Warteliste sieht man im Portal, überfällige Rechnungen haben einen Filter, Raten-Rechnungen kommen mit *Rechnungslauf* bei den Rechnungen, und eine Mail an die Teilnehmenden ist eine Aussendung mit *Senden ab*. Wer es von selbst will, baut eine eigene Automatisierung (ein Auslöser und der Schritt *E-Mail senden*, *Status der Anmeldung ändern* oder *Rechnungsentwurf erstellen*).
 

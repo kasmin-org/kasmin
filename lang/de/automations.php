@@ -7,7 +7,6 @@ return [
     'last_run' => 'Letzter Lauf',
     'settings' => 'Einstellungen', 'days' => 'Tage', 'time' => 'Uhrzeit', 'series' => 'Nur Veranstaltungen dieser Reihe',
     'template' => 'E-Mail-Vorlage', 'to' => 'Senden an',
-    'form_all' => 'Alle Formulare, die für Veranstaltungen verlangt werden', 'form_name' => 'Formular',
     'send' => 'Rechnungen gleich versenden', 'offer_days' => 'Tage Zeit für die Antwort auf ein Angebot',
     'interval_days' => 'Tage zwischen Erinnerungen', 'max' => 'Höchstens … Erinnerungen', 'window_days' => 'Veranstaltungen, die in … Tagen beginnen',
     'actions' => [
@@ -19,7 +18,7 @@ return [
         'form_reminder' => 'Erinnerungen an Formulare',
     ],
     'triggers' => [
-        'weekly' => 'Wöchentlich', 'monthly' => 'Monatlich', 'once' => 'Einmal an einem Tag', 'on_status' => 'Status einer Anmeldung ändert sich', 'on_group_joined' => 'Person kommt in eine Gruppe', 'on_group_left' => 'Person verlässt eine Gruppe', 'on_person_created' => 'Neue Person', 'on_person_changed' => 'Feld einer Person ändert sich', 'on_membership_added' => 'Neue Mitgliedschaft',
+        'weekly' => 'Wöchentlich', 'monthly' => 'Monatlich', 'once' => 'Einmal an einem Tag', 'on_status' => 'Status einer Anmeldung ändert sich', 'on_group_joined' => 'Person kommt in eine Gruppe', 'on_group_left' => 'Person verlässt eine Gruppe', 'on_person_created' => 'Neue Person', 'on_membership_added' => 'Neue Mitgliedschaft',
         'manual' => 'Nur per Schaltfläche',
         'daily' => 'Täglich',
         'before_event' => 'Tage vor Beginn einer Veranstaltung',
@@ -81,7 +80,6 @@ return [
     ],
     'create' => 'Eigene Automatisierung',
     'weekday' => 'Wochentag', 'weekdays' => [1 => 'Montag', 2 => 'Dienstag', 3 => 'Mittwoch', 4 => 'Donnerstag', 5 => 'Freitag', 6 => 'Samstag', 7 => 'Sonntag'], 'month_day' => 'Tag des Monats',
-    'fields_label' => 'Geänderte Felder', 'fields' => ['birth_date' => 'Geburtsdatum', 'first_name' => 'Vorname', 'last_name' => 'Nachname', 'gender' => 'Geschlecht'],
     'target' => 'Für wen', 'source' => 'Personen', 'sources' => ['subject' => 'Die Person des Auslösers', 'event' => 'Teilnehmende der Veranstaltung', 'group' => 'Mitglieder einer Gruppe', 'people' => 'Alle Personen, auf die die Bedingungen zutreffen'],
     'source_mismatch' => 'Bei Änderungen als Auslöser „Die Person des Auslösers“ wählen, bei allen anderen etwas anderes.', 'event_needed' => 'Dieser Auslöser hat keine Veranstaltung. Bitte andere Personen wählen oder einen Auslöser vor oder nach einer Veranstaltung.',
     'conditions' => 'Bedingungen', 'once' => 'Nur einmal pro Person', 'steps_title' => 'Was passiert', 'step' => 'Schritt', 'add_step' => 'Schritt hinzufügen',

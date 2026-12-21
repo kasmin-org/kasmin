@@ -94,10 +94,9 @@ class NamesInsteadOfKeysTest extends TestCase
         $this->assertNoKeyField($page);
         $this->assertMatchesRegularExpression('/="data\.installments\.[^"]+\.label"/', $page->html());
 
-        // The safety sheet reminder chooses its form by name.
+        // The reminder of forms has no choice of a form: every form that is asked for for events.
         $reminder = Automation::query()->where('action', 'form_reminder')->firstOrFail();
-        Livewire::test(EditAutomation::class, ['record' => $reminder->id])
-            ->assertFormFieldExists('config.form', fn ($field) => $field instanceof Select && in_array('Safety sheet', $field->getOptions(), true));
+        Livewire::test(EditAutomation::class, ['record' => $reminder->id])->assertFormFieldDoesNotExist('config.form');
     }
 
     public function test_keys_are_made_from_the_name_once_and_are_unique(): void

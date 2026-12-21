@@ -112,7 +112,7 @@ stored moment – a login link that expires in 30 minutes still expires in 30 mi
 - **privacy policy**: a **warning** while *Administration → Organisation → Address of the privacy policy* is
   empty – public forms then cannot link it (see [Data protection](privacy.md#privacy-policy-on-public-forms))
 - **Mail test mode**: a warning with the address while every mail goes to one test address – switched on and off under
-  [E-mail sending → Test mode](../communication/mail.md#test-mode) (before, in the global settings)
+  [E-mail sending → Test mode](../communication/mail.md#use-the-test-mode) (before, in the global settings)
 - database: product and version of the server (for example "MariaDB 11.4") and the schema version; an **error**
   on a server older than MariaDB 10.11 or MySQL 8.4, with a system notification for the
   administrators – Kasmin keeps working there, but gets no updates any more, see

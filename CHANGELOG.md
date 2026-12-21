@@ -137,14 +137,14 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   `save_budgets`, `copy_budgets` (without `confirm_overwrite`) and `get_budgets` likewise ([Budget](docs/accounting/chart-of-accounts.md#budget)).
 - **The invoice settings ask only for the templates of invoices and letters** while there is one invoice template: every invoice prints with
   it anyway. Membership fees, invoices of events, reminders and credit notes can be given a template of their own once there is a second
-  invoice template; how a document finds its template is unchanged ([Templates](docs/communication/templates.md#8-which-template-prints-what)).
+  invoice template; how a document finds its template is unchanged ([Templates](docs/communication/templates.md#assign-templates)).
 - **BREAKING: the reports open with the income and expenditure account.** Balance sheet and income statement count open invoices and show
   another result; they are offered, also in the report pack, only while *Fixed assets and deferrals (for the balance sheet)* is on. The
   pack's figure *result of the income statement* needs the same switch (REST `GET /accounting/report-pack`, MCP `get_report_pack`:
   `figures.result` and the reports `balance` and `income` are left out while it is off) ([Reports](docs/accounting/reports.md#reports)).
 - **A mailing to an event reaches who is signed up for it**, also a person who chose *Receive no more information* – itself or as the legal guardian of
   a registered child, also on the waitlist; not after a cancellation. General mailings to groups or members still leave these people out
-  ([Mail](docs/communication/mail.md#unsubscribing)).
+  ([Mail](docs/communication/mail.md#who-gets-which-mails)).
 - **Pages ask the database less.** The settings, the rights of the person, who gets the system notifications and the counters of the menu are
   asked once per page instead of up to forty times, and the dashboard counts the places of all roles at once: the dashboard needs 55 instead
   of 89 queries, the list of people 54 instead of 88, the global settings 23 instead of 86. Nothing is kept beyond one request, and a change
@@ -552,7 +552,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   *Unsubscribe from the newsletter*, *Receive no more information about events*, and the deletion of the data; mail programs still unsubscribe
   with one click (RFC 8058). Mailings no longer leave out people per event series or group; mails about the own registrations and
   invoices still come to everybody. The consents have no columns `subject_type` and `subject_id` any more; a stored kind that
-  Kasmin no longer knows is shown as it is stored ([Mail](docs/communication/mail.md#unsubscribing)).
+  Kasmin no longer knows is shown as it is stored ([Mail](docs/communication/mail.md#who-gets-which-mails)).
 - **BREAKING: a custom field is for everybody.** The setting *For whom: Only members of chosen groups* of a custom field is gone; every
   place that read a value had to ask first whether the field "applies". A field that does not concern somebody stays empty; values that
   were hidden are shown again. For a question only a group must answer, make a
@@ -576,7 +576,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   time typed in; the *quick choice* next to it is gone. Groups and an event always add up, and the preview says so; the choice *Only who
   is both* is gone – filter the list of people by group and event and use *Write to the selected* instead. REST and MCP: `combine` of a
   mailing is gone and no longer returned; `combine` = `and` is refused with 422 (an older script would otherwise write to more people),
-  `or` is ignored ([mailings.md](docs/communication/mailings.md#groups-and-event-add-up)).
+  `or` is ignored ([mailings.md](docs/communication/mailings.md#who-gets-a-mailing)).
 - **BREAKING: the mail account has two ways of sending instead of three.** *Mail server* is the server of the provider or a relay; user name
   and password are optional (a relay without login works), and Kasmin never signs there. *Directly to the mail servers of the recipients*
   signs with DKIM when a key was generated and sends unsigned without one – the form and the system status (a warning instead of an error)
@@ -609,7 +609,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **BREAKING: the automation *Notice: child turns 14* is gone** (`age_notice`).
 - **Kasmin no longer reads or stores replies from the mailbox.** With IMAP it loads only the notices that a mail could not be delivered,
   and keeps only the answer of the server; undeliverable addresses are marked as before
-  ([E-mail](docs/communication/mail.md#undeliverable-addresses)).
+  ([E-mail](docs/communication/mail.md#check-undeliverable-addresses)).
 - **BREAKING: emergency contacts are no longer linked to the person they name.** The copy of the data has no `emergency_contact_of`
   any more; anonymising a person deletes the contacts it entered, not those of other people.
 - **BREAKING: legal guardians always see what their minor child registers itself.** The setting *What a child registers itself*
@@ -1576,7 +1576,7 @@ Templates of invoices and letters with a block editor and a live preview of the 
   character by character on the grid of pre-printed slips, with offsets and rows/columns to adjust at the printer; a clear warning
   in the editor (only for pre-printed slips, test the alignment, banks often refuse slips printed on white paper).
 - **Which template prints what** (*Accounting → Settings → Invoices*): invoices, membership fees, invoices of events, payment
-  reminders, credit notes and letters; empty = as invoices ([templates.md](docs/communication/templates.md#8-which-template-prints-what)).
+  reminders, credit notes and letters; empty = as invoices ([templates.md](docs/communication/templates.md#assign-templates)).
 - REST and MCP: `GET /document-templates`, `GET /document-templates/{id}`, `GET /document-templates/{id}/preview` (sample data or a
   real invoice) – `list_document_templates`, `get_document_template`, `preview_document_template` (`finance:read`,
   [api.md](docs/api/rest.md)).
@@ -2221,7 +2221,7 @@ zone of the settings, which can now be changed at any time.
 - **The safety sheet mails lose the promise of "one click" where they are unchanged (11B).** The update gives the templates *Fill in
   the safety sheet* and *Yearly confirmation of the safety sheet* the current standard text (check and confirm the prefilled
   sheet) where their text is still exactly the old standard of up to 0.52 (German or English); the old text stays as a version.
-  A changed template stays ([mail.md](docs/communication/mail.md#templates)).
+  A changed template stays ([mail.md](docs/communication/mail.md#change-a-template)).
 - **The prefill of a note "only for this year" follows the last confirmed version of the safety sheet (12B).** A change without a
   confirmation (person page, REST/MCP) no longer brings last year's note – a field without *Carry over*, or a note *for this year*
   from before package 02c – back into the prefilled form; a value changed after the last confirmation stays
@@ -2239,7 +2239,7 @@ zone of the settings, which can now be changed at any time.
   ([calendar.md](docs/events/events.md#cancel-an-event)).
 - **The mail test mode remembers its address when it is switched off (46B).** Switched on again, the field shows the address used
   last (new setting `mail_test_address_last`, administrators only); while off no mail goes there
-  ([mail.md](docs/communication/mail.md#test-mode)).
+  ([mail.md](docs/communication/mail.md#use-the-test-mode)).
 - **"Does not apply" also for forms only for children or only for adults (61B).** The person page and the API (`status_text`) say
   *Does not apply* when such a form never was meant for the person (an adult never with a legal guardian, a child for a form for
   adults) and *No longer needed* when it was once (an ended guardianship, or answers to the form)
@@ -2370,7 +2370,7 @@ zone of the settings, which can now be changed at any time.
 - **Address labels: one per address (review 0.36, B3).** New switch *Merge address labels – one per address* (with a help button
   to the docs) for the labels of people and groups: people at the same address share one label with all names, a child's label
   goes to its legal guardian. REST `GET /labels` and MCP `download_labels` take `merge`; labels of letters stay one per letter
-  ([letters.md](docs/communication/letters.md#4-address-labels)).
+  ([letters.md](docs/communication/letters.md#print-address-labels)).
 - **"Consent missing" in the list of members for the duration (RL8, first part).** A membership for the duration without a
   consent is marked *Consent missing*; the consent given later is recorded with *Record the consent* at the registration, REST
   `PATCH /participations/{id}` with `membership_consent: true` or MCP `update_participation_status`. The request for the consent
@@ -2381,7 +2381,7 @@ zone of the settings, which can now be changed at any time.
 - **Safety sheet mails for adults and for the club (P20).** An adult who fills in its own sheet reads "your safety sheet"
   instead of "the safety sheet of" and the own name (new placeholder `{{ recipient.about_self }}`); with the installation template
   *Club without children* the four templates speak of the form *Emergency contact and health*. Existing templates show the new
-  text as *New standard* ([mail.md](docs/communication/mail.md#templates)).
+  text as *New standard* ([mail.md](docs/communication/mail.md#change-a-template)).
 - **A login with a known address that opens no login gets a notice (P27).** E.g. an address of a merged duplicate (it never
   brings *Login* along): a short mail to this address only, at most once a day, without the right address – "Logging in is not
   possible with this address …". Unknown addresses get nothing; the page answers the same for all
@@ -2438,7 +2438,7 @@ zone of the settings, which can now be changed at any time.
   also in the login, confirmation and approval mails. The update replaces a stored #1da029, a colour of one's own stays; the
   settings page names the 4.5:1. The highlighted borders of the cards and choices of the portal, the mail settings and the
   newsletter page (`kasmin-500`, **2.7:1** against white) use `kasmin-600` (**5.1:1**; AA for components: 3:1). The logo and the
-  brand green elsewhere stay ([mail.md](docs/communication/mail.md#look)).
+  brand green elsewhere stay ([mail.md](docs/communication/mail.md#set-logo-footer-and-colour)).
 - **Typing the confirmation word in *Cancel event* no longer counts again.** The dialog counts the registrations, mails, letters
   and open invoices once, when it opens, and keeps the numbers with the dialog; before, every keystroke in the live field
   counted them again (slow with several hundred registrations). Cancelling still counts again and tells who is registered
@@ -2747,7 +2747,7 @@ zone of the settings, which can now be changed at any time.
   before ([accounting.md](docs/accounting/chart-of-accounts.md#a-new-cost-centre-counts-from-now-on)).
 - **Mail test mode on the page *E-mail sending*** (item 6), as a toggle: the address appears only while it is on and is then
   required and a valid e-mail address. An address set before is the toggle switched on; switching off clears it. The yellow
-  bar and the warning of the system status stay; changes are in the audit log ([mail.md](docs/communication/mail.md#test-mode)).
+  bar and the warning of the system status stay; changes are in the audit log ([mail.md](docs/communication/mail.md#use-the-test-mode)).
 - **Camp folders in the background** (item 8, review 0.49 / 7B, 8B, 9B): a job keeps the ids of its people only while it is
   made, then only their number (a migration clears jobs that ended before); *Make it again* deletes the file of the folder
   before as soon as the new one is ready; deleting an event deletes the files of its camp folders at once

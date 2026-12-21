@@ -24,7 +24,7 @@ nichts ändern. Im Portal sieht jede Person die Rechnungen, die sie zahlt.
 | Erinnerung vor Fälligkeit | eine freundliche Erinnerung so viele Tage vor der Fälligkeit (Voreinstellung 3, 0 = keine) |
 | Mahnungen nach … Tagen | Mahnungen nach der Fälligkeit, durch Beistriche getrennt (Voreinstellung `7,21`) |
 | Bezahlte Rechnung anhängen | die Zahlungsbestätigung enthält die Rechnung mit dem Vermerk „bezahlt“ |
-| Vorlagen für Rechnungen und Briefe | welche Vorlage Rechnungen, Mitgliedsbeiträge, Rechnungen von Veranstaltungen, Zahlungserinnerungen, Gutschriften und Briefe druckt – siehe [Vorlagen](../communication/templates.md#8-welche-vorlage-druckt-was) |
+| Vorlagen für Rechnungen und Briefe | welche Vorlage Rechnungen, Mitgliedsbeiträge, Rechnungen von Veranstaltungen, Zahlungserinnerungen, Gutschriften und Briefe druckt – siehe [Vorlagen](../communication/templates.md#vorlagen-zuordnen) |
 
 **Wie die Rechnung aussieht**, ist eine Vorlage (*Finanzen → Einstellungen → Vorlagen*): Briefkopf, Adresse,
 Posten, Zahlungshinweis, GiroCode, eine Schweizer QR-Rechnung oder der Inhalt eines vorgedruckten österreichischen
@@ -191,7 +191,7 @@ eine **strukturierte Zahlungsreferenz** (RF-Referenz, ISO 11649, z. B. `RF32R2`)
 *Rechnung* und dem PDF im Anhang gesendet. Entwürfe können noch gelöscht werden; ausgestellte Rechnungen nicht – sie werden storniert.
 
 Das PDF enthält bei Rechnungen in Euro einen **EPC-QR-Code** („GiroCode“/„Zahlen mit Code“): Banking-Apps füllen Empfänger,
-IBAN, Betrag und Referenz automatisch aus. Die [Vorlage](../communication/templates.md#7-zahlungscodes) legt fest, wo er
+IBAN, Betrag und Referenz automatisch aus. Die [Vorlage](../communication/templates.md#zahlungscodes) legt fest, wo er
 steht (oder ob stattdessen eine Schweizer QR-Rechnung gedruckt wird).
 
 ### Einzelrechnungen

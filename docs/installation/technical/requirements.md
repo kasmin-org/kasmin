@@ -113,7 +113,7 @@ longer (the measured budget) needs fewer calls. The rows still to import wait in
 and are deleted with the last block; a running import can be rolled back at any time (*Import → Imports*).
 
 **Example – letters PDF:** a print of more than 40 letters is made in the background in blocks of 40 and joined into one file
-(see [Letters](../../communication/letters.md#2a-more-than-40-letters-in-the-background)). 120 letters with their invoices = **3 blocks of
+(see [Letters](../../communication/letters.md#print-more-than-40-letters-in-the-background)). 120 letters with their invoices = **3 blocks of
 40**, about 8 seconds each on the test server:
 
 ```text

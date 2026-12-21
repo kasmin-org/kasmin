@@ -89,9 +89,8 @@ class Forms
     public function statusText(Form $form, Person $person, ?string $status = null): string
     {
         $status ??= $this->status($form, $person);
-        // Too young for the form, or never meant for the person: "does not apply"; grown out of it: "no longer needed".
-        $tooYoung = $form->min_age !== null && ($age = $person->ageAt()) !== null && $age < $form->min_age && $this->current($form, $person) === null;
-        if ($status === 'not_applicable' && ($tooYoung || (! Audience::applies($form, $person) && ! $this->appliedOnce($form, $person)))) {
+        // Never meant for the person: "does not apply"; grown out of it: "no longer needed".
+        if ($status === 'not_applicable' && ! Audience::applies($form, $person) && ! $this->appliedOnce($form, $person)) {
             return (string) __('forms.status.does_not_apply');
         }
 
@@ -146,16 +145,15 @@ class Forms
     }
 
     /**
-     * The age of the person is within the minimum and maximum age of the form (both included). Without a birth date
-     * the form applies.
+     * The age of the person is not above the maximum age of the form (included). Without a birth date the form applies.
      *
-     *   min 6, max 15:   age 5 ──► not applicable   6 … 15 ──► applies   16 ──► not applicable
+     *   max 15:   age 15 ──► applies   16 ──► not applicable
      */
     public function ageFits(Form $form, Person $person): bool
     {
         $age = $person->ageAt();
 
-        return $age === null || (($form->min_age === null || $age >= $form->min_age) && ($form->max_age === null || $age <= $form->max_age));
+        return $age === null || $form->max_age === null || $age <= $form->max_age;
     }
 
     /** A confirmation given then is too old: older than the period of the form, or than the period of an upcoming event. */

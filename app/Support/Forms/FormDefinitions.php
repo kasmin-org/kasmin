@@ -32,7 +32,7 @@ class FormDefinitions
 {
     public const FORMAT = 'kasmin-form/1';
 
-    private const array FORM = ['key', 'kind', 'name', 'description', 'applies_to', 'min_age', 'max_age', 'confirm_every_days', 'family_emergency_contacts', 'health_data', 'track_missing', 'active'];
+    private const array FORM = ['key', 'kind', 'name', 'description', 'applies_to', 'max_age', 'confirm_every_days', 'family_emergency_contacts', 'health_data', 'track_missing', 'active'];
 
     private const string KEY = '/^[A-Za-z0-9_-]+$/';
 
@@ -60,9 +60,6 @@ class FormDefinitions
     public function import(array $definition, ?Form $into = null): Form
     {
         $data = validator($definition, $this->rules())->validate();
-        if (isset($data['min_age'], $data['max_age']) && $data['max_age'] < $data['min_age']) {
-            throw ValidationException::withMessages(['max_age' => [__('admin.form.max_age_below_min')]]);
-        }
         /** @var array<array-key, array<string, mixed>> $fields */
         $fields = $data['fields'];
         // A label only once per form.
@@ -234,7 +231,8 @@ class FormDefinitions
             'description' => ['nullable', 'string', 'max:2000'],
             'applies_to' => ['sometimes', Rule::in(Audience::VALUES)],
             'groups' => ['sometimes', 'nullable', 'array', 'max:100'], 'groups.*' => ['required'],
-            'min_age' => ['nullable', 'integer', 'min:0', 'max:120'],
+            // The minimum age of a form is gone; a value would be ignored and the form asked of younger people, so it is refused.
+            'min_age' => ['prohibited'],
             'max_age' => ['nullable', 'integer', 'min:0', 'max:120'],
             'health_data' => ['boolean'], 'track_missing' => ['boolean'],
             'confirm_every_days' => ['nullable', 'integer', 'min:1', 'max:3650'],

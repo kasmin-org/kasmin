@@ -52,17 +52,16 @@ Vertrauliche Antworten stehen nie in einer Mail; die Platzhalter tragen nur den 
 
 ## Alter
 
-*Mindestalter* und *Höchstalter* zählen beide mit: Ein Formular für 8 bis 12 gilt ab dem achten Geburtstag bis zum Tag vor dem
-dreizehnten. Ohne Geburtsdatum gilt das Formular (lieber einmal zu oft fragen).
+Das *Höchstalter* zählt mit: Ein Formular bis 12 gilt bis zum Tag vor dem dreizehnten Geburtstag. Ohne Geburtsdatum gilt das Formular
+(lieber einmal zu oft fragen). Wer ein Formular erst „ab 16“ braucht, nimmt das Formular für die Mitglieder einer Gruppe nach Regeln.
 
-Wer jünger als das Mindestalter ist und nie geantwortet hat, sieht *Gilt nicht*; wer älter als das Höchstalter ist, *Nicht mehr
-nötig*. Auf der Personenseite der Verwaltung stehen nur Formulare, die gelten; Antworten zu einem Formular, das nicht mehr gilt,
+Wer älter als das Höchstalter ist, sieht *Nicht mehr nötig*. Auf der Personenseite der Verwaltung stehen nur Formulare, die gelten; Antworten zu einem Formular, das nicht mehr gilt,
 stehen unter **Frühere Formulare** (eingeklappt).
 
 ## REST und MCP
 
 Die Formulardefinition (`GET/PUT /api/v1/forms/{form}/definition`, MCP `get_form_definition` / `save_form_definition`) enthält
-`min_age`, `max_age`, `health_data` und `track_missing`. Eine ältere Definition, die noch `mail_templates` oder
+`max_age`, `health_data` und `track_missing`; `min_age` wird mit `422` abgelehnt, denn ein Formular, das es ignoriert, würde auch Jüngeren vorgelegt. Eine ältere Definition, die noch `mail_templates` oder
 `send_reminders: true` sendet, wird angenommen und die Werte werden ignoriert; `send_reminders: false` zusammen mit
 `track_missing: true` wird mit 422 abgelehnt, weil Erinnerungen jetzt an jedes Formular gehen, das für Veranstaltungen verlangt wird.
 Die Liste der Formulare

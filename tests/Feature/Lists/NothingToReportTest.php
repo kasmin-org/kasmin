@@ -14,6 +14,7 @@ use App\Support\Install\Defaults;
 use App\Support\Lists\EventFolder;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\ListTable;
+use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -175,9 +176,9 @@ class NothingToReportTest extends TestCase
         $questions->fields()->create(['key' => 'arrival', 'label' => 'Anreise', 'type' => 'text', 'required' => true, 'sort' => 1]);
         $questions->fields()->create(['key' => 'wish', 'label' => 'Wünsche', 'type' => 'text', 'sort' => 2]);
         $this->event->roles()->update(['registration_form_id' => $questions->id]);
-        $adults = Form::query()->create(['name' => 'Führerschein', 'applies_to' => 'all', 'min_age' => 18]);
+        $adults = Form::query()->create(['name' => 'Führerschein', 'applies_to' => 'adults']);
         $adults->fields()->create(['key' => 'licence', 'label' => 'Klasse', 'type' => 'text', 'required' => true, 'sort' => 1]);
-        $this->child('Anna');
+        app(Guardianships::class)->add($this->child('Anna'), Person::factory()->create(), 'test'); // a child: the driving licence is for adults
         $this->child('Doris')->update(['birth_date' => '1990-01-01']);
         $this->assertSame(['Anna' => ['Fehlt noch', '–', '–'], 'Doris' => ['Fehlt noch', '–', 'Fehlt noch']], array_map(fn (array $row): array => array_slice(array_values($row), 1), $this->cells('answers')));
     }

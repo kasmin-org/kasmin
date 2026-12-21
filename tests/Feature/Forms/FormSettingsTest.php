@@ -94,23 +94,24 @@ class FormSettingsTest extends TestCase
     public function test_the_safety_sheet_is_installed_with_its_settings_and_one_mail_template_for_all_forms(): void
     {
         $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
-        $this->assertSame([true, true, null, 15], [$sheet->health_data, $sheet->track_missing, $sheet->min_age, $sheet->max_age]);
+        $this->assertSame([true, true, 15], [$sheet->health_data, $sheet->track_missing, $sheet->max_age]);
         $general = $this->generalForm()->refresh();
         $this->assertSame([false, false], [$general->health_data, $general->track_missing]);
         $this->assertSame(['form_reminder'], MailTemplate::query()->where('group', 'form')->pluck('key')->all(), 'one template for every form');
         $this->assertSame('form_reminder', Form::reminderTemplate()?->key);
     }
 
-    public function test_minimum_and_maximum_age(): void
+    public function test_maximum_age_and_no_minimum_age(): void
     {
         $form = $this->ownForm();
-        $form->update(['min_age' => 8, 'max_age' => 12]);
+        $form->update(['max_age' => 12]);
         $forms = app(Forms::class);
         $at = fn (string $birth) => $forms->status($form, Person::factory()->create(['birth_date' => $birth]));
-        $this->assertSame(['not_applicable', 'missing', 'missing', 'not_applicable'], [$at('2019-03-02'), $at('2019-03-01'), $at('2014-03-02'), $at('2014-03-01')], '7, 8, 12, 13 years');
+        $this->assertSame(['missing', 'missing', 'missing', 'not_applicable'], [$at('2019-03-02'), $at('2019-03-01'), $at('2014-03-02'), $at('2014-03-01')], '7, 8, 12, 13 years: there is no minimum age'); 
         $this->assertSame('missing', $forms->status($form, Person::factory()->create(['birth_date' => null])), 'without a birth date the form applies');
-        $this->assertSame('Does not apply', $forms->statusText($form, Person::factory()->create(['birth_date' => '2022-01-01'])), 'too young: never applied');
-        $this->assertSame('8–12', Form::agesText(8, 12));
+        $this->assertSame('up to 12', Form::agesText(12));
+        $this->assertNull(Form::agesText(null));
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('forms', 'min_age'));
     }
 
     /**
@@ -221,7 +222,7 @@ class FormSettingsTest extends TestCase
             'fields' => [['key' => 'a', 'type' => 'text', 'label' => 'A', 'confidential' => false]]];
         $saved = $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', $own)->assertOk()->json('data');
         $this->assertSame([15, true], [$saved['max_age'], $saved['track_missing']]);
-        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['min_age' => 10, 'max_age' => 8] + $own)->assertStatus(422);
+        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['min_age' => 10] + $own)->assertStatus(422)->assertJsonValidationErrors('min_age'); // refused, not ignored: the form would be asked of younger people
         // A file of an installation before 0.66 still names the lists of a question: it is read, without them.
         $old = $own['fields'][0] + ['list_use' => ['kitchen']];
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['fields' => [$old]] + $own)->assertOk()->assertJsonPath('data.fields.0.label', 'A')->assertJsonMissingPath('data.fields.0.list_use');
@@ -276,7 +277,7 @@ class FormSettingsTest extends TestCase
         $this->actingAs($this->admin());
         $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
         Livewire::test(EditForm::class, ['record' => $sheet->getRouteKey()])->assertOk()->assertFormFieldDoesNotExist('version')
-            ->assertFormFieldExists('min_age')->assertFormFieldExists('max_age')->assertFormFieldExists('health_data')->assertFormFieldExists('track_missing')
+            ->assertFormFieldDoesNotExist('min_age')->assertFormFieldExists('max_age')->assertFormFieldExists('health_data')->assertFormFieldExists('track_missing')
             ->assertFormFieldDoesNotExist('send_reminders')->assertFormFieldDoesNotExist('reminder_template_id');
     }
 }

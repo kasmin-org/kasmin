@@ -50,17 +50,16 @@ Confidential answers never appear in a mail; the placeholders carry only the nam
 
 ## Ages
 
-*Minimum age* and *maximum age* are both included: a form for 8 to 12 applies on the eighth birthday and up to the day before
-the thirteenth. Without a birth date the form applies (it is better to ask once too often).
+The *maximum age* is included: a form up to 12 applies up to the day before the thirteenth birthday. Without a birth date the form
+applies (it is better to ask once too often). Whoever needs a form only "from age 16" takes the form for the members of a group by rules.
 
-A person younger than the minimum age who never answered sees *Does not apply*; one older than the maximum age *No longer
-needed*. On the person page of the administration only forms that apply are shown; answers to a form that no longer applies
+A person older than the maximum age sees *No longer needed*. On the person page of the administration only forms that apply are shown; answers to a form that no longer applies
 are under **Earlier forms** (collapsed).
 
 ## REST and MCP
 
 The form definition (`GET/PUT /api/v1/forms/{form}/definition`, MCP `get_form_definition` / `save_form_definition`) carries
-`min_age`, `max_age`, `health_data` and `track_missing`. An older definition that still sends `mail_templates` or
+`max_age`, `health_data` and `track_missing`; `min_age` is refused with `422`, as a form that ignored it would be asked of younger people. An older definition that still sends `mail_templates` or
 `send_reminders: true` is accepted and the values are ignored; `send_reminders: false` together with `track_missing: true` is refused
 with 422, because reminders now go for every form that is asked for for events.
 The list of forms (`GET /api/v1/forms`)

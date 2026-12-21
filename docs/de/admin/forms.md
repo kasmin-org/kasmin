@@ -22,7 +22,7 @@ Jedes Personenformular sagt, für wen es ist (*Für*), und das entscheidet, wer 
 | Alle (Voreinstellung) | beide | jeweils wie oben |
 | Nur Mitglieder ausgewählter Gruppen | Personen, die heute Mitglied mindestens einer der gewählten Gruppen sind | wie oben: für ein Kind die Erziehungsberechtigten, sonst die Person selbst |
 
-*Mindestalter* und *Höchstalter* (beide einschließlich) zählen zusätzlich: Das Sicherheitsblatt der Vorlage für Ferienlager
+Das *Höchstalter* (einschließlich) zählt zusätzlich – ein Formular „ab 16“ entsteht mit einer Gruppe nach Regeln: Das Sicherheitsblatt der Vorlage für Ferienlager
 ist für alle **bis 15** und gilt damit
 für Kinder und die wenigen Personen unter 16 ohne Erziehungsberechtigte. Für ihre Formulare ist eine Person erwachsen,
 sobald keine Erziehungsberechtigung mehr läuft – auch eine 17-Jährige, deren Erziehungsberechtigung die
@@ -48,7 +48,7 @@ Verwaltung beendet hat. Solange *Kinder und Erziehungsberechtigte verwenden* aus
 | Für: Erwachsene | ein Kind (Kim), ohne Antworten zum Formular | *Gilt nicht* |
 | Für: Erwachsene | hat Antworten zum Formular (z. B. ausgefüllt, bevor eine erziehungsberechtigte Person dazukam) | *Nicht mehr nötig* |
 
-Älter als das *Höchstalter* ist immer *Nicht mehr nötig*, jünger als das *Mindestalter* (ohne Antworten) *Gilt nicht*; Gruppen:
+Älter als das *Höchstalter* ist immer *Nicht mehr nötig*, *Gilt nicht* für Personen, für die es nie gedacht war; Gruppen:
 siehe unten. Die **Personenseite** der Verwaltung zeigt nur Formulare, die gelten; Antworten zu einem Formular, das nicht mehr
 gilt, stehen unter *Frühere Formulare* (eingeklappt).
 

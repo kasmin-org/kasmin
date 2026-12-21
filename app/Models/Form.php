@@ -19,8 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $description
  * @property int $version
  * @property string $kind
- * @property int|null $min_age from this age on the form applies; null = from birth
- * @property int|null $max_age up to and including this age the form applies (before "applies until age" minus one)
+ * @property int|null $max_age up to and including this age the form applies
  * @property string $applies_to all, children (people with a running legal guardian), adults or groups: only the members of its groups (0.43)
  * @property int|null $confirm_every_days
  * @property bool $family_emergency_contacts
@@ -98,15 +97,10 @@ class Form extends BaseModel
         return 'own_';
     }
 
-    /** "6–15", "up to 15", "from 6" or null. */
-    public static function agesText(?int $min, ?int $max): ?string
+    /** "up to 15" or null. */
+    public static function agesText(?int $max): ?string
     {
-        return match (true) {
-            $min !== null && $max !== null => $min.'–'.$max,
-            $max !== null => (string) __('admin.form.ages_up_to', ['age' => $max]),
-            $min !== null => (string) __('admin.form.ages_from', ['age' => $min]),
-            default => null,
-        };
+        return $max !== null ? (string) __('admin.form.ages_up_to', ['age' => $max]) : null;
     }
 
     public function label(): string

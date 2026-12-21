@@ -56,7 +56,6 @@ return new class extends Migration
                 $table->string('applies_to', 16)->default('all');
                 $table->boolean('health_data')->default(false);
                 $table->boolean('track_missing')->default(false);
-                $table->unsignedTinyInteger('min_age')->nullable();
                 $table->datetimes();
             });
 

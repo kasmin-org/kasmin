@@ -21,7 +21,7 @@ Every person form says whom it is for (*For*), and that decides who fills it in:
 | Everybody (default) | both | each as above |
 | Only members of chosen groups | people who are a member of at least one of the chosen groups today | as above: legal guardians for a child, the person itself otherwise |
 
-*Minimum age* and *maximum age* (both included) count in addition: the safety sheet of the camp template is for
+The *maximum age* (included) counts in addition – a form "from age 16" is made with a group by rules instead: the safety sheet of the camp template is for
 everybody **up to 15**, so it applies to children and to the few people under 16 without a legal guardian. A person is an adult for its forms as soon
 as no guardianship is running any more – also a 17-year-old whose guardianship the administration ended.
 While *Use children and legal guardians* is off, everybody is an adult.
@@ -45,7 +45,7 @@ While *Use children and legal guardians* is off, everybody is an adult.
 | For: adults | a child (Kim), without answers to the form | *Does not apply* |
 | For: adults | has answers to the form (e.g. filled in before a legal guardian was added) | *No longer needed* |
 
-Older than the *maximum age* is always *No longer needed*, younger than the *minimum age* (without answers) *Does not apply*;
+Older than the *maximum age* is always *No longer needed*, *Does not apply* for people it was never meant for;
 groups: see below. The **person page** of the administration shows only forms that apply; answers to a form that no longer
 applies are under *Earlier forms* (collapsed).
 

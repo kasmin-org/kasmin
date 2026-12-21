@@ -558,6 +558,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **The trigger *Field of a person changes* and the choice of one form in the reminders of forms are gone.** Changes of a person are told to the team by the
   notification *Profile changes*; the reminders always cover every form that is asked for for events (the switch of each form stays). REST and MCP: the trigger
   `on_person_changed`, its setting `trigger_config.fields` and `config.form` of the form reminders are answered with `422`.
+- **BREAKING: a person form has no minimum age.** *Maximum age* stays; who needs a form only from an age takes a form for a group by rules. REST and MCP: `min_age`
+  of a form definition is gone from the answers and refused with `422` (a form that ignored it would be asked of younger people).
 
 <!-- N10 -->
 

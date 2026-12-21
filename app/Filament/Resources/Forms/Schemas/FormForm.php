@@ -63,11 +63,9 @@ class FormForm
                     ->visible(fn ($get) => $get('kind') !== 'registration' && $get('applies_to') === 'groups')->required(fn ($get) => $get('kind') !== 'registration' && $get('applies_to') === 'groups')
                     ->dehydrated(false)
                     ->loadStateFromRelationshipsUsing(fn (Select $component, ?Form $record) => $component->state($record !== null ? Audience::groupIds($record) : [])),
-                // From and up to which age (both included); before "applies until age" (exclusive).
-                TextInput::make('min_age')->label(__('admin.form.min_age'))->integer()->minValue(0)->maxValue(120)->visible(fn ($get) => $get('kind') !== 'registration')
-                    ->hintIcon(...$hint('min_age')),
+                // Up to which age (included); who needs "from age 16" takes a form for the members of a group by rules.
                 TextInput::make('max_age')->label(__('admin.form.max_age'))->integer()->minValue(0)->maxValue(120)->visible(fn ($get) => $get('kind') !== 'registration')
-                    ->gte(fn ($get) => filled($get('min_age')) ? 'min_age' : null)->hintIcon(...$hint('max_age')),
+                    ->hintIcon(...$hint('max_age')),
                 TextInput::make('confirm_every_days')->label(__('admin.form.confirm_every_days'))->numeric()->minValue(1)->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('confirm_every_days')),
                 Checkbox::make('family_emergency_contacts')->label(__('admin.form.family_emergency_contacts'))->visible(fn ($get) => $get('kind') !== 'registration')

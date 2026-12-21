@@ -280,7 +280,6 @@ return [
         'held_mail' => 'Mails and letters that a token of an AI assistant or another connection has set off and that only go out after your approval – e.g. an invoice that Claude issued for you.',
         'letter' => 'What Kasmin would mail to people and organisations who get their mails by post – e.g. an invoice for a person without an e-mail address or the invitation to an honorary member. Print them as one PDF for window envelopes, then mark them as printed.',
         'bad_address' => 'E-mail addresses mails could not be delivered to and Kasmin no longer sends anything to – e.g. a typo at registration or a mailbox that no longer exists.',
-        'consent' => 'Who agreed to the newsletter or unsubscribed and who asked for deletion, with date and source – e.g. a newsletter sign-up on the website or an unsubscribe through the link in a mail.',
         'newsletter_settings' => 'Settings for the newsletter to everyone who signed up for it – e.g. the form to sign up with or the newsletter question when registering for a course.',
         'invoice' => 'All invoices and credit notes with their open amount – e.g. the yearly membership fee or the fee for a course.',
         'payment' => 'Money received and what it was paid for – e.g. a bank transfer from the statement for an event invoice or a cash payment of the membership fee at training.',

@@ -280,7 +280,6 @@ return [
         'held_mail' => 'Mails und Briefe, die ein Zugang für KI-Assistenten oder eine andere Anbindung ausgelöst hat und die erst nach Ihrer Freigabe hinausgehen – z. B. eine Rechnung, die Claude für Sie ausgestellt hat.',
         'letter' => 'Was Kasmin an Personen und Organisationen mailen würde, die ihre Post per Brief bekommen – z. B. eine Rechnung für eine Person ohne E-Mail-Adresse oder die Einladung an ein Ehrenmitglied. Drucken Sie sie als ein PDF fürs Fensterkuvert und markieren Sie sie dann als gedruckt.',
         'bad_address' => 'E-Mail-Adressen, an die Mails nicht zugestellt werden konnten und an die Kasmin nichts mehr schickt – z. B. ein Tippfehler bei der Anmeldung oder ein Postfach, das es nicht mehr gibt.',
-        'consent' => 'Wer dem Newsletter zugestimmt oder sich abgemeldet hat und wer die Löschung beantragt hat, mit Datum und Quelle – z. B. eine Anmeldung zum Newsletter auf der Website oder eine Abmeldung über den Link in einer Mail.',
         'newsletter_settings' => 'Einstellungen für den Newsletter an alle, die sich dafür eingetragen haben – z. B. das Formular, über das man sich einträgt, oder die Frage nach dem Newsletter bei der Anmeldung zu einem Kurs.',
         'invoice' => 'Alle Rechnungen und Gutschriften mit ihrem offenen Betrag – z. B. der Mitgliedsbeitrag des Jahres oder die Gebühr für einen Kurs.',
         'payment' => 'Eingegangenes Geld und wofür es gezahlt wurde – z. B. eine Überweisung vom Kontoauszug für eine Rechnung der Veranstaltung oder eine Barzahlung des Mitgliedsbeitrags beim Training.',

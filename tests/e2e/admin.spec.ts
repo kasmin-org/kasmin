@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 // Needs one login link of an administrator per project (created by the CI job, which switches the second factor off in
 // its throwaway instance): KASMIN_ADMIN_DESKTOP and KASMIN_ADMIN_PHONE. Skipped when not set. The job also switches every
 // function on (functions-on.php): the pages of one that is off answer 403.
-const pages = ['', '/reports', '/privacy', '/audit-events', '/consents', '/api-tokens', '/webhooks/create', '/import/people',
+const pages = ['', '/reports', '/privacy', '/audit-events', '/api-tokens', '/webhooks/create', '/import/people',
     '/people', '/events', '/invoices', '/payments', '/mailings', '/automations', '/automation-runs', '/settings/organisation', '/settings/invoices', '/settings/accounting', '/settings/global', '/system', '/backups', '/updates',
     '/duplicates', '/notifications', '/mail-templates', '/outgoing-mails', '/bad-addresses', '/archived-invoices', '/refunds', '/groups', '/forms', '/roles', '/membership-types',
     '/journal-entries', '/periods', '/organisations', '/supplier-invoices', '/fixed-assets', '/outgoing-payments', '/accounting/reports', '/accounting/reports?report=cash',

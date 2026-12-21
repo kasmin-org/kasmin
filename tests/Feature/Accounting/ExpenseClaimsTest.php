@@ -196,7 +196,7 @@ class ExpenseClaimsTest extends TestCase
         $this->assertStringContainsString('Private purchase', (string) $mail->html);
     }
 
-    public function test_a_bank_payout_books_from_the_bank_and_gives_a_sepa_file_per_claim_or_per_person(): void
+    public function test_a_bank_payout_books_from_the_bank_and_gives_a_sepa_file_with_one_transfer_per_person(): void
     {
         $this->claims->setIban($this->kim, 'AT48 3200 0000 1234 5864');
         $robin = $this->person('Robin', 'Röhrich', 'robin@example.org');
@@ -207,21 +207,21 @@ class ExpenseClaimsTest extends TestCase
         foreach ([$a, $b, $c] as $claim) {
             $this->claims->approve($claim, $this->treasurer);
         }
-        $result = $this->claims->pay([$a, $b, $c], Account::system('bank'), now()->toDateString(), false, $this->treasurer);
+        $result = $this->claims->pay([$a, $b, $c], Account::system('bank'), now()->toDateString(), $this->treasurer);
 
         $sepa = $this->sepa((string) $result['sepa']);
-        $this->assertSame(['3'], $sepa('//p:GrpHdr/p:NbOfTxs'));
+        $this->assertSame(['2'], $sepa('//p:GrpHdr/p:NbOfTxs'), 'one transfer per person');
         $this->assertSame(['105.00'], $sepa('//p:GrpHdr/p:CtrlSum'));
         $this->assertSame(['105.00'], $sepa('//p:PmtInf/p:CtrlSum'));
         $this->assertSame(['AT611904300234573201'], $sepa('//p:DbtrAcct/p:Id/p:IBAN'));
         $this->assertSame(['BKAUATWW'], $sepa('//p:DbtrAgt/p:FinInstnId/p:BICFI'));
         $this->assertSame(['Example camp'], $sepa('//p:Dbtr/p:Nm'));
-        $this->assertCount(3, $sepa('//p:CdtTrfTxInf'));
-        $this->assertSame(['AT483200000012345864', 'AT483200000012345864', 'DE89370400440532013000'], $sepa('//p:CdtTrfTxInf/p:CdtrAcct/p:Id/p:IBAN'));
-        $this->assertSame(['61.70', '25.00', '18.30'], $sepa('//p:CdtTrfTxInf/p:Amt/p:InstdAmt'));
-        $this->assertSame('Robin Roehrich', $sepa('//p:CdtTrfTxInf/p:Cdtr/p:Nm')[2], 'SEPA character set');
-        $this->assertSame('Refund of expenses: Postage + stamps', $sepa('//p:CdtTrfTxInf/p:RmtInf/p:Ustrd')[2]);
-        $this->assertSame(['EUR', 'EUR', 'EUR'], $sepa('//p:InstdAmt/@Ccy'));
+        $this->assertCount(2, $sepa('//p:CdtTrfTxInf'));
+        $this->assertSame(['AT483200000012345864', 'DE89370400440532013000'], $sepa('//p:CdtTrfTxInf/p:CdtrAcct/p:Id/p:IBAN'));
+        $this->assertSame(['86.70', '18.30'], $sepa('//p:CdtTrfTxInf/p:Amt/p:InstdAmt'), '61.70 + 25.00 for Kim');
+        $this->assertSame('Robin Roehrich', $sepa('//p:CdtTrfTxInf/p:Cdtr/p:Nm')[1], 'SEPA character set');
+        $this->assertSame(['Refund of expenses: Craft material, Train ticket', 'Refund of expenses: Postage + stamps'], $sepa('//p:CdtTrfTxInf/p:RmtInf/p:Ustrd'));
+        $this->assertSame(['EUR', 'EUR'], $sepa('//p:InstdAmt/@Ccy'));
 
         $this->assertSame(0, $this->balance('open_expenses'));
         $this->assertSame(-10500, $this->balance('bank'));
@@ -231,12 +231,12 @@ class ExpenseClaimsTest extends TestCase
         $this->assertSame(3, OutgoingMail::query()->where('subject', 'like', '%paid back%')->count());
         $this->assertDoesNotMatchRegularExpression('/3200 ?0000 ?1234 ?5864/', (string) OutgoingMail::query()->get()->pluck('html')->implode(' '), 'no IBAN in mails');
 
-        // Summed per person: one transfer for Kim's two claims.
+        // Again: one transfer for Kim's two claims.
         $d = $this->claim(['amount_cents' => 1000, 'purpose' => 'Glue']);
         $e = $this->claim(['amount_cents' => 500, 'purpose' => 'Tape']);
         $this->claims->approve($d, $this->treasurer);
         $this->claims->approve($e, $this->treasurer);
-        $sepa = $this->sepa((string) $this->claims->pay([$d, $e], Account::system('bank'), now()->toDateString(), true)['sepa']);
+        $sepa = $this->sepa((string) $this->claims->pay([$d, $e], Account::system('bank'), now()->toDateString())['sepa']);
         $this->assertSame(['1'], $sepa('//p:GrpHdr/p:NbOfTxs'));
         $this->assertSame(['15.00'], $sepa('//p:CdtTrfTxInf/p:Amt/p:InstdAmt'));
         $this->assertSame(['Refund of expenses: Glue, Tape'], $sepa('//p:Ustrd'));

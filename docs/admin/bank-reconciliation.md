@@ -174,8 +174,8 @@ order:
 | 4. The total of one SEPA file whose payouts are all still open | −1,500.00, the total of the file of 5 July | matched automatically if it is the **only** such file, no single booking has the same amount and the line names nobody else (the IBAN of a payee who is not in the file – e.g. a direct debit of the same amount –, a Kasmin transfer of none of its payouts, another file); otherwise the nearest file is a **suggestion** |
 | 5. Only the amount | −99.00 | **suggestion**: the booking whose payee the line names, else the nearest in time |
 
-- Every transfer in a SEPA file of Kasmin has its own reference (end-to-end id): `KASMIN-A` plus the number of the
-  expense claim, `KASMIN-P` plus person and claims for one transfer per person, `KASMIN-S` plus the payments of supplier
+- Every transfer in a SEPA file of Kasmin has its own reference (end-to-end id): `KASMIN-P` plus person and claims
+  (one transfer per person), `KASMIN-S` plus the payments of supplier
   invoices. Many banks show it on the statement (often as *EREF*). Kasmin reads the reference with and without spaces,
   because banks break long references into lines. SEPA allows **35 characters**: one transfer for many claims or invoices
   keeps the numbers that fit whole and ends with `+`, e.g. `KASMIN-S10-11-12-13-14-15-16-17-18+` for the payments 10 to 24

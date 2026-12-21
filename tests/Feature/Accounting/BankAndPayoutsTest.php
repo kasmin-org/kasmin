@@ -166,7 +166,7 @@ class BankAndPayoutsTest extends TestCase
     {
         // Transferred in online banking on 1 July (no file); the line without an IBAN is only a suggestion.
         $claim = $this->claim();
-        $this->claims->payOut([$claim], Account::system('bank'), '2027-07-01', 'transferred', false, $this->treasurer);
+        $this->claims->payOut([$claim], Account::system('bank'), '2027-07-01', 'transferred', $this->treasurer);
         $this->import(['02.07.2027;-61,70;Refund;Somebody;']);
         $line = $this->line(6170);
         $this->assertSame('suggested', $line->status);
@@ -324,12 +324,12 @@ class BankAndPayoutsTest extends TestCase
         $this->refused(fn () => $this->claims->payOut([$kim], Account::system('bank'), '2027-07-20', 'transferred'), 'today at the latest');
         $this->assertSame('approved', $kim->refresh()->status);
 
-        $result = $this->claims->payOut([$kim], Account::system('bank'), '2027-07-10', 'transferred', true, $this->treasurer);
+        $result = $this->claims->payOut([$kim], Account::system('bank'), '2027-07-10', 'transferred', $this->treasurer);
         $this->assertNull($result['sepa'], 'no file');
         $this->assertSame([0, 'paid', 'AT483200000012345864'], [TransferBatch::query()->count(), $kim->refresh()->status, $kim->iban]);
         $this->assertSame('transferred', AuditEvent::query()->where('action', 'expense_claims.paid')->latest('id')->firstOrFail()->meta['way'] ?? null);
         $this->refused(fn () => $this->claims->payOut([$kim], Account::system('bank'), '2027-07-10', 'transferred'), 'paid');
-        $this->claims->payOut([$robin], Account::system('cash'), '2027-07-12', 'cash', false, $this->treasurer);
+        $this->claims->payOut([$robin], Account::system('cash'), '2027-07-12', 'cash', $this->treasurer);
         $this->assertSame([-6170, -1830], [$this->balance('bank'), $this->balance('cash')]);
 
         // As every payout: the statement line is matched by IBAN and amount.
@@ -394,7 +394,7 @@ class BankAndPayoutsTest extends TestCase
     public function test_a_payout_that_never_reached_the_bank_is_booked_back_and_paid_anew(): void
     {
         $kim = $this->claim();
-        $first = (string) $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer)['sepa'];
+        $first = (string) $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', $this->treasurer)['sepa'];
         $this->assertStringContainsString('AT483200000012345864', $first);
         $payout = JournalEntry::query()->where('kind', 'expense_payout')->sole();
         $this->refused(fn () => $this->claims->returnPayout($kim, ' ', $this->treasurer), 'reason');
@@ -412,7 +412,7 @@ class BankAndPayoutsTest extends TestCase
 
         // Paid anew to the corrected IBAN: a new booking and a new file.
         $this->claims->setIban($kim->person, 'DE89370400440532013000');
-        $again = (string) $this->claims->pay([$kim->refresh()], Account::system('bank'), '2027-07-12', false, $this->treasurer)['sepa'];
+        $again = (string) $this->claims->pay([$kim->refresh()], Account::system('bank'), '2027-07-12', $this->treasurer)['sepa'];
         $this->assertStringContainsString('DE89370400440532013000', $again);
         $this->assertSame(['paid', 'DE89370400440532013000', 2], [$kim->refresh()->status, $kim->iban, JournalEntry::query()->where('kind', 'expense_payout')->whereNull('reverses_id')->count()]);
         $this->import(['13.07.2027;-61,70;Refund;Kim Example;DE89370400440532013000']);
@@ -424,7 +424,7 @@ class BankAndPayoutsTest extends TestCase
     public function test_a_payout_the_statement_shows_needs_the_money_that_came_back(): void
     {
         $kim = $this->claim();
-        $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', $this->treasurer);
         $this->import(['02.07.2027;-61,70;KASMIN-A'.$kim->id.' Refund;Kim Example;AT483200000012345864']);
         $this->assertSame('matched', $this->line(6170)->status);
         $this->refused(fn () => $this->claims->returnPayout($kim, 'Account closed', $this->treasurer), 'The bank statement shows this payout');
@@ -453,7 +453,7 @@ class BankAndPayoutsTest extends TestCase
         $glue = $this->claim('Kim', 'AT483200000012345864', 1000);
         $tape = $this->claim('Kim', 'AT483200000012345864', 500);
         $other = $this->claim('Robin', 'DE89370400440532013000', 1830);
-        $this->claims->pay([$glue, $tape, $other], Account::system('bank'), '2027-07-01', true, $this->treasurer);
+        $this->claims->pay([$glue, $tape, $other], Account::system('bank'), '2027-07-01', $this->treasurer);
         $this->import(['02.07.2027;-15,00;Refund of expenses: Glue, Tape;Kim Example;AT483200000012345864', '02.07.2027;-18,30;Refund;Robin Example;DE89370400440532013000']);
         $this->assertSame('matched', $this->line(1500)->status);
         $this->assertSame([$glue->id, $tape->id], array_map(fn (ExpenseClaim $c) => $c->id, $this->claims->transfer($tape->refresh())), 'by id');
@@ -495,7 +495,7 @@ class BankAndPayoutsTest extends TestCase
         // is not one transfer: only the claims of the same person in it come back together; Kim can come back later as well.
         $kim = $this->claim('Kim', 'AT483200000012345864', 1000);
         $robin = $this->claim('Robin', 'DE89370400440532013000', 1830);
-        $this->claims->pay([$kim, $robin], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        $this->claims->pay([$kim, $robin], Account::system('bank'), '2027-07-01', $this->treasurer);
         $this->import(['02.07.2027;-28,30;SEPA collective transfer;;']);
         $this->assertSame(['matched', 2], [$this->line(2830)->status, $this->line(2830)->entries()->count()], 'the total of the file');
         $this->assertCount(1, $this->claims->transfer($robin->refresh()), 'a transfer of its own');
@@ -513,7 +513,7 @@ class BankAndPayoutsTest extends TestCase
     {
         // BK6: a line matched with a payout and a booking of something else is no transfer of claims alone: refused.
         $kim = $this->claim('Kim', 'AT483200000012345864', 1000);
-        $this->claims->payOut([$kim], Account::system('bank'), '2027-07-01', 'transferred', false, $this->treasurer);
+        $this->claims->payOut([$kim], Account::system('bank'), '2027-07-01', 'transferred', $this->treasurer);
         $fees = app(Journal::class)->post(['date' => '2027-07-01', 'text' => 'Fees'], [
             ['account' => Account::query()->where('name', 'Bank fees')->firstOrFail(), 'debit' => 250], ['account' => 'bank', 'credit' => 250],
         ]);
@@ -530,7 +530,7 @@ class BankAndPayoutsTest extends TestCase
     public function test_a_payout_with_a_suggested_line_is_not_booked_back_before_the_line_is_decided(): void
     {
         $kim = $this->claim();
-        $this->claims->payOut([$kim], Account::system('bank'), '2027-07-01', 'transferred', false, $this->treasurer); // no file: the amount alone
+        $this->claims->payOut([$kim], Account::system('bank'), '2027-07-01', 'transferred', $this->treasurer); // no file: the amount alone
         $this->import(['02.07.2027;-61,70;Refund;Somebody;', '06.07.2027;61,70;Return;Bank;']);
         $line = $this->line(6170);
         $back = Payment::query()->where('amount_cents', 6170)->sole();
@@ -549,7 +549,7 @@ class BankAndPayoutsTest extends TestCase
     public function test_a_payout_in_cash_cannot_come_back(): void
     {
         $kim = $this->claim();
-        $this->claims->payOut([$kim], Account::system('cash'), '2027-07-10', 'cash', false, $this->treasurer);
+        $this->claims->payOut([$kim], Account::system('cash'), '2027-07-10', 'cash', $this->treasurer);
         $this->refused(fn () => $this->claims->returnPayout($kim, 'Wrong person', $this->treasurer), 'Cancel cash payout');
         $this->assertSame(['paid', -6170, 0], [$kim->refresh()->status, $this->balance('cash'), JournalEntry::query()->whereNotNull('reverses_id')->count()]);
         $this->withToken($this->token())->postJson('/api/v1/expense-claims/'.$kim->id.'/return', ['reason' => 'Wrong person'])->assertStatus(422);
@@ -563,7 +563,7 @@ class BankAndPayoutsTest extends TestCase
     public function test_the_money_of_a_payout_that_came_back_is_not_imported_again(): void
     {
         $kim = $this->claim();
-        $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', $this->treasurer);
         $statement = ['02.07.2027;-61,70;KASMIN-A'.$kim->id.' Refund;Kim Example;AT483200000012345864', '06.07.2027;61,70;Return: account closed;Bank;'];
         $this->import($statement);
         $back = Payment::query()->where('amount_cents', 6170)->sole();
@@ -593,11 +593,11 @@ class BankAndPayoutsTest extends TestCase
     public function test_the_iban_copy_of_a_payout_paid_anew_waits_for_its_own_line(): void
     {
         $kim = $this->claim();
-        $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', $this->treasurer);
         $this->import(['02.07.2027;-61,70;KASMIN-A'.$kim->id.' Refund;Kim Example;AT483200000012345864', '06.07.2027;61,70;Return: account closed;Bank;']);
         $this->claims->returnPayout($kim, 'Account closed', $this->treasurer, Payment::query()->where('amount_cents', 6170)->sole()->id);
         $this->claims->setIban($kim->person, 'DE89370400440532013000');
-        $this->claims->pay([$kim->refresh()], Account::system('bank'), '2027-07-12', false, $this->treasurer);
+        $this->claims->pay([$kim->refresh()], Account::system('bank'), '2027-07-12', $this->treasurer);
         $this->assertSame('DE89370400440532013000', $kim->refresh()->iban);
         $this->assertFalse(app(Retention::class)->ibansDue(60)->contains('id', $kim->id), 'the new payout is not confirmed yet');
 
@@ -609,7 +609,7 @@ class BankAndPayoutsTest extends TestCase
     public function test_a_payout_return_locks_the_claim_and_its_booking_before_it_reads_the_statement(): void
     {
         $kim = $this->claim();
-        $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', $this->treasurer);
         $queries = [];
         DB::listen(function ($query) use (&$queries) {
             $queries[] = strtolower($query->sql);
@@ -641,7 +641,7 @@ class BankAndPayoutsTest extends TestCase
         $kim = $this->claim();
         $robin = $this->claim('Robin', 'DE89370400440532013000', 1830);
         $sam = $this->claim('Sam', 'AT131490022010010999', 2500);
-        $this->claims->pay([$kim, $robin, $sam], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        $this->claims->pay([$kim, $robin, $sam], Account::system('bank'), '2027-07-01', $this->treasurer);
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         Livewire::test(ManageExpenseClaims::class)->removeTableFilters()
             ->callTableAction('payout_return', $kim, ['reason' => 'IBAN wrong'])->assertHasNoTableActionErrors()->assertNotified();
@@ -774,7 +774,7 @@ class BankAndPayoutsTest extends TestCase
     public function test_the_money_of_a_payout_that_came_back_is_booked_with_its_own_text(): void
     {
         $kim = $this->claim();
-        $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', $this->treasurer);
         $this->import(['02.07.2027;-61,70;KASMIN-A'.$kim->id.' Refund;Kim Example;AT483200000012345864', '06.07.2027;61,70;Return: account closed;Bank;']);
         $back = Payment::query()->where('amount_cents', 6170)->sole();
         $this->claims->returnPayout($kim, 'Account closed', $this->treasurer, $back->id);

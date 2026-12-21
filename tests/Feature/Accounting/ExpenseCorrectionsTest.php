@@ -107,7 +107,7 @@ class ExpenseCorrectionsTest extends TestCase
         $this->assertSame(3, JournalEntry::query()->where('kind', 'expense')->count());
 
         // Not once it is paid out (then: Payout came back, or Cancel cash payout).
-        $this->claims->payOut([$claim->refresh()], Account::system('bank'), '2027-07-15', 'transferred', false, $this->bo);
+        $this->claims->payOut([$claim->refresh()], Account::system('bank'), '2027-07-15', 'transferred', $this->bo);
         $this->assertThrows(fn () => $this->claims->cancelApproval($claim->refresh(), $this->bo), AccountingException::class);
     }
 
@@ -164,7 +164,7 @@ class ExpenseCorrectionsTest extends TestCase
         // books the payout back today; the claim is open (approved) again and is paid out anew.
         $claim = $this->claim();
         $this->claims->approve($claim, $this->bo);
-        $this->claims->payOut([$claim->refresh()], Account::system('cash'), '2027-07-14', 'cash', false, $this->toni);
+        $this->claims->payOut([$claim->refresh()], Account::system('cash'), '2027-07-14', 'cash', $this->toni);
         $this->assertSame([-6170, 0], [$this->balance('cash'), $this->balance('open_expenses')]);
 
         $this->claims->cancelCashPayout($claim->refresh(), $this->bo, 'no money handed over');
@@ -176,13 +176,13 @@ class ExpenseCorrectionsTest extends TestCase
         $this->assertEquals(['booking' => 2, 'reason' => 'no money handed over', 'by' => $this->bo->id], AuditEvent::query()->where('action', 'expense_claim.cash_payout_cancelled')->sole()->meta);
 
         // Paid out anew: a new payout booking (the cancelled one does not count as booked).
-        $this->claims->payOut([$claim], Account::system('cash'), '2027-07-15', 'cash', false, $this->toni);
+        $this->claims->payOut([$claim], Account::system('cash'), '2027-07-15', 'cash', $this->toni);
         $this->assertSame([-6170, 0], [$this->balance('cash'), $this->balance('open_expenses')]);
 
         // A payout from a bank account is no cash payout: Payout came back.
         $bank = $this->claim(1250, 'Stamps');
         $this->claims->approve($bank, $this->bo);
-        $this->claims->payOut([$bank->refresh()], Account::system('bank'), '2027-07-15', 'transferred', false, $this->toni);
+        $this->claims->payOut([$bank->refresh()], Account::system('bank'), '2027-07-15', 'transferred', $this->toni);
         $this->assertThrows(fn () => $this->claims->cancelCashPayout($bank->refresh(), $this->bo), AccountingException::class, 'use Payout came back');
     }
 
@@ -282,7 +282,7 @@ class ExpenseCorrectionsTest extends TestCase
         $this->assertStringNotContainsString('internal note', $mail->html);
 
         $this->claims->approve($claim->refresh(), $this->bo);
-        $this->claims->payOut([$claim->refresh()], Account::system('cash'), '2027-07-14', 'cash', false, $this->toni);
+        $this->claims->payOut([$claim->refresh()], Account::system('cash'), '2027-07-14', 'cash', $this->toni);
         $this->claims->cancelCashPayout($claim->refresh(), $this->bo, 'no money handed over');
         $mail = OutgoingMail::query()->where('to_address', 'kim@example.org')->latest('id')->firstOrFail();
         $this->assertSame('Your cash payout has been cancelled', $mail->subject);
@@ -301,7 +301,7 @@ class ExpenseCorrectionsTest extends TestCase
         Settings::set('expense_four_eyes', '1');
         $claim = $this->claim(4000, 'Bus tickets');
         $this->claims->approve($claim, $this->bo);
-        $this->claims->payOut([$claim->refresh()], Account::system('cash'), '2027-07-14', 'cash', false, $this->toni);
+        $this->claims->payOut([$claim->refresh()], Account::system('cash'), '2027-07-14', 'cash', $this->toni);
         // Toni recorded the payout: not Toni (nobody undoes their own payout to be paid twice); the button is not shown.
         $this->assertThrows(fn () => $this->claims->cancelCashPayout($claim->refresh(), $this->toni), AccountingException::class,
             'A second person cancels this payout: not the person the claim is for and not the one who recorded the payout.');
@@ -317,7 +317,7 @@ class ExpenseCorrectionsTest extends TestCase
 
         // REST and MCP: as paying out, approvals:decide in addition to finance:write.
         Settings::set('ai_processing', 'non_confidential');
-        $this->claims->payOut([$claim->refresh()], Account::system('cash'), '2027-07-15', 'cash', false, $this->toni);
+        $this->claims->payOut([$claim->refresh()], Account::system('cash'), '2027-07-15', 'cash', $this->toni);
         auth()->logout();
         $admin = $this->user('administrator', 'Alex');
         $url = "/api/v1/expense-claims/{$claim->id}/cancel-cash-payout";

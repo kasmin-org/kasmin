@@ -89,7 +89,7 @@ class OutgoingPaymentsApiTest extends TestCase
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => '1990-01-01']);
         app(ExpenseClaims::class)->setIban($kim, 'AT483200000012345864');
         $claim = app(ExpenseClaims::class)->approve(app(ExpenseClaims::class)->submit($kim, ['date' => '2027-06-20', 'amount_cents' => 6170, 'purpose' => 'Craft material']), $this->user);
-        app(ExpenseClaims::class)->pay([$claim], Account::system('bank'), '2027-07-01', false, $this->user);
+        app(ExpenseClaims::class)->pay([$claim], Account::system('bank'), '2027-07-01', $this->user);
         $stamps = app(Journal::class)->post(['date' => '2027-07-02', 'text' => 'Stamps'], [
             ['account' => Account::query()->where('name', 'Postage')->value('id'), 'debit' => 9900], ['account' => 'bank', 'credit' => 9900],
         ]);

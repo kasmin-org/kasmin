@@ -36,7 +36,6 @@ class PayExpenseClaims extends ApiTool
             'account' => $schema->string()->description('id of a bank or cash account, or "bank" or "cash"')->required(),
             'date' => $schema->string()->description('day of the payout YYYY-MM-DD; for transferred and cash today at the latest (the money was already transferred or handed over)')->required(),
             'way' => $schema->string()->enum(['sepa', 'transferred', 'cash'])->description('sepa (a SEPA file, from a bank account; needs finance:sepa), transferred (already transferred in online banking, from a bank account) or cash (handed over, from a cash account); default from the account: cash from a cash account, from a bank account sepa with finance:sepa, else transferred'),
-            'per_person' => $schema->boolean()->description('with a SEPA file: one transfer per person instead of one per claim'),
         ];
     }
 }

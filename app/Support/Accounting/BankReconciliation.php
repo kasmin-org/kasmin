@@ -660,7 +660,7 @@ class BankReconciliation
 
     /**
      * Kasmin's own transfers named in a reference: the parts of the end-to-end ids of its SEPA transfers, A = expense
-     * claim (KASMIN-A12, or KASMIN-P3-12-13 for one transfer per person), S = supplier payment (KASMIN-S7-8). Read with
+     * claim (KASMIN-P3-12-13: claims 12 and 13 of person 3 in one transfer; KASMIN-A12 for one claim, in files of earlier versions), S = supplier payment (KASMIN-S7-8). Read with
      * the spaces of the statement and without them, because banks break long references into lines.
      *
      * @return list<string> e.g. ['A12', 'S7']
@@ -882,7 +882,7 @@ class BankReconciliation
         if ($sum !== $line->amount_cents) {
             throw AccountingException::because('bank_amount', ['sum' => Money::format($sum), 'amount' => Money::format($line->amount_cents)]);
         }
-        $this->claims->pay($claims, $bank, self::bookingDay($line), false, $by, sepa: false);
+        $this->claims->pay($claims, $bank, self::bookingDay($line), $by, sepa: false);
 
         return array_values(JournalEntry::query()->with('lines')->where('kind', 'expense_payout')->where('source_type', (new ExpenseClaim)->getMorphClass())->whereIn('source_id', $ids)
             ->whereNull('reverses_id')->whereDoesntHave('reversal')->orderBy('id')->get()->all());

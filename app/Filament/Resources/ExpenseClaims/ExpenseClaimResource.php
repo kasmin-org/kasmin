@@ -26,7 +26,6 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
-use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
@@ -130,7 +129,7 @@ class ExpenseClaimResource extends Resource
                 Action::make('qr')->label(__('accounting.expenses.admin.qr'))->icon('heroicon-o-qr-code')->color('gray')
                     ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved' && Iban::valid((string) $record->person->payout_iban))
                     ->modalSubmitAction(false)->modalContent(fn (ExpenseClaim $record) => self::qr($record)),
-                self::payAction(Action::make('pay')->label(__('accounting.expenses.admin.pay'))->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved'), false)
+                self::payAction(Action::make('pay')->label(__('accounting.expenses.admin.pay'))->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved'))
                     ->action(fn (ExpenseClaim $record, array $data) => self::pay([$record], $data)),
                 // The bank did not carry the payout out or sent the money back – booked back, the claim open again.
                 Action::make('payout_return')->label(__('accounting.expenses.admin.payout_return'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
@@ -182,7 +181,7 @@ class ExpenseClaimResource extends Resource
             ]),
         ], RecordActionsPosition::BeforeColumns)->toolbarActions([
             self::bulkEdit(),
-            self::payAction(BulkAction::make('pay_selected')->label(__('accounting.expenses.admin.pay_selected'))->visible(fn () => self::canCreate()), true)
+            self::payAction(BulkAction::make('pay_selected')->label(__('accounting.expenses.admin.pay_selected'))->visible(fn () => self::canCreate()))
                 ->action(function (Collection $records, array $data) {
                     $claims = [];
                     foreach ($records as $record) {
@@ -270,7 +269,7 @@ class ExpenseClaimResource extends Resource
      * @param  T  $action
      * @return T
      */
-    private static function payAction(Action $action, bool $many): Action
+    private static function payAction(Action $action): Action
     {
         // With a SEPA file, already transferred in online banking (no file), or in cash – the accounts that fit the way.
         $money = fn (?string $way) => $way === 'cash' ? 'cash' : 'bank';
@@ -293,7 +292,6 @@ class ExpenseClaimResource extends Resource
                     }),
                 BookingDate::make('paid_on', __('accounting.expenses.admin.paid_on'), beforeStart: true)->required()->default(LocalTime::today())
                     ->maxDate(fn (Get $get) => $get('way') === 'sepa' ? LocalTime::now()->addMonth() : LocalTime::now()),
-                Checkbox::make('per_person')->label(__('accounting.expenses.admin.per_person'))->visible(fn (Get $get) => $many && $get('way') === 'sepa'),
             ]);
     }
 
@@ -306,7 +304,7 @@ class ExpenseClaimResource extends Resource
         $account = Account::query()->find((int) ($data['account_id'] ?? 0));
         $way = isset($data['way']) && is_string($data['way']) ? $data['way'] : null;
         $way = $account?->money === 'cash' ? 'cash' : $way; // from the cash box there is only one way
-        $result = $account === null ? null : CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->payOut($claims, $account, (string) $data['paid_on'], $way, (bool) ($data['per_person'] ?? false), self::user()));
+        $result = $account === null ? null : CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->payOut($claims, $account, (string) $data['paid_on'], $way, self::user()));
         if (! is_array($result)) {
             return null;
         }

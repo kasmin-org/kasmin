@@ -821,7 +821,7 @@ Scopes `finance:read` / `finance:write`. See [Expense claims](expenses.md). IBAN
   claim that is not paid out yet – the expense is booked the other way round today, the claim is `submitted` again. The four-eyes
   rule of the approval applies (`422`). As approving, it needs `approvals:decide`. MCP:
   `cancel_expense_claim_approval`.
-- `POST /expense-claims/pay` with `claims` (ids), `account` (id, or `bank` / `cash`), `date`, `per_person` and `way`: `sepa` (from a bank account, the answer has the SEPA file in `sepa_xml`; needs `finance:sepa`, `403` without it),
+- `POST /expense-claims/pay` with `claims` (ids), `account` (id, or `bank` / `cash`), `date` and `way`: `sepa` (from a bank account, the answer has the SEPA file – one transfer per person – in `sepa_xml`; needs `finance:sepa`, `403` without it),
   `transferred` (from a bank account, already transferred in online banking: no file, `date` up to today) or `cash` (from a
   cash account, `date` up to today); without `way` it follows from the account: `cash` from a cash account, from a bank
   account `sepa` when the token has `finance:sepa`, else `transferred`. Books the payout and mails the people (needs

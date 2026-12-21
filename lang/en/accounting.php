@@ -479,7 +479,7 @@ return [
             'booked_on' => 'Booked on',
             'approve' => 'Approve', 'approve_hint' => 'Books the expense on the account and cost centre and the amount as owed to the person.',
             'reject' => 'Reject', 'reason' => 'Reason (in the mail to the person)', 'approved' => 'Approved.', 'rejected' => 'Rejected.',
-            'pay' => 'Pay out', 'pay_selected' => 'Pay out selected', 'from' => 'Paid from', 'paid_on' => 'Paid on', 'per_person' => 'One transfer per person',
+            'pay' => 'Pay out', 'pay_selected' => 'Pay out selected', 'from' => 'Paid from', 'paid_on' => 'Paid on',
             'pay_hint' => 'From a bank account Kasmin creates a SEPA file (pain.001) to upload in online banking. The claims are booked and marked as paid on this day.',
             'paid' => ':count expense claims paid out.', 'qr' => 'Payment code', 'qr_hint' => 'Scan the code with a banking app: it fills in IBAN, amount and text.',
             'donate' => 'Waived (donation)', 'donate_hint' => 'The person waives the refund: the amount is booked as a donation in the same cost centre.',

@@ -117,9 +117,9 @@ class SafeguardsTest extends TestCase
         $claim = $claims->submit($person, ['date' => now()->subDay(), 'amount_cents' => 1990, 'purpose' => 'Glue']);
         $claims->approve($claim, $this->user);
         $stale = ExpenseClaim::query()->findOrFail($claim->id); // what a second browser still shows: approved
-        $claims->pay([$claim], Account::system('cash'), today(), false, $this->user);
+        $claims->pay([$claim], Account::system('cash'), today(), $this->user);
         try {
-            $claims->pay([$stale], Account::system('cash'), today(), false, $this->user);
+            $claims->pay([$stale], Account::system('cash'), today(), $this->user);
             $this->fail('paid twice');
         } catch (AccountingException) {
         }

@@ -479,7 +479,7 @@ return [
             'booked_on' => 'Gebucht am',
             'approve' => 'Freigeben', 'approve_hint' => 'Bucht den Aufwand auf Konto und Kostenstelle und den Betrag als offen gegenüber der Person.',
             'reject' => 'Ablehnen', 'reason' => 'Grund (steht in der Mail an die Person)', 'approved' => 'Freigegeben.', 'rejected' => 'Abgelehnt.',
-            'pay' => 'Auszahlen', 'pay_selected' => 'Ausgewählte auszahlen', 'from' => 'Ausbezahlt von', 'paid_on' => 'Ausbezahlt am', 'per_person' => 'Eine Überweisung je Person',
+            'pay' => 'Auszahlen', 'pay_selected' => 'Ausgewählte auszahlen', 'from' => 'Ausbezahlt von', 'paid_on' => 'Ausbezahlt am',
             'pay_hint' => 'Von einem Bankkonto erstellt Kasmin eine SEPA-Datei (pain.001) zum Hochladen im Online-Banking. Die Auslagen werden gebucht und mit diesem Tag als ausbezahlt markiert.',
             'paid' => ':count Auslagen ausbezahlt.', 'qr' => 'Zahlungscode', 'qr_hint' => 'Scannen Sie den Code mit einer Banking-App: Sie füllt IBAN, Betrag und Text aus.',
             'donate' => 'Verzicht (Spende)', 'donate_hint' => 'Die Person verzichtet auf die Erstattung: Der Betrag wird als Spende in derselben Kostenstelle gebucht.',

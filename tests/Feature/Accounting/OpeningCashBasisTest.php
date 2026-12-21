@@ -138,7 +138,7 @@ class OpeningCashBasisTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-05 10:00'));
         $claims->approve($craft, $treasurer);
         $claims->reject($food, $treasurer, 'No receipt');
-        $claims->payOut([$craft->refresh()], Account::system('bank'), '2026-11-05', 'transferred', false, $treasurer);
+        $claims->payOut([$craft->refresh()], Account::system('bank'), '2026-11-05', 'transferred', $treasurer);
 
         $cash = $this->cash();
         $this->assertSame([6170, 6170], [$cash['Material'] ?? null, $cash['Total expenditure'] ?? null]);

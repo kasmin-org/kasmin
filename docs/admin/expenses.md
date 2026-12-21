@@ -202,7 +202,7 @@ approving, it needs `approvals:decide` in addition to `finance:write` for every 
   *Bank*, 10 July: booked *Expenses to pay back (Kim) / Bank 61.70*; the statement line of 11 July with Kim's IBAN is matched
   with it automatically.
 - From a **bank account** Kasmin downloads a **SEPA file** (pain.001.001.09) to upload in online banking: one transfer
-  per claim, or with *One transfer per person* the sum per person. The debtor is the IBAN of the bank account (or the
+  per person, with the sum of their claims and their purposes. The debtor is the IBAN of the bank account (or the
   IBAN of the invoice settings) and the name of the organisation. Every person needs an IBAN for refunds; Kasmin names
   who has none. The IBAN is copied into the claim at the payout; the copy is deleted after its retention period, by default
   in the night after the payout (see [Retention](accounting.md#retention-of-receipts-and-iban-copies)).
@@ -246,7 +246,7 @@ confirming the first payout. Both lines of the statement are then in the books a
 12 Jul  paid out anew (new IBAN)   −61.70       0.00          → confirmed by the next statement
 ```
 
-**One transfer for several claims** – *One transfer per person* in the SEPA file, or a line of the statement
+**One transfer for several claims** – the transfer of a person in the SEPA file, or a line of the statement
 booked or matched for several claims: the bank sends the whole transfer back, so *Payout came back* on any of these claims books
 **all of them** back together, and the money that came back is **their sum**. The dialog lists the claims of the transfer and the
 sum and offers only incoming payments of the sum; each claim is approved again, each person gets the mail, and the audit log names

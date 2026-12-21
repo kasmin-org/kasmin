@@ -137,7 +137,7 @@ class ExpensesController extends ApiController
         ApiContext::requireMoneyRelease('paying out expense claims');
         $data = $request->validate([
             'claims' => ['required', 'array', 'min:1', 'max:500'], 'claims.*' => ['integer'], 'account' => ['required'],
-            'date' => ['required', 'date'], 'per_person' => ['sometimes', 'boolean'], 'way' => ['sometimes', 'nullable', Rule::in(ExpenseClaims::WAYS)],
+            'date' => ['required', 'date'], 'way' => ['sometimes', 'nullable', Rule::in(ExpenseClaims::WAYS)],
         ]);
         $account = $this->moneyAccount($data['account']);
         $claims = ExpenseClaim::query()->whereIn('id', $data['claims'])->get();
@@ -149,7 +149,7 @@ class ExpensesController extends ApiController
             $way = 'transferred'; // no file without finance:sepa: only recorded, with the rules of "already transferred"
         }
         try {
-            $result = app(ExpenseClaims::class)->payOut($claims, $account, (string) $data['date'], $way, (bool) ($data['per_person'] ?? false), $this->user());
+            $result = app(ExpenseClaims::class)->payOut($claims, $account, (string) $data['date'], $way, $this->user());
         } catch (AccountingException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

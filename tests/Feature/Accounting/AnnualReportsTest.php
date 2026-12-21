@@ -204,7 +204,7 @@ class AnnualReportsTest extends TestCase
         $this->on('2028-01-15');
         $lead->forceFill(['payout_iban' => 'AT611904300234573201'])->save();
         Account::system('bank')->update(['iban' => 'AT483200000012345864']);
-        $claims->pay([$material->refresh()], Account::system('bank'), '2028-01-15', false, $this->treasurer);
+        $claims->pay([$material->refresh()], Account::system('bank'), '2028-01-15', $this->treasurer);
         $this->assertSame(8000, $this->rows($this->cash(Period::query()->where('name', '2028')->firstOrFail()))['Material'] ?? null);
         $this->assertSame($cash, $this->rows($this->cash($period)), 'the year before does not change');
     }
@@ -223,7 +223,7 @@ class AnnualReportsTest extends TestCase
         $this->on('2027-06-10');
         $material = $claims->submit($kim, ['date' => '2027-06-09', 'amount_cents' => 6170, 'purpose' => 'Craft material', 'account_id' => $account('Material'), 'cost_center_id' => $camp->id]);
         $claims->approve($material, $this->treasurer);
-        $claims->pay([$material->refresh()], Account::system('bank'), '2027-06-10', false, $this->treasurer);
+        $claims->pay([$material->refresh()], Account::system('bank'), '2027-06-10', $this->treasurer);
         $postage = $claims->submit($robin, ['date' => '2027-06-09', 'amount_cents' => 1830, 'purpose' => 'Postage', 'account_id' => $account('Postage'), 'cost_center_id' => $camp->id]);
         $claims->approve($postage, $this->treasurer);
         $claims->donate($postage->refresh(), $this->treasurer);

@@ -126,7 +126,7 @@ class OutgoingPaymentsAdminTest extends TestCase
         $kim = $this->claim('Kim', 'AT483200000012345864', 6170);
         $sam = $this->claim('Sam', 'DE89370400440532013000', 2500);
         // Transferred in online banking (no SEPA file): the line without IBAN is only a suggestion (one file would match it).
-        app(ExpenseClaims::class)->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer, sepa: false);
+        app(ExpenseClaims::class)->pay([$kim], Account::system('bank'), '2027-07-01', $this->treasurer, sepa: false);
         $typed = app(Journal::class)->post(['date' => '2027-07-02', 'text' => 'Cash from the bank'], [['account' => 'cash', 'debit' => 10000], ['account' => 'bank', 'credit' => 10000]]);
         $this->import([
             '02.07.2027;-61,70;Refund of expenses;Somebody;',
@@ -170,7 +170,7 @@ class OutgoingPaymentsAdminTest extends TestCase
     {
         $admin = $this->user('administrator', 'Ada');
         $kim = $this->claim('Kim', 'AT483200000012345864', 5000);
-        app(ExpenseClaims::class)->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer, sepa: false);
+        app(ExpenseClaims::class)->pay([$kim], Account::system('bank'), '2027-07-01', $this->treasurer, sepa: false);
         $payout = JournalEntry::query()->where('kind', 'expense_payout')->sole();
         $this->import(['02.07.2027;-80,00;Refund;Kim Example;', '03.07.2027;-30,00;Refund;Kim Example;', '04.07.2027;-40,00;Refund;Kim Example;']);
         Account::system('other_receivables')->update(['name' => 'Owed back to us']);
@@ -204,7 +204,7 @@ class OutgoingPaymentsAdminTest extends TestCase
         Livewire::test(ManageOutgoingPayments::class)->mountAction('unconfirmed')->assertMountedActionModalSee(['Quarterly fees', '2 days before the last line']);
 
         // The payout is recorded after the import (a SEPA file): matching again finds it.
-        app(ExpenseClaims::class)->pay([$kim], Account::system('bank'), '2027-07-09', false, $this->treasurer);
+        app(ExpenseClaims::class)->pay([$kim], Account::system('bank'), '2027-07-09', $this->treasurer);
         Livewire::test(ManageOutgoingPayments::class)->callAction('rematch')->assertNotified('One line matched.');
         $this->assertSame(['matched', 'auto'], [$this->line(6170)->status, $this->line(6170)->match]);
         $this->assertSame([$fees->id], app(BankReconciliation::class)->unconfirmed()->map(fn (array $r) => $r['entry']->id)->all());

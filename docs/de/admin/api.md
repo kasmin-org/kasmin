@@ -855,7 +855,7 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen](expenses.md). IBANs er
   ausbezahlten Auslage zurück – der Aufwand wird heute in die Gegenrichtung gebucht, die Auslage ist wieder `submitted`. Es gilt die
   Vier-Augen-Regel der Freigabe (`422`). Wie das Freigeben braucht es `approvals:decide`.
   MCP: `cancel_expense_claim_approval`.
-- `POST /expense-claims/pay` mit `claims` (IDs), `account` (ID oder `bank` / `cash`), `date`, `per_person` und `way`: `sepa` (von einem Bankkonto, die Antwort enthält die SEPA-Datei in `sepa_xml`; braucht `finance:sepa`, ohne den Scope
+- `POST /expense-claims/pay` mit `claims` (IDs), `account` (ID oder `bank` / `cash`), `date` und `way`: `sepa` (von einem Bankkonto, die Antwort enthält die SEPA-Datei – eine Überweisung je Person – in `sepa_xml`; braucht `finance:sepa`, ohne den Scope
   `403`), `transferred` (von einem Bankkonto, bereits im Online-Banking überwiesen: keine Datei, `date` höchstens heute) oder
   `cash` (aus einem Kassakonto, `date` höchstens heute); ohne `way` ergibt er sich aus dem Konto: `cash` aus einem Kassakonto,
   von einem Bankkonto `sepa`, wenn das Token `finance:sepa` hat, sonst `transferred`. Bucht die Auszahlung und schickt den

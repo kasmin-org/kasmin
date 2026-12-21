@@ -179,8 +179,8 @@ Reihenfolge:
 | 4. Die Summe einer SEPA-Datei, deren Auszahlungen alle noch offen sind | −1.500,00, die Summe der Datei vom 5. Juli | automatisch zugeordnet, wenn es die **einzige** solche Datei ist, keine einzelne Buchung denselben Betrag hat und die Zeile niemand anderen nennt (die IBAN eines Empfängers, der nicht in der Datei ist – z. B. eine Lastschrift über denselben Betrag –, eine Kasmin-Überweisung, die zu keiner ihrer Auszahlungen gehört, eine andere Datei); sonst ist die nächstgelegene Datei ein **Vorschlag** |
 | 5. Nur der Betrag | −99,00 | **Vorschlag**: die Buchung, deren Empfänger:in die Zeile nennt, sonst die zeitlich nächste |
 
-- Jede Überweisung in einer SEPA-Datei von Kasmin hat eine eigene Referenz (End-to-End-ID): `KASMIN-A` und die Nummer der
-  Auslage, `KASMIN-P` und Person und Auslagen bei einer Überweisung je Person, `KASMIN-S` und die Zahlungen von
+- Jede Überweisung in einer SEPA-Datei von Kasmin hat eine eigene Referenz (End-to-End-ID): `KASMIN-P` und Person und Auslagen
+  (eine Überweisung je Person), `KASMIN-S` und die Zahlungen von
   Eingangsrechnungen. Viele Banken zeigen sie auf dem Auszug (oft als *EREF*). Kasmin liest den Verwendungszweck mit und
   ohne Leerzeichen, weil Banken lange Texte in Zeilen umbrechen. SEPA erlaubt **35 Zeichen**: Eine Überweisung für viele
   Auslagen oder Rechnungen behält die Nummern, die ganz hineinpassen, und endet mit `+`, z. B.

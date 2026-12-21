@@ -125,7 +125,7 @@ class BankReconciliationTest extends TestCase
         // Booked before the statement arrives: two expense claims in one SEPA file, a supplier invoice, a refund.
         $kim = $this->claim($this->person('Kim', 'AT483200000012345864'), 6170, 'Craft material');
         $robin = $this->claim($this->person('Robin', 'DE89370400440532013000'), 1830, 'Postage');
-        app(ExpenseClaims::class)->pay([$kim, $robin], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        app(ExpenseClaims::class)->pay([$kim, $robin], Account::system('bank'), '2027-07-01', $this->treasurer);
         $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
         $house = app(SupplierInvoices::class)->enter($lodge, ['number' => '2027-118', 'issued_on' => '2027-06-25', 'amount_cents' => 100000, 'text' => 'Deposit']);
         app(SupplierInvoices::class)->pay([$house], Account::system('bank'), '2027-07-02');
@@ -171,9 +171,9 @@ class BankReconciliationTest extends TestCase
 
         // A payout the statement does not show: the one in cash is not looked for, the one by bank is.
         $sam = $this->person('Sam', 'AT611904300234573201');
-        app(ExpenseClaims::class)->pay([$this->claim($sam, 30000, 'Tents')], Account::system('cash'), '2027-07-06', false, $this->treasurer);
+        app(ExpenseClaims::class)->pay([$this->claim($sam, 30000, 'Tents')], Account::system('cash'), '2027-07-06', $this->treasurer);
         $claim = $this->claim($sam, 25000, 'Boards');
-        app(ExpenseClaims::class)->pay([$claim], Account::system('bank'), '2027-07-06', false, $this->treasurer);
+        app(ExpenseClaims::class)->pay([$claim], Account::system('bank'), '2027-07-06', $this->treasurer);
         $missing = $this->bank->unconfirmed();
         $this->assertSame([[ExpenseClaim::class, $claim->id, 25000, 4]], $missing->map(fn (array $r) => [$r['entry']->source_type, $r['entry']->source_id, $r['cents'], $r['days']])->all());
     }
@@ -187,7 +187,7 @@ class BankReconciliationTest extends TestCase
     public function test_a_transfer_sent_back_by_the_bank(): void
     {
         $kim = $this->claim($this->person('Kim', 'AT483200000012345864'), 6170, 'Craft material');
-        app(ExpenseClaims::class)->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        app(ExpenseClaims::class)->pay([$kim], Account::system('bank'), '2027-07-01', $this->treasurer);
         $payout = JournalEntry::query()->where('kind', 'expense_payout')->sole();
         $bank = fn () => app(Balances::class)->account(Account::system('bank'), '2027-12-31');
         $this->import([
@@ -239,7 +239,7 @@ class BankReconciliationTest extends TestCase
         $kim = $this->person('Kim', 'AT483200000012345864');
         $glue = $this->claim($kim, 1000, 'Glue');
         $tape = $this->claim($kim, 500, 'Tape');
-        app(ExpenseClaims::class)->pay([$glue, $tape], Account::system('bank'), '2027-07-01', true);
+        app(ExpenseClaims::class)->pay([$glue, $tape], Account::system('bank'), '2027-07-01');
         $stamps = app(Journal::class)->post(['date' => '2027-07-02', 'text' => 'Stamps'], [
             ['account' => Account::query()->where('name', 'Postage')->value('id'), 'debit' => 9900], ['account' => 'bank', 'credit' => 9900],
         ]);
@@ -406,7 +406,7 @@ class BankReconciliationTest extends TestCase
     {
         $kim = $this->person('Kim', 'AT483200000012345864');
         $glue = $this->claim($kim, 1000, 'Glue');
-        app(ExpenseClaims::class)->pay([$glue], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        app(ExpenseClaims::class)->pay([$glue], Account::system('bank'), '2027-07-01', $this->treasurer);
         $this->import([['02.07.2027', '-10,00', 'Refund of expenses: Glue', 'Kim Example', 'AT483200000012345864']]);
         $line = $this->line('10,00');
         $this->assertSame(['matched', 'auto'], [$line->status, $line->match]);
@@ -505,7 +505,7 @@ class BankReconciliationTest extends TestCase
     public function test_more_transferred_than_booked_waits_on_other_receivables_until_it_comes_back(): void
     {
         $claim = $this->claim($this->person('Kim', 'AT483200000012345864'), 5000, 'Craft material');
-        app(ExpenseClaims::class)->pay([$claim], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        app(ExpenseClaims::class)->pay([$claim], Account::system('bank'), '2027-07-01', $this->treasurer);
         $payout = JournalEntry::query()->where('kind', 'expense_payout')->sole();
         $balance = fn (string $key) => app(Balances::class)->account(Account::system($key), '2027-12-31');
         $this->import([['02.07.2027', '-80,00', 'Refund of expenses', 'Kim Example', 'AT483200000012345864']]);
@@ -563,7 +563,7 @@ class BankReconciliationTest extends TestCase
     {
         $kim = $this->person('Kim', 'AT483200000012345864');
         $glue = $this->claim($kim, 1000, 'Glue');
-        app(ExpenseClaims::class)->pay([$glue], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        app(ExpenseClaims::class)->pay([$glue], Account::system('bank'), '2027-07-01', $this->treasurer);
         $this->import([
             ['02.07.2027', '-10,00', 'Refund of expenses: Glue', 'Kim Example', 'AT483200000012345864'],
             ['03.07.2027', '-4,00', 'Fees', 'Bank', ''],

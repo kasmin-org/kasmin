@@ -83,7 +83,7 @@ class RetentionTest extends TestCase
     {
         $this->claims->approve($claim, $this->treasurer);
         $this->travelTo($on.' 10:00');
-        $this->claims->pay([$claim->refresh()], Account::system('bank'), $on, false, $this->treasurer);
+        $this->claims->pay([$claim->refresh()], Account::system('bank'), $on, $this->treasurer);
 
         return $claim->refresh();
     }
@@ -245,7 +245,7 @@ class RetentionTest extends TestCase
         $late = $this->claim($this->person('Lee'), '2026-10-20', 900, 'Glue');
         $this->claims->approve($late, $this->treasurer);
         $this->travelTo('2026-11-30 10:00');
-        $this->claims->pay([$late->refresh()], Account::system('bank'), '2026-10-25', false, $this->treasurer);
+        $this->claims->pay([$late->refresh()], Account::system('bank'), '2026-10-25', $this->treasurer);
         $this->travelTo('2026-12-01 03:40');
         Artisan::call('kasmin:accounting:retention');
         $this->assertNotNull($late->refresh()->getAttributes()['iban'], 'paid on 25 October, but recorded on 30 November');

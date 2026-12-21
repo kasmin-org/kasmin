@@ -349,13 +349,13 @@ class ExpenseClaims
     /**
      * Pays approved claims out of a bank or cash account: "expenses to pay back" of the person to the money account,
      * one booking per claim. From a bank account every person needs an IBAN; it is copied into the claim and the
-     * answer holds the SEPA file (one transfer per claim, or per person). $sepa false: the money was already
+     * answer holds the SEPA file (one transfer per person, with the purposes of their claims). $sepa false: the money was already
      * transferred in online banking (a line of the bank statement, 0.33) – no file, and no IBAN needed.
      *
      * @param  iterable<ExpenseClaim>  $claims
      * @return array{claims: list<ExpenseClaim>, sepa: string|null}
      */
-    public function pay(iterable $claims, Account $from, \DateTimeInterface|string $on, bool $perPerson = false, ?Person $by = null, bool $sepa = true, ?string $way = null): array
+    public function pay(iterable $claims, Account $from, \DateTimeInterface|string $on, ?Person $by = null, bool $sepa = true, ?string $way = null): array
     {
         $list = collect($claims)->values();
         if ($list->isEmpty() || $from->money === null || ! $from->active) {
@@ -371,7 +371,7 @@ class ExpenseClaims
         }
         $opening = app(Opening::class);
         $opening->ensure();
-        $sepa = DB::transaction(function () use ($list, $from, $date, $bank, $file, $perPerson, $by, $opening) {
+        $sepa = DB::transaction(function () use ($list, $from, $date, $bank, $file, $by, $opening) {
             // All claims locked first, in the order of their ids, then booked: two payouts at once never wait for each other in a
             // circle, and the second one is refused because the claims are paid already.
             foreach ($list->sortBy('id') as $claim) {
@@ -392,7 +392,7 @@ class ExpenseClaims
                 }
             }
 
-            return $file ? $this->sepa($list, $from, $date, $perPerson, $entries, $by) : null;
+            return $file ? $this->sepa($list, $from, $date, $entries, $by) : null;
         });
         Audit::record('expense_claims.paid', null, null, ['count' => $list->count(), 'total' => $list->sum('amount_cents'), 'account' => $from->id,
             'way' => $way ?? ($bank ? ($file ? 'sepa' : 'transferred') : 'cash')]);
@@ -414,7 +414,7 @@ class ExpenseClaims
      * @param  iterable<ExpenseClaim>  $claims
      * @return array{claims: list<ExpenseClaim>, sepa: string|null}
      */
-    public function payOut(iterable $claims, Account $from, \DateTimeInterface|string $on, ?string $way = null, bool $perPerson = false, ?Person $by = null): array
+    public function payOut(iterable $claims, Account $from, \DateTimeInterface|string $on, ?string $way = null, ?Person $by = null): array
     {
         $way ??= $from->money === 'cash' ? 'cash' : 'sepa';
         if (! in_array($way, self::WAYS, true) || ($way === 'cash') !== ($from->money === 'cash') || $from->money === null) {
@@ -424,7 +424,7 @@ class ExpenseClaims
             throw AccountingException::because('expense_way_future');
         }
 
-        return $this->pay($claims, $from, $on, $perPerson && $way === 'sepa', $by, $way === 'sepa', $way);
+        return $this->pay($claims, $from, $on, $by, $way === 'sepa', $way);
     }
 
     /**
@@ -850,11 +850,11 @@ class ExpenseClaims
      * @param  Collection<int, ExpenseClaim>  $claims
      * @param  list<JournalEntry>  $entries  the bookings of the payout, remembered with the file for the bank reconciliation
      */
-    private function sepa(Collection $claims, Account $from, Carbon $date, bool $perPerson, array $entries, ?Person $by): string
+    private function sepa(Collection $claims, Account $from, Carbon $date, array $entries, ?Person $by): string
     {
-        $groups = $perPerson ? $claims->groupBy('person_id')->values() : $claims->map(fn (ExpenseClaim $c) => collect([$c]));
-        $payments = $groups->map(fn (Collection $group) => [
-            'id' => SepaCreditTransfer::endToEndId($perPerson ? 'KASMIN-P'.$group->first()?->person_id.'-' : 'KASMIN-A', $group->pluck('id')),
+        // One transfer per person: who hands in three receipts gets the money once.
+        $payments = $claims->groupBy('person_id')->values()->map(fn (Collection $group) => [
+            'id' => SepaCreditTransfer::endToEndId('KASMIN-P'.$group->first()?->person_id.'-', $group->pluck('id')),
             'name' => (string) $group->first()?->account_holder, 'iban' => (string) $group->first()?->iban,
             'cents' => (int) $group->sum('amount_cents'), 'text' => $this->transferText($group->pluck('purpose')->implode(', ')),
         ])->all();

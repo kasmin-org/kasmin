@@ -112,6 +112,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **A SEPA file of expense claims has always one transfer per person**, with the sum and the purposes of their claims; the tick *One
+  transfer per person* is gone. REST `POST /expense-claims/pay` and MCP `pay_expense_claims` ignore `per_person`
+  ([Expense claims](docs/admin/expenses.md)).
 - **BREAKING: a budget is always planned per account.** The second way, a planned result typed in per cost centre (a loss with a minus sign), is
   gone; the planned result of a cost centre is the sum of its accounts. *Budget from previous period* only fills a period that has no budget
   yet – the list of values that change and the box *Yes, I want to overwrite N values* are gone; a budget that is there is changed directly.

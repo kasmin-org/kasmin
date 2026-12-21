@@ -210,7 +210,7 @@ Freigeben braucht es für jeden Token `approvals:decide` zusätzlich zu `finance
   wurde am 10. Juli in der Banking-App überwiesen → *Bereits überwiesen*, *Bank*, 10. Juli: gebucht *Offene Auslagen (Kim)
   an Bank 61,70*; die Zeile des Auszugs vom 11. Juli mit Kims IBAN wird ihr automatisch zugeordnet.
 - Von einem **Bankkonto** lädt Kasmin eine **SEPA-Datei** (pain.001.001.09) zum Hochladen im Online-Banking herunter:
-  eine Überweisung je Auslage, oder mit *Eine Überweisung je Person* die Summe je Person. Auftraggeber ist die IBAN des
+  eine Überweisung je Person, mit der Summe ihrer Auslagen und deren Zwecken. Auftraggeber ist die IBAN des
   Bankkontos (oder die IBAN der Rechnungseinstellungen) mit dem Namen der Organisation. Jede Person braucht eine IBAN
   für Erstattungen; Kasmin nennt, wem sie fehlt. Die IBAN wird bei der Auszahlung in die Auslage kopiert; die Kopie wird nach
   ihrer Aufbewahrungsfrist gelöscht, standardmäßig in der Nacht nach der Auszahlung (siehe
@@ -261,7 +261,7 @@ mit dem Auszug:
 12. Juli  neu ausbezahlt (neue IBAN)  −61,70       0,00        → der nächste Auszug bestätigt sie
 ```
 
-**Eine Überweisung für mehrere Auslagen** – *Eine Überweisung je Person* in der SEPA-Datei, oder eine Zeile des
+**Eine Überweisung für mehrere Auslagen** – die Überweisung einer Person in der SEPA-Datei, oder eine Zeile des
 Kontoauszugs, die für mehrere Auslagen gebucht oder zugeordnet ist: Die Bank schickt die ganze Überweisung zurück, darum bucht der
 *Rückläufer* bei einer dieser Auslagen **alle** gemeinsam zurück, und das zurückgekommene Geld ist **ihre Summe**. Der Dialog nennt die
 Auslagen der Überweisung und die Summe und bietet nur Eingänge über die Summe an; jede Auslage ist wieder freigegeben, jede Person bekommt

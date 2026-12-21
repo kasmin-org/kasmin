@@ -106,9 +106,10 @@ class AutomationsTest extends TestCase
     /** What a button already does has no shipped automation: whoever wants it automatic builds an own one. */
     public function test_no_shipped_automation_repeats_a_button(): void
     {
-        $this->assertSame([], array_values(array_intersect(['close_event', 'waitlist_positions', 'payment_followup', 'deposit_invoices', 'balance_invoices', 'event_information'],
-            Automation::query()->pluck('key')->all())));
-        $this->assertSame([], array_values(array_intersect(['close_event', 'waitlist_positions', 'payment_followup', 'invoice_run', 'send_template'], array_keys(Engine::ACTIONS))));
+        $this->assertSame(0, Automation::query()->whereIn('key', ['close_event', 'waitlist_positions', 'payment_followup', 'deposit_invoices', 'balance_invoices', 'event_information'])->count());
+        foreach (['close_event', 'waitlist_positions', 'payment_followup', 'invoice_run', 'send_template'] as $action) {
+            $this->assertArrayNotHasKey($action, Engine::ACTIONS);
+        }
         $this->assertFalse(MailTemplate::query()->where('key', 'waitlist_position')->exists());
         $this->assertFalse(Schema::hasColumn('participations', 'notified_position'));
     }

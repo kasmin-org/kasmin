@@ -243,9 +243,9 @@ class McpGapsTest extends TestCase
             'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'notify_team', 'text' => 'Say hello']]]]);
 
         $read = $this->tool($token, 'get_automation', ['automation' => $automation->id]);
-        $this->assertSame('custom', $read['data']['action'] ?? null);
-        $this->assertSame('confirm', $read['data']['mode'] ?? null);
-        $this->assertArrayNotHasKey('approver_roles', $read['data']);
+        $this->assertSame('custom', data_get($read, 'data.action'));
+        $this->assertSame('confirm', data_get($read, 'data.mode'));
+        $this->assertNull(data_get($read, 'data.approver_roles'));
 
         // The same mode is not a change.
         $changed = $this->tool($token, 'update_automation', ['automation' => $automation->id, 'active' => true, 'trigger_config' => ['days' => 60], 'mode' => 'confirm']);
@@ -293,7 +293,7 @@ class McpGapsTest extends TestCase
         // With approvals:decide, the token of a person who may decide can change the mode.
         $decider = $this->token(['automations:read', 'automations:write', 'approvals:decide']);
         $changed = $this->tool($decider, 'update_automation', ['automation' => (string) $automation->id, 'mode' => 'confirm', 'trigger_config' => ['days' => 30]]);
-        $this->assertSame('confirm', $changed['data']['mode'] ?? null);
+        $this->assertSame('confirm', data_get($changed, 'data.mode'));
 
         // The REST API keeps the scope automations:write as it is.
         $rest = ApiToken::issue($this->user, 'integration', ['automations:write'])['plain'];

@@ -291,9 +291,9 @@ class Permissions
      */
     public static function rolesAllowing(string $area, string $level = 'edit'): array
     {
-        return Role::query()->where('is_admin', true)->get()
+        return array_values(Role::query()->where('is_admin', true)->get()
             ->filter(fn (Role $role): bool => ! $role->ownEventsOnly() && (($has = self::ofRole($role)[$area] ?? null) === 'edit' || ($has === 'view' && $level === 'view')))
-            ->map(fn (Role $role): int => $role->id)->values()->all();
+            ->map(fn (Role $role): int => $role->id)->all());
     }
 
     /** @return list<int> people who are administrators today and may log in (not locked, with a login address) */

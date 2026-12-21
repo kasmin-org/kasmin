@@ -255,7 +255,9 @@ class EventForm
         ],
             available: fn (callable $get): bool => self::formRows($get('roles')) !== [],
             filled: fn (callable $get): bool => self::formRows($get('prices')) !== [],
-            clear: fn (callable $get, callable $set) => $set('prices', []));
+            clear: function (callable $get, callable $set): void {
+                $set('prices', []);
+            });
     }
 
     /**

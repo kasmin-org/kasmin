@@ -86,9 +86,6 @@ class TwoYearReplayTest extends TestCase
     /** @var list<string> */
     private array $problems = [];
 
-    /** @var array<int, array<string, bool>> year (negative: weekend) => dataset id => pays in the end, however late */
-    private array $pays = [];
-
     /** @var array<string, int> */
     private array $seen = ['mails' => 0, 'runs' => 0];
 
@@ -250,9 +247,6 @@ class TwoYearReplayTest extends TestCase
                     // Kasmin invoices per family, the data per child: on every day on which the family paid something, it pays what is open then.
                     foreach (array_values(array_unique(array_column($paid, 'paid_on'))) as $n => $date) {
                         $this->on(max($date, Carbon::parse($paid[0]['issued_on'])->addDays(1)->toDateString()), fn () => $this->pay($year, (string) $family, $kind === 'balance' ? 'balance' : 'deposit', $kind === 'both', $n > 0));
-                    }
-                    foreach ($paid as $row) {
-                        $this->pays[$year][(string) $row['person']] = true;
                     }
                 }
             }
@@ -625,9 +619,6 @@ class TwoYearReplayTest extends TestCase
                 continue; // only adults with an own login register themselves, and once
             }
             $seen[$row['person']] = true;
-            if ($row['state'] === 'paid') {
-                $this->pays[-$year][(string) $row['person']] = true;
-            }
             $this->on(Carbon::parse($open)->addDays(1 + $n % 8)->toDateString(), function () use ($year, $adult): void {
                 $person = $this->adult($adult);
                 $user = self::loginOf($adult['email']);

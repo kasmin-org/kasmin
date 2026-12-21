@@ -511,12 +511,6 @@ parameters:
 			path: app/Filament/Resources/Automations/AutomationResource.php
 
 		-
-			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
-			identifier: callable.nonCallable
-			count: 2
-			path: app/Filament/Resources/Automations/AutomationResource.php
-
-		-
 			message: '#^Return type \(Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\ContactPoint\>\) of method App\\Filament\\Resources\\BadAddresses\\BadAddressResource\:\:getEloquentQuery\(\) should be compatible with return type \(Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\) of method Filament\\Resources\\Resource\<Illuminate\\Database\\Eloquent\\Model,Filament\\Resources\\ResourceConfiguration\>\:\:getEloquentQuery\(\)$#'
 			identifier: method.childReturnType
 			count: 1

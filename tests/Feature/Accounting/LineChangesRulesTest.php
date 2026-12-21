@@ -123,12 +123,14 @@ class LineChangesRulesTest extends TestCase
         app(Invoices::class)->cancel(Invoice::query()->findOrFail($entry->source_id), 'Ordered twice');
         $queries = [];
         DB::listen(function (QueryExecuted $q) use (&$queries) {
-            $queries[] = $q->sql;
+            // Without quotes and the prefix of the tables, so that the order reads the same on SQLite, MariaDB and MySQL.
+            $queries[] = str_replace(array_filter(['"', '`', DB::getTablePrefix()]), '', $q->sql);
         });
         $this->assertSame(0, $this->change([$entry], ['cost_center' => $this->camp->id])['changed']);
         $first = fn (string $needle) => array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, $needle)));
-        $this->assertLessThan($first('"periods"'), $first('from "invoices" where "invoices"."id" = ?'), 'the document before the periods');
-        $this->assertLessThan($first('"journal_entries"."id" in'), $first('"periods"'), 'the periods before the bookings');
+        $this->assertNotNull($first('from invoices where invoices.id = ?'));
+        $this->assertLessThan($first(' periods'), $first('from invoices where invoices.id = ?'), 'the document before the periods');
+        $this->assertLessThan($first('journal_entries.id in'), $first(' periods'), 'the periods before the bookings');
     }
 
     public function test_one_failing_booking_does_not_stop_the_others_and_long_names_fit(): void

@@ -3,6 +3,7 @@
 namespace App\Support\Finance;
 
 use App\Models\Account;
+use App\Models\ArchivedInvoice;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventInstallment;
@@ -286,8 +287,9 @@ class Invoices
      * no gaps. The row is only inserted while it is missing, for the same reason as in Journal::lockNumbering(): two requests at
      * once waited for each other, and one failed.
      *
-     * A number an invoice has already is never given again, whatever the settings say by now: the next number was set back, or {year} was
-     * added to the format in the middle of a year. Then it goes on after the highest one of this format.
+     * A number an invoice or an archived invoice has already is never given again, whatever the settings say by now: the next number was
+     * set back, {year} was added to the format in the middle of a year, or old invoices of this year were imported into the archive. Then
+     * it goes on after the highest one of this format.
      */
     private static function takeNumber(string $year): string
     {
@@ -302,7 +304,9 @@ class Invoices
         $format = str_replace('{year}', $year, (string) Settings::get('invoice_number_format'));
         $number = fn (int $next): string => str_replace('{number}', (string) $next, $format);
         // Read as it is now, also when this request has waited.
-        while (str_contains($format, '{number}') && Invoice::query()->where('number', $number($next))->lockForUpdate()->value('id') !== null) {
+        $taken = fn (string $candidate): bool => Invoice::query()->where('number', $candidate)->lockForUpdate()->exists()
+            || ArchivedInvoice::query()->where('number', $candidate)->exists();
+        while (str_contains($format, '{number}') && $taken($number($next))) {
             $next = max($next, self::highestNumber($format)) + 1;
         }
         Settings::set($range, (string) ($next + 1));
@@ -310,12 +314,12 @@ class Invoices
         return $number($next);
     }
 
-    /** The highest number given out in this format: 12 for "2027-{number}" after 2027-1 … 2027-12. */
+    /** The highest number given out in this format, by Kasmin or in the archive: 12 for "2027-{number}" after 2027-1 … 2027-12. */
     private static function highestNumber(string $format): int
     {
         $pattern = '/^'.str_replace(preg_quote('{number}', '/'), '(\d{1,15})', preg_quote($format, '/')).'$/D';
 
-        return (int) Invoice::query()->whereNotNull('number')->pluck('number')
+        return (int) Invoice::query()->whereNotNull('number')->pluck('number')->concat(ArchivedInvoice::query()->pluck('number'))
             ->max(fn (mixed $number): int => is_string($number) && preg_match($pattern, $number, $found) === 1 ? (int) $found[1] : 0);
     }
 

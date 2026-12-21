@@ -70,9 +70,16 @@ class InvoiceArchive
         return $result;
     }
 
-    /** The own numbering continues after the highest imported number (only ever upwards). */
+    /**
+     * The own numbering continues after the highest imported number (only ever upwards). With {year} in the format every year
+     * of the archive gets its own range after its highest number (2027-142 imported: the next invoice of 2027 is 2027-143); the
+     * answer is then the next number of the newest of these years.
+     */
     public function continueNumbering(): ?int
     {
+        if (Invoices::perYear()) {
+            return $this->continueYearlyNumbering();
+        }
         $highest = 0;
         foreach (ArchivedInvoice::query()->pluck('number') as $number) {
             if (preg_match_all('/\d+/', (string) $number, $m) > 0) {
@@ -80,12 +87,35 @@ class InvoiceArchive
                 $highest = max($highest, $last < 100000000 ? $last : 0);
             }
         }
-        if ($highest === 0 || Invoices::perYear() || $highest < Settings::int('invoice_next_number')) {
+        if ($highest === 0 || $highest < Settings::int('invoice_next_number')) {
             return null;
         }
         Settings::set('invoice_next_number', (string) ($highest + 1));
 
         return $highest + 1;
+    }
+
+    /** continueNumbering() for a format with {year}: the archived numbers of this format, per year. */
+    private function continueYearlyNumbering(): ?int
+    {
+        $format = (string) Settings::get('invoice_number_format');
+        $pattern = '/^'.str_replace([preg_quote('{year}', '/'), preg_quote('{number}', '/')], ['(?<year>\d{4})', '(?<number>\d{1,15})'], preg_quote($format, '/')).'$/D';
+        $highest = [];
+        foreach (ArchivedInvoice::query()->pluck('number') as $number) {
+            if (is_string($number) && preg_match($pattern, $number, $found) === 1) {
+                $highest[$found['year']] = max($highest[$found['year']] ?? 0, (int) $found['number']);
+            }
+        }
+        $next = null;
+        ksort($highest);
+        foreach ($highest as $year => $number) {
+            if ($number + 1 > Settings::int('invoice_next_number_'.$year)) {
+                Settings::set('invoice_next_number_'.$year, (string) ($number + 1));
+            }
+            $next = Settings::int('invoice_next_number_'.$year);
+        }
+
+        return $next;
     }
 
     /**

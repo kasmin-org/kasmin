@@ -69,7 +69,7 @@ return [
         'legal_footer' => 'Fußzeile (Impressum)', 'legal_footer_hint' => 'Erscheint auf jeder Rechnung, z. B. Vereinsregisternummer, Sitz, Kontakt.',
         'bank' => 'Bankverbindung', 'bank_name' => 'Bank', 'bic_hint' => 'Optional; wird im QR-Code mitgegeben.', 'iban_invalid' => 'Die IBAN ist ungültig.',
         'invoices' => 'Rechnungen', 'number_format' => 'Nummernformat', 'number_format_hint' => '{number} = laufende Nummer, {year} = Jahr, z. B. R{number} oder {year}-{number}. Mit {year} beginnt die Zählung jedes Jahr mit 1.',
-        'next_number' => 'Nächste Nummer', 'next_number_hint' => 'Nach einem Import alter Rechnungen auf die nächste freie Nummer setzen.', 'due_days' => 'Zahlungsziel (Tage)',
+        'next_number' => 'Nächste Nummer', 'next_number_hint' => 'Mit {year} im Format die nächste Nummer des laufenden Jahres. Nummern, die schon vergeben oder im Rechnungsarchiv sind, überspringt Kasmin.', 'due_days' => 'Zahlungsziel (Tage)',
         'reminder_before' => 'Erinnerung vor Fälligkeit (Tage)', 'reminder_before_hint' => '0 = keine Erinnerung vor Fälligkeit.',
         'overdue_days' => 'Mahnungen nach … Tagen', 'overdue_days_hint' => 'Durch Komma getrennt, z. B. 7,21.', 'attach_paid' => 'Bezahlte Rechnung an Zahlungsbestätigung anhängen',
         'ai' => 'KI-Assistenten', 'ai_processing' => 'KI-Verarbeitung erlaubt',

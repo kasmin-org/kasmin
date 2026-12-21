@@ -8,9 +8,12 @@ use App\Filament\Support\SettingsPage;
 use App\Filament\Support\Switches\InstantSwitch;
 use App\Models\DocumentTemplate;
 use App\Models\Person;
+use App\Support\Accounting\Chart;
 use App\Support\Auth\Permissions;
 use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\Iban;
+use App\Support\Finance\Invoices;
+use App\Support\LocalTime;
 use App\Support\Mail\Letters;
 use App\Support\Settings;
 use BackedEnum;
@@ -123,6 +126,39 @@ class InvoiceSettingsPage extends SettingsPage
     private function severalInvoiceTemplates(): bool
     {
         return once(fn (): bool => DocumentTemplate::query()->where('kind', 'invoice')->count() > 1);
+    }
+
+    /**
+     * With {year} in the format the field "Next number" is the next number of the current year, which counts on its own.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function filling(array &$data): void
+    {
+        if (Invoices::perYear()) {
+            $data['invoice_next_number'] = Settings::get(self::yearRange()) ?? '1';
+        }
+    }
+
+    /** @param  array<string, mixed>  $data */
+    protected function persist(array $data): void
+    {
+        $format = $data['invoice_number_format'] ?? Settings::get('invoice_number_format');
+        if (array_key_exists('invoice_next_number', $data) && is_string($format) && str_contains($format, '{year}')) {
+            // Only a number changed on this page: an invoice issued meanwhile has moved the range on, saving another field keeps it.
+            $loaded = $this->savedData['invoice_next_number'] ?? null;
+            if (Chart::int($data['invoice_next_number']) !== Chart::int($loaded)) {
+                Settings::set(self::yearRange(), (string) Chart::int($data['invoice_next_number']));
+            }
+            unset($data['invoice_next_number']); // the range over the years stays as it is
+        }
+        parent::persist($data);
+    }
+
+    /** The range of the numbers of the current year (Invoices::takeNumber()). */
+    private static function yearRange(): string
+    {
+        return 'invoice_next_number_'.LocalTime::now()->format('Y');
     }
 
     protected function storing(string $key, mixed $value): mixed

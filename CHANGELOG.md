@@ -459,7 +459,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   cash accounts* are gone. REST: `account` and `account_difference` of a fund and `funds`/`funds_difference` of a bank account are gone;
   `account` sent to `POST|PATCH /accounting/funds` is ignored. MCP `create_fund`, `update_fund`, `list_funds` likewise.
 - **The switch *Own numbers per year* is gone: the number format decides.** With `{year}` in it the invoice numbers start with 1 every year
-  (2027-1 … 2028-1), without it they run on over the years. A number given once is never given again
+  (2027-1 … 2028-1), without it they run on over the years; *Next number* is then the next number of the current year. A number given
+  once – also one of the invoice archive – is never given again; importing the archive continues every year after its highest number
   ([Invoices](docs/admin/invoices.md#1-organisation-data)).
 - **BREAKING: the switch *Use account numbers* is gone.** Every account has the field *Number (optional)*; an account shows its number
   whenever it has one, and the overview offers *Sort by account number* once an account has a number. The export for the tax adviser

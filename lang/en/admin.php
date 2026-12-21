@@ -69,7 +69,7 @@ return [
         'legal_footer' => 'Footer (legal notice)', 'legal_footer_hint' => 'Shown on every invoice, e.g. register number, seat, contact.',
         'bank' => 'Bank account', 'bank_name' => 'Bank', 'bic_hint' => 'Optional; included in the QR code.', 'iban_invalid' => 'The IBAN is not valid.',
         'invoices' => 'Invoices', 'number_format' => 'Number format', 'number_format_hint' => '{number} = sequential number, {year} = year, e.g. R{number} or {year}-{number}. With {year} the numbers start with 1 every year.',
-        'next_number' => 'Next number', 'next_number_hint' => 'After importing old invoices, set this to the next free number.', 'due_days' => 'Payment term (days)',
+        'next_number' => 'Next number', 'next_number_hint' => 'With {year} in the format the next number of the current year. Kasmin skips numbers given already or in the invoice archive.', 'due_days' => 'Payment term (days)',
         'reminder_before' => 'Reminder before due date (days)', 'reminder_before_hint' => '0 = no reminder before the due date.',
         'overdue_days' => 'Reminders after … days', 'overdue_days_hint' => 'Comma-separated, e.g. 7,21.', 'attach_paid' => 'Attach the paid invoice to the payment confirmation',
         'ai' => 'AI assistants', 'ai_processing' => 'AI processing allowed',

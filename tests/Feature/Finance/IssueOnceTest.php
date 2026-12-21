@@ -5,6 +5,7 @@ namespace Tests\Feature\Finance;
 use App\Filament\Pages\InvoiceSettingsPage;
 use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Filament\Resources\Invoices\Pages\ViewInvoice;
+use App\Models\ArchivedInvoice;
 use App\Models\Event;
 use App\Models\Invoice;
 use App\Models\OutgoingMail;
@@ -12,6 +13,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Finance\Corrections;
+use App\Support\Finance\InvoiceArchive;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\NoDraft;
 use App\Support\Install\Defaults;
@@ -139,6 +141,31 @@ class IssueOnceTest extends TestCase
         $this->assertSame("5/{$year}", $issue('Eva'));
         Settings::set('invoice_number_format', 'R{number}');
         $this->assertSame(['R1', '2'], [$issue('Fee'), Settings::get('invoice_next_number')]);
+    }
+
+    /** Old invoices of this year imported into the archive with a format with {year}: their numbers are never given again. */
+    public function test_numbers_per_year_skip_the_numbers_of_the_archive(): void
+    {
+        $year = LocalTime::now()->format('Y');
+        Settings::set('invoice_number_format', '{year}-{number}');
+        foreach (['1', '2', '142'] as $n) {
+            ArchivedInvoice::query()->create(['number' => $year.'-'.$n, 'payer_name' => 'Old', 'total_cents' => 1000, 'status' => 'paid']);
+        }
+        ArchivedInvoice::query()->create(['number' => '2020-17', 'payer_name' => 'Old', 'total_cents' => 1000, 'status' => 'paid']);
+        $issue = fn (string $name): ?string => $this->invoices->issue($this->draft($name))->number;
+        // Even without continueNumbering() (the range of the year still at 1): no number of the archive again.
+        $this->assertSame($year.'-143', $issue('Ann'));
+        // The import continues every year of the archive after its highest number.
+        Settings::set('invoice_next_number_'.$year, '1');
+        $this->assertSame(143, app(InvoiceArchive::class)->continueNumbering(), 'the newest year of the archive');
+        $this->assertSame(['18', '143'], [Settings::get('invoice_next_number_2020'), Settings::get('invoice_next_number_'.$year)]);
+        $this->assertSame($year.'-144', $issue('Ben'));
+
+        // "Next number" on the settings page is the number of the current year while the format has {year}.
+        $page = Livewire::test(InvoiceSettingsPage::class)->assertSet('data.invoice_next_number', '145');
+        $page->set('data.invoice_next_number', 2)->call('save', 'section-1')->assertHasNoErrors();
+        $this->assertSame(['2', '1'], [Settings::get('invoice_next_number_'.$year), Settings::get('invoice_next_number')]);
+        $this->assertSame($year.'-145', $issue('Cem'), 'set back by hand: still no number twice');
     }
 
     /** The year ends while the request waits for its turn: range, year and day of the invoice stay together. */

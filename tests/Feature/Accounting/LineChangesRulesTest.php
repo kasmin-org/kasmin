@@ -124,7 +124,7 @@ class LineChangesRulesTest extends TestCase
         $queries = [];
         DB::listen(function (QueryExecuted $q) use (&$queries) {
             // Without quotes and the prefix of the tables, so that the order reads the same on SQLite, MariaDB and MySQL.
-            $queries[] = str_replace(array_filter(['"', '`', DB::getTablePrefix()]), '', $q->sql);
+            $queries[] = str_replace(DB::getTablePrefix() !== '' ? ['"', '`', DB::getTablePrefix()] : ['"', '`'], '', $q->sql);
         });
         $this->assertSame(0, $this->change([$entry], ['cost_center' => $this->camp->id])['changed']);
         $first = fn (string $needle) => array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, $needle)));

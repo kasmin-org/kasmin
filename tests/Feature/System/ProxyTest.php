@@ -416,6 +416,8 @@ class ProxyTest extends TestCase
     public function test_cloudflare_chosen_with_requests_directly_but_none_through_it_is_reported(): void
     {
         $this->administrator();
+        // Only a request that names the host of the installation counts; the requests below name localhost, whatever APP_URL says.
+        config(['app.url' => 'http://localhost', 'kasmin.app_url' => 'http://localhost']);
         $cache = $this->useCacheFile();
         $this->travelTo('2027-03-01 10:00');
         $this->storeCloudflareList();

@@ -625,7 +625,7 @@ switch it on in the settings when you need it.
 Where it appears: here, in the [README](https://github.com/kasmin-org/kasmin#disclaimer), in the set-up script, in the
 web installer (confirmed before installing, and the confirmation is stored with the installation) and in the admin
 interface under *Administration → System → System status → About Kasmin*, which also shows who confirmed it and when
-(see [System](../../administration/system.md#about-kasmin-and-the-disclaimer)). The licence itself already excludes warranty and liability
+(see [System](../../administration/system.md#read-the-system-status)). The licence itself already excludes warranty and liability
 as far as the law allows; this text says it plainly once more. It is not legal advice – if you need certainty, have it
 checked by a lawyer.
 

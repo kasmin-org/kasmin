@@ -1,169 +1,123 @@
 # Rollen und Rechte
 
-## Rollen zuweisen
+## Wofür ist das?
 
-*Personen → Person → Rollen* (nur Administratorinnen und Administratoren): Rolle, von, bis. Eine Person, die eine Rolle für die
-Verwaltung bekommt, meldet sich mit ihrer E-Mail-Adresse an ([Anmelden](login.md#wer-sich-anmelden-darf)). Bitte ernennen Sie
-mindestens **zwei Administratorinnen oder Administratoren**, damit die Organisation nicht von einer Person abhängt. Die letzte
-Administration kann nicht entfernt werden.
+Die Anmeldung gibt jeder Person nur ihre eigenen Daten im Portal. **Was jemand in der Verwaltung sehen und ändern darf, bestimmt
+allein seine Rolle.** Eine Rolle legt für zehn Bereiche fest, ob die Person nichts sieht, nur **ansehen** oder auch **bearbeiten**
+darf. Eine Gruppe gibt nie Rechte, gleich wer darin ist.
 
-Eine Rolle bekommt immer **eine Person**. Eine Gruppe gibt nie Rechte, egal wer darin ist. Dass eine Rolle nur für eine Zeit gilt, sagt
-*bis*; eine Rolle, die [nur für eigene Veranstaltungen](#nur-eigene-veranstaltungen) gilt, lässt sich für eine Veranstaltung geben.
+Rollen und ihre Zuweisung verwalten nur **Administratorinnen und Administratoren**.
 
-**Das Team einer Veranstaltung:** Geben Sie jeder Person einmal die Rolle *Team* (oder *Leitung*), ohne Veranstaltung, und melden Sie
-sie im Team der Veranstaltung an. Die Rolle gilt dann für jede Veranstaltung, in deren Team die Person ist, bis einige Zeit nach
-dem Ende – im nächsten Jahr reicht die Anmeldung:
+## Die Rollen im Überblick
 
-```
- Alex   Rolle Team (ohne Veranstaltung)   im Team von „Ferienlager 2027“     → sieht Ferienlager 2027, sonst nichts
- Bo     Rolle Team (ohne Veranstaltung)   bei keiner Veranstaltung angemeldet → sieht nichts
- Cleo   keine Rolle                       im Team von „Ferienlager 2027“     → sieht nichts: Die Anmeldung allein gibt keine Rechte
-```
+Kasmin bringt acht Rollen mit. Sie lassen sich ändern, und Sie können eigene anlegen.
 
-## Rechte
+| Rolle | Gilt für | Darf |
+|---|---|---|
+| Administration | alles | alles, und als Einzige: Rollen, API-Tokens, Webhooks, Systemstatus, Globale Einstellungen, E-Mail-Versand (Mailkonten), die Notfall-Sperre einer Anmeldung |
+| Vorstand | alles | in allen Bereichen bearbeiten außer *Gesundheitsdaten* und *Protokoll* |
+| Finanzen | alles | *Finanzen* bearbeiten, *Personen* ansehen, bei Veranstaltungen die Preise, die Rechnungs- und Buchhaltungseinstellungen |
+| Gesundheitsdaten | alles | *Gesundheitsdaten* bearbeiten, *Personen* und *Veranstaltungen* ansehen |
+| Leitung | nur eigene Veranstaltungen | *Personen* ansehen, *Veranstaltungen* bearbeiten; sieht im Verlauf einer Person die Änderungen der Anmeldungen |
+| Veranstalter:in | nur eigene Veranstaltungen | wie die Leitung, und darf eigene Veranstaltungen anlegen |
+| Team | nur eigene Veranstaltungen | **kein Zugang zur Verwaltung**; im Portal *Meine Veranstaltungen (Team)* |
+| Rechnungsprüfung | alles | *Finanzen* und deren Teil des Protokolls ansehen, nichts ändern |
 
-*Administration → Rollen* (nur Administratorinnen und Administratoren): Zugriff pro Bereich – kein Zugriff, ansehen oder bearbeiten –
-und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht denselben Namen haben). Voreinstellung:
+Die zehn Bereiche heißen: *Personen und Gruppen*, *Veranstaltungen und Teilnehmende*, *Formulare*, *Finanzen*, *Aussendungen und
+Mailprotokoll*, *Automatisierungen*, *Einstellungen*, *Datenschutz und Einwilligungen*, *Gesundheitsdaten* und *Protokoll*.
+*Ansehen* heißt ansehen: Kein Knopf, der etwas ändert, wird gezeigt, und der Server lehnt eine Änderung ohnehin ab.
 
-| Bereich | Administration | Vorstand | Finanzen | Gesundheitsdaten | Leitung | Rechnungsprüfung | Veranstalter:in |
-|---|---|---|---|---|---|---|---|
-| Personen und Gruppen | bearbeiten | bearbeiten | ansehen | ansehen | ansehen | – | ansehen (nur eigene) |
-| Veranstaltungen und Teilnehmende | bearbeiten | bearbeiten | nur Preise | ansehen | bearbeiten | ansehen | bearbeiten (nur eigene, darf sie anlegen) |
-| Formulare | bearbeiten | bearbeiten | – | – | – | – | – |
-| Finanzen | bearbeiten | bearbeiten | bearbeiten | – | – | ansehen | – |
-| Aussendungen und Mailprotokoll | bearbeiten | bearbeiten | – | – | – | – | – |
-| Automatisierungen | bearbeiten | bearbeiten | – | – | – | – | – |
-| Einstellungen | bearbeiten | bearbeiten | Rechnungs- und Buchhaltungseinstellungen | – | – | – | – |
-| Datenschutz und Einwilligungen | bearbeiten | bearbeiten | – | – | – | – | – |
-| Gesundheitsdaten | bearbeiten | – | – | bearbeiten | – | – | – |
-| Protokoll | bearbeiten | – | – | – | ansehen (*Veranstaltungen und Anmeldungen*, eigene Veranstaltungen, nur im Verlauf) | ansehen (*Finanzen und Buchhaltung*) | – |
+## Beispiel
 
-Die **Mailkonten** (*Administration → E-Mail-Versand*: Server, Zugang, Absender) bearbeitet nur die Rolle **Administration**, auch wenn
-eine andere Rolle *Einstellungen: bearbeiten* hat. Wer ein Mailkonto ändern kann, könnte den Server auf einen eigenen umstellen – Kasmin
-würde ihm beim nächsten Versand das gespeicherte Passwort schicken.
+Der **Musikverein Musterdorf** hat vier Rollenträger:innen:
 
-Die Spalte **Veranstalter:in** gilt **nur für eigene Veranstaltungen** ([unten](#nur-eigene-veranstaltungen)) und darf
-Veranstaltungen anlegen (*Darf eigene Veranstaltungen anlegen*, [Delegieren](#eigene-veranstaltungen-anlegen-delegieren)).
-Beispiel: Die Leiterin der Theatergruppe hat die Rolle. Sie legt das Probenwochenende im März mit sich als veranstaltender
-Person an, bearbeitet es und sieht seine 14 Teilnehmenden und deren Erziehungsberechtigte (*Personen: ansehen*, nur diese). Das
-Ferienlager, das sie nicht veranstaltet, sieht sie nicht; ebenso keine Sicherheitsblätter, Rechnungen oder Aussendungen. Für die
-Gesundheitsdaten ihrer Teilnehmenden braucht sie zusätzlich *Gesundheitsdaten* in der Rolle und die Rolle für die Veranstaltung
-(*Person → Rollen → Veranstaltung*) – veranstaltende Person zu sein genügt dafür nicht.
+| Person | Rolle | Was sie sieht |
+|---|---|---|
+| Anna Beispiel | Administration | alles |
+| Bernd Muster (Obmann) | Vorstand | alles außer Gesundheitsdaten und Protokoll |
+| Clara Muster (Kassierin) | Finanzen | Buchhaltung, Rechnungen, Zahlungen; Personen nur zum Ansehen |
+| Dora Beispiel (Obfrau der Jugendkapelle) | Veranstalter:in | legt das Konzert im März an und bearbeitet es; sieht dessen 14 Mitwirkende, aber keine anderen Veranstaltungen, Rechnungen oder Aussendungen |
 
-Nur für Administratorinnen und Administratoren, gleich welche Rechte eine Rolle hat: Rollen, API-Tokens, Webhooks, Systemstatus,
-öffentliche Adresse, Zeitzone und KI-Einstellungen und die Notfall-Sperre einer Anmeldung.
+Für Gesundheitsdaten ihrer Mitwirkenden bräuchte Dora zusätzlich das Recht *Gesundheitsdaten* in ihrer Rolle und die Rolle für diese
+Veranstaltung. Veranstaltende Person zu sein genügt dafür nicht.
 
-**Rollen und API-Tokens.** Ein Token handelt für die Administratorin oder den Administrator, die oder der es erstellt hat, aber
-nur mit den angekreuzten Scopes. Der Dialog *Token anlegen* zeigt sie nach Bereichen wie die Zeilen oben –
-*Personen*, *Veranstaltungen*, *Gesundheitsdaten*, *Kommunikation*, *Buchhaltung*, *Automationen*,
-*Administration* – mit den Spalten *Lesen*, *Schreiben* und *Admin* und einer Zeile *Global / Alles*, die nie Gesundheitsdaten
-oder SEPA-Dateien enthält. Beispiel: Ein Token für die Website der Organisation braucht nur *Veranstaltungen: Lesen*, eines für
-die Buchhaltungssoftware *Buchhaltung: Lesen*. Einzelheiten und die Vorlagen:
-[API → Scopes wählen](../../api/tokens.md#choose-the-scopes).
+## So geht’s
 
-*Ansehen* heißt ansehen: Kein Knopf, der etwas ändert, wird gezeigt – auch kein Löschen –, und der Server lehnt eine Änderung ohnehin ab.
+### Eine Rolle zuweisen
 
-## Protokoll: die Kategorien der Bereiche
+1. *Personen → Person*, Reiter **Rollen**, **Rolle zuweisen** (nur Administrator:innen).
+2. Wählen Sie die **Rolle**. Bei einer Rolle für eigene Veranstaltungen können Sie eine **Veranstaltung** wählen; ohne Veranstaltung
+   gilt sie für jede Veranstaltung, in deren Team die Person ist.
+3. Tragen Sie **Von** und **Bis** ein, wenn die Rolle nur eine Zeit lang gilt.
 
-Jeder Eintrag des Protokolls hat eine von zehn Kategorien – von *Anmeldung und Sicherheit* bis *Einstellungen und System* (die Liste mit
-Beispielen: [Datenschutz](privacy.md#kategorien-des-protokolls)). Eine Rolle mit dem Recht *Protokoll* sieht die Kategorien der **Bereiche,
-die sie sehen darf**; Einträge der anderen Kategorien sieht sie **nicht**: nicht in der Liste, nicht in den Details, nicht im Filter, nicht in
-einem Export (Excel, CSV, PDF) und nicht über REST und MCP.
+Ernennen Sie mindestens **zwei Administrator:innen**, damit der Verein nicht an einer Person hängt. Die letzte Administration lässt
+sich nicht entfernen. Eine Person mit Verwaltungsrolle meldet sich wie alle mit ihrer E-Mail-Adresse an
+([Anmelden](login.md)); jede ihrer Anmeldungen wird allen Administrator:innen gemeldet.
 
-| Kategorie | Sichtbar mit dem Bereich |
-|---|---|
-| *Anmeldung und Sicherheit*, *Einstellungen und System* | Einstellungen |
-| *Personen und Mitgliedschaften* | Personen und Gruppen |
-| *Veranstaltungen und Anmeldungen* | Veranstaltungen und Teilnehmende |
-| *Formulare* | Formulare |
-| *Gesundheitsdaten* | Gesundheitsdaten |
-| *Finanzen und Buchhaltung* | Finanzen |
-| *Mail und Aussendungen* | Aussendungen und Mailprotokoll |
-| *Automatisierungen und Freigaben* | Automatisierungen |
-| *Datenschutz* | Datenschutz und Einwilligungen |
+### Eine eigene Rolle anlegen oder ändern
 
-```text
-Rolle „Gesundheitsdaten“   Personen: ansehen, Veranstaltungen: ansehen, Gesundheitsdaten: bearbeiten, Protokoll: ansehen
-  sieht:       form.viewed (Sicherheitsblatt), EmergencyContact.updated, Person.updated, Participation.updated …
-  sieht nicht: login.succeeded, journal.posted, privacy.data_exported …
-```
+1. *Administration → Rollen*, **Rolle anlegen** oder bei einer Rolle **Bearbeiten**.
+2. Geben Sie einen **Namen** (jeder nur einmal) und stellen Sie bei **Zugang zur Verwaltung** ein, ob die Rolle die Verwaltung öffnet.
+3. Wählen Sie bei **Gilt für**: *Alles* oder *Nur eigene Veranstaltungen*.
+4. Wählen Sie bei jedem Bereich *Kein Zugriff*, *Ansehen* oder *Bearbeiten*.
+5. **Darf eigene Veranstaltungen anlegen** erlaubt, Veranstaltungen mit sich selbst als Veranstalter:in einzutragen und nur diese
+   zu bearbeiten ([Veranstaltungen anlegen](../events/calendar.md#mitgliedern-erlauben-eigene-veranstaltungen-anzulegen)).
 
-Wer mehrere Rollen hat, sieht, was sie zusammen öffnen. Eine Rolle nur für eigene Veranstaltungen sieht die Änderungen der Anmeldungen zu
-ihren Veranstaltungen im Verlauf einer Person. Administratorinnen und Administratoren sehen immer alles. Die Liste der Rollen nennt die
-Kategorien, z. B. *Protokoll (Ansehen: Finanzen und Buchhaltung)*.
+Rollen lassen sich nicht löschen. Wollen Sie eine nicht mehr verwenden, nehmen Sie ihr den Zugang zur Verwaltung oder weisen Sie
+sie niemandem zu.
 
-## Rechnungsprüfung
+## Gut zu wissen
 
-Die Rolle **Rechnungsprüfung** ist für die Rechnungsprüfer:innen eines Vereins gedacht, die jedes Jahr die Finanzen prüfen (siehe
-[Buchhaltung](../accounting/reports.md#welche-abschlüsse-braucht-eine-organisation)). Sie hat *Finanzen: ansehen* und *Protokoll: ansehen* – wer prüft,
-liest die ganze Buchhaltung und ihren Teil des Protokolls und ändert nichts:
+**Nur eigene Veranstaltungen.** Eine solche Rolle (*Leitung*, *Veranstalter:in*, *Team*) öffnet nur Veranstaltungen,
 
-| Kann lesen | Wo |
-|---|---|
-| jede Buchung mit ihren Zeilen, wer sie wann gebucht hat, und ihre **Belegdatei** (Foto oder PDF) | *Finanzen → Buchungen* (*Anzeigen*, *Beleg*) |
-| die Perioden: Daten, Stand, abgeschlossen am und von, Grund der letzten Wiedereröffnung, aktive Kostenstellen, Umlageschlüssel und – solange eine Periode offen ist – was ein Abschluss jetzt buchen würde | *Finanzen → Perioden → Details* |
-| jeden Bericht als Excel, CSV oder PDF, das **Berichtspaket** und den **Export für die Steuerberatung** | *Finanzen → Berichte* |
-| Auslagen mit ihren Belegen, Kontenplan (mit den Ständen der Bank- und Kassakonten und der Eröffnungsbilanz), Kostenstellen, Fonds | *Buchhaltung* |
-| Rechnungen (auch als PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv | *Buchhaltung* |
-| Veranstaltungen mit Preisen, Raten und Teilnehmenden, um sie mit den Rechnungen zu vergleichen | *Veranstaltungen* |
-| wer wann was gebucht, storniert, bezahlt, abgeschlossen oder wieder geöffnet hat, wer den Kontenplan oder ein Budget geändert hat, jeden Bericht, Export und geöffneten Beleg (`journal.posted`, `Invoice.updated`, `Budget.created`, `journal.receipt_viewed` …) | *Administration → Protokoll*, Kategorie *Finanzen und Buchhaltung* |
+- für die die Rolle der Person zugewiesen wurde,
+- bei denen die Person im Team ist (eine Teilnehmerrolle der Art *Team*; wer sich nur selbst anmeldet, zählt erst nach der
+  Bestätigung durch das Team), oder
+- die sie selbst veranstaltet (*Veranstaltet von*) – nur für *Veranstaltungen* und *Personen*.
 
-**Personenbezogene Daten** sieht die Rechnungsprüfung so weit, wie diese Seiten sie zeigen: Namen der Zahlenden und ihre Adresse im PDF
-der Rechnung, Zahlungen, wie sie von der Bank kamen (Name, IBAN, Verwendungszweck), Namen und IBANs bei Rückzahlungen, Namen, Zwecke und
-Belege von Auslagen, Namen in den offenen Posten und im Journal, Teilnehmende von Veranstaltungen mit Stand und ermäßigten
-Plätzen. Die Rechnungsprüfung sieht **nicht** die Personenseiten mit Kontaktdaten, Erziehungsberechtigten, Gruppen, Formulare und Sicherheitsblätter,
-Gesundheitsdaten, Mails und Aussendungen, den Rest des Protokolls (Anmeldungen, Änderungen an Personen, Gesundheitsdaten, Mails), die Datenschutzseiten (Löschanträge, Einwilligungen) und die Einstellungen, und
-sie kann nicht nach Personen suchen.
+Das gilt bis 180 Tage nach dem Ende (*Administration → Organisation → Eigene Veranstaltungen: Tage Zugriff nach dem Ende*). Die
+Person sieht deren Teilnehmende und Erziehungsberechtigte, Listen und Zeitplan, aber keine anderen Veranstaltungen, Gruppen, Importe,
+Statistiken, Aussendungen und keine anderen Personen. Die Anmeldung allein gibt keine Rechte: Wer nur im Team einer Veranstaltung
+steht, aber keine Rolle hat, sieht nichts.
 
-Jede Ansicht eines Belegs und jeder Download – Bericht, Berichtspaket, Export – wird im Protokoll vermerkt.
+**Das Protokoll.** Eine Rolle mit dem Recht *Protokoll* sieht die Einträge der Bereiche, die sie sehen darf – wer *Finanzen* sieht, sieht
+das Protokoll der Finanzen. Eine Auswahl der Kategorien gibt es nicht. In der Liste, den Details, dem Filter, jedem Export und über REST
+und MCP fehlen die anderen Einträge. Wer mehrere Rollen hat, sieht, was sie zusammen öffnen. Nur eine Rolle für eigene Veranstaltungen
+öffnet die Seite *Audit-Protokoll* nie. Die Kategorien stehen unter [Datenschutz](privacy.md#das-audit-protokoll).
 
-Ohne Protokoll: *Protokoll* der Rolle auf *Kein Zugriff* stellen.
+**Die Rechnungsprüfung.** Sie ist für die Prüfer:innen gedacht, die jedes Jahr die Finanzen kontrollieren ([Buchhaltung](../accounting/reports.md)).
+Sie liest Buchungen samt Belegen, Perioden, Berichte, das Berichtspaket und den Export für die Steuerberatung, Rechnungen, Zahlungen,
+Auslagen und das Protokoll der Finanzen. Sie sieht keine Personenseiten, Formulare, Sicherheitsblätter, Mails und Aussendungen, keine
+Datenschutzseiten und keine Einstellungen, und sie kann nicht nach Personen suchen. Jedes Öffnen eines Belegs und jeder Export steht im
+Protokoll.
 
-## Geschützte Anmelde-Adressen
+**E-Mail-Versand.** Mailkonten (Server, Zugang, Absender) bearbeiten nur Administrator:innen, auch wenn eine andere Rolle *Einstellungen*
+bearbeiten darf. Wer ein Mailkonto ändern kann, könnte den Server umstellen und Kasmin das gespeicherte Passwort schicken lassen.
 
-Die E-Mail-Adresse einer Person mit Verwaltungsrolle ist der Schlüssel zur Verwaltung. Nur Administratorinnen und Administratoren
-und die Person selbst können sie ändern. Das gilt auch für Importe und für das Zusammenführen doppelter Einträge. Nur
-Administratorinnen und Administratoren können eine solche Person löschen.
+**Die Adresse einer Person mit Verwaltungsrolle.** Sie ist der Schlüssel zur Verwaltung. Nur Administrator:innen und die Person selbst
+ändern sie, und nur Administrator:innen löschen so eine Person.
 
-Für alle, auch ohne Rolle: Eine **bestätigte** Anmelde-Adresse kann im Formular der Person und über REST, MCP und den Import nicht
-geändert oder entfernt werden (`422`); die Person ändert sie im Portal mit einem Bestätigungslink. **Solange die Anmeldung
-gesperrt ist**, dürfen Administrator:innen sie im Formular der Person entfernen oder ersetzen – für den Fall, dass jemand Fremdes das
-Postfach übernommen hat. Siehe [Anmelden](login.md#geschützte-anmelde-adressen).
+**Was nicht an Rollen hängt.**
 
-Die **Notfall-Sperre** (*Anmeldung vorübergehend sperren*) gibt es nur für Administrator:innen, gleich welche Rechte eine Rolle hat:
-Sie beendet sofort alle Sitzungen, Links und API-Tokens der Person. Die eigene Anmeldung lässt sich nicht sperren, und die letzte
-Administratorin oder der letzte Administrator, die oder der sich anmelden kann, auch nicht ([Anmelden](login.md#notfall-sperre)).
+- Erziehungsberechtigte sehen die Anmeldungen und Angaben ihrer Kinder im Portal bis zum 18. Geburtstag; das ist eine feste Regel
+  ([Kinder und Erziehungsberechtigte](../people/families.md)).
+- Die **Mitgliedsnummer** ändert, wer Personen bearbeiten darf ([Stammdatenfelder](../people/person-fields.md)).
+- Ein **API-Token** handelt für die Administratorin oder den Administrator, die oder der es erstellt hat, und nur mit den angekreuzten
+  Bereichen ([Tokens](../api/tokens.md)).
 
-## Nur eigene Veranstaltungen
+## Typische Fehler
 
-Eine Rolle kann für **Alles** gelten oder **Nur eigene Veranstaltungen** (*Administration → Rollen → Gilt für*). Die Rollen
-*Leitung* und *Team* sind auf eigene Veranstaltungen eingestellt; eine Administratorin oder ein
-Administrator kann das ändern.
+- **Jemand im Team sieht nichts.** Das Team einer Veranstaltung gibt keine Rechte. Weisen Sie der Person die Rolle *Team* zu, einmal,
+  ohne Veranstaltung.
+- **Die Leitung sieht die Gesundheitsdaten nicht.** Dafür braucht es das Recht *Gesundheitsdaten* in der Rolle, und die Rolle muss für
+  die Veranstaltung gelten.
+- **Die Rolle lässt sich nicht entfernen.** Es ist die letzte Administration, die sich anmelden kann.
+- **Die Kassierin ändert Mailkonten nicht.** Das ist gewollt; nur Administrator:innen tun es.
 
-Eigene Veranstaltungen sind Veranstaltungen,
+## Verwandte Themen
 
-- für die die Rolle zugewiesen wurde (*Person → Rollen → Veranstaltung*),
-- an denen die Person in einer Rolle der Art *Team* teilnimmt ([Teilnehmerrollen](../events/events.md)), z. B.
-  im Team oder als Nachwuchs-Betreuung. Wer sich nur selbst angemeldet hat, zählt erst, wenn das Team die Anmeldung bestätigt, und
-- die die Person **veranstaltet** (Feld *Veranstaltet von* der Veranstaltung, 0.36) – nur für die Bereiche *Veranstaltungen*
-  und *Personen*; *Gesundheitsdaten*, *Finanzen* und die anderen brauchen die Rolle für die Veranstaltung oder einen bestätigten Platz
-  im Team.
-
-Sie zählen bis 180 Tage nach dem Ende (*Administration → Organisation → Eigene Veranstaltungen: Tage Zugriff nach dem Ende*). Personen mit einer solchen Rolle sehen diese Veranstaltungen, deren Teilnehmende und die Erziehungsberechtigten dieser Teilnehmenden,
-die Listen und den Zeitplan. Hat sich ein Kind selbst angemeldet, wird seine erziehungsberechtigte Person nicht angezeigt. Alles andere ist gesperrt: andere
-Veranstaltungen, Gruppen, Importe, Statistik, Aussendungen, die Liste „Zu erledigen“ und die Suche nach anderen Personen.
-Gesundheitsdaten brauchen zusätzlich das Recht *Gesundheitsdaten* in der Rolle und gelten dann ebenfalls nur
-für die eigenen Veranstaltungen.
-
-**Personen mit der Rolle *Team*** haben keinen Zugang zur Verwaltung. Sie finden *Meine Veranstaltungen (Team)* im Portal, mit Teilnehmenden, Kontakten,
-Busliste und Geburtstagen. Jede Ansicht wird protokolliert, und ein Link in einer Mail reicht nicht, um sie zu öffnen.
-
-## Eigene Veranstaltungen anlegen (Delegieren)
-
-Der Schalter **Darf eigene Veranstaltungen anlegen** einer Rolle (*Administration → Rollen*) lässt Personen Veranstaltungen mit
-sich selbst als veranstaltender Person eintragen und nur diese bearbeiten – z. B. die Leitungen von Gruppen oder Kreisen. Die
-Standardrolle **Veranstalter:in** hat ihn (nur eigene Veranstaltungen, *Personen: Ansehen*, *Veranstaltungen: Bearbeiten*).
-**Alle** Veranstaltungen zu bearbeiten bleibt *Veranstaltungen: Bearbeiten* mit *Gilt für: alles*; Administrator:innen und diese
-Rollen tragen jede Person als veranstaltende Person ein. Einzelheiten,
-Beispiele und die Regeln für REST/MCP: [Wiederkehrende Termine, Kalender und veranstaltende
-Personen](../events/calendar.md#mitgliedern-erlauben-eigene-veranstaltungen-anzulegen).
+- [Anmelden](login.md)
+- [Datenschutz und Audit-Protokoll](privacy.md)
+- [Veranstaltungen anlegen](../events/calendar.md#mitgliedern-erlauben-eigene-veranstaltungen-anzulegen)
+- [Buchhaltung: Berichte](../accounting/reports.md)
+- [API: Tokens](../api/tokens.md)

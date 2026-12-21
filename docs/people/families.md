@@ -80,7 +80,7 @@ administration, never in the portal. If a contact has no phone number, for examp
 *Administration → Organisation → Children and legal guardians → Own login from age* (6 to 18, default **14**). From this age the legal
 guardian gives the child its own login address on the page of the child in the portal. The child then reads its forms but does not change them and
 does not cancel registrations of its parents. Before that age no child can log in; there is no exception for a single child. A child without a date of birth counts as old enough.
-More under [Logging in](../administration/login.md#children-and-the-minimum-age).
+More under [Logging in](../administration/login.md#change-the-minimum-age).
 
 ## The family and what it does
 

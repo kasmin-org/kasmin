@@ -64,7 +64,7 @@ Veranstaltung nur einmal erlaubt. Reiter *Rollen und Plätze* → **Rolle hinzuf
 | Feld | Bedeutung |
 |---|---|
 | **Name** | steht im Portal, in Listen, Mails und auf Rechnungen |
-| **Art der Rolle** | **Teilnahme** oder **Team**. Team: Wer so eingetragen ist, sieht die Veranstaltung auch mit einer Rolle „nur eigene Veranstaltungen“ ([Rollen](../administration/roles.md#nur-eigene-veranstaltungen)) und wird bei Einteilungen zuerst verteilt |
+| **Art der Rolle** | **Teilnahme** oder **Team**. Team: Wer so eingetragen ist, sieht die Veranstaltung auch mit einer Rolle „nur eigene Veranstaltungen“ ([Rollen](../administration/roles.md#gut-zu-wissen)) und wird bei Einteilungen zuerst verteilt |
 | **Plätze** | leer = unbegrenzt |
 | **Reserveplätze** | werden nicht vergeben; die Warteliste beginnt früher ([Reserveplätze](registration.md#reserveplätze-vergeben)) |
 | **Mindestalter**, **Höchstalter** | zählen am Beginn der Veranstaltung oder am **Stichtag für das Alter** |

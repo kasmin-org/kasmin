@@ -163,7 +163,7 @@ Everything else – logging in with a code, the overview, invoices, the other fo
 | **30 seconds** per request (`max_execution_time`) | long tasks work in blocks of 20 seconds; the cron job measures how long a call may run ([above](../cron.md#how-kasmin-measures-the-budget)) |
 | a cron job, every minute or every 5 minutes (**mandatory**) | mail queue, reminders, automations, backups, automatic updates, long tasks in blocks ([above](../cron.md)) |
 | JavaScript in the browser of administrators | the administration ([above](#javascript)) |
-| any time zone of the server, PHP or database | nothing: Kasmin works in UTC on every connection and stores times in UTC; times are shown in the time zone of the settings ([System → Time zone](../../administration/system.md#time-zone)) |
+| any time zone of the server, PHP or database | nothing: Kasmin works in UTC on every connection and stores times in UTC; times are shown in the time zone of the settings ([System → Time zone](../../administration/system.md#change-the-basic-settings)) |
 
 Required PHP extensions:
 
@@ -537,9 +537,9 @@ checks the address of its own request at once.
 | setting "Cloudflare"; during the last day requests came **directly** from outside, but **none through Cloudflare** | **Requests come directly instead of through Cloudflare – is the website no longer behind Cloudflare?** – headers of Cloudflare are trusted needlessly, or the server is reachable past Cloudflare | a request or the login of an administrator through Cloudflare, a day without direct requests, or another kind chosen |
 | setting "Cloudflare", list missing or older than 3 days | **No address list of Cloudflare** / **Address list of Cloudflare outdated** | a new list is fetched, or another kind chosen |
 
-A warning is a **system notification** (mailed **once** to the administrators, [system notifications](../../administration/system.md#system-notifications)),
+A warning is a **system notification** (mailed **once** to the administrators, [system notifications](../../administration/system.md#deal-with-notices)),
 a **yellow notice on every page** of the admin interface for administrators (on the dashboard only while the notification is not
-shown there as a card already) and a line in the [system status](../../administration/system.md#system-status) – from the moment it is found until
+shown there as a card already) and a line in the [system status](../../administration/system.md#read-the-system-status) – from the moment it is found until
 it is fixed, with the button *Open the proxy settings*. It resolves itself.
 
 **Through Cloudflare or directly.** Kasmin is often used seldom – a club's installation may see no visitor for days –, so no

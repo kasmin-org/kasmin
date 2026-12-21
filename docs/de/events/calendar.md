@@ -81,7 +81,7 @@ Veranstaltungen anlegen** hat, ist immer selbst eingetragen und kann nur eigene 
 3. Sie legen mit **Veranstaltung anlegen** oder **Kopieren** Veranstaltungen an, sehen und bearbeiten nur diese und können sie
    wiederholen und, solange niemand angemeldet ist, löschen. Rechnungen, Gesundheitsdaten, Vorlagen und Reihen bleiben ihnen verschlossen.
 
-Mehr dazu: [Rollen und Rechte](../administration/roles.md#eigene-veranstaltungen-anlegen-delegieren).
+Mehr dazu: [Rollen und Rechte](../administration/roles.md#eine-eigene-rolle-anlegen-oder-ändern).
 
 ### Kalender abonnieren
 

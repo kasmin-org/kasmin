@@ -76,7 +76,7 @@ always entered themselves and can edit only their own events.
 3. They create events with **Create event** or **Copy**, see and edit only these, and can repeat them and, as long as nobody is registered, delete them.
    Invoices, health data, templates and series stay closed to them.
 
-More: [Roles and permissions](../administration/roles.md#create-own-events-delegation).
+More: [Roles and permissions](../administration/roles.md#create-or-change-a-role).
 
 ### Subscribe to the calendar
 

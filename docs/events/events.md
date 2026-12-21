@@ -63,7 +63,7 @@ within the event. Tab *Roles and places* → **Add role**:
 | Field | Meaning |
 |---|---|
 | **Name** | shown in the portal, in lists, mails and on invoices |
-| **Kind of role** | **Participant** or **Team**. Team: whoever is entered so may open the event even with a role for “own events only” ([Roles](../administration/roles.md#own-events-only)) and is spread first in divisions |
+| **Kind of role** | **Participant** or **Team**. Team: whoever is entered so may open the event even with a role for “own events only” ([Roles](../administration/roles.md#good-to-know)) and is spread first in divisions |
 | **Places** | empty = unlimited |
 | **Reserve places** | are not given out; the waitlist starts earlier ([Reserve places](registration.md#assign-reserve-places)) |
 | **Minimum age**, **Maximum age** | counted at the start of the event or at the **Reference date for ages** |

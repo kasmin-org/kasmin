@@ -59,7 +59,7 @@ nur mit den angekreuzten Scopes. Der Dialog *Token anlegen* zeigt sie nach Berei
 *Administration* – mit den Spalten *Lesen*, *Schreiben* und *Admin* und einer Zeile *Global / Alles*, die nie Gesundheitsdaten
 oder SEPA-Dateien enthält. Beispiel: Ein Token für die Website der Organisation braucht nur *Veranstaltungen: Lesen*, eines für
 die Buchhaltungssoftware *Buchhaltung: Lesen*. Einzelheiten und die Vorlagen:
-[API → Scopes wählen](../api/tokens.md#scopes-wählen-das-raster-nach-bereichen).
+[API → Scopes wählen](../../api/tokens.md#choose-the-scopes).
 
 *Ansehen* heißt ansehen: Kein Knopf, der etwas ändert, wird gezeigt – auch kein Löschen –, und der Server lehnt eine Änderung ohnehin ab.
 

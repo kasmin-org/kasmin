@@ -119,7 +119,7 @@ um 3.000,00 gekauft (10 Jahre = 120 Monate zu 25,00), Buchhaltung ab 1. Jänner 
 - Von fünf Zelten geht eines: Es gibt keinen Teilabgang. Erfassen Sie Teile als eigene Anlagen.
 
 Es gibt nur die lineare Abschreibung nach Monaten (keine degressive, keine Sonderabschreibung); die Anschaffungskosten sind, was bezahlt wurde, ohne Umsatzsteuer.
-REST und MCP: [API](../api/rest.md).
+REST und MCP: [API](../../api/rest.md).
 
 ## Verwandte Themen
 

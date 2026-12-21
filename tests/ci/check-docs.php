@@ -8,7 +8,7 @@
  *    anchors GitHub gives headings) or to an HTML anchor (id="…", name="…"). Links with a scheme (https:, mailto: …)
  *    are not followed: no internet.
  * 2. Languages: every page of the user documentation (the folders of DOCS_BOTH_LANGUAGES below) has its German counterpart in docs/de/…
- *    and the other way round; the German page starts with its title and has the same number of "## " sections (the rule
+ *    and the other way round (docs/api is English only; German pages link to it with ../../api/…); the German page starts with its title and has the same number of "## " sections (the rule
  *    of DocsGermanTest). Other pages under docs/ without a counterpart are only a warning: that is not a rule.
  * 3. Help pages: every page the admin interface and the portal link to (app/Support/System/Docs.php) exists in both
  *    languages (the rule of DocsTest).
@@ -218,6 +218,14 @@ foreach ($files as $file) {
 // 2. English and German pages.
 $pages = array_values(array_filter($files, fn (string $file): bool => str_starts_with($file, 'docs/')));
 foreach ($pages as $page) {
+    if (str_starts_with($page, 'docs/api/') || str_starts_with($page, 'docs/de/api/')) {
+        // The API documentation is English only: a German page there is a mistake, a missing one is not.
+        if (str_starts_with($page, 'docs/de/')) {
+            $report('error', $page, 1, 'The API documentation is English only: remove docs/de/api and link to docs/api');
+        }
+
+        continue;
+    }
     $german = str_starts_with($page, 'docs/de/');
     $other = $german ? 'docs/'.substr($page, strlen('docs/de/')) : 'docs/de/'.substr($page, strlen('docs/'));
     $strict = in_array(explode('/', $german ? substr($page, strlen('docs/de/')) : substr($page, strlen('docs/')))[0], DOCS_BOTH_LANGUAGES, true);
@@ -245,7 +253,8 @@ $source = 'app/Support/System/Docs.php';
 if (is_file($root.'/'.$source)) {
     preg_match_all("/=>\s*'([a-z0-9-]+\/[a-z0-9\/-]+)'/", (string) file_get_contents($root.'/'.$source), $m);
     foreach (array_unique($m[1]) as $page) {
-        foreach (['docs/'.$page.'.md', 'docs/de/'.$page.'.md'] as $help) {
+        // The API documentation is English only: a help link into it needs no German page.
+        foreach (str_starts_with($page, 'api/') ? ['docs/'.$page.'.md'] : ['docs/'.$page.'.md', 'docs/de/'.$page.'.md'] as $help) {
             if (! is_file($root.'/'.$help)) {
                 $report('error', $source, 1, "The help page {$help} does not exist");
             }

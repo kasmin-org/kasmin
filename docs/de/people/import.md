@@ -12,8 +12,8 @@ können den Import danach **zurückrollen**. Gesundheitsdaten werden nie importi
 |---|---|
 | eine Tabelle (CSV oder Excel), eine Person pro Zeile | den Import-Assistenten (diese Seite) |
 | in Webling | den Assistenten mit der Quelle *Webling*: [Umstieg von Webling](webling.md) |
-| mehrere Tabellen oder anders aufgebaut | ein KI-Assistent: [KI-Assistenten](../api/ai-assistants.md) |
-| in einem Programm mit Schnittstelle | die [REST-API](../api/rest.md) |
+| mehrere Tabellen oder anders aufgebaut | ein KI-Assistent: [KI-Assistenten](../../api/ai-assistants.md) |
+| in einem Programm mit Schnittstelle | die [REST-API](../../api/rest.md) |
 | alte Rechnungen zum Nachschlagen | [Rechnungen aus dem bisherigen System](#rechnungen-aus-dem-bisherigen-system) |
 
 Jeder Import ist **wiederholbar**: Jede Zeile behält ihre `source_id`. Derselbe Export, noch einmal importiert, aktualisiert die
@@ -106,4 +106,4 @@ Kasmin bekommt die Nummer nach der höchsten importierten.
 - [Personen](people.md)
 - [Kinder und Erziehungsberechtigte](families.md)
 - [Stammdatenfelder](person-fields.md)
-- [KI-Assistenten](../api/ai-assistants.md)
+- [KI-Assistenten](../../api/ai-assistants.md)

@@ -7,7 +7,7 @@ use Tests\TestCase;
 /**
  * The user documentation – from getting started to the portal handbook – exists in English (docs/<section>) and German
  * (docs/de/<section>). Both have the same pages with the same sections, so a change in one language is not forgotten in the
- * other. Not here: docs/api (English first) and docs/development (English only).
+ * other. Not here: docs/api and docs/development (English only).
  */
 class DocsGermanTest extends TestCase
 {

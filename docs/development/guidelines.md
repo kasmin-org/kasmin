@@ -43,7 +43,7 @@ here and a tool contradict each other, the rule wins and the tool is adjusted.
   JavaScript as far as possible (exceptions are documented).
 - **REST API and MCP** are meant to do what the user interface can do, so that an AI assistant can help with everything. At present
   this is **paused** for the sake of faster development: new functions come to the user interface first, what exists keeps working, and
-  what is missing is listed in the [description of the API](../api/missing.md#what-is-missing-at-present). The MCP server only passes REST
+  what is missing is listed in the [description of the API](../api/missing.md). The MCP server only passes REST
   calls through (see 4).
 
 ### Terms (glossary)

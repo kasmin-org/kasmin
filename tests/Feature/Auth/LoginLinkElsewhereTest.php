@@ -12,6 +12,7 @@ use App\Support\Install\Defaults;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
@@ -149,14 +150,12 @@ class LoginLinkElsewhereTest extends TestCase
             ->assertSee('This login link belongs to Robin Example; Kim Example is logged in in this browser.')
             ->assertSee('Enter the code in the other browser')
             ->assertSee((string) $mail->code)
-            // Asked for in another browser – no switch, only the hint to log out first.
-            ->assertDontSee('Log in here in this browser instead')->assertDontSeeHtml(route('login.link.switch', basename($this->path($mail))))
-            ->assertSee('Log out first')->assertSee('first log Kim Example out (menu → Log out), then open the link again');
+            // No button that logs Kim out and Robin in – only the hint to log out first.
+            ->assertDontSee('Log in here in this browser instead')->assertSee('Please log out first')->assertSee('first log Kim Example out (menu → Log out), then open the link again');
         $this->assertAuthenticatedAs($kim);
-        // Nor does a POST of the button switch.
-        $this->post(route('login.link.switch', basename($this->path($mail))))->assertRedirect(route('login.link', basename($this->path($mail))));
+        $this->assertFalse(Route::has('login.link.switch'), 'there is no way to switch the person of a browser');
+        $this->post('/login/link/'.basename($this->path($mail)).'/switch')->assertStatus(404);
         $this->assertAuthenticatedAs($kim);
-        $this->assertTrue(AuditEvent::query()->where('action', 'login.switch_refused')->exists());
         $this->assertNull(LoginToken::query()->latest('id')->value('used_at'), 'showing the page uses nothing');
         $this->assertTrue(AuditEvent::query()->where('action', 'login.link_other_person_shown')->exists());
         // A plain POST of the link does not log Kim out either: back to the page.
@@ -167,54 +166,6 @@ class LoginLinkElsewhereTest extends TestCase
         $this->otherBrowser();
         session()->put(LoginLinks::BROWSER_KEY, $secret);
         $this->post('/login/code', ['email' => 'robin@example.org', 'code' => $mail->code])->assertRedirect('/portal');
-    }
-
-    public function test_the_switch_needs_a_login_mail_asked_for_before_the_other_person_logged_in_here(): void
-    {
-        // As the documentation describes it: the login page only opens while nobody is logged in, so a login mail that may
-        // switch was asked for in this browser before the other person logged in here.
-        $robin = $this->person('Robin', 'robin@example.org');
-        $kim = $this->person('Kim', 'kim@example.org');
-        $mail = $this->requestMail('robin@example.org');
-        ['token' => $kimLink] = app(LoginLinks::class)->issue($kim);
-        $this->post('/login/link/'.$kimLink)->assertRedirect('/portal');
-        $this->assertAuthenticatedAs($kim);
-
-        // Logged in, this browser cannot ask for another login mail.
-        $tokens = LoginToken::query()->count();
-        $this->post('/login', ['email' => 'robin@example.org'])->assertRedirect();
-        $this->assertSame($tokens, LoginToken::query()->count());
-
-        $this->get($this->path($mail))->assertOk()->assertSee('Log in here in this browser instead')->assertDontSee('Log out first');
-        $this->post(route('login.link.switch', basename($this->path($mail))))->assertRedirect('/portal');
-        $this->assertAuthenticatedAs($robin);
-    }
-
-    public function test_log_in_here_instead_logs_out_the_other_person(): void
-    {
-        $robin = $this->person('Robin', 'robin@example.org');
-        $kim = $this->person('Kim', 'kim@example.org');
-        ['token' => $kimLink] = app(LoginLinks::class)->issue($kim);
-        $this->post('/login/link/'.$kimLink)->assertRedirect('/portal'); // Kim, remembered on this computer
-        $this->assertSame([$kim->id], RememberedDevice::query()->pluck('person_id')->all());
-        // Robin asks for a login mail in this browser, where Kim is logged in (only then the switch).
-        ['token' => $token] = app(LoginLinks::class)->issue($robin, browser: LoginLinks::browser(app(Session::class)));
-
-        auth()->forgetGuards();
-        $this->get('/login/link/'.$token)->assertOk()->assertSee('Robin Example')->assertSee('Log in here in this browser instead')->assertDontSee('Log out first');
-        $this->post(route('login.link.switch', $token))->assertRedirect('/portal')
-            ->assertSessionHas('status', 'Kim Example was logged out; Robin Example is now logged in.');
-        $this->assertAuthenticatedAs($robin);
-        // Kim's remembered device of this browser ended; Robin's is new (the cookie is replaced).
-        $this->assertSame([$robin->id], RememberedDevice::query()->pluck('person_id')->all());
-        $this->assertTrue(AuditEvent::query()->where('action', 'login.switched')->where('subject_id', $robin->id)->exists());
-        $this->assertTrue(AuditEvent::query()->where('action', 'logout')->where('subject_id', $kim->id)->exists());
-        $this->assertNotNull(LoginToken::query()->whereNotNull('used_at')->latest('id')->first());
-
-        // Used once: the same link again shows that it is no longer valid.
-        auth()->forgetGuards();
-        $this->get('/login/link/'.$token)->assertOk()->assertSee(__('auth_link.invalid'));
-        $this->assertAuthenticatedAs($robin);
     }
 
     public function test_the_same_person_simply_goes_on(): void
@@ -253,9 +204,7 @@ class LoginLinkElsewhereTest extends TestCase
             ->assertSee('This login link belongs to Robin Example')
             ->assertDontSee('Enter the code in the other browser')
             ->assertSee('open the link in another browser')
-            // A long link of a mail never switches – only the hint to log out first.
-            ->assertDontSee('Log in here in this browser instead')->assertSee('A link in a notification never logs in somebody else here');
-        $this->post(route('login.link.switch', $token))->assertRedirect(route('login.link', $token));
+            ->assertSee('Please log out first');
         $this->assertAuthenticatedAs($kim);
         $this->assertNull(LoginToken::query()->latest('id')->value('used_at'));
 
@@ -266,13 +215,5 @@ class LoginLinkElsewhereTest extends TestCase
         $this->assertAuthenticatedAs($robin);
         $this->assertSame('limited', session('login_scope'));
         $this->assertSame(0, RememberedDevice::query()->where('person_id', $robin->id)->count(), 'mail links are never remembered');
-    }
-
-    public function test_the_switch_needs_post_with_the_form_token(): void
-    {
-        $robin = $this->person('Robin', 'robin@example.org');
-        ['token' => $token] = app(LoginLinks::class)->issue($robin);
-        $this->get('/login/link/'.$token.'/switch')->assertStatus(405);
-        $this->assertNull(LoginToken::query()->latest('id')->value('used_at'));
     }
 }

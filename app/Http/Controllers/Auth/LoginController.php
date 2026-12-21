@@ -35,9 +35,8 @@ use function Illuminate\Support\defer;
  * address who is not locked, not anonymised and old enough); the answer never shows whether an address is known.
  *
  * The code of a login mail only works in the browser that asked for it (LoginLinks). A link opened in a browser
- * where somebody else is logged in shows whose link it is, its code for the browser that asked, and – only when the link was
- * asked for in this very browser (LoginLinks::requestedHere()) – a button to log in here instead (POST); otherwise the
- * hint to log out first. Showing the page uses nothing. The same person already logged in simply goes on.
+ * where somebody else is logged in shows whose link it is, its code for the browser that asked and the hint to log out
+ * first – it never logs out the person of that browser by itself. Showing the page uses nothing. The same person already logged in simply goes on.
  */
 class LoginController extends Controller
 {
@@ -109,8 +108,7 @@ class LoginController extends Controller
 
                 return view('auth.link-other', [
                     'token' => $token, 'owner' => $owner->fullName(), 'current' => $current->fullName(),
-                    'code' => $this->links->shownCode($model, $token), 'switch' => LoginLinks::requestedHere($model, $request->session()),
-                    'mailLink' => $model->purpose === 'mail_link',
+                    'code' => $this->links->shownCode($model, $token),
                 ]);
             }
         }
@@ -122,7 +120,7 @@ class LoginController extends Controller
     {
         $model = $this->links->findByToken($token);
         $current = $request->user();
-        // Somebody is logged in: the same person goes on; another person decides on the page of the link (switchLink).
+        // Somebody is logged in: the same person goes on; another person is asked to log out first (the page of the link).
         if ($model !== null && $current instanceof Person) {
             if (! $current->is($model->person)) {
                 return to_route('login.link', $token);
@@ -142,40 +140,9 @@ class LoginController extends Controller
     }
 
     /**
-     * "Log in here in this browser instead": logs out the person of this browser (session and remembered device end) and
-     * logs in the person of the link. Only by POST with the form token, and only for a link asked for in this browser.
-     */
-    public function switchLink(Request $request, string $token): RedirectResponse
-    {
-        $current = $request->user();
-        if (! $current instanceof Person) {
-            return $this->consumeLink($request, $token);
-        }
-        $model = $this->links->findByToken($token);
-        if ($model !== null && ! $current->is($model->person) && ! LoginLinks::requestedHere($model, $request->session())) {
-            Audit::record('login.switch_refused', $model->person, null, ['token_id' => $model->id, 'purpose' => $model->purpose, 'logged_in' => $current->id], 'system');
-
-            return to_route('login.link', $token); // asked for in another browser, or a link of a mail: the page asks to log out first
-        }
-        $used = $model !== null && ! $current->is($model->person) ? $this->links->consume($model) : null;
-        if ($used === null) {
-            return to_route('login.link', $token); // used meanwhile, expired, or the own link: the page says which
-        }
-        $owner = $used->person;
-        Audit::record('login.switched', $owner, null, ['token_id' => $used->id, 'purpose' => $used->purpose, 'logged_out' => $current->id]);
-        Audit::record('logout', $current, null, ['reason' => 'switched', 'to' => $owner?->id]);
-        Auth::logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return $this->login($request, $used, $this->method($used))
-            ->with('status', __('auth_link.switched', ['current' => $current->fullName(), 'owner' => $owner?->fullName() ?? '']));
-    }
-
-    /**
      * After a sign-up was confirmed (link or code): the new person is logged in and goes to the portal. Where somebody
      * else is logged in in this browser, the address stays confirmed and the page of a link elsewhere offers the code for the
-     * browser that signed up and "log in here instead".
+     * browser that signed up.
      *
      * @param  array{token: string, code: string|null, model: LoginToken}  $issued
      */
@@ -192,7 +159,7 @@ class LoginController extends Controller
 
             return view('auth.link-other', [
                 'token' => $issued['token'], 'owner' => $owner->fullName(), 'current' => $current->fullName(),
-                'code' => $issued['code'], 'intro' => 'auth_link.other_intro_sign_up', 'switch' => LoginLinks::requestedHere($model, $request->session()), 'mailLink' => false,
+                'code' => $issued['code'], 'intro' => 'auth_link.other_intro_sign_up',
             ]);
         }
         $used = $this->links->consume($model);

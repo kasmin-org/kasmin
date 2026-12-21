@@ -560,6 +560,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   `on_person_changed`, its setting `trigger_config.fields` and `config.form` of the form reminders are answered with `422`.
 - **BREAKING: a person form has no minimum age.** *Maximum age* stays; who needs a form only from an age takes a form for a group by rules. REST and MCP: `min_age`
   of a form definition is gone from the answers and refused with `422` (a form that ignored it would be asked of younger people).
+- **A login link opened where somebody else is logged in only says *Please log out first*.** The button *Log in here in this browser instead*, its route and the
+  audit entry `login.switched` are gone; the code for the browser that asked for the login stays, and so does the protection against switching by accident.
 
 <!-- N10 -->
 

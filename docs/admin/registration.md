@@ -66,8 +66,7 @@ was known (a known address gets a login mail with link and code instead; its cod
   remembered). The login is a full login, remembered for 30 days from the last use ([Login](login.md#how-long-a-login-lasts)).
 - **Somebody else logged in** in the browser where the link is confirmed: the address is confirmed anyway, then the page says
   "This confirmation belongs to Robin Example; Kim Example is logged in in this browser." with a code for the browser that signed up
-  and – only in the browser that signed up – the button *Log in here in this browser instead*, elsewhere the hint *Log out
-  first* ([Login](login.md#a-link-in-a-browser-where-somebody-else-is-logged-in)).
+  and the hint *Please log out first* ([Login](login.md#a-link-in-a-browser-where-somebody-else-is-logged-in)).
 - A sign-up through the API (`POST /api/v1/public/forms/{slug}`) has no browser: its confirmation mail carries only the link, with
   the subject *Confirmation link for demo.example.org* (the host of the public address).
 
@@ -77,7 +76,7 @@ was known (a known address gets a login mail with link and code instead; its cod
      ├── code typed on this page (same browser) ─────────────────► confirmed + logged in ──► portal
      ├── link opened anywhere → Confirm, nobody logged in ───────► confirmed + logged in ──► portal
      └── link opened → Confirm, another person logged in ───────► confirmed; choice: code for the first browser,
-                                                                    or "Log in here in this browser instead"
+                                                                    or "Please log out first"
 ```
 
 ### Address

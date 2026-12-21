@@ -118,7 +118,6 @@ Route::middleware('guest')->group(function () {
 // Links also in a browser where somebody is logged in: the page says whose link it is and offers to switch.
 Route::get('/login/link/{token}', [LoginController::class, 'showLink'])->name('login.link');
 Route::post('/login/link/{token}', [LoginController::class, 'consumeLink'])->middleware('throttle:login-link')->name('login.link.consume');
-Route::post('/login/link/{token}/switch', [LoginController::class, 'switchLink'])->middleware('throttle:login-link')->name('login.link.switch');
 // From the last page of the web installer into Kasmin, once; and a login mail to the own address until it is confirmed.
 Route::get('/install/open/{token}', [LoginController::class, 'afterInstallation'])->middleware('throttle:login-link')->name('install.open');
 Route::post('/login/confirm-address', [LoginController::class, 'sendConfirmation'])->middleware(['auth', 'throttle:login-send'])->name('login.confirm_address');

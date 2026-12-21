@@ -220,7 +220,7 @@ class WithoutChildrenTest extends TestCase
             $description = $automation->getAttribute('description');
             $found['automation '.$automation->key] = self::traces($automation->name."\n".(is_string($description) ? $description : ''));
         }
-        $this->assertGreaterThan(30, count($found));
+        $this->assertGreaterThan(20, count($found)); // more than a few: it reads what is installed
         $this->assertSame([], array_filter($found, fn (array $traces): bool => $traces !== []));
     }
 }

@@ -1,66 +1,46 @@
-# Installing Kasmin
+# Installing Kasmin: which way?
 
-Kasmin installs in a wizard of seven steps, entirely in the browser – no command line needed. Choose your way:
+Kasmin is a program that runs on a server on the internet. You open it in the browser, like a website. This page helps you choose the right way.
 
-## On web hosting (recommended)
+## When do I take which way?
 
-Upload `kasmin-setup.php` and open it in the browser; it leads through the steps 1–3 (requirements, database, version) and
-then opens the installation wizard with the steps 4–7 (organisation, mail server, first administrator, content). Every click:
-[Installation on web hosting](web-hosting.md). The newest version of the script:
-[kasmin-setup.php](https://github.com/kasmin-org/kasmin/releases/latest/download/kasmin-setup.php).
+| You have … | Take … |
+| --- | --- |
+| **web space** at a hosting company (PHP and a MySQL or MariaDB database, often already part of a website package) | [Web space step by step](web-hosting.md) – the recommended way, no command line |
+| a **server of your own** with Docker | [Docker](docker.md) |
+| a server of your own and experience with the command line | [For technicians](technical/installer.md#on-the-command-line) |
 
-Already unpacked the ZIP package yourself? Open `https://<your domain>/setup.php` – it checks the files and goes on with the
-database.
+If in doubt, take web space: it is the simplest and enough for every club.
 
-## With Docker
+## What web space must offer
 
-Start the container with the variables of [Docker](docker.md); it installs by itself or shows the address of the installer in
-its log.
+- **PHP 8.3** or newer
+- a **MariaDB 10.11** or **MySQL 8.4** database or newer
+- a **domain or subdomain of its own with HTTPS** (e.g. `kasmin.example.org`)
+- a **cron job** (a task that the server starts by itself every 5 minutes)
+- a **mailbox** that Kasmin sends mails from
 
-## On the command line
+The set-up script checks the rest for you and says what is missing. The full list for specialists: [Requirements](technical/requirements.md).
 
-`php kasmin-setup.php --target=… --db-host=…` unpacks, `php artisan kasmin:install` installs – both described in the
-[technical details](technical/installer.md#on-the-command-line).
+## Example
 
-## After the installation
+Sportverein Beispieltal has web space at a hosting company and the subdomain `kasmin.example.org`. The treasurer creates an empty database in the control panel, uploads the set-up script and follows the seven steps. After about 20 minutes Kasmin is installed. Then she sets up the cron job.
 
-Set up the **cron job** – the last page of the installer shows the ready commands ([Hosting](#the-cron-job-required)) –
-and log in with the link from the mail ([First login](../getting-started/first-setup.md)).
+## What comes next
 
-[Technical details →](technical/installer.md)
+1. Install Kasmin: [Web space step by step](web-hosting.md) or [Docker](docker.md).
+2. Set up the [cron job](cron.md). Without it no mail leaves Kasmin.
+3. Log in and set up your club: [Your club in an hour](../getting-started/first-setup.md).
+4. Save the key of the installation: [Backing up and restoring](backup.md#saving-the-key).
 
-## Hosting
+## Typical mistakes
 
-What your web hosting needs for Kasmin, and the two things you set up there yourself: the folder of the domain and the cron
-job. The reasons, the measurements and every limit are in [Operations & technology → Hosting](technical/requirements.md).
+- **Installing Kasmin into a folder below another website.** Kasmin needs a domain or subdomain of its own. See [Problems and solutions](troubleshooting.md#the-folder-of-the-domain).
+- **Not setting up a cron job.** Then no login links and no invoices arrive.
 
-### What the server must offer
+## Related topics
 
-- **PHP 8.3** or newer with the usual extensions – the set-up script checks them in step 1, the system status afterwards
-- **`memory_limit` 128 MB** (256 MB recommended) and **`max_execution_time` 30 seconds**
-- **MariaDB 10.11 or MySQL 8.4** or newer with **InnoDB**
-- a **cron job** every 5 minutes (see below) and **HTTPS** for the domain
-
-The full list with what each extension is for: [Technical details](technical/requirements.md#what-the-server-must-offer).
-
-### The folder of the domain (public/)
-
-The set-up script unpacks Kasmin into the folder your domain points to; its `.htaccess` passes every request to the subfolder
-`public/`. Nothing to do on Apache and LiteSpeed. On **nginx** (or another server that ignores `.htaccess`) point the domain to
-`…/public` – [how](technical/requirements.md#the-folder-of-the-domain-public).
-
-### The cron job (required)
-
-<a id="cron"></a>
-
-Without a cron job **no mail leaves Kasmin**. Kasmin shows the ready commands of your installation with a copy button: on the
-last page of the installer and under *Administration → System status → Cron job → Set up the cron job*.
-
-1. Open the cron job settings of your hosting (often *Cron jobs*, *Scheduled tasks* or *Zeitgesteuerte Aufgaben*).
-2. **With a command:** paste the copied line, or – if there is only a field for the command – the part after `*/5 * * * *` and
-   choose *every 5 minutes*. **With an address (URL):** paste the copied web cron address and choose *every 5 minutes*.
-3. After 5 minutes the system status shows *Cron job: last run … ago*.
-
-No cron job settings in your package? A free web cron service (e.g. cron-job.org) calls the address for you.
-
-[Technical details →](cron.md)
+- [Web space step by step](web-hosting.md)
+- [Docker](docker.md)
+- [Upgrading](upgrading.md)
+- [Problems and solutions](troubleshooting.md)

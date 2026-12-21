@@ -3289,7 +3289,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
                         <p><strong><?= $tt('step3.unsigned_title') ?></strong></p>
                         <p><?= $tt('step3.unsigned_'.$kind, ['version' => (string) $current['name']]) ?></p>
                         <div class="row"><input type="checkbox" id="unsigned" name="allow_unsigned" value="1" required><label for="unsigned" style="font-weight:400"><?= $tt('step3.unsigned_confirm') ?></label></div>
-                        <p><a href="<?= $h($docsAt('installation/technical/installer', 'signature')) ?>" target="_blank" rel="noopener"><?= $tt('step3.signature_docs') ?></a></p>
+                        <p><a href="<?= $h($docsAt('installation/technical/signature', 'signature')) ?>" target="_blank" rel="noopener"><?= $tt('step3.signature_docs') ?></a></p>
                     </div>
                 <?php } ?>
                 <p><small><?= $tt('step3.folder') ?> <code><?= $h($target) ?></code></small></p>

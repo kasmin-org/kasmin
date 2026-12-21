@@ -83,10 +83,14 @@ final class Budgets
         return Period::query()->whereDate('ends_on', '<', $period->starts_on->toDateString())->latest('ends_on')->first();
     }
 
-    /** Whether the period has a budget: then it is changed directly, never replaced by the one of the period before. */
+    /**
+     * Whether the period has a budget as the dialog shows it – rows of income and expense accounts of the cost centres of the
+     * period: then it is changed directly, never replaced by the one of the period before. A row of an account that changed
+     * its type since counts as nothing, as everywhere.
+     */
     public function has(Period $period): bool
     {
-        return Budget::query()->where('period_id', $period->id)->where('amount_cents', '!=', 0)->exists();
+        return $this->rows($period->id)->whereIn('cost_center_id', CostCenter::inPeriod($period)->select('id'))->where('amount_cents', '!=', 0)->exists();
     }
 
     /**

@@ -140,6 +140,20 @@ class BudgetCopyTest extends TestCase
         $this->assertSame(-250000, $this->budget($next)['Summer camp / Food']);
     }
 
+    /** A row the dialog does not show – an account that has become another kind since – is no budget: taking over stays possible. */
+    public function test_a_row_the_dialog_does_not_show_does_not_block_taking_over(): void
+    {
+        $next = app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
+        $tents = Account::query()->create(['name' => 'Tent rental', 'type' => 'income', 'sort' => 126]);
+        app(Budgets::class)->save($next, [$this->camp->id => [$tents->id => 40000]]);
+        $tents->update(['type' => 'asset']);
+        $this->assertSame([], app(Budgets::class)->accounts($next), 'the dialog shows nothing');
+        $this->assertFalse(app(Budgets::class)->has($next));
+        $this->actAsAdmin();
+        Livewire::test(ManagePeriods::class)->assertTableActionVisible('copy_budget', $next)->callTableAction('copy_budget', $next)->assertNotified('4 budget values taken over from 2027.');
+        $this->assertSame([$this->camp->id => 520000, $this->office->id => -30000], app(Budgets::class)->of($next));
+    }
+
     public function test_only_active_cost_centres_and_never_into_a_closed_period(): void
     {
         $next = app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');

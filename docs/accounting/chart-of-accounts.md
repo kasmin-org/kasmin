@@ -201,17 +201,7 @@ later, Kasmin defers the next night what is already booked for later events in o
 
 ### Retention of receipts and IBAN copies
 
-Kasmin can delete receipt files and IBAN copies after a period – never bookings, amounts or texts. Deleting runs every night.
-
-- **Receipt files:** the photo or PDF of a finished expense claim (paid, donated, rejected) and of a typed-in booking. They stay for the
-  years set (default 7), counted from the end of the calendar year in which the period of the booking ends. The claim and the booking stay,
-  with the note *Receipt deleted after the retention period on …*. Files of supplier invoices stay for good.
-- **IBAN copies:** the IBAN copied into the claim at a payout by bank. It is deleted as soon as the bank statement confirms the payout, at the
-  latest after the days set (default 60). The IBAN the person saved for refunds stays.
-
-Both periods can be switched off (then everything stays for good). Switching on opens a dialog for the period. If a change would let the next
-night delete more, the page shows what (e.g. *38 receipt files and 12 IBAN copies*) and saves only when you type the sentence it names.
-**Deleted files cannot be restored**; Kasmin's backups hold no receipt files. The legal retention (in Austria 7 years) you clarify with your tax adviser.
+How long receipt files and IBAN copies stay, you set under *Finance → Settings → Accounting*. The rules are under [Privacy → Retention](../administration/privacy.md#receipts-and-iban-copies).
 
 ## Related topics
 

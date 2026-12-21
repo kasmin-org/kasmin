@@ -48,7 +48,7 @@ begins.
 2. Tap **Cancel this registration** and confirm.
 
 You get a confirmation by mail. What is still to be paid afterwards, for example a non-refundable deposit, stays open on the
-invoice.
+invoice ([Invoices](../money/invoices.md#what-a-cancellation-of-the-registration-still-costs)).
 
 ## Related topics
 

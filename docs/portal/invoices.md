@@ -1,7 +1,6 @@
 # Invoices and payments
 
-Invoices for registrations and membership fees go to **the person who pays**: for a child to its legal guardian, otherwise
-to the person themselves. They are at the end of the overview under **Invoices**.
+Invoices for registrations and membership fees go to **the person who pays** ([Who pays](../people/families.md#who-pays)). They are at the end of the overview under **Invoices**.
 
 ## How to do it
 

@@ -77,10 +77,7 @@ This holds until 180 days after the end (*Administration → Organisation → Ow
 their participants and legal guardians, lists and schedule, but no other events, groups, imports, statistics, mailings and no other
 people. A login alone gives no rights: Somebody who is only in the team of an event without a role sees nothing.
 
-**The audit log.** A role with the permission *Audit log* sees the entries of the areas it may see – who sees *Finance* sees the log of the
-finance. There is no choice of categories. In the list, the details, the filter, every export and through REST and MCP the other entries
-are missing. Whoever has several roles sees what they open together. A role for own events only never opens the page *Audit log*. The
-categories are listed under [Privacy](privacy.md#the-audit-log).
+**The audit log.** Who sees it depends on the areas of the role: [Privacy → The audit log](privacy.md#the-audit-log).
 
 **The auditor.** This role is meant for the people who check the finances every year ([Accounting](../accounting/reports.md)). It reads
 bookings with their receipts, periods, reports, the report pack and the export for the tax adviser, invoices, payments, expense claims

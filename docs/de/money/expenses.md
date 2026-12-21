@@ -91,12 +91,9 @@ Beispiel: Toni (*Finanzen*) und Ada (*Administration*) können freigeben. Tonis 
 
 Die SEPA-Datei enthält eine Überweisung je Person mit der Summe ihrer Auslagen. Jede Person braucht eine IBAN für Erstattungen;
 Kasmin nennt, wem sie fehlt. Statt der Datei kann **Zahlungscode** einen QR-Code zeigen, den Sie mit der Banking-App scannen;
-danach wählen Sie **Auszahlen**. Eine Auszahlung gilt als bezahlt, sobald sie ausgelöst ist; der Kontoauszug bestätigt sie später
-([Zahlungen und Bankabgleich](payments.md)).
+danach wählen Sie **Auszahlen**. Wann eine Auszahlung als bezahlt gilt, steht unter [Zahlungen → Ausgänge abgleichen](payments.md#outgoing).
 
-Die IBAN wird bei der Auszahlung in die Auslage kopiert. Diese Kopie löscht Kasmin, sobald der Auszug die Auszahlung bestätigt,
-spätestens nach der Frist, die Sie unter *Finanzen → Einstellungen → Buchhaltung*, Abschnitt *Aufbewahrung von Belegen und
-IBAN-Kopien*, festlegen (60 Tage sind voreingestellt). Dort legen Sie auch fest, wie lange Belegdateien bleiben.
+Die IBAN wird bei der Auszahlung in die Auslage kopiert. Wie lange diese Kopie und die Belegdateien bleiben, steht unter [Datenschutz → Belege und IBAN-Kopien](../administration/privacy.md#belege-und-iban-kopien).
 
 ### Auf die Erstattung verzichten
 

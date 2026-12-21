@@ -105,9 +105,7 @@ Stornierung kostet ([Portal → Stornieren](../portal/registrations.md#eine-anme
 - bei jeder Rate im Reiter *Preise und Raten*: **Rückerstattbar** und **Erstattbar bis … Tage vor Beginn**,
 - unter **Weitere Funktionen hinzufügen → Storno**: **Stornogebühr** und **Stornobedingungen** (ein Text).
 
-Was die Bedingungen noch verlangen, bleibt nach der Stornierung offen: Eine nicht erstattbare oder zu spät stornierte Rate muss
-bezahlt werden, die Stornogebühr kommt einmal dazu. Die Rechnungen stellt Kasmin danach neu zusammen
-([Rechnungen → Stornobedingungen](../money/invoices.md#eine-rechnung-stornieren)).
+Was eine Stornierung danach noch kostet, steht unter [Rechnungen → Was eine Stornierung der Anmeldung noch kostet](../money/invoices.md#was-eine-stornierung-der-anmeldung-noch-kostet).
 
 **Durch das Team:** in der Zeile **Anmeldung stornieren**, mit Grund. Die Familie bekommt die Mail *Bestätigung der Abmeldung*.
 Der Platz wird frei und kann der nächsten Person angeboten werden.

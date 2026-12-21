@@ -77,7 +77,7 @@ and object; the details show changes, IP address and the request ID. Filter by *
 
 It records every change, login, mail sent, export, every writing access through the interfaces, every run of an automation and every
 anonymisation. Every entry has **exactly one of ten categories**. A role sees the categories of the areas it may see (in the list, filter,
-exports and through the interfaces):
+exports and through the interfaces; with several roles a person sees what they open together):
 
 | Category | Belongs to the area | Examples |
 |---|---|---|
@@ -106,9 +106,22 @@ Kasmin deletes by itself every night:
 - **Health and identity data from forms** (for example safety sheets) when the person's last event is longer ago than the set years
   (preset 7; *Administration → Organisation → Retention*) – unless the person is registered for an upcoming event. The page *Deletion
   and retention* shows what is due and deletes it at once with **Delete now** on request. It deletes answers, never people.
-- **Receipt files** of the accounting (preset 7 years) and **IBAN copies** of paid expense claims (preset 60 days): *Finance → Settings →
-  Accounting*. Only files are deleted, never bookings.
+- **Receipt files** of the accounting and **IBAN copies** of paid expense claims: see [below](#receipts-and-iban-copies).
 - The **mail log** after the set number of years (0 = as long as the person exists; mails with invoices as long as the invoices).
+
+### Receipts and IBAN copies
+
+Kasmin can delete receipt files and IBAN copies after a period – never bookings, amounts or texts. Deleting runs every night. You set the periods under *Finance → Settings → Accounting*, section *Retention of receipts and IBAN copies*.
+
+- **Receipt files:** the photo or PDF of a finished expense claim (paid, donated, rejected) and of a typed-in booking. They stay for the
+  years set (default 7), counted from the end of the calendar year in which the period of the booking ends. The claim and the booking stay,
+  with the note *Receipt deleted after the retention period on …*. Files of supplier invoices stay for good.
+- **IBAN copies:** the IBAN copied into the claim at a payout by bank. It is deleted as soon as the bank statement confirms the payout, at the
+  latest after the days set (default 60). The IBAN the person saved for refunds stays.
+
+Both periods can be switched off (then everything stays for good). Switching on opens a dialog for the period. If a change would let the next
+night delete more, the page shows what (e.g. *38 receipt files and 12 IBAN copies*) and saves only when you type the sentence it names.
+**Deleted files cannot be restored**; Kasmin's backups hold no receipt files. The legal retention (in Austria 7 years) you clarify with your tax adviser.
 
 ## Typical mistakes
 
@@ -123,4 +136,3 @@ Kasmin deletes by itself every night:
 - [Log in](login.md)
 - [Portal: My data](../portal/my-data.md)
 - [Children and legal guardians](../people/families.md)
-- [Accounting: receipts and IBAN copies](../accounting/chart-of-accounts.md#retention-of-receipts-and-iban-copies)

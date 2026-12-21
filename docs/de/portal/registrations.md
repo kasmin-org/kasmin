@@ -50,7 +50,7 @@ bis zum Beginn der Veranstaltung.
 2. Tippen Sie auf **Anmeldung stornieren** und bestätigen Sie.
 
 Sie bekommen eine Bestätigung per Mail. Was danach noch zu zahlen ist, zum Beispiel eine nicht erstattbare Anzahlung, bleibt
-auf der Rechnung offen.
+auf der Rechnung offen ([Rechnungen](../money/invoices.md#was-eine-stornierung-der-anmeldung-noch-kostet)).
 
 ## Verwandte Themen
 

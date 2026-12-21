@@ -80,7 +80,7 @@ Aktion, Akteur und Objekt; die Details nennen Änderungen, IP-Adresse und die Ke
 
 Es hält jede Änderung, Anmeldung, jede versendete Mail, jeden Export, jeden schreibenden Zugriff über die Schnittstellen, jeden Lauf
 einer Automatisierung und jede Anonymisierung fest. Jeder Eintrag hat **genau eine von zehn Kategorien**. Eine Rolle sieht die Kategorien
-der Bereiche, die sie sehen darf (in Liste, Filter, Export und über die Schnittstellen):
+der Bereiche, die sie sehen darf (in Liste, Filter, Export und über die Schnittstellen; wer mehrere Rollen hat, sieht, was sie zusammen öffnen):
 
 | Kategorie | Gehört zum Bereich | Beispiele |
 |---|---|---|
@@ -111,10 +111,25 @@ Kasmin löscht jede Nacht von selbst:
   als die eingestellten Jahre zurückliegt (Voreinstellung 7; *Administration → Organisation → Aufbewahrung*) – außer die Person ist für
   eine kommende Veranstaltung angemeldet. Die Seite *Löschung und Aufbewahrung* zeigt, was fällig ist, und löscht es auf Wunsch sofort
   mit **Jetzt löschen**. Es löscht Antworten, nie Personen.
-- **Belegdateien** der Buchhaltung (Voreinstellung 7 Jahre) und **IBAN-Kopien** bezahlter Auslagen (Voreinstellung 60 Tage): *Finanzen →
-  Einstellungen → Buchhaltung*. Gelöscht werden nur Dateien, nie Buchungen.
+- **Belegdateien** der Buchhaltung und **IBAN-Kopien** bezahlter Auslagen: siehe [unten](#belege-und-iban-kopien).
 - Das **Mailprotokoll** nach der eingestellten Zahl von Jahren (0 = solange es die Person gibt; Mails mit Rechnungen so lange wie die
   Rechnungen).
+
+### Belege und IBAN-Kopien
+
+Kasmin kann Belegdateien und IBAN-Kopien nach einer Frist löschen – nie Buchungen, Beträge oder Texte. Gelöscht wird jede Nacht. Die Fristen stellen Sie unter *Finanzen → Einstellungen → Buchhaltung*, Abschnitt *Aufbewahrung von Belegen und IBAN-Kopien*, ein.
+
+- **Belegdateien:** Foto oder PDF einer erledigten Auslage (ausbezahlt, gespendet, abgelehnt) und einer eingegebenen Buchung. Sie bleiben die
+  eingestellten Jahre (Standard 7), gezählt ab dem Ende des Kalenderjahres, in dem die Periode der Buchung endet. Auslage und Buchung bleiben,
+  mit dem Vermerk *Beleg nach der Aufbewahrungsfrist gelöscht am …*. Dateien von Eingangsrechnungen bleiben unbegrenzt.
+- **IBAN-Kopien:** die IBAN, die bei der Auszahlung per Bank in die Auslage kopiert wird. Sie wird gelöscht, sobald der Kontoauszug die
+  Auszahlung bestätigt, spätestens nach den eingestellten Tagen (Standard 60). Die IBAN, die die Person für Erstattungen gespeichert hat, bleibt.
+
+Beide Fristen lassen sich ausschalten (dann bleibt alles unbegrenzt). Einschalten öffnet einen Dialog mit der Frist. Würde eine Änderung den
+nächsten Nachtlauf mehr löschen lassen, zeigt die Seite, was (z. B. *38 Belegdateien und 12 IBAN-Kopien*), und speichert erst, wenn Sie
+den genannten Satz eintippen. **Gelöschte Dateien lassen sich nicht wiederherstellen**; die Datensicherungen von Kasmin enthalten keine
+Belegdateien. Die gesetzliche Aufbewahrung (in Österreich 7 Jahre) klären
+Sie mit Ihrer Steuerberatung.
 
 ## Typische Fehler
 
@@ -129,4 +144,3 @@ Kasmin löscht jede Nacht von selbst:
 - [Anmelden](login.md)
 - [Portal: Meine Daten](../portal/my-data.md)
 - [Kinder und Erziehungsberechtigte](../people/families.md)
-- [Buchhaltung: Belege und IBAN-Kopien](../accounting/chart-of-accounts.md#aufbewahrung-von-belegen-und-iban-kopien)

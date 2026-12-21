@@ -81,8 +81,7 @@ Anzahlung für alle gleich bleiben, nehmen Sie dort das Häkchen weg.
 
 1. *Finanzen → Rechnungen → Rechnungslauf*: Veranstaltung und Rate wählen, **Entwürfe anlegen**. Kasmin schreibt einen Entwurf je
    zahlender Person für alle, die angemeldet oder bestätigt sind oder ein Platzangebot haben; die Warteliste zählt nicht. Für ein
-   Kind zahlt seine erziehungsberechtigte Person, wer zu Beginn 18 ist, zahlt selbst. Eine Rechnung wird nie auf mehrere Personen
-   aufgeteilt.
+   Kind zahlt seine erziehungsberechtigte Person ([Wer zahlt](../people/families.md#wer-zahlt)).
 2. Prüfen Sie die Entwürfe. Einen falschen löschen Sie mit **Entwurf löschen**.
 3. Haken Sie die Entwürfe an und wählen Sie **Ausstellen und senden**. Jede Rechnung bekommt ihre Nummer und eine
    Zahlungsreferenz (RF…) und geht per Mail mit PDF hinaus. Ohne E-Mail-Adresse meldet Kasmin „Nicht gesendet“: Drucken Sie das
@@ -120,6 +119,8 @@ und schreibt eine neue.
 Ändert sich ein Betrag (eine Stornierung, ein weiteres Geschwisterkind, ein anderer Preis), rechnet Kasmin Entwürfe sofort neu.
 Die Automatisierung *Rechnungen korrigieren* schlägt für ausgestellte Rechnungen eine Gutschrift und eine neue Rechnung vor;
 geleistete Zahlungen wechseln zur neuen Rechnung, nur der Unterschied wird als Rückzahlung vorgeschlagen.
+
+### Was eine Stornierung der Anmeldung noch kostet
 
 Storniert jemand die Anmeldung, bleibt eine nicht erstattbare Rate offen, auch wenn ihre Rechnung noch ein Entwurf ist.
 Erstattbare Raten fallen weg, die Stornogebühr kommt einmal dazu. Die Rechnungen stellt Kasmin danach neu zusammen.

@@ -203,19 +203,7 @@ ist; abgeschlossene Perioden bleiben.
 
 ### Aufbewahrung von Belegen und IBAN-Kopien
 
-Kasmin kann Belegdateien und IBAN-Kopien nach einer Frist löschen – nie Buchungen, Beträge oder Texte. Gelöscht wird jede Nacht.
-
-- **Belegdateien:** Foto oder PDF einer erledigten Auslage (ausbezahlt, gespendet, abgelehnt) und einer eingegebenen Buchung. Sie bleiben die
-  eingestellten Jahre (Standard 7), gezählt ab dem Ende des Kalenderjahres, in dem die Periode der Buchung endet. Auslage und Buchung bleiben,
-  mit dem Vermerk *Beleg nach der Aufbewahrungsfrist gelöscht am …*. Dateien von Eingangsrechnungen bleiben unbegrenzt.
-- **IBAN-Kopien:** die IBAN, die bei der Auszahlung per Bank in die Auslage kopiert wird. Sie wird gelöscht, sobald der Kontoauszug die
-  Auszahlung bestätigt, spätestens nach den eingestellten Tagen (Standard 60). Die IBAN, die die Person für Erstattungen gespeichert hat, bleibt.
-
-Beide Fristen lassen sich ausschalten (dann bleibt alles unbegrenzt). Einschalten öffnet einen Dialog mit der Frist. Würde eine Änderung den
-nächsten Nachtlauf mehr löschen lassen, zeigt die Seite, was (z. B. *38 Belegdateien und 12 IBAN-Kopien*), und speichert erst, wenn Sie
-den genannten Satz eintippen. **Gelöschte Dateien lassen sich nicht wiederherstellen**; die Datensicherungen von Kasmin enthalten keine
-Belegdateien. Die gesetzliche Aufbewahrung (in Österreich 7 Jahre) klären
-Sie mit Ihrer Steuerberatung.
+Wie lange Belegdateien und IBAN-Kopien bleiben, stellen Sie unter *Finanzen → Einstellungen → Buchhaltung* ein. Die Regeln stehen unter [Datenschutz → Aufbewahrung](../administration/privacy.md#belege-und-iban-kopien).
 
 ## Verwandte Themen
 

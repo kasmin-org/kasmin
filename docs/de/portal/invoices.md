@@ -1,7 +1,6 @@
 # Rechnungen und Zahlungen
 
-Rechnungen für Anmeldungen und Mitgliedsbeiträge gehen an **die Person, die bezahlt**: für ein Kind an seine
-erziehungsberechtigte Person, sonst an die Person selbst. Sie stehen am Ende der Übersicht unter **Rechnungen**.
+Rechnungen für Anmeldungen und Mitgliedsbeiträge gehen an **die Person, die bezahlt** ([Wer zahlt](../people/families.md#wer-zahlt)). Sie stehen am Ende der Übersicht unter **Rechnungen**.
 
 ## So geht’s
 

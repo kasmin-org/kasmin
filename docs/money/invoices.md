@@ -80,8 +80,8 @@ the same for everybody, remove the tick there.
 ### Write and send the invoices of an event
 
 1. *Finance → Invoices → Invoice run*: choose the event and the instalment, **Create drafts**. Kasmin writes one draft per paying
-   person for everybody who is registered or confirmed or has an offer of a place; the waitlist does not count. For a child its
-   legal guardian pays, somebody who is 18 at the start pays themselves. An invoice is never split between several people.
+   person for everybody who is registered or confirmed or has an offer of a place; the waitlist does not count. Who pays
+   for a child: [Who pays](../people/families.md#who-pays).
 2. Check the drafts. Delete a wrong one with **Delete draft**.
 3. Tick the drafts and choose **Issue and send**. Every invoice gets its number and a payment reference (RF…) and goes out by mail
    with the PDF. Without an e-mail address Kasmin says “Not sent”: print the PDF. **Send again** sends an issued invoice once more.
@@ -116,6 +116,8 @@ with the status *Cancelled*. What was already paid becomes a credit of the payin
 If an amount changes (a cancellation, another sibling, another price), Kasmin recalculates drafts at once. The automation *Correct
 invoices* proposes a credit note and a new invoice for issued ones; payments already made move to the new invoice, and only the
 difference is proposed as a refund.
+
+### What a cancellation of the registration still costs
 
 If somebody cancels the registration, an instalment that is not refundable stays owed, even if its invoice is still a draft.
 Refundable instalments drop out, the cancellation fee is added once. Kasmin then puts the invoices together anew.

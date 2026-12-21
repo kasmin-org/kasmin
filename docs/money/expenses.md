@@ -90,12 +90,9 @@ Ada approves Toni’s claims, Toni approves Ada’s.
 
 The SEPA file holds one transfer per person with the sum of their claims. Every person needs an IBAN for refunds; Kasmin names who
 lacks it. Instead of the file, **Payment code** can show a QR code that you scan with the banking app; afterwards choose **Pay out**.
-A payout counts as paid as soon as it is triggered; the bank statement confirms it later ([Payments and bank
-reconciliation](payments.md)).
+When a payout counts as paid is explained under [Payments → Reconcile outgoing payments](payments.md#outgoing).
 
-The IBAN is copied into the claim at the payout. Kasmin deletes this copy as soon as the statement confirms the payout, at the
-latest after the period you set under *Finance → Settings → Accounting*, section *Retention of receipts and IBAN copies* (60 days
-by default). There you also set how long receipt files are kept.
+The IBAN is copied into the claim at the payout. How long this copy and the receipt files stay is under [Privacy → Receipts and IBAN copies](../administration/privacy.md#receipts-and-iban-copies).
 
 ### Waive the refund
 

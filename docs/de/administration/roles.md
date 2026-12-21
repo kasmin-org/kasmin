@@ -79,10 +79,7 @@ Person sieht deren Teilnehmende und Erziehungsberechtigte, Listen und Zeitplan, 
 Statistiken, Aussendungen und keine anderen Personen. Die Anmeldung allein gibt keine Rechte: Wer nur im Team einer Veranstaltung
 steht, aber keine Rolle hat, sieht nichts.
 
-**Das Protokoll.** Eine Rolle mit dem Recht *Protokoll* sieht die Einträge der Bereiche, die sie sehen darf – wer *Finanzen* sieht, sieht
-das Protokoll der Finanzen. Eine Auswahl der Kategorien gibt es nicht. In der Liste, den Details, dem Filter, jedem Export und über REST
-und MCP fehlen die anderen Einträge. Wer mehrere Rollen hat, sieht, was sie zusammen öffnen. Nur eine Rolle für eigene Veranstaltungen
-öffnet die Seite *Audit-Protokoll* nie. Die Kategorien stehen unter [Datenschutz](privacy.md#das-audit-protokoll).
+**Das Protokoll.** Wer es sieht, hängt von den Bereichen der Rolle ab: [Datenschutz → Das Audit-Protokoll](privacy.md#das-audit-protokoll).
 
 **Die Rechnungsprüfung.** Sie ist für die Prüfer:innen gedacht, die jedes Jahr die Finanzen kontrollieren ([Buchhaltung](../accounting/reports.md)).
 Sie liest Buchungen samt Belegen, Perioden, Berichte, das Berichtspaket und den Export für die Steuerberatung, Rechnungen, Zahlungen,

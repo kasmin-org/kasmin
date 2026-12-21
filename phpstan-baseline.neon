@@ -6313,54 +6313,6 @@ parameters:
 			path: app/Support/Install/ClubDefaults.php
 
 		-
-			message: '#^Binary operation "\." between ''Automation '' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Binary operation "\." between ''automation\:'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 4
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Binary operation "\." between ''template\:'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 3
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 5
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Parameter \#3 \$text of method App\\Models\\MailTemplate\:\:setContent\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Parameter \#3 \$text of method App\\Support\\Mail\\TemplateRenderer\:\:validate\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Possibly invalid array key type mixed\.$#'
-			identifier: offsetAccess.invalidOffset
-			count: 1
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Support/Install/EnvConfig.php
-
-		-
 			message: '#^Only booleans are allowed in a negated boolean, mixed given\.$#'
 			identifier: booleanNot.exprNotBoolean
 			count: 1
@@ -13475,9 +13427,3 @@ parameters:
 			identifier: ternary.shortNotAllowed
 			count: 1
 			path: tests/upgrade-check.php
-
-		-
-			message: '#^Method App\\Support\\Auth\\LoginLock\:\:endEverything\(\) should return array\{sessions\: int, links\: int, api_tokens\: int, calendar_links\: int\} but returns array\{sessions\: int, links\: mixed, api_tokens\: int, calendar_links\: mixed\}\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Support/Auth/LoginLock.php

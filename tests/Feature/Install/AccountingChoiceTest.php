@@ -4,6 +4,7 @@ namespace Tests\Feature\Install;
 
 use App\Support\Install\EnvConfig;
 use App\Support\Install\Installer;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Schema;

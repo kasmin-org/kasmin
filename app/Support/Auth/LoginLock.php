@@ -94,11 +94,11 @@ final class LoginLock
         $person->saveQuietly();
         $person->timestamps = true;
         RememberedDevices::forgetAll($person); // the remembered devices
-        $links = (int) LoginToken::query()->where('person_id', $person->id)->delete();
+        $links = LoginToken::query()->where('person_id', $person->id)->delete();
         EmailChange::query()->where('person_id', $person->id)->delete();
         $tokens = ApiToken::query()->where('person_id', $person->id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
 
-        return ['sessions' => $sessions, 'links' => $links, 'api_tokens' => $tokens];
+        return ['sessions' => $sessions, 'links' => is_int($links) ? $links : 0, 'api_tokens' => $tokens];
     }
 
     private function ensureAdministrator(Person $by): void

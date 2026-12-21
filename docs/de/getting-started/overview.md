@@ -1,60 +1,37 @@
-# Erste Schritte
+# Was ist Kasmin und für wen?
 
-> **⚠️ Kasmin ist in Entwicklung und sollte noch nicht verwendet werden.** Eine erste Version, die sich für Tests und
-> den echten Einsatz eignet, ist spätestens für Jänner 2027 geplant; das [README](https://github.com/kasmin-org/kasmin#readme)
-> nennt dann die Version, ab der das gilt.
+> **Kasmin ist in Entwicklung und sollte noch nicht für den echten Einsatz verwendet werden.** Eine erste Version für den
+> echten Einsatz ist spätestens für Jänner 2027 geplant; das [README](https://github.com/kasmin-org/kasmin#readme) nennt
+> dann die Version.
 
-Dieser Abschnitt führt Sie von null zu einem laufenden Kasmin mit den ersten Mitgliedern, einer Veranstaltung und einem
-Anmeldeformular – in drei Schritten. Jeder Schritt verweist auf die ausführliche Dokumentation, wo Sie mehr brauchen.
+## Wofür ist das?
 
-## Was Kasmin ist
+Kasmin ist eine freie Vereinsverwaltung. Sie führen darin Ihre Mitglieder, planen Veranstaltungen mit Anmeldung und
+Warteliste, schreiben Rechnungen, schicken Mails und – wenn Sie wollen – führen die Buchhaltung. Ihre Mitglieder und
+Familien haben ein eigenes **Portal**: Dort pflegen sie ihre Daten, melden Kinder an und sehen ihre Rechnungen.
 
-Kasmin ist eine Open-Source-**Vereinsverwaltung für Organisationen mit Veranstaltungen**, besonders Ferienlager für Kinder
-und Jugendliche:
+Kasmin läuft auf gewöhnlichem Webhosting oder in Docker. Es steht unter der AGPL-3.0 und kostet nichts.
 
-- **Personen**: Mitglieder, Erziehungsberechtigte und ihre Kinder, Team, mit eigenen Feldern und Gruppen;
-- **Mitgliedschaften** mit Jahresbeiträgen;
-- **Veranstaltungen** mit Anmeldungen, Plätzen, Wartelisten, Fragen und Sicherheitsblättern;
-- **Rechnungen**, Zahlungen und – wenn Sie wollen – die ganze **Buchhaltung**;
-- **Mails**: Vorlagen, Aussendungen, Newsletter;
-- ein **Portal**, in dem Erziehungsberechtigte, Teilnehmende und Mitglieder ihre eigenen Daten pflegen (siehe das
-  [Portal-Handbuch](../portal/overview.md)).
+## Für wen ist es?
 
-Kasmin läuft auf gewöhnlichem Webhosting ohne Kommandozeile oder in Docker. Es ist freie Software unter der AGPL-3.0.
+Für Vereine und Gruppen, die Menschen und Veranstaltungen verwalten – vom Sportverein bis zum Ferienlager. Ob es zu Ihnen
+passt, zeigen die [Beispielvereine](example-clubs.md): Jeder nutzt andere Teile von Kasmin, und niemand braucht alles.
 
 ## Was Sie brauchen
 
-- **Webhosting mit PHP 8.3 oder neuer** und eine Datenbank **MariaDB 10.11 oder MySQL 8.4** (oder neuer), 128 MB
-  PHP-Speicher (256 MB empfohlen) und 30 Sekunden je Aufruf – das bieten die meisten Hosting-Pakete. Die ganze Liste mit
-  den Gründen: [Hosting → Was der Server bieten muss](../installation/overview.md#was-der-server-bieten-muss).
-  **Oder** einen Server mit **Docker**.
-- **Eine Domain oder Subdomain** für Kasmin, z. B. `verein.example.org`, mit HTTPS.
-- **Ein Postfach**, über das Kasmin sendet (SMTP-Zugang: Server, Benutzername, Passwort). Kasmin hat keine Passwörter:
-  Alle melden sich mit einem Link oder Code per Mail an, darum muss der Mailversand vor der ersten Anmeldung
-  funktionieren.
-- Beim Webhosting: **FTP-Zugang** (oder den Dateimanager Ihres Hosters) und die **Cronjob**-Funktion der
-  Hosting-Verwaltung. Der Cronjob ist Pflicht – ohne ihn verlässt keine Mail Kasmin
-  ([warum](../installation/cron.md#ohne-cronjob-funktioniert-kasmin-nicht)).
-- Einen Browser mit **JavaScript** für die Verwaltung.
+- **Webhosting mit PHP 8.3 oder neuer** und einer Datenbank (MariaDB 10.11 oder MySQL 8.4) – das bieten die meisten
+  Pakete. Oder einen Server mit **Docker**. Die genauen Werte stehen unter [Installation](../installation/overview.md).
+- **Eine eigene Domain oder Subdomain** mit HTTPS, zum Beispiel `verein.example.org`.
+- **Ein Postfach**, über das Kasmin Mails sendet. Kasmin kennt keine Passwörter: Alle melden sich mit einem Link oder Code
+  an, den sie per Mail bekommen. Ohne funktionierenden Mailversand kommt also niemand hinein.
+- Beim Webhosting: einen **Cronjob** (eine Aufgabe, die Ihr Hoster alle paar Minuten ausführt) – ohne ihn verlässt keine
+  Mail Kasmin.
+- Einen aktuellen Browser.
 
-## Die drei Schritte
+## Wie es weitergeht
 
-```text
- 1. Installieren                2. Anmelden               3. Einrichten
- ┌──────────────────────┐      ┌───────────────────┐     ┌──────────────────────────────┐
- │ Webhosting           │      │ /admin (Verwaltung│     │ Mitgliedsart und Gruppe      │
- │   oder               │ ───► │ /portal (Familien │ ──► │ erstes Mitglied              │
- │ Docker               │      │  und Mitglieder)  │     │ Veranstaltungsreihe und      │
- └──────────────────────┘      └───────────────────┘     │ Veranstaltung                │
-                                                         │ Anmeldeformular und Link     │
-                                                         └──────────────────────────────┘
-```
-
-1. **Installieren** – auf Webhosting mit dem Setup-Skript ([Installation auf Webhosting](../installation/web-hosting.md)) oder mit
-   Docker ([Installation mit Docker](../installation/docker.md)).
-2. **Das erste Mal anmelden** und prüfen, dass Mails ankommen ([Erste Anmeldung](first-setup.md)).
-3. **Einrichten**: erste Mitgliedsart und Gruppe, ein Mitglied, eine Veranstaltung und ein Anmeldeformular
-   ([Ersteinrichtung](first-setup.md)).
-
-Danach weiter mit dem, was Sie brauchen: [Daten übernehmen](../people/import.md) (Import von Personen, Webling, KI-Assistent), [Rechnungen](../money/invoices.md),
-[Mailvorlagen](../communication/mail.md), [Rollen für Ihr Team](../administration/roles.md).
+1. **Installieren** – [Installation](../installation/overview.md) hilft, den passenden Weg zu wählen.
+2. **Einrichten** – [Ihr Verein in einer Stunde](first-setup.md) zeigt Schritt für Schritt, wie Sie Mitgliedsarten,
+   Gruppen, die ersten Personen und eine erste Veranstaltung anlegen.
+3. **Die Begriffe klären** – [Gruppe, Mitgliedsart oder Stammdatenfeld?](terms.md) sagt, was wofür gedacht ist.
+4. **Mitglieder übernehmen** – [Importieren](../people/import.md), wenn Sie schon eine Liste haben.

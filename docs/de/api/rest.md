@@ -3,7 +3,7 @@
 Alles, was eine Anbindung oder ein KI-Assistent braucht, läuft über **API-Tokens**. Ein Token handelt im Namen der
 Administratorin oder des Administrators, die oder der es erstellt hat, begrenzt auf die dafür gewählten **Berechtigungen (Scopes)**.
 Es funktioniert nicht mehr, sobald diese Person die Rolle Administration verliert oder sich nicht mehr anmelden darf (z. B. weil
-ihre Anmeldung gesperrt ist: Die Sperre widerruft alle ihre Tokens, siehe [Anmelden](../administration/login.md#notfall-sperre)).
+ihre Anmeldung gesperrt ist: Die Sperre widerruft alle ihre Tokens, siehe [Anmelden](../administration/login.md#die-anmeldung-einer-person-sperren)).
 
 ## REST-API v1
 
@@ -101,12 +101,12 @@ Scopes `people:read` / `people:write`.
   Mitgliedschaft mit `POST /people/{id}/memberships`.
 - Kontaktdaten: Jede Person hat **eine E-Mail-Adresse und eine Mobilnummer** – `email`, `mobile` in `POST /people`
   und `PATCH /people/{id}` (`null` entfernt sie), angezeigt von `GET /people/{id}` mit `email_confirmed` und den Notizen
-  `notes` (auch `PATCH`). Die Adresse ist die Anmeldung genau dieser Person ([Anmelden](../administration/login.md#wer-sich-anmelden-darf)): Die
+  `notes` (auch `PATCH`). Die Adresse ist die Anmeldung genau dieser Person ([Anmelden](../administration/login.md#wer-darf-sich-anmelden)): Die
   Adresse einer anderen Person antwortet mit `422`; eine **bestätigte** Adresse ändert die Person im Portal (hier `422`;
   Administrator:innen ersetzen sie in der Verwaltung, solange die Anmeldung gesperrt ist); ein Token gibt einer Person mit einer
   Rolle für die Verwaltung (auch einer, die erst später beginnt) nie eine neue Adresse (`403`).
   Details: [Kontaktdaten und Land](../people/people.md).
-- Anmeldung einer Person ([Anmelden](../administration/login.md#stand-der-anmeldung)): `GET /people/{id}/login` (`people:read`) – `may_log_in`,
+- Anmeldung einer Person ([Anmelden](../administration/login.md#wer-darf-sich-anmelden)): `GET /people/{id}/login` (`people:read`) – `may_log_in`,
   `refusal` (`locked`, `no_address` oder `too_young`; eine anonymisierte Person antwortet mit `404`), `addresses` (`address`, `confirmed`), `last_login_at`,
   `locked` (`at`, `reason`, `by` oder `null`; die Begründung nicht für ein Token für KI-Assistenten) und `minimum_age`.
   Die Notfall-Sperre braucht den eigenen Scope `logins:write`: `POST /people/{id}/login/lock` (`reason`, Pflicht,
@@ -983,7 +983,7 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
   ausschalten, solange niemand eine laufende erziehungsberechtigte Person hat, sonst `422` mit der Meldung; `use_letters` (*[Briefe per Post](../communication/letters.md) verwenden*) nur, solange kein Brief wartet. `currency` (`EUR`, `CHF`) lässt sich ändern,
   bis etwas verrechnet, bezahlt oder gebucht ist.
 - `GET /audit` (`audit:read`; `category` – ein oder mehrere Schlüssel wie `finance` oder `security,privacy`, siehe
-  [Datenschutz](../administration/privacy.md#kategorien-des-protokolls) –, `action` als Anfang, z. B. `login.`, `actor_type`, `from`, `to`). Jeder
+  [Datenschutz](../administration/privacy.md#das-audit-protokoll) –, `action` als Anfang, z. B. `login.`, `actor_type`, `from`, `to`). Jeder
   Eintrag hat seine `category`; nur die Kategorien, die die Person des Tokens sehen darf, werden gezeigt. Personen haben die
   Akteursart `person`.
 - `GET /system/updates` (`audit:read`): der [Update-Verlauf](../administration/privacy.md), das neueste zuerst, `limit`

@@ -315,7 +315,7 @@ und Cloudflare kann ihn nach 100 Sekunden mit Fehler 524 beenden. Nehmen Sie lie
 
 ## Im Systemstatus prüfen
 
-*Administration → System → Systemstatus*, Zeile **Reverse-Proxy** ([Systemstatus](../../administration/system.md#systemstatus)):
+*Administration → System → Systemstatus*, Zeile **Reverse-Proxy** ([Systemstatus](../../administration/system.md#den-systemstatus-lesen)):
 
 ```text
 Reverse-Proxy   ok   Cloudflare: 22 Adressbereiche vom 05.12.2026; vertraute Kopfzeilen: CF-Connecting-IP, X-Forwarded-Proto.

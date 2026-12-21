@@ -311,7 +311,7 @@ seconds) and Cloudflare may end it after 100 seconds with error 524. Prefer the 
 
 ## Checking it in the system status
 
-*Administration → System → System status*, line **Reverse proxy** ([System status](../../administration/system.md#system-status)):
+*Administration → System → System status*, line **Reverse proxy** ([System status](../../administration/system.md#read-the-system-status)):
 
 ```text
 Reverse proxy   ok   Cloudflare: 22 address ranges from 05/12/2026; trusted headers: CF-Connecting-IP, X-Forwarded-Proto.

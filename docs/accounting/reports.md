@@ -295,7 +295,7 @@ closed – before, the cover says that every figure is provisional. Receipt file
 *Finance → Bookings* (*Receipt*), each view is logged.
 
 Who audits gets the role **Auditor** – it reads everything of the accounting and changes nothing; see
-[Roles and permissions](../administration/roles.md#auditors).
+[Roles and permissions](../administration/roles.md#good-to-know).
 
 ## Export for the tax adviser
 

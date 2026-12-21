@@ -359,7 +359,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   sees the categories of the areas it may see (who sees the finance sees its log; *Login and security* and *Settings and system* go with
   the settings), a role for the own events only the changes of the registrations of its events. The area *Mail accounts and senders* is part
   of *Settings*. One standard role **Auditor** (finance: view, with the log of the finance) replaces *Auditor* and *Auditor with audit
-  log*. No standard role sees more of the log than before ([Roles and permissions](docs/administration/roles.md#audit-log-the-categories-of-the-areas)).
+  log*. No standard role sees more of the log than before ([Roles and permissions](docs/administration/roles.md#good-to-know)).
 - **BREAKING: a mail template has no field *Plain-text version* any more** – the plain text part of every mail is made from the formatted
   text. *Compare with standard* (lines of HTML with + and −) and the mark *New standard* are replaced by **View standard text**: the shipped
   text as a mail with example data, with *Take over the standard text* or *Keep own text*; the own text stays under *Versions*. REST and
@@ -541,7 +541,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   people changes the members of every group kept by hand, and forms, payments, imports and automations may fill each of them. The team of an event has its rights as
   before through the role *Team* or *Leader* and the registration in the team. The rule *Role* of a group stays. REST: `/groups/{id}/roles`, `roles` of a group and
   `via_groups` of `GET /people/{id}/roles` are gone; MCP: `list_group_roles`, `assign_group_role`, `remove_group_role`
-  ([Roles](docs/administration/roles.md#assign-roles)).
+  ([Roles](docs/administration/roles.md#assign-a-role)).
 - **BREAKING: the second factor** (authenticator app), which only the line `KASMIN_SECOND_FACTOR` in `.env` could switch on, is gone. Kasmin has
   one way to log in: the link or the code in a mail. Every login with an administrative role is still reported to all administrators, and
   saving the key still asks for a code by mail. REST `GET /people/{id}/login` and MCP `get_login` have no `second_factor` any more
@@ -629,7 +629,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   on the person page are gone; a child logs in from the minimum age of the settings, without exceptions. Who wants younger children to log in
   lowers the minimum age (*Administration → Organisation*). REST: `POST /people/{id}/login/early` is gone (`404`) and
   `GET /people/{id}/login` has no `early_login_allowed_at`; MCP: `set_early_login` is gone; the copy of the data has no early login
-  ([Login](docs/administration/login.md#children-and-the-minimum-age)).
+  ([Login](docs/administration/login.md#change-the-minimum-age)).
 - The tables of a job queue and `QUEUE_CONNECTION` (Kasmin never used a queue worker), the developer tool `laravel/tinker`, 129
   texts that nothing used, and the code that read data, logins, settings, backups and files of versions before 0.66.
 - **BREAKING: five shipped automations that repeat a button are gone** – *Close the event*, *New position on the waitlist*, *Release places of
@@ -772,7 +772,7 @@ G32–G34).
 
 - **Lists keep what you searched (G16).** Every list of the administration keeps its search, filters and sorting for the session
   – after reloading the page or coming back from a record. A link with its own filters (e.g. from the dashboard) still wins
-  ([Lists of the administration](docs/administration/dashboard.md#search-filters-and-sorting-stay-g16)).
+  ([Lists of the administration](docs/administration/dashboard.md#work-with-lists-and-forms)).
 - **Filters plainly (G17).** *State* and *On* of the membership filter are **Membership status** and **Reference date** (empty:
   today), an empty choice says **All**, *Reset* is grey instead of red, the number at the filter button only shows while a
   filter is on, and every active filter is a chip with its own × above the list (also the action and dates of the audit log).
@@ -788,7 +788,7 @@ G32–G34).
 - **Keyboard, contrast, touch (G28, G29, G33).** A ring of 2 px in the primary colour shows the focus of the keyboard on links,
   buttons, menus and tabs; placeholders are darker (about 4.8:1); on a phone buttons, icon buttons, menu entries, tabs and page
   numbers are at least 44 × 44 px and check boxes 22 px
-  ([details](docs/administration/dashboard.md#keyboard-contrast-and-touch-g28-g29-g33)).
+  ([details](docs/administration/dashboard.md#work-with-lists-and-forms)).
 
 <!-- N9b -->
 
@@ -813,7 +813,7 @@ G10–G15, G20–G26, G31, G35, G36), the event lists follow hidden fixed fields
   instead of a dash and leads to the registrations of the event; *Forms for events* is left out while it is empty. The system
   notices are cards on the dashboard and one line (*2 system notices open – Show – System status →*) on every other page;
   *Dismiss* is **Remind me later** – a notice comes back after seven days while its cause is not fixed
-  ([Dashboard](docs/administration/dashboard.md#dashboard), [System notifications](docs/administration/system.md#system-notifications)).
+  ([Dashboard](docs/administration/dashboard.md#read-the-dashboard), [System notifications](docs/administration/system.md#deal-with-notices)).
 - **Navigation (G21, G23).** The tabs of a section of the finance (e.g. *Payments: Incoming / Outgoing*) stand below the title
   like normal tabs instead of above it. A number at a menu entry or tab says what it counts as its tooltip (*1 refund is
   waiting*, *3 payments to assign*).
@@ -830,7 +830,7 @@ G10–G15, G20–G26, G31, G35, G36), the event lists follow hidden fixed fields
   summary (*Child · 20 places · 8–13 years · 420,00 €*). *Cancel the event*, *Take place after all* and *Delete* are under
   **More actions** (also *Delete* of a person). The forms of events and mailings keep a draft in the browser and offer
   *Restore* after a lost session ([Events](docs/events/events.md#know-the-pages-of-an-event),
-  [Forms of the administration](docs/administration/dashboard.md#drafts-in-the-browser-g13)).
+  [Forms of the administration](docs/administration/dashboard.md#work-with-lists-and-forms)).
 - **Event lists follow hidden fixed fields (243A).** As in the list of people since N8, the event lists and the attendance
   list leave out the columns of a fixed field hidden in the administration – gender, date of birth with the age, mobile
   number ([Fixed fields](docs/people/person-fields.md#fixed-fields-of-kasmin)).
@@ -840,13 +840,13 @@ G10–G15, G20–G26, G31, G35, G36), the event lists follow hidden fixed fields
   members of "Choir" and people registered for "Summer camp" (Confirmed); for children to their legal guardians.*); its choice
   fields have their own placeholders and *Send from* the whole width. An empty list shows a neutral symbol instead of an *X*;
   mailings, events and people explain themselves and offer the first one
-  ([Mailings](docs/communication/mailings.md#mailings), [Forms of the administration](docs/administration/dashboard.md#buttons-dialogs-and-empty-lists-g4-g14-g35-g36)).
+  ([Mailings](docs/communication/mailings.md#mailings), [Forms of the administration](docs/administration/dashboard.md#work-with-lists-and-forms)).
 
 - **Switches (G1, G10, G31).** A switch that asks first keeps its position until the dialog is confirmed, and the floating
   *Save* never appears for a switch. A switch that depends on another is locked with a hint while that one is off (*Ask for
   the newsletter on other public forms* needs *Use the newsletter*). A locked switch is pale and grey; in Docker *Install new
   versions automatically* shows *off* with *Not available in Docker – update the container image*
-  ([Settings and switches](docs/administration/system.md#the-rule)).
+  ([Settings and switches](docs/administration/system.md#change-the-basic-settings)).
 
 <!-- N9a -->
 
@@ -859,7 +859,7 @@ G27, G33, G37, G38).
   policy* (REST/MCP `privacy_policy_url`): every public form and the sign-up link it at the tick *I have read the privacy
   policy …* (in a new tab). While it is missing, the system status shows a warning *Privacy policy*. The head of the portal and
   of the public forms shows the name of the organisation next to the Kasmin logo, and invoices in the portal say *Invoice R1
-  (PDF)* ([Data protection](docs/administration/privacy.md#privacy-policy-on-public-forms)).
+  (PDF)* ([Data protection](docs/administration/privacy.md#link-the-privacy-policy)).
 
 ### Changed (N9a)
 
@@ -899,7 +899,7 @@ fields (numbers of the answers in brackets).
 - **Anonymising a person cleans the update history (240B).** The stored reports of *Administration → Updates* lose the
   name (also an older spelling next to the number of the person) and the e-mail addresses of the person, in any capitals;
   names and addresses of other people stay, also one of the same name or an address another person has in another spelling
-  ([Update history](docs/administration/privacy.md#anonymising-a-person)).
+  ([Update history](docs/administration/privacy.md#handle-a-deletion-request)).
 - **Lists, export, import and public forms follow the fixed fields (241B).** The list of people, its filters and its export,
   the event lists, the import wizard (*Own name (technical name)*, also guessed by the own name), public forms and the
   registration use the own names. A field hidden in the administration has no column or filter in the list and is not offered
@@ -933,7 +933,7 @@ questions of N2–N5 (numbers of the answers in brackets).
 - **Floating *Save* (229, supplement).** On every form of the administration (create, edit) and every settings page,
   *Unsaved changes* with *Save* appears at the bottom right as soon as something is unsaved, moves along while scrolling and
   disappears once it is saved; a normal button for the keyboard, announced once to screen readers, the focus goes to the
-  heading when it disappears ([Settings and switches](docs/administration/system.md#the-rule)).
+  heading when it disappears ([Settings and switches](docs/administration/system.md#change-the-basic-settings)).
 
 ### Changed (follow-up N7)
 
@@ -1220,7 +1220,7 @@ membership type with *Duration*, *Membership fee* and a required income account 
   **Show again** (a normal card again, for this person only, no second mail). The menu item *System status* has a counter of the
   open notifications the person dismissed, and the page *System status* lists every open notification at the top with its
   buttons and *Dismiss* / *Show again* (the cards are not shown above it there). Resolved notifications disappear and ones that
-  come again are cards for everybody, as before ([system.md](docs/administration/system.md#dismissed-notifications)).
+  come again are cards for everybody, as before ([system.md](docs/administration/system.md#deal-with-notices)).
 - **Button *Guide* on every page of the accounting** (invoices to the accounting settings, top right): opens the matching
   section of the documentation of the installed version in the language of the installation. The sections have anchors of their
   own, the same in German and English ([accounting.md](docs/accounting/do-i-need-it.md)).
@@ -1236,7 +1236,7 @@ membership type with *Duration*, *Membership fee* and a required income account 
   the filtered list of people), *Open the update* (a new version: the update page in Kasmin, no longer GitHub). The guide is at
   most a small second link *Guide*. Without a target in Kasmin (cron job missing or stopped too early, PHP too old, APP_DEBUG,
   database server too old, files that can be downloaded): *Open the guide* + *Open the system status*. The mails to the
-  administrators have the same labelled links ([system.md](docs/administration/system.md#buttons-of-the-notifications)).
+  administrators have the same labelled links ([system.md](docs/administration/system.md#deal-with-notices)).
 - **No notification twice on the dashboard:** the yellow band of the proxy warnings is left out on the dashboard while the same
   notification stands there as a card; on the other pages, and after the card is dismissed, it stays.
 - **Cloudflare check: "seen directly" instead of "no request".** No request through Cloudflare for a day is no fault any more
@@ -1876,7 +1876,7 @@ Contact data and country (package N3, decision 200B).
   person keeps its own ([contact-details.md](docs/people/people.md#merge-duplicate-entries)).
 - **A person changed its own confirmed address in the person form** without a confirmation and without a message to the old
   address (a session in wrong hands could move the login to another mailbox). It does so in the portal only, like everybody
-  else ([login.md](docs/administration/login.md#protected-login-addresses)).
+  else ([login.md](docs/administration/login.md#change-an-address)).
 - **While the update to N3 is pending**, every address of a person logged in: an administrator whose login address was also the
   information address of another person (with a smaller number) got no login mail and could not start the update. Until the
   update has run, only addresses with the purpose *Login* count, as before.
@@ -2003,7 +2003,7 @@ Security, installation, audit log and documentation (package 13).
   knows but that opens no login (P27) was answered by sending the notice during the request – the page answered measurably more
   slowly for such an address than for an unknown one, so the time showed whether Kasmin knows an address. The notice is now
   put into the mail queue and sent by the cron job with its next run (usually within 1–5 minutes)
-  ([login.md](docs/administration/login.md#confirmed-addresses)).
+  ([login.md](docs/administration/login.md#change-an-address)).
 
 ### Fixed (review before 0.65)
 
@@ -2036,7 +2036,7 @@ Security, installation, audit log and documentation (package 13).
 
 ### Documentation
 
-- **Login: what 79B does not cover (review before 0.65).** [login.md](docs/administration/login.md#confirmed-addresses) no longer says
+- **Login: what 79B does not cover (review before 0.65).** [login.md](docs/administration/login.md#change-an-address) no longer says
   that the answer takes the same time for every address: the notice of 79B differs by one row in the queue (milliseconds), and
   the login mail of a real login address is still sent during the request – its time still shows that the address logs in.
 
@@ -2062,7 +2062,7 @@ Security, installation, audit log and documentation (package 13).
   server. The restore now writes a backup of an older version (its first line shows the local time of the settings) in the
   time zone of the server, and a backup that still has `TIMESTAMP` columns (the one `kasmin:upgrade` makes just before the
   change) says `SET time_zone='+00:00'`, so that `mysql` and phpMyAdmin keep its times as well
-  ([system.md](docs/administration/system.md#the-change-to-utc-update-to-package-11)).
+  ([system.md](docs/administration/system.md#change-the-basic-settings)).
 
 ## [0.64.1] - 2026-12-06
 
@@ -2100,12 +2100,12 @@ zone of the settings, which can now be changed at any time.
   `time_zone = '+00:00'`) and the stored values work in UTC; the admin interface, the portal, mails, PDFs, iCal and the API show
   and take times in the time zone of *Global settings → Time zone*, and daily jobs (05:00 update, digest, daily automations,
   "today" for due dates, ages and booking dates) follow it. Changing the time zone no longer moves stored times – before, open
-  login links and offers could expire up to two hours earlier or later ([system.md](docs/administration/system.md#time-zone)).
+  login links and offers could expire up to two hours earlier or later ([system.md](docs/administration/system.md#change-the-basic-settings)).
 - **The update converts what is stored once**: every `TIMESTAMP` column becomes `DATETIME` on MariaDB/MySQL (no limit in 2038;
   read with the time zone the server gave the connections, NULL and defaults stay; big tables take about a minute per million
   rows), then every date-time value moves from the time zone of the settings to UTC by the offset of its own day, in blocks, safe
   to run again and resumed after a break; dates are not touched. The report of the update gives the numbers
-  ([system.md](docs/administration/system.md#the-change-to-utc-update-to-package-11)).
+  ([system.md](docs/administration/system.md#change-the-basic-settings)).
 - **REST/MCP: date and time format documented** – answers in ISO 8601 with the offset of the time zone
   (`2027-07-06T19:00:00+02:00`, as before), requests with an offset or `Z` as sent, without an offset as local time (as before)
   ([api.md](docs/api/rest.md#dates-and-times)).
@@ -2144,7 +2144,7 @@ zone of the settings, which can now be changed at any time.
   uploaded by hand (or an update that broke off) let mails, reminders, automations and the other tasks write with the new code
   into the database of the old version: times in UTC into existing rows that the UTC conversion then moved by the offset once
   more, on MariaDB/MySQL also into `TIMESTAMP` columns read afterwards in the time zone of the server
-  ([hosting.md](docs/installation/cron.md#one-call-one-time-budget-for-all-tasks-since-048), [system.md](docs/administration/system.md#the-change-to-utc-update-to-package-11)).
+  ([hosting.md](docs/installation/cron.md#one-call-one-time-budget-for-all-tasks-since-048), [system.md](docs/administration/system.md#change-the-basic-settings)).
 
 ### For developers (package 11)
 
@@ -2258,7 +2258,7 @@ zone of the settings, which can now be changed at any time.
   groups as before ([import.md](docs/people/import.md#groups-with-rules-in-the-column-groups)).
 - **The API key of Webling is trimmed (71B).** A key copied with a space, a no-break space or a line break at its beginning or end
   works in the import wizard and on the command line; before, Webling refused it with 401
-  ([privacy.md](docs/administration/privacy.md#spaces-at-the-beginning-and-end-of-input)).
+  ([privacy.md](docs/administration/privacy.md)).
 - **A series that changes its cost centre from A to B moves its lines too (73B).** As a series that gets its first cost centre
   (PR2): its booking lines with an event in open periods on A move onto B after the preview (form: box; REST `PATCH
   /event-series/{id}` and MCP `update_event_series`: `422` with `moved` until `confirm` `true`); before, nothing moved. The audit
@@ -2346,7 +2346,7 @@ zone of the settings, which can now be changed at any time.
   in offers the switch only when the login mail was requested (or the sign-up made) in this very browser; a link asked for in
   another browser, one made by the administration and the long links of other mails (limited logins) never switch – the page says
   *Log out first*, and a POST of the switch is refused (audit `login.switch_refused`)
-  ([login.md](docs/administration/login.md#a-link-in-a-browser-where-somebody-else-is-logged-in)).
+  ([login.md](docs/administration/login.md#what-kasmin-does-to-protect-it)).
 - **A database that does not answer is no empty database (26B).** A connection error or a wrong password no longer sends every
   visitor to `/install`: the pages show *Database currently not reachable* (status 503, `Retry-After: 60`, German and English,
   reloads every minute), the API answers 503; only a database that answers and is empty leads to the installer.
@@ -2385,11 +2385,11 @@ zone of the settings, which can now be changed at any time.
 - **A login with a known address that opens no login gets a notice (P27).** E.g. an address of a merged duplicate (it never
   brings *Login* along): a short mail to this address only, at most once a day, without the right address – "Logging in is not
   possible with this address …". Unknown addresses get nothing; the page answers the same for all
-  ([login.md](docs/administration/login.md#confirmed-addresses)).
+  ([login.md](docs/administration/login.md#change-an-address)).
 - **The camp leader sees the changes of the registrations of its events again (P40).** The standard role *Camp leader* has the
   permission *Audit log* for *Events and registrations*; for a role of the own events it counts in the timeline of a person page
   for the registrations of its own events only, never on the page *Audit log*. Existing installations get it where the role still
-  has its standard permissions ([privacy.md](docs/administration/privacy.md#audit-log)).
+  has its standard permissions ([privacy.md](docs/administration/privacy.md#the-audit-log)).
 - **No "family account" and fewer "families" in the interface (P41).** Families are not stored since 0.34: the sign-up form is of
   the kind *Sign-up (legal guardians)*, titled *Sign up as a legal guardian* (an unchanged title *Create a family account* is
   renamed by the update); the lists remind *the selected (or their legal guardians)*, the bell says "safety sheets still missing
@@ -2406,7 +2406,7 @@ zone of the settings, which can now be changed at any time.
 - **The note of an emergency contact is for the administration only (P44).** The portal no longer shows or takes it (page
   *Emergency contacts* and the safety sheet); saving the contacts in the portal keeps the note of each stored contact (same name
   and phone, else name, else phone) ([families.md](docs/people/families.md#emergency-contacts)).
-- **Docs: the role *Event organiser* in the table of permissions (K3).** [roles.md](docs/administration/roles.md#permissions) has a column
+- **Docs: the role *Event organiser* in the table of permissions (K3).** [roles.md](docs/administration/roles.md#the-roles-at-a-glance) has a column
   *Event organiser* ("own events only", may create them) and an example: the leader of a drama group sees her rehearsal
   weekend with its participants, not the summer camp, and needs *Safety* and the role for the event for health data.
 - **Cancelled before the first day, the fee of the membership for the duration goes too (RL7).** The membership was already
@@ -2416,7 +2416,7 @@ zone of the settings, which can now be changed at any time.
 - **A legal guardian of children is not anonymised (review 0.44, 4B).** The children would have no legal guardian afterwards:
   the privacy page, REST and MCP refuse it (also in the preview, `refused`) and name the children and the way – first *Change
   the legal guardian* on the page of each child. A guardianship ends by itself at the age set for it
-  ([privacy.md](docs/administration/privacy.md#deletion-requests)).
+  ([privacy.md](docs/administration/privacy.md#handle-a-deletion-request)).
 - **Emergency contacts without a phone number are asked for it (review 0.44, 10A).** The portal shows the task "Please add the
   phone number of the emergency contact …" and a hint at the field; saving requires the number
   ([families.md](docs/people/families.md#emergency-contacts)).
@@ -2528,7 +2528,7 @@ zone of the settings, which can now be changed at any time.
   requests, so the admin interface did not trim: every `TextInput`, `Textarea` and `TagsInput` of Filament now trims what it
   hands over and validates (nothing changes while typing). Portal, public forms, sign-up, REST and MCP keep `TrimStrings`; the
   people import (also Webling), the bank import (name, purpose) and custom field values trim with the same rule. One place
-  describes it: `App\Support\Input\TrimInput` ([privacy.md](docs/administration/privacy.md#spaces-at-the-beginning-and-end-of-input)).
+  describes it: `App\Support\Input\TrimInput` ([privacy.md](docs/administration/privacy.md)).
 - **Exceptions:** password fields of the admin interface, the HTTP fields `passphrase`, `smtp_password`, `imap_password`,
   `backup_passphrase`, `backup_remote_password` (besides Laravel's `password*`), the texts *then/otherwise* of a template
   condition, and the rich text/Markdown editors.
@@ -2732,7 +2732,7 @@ zone of the settings, which can now be changed at any time.
   with last, else `APP_URL`), a red line *Public URL* in the system status and one notification (mailed once) until the
   global settings are saved; until then links of commands and the web cron job use the proposal. The public address wins
   over `APP_URL`; the system status names `APP_URL` when it differs. The web cron job now makes the links of its mails with
-  the public address instead of the address the cron service called ([system.md](docs/administration/system.md#public-address),
+  the public address instead of the address the cron service called ([system.md](docs/administration/system.md#change-the-basic-settings),
   [installation.md](docs/installation/technical/installer.md#on-ordinary-web-hosting-recommended-way)).
 - **The dialog *Create token* has no box *Health and safety data* any more** (item 7): the switch of the token is on exactly
   when `health:read` or `health:write` is ticked; the reading of every area with a write or admin scope is added when the
@@ -2778,7 +2778,7 @@ zone of the settings, which can now be changed at any time.
   by Kasmin – also not with a key from before – and no DKIM line; the guessing of common selectors of providers is gone. SPF
   and DMARC stay for every way. A migration makes SMTP accounts with a key generated in Kasmin *SMTP relay without
   signature*; the others stay with the provider, their DKIM data kept but unused. Mail accounts are not in the REST API
-  ([mail.md](docs/installation/mail-server.md#two-ways-of-sending), [system.md](docs/administration/system.md#system-status)).
+  ([mail.md](docs/installation/mail-server.md#two-ways-of-sending), [system.md](docs/administration/system.md#read-the-system-status)).
 - *Communication → To print*: its introduction is now the explanation of the page (the key `letters.intro` is gone).
 
 ### Fixed
@@ -2839,7 +2839,7 @@ Every page of the navigation says under its heading what it is for.
   settings → System – Public URL*, at most 8, each a link that scrolls to the section and highlights the field. The index is
   read from the page schemas (headings, labels, hints, helper texts) once per language and version and cached; only pages the
   person may open are listed. The page *E-mail sending* has the search field now as well
-  ([system.md](docs/administration/system.md#finding-a-setting)).
+  ([system.md](docs/administration/system.md#find-a-setting)).
 - **API tokens: scopes in a grid by area** (item 7): the dialog *Create token* shows the scopes in rows (People, Events, Safety
   sheet / health data, Communication, Accounting, Automations, Administration) and columns Read / Write / Admin, with a row
   *Global / everything*, single scopes to expand, partly set boxes and presets *Read only*, *Website (public dates and forms)*
@@ -2853,7 +2853,7 @@ Every page of the navigation says under its heading what it is for.
   e.g. the summer camp every year or the weekly choir rehearsal.” The link *Help for this page* follows right after it. Pages
   to create, edit or view a record show none. One place for all of them: `PageExplanation` reads
   `admin.explanations.<key>` (the class name without *Resource*/*Page* in snake case) through the render hook of the page
-  heading; a page without a text shows none ([system.md](docs/administration/system.md#help)).
+  heading; a page without a text shows none ([system.md](docs/administration/system.md#find-a-setting)).
 
 ## [0.53.0] - 2026-12-03
 
@@ -3031,7 +3031,7 @@ the headers of the chosen kind of proxy, and only from its addresses.
   database query for them.
 - Documentation: new section *Reverse proxies and Cloudflare* in [Hosting](docs/installation/technical/requirements.md#reverse-proxy) (de/en);
   [Docker](docs/installation/docker.md#behind-a-reverse-proxy): the image has no web server in front of PHP, how to name the proxy;
-  [System](docs/administration/system.md#system-status): the new status line and warnings.
+  [System](docs/administration/system.md#read-the-system-status): the new status line and warnings.
 
 ### Fixed (review before the release)
 

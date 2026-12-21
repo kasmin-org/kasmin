@@ -91,7 +91,7 @@ login codes and notifications to the team.
 ### Use the test mode
 
 *Administration → E-mail sending → Mail test mode* (administrators only): switch on **Send every mail to one test address** and enter a valid address at **Send everything to**. Then
-**every** mail goes there, login links too; the subject names the real recipient address. A yellow bar in the administration and the [system status](../administration/system.md#system-status) remind you.
+**every** mail goes there, login links too; the subject names the real recipient address. A yellow bar in the administration and the [system status](../administration/system.md#read-the-system-status) remind you.
 Make sure you can read that mailbox, otherwise nobody can log in. Switching off ends the test mode at once.
 
 ### Choose your notifications

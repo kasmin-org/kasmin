@@ -83,7 +83,7 @@ das Portal darum.
 Ab diesem Alter gibt die erziehungsberechtigte Person dem Kind im Portal auf der Seite des Kindes eine eigene Anmelde-Adresse. Das
 Kind liest dann seine Formulare, ändert sie aber nicht und storniert keine Anmeldung seiner Eltern. Vorher kann sich
 kein Kind anmelden; eine Ausnahme für ein einzelnes Kind gibt es nicht. Ein Kind ohne Geburtsdatum gilt als alt genug.
-Mehr dazu unter [Anmelden](../administration/login.md#kinder-und-das-mindestalter).
+Mehr dazu unter [Anmelden](../administration/login.md#das-mindestalter-ändern).
 
 ## Die Familie und was sie bewirkt
 

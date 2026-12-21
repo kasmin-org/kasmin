@@ -644,7 +644,7 @@ Buchhaltung, nur Rechnungen; schalten Sie sie in den Einstellungen ein, wenn Sie
 Wo er steht: hier, im [README](https://github.com/kasmin-org/kasmin#disclaimer), im Einrichtungsskript, im Web-Installer
 (vor dem Installieren bestätigt; die Bestätigung wird mit der Installation gespeichert) und in der Verwaltung unter
 *Administration → System → Systemstatus → Über Kasmin*, wo auch steht, wer ihn wann bestätigt hat (siehe
-[System](../../administration/system.md#über-kasmin-und-der-haftungsausschluss)). Die Lizenz schließt Gewährleistung und Haftung schon aus,
+[System](../../administration/system.md#den-systemstatus-lesen)). Die Lizenz schließt Gewährleistung und Haftung schon aus,
 soweit das Gesetz es erlaubt; dieser Text sagt es noch einmal deutlich. Er ist keine Rechtsberatung – wer Sicherheit
 braucht, lässt ihn juristisch prüfen.
 

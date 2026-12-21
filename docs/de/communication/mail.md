@@ -102,7 +102,7 @@ Erinnerungen), geht wie immer hinaus, ebenso [Aussendungen](mailings.md), Anmeld
 
 *Administration → E-Mail-Versand → Mail-Testmodus* (nur Administratorinnen und Administratoren): Schalten Sie **Jede Mail an eine Testadresse senden** ein
 und tragen Sie bei **Alles senden an** eine gültige Adresse ein. Dann geht **jede** Mail dorthin, auch Anmeldelinks; der Betreff nennt die
-echte Empfängeradresse. Ein gelber Balken in der Verwaltung und der [Systemstatus](../administration/system.md#systemstatus) erinnern daran.
+echte Empfängeradresse. Ein gelber Balken in der Verwaltung und der [Systemstatus](../administration/system.md#den-systemstatus-lesen) erinnern daran.
 Prüfen Sie, dass Sie das Postfach lesen können, sonst kann sich niemand anmelden. Ausschalten beendet den Testmodus sofort.
 
 ### Benachrichtigungen einstellen

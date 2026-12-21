@@ -167,7 +167,7 @@ Alles andere – Anmelden mit Code, die Übersicht, Rechnungen, die anderen Form
 | **30 Sekunden** je Anfrage (`max_execution_time`) | lange Aufgaben arbeiten in Blöcken zu 20 Sekunden; der Cronjob misst, wie lange ein Aufruf laufen darf ([oben](../cron.md#wie-kasmin-das-budget-misst)) |
 | ein Cronjob, jede Minute oder alle 5 Minuten (**Pflicht**) | Mail-Warteschlange, Erinnerungen, Automatisierungen, Datensicherungen, automatische Updates, lange Aufgaben in Blöcken ([oben](../cron.md)) |
 | JavaScript im Browser der Administrator:innen | die Verwaltung ([oben](#javascript)) |
-| beliebige Zeitzone von Server, PHP oder Datenbank | nichts: Kasmin arbeitet auf jeder Verbindung in UTC und speichert Zeiten in UTC; angezeigt werden sie in der Zeitzone der Einstellungen ([System → Zeitzone](../../administration/system.md#zeitzone)) |
+| beliebige Zeitzone von Server, PHP oder Datenbank | nichts: Kasmin arbeitet auf jeder Verbindung in UTC und speichert Zeiten in UTC; angezeigt werden sie in der Zeitzone der Einstellungen ([System → Zeitzone](../../administration/system.md#die-grundeinstellungen-ändern)) |
 
 Erforderliche PHP-Erweiterungen:
 
@@ -560,9 +560,9 @@ festgehalten hat – das Audit-Log und, mit Sitzungen in der Datenbank, die Sitz
 | Einstellung „Cloudflare“, Liste fehlt oder ist älter als 3 Tage | **Keine Adressliste von Cloudflare** / **Adressliste von Cloudflare veraltet** | eine neue Liste abgerufen ist, oder eine andere Art gewählt |
 
 Eine Warnung ist eine **Systembenachrichtigung** (**einmal** an die Administrator:innen gemailt,
-[Systembenachrichtigungen](../../administration/system.md#systembenachrichtigungen)), ein **gelber Hinweis auf jeder Seite** der Verwaltung für
+[Systembenachrichtigungen](../../administration/system.md#mit-hinweisen-umgehen)), ein **gelber Hinweis auf jeder Seite** der Verwaltung für
 Administrator:innen (auf dem Dashboard nur, solange die Meldung dort nicht schon als Karte steht) und eine Zeile im
-[Systemstatus](../../administration/system.md#systemstatus) – vom Erkennen bis zur Behebung, mit dem Knopf *Proxy-Einstellungen öffnen*. Sie
+[Systemstatus](../../administration/system.md#den-systemstatus-lesen) – vom Erkennen bis zur Behebung, mit dem Knopf *Proxy-Einstellungen öffnen*. Sie
 erledigt sich von selbst.
 
 **Über Cloudflare oder direkt.** Kasmin wird oft selten genutzt – die Installation eines Vereins sieht manchmal tagelang

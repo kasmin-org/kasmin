@@ -298,7 +298,7 @@ dem Abschluss der Periode – davor sagt das Deckblatt, dass alle Zahlen vorläu
 Rechnungsprüfer:innen öffnen sie unter *Finanzen → Buchungen* (*Beleg*), jede Ansicht wird protokolliert.
 
 Wer prüft, bekommt die Rolle **Rechnungsprüfung** – sie liest die ganze Buchhaltung und ändert nichts; siehe
-[Rollen und Rechte](../administration/roles.md#rechnungsprüfung).
+[Rollen und Rechte](../administration/roles.md#gut-zu-wissen).
 
 ## Export für die Steuerberatung
 

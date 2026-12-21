@@ -3,7 +3,7 @@
 Everything an integration or an AI assistant needs goes through **API tokens**. A token acts on behalf of the
 administrator who created it, limited to the **scopes** chosen for it. It stops working when that person loses the
 administrator role or may no longer log in (e.g. its login is locked: the lock revokes all its tokens, see
-[Login](../administration/login.md#emergency-lock)).
+[Login](../administration/login.md#lock-the-login-of-a-person)).
 
 ## REST API v1
 
@@ -104,7 +104,7 @@ Scopes `people:read` / `people:write`.
   in the admin interface while the login is locked); a token never gives a person with a role for the admin interface (also
   one that begins later) a new address (`403`). Details: [Contact data and
   country](../people/people.md).
-- Login of a person ([Login](../administration/login.md#login-status)): `GET /people/{id}/login` (`people:read`) – `may_log_in`, `refusal`
+- Login of a person ([Login](../administration/login.md#who-may-log-in)): `GET /people/{id}/login` (`people:read`) – `may_log_in`, `refusal`
   (`locked`, `no_address` or `too_young`; an anonymised person answers `404`), `addresses` (`address`, `confirmed`), `last_login_at`,
   `locked` (`at`, `reason`, `by`, or `null`; the reason not for a token for AI assistants) and `minimum_age`. The emergency lock needs the own scope
   `logins:write`: `POST /people/{id}/login/lock` (`reason`, required, at most 500 characters) ends at once all sessions, links in
@@ -945,7 +945,7 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   while nobody has a running legal guardian, else `422` with the message; `use_letters` (*Use [letters by post](../communication/letters.md)*) only while no letter waits. `currency` (`EUR`, `CHF`) can be changed until
   something is invoiced, paid or booked.
 - `GET /audit` (`audit:read`; `category` – one or several keys such as `finance` or `security,privacy`, see
-  [Data protection](../administration/privacy.md#categories-of-the-audit-log) –, `action` as a prefix, e.g. `login.`, `actor_type`, `from`, `to`).
+  [Data protection](../administration/privacy.md#the-audit-log) –, `action` as a prefix, e.g. `login.`, `actor_type`, `from`, `to`).
   Every entry has its `category`; only the categories the person of the token may see are listed. People are the actor type
   `person`.
 - `GET /system/updates` (`audit:read`): the [update history](../administration/privacy.md), newest first, `limit` 1–500

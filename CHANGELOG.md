@@ -364,6 +364,18 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   days, reply-to, sending limits, IMAP and the mail test mode. A removed variable that is still set is named in the log at every start;
   `KASMIN_MAIL_TEST_ADDRESS` stops the set-up, so that no real mail goes out while somebody tests
   ([Docker](docs/admin/docker.md#how-the-variables-work)).
+- **Four things less to understand.** The menu item *Consents and opt-outs* is gone: the person page shows the consents of a person, the filter
+  *Newsletter* of the list of people who gets it; every consent stays stored as proof (REST `GET /consents`, the data copy). Expense claims in
+  the portal no longer ask for a *category* and a *cost centre*: the treasurer chooses them at the approval. The import of people from a file no
+  longer asks for a *name of the source*: every file has the source `datei`. The buttons *Import* and *Export* of forms (JSON) are gone from the
+  admin interface; REST and MCP keep the definition of a form.
+- **Mails about a registration a minor made itself go to its legal guardians as well** – the confirmation, the offer of a place, the
+  confirmation of the cancellation and the mails of automations about it, as the portal and the invoice already do. What somebody of legal
+  age at the start of the event registered itself still goes to that person alone.
+- **BREAKING: two kinds of reverse proxy instead of seven.** *Cloudflare* or *Own proxy* (nginx, Apache, Caddy, Traefik, HAProxy …, with the
+  addresses it connects from); the switch moved from the top of the global settings to a section *Technical* at the end. An own proxy is
+  believed the address of the visitor (`X-Forwarded-For`, or `X-Real-IP` without it) and the scheme, only from its addresses – never
+  `X-Forwarded-Host` or `-Port`, so Apache needs `ProxyPreserveHost On` ([Proxy configurations](docs/admin/proxies.md)).
 
 ### Fixed (N11)
 

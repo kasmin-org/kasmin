@@ -16,13 +16,19 @@ use Illuminate\Console\Command;
 
 /**
  * Runs at every start of the container: installs Kasmin into an empty database (if the administrator is given by
- * variables), upgrades an older database, and reports variables that differ from the database.
+ * variables), upgrades an older database, and reports variables that differ from the database or are no longer read.
  */
 class ContainerSetupCommand extends Command
 {
     protected $signature = 'kasmin:container:setup {--public-url : only print the public URL from the database (or the variable before the set-up)}';
 
     protected $description = 'Set-up, upgrade and configuration check at the start of the container';
+
+    /**
+     * The answer of the web installer to begin with ("No, only invoices"): the accounting is switched on in the
+     * interface by whoever needs it. The currency follows the country, as in the installers.
+     */
+    private const array ACCOUNTING = ['accounting' => false];
 
     public function handle(SchemaGuard $guard, Installer $installer, EnvConfig $env): int
     {
@@ -32,6 +38,9 @@ class ContainerSetupCommand extends Command
             $this->line((string) ($stored ?: EnvConfig::value('KASMIN_PUBLIC_URL')));
 
             return self::SUCCESS;
+        }
+        foreach (EnvConfig::removed() as $line) {
+            $this->warn('[kasmin] '.$line);
         }
         if ($status === SchemaStatus::DatabaseNewer) {
             $this->error('The database belongs to a newer version of Kasmin. Use a newer image.');
@@ -90,8 +99,8 @@ class ContainerSetupCommand extends Command
             // The same service as the web installer and kasmin:install.
             try {
                 $installer->complete(new InstallationRequest($organisation, $locale, EnvConfig::value('KASMIN_ADMIN_NAME') ?? 'Administrator', $email,
-                    EnvConfig::value('KASMIN_TEMPLATE') ?? 'camp', EnvConfig::accounting(), publicUrl: EnvConfig::value('KASMIN_PUBLIC_URL'),
-                    country: EnvConfig::value('KASMIN_ORGANISATION_COUNTRY'), currency: EnvConfig::value('KASMIN_CURRENCY')));
+                    EnvConfig::value('KASMIN_TEMPLATE') ?? 'camp', self::ACCOUNTING, publicUrl: EnvConfig::value('KASMIN_PUBLIC_URL'),
+                    country: EnvConfig::value('KASMIN_ORGANISATION_COUNTRY')));
             } catch (InstallationRefused $e) {
                 $this->error('[kasmin] '.$e->getMessage());
 

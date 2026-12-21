@@ -71,7 +71,7 @@ class InstallMailTest extends TestCase
     {
         Schema::dropAllTables();
         RefreshDatabaseState::$migrated = false;
-        foreach ([...array_keys(InstallMail::ENV), 'KASMIN_MAIL_RATE_PER_HOUR', 'KASMIN_MAIL_REPLY_TO'] as $name) {
+        foreach (array_keys(InstallMail::ENV) as $name) {
             putenv($name);
         }
         parent::tearDown();
@@ -312,17 +312,15 @@ class InstallMailTest extends TestCase
         @unlink($env);
     }
 
-    public function test_in_a_container_the_variables_add_to_the_tested_mail_server_and_make_no_second_account(): void
+    public function test_in_a_container_the_tested_mail_server_is_the_only_account(): void
     {
         config(['kasmin.runtime' => 'docker']);
         putenv('KASMIN_MAIL_HOST=smtp.example.org');
-        putenv('KASMIN_MAIL_RATE_PER_HOUR=200');
-        putenv('KASMIN_MAIL_REPLY_TO=office@example.org');
 
         $this->assertInstalled($this->installInSteps($this->smtp()));
         $this->assertSame(1, MailAccount::query()->count());
         $this->assertSame(1, SenderProfile::query()->count());
-        $this->assertSame([200, 'office@example.org', 'tls'], [MailAccount::main()?->rate_per_hour, SenderProfile::main()?->reply_to, MailAccount::main()?->smtp_encryption]);
+        $this->assertSame('tls', MailAccount::main()?->smtp_encryption);
     }
 
     public function test_the_command_line_installer_asks_tests_and_stores_the_mail_server(): void

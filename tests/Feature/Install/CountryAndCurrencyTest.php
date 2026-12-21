@@ -26,9 +26,7 @@ class CountryAndCurrencyTest extends TestCase
     {
         Schema::dropAllTables();
         RefreshDatabaseState::$migrated = false;
-        foreach (['KASMIN_ORGANISATION_COUNTRY', 'KASMIN_CURRENCY'] as $name) {
-            putenv($name);
-        }
+        putenv('KASMIN_ORGANISATION_COUNTRY');
         parent::tearDown();
     }
 

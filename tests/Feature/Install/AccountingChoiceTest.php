@@ -4,7 +4,6 @@ namespace Tests\Feature\Install;
 
 use App\Support\Install\EnvConfig;
 use App\Support\Install\Installer;
-use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Schema;
@@ -20,8 +19,7 @@ class AccountingChoiceTest extends TestCase
 {
     use OpensWizardSteps;
 
-    private const array VARIABLES = ['KASMIN_ACCOUNTING', 'KASMIN_BUDGETS', 'KASMIN_COST_CENTERS', 'KASMIN_FUNDS', 'KASMIN_ORGANISATION', 'KASMIN_LOCALE',
-        'KASMIN_TEMPLATE', 'KASMIN_ADMIN_NAME', 'KASMIN_ADMIN_EMAIL'];
+    private const array VARIABLES = ['KASMIN_ORGANISATION', 'KASMIN_LOCALE', 'KASMIN_TEMPLATE', 'KASMIN_ADMIN_NAME', 'KASMIN_ADMIN_EMAIL'];
 
     private const string QUESTION = 'Use the accounting (periods, bookings, expense claims, reports)? No: Kasmin only invoices';
 
@@ -99,23 +97,12 @@ class AccountingChoiceTest extends TestCase
         $this->assertSame(['accounting' => '1', 'budgets' => '0', 'cost_centers' => '0', 'funds' => '0'], $this->switches());
     }
 
-    public function test_the_container_takes_the_answer_from_its_variable(): void
+    public function test_the_container_does_not_read_the_accounting_variable(): void
     {
-        putenv('KASMIN_ACCOUNTING=maybe');
-        $this->assertContains('KASMIN_ACCOUNTING: must be true or false', EnvConfig::problems());
-        putenv('KASMIN_ACCOUNTING=0');
-        putenv('KASMIN_BUDGETS=true'); // variables of older versions are not read any more
-        putenv('KASMIN_FUNDS=maybe');
+        putenv('KASMIN_ACCOUNTING=maybe'); // chosen in the installer, the variable is only reported
         $this->assertSame([], EnvConfig::problems());
-        $this->assertSame(['accounting' => false], EnvConfig::accounting());
-
-        app(Installer::class)->install('Example Camp', 'en', 'Alex Example', 'admin@example.org', 'none', EnvConfig::accounting());
-        Settings::flush();
-        $this->assertSame(['accounting' => '0', 'budgets' => '0', 'cost_centers' => '0', 'funds' => '0'], $this->switches());
-        $this->assertSame([], app(EnvConfig::class)->differences());
-        // Afterwards only the database counts: a variable that differs is reported, never applied.
-        putenv('KASMIN_ACCOUNTING=true');
-        $this->assertSame(['KASMIN_ACCOUNTING is "1", but the database contains "0".'], app(EnvConfig::class)->differences());
+        $this->assertContains('KASMIN_ACCOUNTING is no longer read: set it in the interface after the first login, and remove the variable.', EnvConfig::removed());
+        $this->assertArrayNotHasKey('accounting', EnvConfig::form());
     }
 
     public function test_the_installer_refuses_unknown_answers(): void
@@ -135,16 +122,16 @@ class AccountingChoiceTest extends TestCase
     public function test_the_variables_fill_the_web_installer(): void
     {
         foreach (['KASMIN_ORGANISATION=Example Club', 'KASMIN_LOCALE=en', 'KASMIN_TEMPLATE=none', 'KASMIN_ADMIN_NAME=Alex Example',
-            'KASMIN_ADMIN_EMAIL=alex@example.org', 'KASMIN_ACCOUNTING=yes', 'KASMIN_BUDGETS=true'] as $variable) {
+            'KASMIN_ADMIN_EMAIL=alex@example.org'] as $variable) {
             putenv($variable);
         }
         $this->assertSame(['organisation' => 'Example Club', 'locale' => 'en', 'template' => 'none', 'admin_name' => 'Alex Example',
-            'admin_email' => 'alex@example.org', 'accounting' => 'yes'], EnvConfig::form());
+            'admin_email' => 'alex@example.org'], EnvConfig::form());
         $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Install Kasmin')->assertSeeHtml('value="Example Club"'); // the language of the variable
         $this->wizardStep(6)->assertSeeHtml('value="Alex Example"')->assertSeeHtml('value="alex@example.org"');
         $page = $this->wizardStep(7);
         $this->assertMatchesRegularExpression('/name="template" value="none" checked/', (string) $page->getContent());
-        $this->assertMatchesRegularExpression('/name="accounting" value="yes" checked/', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('/name="accounting" value="no" checked/', (string) $page->getContent()); // no variable answers it
 
         // Without variables nothing is filled in, as before.
         foreach (self::VARIABLES as $name) {

@@ -19,7 +19,7 @@ use App\Support\System\EnvFile;
  *
  * The set-up script kasmin-setup.php may have asked already: it writes the data as KASMIN_MAIL_* to .env, the web installer
  * shows them (the password only as "given") and removes the lines after the installation. A container sets the same
- * variables (EnvConfig::MAIL).
+ * variables (EnvConfig::MAIL and EnvConfig::SENDER).
  */
 final readonly class InstallMail
 {

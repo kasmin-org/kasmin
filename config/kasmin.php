@@ -69,15 +69,16 @@ return [
     'timezone' => 'UTC',
 
     /*
-     * Time of the daily notification digest (weekly digests go out on Mondays at the same time).
+     * Time of the daily notification digest (weekly digests go out on Mondays at the same time). The setting of the
+     * global settings wins (RuntimeSettings).
      */
-    'digest_time' => env('KASMIN_DIGEST_TIME', '07:00'),
+    'digest_time' => '07:00',
 
     // Spam protection of public forms.
     'proof_of_work' => (bool) env('KASMIN_PROOF_OF_WORK', true),
 
-    // Days an approval request of an automation stays open.
-    'approval_days' => (int) env('KASMIN_APPROVAL_DAYS', 7),
+    // Days an approval request of an automation stays open; the setting of the global settings wins (RuntimeSettings).
+    'approval_days' => 7,
 
     /*
      * Demo instances (APP_ENV=demo): language of the demo data, first administrator and e-mail domain of the

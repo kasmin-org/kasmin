@@ -23,7 +23,7 @@ served() { in_ "$1" sh -c "openssl s_client -connect 127.0.0.1:443 -servername $
 env_=(-e KASMIN_PUBLIC_URL=https://camp.test -e "KASMIN_ORGANISATION=Test Camp" -e KASMIN_LOCALE=en -e "KASMIN_ADMIN_NAME=Alex Admin" -e KASMIN_ADMIN_EMAIL=admin@example.org -e KASMIN_SCHEDULER=false)
 
 # 1. Set-up by variables, self-signed, redirect
-run a "${env_[@]}" -e KASMIN_INVOICE_DUE_DAYS=21 -e KASMIN_MAIL_HOST=mail.example.org -e KASMIN_MAIL_PASSWORD=geheim-1 -v "$ID-storage:/var/www/html/storage" -v "$ID-tls:/var/lib/kasmin"
+run a "${env_[@]}" -e KASMIN_ORGANISATION_COUNTRY=AT -e KASMIN_MAIL_HOST=mail.example.org -e KASMIN_MAIL_PASSWORD=geheim-1 -v "$ID-storage:/var/www/html/storage" -v "$ID-tls:/var/lib/kasmin"
 up a; has a "Installed. The variables were written to the database"; has a "self-signed certificate"
 in_ a sh -c "printf 'GET /portal?x=1 HTTP/1.0\r\nHost: camp.test\r\n\r\n' | nc 127.0.0.1 80" > "$W/r"; grep -qi "^Location: https://camp.test/portal?x=1" "$W/r" && grep -q "301" "$W/r" || { cat "$W/r"; fail a "no redirect"; }; ok "port 80 redirects to https"
 in_ a sh -c "printf 'GET /.well-known/acme-challenge/x HTTP/1.0\r\nHost: camp.test\r\n\r\n' | nc 127.0.0.1 80" > "$W/r"; grep -q " 404 " "$W/r" || { cat "$W/r"; fail a "challenge path"; }; ok "challenge path is not redirected"
@@ -33,14 +33,14 @@ key1="$(in_ a sha256sum storage/app/private/app.key)"
 [ "$(in_ a stat -c %a storage/app/private/app.key)" = 600 ] || fail a "key permissions"
 docker stop -t 3 "$ID-a" >/dev/null
 
-# 2. New container, same data, changed variables: warnings, nothing overwritten, same key
-run b "${env_[@]}" -e KASMIN_INVOICE_DUE_DAYS=30 -e KASMIN_MAIL_HOST=mail.example.org -e KASMIN_MAIL_PASSWORD=geheim-2 -v "$ID-storage:/var/www/html/storage" -v "$ID-tls:/var/lib/kasmin"
-up b; has b 'KASMIN_INVOICE_DUE_DAYS is "30", but the database contains "21"'; has b "KASMIN_MAIL_PASSWORD differs"
+# 2. New container, same data, changed variables: warnings, nothing overwritten, same key; a variable no longer read is named
+run b "${env_[@]}" -e KASMIN_ORGANISATION_COUNTRY=DE -e KASMIN_INVOICE_DUE_DAYS=30 -e KASMIN_MAIL_HOST=mail.example.org -e KASMIN_MAIL_PASSWORD=geheim-2 -v "$ID-storage:/var/www/html/storage" -v "$ID-tls:/var/lib/kasmin"
+up b; has b 'KASMIN_ORGANISATION_COUNTRY is "DE", but the database contains "AT"'; has b "KASMIN_MAIL_PASSWORD differs"; has b "KASMIN_INVOICE_DUE_DAYS is no longer read"
 ! grep -q geheim <<< "$(logs b)" || fail b "a secret is in the log"; ok "no secret in the log"
 # With the environment of the container (env.sh, as the command kasmin has it) – without it the database is another one.
-read_='require "vendor/autoload.php"; (require "bootstrap/app.php")->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Support\Settings::get("invoice_due_days");'
+read_='require "vendor/autoload.php"; (require "bootstrap/app.php")->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Support\Settings::get("organisation_country");'
 v="$(in_ b bash -c '. /usr/local/lib/kasmin/env.sh; exec php -r "$1"' _ "$read_")"
-[ "$v" = 21 ] || { echo "value: $v"; fail b "value was overwritten"; }; ok "the database value is kept"
+[ "$v" = AT ] || { echo "value: $v"; fail b "value was overwritten"; }; ok "the database value is kept"
 in_ b kasmin kasmin:status > "$W/r" || { cat "$W/r"; fail b "the command kasmin"; }; ok "the command kasmin works"
 [ "$(in_ b sha256sum storage/app/private/app.key)" = "$key1" ] || fail b "new key"; ok "the application key is kept"
 
@@ -56,6 +56,8 @@ stopped d || fail d "runs with a wrong key"; ok "wrong key stops the container"
 
 # 4. Wrong values stop the set-up; TLS off
 run e "${env_[@]}" -e KASMIN_MAIL_ENCRYPTION=plain; waitlog e "KASMIN_MAIL_ENCRYPTION: must be"; has e "KASMIN_MAIL_ENCRYPTION: must be ssl, tls or none"
+run g "${env_[@]}" -e KASMIN_MAIL_TEST_ADDRESS=tester@example.org; waitlog g "KASMIN_MAIL_TEST_ADDRESS: is no longer read"; has g "KASMIN_MAIL_TEST_ADDRESS: is no longer read"
+stopped g || fail g "set up with a test address"; ok "a test address stops the set-up"
 run f "${env_[@]}" -e KASMIN_TLS=off; up f; in_ f sh -c "printf 'GET /login HTTP/1.0\r\nHost: camp.test\r\n\r\n' | nc 127.0.0.1 80" > "$W/r"; grep -q " 200 " "$W/r" || fail f "TLS off"; ok "TLS off answers on port 80"
 
 # 5. Let's Encrypt against Pebble

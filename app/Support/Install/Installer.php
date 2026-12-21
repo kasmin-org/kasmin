@@ -183,6 +183,10 @@ class Installer
         } catch (RuntimeException $e) {
             throw new InstallationRefused('defaults', $e->getMessage());
         }
+        // In a container the variables are stored during the installation: a wrong one would stop it half way.
+        if (config('kasmin.runtime') === 'docker' && ($problems = EnvConfig::problems()) !== []) {
+            throw new InstallationRefused('environment', implode(' ', $problems));
+        }
         // Tables of other applications are left alone; a table that Kasmin is about to create stops the installation
         // half way – said before anything happens, with the way out.
         $prefix = $request->prefix ?? Tables::prefix();

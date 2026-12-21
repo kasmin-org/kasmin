@@ -43,8 +43,6 @@ class EnvConfigTest extends TestCase
     {
         $this->env('KASMIN_PUBLIC_URL', 'https://club.example.org/');
         $this->env('KASMIN_ORGANISATION', 'Example Camp');
-        $this->env('KASMIN_ORGANISATION_IBAN', 'at61 1904 3002 3457 3201');
-        $this->env('KASMIN_INVOICE_DUE_DAYS', '21');
         $this->env('KASMIN_MAIL_HOST', 'mail.example.org');
         $this->env('KASMIN_MAIL_USERNAME', 'camp');
         $this->env('KASMIN_MAIL_PASSWORD', 'first-secret');
@@ -69,27 +67,48 @@ class EnvConfigTest extends TestCase
         $this->variables();
         $this->store();
         $this->assertSame('https://club.example.org', Settings::get('public_url'));
-        $this->assertSame('AT611904300234573201', Settings::get('organisation_iban'));
-        $this->assertSame('21', Settings::get('invoice_due_days'));
         $account = MailAccount::query()->firstOrFail();
         $this->assertSame(['mail.example.org', 465, 'ssl', 'first-secret'], [$account->smtp_host, (int) $account->smtp_port, $account->smtp_encryption, $account->smtp_password]);
         $this->assertSame('Example Camp', SenderProfile::query()->firstOrFail()->from_name);
         $this->assertCount(0, $this->differences());
 
         // A new container with changed variables and the existing database.
-        $this->env('KASMIN_INVOICE_DUE_DAYS', '30');
+        $this->env('KASMIN_PUBLIC_URL', 'https://new.example.org');
         $this->env('KASMIN_MAIL_PASSWORD', 'second-secret');
         $changed = $this->differences();
         $this->assertCount(2, $changed);
-        $this->assertStringContainsString('KASMIN_INVOICE_DUE_DAYS is "30", but the database contains "21"', $changed[0] ?? '');
+        $this->assertStringContainsString('KASMIN_PUBLIC_URL is "https://new.example.org", but the database contains "https://club.example.org"', $changed[0] ?? '');
         $this->assertStringContainsString('KASMIN_MAIL_PASSWORD differs', $changed[1] ?? '');
         $this->assertStringNotContainsString('secret', implode(' ', $changed), 'secrets never appear in the log');
-        $this->assertSame('21', Settings::get('invoice_due_days'));
+        $this->assertSame('https://club.example.org', Settings::get('public_url'));
         $this->assertSame('first-secret', MailAccount::query()->firstOrFail()->smtp_password);
 
-        // Changed in the admin interface: the old variable is reported.
-        Settings::set('invoice_due_days', '30');
+        // Changed in the admin interface: only the old password is reported.
+        Settings::set('public_url', 'https://new.example.org');
         $this->assertCount(1, $this->differences());
+    }
+
+    public function test_variables_that_are_no_longer_read_change_nothing_and_are_named(): void
+    {
+        $this->variables();
+        $this->env('KASMIN_ORGANISATION_IBAN', 'AT611904300234573201');
+        $this->env('KASMIN_DIGEST_TIME', '25:00');
+        $this->env('KASMIN_IMAP_PASSWORD', 'imap-secret');
+        $this->assertSame([], EnvConfig::problems(), 'no longer checked');
+        $this->store();
+        $this->assertNotSame('AT611904300234573201', Settings::get('organisation_iban'));
+        $this->assertNull(MailAccount::query()->firstOrFail()->imap_password);
+        $this->assertSame([], $this->differences());
+        $this->assertSame([
+            'KASMIN_ORGANISATION_IBAN is no longer read: set it in the interface after the first login, and remove the variable.',
+            'KASMIN_DIGEST_TIME is no longer read: set it in the interface after the first login, and remove the variable.',
+            'KASMIN_IMAP_PASSWORD is no longer read: set it in the interface after the first login, and remove the variable.',
+        ], EnvConfig::removed());
+        $this->assertStringNotContainsString('secret', implode(' ', EnvConfig::removed()));
+
+        // Only a test address stops the set-up: ignoring it would send mails to the real recipients.
+        $this->env('KASMIN_MAIL_TEST_ADDRESS', 'tester@example.org');
+        $this->assertStringStartsWith('KASMIN_MAIL_TEST_ADDRESS: is no longer read', implode("\n", EnvConfig::problems()));
     }
 
     public function test_values_from_files_and_wrong_values(): void
@@ -101,9 +120,9 @@ class EnvConfigTest extends TestCase
         unlink($file);
         $this->env('KASMIN_PUBLIC_URL', 'club.example.org');
         $this->env('KASMIN_MAIL_ENCRYPTION', 'plain');
-        $this->env('KASMIN_DIGEST_TIME', '25:00');
+        $this->env('KASMIN_MAIL_PORT', 'abc');
         $problems = implode("\n", EnvConfig::problems());
-        foreach (['KASMIN_PUBLIC_URL', 'KASMIN_MAIL_ENCRYPTION', 'KASMIN_DIGEST_TIME', 'KASMIN_MAIL_PASSWORD_FILE'] as $name) {
+        foreach (['KASMIN_PUBLIC_URL', 'KASMIN_MAIL_ENCRYPTION', 'KASMIN_MAIL_PORT', 'KASMIN_MAIL_PASSWORD_FILE'] as $name) {
             $this->assertStringContainsString($name, $problems);
         }
     }

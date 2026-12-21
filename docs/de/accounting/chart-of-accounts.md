@@ -487,7 +487,7 @@ sind auch per Adresse sowie über REST und MCP nicht erreichbar (409). Details:
 | Einstellung | Bedeutung |
 |---|---|
 | Buchhaltung verwenden | ein; aus = nur Rechnungen – siehe [Buchhaltung verwenden – oder nur Rechnungen](do-i-need-it.md#buchhaltung-verwenden--oder-nur-rechnungen). Solange sie aus ist, zeigt die Seite nur diesen Schalter |
-| Freigabe durch eine zweite Person | das Vier-Augen-Prinzip der Auslagen, einschaltbar nur, solange mindestens zwei Personen freigeben können – siehe [Auslagen](../money/expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip) |
+| Freigabe durch eine zweite Person | das Vier-Augen-Prinzip der Auslagen, einschaltbar nur, solange mindestens zwei Personen freigeben können – siehe [Auslagen](../money/expenses.md#die-freigabe-durch-eine-zweite-person-einschalten) |
 | Belegdateien nach einer Frist löschen | ein, **7 Jahre** – siehe unten |
 | IBAN-Kopien ausbezahlter Auslagen löschen | ein: sobald der Kontoauszug die Auszahlung bestätigt, **spätestens nach 60 Tagen** – siehe unten |
 

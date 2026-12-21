@@ -371,7 +371,7 @@ In 2028 all four pay 40.00.
 
 ### Ending on non-payment
 
-A member who does not pay is reminded as with every invoice ([Invoices](../money/invoices.md#5-reminders-deadlines-credit-notes)).
+A member who does not pay is reminded as with every invoice ([Invoices](../money/invoices.md#know-reminders)).
 With the function *End on non-payment* of a type (*Add more functions*), Kasmin proposes to end
 the membership when an invoice of its fee is still unpaid so many days after its last reminder. Without the function it is off;
 when it is added, 14 days are suggested.
@@ -392,7 +392,7 @@ Timeline (yearly fee 60.00, reminders after the due date after 7 and 21 days, *E
 ```
 
 **From when.** The days count from the day the **last reminder** was sent – the reminder of the highest level of *Reminders after
-the due date* in the invoice settings ([Invoices](../money/invoices.md#5-reminders-deadlines-credit-notes)). Without reminders after the due
+the due date* in the invoice settings ([Invoices](../money/invoices.md#know-reminders)). Without reminders after the due
 date in the settings they count from the due date. A due date moved later (*Extend deadline*, e.g. for an agreed instalment plan)
 resets the reminders after the due date: nothing ends until the last reminder was sent **again** after the new due
 date, and the days count from that new reminder – due date moved to 31 March, reminders after 7 and 21 days, 14 days → last

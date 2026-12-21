@@ -18,9 +18,9 @@ final class AccountingGuide
     /** @var array<class-string, array{0: string, 1: string|null}> class => [page of the documentation, anchor] */
     public const array SECTIONS = [
         Resources\Invoices\InvoiceResource::class => ['money/invoices', null],
-        Resources\Payments\PaymentResource::class => ['money/invoices', 'payments'],
-        Resources\OutgoingPayments\OutgoingPaymentResource::class => ['money/payments', null],
-        Resources\Refunds\RefundResource::class => ['money/invoices', 'credit-notes'],
+        Resources\Payments\PaymentResource::class => ['money/payments', 'payments'],
+        Resources\OutgoingPayments\OutgoingPaymentResource::class => ['money/payments', 'outgoing'],
+        Resources\Refunds\RefundResource::class => ['money/payments', 'refunds'],
         Resources\ArchivedInvoices\ArchivedInvoiceResource::class => ['people/import', 'invoice-archive'],
         Resources\JournalEntries\JournalEntryResource::class => ['accounting/bookings', 'bookings'],
         Resources\ExpenseClaims\ExpenseClaimResource::class => ['money/expenses', null],

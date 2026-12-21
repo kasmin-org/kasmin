@@ -43,7 +43,7 @@ Registration opens on 1 March and closes on 15 May. A bus with 50 seats takes th
    **Reference date for ages**. Who may enter the person is explained under [The organiser](calendar.md#enter-the-organiser).
 4. Tab **Roles and places**: **Add role** (see below).
 5. Tab **Prices and instalments**: payment plan, discounts, cancellation fee and cancellation terms. This is described in
-   [Invoices](../money/invoices.md#2-prices-payment-plan-and-discounts-per-event).
+   [Invoices](../money/invoices.md#set-prices-and-instalments-of-an-event).
 6. **Save**.
 
 A new event is a **draft**: nobody sees it. The status then follows the dates: *Registration opens* makes it **Registration

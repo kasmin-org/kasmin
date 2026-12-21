@@ -192,7 +192,7 @@ What it needs (the editor says what is missing):
 |---|---|
 | IBAN of Switzerland or Liechtenstein (`CH…`/`LI…`) | *Settings → Invoices* |
 | Address of the organisation: street and number in one line, postal code and town in the next (e.g. `Lake road 12` / `8000 Zürich`) | *Settings → Organisation* |
-| Currency | the [currency](../money/invoices.md#the-currency) of the installation, francs or euro |
+| Currency | the [currency](../money/invoices.md#set-the-invoice-settings) of the installation, francs or euro |
 | Open amount | invoices only; paid invoices and credit notes get no payment part |
 
 - **QR-IBAN** (institution identification 30000–31999): the payment part carries a **27-digit QR reference** made from

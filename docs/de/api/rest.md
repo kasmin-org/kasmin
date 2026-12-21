@@ -17,7 +17,7 @@ Basisadresse `https://your-kasmin.example/api/v1`, Header `Authorization: Bearer
   `/invoice-archive`, `/accounting/bookings`, `/automation-runs`, `/outgoing-mails`, `/public-submissions`, `/consents`), kommen in Seiten:
   `page` und `per_page` (Voreinstellung 50, höchstens 200) in der Anfrage und `meta` mit `total`, `page` und `last_page` in
   der Antwort. Sie sind nach dem Neuesten sortiert, Personen nach Namen.
-- **Beträge** sind in der [Währung der Installation](../money/invoices.md#die-währung), mit höchstens zwei Nachkommastellen, als JSON-Zahl oder als
+- **Beträge** sind in der [Währung der Installation](../money/invoices.md#die-rechnungseinstellungen-festlegen), mit höchstens zwei Nachkommastellen, als JSON-Zahl oder als
   Text: `120`, `120.5`, `"120.50"` (Nullen am Ende ändern nichts: `"120.500"` ist 120,50). Mehr
   Nachkommastellen werden mit `422` und der Meldung *„Das Feld … ist ein Betrag mit höchstens zwei Nachkommastellen (ganze
   Cent); 120.005 wird nicht gerundet.“* abgelehnt. Die Regel ist für jedes Feld mit Geld dieselbe (Preise, Ermäßigungen, Gebühren, Raten, Rechnungszeilen,
@@ -281,7 +281,7 @@ Scopes `events:read` / `events:write`.
   der `id` einer Rate ändert sie, ein Eintrag ohne `id` ändert die Rate mit demselben Namen oder legt eine neue an, und die Raten,
   die nicht angeführt sind, werden entfernt. Wie im Veranstaltungsformular können Preise geändert werden, während es Rechnungen gibt:
   Ausgestellte Rechnungen bleiben, wie sie sind. Eine Rate, zu der es schon Rechnungen gibt, kann nicht
-  entfernt werden (422). `currency` ist die [Währung](../money/invoices.md#die-währung) der Installation; eine Veranstaltung hat keine eigene.
+  entfernt werden (422). `currency` ist die [Währung](../money/invoices.md#die-rechnungseinstellungen-festlegen) der Installation; eine Veranstaltung hat keine eigene.
 - Buchhaltung: `revenue_account` einer Rate sagt, auf welches Ertragskonto ihre Rechnungen gebucht werden (siehe
   [Rechnungen – Buchungen](../money/invoices.md)); eine Rate hat keine eigene Kostenstelle. Senden Sie die ID oder den genauen Namen;
   `null` leert das Feld. Die Antwort hat den Namen und die ID (`revenue_account_id`). Ein unbekannter Name wird abgelehnt (422). Die Veranstaltung selbst
@@ -688,7 +688,7 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   `use_budgets` (alle auch mit `finance:write`) in `GET|PATCH /settings` (`settings:write`, MCP
   `update_settings`), mit den Regeln der globalen Einstellungen (`use_budgets` lässt sich immer ändern; mit altem und neuem Wert im
   Änderungsprotokoll); dort auch `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person), einschaltbar nur, solange
-  mindestens zwei Personen freigeben können – sonst `422` mit dem Grund (siehe [Auslagen](../money/expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip)).
+  mindestens zwei Personen freigeben können – sonst `422` mit dem Grund (siehe [Auslagen](../money/expenses.md#die-freigabe-durch-eine-zweite-person-einschalten)).
 - **Aufbewahrung:** `retention_receipt_years` und `retention_iban_days` (`null` = unbegrenzt aufbewahrt) stehen in
   `GET /settings` (MCP `get_settings`) – nur zum Lesen. Geändert werden sie nur in der Verwaltung
   ([Aufbewahrung](../accounting/chart-of-accounts.md#aufbewahrung-von-belegen-und-iban-kopien)); `PATCH /settings` damit antwortet mit `422`

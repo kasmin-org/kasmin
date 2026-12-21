@@ -17,7 +17,7 @@ Base URL `https://your-kasmin.example/api/v1`, header `Authorization: Bearer kas
   `/invoice-archive`, `/accounting/bookings`, `/automation-runs`, `/outgoing-mails`, `/public-submissions`, `/consents`) come in pages:
   `page` and `per_page` (default 50, at most 200) in the query, and `meta` with `total`, `page` and `last_page` in
   the answer. They are sorted newest first, people by name.
-- **Amounts** are in the [currency of the installation](../money/invoices.md#the-currency), with at most two decimal places, as a JSON number or a
+- **Amounts** are in the [currency of the installation](../money/invoices.md#set-the-invoice-settings), with at most two decimal places, as a JSON number or a
   string: `120`, `120.5`, `"120.50"` (zeros at the end change nothing: `"120.500"` is 120.50). More decimal places are refused with `422` and the message *"The field … is an amount with at most two decimal places (whole
   cents); 120.005 is not rounded."* The rule is the same for every field that takes money (prices, discounts, fees, instalments, invoice lines,
   payments, bookings, budgets, allocation keys, expense claims, supplier invoices, fixed assets) and for
@@ -271,7 +271,7 @@ Scopes `events:read` / `events:write`.
   with the `id` of an instalment changes it, an entry without `id` changes the instalment with the same name or
   creates a new one, and the instalments that are not listed are removed. As in the event form, prices can be changed while invoices exist: invoices
   that are issued stay as they are. An instalment that already has invoices cannot
-  be removed (422). `currency` is the [currency](../money/invoices.md#the-currency) of the installation; an event has none of its own.
+  be removed (422). `currency` is the [currency](../money/invoices.md#set-the-invoice-settings) of the installation; an event has none of its own.
 - Accounting: `revenue_account` of an instalment says which income account its invoices are booked on (see
   [Invoices – Bookings](../money/invoices.md)); an instalment has no cost centre of its own. Send the id or the exact name; `null`
   empties the field. The answer has the name and the id (`revenue_account_id`). An unknown name is refused (422). The event itself books on the cost
@@ -658,7 +658,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](../accounting/do-i-nee
   `use_budgets` (all of them also with `finance:write`) in `GET|PATCH /settings` (`settings:write`, MCP
   `update_settings`), with the rules of the global settings (`use_budgets` can always be changed; with the old and the new value
   in the audit log); `expense_four_eyes` (approval of expense claims by a second person) there too, switched on only while at least two
-  people can approve – otherwise `422` with the reason (see [Expense claims](../money/expenses.md#approval-by-a-second-person-four-eyes-principle)).
+  people can approve – otherwise `422` with the reason (see [Expense claims](../money/expenses.md#switch-on-approval-by-a-second-person)).
 - **Retention:** `retention_receipt_years` and `retention_iban_days` (`null` = kept for good) are part of `GET /settings`
   (MCP `get_settings`) – to read only. They are changed only in the admin interface
   ([Retention](../accounting/chart-of-accounts.md#retention-of-receipts-and-iban-copies)); `PATCH /settings` with them answers `422`

@@ -384,7 +384,7 @@ Oktober findet:
 
 ### Beenden bei Nichtzahlung
 
-Wer nicht zahlt, wird wie bei jeder Rechnung erinnert und gemahnt ([Rechnungen](../money/invoices.md#5-erinnerungen-fristen-gutschriften)).
+Wer nicht zahlt, wird wie bei jeder Rechnung erinnert und gemahnt ([Rechnungen](../money/invoices.md#erinnerungen-und-mahnungen-kennen)).
 Mit der Funktion *Ende bei Nichtzahlung* einer Art (*Weitere Funktionen hinzufügen*) schlägt Kasmin vor,
 die Mitgliedschaft zu beenden, wenn eine Rechnung ihres Beitrags so viele Tage nach der letzten Mahnung noch offen ist. Ohne die
 Funktion ist das aus; beim Hinzufügen werden 14 Tage vorgeschlagen.
@@ -405,7 +405,7 @@ Zeitleiste (Jahresbeitrag 60,00, Mahnungen nach 7 und 21 Tagen, *Bei Nichtzahlun
 ```
 
 **Ab wann.** Die Tage zählen ab dem Tag, an dem die **letzte Mahnung** verschickt wurde – die Mahnung der höchsten Stufe von
-*Mahnungen nach der Fälligkeit* in den Rechnungseinstellungen ([Rechnungen](../money/invoices.md#5-erinnerungen-fristen-gutschriften)). Gibt
+*Mahnungen nach der Fälligkeit* in den Rechnungseinstellungen ([Rechnungen](../money/invoices.md#erinnerungen-und-mahnungen-kennen)). Gibt
 es in den Einstellungen keine Mahnungen, zählen sie ab der Fälligkeit. Ein später gelegtes Fälligkeitsdatum (*Frist verlängern*, z. B.
 für eine vereinbarte Ratenzahlung) setzt die Mahnungen nach der Fälligkeit zurück: Es endet nichts, bis die letzte
 Mahnung nach der neuen Fälligkeit **erneut** verschickt wurde, und die Tage zählen ab dieser neuen Mahnung – Fälligkeit auf den
@@ -428,7 +428,7 @@ an keinem Tag, kein Beitragslauf und keine Beitrittsgebühr zählt sie, und sie 
 jedem Tag wieder Mitglied werden. Die Mail sagt das.
 
 **Was storniert wird.** Jede offene Rechnung ihres Mitgliedsbeitrags für den unbezahlten und die späteren Zeiträume wird mit einer
-Gutschrift storniert – auf demselben Weg wie *Stornieren (Gutschrift)* ([Rechnungen](../money/invoices.md#gutschriften)): Die Gutschrift
+Gutschrift storniert – auf demselben Weg wie *Stornieren (Gutschrift)* ([Rechnungen](../money/invoices.md#eine-rechnung-stornieren)): Die Gutschrift
 spiegelt die Rechnung und wird auf die Kostenstellen gebucht, auf denen ihre Zeilen jetzt stehen; Umbuchungen von Kostenstellen
 dazwischen werden also wie bei jedem Storno berücksichtigt. Ebenfalls storniert: bei einer
 nie bezahlten Mitgliedschaft die offene Rechnung ihrer Beitrittsgebühr. Beispiel Monatsbeitrag 10,00, 5 Tage: Jänner bezahlt,
@@ -458,7 +458,7 @@ nie bezahlt → die Liste nennt das Mitglied mit dem Hinweis; nach der Freigabe 
 - **erlassene Beiträge**: Eine stornierte Rechnung ist nicht offen. Beim Stornieren einer Rechnung über Mitgliedsbeiträge fragt
   Kasmin: *neu verrechnen* – der Zeitraum ist wieder offen und wird neu verrechnet – oder *Beitrag erlassen* – der Zeitraum
   gilt als bezahlt und wird nie mehr verrechnet oder vorgeschlagen, auch nicht als Rate *Mitgliedsbeitrag* einer Veranstaltung
-  ([Rechnungen](../money/invoices.md#gutschriften));
+  ([Rechnungen](../money/invoices.md#eine-rechnung-stornieren));
 - eine **ungeklärte Zahlung** aus dem Bankimport, die für eine dieser Rechnungen **vorgeschlagen** ist (*Finanzen → Zahlungen*): Sie
   kann der Beitrag sein. Die Mitgliedschaft wartet, bis die Zahlung zugeordnet (dann ist sie bezahlt) oder anders verbucht ist – die
   nächste Liste zeigt den Stand; steht sie schon in einer Liste, beendet die Freigabe nichts („skipped: changed meanwhile“);

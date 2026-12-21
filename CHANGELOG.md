@@ -233,7 +233,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   there. Amounts are written as in Switzerland (`CHF 1’234.50`), and the transfer file for online banking follows the Swiss Payment
   Standards. An event has no currency of its own any more, and the sample of a template is always in the currency of the installation
   (REST: `currency` in the settings, gone from the preview). `KASMIN_CURRENCY` for Docker
-  ([Invoices](docs/money/invoices.md#the-currency)).
+  ([Invoices](docs/money/invoices.md#set-the-invoice-settings)).
 - **BREAKING: expense claims, and fixed assets with deferrals, are functions to switch on** – *Use expense claims* and *Fixed assets and
   deferrals (for the balance sheet)* in the accounting settings, both off in a new installation. Off, nothing of them is shown, an
   amount for a later event counts when it is booked, and their endpoints answer `409`. The second one is only needed for a balance
@@ -336,7 +336,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   `more_than_free`. The MCP tool is called `offer_places`.
 - **BREAKING: a line of the bank statement with more than is booked** (*Book → more transferred than booked*, `kind` `overpaid`) puts the
   difference on *Other receivables* until it comes back, no longer on an advance; the field `person` is gone
-  ([Correcting mistakes](docs/money/correcting-mistakes.md#more-transferred-than-booked-the-difference-comes-back)).
+  ([Correcting mistakes](docs/money/correcting-mistakes.md#more-transferred-than-booked)).
 - **An update no longer changes values in `.env`.**
 - **Who registers for a role** is proposed by its kind when nothing is chosen: participants by their legal guardians (without
   children: by themselves), the team only by the team – the same in the form, the REST API and MCP.
@@ -506,14 +506,14 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **The switch *Own numbers per year* is gone: the number format decides.** With `{year}` in it the invoice numbers start with 1 every year
   (2027-1 … 2028-1), without it they run on over the years; *Next number* is then the next number of the current year. A number given
   once – also one of the invoice archive – is never given again; importing the archive continues every year after its highest number
-  ([Invoices](docs/money/invoices.md#1-organisation-data)).
+  ([Invoices](docs/money/invoices.md#set-the-invoice-settings)).
 - **BREAKING: the switch *Use account numbers* is gone.** Every account has the field *Number (optional)*; an account shows its number
   whenever it has one, and the overview offers *Sort by account number* once an account has a number. The export for the tax adviser
   still says how many accounts of the period have no number. REST: `use_account_numbers` is no longer in `GET /settings`; sent with
   `PATCH /settings` it is ignored ([Account numbers](docs/accounting/chart-of-accounts.md#account-numbers)).
 - **Reminder fees are gone.** The setting *Reminder fees* (amounts per reminder level, separated by semicolons), the fee invoice that came with
   a reminder and the system account *Reminder fees* are removed; reminders themselves work as before. An association that charges a fee
-  issues a single invoice for it ([Invoices](docs/money/invoices.md#5-reminders-deadlines-credit-notes)).
+  issues a single invoice for it ([Invoices](docs/money/invoices.md#know-reminders)).
 - **BREAKING: the journal has no PDF any more.** A year of bookings had to be printed in parts on a small web hosting, and nobody reads thousands
   of rows on paper: the journal comes as Excel or CSV (the export for the tax adviser stays). The report pack names the number of bookings
   instead of printing the journal. REST: `GET /accounting/reports/journal?format=pdf` answers 422, `part` and the header `X-Journal-Parts`
@@ -601,11 +601,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   The team releases them by hand.
 - **BREAKING: flat rates of an event are gone** – the tab of the event, `GET|PUT /events/{id}/flat-rates`, `…/flat-rates/copy`,
   `POST /flat-rates/{id}/assign`, four MCP tools, and `flat_rate` and `quantity` of an expense claim. Mileage and other fixed
-  amounts are ordinary expense claims ([Expense claims](docs/money/expenses.md#3-entering-centrally)).
+  amounts are ordinary expense claims ([Expense claims](docs/money/expenses.md#enter-a-claim-centrally)).
 - **BREAKING: advances are gone** – the page, the account *Advances*, the report *Open advances*, the choice in the portal, the REST
   endpoints `/advances…`, seven MCP tools, `advance` and the status `settled` of an expense claim, and the booking kinds `advance`,
   `advance_return` and `write_off`. Instead, give the kitchen or a team a cash box of its own
-  ([example](docs/money/expenses.md#7-money-in-advance-a-cash-box-of-its-own)).
+  ([example](docs/money/expenses.md#give-money-in-advance-into-a-cash-box-of-its-own)).
 - **BREAKING: the automation *Notice: child turns 14* is gone** (`age_notice`).
 - **Kasmin no longer reads or stores replies from the mailbox.** With IMAP it loads only the notices that a mail could not be delivered,
   and keeps only the answer of the server; undeliverable addresses are marked as before
@@ -1142,7 +1142,7 @@ Counter-bookings after a series changed its cost centre, and bookings locked aga
   another one (before, it kept the cost centre of the day it was entered, which nothing moved afterwards). A flat rate with a cost
   centre of its own keeps it; a cost centre chosen in the form, or `cost_center` over REST/MCP, is booked as chosen. The form
   proposes the cost centre; left as proposed, it is read again under the lock below
-  ([expenses.md](docs/money/expenses.md#4-approving-and-rejecting)).
+  ([expenses.md](docs/money/expenses.md#approve-or-reject-a-claim)).
 
 ### Fixed (package 15)
 
@@ -1160,7 +1160,7 @@ Counter-bookings after a series changed its cost centre, and bookings locked aga
   each other. The row is now only inserted while it is missing.
 - **A flat rate with a cost centre of its own lost it after *Cancel approval*.** Taking an approval back forgets the cost centre
   of a claim of an event with a series (78B), also of such a flat rate (R39) – approved again, it went onto the cost centre of
-  the series. It now keeps its own ([expenses.md](docs/money/expenses.md#taking-back-an-approval)).
+  the series. It now keeps its own ([expenses.md](docs/money/expenses.md#approve-or-reject-a-claim)).
 - **The backfill of a cancelled supplier invoice** reads the cost centre of its expense and books in one transaction, as
   *Cancel the rest* does; the credit note of an invoice locks the invoice first.
 - The documentation of package 15 named 0.67 instead of 0.66.
@@ -1656,7 +1656,7 @@ Follow-up package N1: answers to the open questions of packages 18–20 (numbers
   with a digit other than 0 before it – `0.125`, `,125`, `1.2345`, `1.234,567` are refused with a clear message. Bank import
   (rows counted and named in the message, result field `ambiguous`), archive import (row skipped with its number), opening
   balance sheet, balance of a bank statement; every amount field of the admin forms takes at most two decimal places, as REST
-  does (`12.345` refused, not rounded) ([invoices.md](docs/money/invoices.md#4-payments-and-bank-import)).
+  does (`12.345` refused, not rounded) ([invoices.md](docs/money/payments.md#import-a-bank-statement)).
 - **Booking period: the earliest one not closed by default (180).** The booking period at the top of the menu of the accounting
   starts every session with the earliest period that is not closed (the year still being finished), no longer with the period of
   today; all closed: the latest one ([accounting.md](docs/accounting/do-i-need-it.md#booking-period)).
@@ -2214,7 +2214,7 @@ zone of the settings, which can now be changed at any time.
 - **"Done" at the bell entry "Bank import … incomplete" (65B).** At the bell and on *Notifications*: removes the own entry – e.g.
   when the bank's export was made again and imported completely, so the first file is never finished. The entries of others stay;
   a later incomplete upload of the same file brings it back
-  ([bank-reconciliation.md](docs/money/payments.md#2-importing-the-statement)).
+  ([bank-reconciliation.md](docs/money/payments.md#import-a-bank-statement)).
 
 ### Changed
 
@@ -2251,7 +2251,7 @@ zone of the settings, which can now be changed at any time.
   ([api.md](docs/api/ai-assistants.md#files-over-mcp-package-05)).
 - **The bell entry "Bank import … incomplete" becomes unread again when its number changes (16B)** – at the bell of everybody who
   has it, so the new number is counted; the same number keeps it read
-  ([bank-reconciliation.md](docs/money/payments.md#2-importing-the-statement)).
+  ([bank-reconciliation.md](docs/money/payments.md#import-a-bank-statement)).
 - **The import refuses a row that names a group with rules in `groups` (62B).** A group *by rules* or of the *participants of an
   event* is calculated; before, the import put the person in by hand until the next recalculation. Now the row is refused with
   the message *group "Juniors" is a group with rules …* – in the preview, the import, REST and MCP alike; groups by hand and new
@@ -2266,21 +2266,21 @@ zone of the settings, which can now be changed at any time.
 - **A short mail when an approval or a cash payout of an expense claim is cancelled (74B).** *Cancel approval* (BH4) sends *Your
   expense claim is being checked again*, *Cancel cash payout* (BK8) *Your cash payout has been cancelled* – as the mails of the
   approval and the payout (German and English, in the language of the person), with date, amount and purpose; never the reason or
-  an IBAN. Also through REST and MCP ([expenses.md](docs/money/expenses.md#taking-back-an-approval)).
+  an IBAN. Also through REST and MCP ([expenses.md](docs/money/expenses.md#approve-or-reject-a-claim)).
 - **The name and the cost centre of a series are saved in one transaction (76B).** *Event series → Edit* and `PATCH
   /event-series/{id}` (MCP `update_event_series`): when the moves of a series that gets a cost centre are refused, the new name and a
   new cost centre *with the name of the series* are not saved either; before, the name was saved first
   ([accounting.md](docs/accounting/chart-of-accounts.md#a-new-cost-centre-counts-from-now-on)).
 - **After *Cancel approval* a claim of an event follows its series again (78B).** The cost centre of the first approval is cleared
   (the account stays), so the new approval books on the cost centre of the series as it is now – e.g. after the series got its own;
-  a claim without an event keeps its cost centre ([expenses.md](docs/money/expenses.md#taking-back-an-approval)).
+  a claim without an event keeps its cost centre ([expenses.md](docs/money/expenses.md#approve-or-reject-a-claim)).
 
 ### Fixed
 
 - **Cancel approval after the series moved the lines.** When the series of the event got (another) cost centre after the approval,
   its preview moved the expense line onto it; *Cancel approval* booked the reversal on the old cost centre, so the old one stayed
   below zero and the new approval (78B) put the amount onto the new one twice. The reversal now follows the moves and books on the
-  cost centre the line is on now ([expenses.md](docs/money/expenses.md#taking-back-an-approval)).
+  cost centre the line is on now ([expenses.md](docs/money/expenses.md#approve-or-reject-a-claim)).
 - **Cancel approval keeps a cost centre chosen by hand when the series has none (78B).** A claim of an event whose series has no
   cost centre was entered on a cost centre of its own; *Cancel approval* cleared it and the new approval fell back to the cost centre
   of the account or the standard one. It is now cleared only when there is a cost centre of the series to follow.
@@ -2460,16 +2460,16 @@ zone of the settings, which can now be changed at any time.
 - **System account *Other receivables* (BH5)** – an asset for money others owe back that is no invoice of Kasmin, e.g. a supplier
   paid twice: the second statement line is booked on it and the return as well. Existing installations get it with the migration
   `2028_01_25_000100_add_other_receivables`; an own asset account named *Other receivables* / *Sonstige Forderungen* becomes the
-  system account instead of a second one ([correcting-mistakes.md](docs/money/correcting-mistakes.md#paid-twice-to-a-supplier-other-receivables)).
+  system account instead of a second one ([correcting-mistakes.md](docs/money/correcting-mistakes.md#paid-a-supplier-twice)).
 - **Cancel approval of an expense claim (BH4)** – for an approved claim that is not paid out yet: the expense is booked back
   today and the claim is submitted again, to be approved anew (e.g. on another account) or rejected. The four-eyes rule of the
   approval applies; a double click cancels once. REST `POST /expense-claims/{id}/cancel-approval`, MCP
-  `cancel_expense_claim_approval` – both need `approvals:decide`, as approving ([expenses.md](docs/money/expenses.md#taking-back-an-approval)).
+  `cancel_expense_claim_approval` – both need `approvals:decide`, as approving ([expenses.md](docs/money/expenses.md#approve-or-reject-a-claim)).
 - **Cancel cash payout (BK8)** – for a payout in cash recorded by mistake: booked back today, the claim is open (approved) again.
   Only from a cash account (a bank payout is *Payout came back*); with the four-eyes principle on, a second person – not the person
   the claim is for, not the one who recorded the payout; a double click cancels once. REST
   `POST /expense-claims/{id}/cancel-cash-payout`, MCP `cancel_cash_payout`, with `approvals:decide` as paying out
-  ([expenses.md](docs/money/expenses.md#a-cash-payout-recorded-by-mistake)).
+  ([expenses.md](docs/money/expenses.md#take-a-payout-back)).
 
 ### Changed
 
@@ -2477,7 +2477,7 @@ zone of the settings, which can now be changed at any time.
   any of its claims books all claims of the statement line back together, and the incoming payment is their sum (before, it had
   to be the amount of one claim, so there was no way). The dialog lists the claims and the sum; a line that confirms other
   bookings as well is refused until it is reset. REST `POST /expense-claims/{id}/return` (`return_expense_payout`) answers with
-  `returned`, a refusal with `claims` ([expenses.md](docs/money/expenses.md#a-payout-that-came-back)).
+  `returned`, a refusal with `claims` ([expenses.md](docs/money/expenses.md#take-a-payout-back)).
 - A *Payout came back* on a cash payout now points to *Cancel cash payout* (BK8).
 - **Expense claims from before the start paid out afterwards are expenditure of the year of the payout (BH3)** – in the income and
   expenditure account on the expense account and cost centre of each claim, the same cash basis as invoices from before the start
@@ -2594,7 +2594,7 @@ zone of the settings, which can now be changed at any time.
   rows missing* at the bell of who uploaded it; every further upload of the same file updates the number, and the entry is
   removed for everybody when the file is complete. Stored are only the number and a hash of the file with its bank account
   (migration `2028_01_15_000100`, column `notification_events.ref`)
-  ([Bank reconciliation](docs/money/payments.md#2-importing-the-statement)).
+  ([Bank reconciliation](docs/money/payments.md#import-a-bank-statement)).
 
 ### Changed
 

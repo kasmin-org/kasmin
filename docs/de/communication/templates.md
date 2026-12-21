@@ -198,7 +198,7 @@ Was er braucht (der Editor sagt, was fehlt):
 |---|---|
 | IBAN der Schweiz oder Liechtensteins (`CH…`/`LI…`) | *Einstellungen → Rechnungen* |
 | Adresse der Organisation: Straße und Hausnummer in einer Zeile, Postleitzahl und Ort in der nächsten (z. B. `Seestrasse 12` / `8000 Zürich`) | *Einstellungen → Organisation* |
-| Währung | die [Währung](../money/invoices.md#die-währung) der Installation, Franken oder Euro |
+| Währung | die [Währung](../money/invoices.md#die-rechnungseinstellungen-festlegen) der Installation, Franken oder Euro |
 | Offener Betrag | nur Rechnungen; bezahlte Rechnungen und Gutschriften bekommen keinen Zahlteil |
 
 - **QR-IBAN** (Institutsidentifikation 30000–31999): Der Zahlteil trägt eine **27-stellige QR-Referenz** aus der Rechnung

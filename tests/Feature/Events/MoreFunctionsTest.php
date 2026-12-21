@@ -85,6 +85,20 @@ class MoreFunctionsTest extends TestCase
             $this->event->sibling_cap_position, $this->event->sibling_min_children, $this->event->cancellation_fee_cents, $this->event->cancellation_text]);
     }
 
+    /** Prices by age or registration date are empty for most events: they come with the button, stay open when there are some and go with "Remove". */
+    public function test_price_tiers_come_with_a_button_and_stay_open_when_there_are_some(): void
+    {
+        $this->form()->assertDontSeeHtml(self::button('price_tiers')); // without a role there is nothing to price
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'price_cents' => 40000, 'capacity' => 10]);
+        $this->form()->assertDontSeeHtml(self::section('price_tiers'))->assertSeeHtml(self::button('price_tiers'))->call('save')->assertHasNoFormErrors();
+        $this->assertSame(0, $this->event->prices()->count());
+
+        $this->event->prices()->create(['role_key' => 'child', 'max_age' => 9, 'price_cents' => 35000, 'sort' => 1]);
+        $this->form()->assertSeeHtml(self::section('price_tiers'))->assertDontSeeHtml(self::button('price_tiers'));
+        $this->form()->mountAction(self::remove('price_tiers'))->assertMountedActionModalSee('Remove')->callMountedAction()->assertDontSeeHtml(self::section('price_tiers'))->call('save')->assertHasNoFormErrors();
+        $this->assertSame(0, $this->event->prices()->count(), 'removed with the function');
+    }
+
     public function test_the_bus_is_added_filled_in_and_removed_after_a_question(): void
     {
         $form = $this->form()->callAction(self::add('bus'))->assertSeeHtml(self::section('bus'))->assertDontSeeHtml(self::button('bus'));

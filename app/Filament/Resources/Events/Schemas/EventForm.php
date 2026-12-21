@@ -75,6 +75,7 @@ class EventForm
                 Tab::make(__('admin.event.tabs.prices'))->key('tab-prices', isInheritable: false)->icon('heroicon-o-banknotes')->schema([
                     Section::make()->disabled(fn (?Event $record) => ! $prices($record))->columnSpanFull()->columns(['md' => 2])->schema(self::plan()),
                     ...MoreFunctions::make('price_functions', [
+                        self::priceTiers(),
                         new FormFunction('sibling_discount', __('admin.finance.sibling_mode'), [
                             Select::make('sibling_mode')->label(__('admin.finance.sibling_kind'))->options(__('finance.sibling_mode'))->required()->live(),
                             Money::input('sibling_amount_cents', __('admin.finance.sibling_amount'))->helperText(__('admin.finance.sibling_amount_hint')),
@@ -231,7 +232,17 @@ class EventForm
                         ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.discounts_apply_hint')),
                     AccountingFields::revenueAccount(__('accounting.fields.installment_revenue_hint')),
                 ]),
-            Repeater::make('prices')->relationship()->label(__('admin.finance.prices'))->columnSpanFull()->columns(['md' => 3, '2xl' => 6])
+        ];
+    }
+
+    /**
+     * Prices by age or registration date: a list that is empty for most events, so it comes with the button; with entries it is always shown.
+     * Removing the function takes the prices out.
+     */
+    private static function priceTiers(): FormFunction
+    {
+        return new FormFunction('price_tiers', __('admin.finance.prices'), [
+            Repeater::make('prices')->relationship()->hiddenLabel()->columnSpanFull()->columns(['md' => 3, '2xl' => 6])
                 ->orderColumn('sort')->addActionLabel(__('admin.finance.add_price'))->defaultItems(0)->helperText(__('admin.finance.prices_hint'))
                 ->schema([
                     Select::make('role_key')->label(__('admin.event.role'))->options(fn (Get $get) => self::formRoles($get))->required(),
@@ -241,7 +252,10 @@ class EventForm
                     DatePicker::make('until_date')->label(__('admin.finance.until_date')),
                     Money::input('price_cents', __('admin.finance.price'))->required(),
                 ]),
-        ];
+        ],
+            available: fn (callable $get): bool => self::formRows($get('roles')) !== [],
+            filled: fn (callable $get): bool => self::formRows($get('prices')) !== [],
+            clear: fn (callable $get, callable $set) => $set('prices', []));
     }
 
     /**

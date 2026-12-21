@@ -314,6 +314,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   missing, *System status → Set up the cron job* creates the address.
 - **An update can name the oldest version it works from** (`minimum_from` in `requirements.json` of a release): Kasmin refuses it
   before anything is downloaded and says which version to install first ([Updating](docs/admin/upgrading.md#how-an-update-works)).
+- **Prices by age or registration date** (a list that is empty for most events) come with *Add more functions* in the tab *Prices and instalments* and stay open
+  once they have lines; *Remove* takes them out when the event is saved.
 
 ### Fixed (N11)
 

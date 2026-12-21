@@ -42,7 +42,8 @@ final class MoreFunctions
         $offered = fn (FormFunction $function, ?Component $component): bool => $component !== null && ! $open($function, $component) && $available($function, $component) && $may($function, $component);
         $components = [];
         foreach ($functions as $function) {
-            $components[] = Section::make($function->label)->extraAttributes(['data-function' => $function->key])->columnSpanFull()->columns(['md' => 2])
+            // A list in a function (prices) is saved also while the function is closed: removing the function emptied it, and saving takes its lines out.
+            $components[] = Section::make($function->label)->extraAttributes(['data-function' => $function->key])->columnSpanFull()->columns(['md' => 2])->saveRelationshipsWhenHidden()
                 ->visible(fn (Section $component): bool => $open($function, $component))->disabled(fn (Section $component): bool => ! $may($function, $component))
                 ->headerActions([self::remove($name, $function)->visible(fn (Action $action): bool => $may($function, $action->getSchemaComponent()))])
                 ->schema($function->fields);

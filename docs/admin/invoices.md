@@ -91,7 +91,8 @@ below it *Sibling discount (2nd child) −25.00* –, so nobody has to work out 
 discounts by kind.
 
 - **Prices by age or registration date**: e.g. a lower price for younger children, early bird until a date or a late
-  price from a date on. The first line that fits counts; without a fitting line the price of the role.
+  price from a date on. The first line that fits counts; without a fitting line the price of the role. Under *Prices and instalments* the list
+  comes with the button *Add more functions → Prices by age or registration date* and stays open once it has lines.
 - **Reduced place**: in the list of participants, *Reduced place* sets the total price of one person (0 = free) with a
   reason. Price and reason can only be set and seen by finance roles; a reduced place gets no sibling discount.
 - **Membership fee as instalment**: the kind *Membership fee* uses the yearly fee of a membership type (types for a calendar

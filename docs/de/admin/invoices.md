@@ -94,7 +94,8 @@ darunter *Geschwisterrabatt (2. Kind) −25,00* –, so muss niemand den Betrag 
 nach Art.
 
 - **Preise nach Alter oder Anmeldedatum**: z. B. ein niedrigerer Preis für jüngere Kinder, ein Frühbucherpreis bis zu einem Datum oder ein höherer
-  Preis ab einem Datum. Die erste passende Zeile zählt; sonst der Preis der Rolle.
+  Preis ab einem Datum. Die erste passende Zeile zählt; sonst der Preis der Rolle. Unter *Preise und Raten* kommt die Liste
+  mit dem Knopf *Weitere Funktionen hinzufügen → Preise nach Alter oder Anmeldedatum* und bleibt offen, sobald sie Zeilen hat.
 - **Ermäßigter Platz**: In der Liste der Teilnehmenden legt *Ermäßigter Platz* den Gesamtpreis einer Person fest (0 = gratis), mit einem
   Grund. Preis und Grund können nur Finanzrollen eintragen und sehen; ein ermäßigter Platz bekommt keinen Geschwisterrabatt.
 - **Mitgliedsbeitrag als Rate**: Die Art *Mitgliedsbeitrag* verwendet den Jahresbeitrag einer Mitgliedsart (nur Arten für ein

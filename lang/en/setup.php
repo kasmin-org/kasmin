@@ -14,8 +14,8 @@ return [
     ],
     // The sections of the documentation on kasmin.org (anchors of the English pages) the script links to.
     'anchors' => [
-        'database' => '2-database', 'version' => '3-version', 'access_code' => 'the-access-code-of-the-set-up-script',
-        'htaccess' => 'servers-that-ignore-htaccess-nginx', 'signature' => 'the-signature-of-the-package',
+        'database' => '2-enter-the-database', 'version' => '3-download-kasmin', 'access_code' => 'the-access-code-of-the-set-up-script',
+        'htaccess' => 'servers-that-ignore-htaccess-nginx', 'signature' => 'verify-a-package-or-the-set-up-script',
     ],
     'step1' => [
         'title' => '1 · Requirements',

@@ -83,11 +83,11 @@ Restoring replaces **everything** in the database. The current state is saved fi
 5. Log in again. If the backup is older than the installed version, a person with administration rights starts the upgrade as usual ([Upgrading](upgrading.md)).
 6. Check that a safety sheet can be opened.
 
-Kasmin first checks the whole file: it must be a complete backup made by Kasmin. A file edited by hand can be refused. A backup of a version before 0.66 is refused ([Upgrading](upgrading.md#important-version-066-needs-a-new-installation)). In a database that you share with other applications Kasmin replaces only its own tables ([Database](technical/database.md#backups-and-restoring-in-a-shared-database)).
+Kasmin first checks the whole file: it must be a complete backup made by Kasmin. A file edited by hand can be refused. A backup of a version before 0.66 is refused ([Upgrading](upgrading.md#important-version-066-needs-a-new-installation)). In a database that you share with other applications Kasmin replaces only its own tables ([Database](technical/database.md#backups-and-restores-in-a-shared-database)).
 
 **Without Kasmin** (if the installation does not start): stop Kasmin first and keep a copy of the current state. Then import the backup with phpMyAdmin (*Import*) or `zcat kasmin-daily-….sql.gz | mysql -u USER -p DATABASE`. Afterwards run `php artisan kasmin:upgrade`. The key in `.env` must be the one the backup was made with.
 
-### Why not through the REST API or MCP
+### Why not in the REST API or MCP
 
 The key opens every encrypted value. An API token is stored in programs and handed to AI assistants, never asks again, and would pass the key on to their provider. So only a person saves it, with a code by mail. There is deliberately no endpoint and no tool for it.
 

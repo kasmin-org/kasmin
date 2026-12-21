@@ -91,16 +91,16 @@ stored moment – a login link that expires in 30 minutes still expires in 30 mi
 - **log**: a **warning** in production when it is one file that grows without limit or records more than warnings – see
   [Error details and the log](../installation/troubleshooting.md#error-details-and-the-log)
 - **files outside public/**: an **error** when the web server delivers `.env`, `composer.json`, `vendor/` or `storage/`
-  from the address of the installation – see [Hosting → The folder of the domain](../installation/overview.md#the-folder-of-the-domain-public)
+  from the address of the installation – see [Hosting → The folder of the domain](../installation/technical/requirements.md#the-folder-of-the-domain-public)
 - **OPcache**: on or off, whether the server notices changed files by itself, and whether Kasmin can empty it after an
   update – see [Upgrading → OPcache](../installation/upgrading.md#opcache-after-an-update)
 - PHP extensions, functions and write permissions: *Show every item* lists each one with what it is needed for and
-  whether it is there (the full list: [Hosting](../installation/overview.md#what-the-server-must-offer))
+  whether it is there (the full list: [Hosting](../installation/technical/requirements.md#what-the-server-must-offer))
 - the memory PHP may use: a **warning below 128 MB**; from 128 MB fine, with **256 MB recommended** until they are reached,
   and whether the server lets Kasmin take 256 MB for large PDFs – only room, every function works with 128 MB (see
   [Hosting](../installation/technical/requirements.md#why-128-mb-and-30-seconds-are-enough)).
 - whether the cron job runs (last run of the scheduler; an **error after 15 minutes** without a run, see
-  [Hosting → The cron job](../installation/overview.md#the-cron-job-required))
+  [Hosting → The cron job](../installation/cron.md))
 - **the time budget of the cron job**, as a line of the checks and as the section **Cron job: time budget per
   call**: where the budget comes from ("the hoster stops a call after 33 s → budget 29 s", "no stop measured up to the cap –
   the cron job runs every 5 min., so a call ends after 240 s", or the start value of 25 s), when it was measured, the time

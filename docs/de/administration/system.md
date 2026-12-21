@@ -91,16 +91,16 @@ Zeitpunkt – ein Login-Link, der in 30 Minuten abläuft, läuft weiter in 30 Mi
 - **Protokoll**: im Echtbetrieb eine **Warnung**, wenn es eine einzige, ohne Grenze wachsende Datei ist oder mehr als
   Warnungen schreibt – siehe [Fehlerdetails und Protokoll](../installation/troubleshooting.md#fehlerdetails-und-protokoll)
 - **Dateien außerhalb von public/**: ein **Fehler**, wenn der Webserver `.env`, `composer.json`, `vendor/` oder `storage/`
-  über die Adresse der Installation ausliefert – siehe [Hosting → Der Ordner der Domain](../installation/overview.md#der-ordner-der-domain-public)
+  über die Adresse der Installation ausliefert – siehe [Hosting → Der Ordner der Domain](../installation/technical/requirements.md#der-ordner-der-domain-public)
 - **OPcache**: an oder aus, ob der Server geänderte Dateien selbst erkennt und ob Kasmin ihn nach einem Update leeren kann –
   siehe [Aktualisieren → OPcache](../installation/upgrading.md#opcache-nach-einem-update)
 - PHP-Erweiterungen, Funktionen und Schreibrechte: *Jeden Punkt anzeigen* führt jeden einzeln an, mit seinem Zweck und
-  ob er vorhanden ist (die ganze Liste: [Hosting](../installation/overview.md#was-der-server-bieten-muss))
+  ob er vorhanden ist (die ganze Liste: [Hosting](../installation/technical/requirements.md#was-der-server-bieten-muss))
 - den Speicher, den PHP verwenden darf: eine **Warnung unter 128 MB**; ab 128 MB in Ordnung, mit **256 MB empfohlen**, bis sie
   erreicht sind, und ob der Server Kasmin für große PDFs 256 MB belegen lässt – nur als Reserve, jede Funktion arbeitet mit
   128 MB (siehe [Hosting](../installation/technical/requirements.md#warum-128-mb-und-30-sekunden-reichen)).
 - ob der Cronjob läuft (letzter Lauf des Schedulers; ein **Fehler nach 15 Minuten** ohne Lauf, siehe
-  [Hosting → Der Cronjob](../installation/overview.md#der-cronjob-erforderlich))
+  [Hosting → Der Cronjob](../installation/cron.md))
 - **das Zeitbudget des Cronjobs**, als Zeile der Prüfungen und als Abschnitt **Cronjob: Zeitbudget je Aufruf**:
   woher das Budget kommt („Hoster bricht nach 33 s ab → Budget 29 s“, „kein Abbruch bis zur Obergrenze gemessen – Cron läuft
   alle 5 Min., deshalb endet ein Lauf nach 240 s“ oder der Startwert von 25 s), wann gemessen wurde, der Abstand der Aufrufe und

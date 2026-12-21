@@ -14,8 +14,8 @@ return [
     ],
     // Die Abschnitte der Dokumentation auf kasmin.org (Anker der deutschen Seiten), auf die das Skript verlinkt.
     'anchors' => [
-        'database' => '2-datenbank', 'version' => '3-version', 'access_code' => 'der-zugangscode-des-setup-skripts',
-        'htaccess' => 'server-die-htaccess-nicht-beachten-nginx', 'signature' => 'die-signatur-des-pakets',
+        'database' => '2-die-datenbank-eintragen', 'version' => '3-kasmin-herunterladen', 'access_code' => 'der-zugangscode-des-setup-skripts',
+        'htaccess' => 'server-die-htaccess-nicht-beachten-nginx', 'signature' => 'ein-paket-oder-das-setup-skript-prüfen',
     ],
     'step1' => [
         'title' => '1 · Voraussetzungen',

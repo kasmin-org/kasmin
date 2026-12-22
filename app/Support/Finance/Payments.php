@@ -46,16 +46,23 @@ class Payments
     /** @var Collection<int, Invoice>|null the open invoices while a statement is imported, read once (not again per row) */
     private ?Collection $open = null;
 
+    /** While a statement is imported with $quiet: a fully paid invoice sends no payment confirmation. */
+    private bool $quiet = false;
+
     public function __construct(private readonly DocumentBookings $bookings) {}
 
-    public function record(Invoice $invoice, int $amountCents, Carbon $paidOn, string $method = 'bank', ?string $note = null, string $match = 'manual'): Payment
+    /**
+     * Records a payment of an invoice. $quiet: a fully paid invoice sends no payment confirmation (a payment of the past, e.g. taken
+     * over from another system); everything else happens as usual.
+     */
+    public function record(Invoice $invoice, int $amountCents, Carbon $paidOn, string $method = 'bank', ?string $note = null, string $match = 'manual', bool $quiet = false): Payment
     {
         // One step: a payment that cannot be assigned (the invoice is no longer open) is not left behind as unclear.
-        return DB::transaction(function () use ($invoice, $amountCents, $paidOn, $method, $note, $match) {
+        return DB::transaction(function () use ($invoice, $amountCents, $paidOn, $method, $note, $match, $quiet) {
             $payment = Payment::query()->create([
                 'amount_cents' => $amountCents, 'paid_on' => $paidOn->toDateString(), 'method' => $method, 'note' => $note, 'match' => 'unmatched', 'created_by_id' => auth()->id(),
             ]);
-            $this->assign($payment, $invoice, $match);
+            $this->assign($payment, $invoice, $match, $quiet);
 
             return $payment->refresh();
         });
@@ -92,13 +99,13 @@ class Payments
      *
      * @param  array<int, int>  $amounts
      */
-    public function split(Payment $payment, array $amounts, string $match = 'manual'): void
+    public function split(Payment $payment, array $amounts, string $match = 'manual', bool $quiet = false): void
     {
         $amounts = array_filter($amounts, fn (int $cents) => $cents > 0);
         if ($payment->invoice_id !== null || $amounts === [] || array_sum($amounts) > $payment->amount_cents) {
             throw new RuntimeException(__('finance.split_invalid'));
         }
-        DB::transaction(function () use ($payment, $amounts, $match) {
+        DB::transaction(function () use ($payment, $amounts, $match, $quiet) {
             $this->lockUnassigned($payment);
             if (array_sum($amounts) > $payment->amount_cents) {
                 throw new RuntimeException(__('finance.split_invalid'));
@@ -106,7 +113,7 @@ class Payments
             foreach ($amounts as $invoiceId => $cents) {
                 $invoice = Invoice::query()->findOrFail($invoiceId);
                 $part = $cents === $payment->amount_cents ? $payment : $this->part($payment, $cents);
-                $this->assign($part, $invoice, $match);
+                $this->assign($part, $invoice, $match, $quiet);
             }
         });
     }
@@ -266,9 +273,11 @@ class Payments
      * @param  array<string, mixed>  $mapping
      * @return array{imported: int, matched: int, suggested: int, duplicates: int, outgoing: int, outgoing_matched: int, remaining: int, ambiguous: int}
      *
+     * $quiet: an invoice the statement pays in full sends no payment confirmation (payments of the past).
+     *
      * @throws AccountingException when the same file was taken in with other columns
      */
-    public function import(string $path, string $fileName, array $mapping, ?string $account = null, ?float $seconds = null): array
+    public function import(string $path, string $fileName, array $mapping, ?string $account = null, ?float $seconds = null, bool $quiet = false): array
     {
         $file = (string) hash_file('sha256', $path);
         self::sameColumns($file, $mapping, $account);
@@ -283,10 +292,12 @@ class Payments
         $own = $bank->system_key === 'bank' ? '' : '|'.$bank->id;
         $seen = []; // identical rows of this file, counted
         $this->open = $this->openInvoices();
+        $this->quiet = $quiet;
         try {
             $this->importRows($import, $path, $fileName, $mapping, $skip, $reconciliation, $outgoing, $own, $seen, $result, $seconds !== null ? microtime(true) + $seconds : null);
         } finally {
             $this->open = null;
+            $this->quiet = false;
         }
         $import->forceFill(['rows' => $result['imported'] + $result['outgoing']])->save();
         // The bell: an incomplete file stays there until it is imported completely; only the number is kept.
@@ -394,7 +405,7 @@ class Payments
             $result['imported']++;
             $several = $this->several($payment);
             if ($several !== null) {
-                $this->split($payment, $several, 'auto');
+                $this->split($payment, $several, 'auto', $this->quiet);
                 $this->paid(array_keys($several));
                 $result['matched']++;
 
@@ -402,7 +413,7 @@ class Payments
             }
             [$invoice, $certain] = $this->match($payment);
             if ($invoice !== null && $certain) {
-                $this->assign($payment, $invoice, 'auto');
+                $this->assign($payment, $invoice, 'auto', $this->quiet);
                 $this->paid([$invoice->id]);
                 $result['matched']++;
 

@@ -160,12 +160,14 @@ Every route is listed here; behaviour that is not obvious is noted.
 
 ### Invoices and payments (`finance:read` / `finance:write`)
 
-- Invoices: `GET /invoices` (`status` = `draft`, `issued`, `partially_paid`, `paid`, `cancelled`, `corrected` or `overdue`; `event`; `organisation`), `GET /invoices/{number}`,
+- Invoices: `GET /invoices` (`status` = `draft`, `issued`, `partially_paid`, `paid`, `cancelled`, `corrected` or `overdue`; `event`; `organisation`; `payer` – the
+  public id of a person; `search` – in the number and the name of the payer), `GET /invoices/{number}`,
   `GET /invoices/{number}/pdf`. `POST /invoices` writes a single invoice as a draft (`payer` or `organisation`, `lines`). Then
   `POST /invoices/{number}/issue` (sends it unless `send` is `false`), `POST /invoices/{number}/send`, `POST /invoices/{number}/cancel`
-  (`reason` required, makes a credit note), `POST /invoices/{number}/payments` (`amount`, `paid_on`, `method`).
+  (`reason` required, makes a credit note), `POST /invoices/{number}/payments` (`amount`, `paid_on`, `method`; `quiet` `true`: no payment confirmation,
+  for a payment of the past).
 - Payments: `GET /payments` (`match`), `POST /bank-statements` (CSV or XLSX up to 10 MB, or `content`; send the same file again when the answer
-  has `remaining`), `POST /payments/{number}/assign`, `POST /payments/{number}/book-elsewhere` (accounting on), `POST /payments/{number}/ignore`.
+  has `remaining`; `quiet` `true`: no payment confirmations, for a statement of the past), `POST /payments/{number}/assign`, `POST /payments/{number}/book-elsewhere` (accounting on), `POST /payments/{number}/ignore`.
 - Refunds: `GET /refunds`, `POST /refunds/{number}/done` (needs `approvals:decide`), `POST /refunds/{number}/keep`. Old system: `GET /invoice-archive`.
 - Templates (read only): `GET /document-templates`, `GET /document-templates/{id}`, `GET /document-templates/{id}/preview`.
 - Address book: `GET|POST /organisations`, `GET|PATCH|DELETE /organisations/{organisation}`.

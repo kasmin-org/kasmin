@@ -22,7 +22,8 @@ class BankStatementsController extends ApiController
 {
     /**
      * Takes in a bank statement: every incoming line becomes a payment and is matched with the open invoices (a fully paid invoice
-     * sends its confirmation, as in the interface); outgoing lines go to the bank reconciliation, only while the accounting is
+     * sends its confirmation, as in the interface; with quiet true it does not – for a statement of the past, e.g. when taking
+     * over from another system); outgoing lines go to the bank reconciliation, only while the accounting is
      * used. Lines taken in before are skipped, so the same file can be sent again.
      *
      * Send it as multipart/form-data (file: CSV or XLSX, at most 10 MB), or the text of a CSV file in content. columns says in which
@@ -42,8 +43,9 @@ class BankStatementsController extends ApiController
             'account' => ['sometimes', 'nullable'],
             'columns' => ['sometimes', 'array:'.implode(',', BankStatement::COLUMNS)], 'columns.*' => ['nullable', 'integer', 'min:1', 'max:200'],
             'skip_rows' => ['sometimes', 'integer', 'min:0', 'max:100'], 'delimiter' => ['sometimes', Rule::in([...BankStatement::DELIMITERS, 'tab'])],
-            'date_format' => ['sometimes', Rule::in(array_keys(BankStatement::DATE_FORMATS))],
+            'date_format' => ['sometimes', Rule::in(array_keys(BankStatement::DATE_FORMATS))], 'quiet' => ['sometimes', 'boolean'],
         ]);
+        $quiet = $request->boolean('quiet');
         $given = $request->only(['skip_rows', 'delimiter', 'date_format']) + (array) $request->input('columns', []);
         $layout = BankStatement::with(BankStatement::layout(), ['delimiter' => $request->input('delimiter') === 'tab' ? "\t" : $request->input('delimiter', BankStatement::layout()['delimiter'])] + $given);
         if (! isset($layout['date'], $layout['amount'], $layout['reference'])) {
@@ -52,13 +54,13 @@ class BankStatementsController extends ApiController
         $bank = $this->bank($request->input('account'));
         $upload = $request->file('file');
         if ($upload instanceof UploadedFile) {
-            return response()->json(['data' => BankStatement::import($upload->getPathname(), Str::limit(basename($upload->getClientOriginalName()), 150, ''), $layout, $bank)]);
+            return response()->json(['data' => BankStatement::import($upload->getPathname(), Str::limit(basename($upload->getClientOriginalName()), 150, ''), $layout, $bank, $quiet)]);
         }
         $path = BankStatement::UPLOADS.'/'.Str::uuid().'.csv';
         try {
             Storage::disk('local')->put($path, $request->string('content')->toString());
 
-            return response()->json(['data' => BankStatement::import(Storage::disk('local')->path($path), 'statement.csv', $layout, $bank)]);
+            return response()->json(['data' => BankStatement::import(Storage::disk('local')->path($path), 'statement.csv', $layout, $bank, $quiet)]);
         } finally {
             StoredFiles::delete($path, BankStatement::UPLOADS); // bank data is not kept as a file
         }

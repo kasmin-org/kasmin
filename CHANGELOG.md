@@ -114,6 +114,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **Payments of the past without a confirmation:** `POST /invoices/{id}/payments` and `POST /bank-statements` (MCP `record_payment`,
+  `import_bank_statement`) take `quiet: true` – an invoice paid in full then sends no payment confirmation, e.g. when taking over a club
+  from another system. **Invoices are found by payer and number:** `GET /invoices` (MCP `list_invoices`) filters by `payer` and `search`.
 - **Reports over REST and MCP follow the switches, as the page does:** balance sheet, income statement and fixed assets answer `409`
   while *Fixed assets and deferrals* is off, the reports of cost centres, budgets and funds while they are off. The journal as JSON comes in
   pages of 100 bookings with what each page brings and carries forward (`page`); CSV and XLSX keep all bookings.

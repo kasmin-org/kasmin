@@ -18,6 +18,17 @@ The list of tools, with their parameters, comes from the MCP client itself. Name
 Tools that only read are marked read-only; tools that delete, cannot be undone or send mails to families are marked destructive, so
 a client can ask before it calls them.
 
+**Functions that are switched off have no tools.** Accounting and its parts (cost centres, funds, budgets, expense claims, fixed assets
+and deferrals), letters by post and legal guardians are only listed while their switch is on, exactly where REST answers `409` for them.
+`whoami` names what is on (`features`), the level of AI processing and whether the mails of the token wait for an approval; after
+`update_settings` ask the client to load the list of tools again.
+
+**Repeating safely.** Every tool that changes something takes an optional `idempotency_key` (any text you make up, up to 200 characters).
+Send the same key again when you repeat a call after a timeout: the change is made once and the first answer comes back (24 hours, as the
+`Idempotency-Key` of REST). The key is never made up for you.
+
+**Limit.** A tool call counts once against the 120 requests per minute of the token.
+
 ## Set it up
 
 1. In *Administration → Global settings → AI assistants* set **AI processing allowed**. With "None" a token for AI assistants is refused in

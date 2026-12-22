@@ -56,6 +56,10 @@ class RestMcpParityTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->travelTo('2027-06-15 10:00');
+        // Every function is on: the tools of a function that is off are not listed (ApiTool::shouldRegister).
+        foreach (['use_accounting', 'use_letters', 'use_cost_centers', 'use_funds', 'use_budgets', 'use_expenses', 'use_balance_sheet', 'use_children'] as $switch) {
+            Settings::set($switch, '1');
+        }
         $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'alex@example.org');

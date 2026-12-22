@@ -39,13 +39,20 @@ class Registrations
     /**
      * @param  Person|null  $registeredBy  who registers in the portal or a public form; null: the team, also over REST and MCP
      * @param  bool  $force  team/automation registrations outside the registration period (age limits still apply)
+     * @param  bool  $quiet  for taking over history (imports): no confirmation mail, no notification to the team, any event whatever its
+     *                       status (also a past one); with $status the registration gets that status at once, without a check of the places
+     * @param  string|null  $status  only with $quiet: one of BY_HAND
      */
-    public function register(Event $event, Person $person, string $roleKey = 'child', ?Person $registeredBy = null, bool $force = false): Participation
+    public function register(Event $event, Person $person, string $roleKey = 'child', ?Person $registeredBy = null, bool $force = false, bool $quiet = false, ?string $status = null): Participation
     {
+        if ($status !== null && (! $quiet || ! in_array($status, self::BY_HAND, true))) {
+            throw RegistrationException::because('status_by_hand');
+        }
+        $force = $force || $quiet;
         if (! $force && ! $event->isOpenForRegistration()) {
             throw RegistrationException::because('not_open');
         }
-        $participation = DB::transaction(function () use ($event, $person, $roleKey, $registeredBy, $force) {
+        $participation = DB::transaction(function () use ($event, $person, $roleKey, $registeredBy, $force, $status) {
             $role = self::lock($event)->firstWhere('role_key', $roleKey) ?? throw RegistrationException::because('no_role');
             if (! $role->allowsAge($person->ageAt($event->ageReferenceDate()))) {
                 throw RegistrationException::because('age');
@@ -60,7 +67,7 @@ class Registrations
                 throw RegistrationException::because('already');
             }
             $left = $team ? $role->bookableLeft() : $role->directLeft();
-            $status = $left === null || $left > 0 ? 'registered' : 'waitlist';
+            $status ??= $left === null || $left > 0 ? 'registered' : 'waitlist';
 
             $participation = $existing ?? new Participation(['event_id' => $event->id, 'person_id' => $person->id, 'role_key' => $role->role_key]);
             $participation->fill(['status' => $status, 'registered_at' => now(), 'registered_by_id' => $registeredBy?->id, 'reserve_place' => false, 'reserve_reason' => null, 'cancelled_at' => null, 'cancel_reason' => null])->save();
@@ -68,7 +75,9 @@ class Registrations
             return $participation;
         });
 
-        $this->confirm($participation->load(['event', 'person']));
+        if (! $quiet) {
+            $this->confirm($participation->load(['event', 'person']));
+        }
 
         return $participation;
     }

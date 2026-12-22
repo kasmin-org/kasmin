@@ -2,8 +2,11 @@
 
 namespace App\Mcp;
 
+use App\Http\Middleware\SwitchedFunction;
 use App\Support\Api\ApiContext;
 use Illuminate\Http\Request as HttpRequest;
+use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Route as Routes;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -63,7 +66,76 @@ abstract class ApiTool extends Tool
             }
         }
 
-        return $this->scope === '' || ApiContext::allows($this->scope) || ($this->orScope !== '' && ApiContext::allows($this->orScope));
+        if ($this->scope !== '' && ! ApiContext::allows($this->scope) && ($this->orScope === '' || ! ApiContext::allows($this->orScope))) {
+            return false;
+        }
+
+        return $this->switchedOn();
+    }
+
+    /**
+     * Whether the function of the endpoint is switched on. Read from the middleware of its route (SwitchedFunction: accounting and
+     * its parts, letters, legal guardians), so a function that is closed in REST has no tool either, and a new route needs nothing more.
+     */
+    private function switchedOn(): bool
+    {
+        $route = self::routeOf(static::ENDPOINT);
+        if ($route === null) {
+            return true;
+        }
+        foreach ($route->gatherMiddleware() as $middleware) {
+            if (! is_string($middleware)) {
+                continue;
+            }
+            [$class, $part] = array_pad(explode(':', $middleware, 2), 2, '');
+            if (is_subclass_of($class, SwitchedFunction::class) && $class::reason($part) !== null) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @var \WeakMap<object, array<string, Route>>|null route of REST v1 by "METHOD uri", per route collection (one per application) */
+    private static ?\WeakMap $routes = null;
+
+    /**
+     * @param  array{string, string}  $endpoint
+     */
+    private static function routeOf(array $endpoint): ?Route
+    {
+        $collection = Routes::getRoutes();
+        self::$routes ??= new \WeakMap;
+        if (! isset(self::$routes[$collection])) {
+            $map = [];
+            foreach ($collection->getRoutes() as $route) {
+                if (str_starts_with($route->uri(), 'api/v1/')) {
+                    foreach ($route->methods() as $method) {
+                        $map[$method.' '.substr($route->uri(), 6)] = $route;
+                    }
+                }
+            }
+            self::$routes[$collection] = $map;
+        }
+
+        return self::$routes[$collection][$endpoint[0].' '.$endpoint[1]] ?? null;
+    }
+
+    /**
+     * The schema of the tool; a tool that writes also takes idempotency_key (every writing tool, one place).
+     *
+     * @return array{name: string, title?: string|null, description?: string|null, inputSchema?: array<string, mixed>, outputSchema?: array<string, mixed>, annotations?: array<string, mixed>, _meta?: array<string, mixed>}
+     */
+    public function toArray(): array
+    {
+        $array = parent::toArray();
+        if (static::ENDPOINT[0] !== 'GET' && static::ENDPOINT[0] !== '' && is_array($array['inputSchema'] ?? null)) {
+            $properties = (array) ($array['inputSchema']['properties'] ?? []);
+            $properties['idempotency_key'] ??= ['type' => 'string', 'maxLength' => 200, 'description' => 'optional: a key you make up for this change (e.g. a UUID). Send the same key again when you repeat the call after a timeout or an error without an answer: the change is then made once and the first answer comes back.'];
+            $array['inputSchema']['properties'] = $properties;
+        }
+
+        return $array;
     }
 
     /**
@@ -180,13 +252,22 @@ abstract class ApiTool extends Tool
     private function send(string $method, string $path, array $data): SymfonyResponse
     {
         $outer = request();
-        $sub = HttpRequest::create('/api/v1'.$path, $method, $method === 'GET' ? $data : [], [], [], [
+        // The key of the call (argument idempotency_key of a writing tool) goes on as the header of REST: a repetition, e.g. after a
+        // timeout, gets the first answer and creates nothing twice.
+        unset($data['idempotency_key']);
+        $key = $outer->input('params.arguments.idempotency_key');
+        $server = [
             'HTTP_AUTHORIZATION' => (string) $outer->header('Authorization'),
             'HTTP_ACCEPT' => 'application/json',
             'CONTENT_TYPE' => 'application/json',
             'REMOTE_ADDR' => $outer->ip(),
-        ], $method === 'GET' ? null : (string) json_encode($data));
+        ];
+        if ($method !== 'GET' && is_string($key) && $key !== '') {
+            $server['HTTP_IDEMPOTENCY_KEY'] = $key;
+        }
+        $sub = HttpRequest::create('/api/v1'.$path, $method, $method === 'GET' ? $data : [], [], [], $server, $method === 'GET' ? null : (string) json_encode($data));
         $sub->attributes->set('kasmin_channel', 'mcp');
+        $sub->attributes->set('kasmin_call_counted', true); // /mcp has counted this call against the limit already
         $token = ApiContext::token();
         $viaMcp = ApiContext::viaMcp();
         try {

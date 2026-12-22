@@ -17,6 +17,7 @@ use App\Support\Api\Amount;
 use App\Support\Auth\Permissions;
 use App\Support\Events\Bus;
 use App\Support\Events\Offers;
+use App\Support\Events\ParticipationChanges;
 use App\Support\Events\ParticipationConfirmation;
 use App\Support\Events\RegistrationException;
 use App\Support\Events\Registrations;
@@ -51,6 +52,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Participants board of an event: status, waitlist position, reserve places.
@@ -80,16 +82,18 @@ class ParticipationsRelationManager extends RelationManager
      */
     private function bulkEdit(): BulkAction
     {
+        $changes = app(ParticipationChanges::class);
+        $name = fn (Participation $record): string => (string) $record->person?->fullName();
+        // The rules and the change itself are those of REST and MCP (ParticipationChanges); the properties only give the fields.
+        $records = fn (Collection $rows) => $rows->filter(fn ($row) => $row instanceof Participation)->values();
+
         return BulkEdit::make([
             BulkProperty::make('status', __('admin.event.status'))->allowed(fn () => $this->mayEdit())->hint(__('admin.bulk_edit.automations'))
-                ->fields(fn (\Closure $on) => [Select::make('status')->label(__('admin.event.status'))->hiddenLabel()->required($on)->options(collect(__('events.status'))->only(Registrations::BY_HAND)->all())])
-                ->why(fn (Participation $record) => in_array($record->status, Registrations::BY_HAND, true) ? null : (string) __('admin.bulk_edit.own_action', ['status' => __('events.status.'.$record->status)]))
-                ->apply(fn (Participation $record, array $data) => app(Registrations::class)->setStatus($record, (is_string($data['status'] ?? null) ? $data['status'] : ''))),
+                ->fields(fn (\Closure $on) => [Select::make('status')->label(__('admin.event.status'))->hiddenLabel()->required($on)->options(collect(__('events.status'))->only(Registrations::BY_HAND)->all())]),
             BulkProperty::make('bus', __('events.bus.title'))->allowed(fn () => $this->mayEdit() && $this->hasBus())
-                ->fields(fn (\Closure $on) => [Radio::make('bus')->label(__('events.bus.title'))->hiddenLabel()->required($on)->boolean(__('events.bus.rides'), __('events.bus.rides_not'))->inline()])
-                ->why(fn (Participation $record) => in_array($record->status, Bus::STATUSES, true) ? null : (string) __('admin.bulk_edit.no_place', ['status' => __('events.status.'.$record->status)]))
-                ->apply(fn (Participation $record, array $data) => $record->update(['bus' => (bool) $data['bus']])),
-        ], fn (Participation $record) => (string) $record->person?->fullName());
+                ->fields(fn (\Closure $on) => [Radio::make('bus')->label(__('events.bus.title'))->hiddenLabel()->required($on)->boolean(__('events.bus.rides'), __('events.bus.rides_not'))->inline()]),
+        ], $name, preview: fn (Collection $rows, array $data, array $keys) => $changes->preview($records($rows), $keys, $data),
+            apply: fn (Collection $rows, array $data, array $keys) => $changes->apply($records($rows), $keys, $data));
     }
 
     /** How many people wait for the role chosen in a form. */

@@ -29,7 +29,7 @@ class McpGapsTest extends TestCase
         'list_guardians' => 'people:read', 'add_guardian' => 'people:write', 'end_guardianship' => 'people:write',
         'list_membership_types' => 'people:read', 'create_membership_type' => 'people:write', 'update_membership_type' => 'people:write',
         'get_automation' => 'automations:read', 'update_automation' => 'automations:write',
-        'create_event' => 'events:write', 'update_event' => 'events:write', 'set_participation_bus' => 'events:write',
+        'create_event' => 'events:write', 'update_event' => 'events:write', 'update_participation' => 'events:write',
     ];
 
     private Person $user;
@@ -228,12 +228,12 @@ class McpGapsTest extends TestCase
 
         $adult = Participation::query()->create(['event_id' => $event->id, 'person_id' => $this->user->id, 'role_key' => 'staff', 'status' => 'confirmed', 'registered_at' => now()]);
         $child = Participation::query()->create(['event_id' => $event->id, 'person_id' => $this->child()->id, 'role_key' => 'child', 'status' => 'confirmed', 'registered_at' => now()]);
-        $this->assertStringContainsString('No bus is booked', $this->refused($token, 'set_participation_bus', ['id' => $adult->id, 'bus' => false]));
+        $this->assertStringContainsString('No bus is booked', $this->refused($token, 'update_participation', ['id' => $adult->id, 'bus' => false]));
         $this->tool($token, 'update_event', ['id' => $id, 'bus_seats' => 50]);
-        $off = $this->tool($token, 'set_participation_bus', ['id' => $adult->id, 'bus' => false]);
+        $off = $this->tool($token, 'update_participation', ['id' => $adult->id, 'bus' => false]);
         $this->assertSame([false, 'confirmed'], [data_get($off, 'data.bus'), data_get($off, 'data.status')], 'the status is not touched');
         $this->assertTrue($child->refresh()->bus);
-        $this->assertTrue(data_get($this->tool($token, 'set_participation_bus', ['id' => $adult->id, 'bus' => true]), 'data.bus'));
+        $this->assertTrue(data_get($this->tool($token, 'update_participation', ['id' => $adult->id, 'bus' => true]), 'data.bus'));
     }
 
     public function test_automation_can_be_read_and_changed(): void

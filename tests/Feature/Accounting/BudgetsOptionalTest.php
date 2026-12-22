@@ -25,6 +25,7 @@ use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Tests\Support\ListsMcpTools;
 use Tests\TestCase;
 
 /**
@@ -35,6 +36,7 @@ use Tests\TestCase;
  */
 class BudgetsOptionalTest extends TestCase
 {
+    use ListsMcpTools;
     use RefreshDatabase;
 
     private Person $admin;
@@ -179,10 +181,11 @@ class BudgetsOptionalTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/accounting/reports/cost_centers?period=2027')->assertOk()->assertJsonCount(5, 'data.headers');
         $this->withToken($token)->postJson('/api/v1/accounting/periods', ['name' => '2029', 'ends_on' => '2029-12-31', 'copy_budgets' => true])->assertStatus(409);
         $this->withToken($token)->postJson('/api/v1/accounting/periods', ['name' => '2029', 'ends_on' => '2029-12-31', 'copy_budgets' => false])->assertCreated();
-        foreach (['get_budgets' => ['period' => '2027'], 'save_budgets' => ['period' => '2027', 'budgets' => [['cost_center' => 'Summer camp', 'account' => 'Food', 'amount' => 100]]],
-            'copy_budgets' => ['period' => '2028'], 'get_report' => ['report' => 'budget', 'period' => '2027']] as $tool => $arguments) {
-            $this->assertStringContainsString('HTTP 409', $this->mcp($tool, $arguments), $tool);
+        // The tools of the budgets are not listed while they are off; get_report still answers 409 for the report budget.
+        foreach (['get_budgets', 'save_budgets', 'copy_budgets'] as $tool) {
+            $this->assertNotContains($tool, $this->offeredTools($this->token(true)), $tool);
         }
+        $this->assertStringContainsString('HTTP 409', $this->mcp('get_report', ['report' => 'budget', 'period' => '2027']));
         $this->assertSame(2, Budget::query()->count());
 
         // The setting is read and changed like the other switches, with the old and the new value in the audit log.
@@ -199,7 +202,7 @@ class BudgetsOptionalTest extends TestCase
         $this->assertStringNotContainsString('HTTP 4', $this->mcp('update_settings', ['use_budgets' => false]));
         Settings::flush();
         $this->assertFalse(Accounting::budgets());
-        $this->assertStringContainsString('HTTP 409', $this->mcp('get_budgets', ['period' => '2027']));
+        $this->assertNotContains('get_budgets', $this->offeredTools($this->token(true)));
         $this->assertSame(2, AuditEvent::query()->where('action', 'accounting.budgets_changed')->count());
     }
 }

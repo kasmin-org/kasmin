@@ -123,6 +123,19 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **A single expense claim or supplier invoice is changed over REST and MCP too:** `PATCH /expense-claims/{id}` (account, cost centre,
   event while it is submitted) and `PATCH /accounting/supplier-invoices/{id}` (due date), tools `update_expense_claim` and
   `update_supplier_invoice`.
+- **REST and MCP: change several registrations at once.** `POST /events/{id}/participations/change` and the tool `change_participations` set
+  the status and/or the bus seat of up to 500 registrations, with a preview (`dry_run`) and the reasons why some do not change; the admin
+  interface and the API use the same code.
+- **MCP: one tool for a registration.** `update_participation` replaces `update_participation_status`, `set_reduced_place` and
+  `set_participation_bus` (status, bus, priority, consent to the membership and the price of the place in one call).
+- **MCP lists only what is switched on.** Tools of accounting and its parts, letters by post and legal guardians disappear while their switch
+  is off; they are read from the same rule that makes REST answer `409`. `GET /me` (and `whoami`) says which functions are on, the level of
+  AI processing and whether mails of the token wait for an approval.
+- **MCP: repeating a call is safe.** Every tool that changes something takes an optional `idempotency_key`; the same key within 24 hours
+  does not create anything twice. A tool call now counts once against the limit of 120 requests per minute, not twice.
+- **Registering quietly over REST and MCP.** `quiet: true` (with an optional `status`) registers a person without any mail, whatever the
+  status of the event, for taking over history; only for the token of an administrator. `register_participant`, `record_payment`,
+  `send_invoice` and `offer_places` are marked as destructive for the clients, as they send mails.
 - **The documentation is new.** Written for board members with little technical knowledge, in ten areas (getting started,
   installation, people, events, money, accounting, communication, administration, portal, API), at about a third of the
   words: each page says what a feature is for, when to use it, an example with one of five invented clubs, and the steps

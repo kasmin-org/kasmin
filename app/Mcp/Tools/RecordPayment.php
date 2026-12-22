@@ -9,9 +9,11 @@ use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('record_payment')]
 #[Description('Records a payment for an open invoice; a fully paid invoice sends the payment confirmation to the payer – not with quiet true, for a payment of the past (e.g. when taking over from another system).')]
+#[IsDestructive]
 class RecordPayment extends ApiTool
 {
     public const ENDPOINT = ['POST', '/invoices/{invoice}/payments'];

@@ -7,6 +7,7 @@ use App\Support\Api\ApiContext;
 use App\Support\Finance\Iban;
 use App\Support\Finance\Organisations;
 use App\Support\Mail\Letters;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,6 +57,7 @@ class OrganisationsController extends AccountingController
      * Creates an organisation: name (unique), is_supplier and/or is_customer (at least one), contact_person, address (several
      * lines), email, postal_mail (invoices by letter), vat_id, iban, bic, customer_number, note, active.
      */
+    #[BodyParameter('active', 'false: the organisation is kept but no longer offered (default true).', type: 'boolean')]
     public function store(Request $request): JsonResponse
     {
         $this->scope('finance:write');

@@ -41,10 +41,9 @@ here and a tool contradict each other, the rule wins and the tool is adjusted.
 - **The cron job is required.** Mails, reminders, groups, automations and long work depend on it.
 - **JavaScript** is required for the administration; the portal and the public forms should stay usable without
   JavaScript as far as possible (exceptions are documented).
-- **REST API and MCP** are meant to do what the user interface can do, so that an AI assistant can help with everything. At present
-  this is **paused** for the sake of faster development: new functions come to the user interface first, what exists keeps working, and
-  what is missing is listed in the [description of the API](../api/missing.md). The MCP server only passes REST
-  calls through (see 4).
+- **REST API and MCP** are meant to do what the user interface can do, so that an AI assistant can help with everything. A new
+  function of the user interface gets its endpoint and its MCP tool in the same change; what is still missing is listed in the
+  [description of the API](../api/missing.md). The MCP server only passes REST calls through (see 4).
 
 ### Terms (glossary)
 

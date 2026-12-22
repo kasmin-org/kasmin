@@ -9,6 +9,7 @@ use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Chart;
 use App\Support\Accounting\ChartOverview;
 use App\Support\Api\AccountingPresenter;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -78,6 +79,7 @@ class AccountGroupsController extends AccountingController
      * (`accounts`: ids or exact names, all of the group in their new order; an account of another group of the same type moves
      * into this one, an account of another type is refused). The type of a group never changes.
      */
+    #[BodyParameter('type', 'Not changeable: a group keeps its type, sending it answers 422.', type: 'string')]
     public function update(Request $request, string $group): JsonResponse
     {
         $this->scope('finance:write');

@@ -54,6 +54,7 @@ class FinanceController extends ApiController
         return response()->json(['data' => $page->getCollection()->map(fn (Invoice $i) => Presenter::invoice($i))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
+    /** One invoice with its lines, payments and state. */
     public function show(int $invoice): JsonResponse
     {
         $this->scope('finance:read');

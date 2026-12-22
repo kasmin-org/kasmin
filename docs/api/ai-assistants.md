@@ -1,8 +1,5 @@
 # AI assistants (MCP)
 
-> **Development paused.** MCP is not being extended at the moment, like the [REST API](rest.md). It offers what the REST API offers
-> and may lag behind the admin interface. See [What the API cannot do](missing.md).
-
 ## What is it for?
 
 Kasmin has a built-in MCP server (Model Context Protocol, streamable HTTP) at `https://your-kasmin.example/mcp`. An AI assistant that
@@ -96,43 +93,76 @@ download_invoice_pdf {"id": 812}
 - **The file goes to the provider of the assistant.** Names, addresses, amounts and, in the event folder, health data leave Kasmin. Give
   `events:read` or `finance:read` only if that is acceptable.
 
-## Importing with an AI assistant
+## Importing a whole club
 
-An assistant can do the mapping work of a [data migration](../people/import.md): read your tables, map columns to the import fields, translate
-values, run a dry run (`import_preview`), propose families (`suggest_import_families`), and import (`import_people`, `continue_import`) only after you
-agreed. It can undo it with `rollback_import`. Kasmin decides nothing differently for an assistant: same import, same checks, same rollback.
+An assistant can take over a club from your tables: people with legal guardians and families, memberships, groups, events with their
+registrations and payments of the past. Kasmin decides nothing differently for an assistant – same import, same checks, same rollback
+(`rollback_import`). The people come first; everything else uses their ids.
 
-Before you start:
+**Before you start**
 
 - Check that your privacy policy and a data processing agreement allow passing member data to this AI service, and that the provider does
-  not train on it. Export only the fields you migrate.
-- Leave health data out (let the legal guardians enter them in the portal). Set *AI processing allowed* to "Non-confidential data".
-- Use a token with the AI switch, valid for a few days, with the scopes of the steps you plan: the import itself needs `import:write` and
-  `people:read`; custom fields (`field:` columns), memberships and groups afterwards also `people:write`; past participations need the events
-  (`events:read` to look them up). Revoke the token afterwards and delete the files and the conversation as far as your provider allows.
+  not train on it. Export only the fields you migrate, and leave health data out (legal guardians enter them in the portal). Set *AI
+  processing allowed* to "Non-confidential data".
+- Make the membership types (`create_membership_type`, `people:write`; names as in your tables) and custom fields (`create_person_field`,
+  `settings:write`) first, and
+  the events and their roles that old participations refer to. The joining fee of a type counts for new members only: members taken
+  over owe none.
+- Use a token with the AI switch, valid for a few days, with the scopes of the steps you plan (below). Revoke it afterwards and delete
+  the files and the conversation as far as your provider allows. Call `whoami` first and stop if the token has more scopes than the plan needs.
+- Give every writing call its own `idempotency_key` (for example `import-people-part-3`). If an answer is lost, repeat the call with the
+  same key: it is made once. Use one `source` name (for example `old-list`) for the whole migration, and a `source_id` in every row.
 
-Steps: give the assistant your files, let it show the mapping as a table, run the dry run, review errors and family suggestions together,
-and say "import" only when the preview is clean. Use the same source name (for example `old-list`) for every repetition and every part of a
-large file, so rows are updated and not doubled, and give every row its `source_id`.
+**Steps**
 
-- The dry run finds what would stop the import (too long values, an unknown gender, an event whose title several events have – then the
-  event id). `import_people` takes the `preview_id` of the approved dry run, so the rows are not sent twice.
-- After the import `list_import_people` gives the person id of every `source_id`; the next steps (memberships, groups, registrations) use
-  these ids, never names.
-- A history of memberships goes into the column `memberships` (`type:first day:last day;…`). Imported memberships and `add_membership`
-  owe no joining fee unless you ask for one. Membership fees of the current year come from the membership fee runs: start them only after the
-  import, with the approval of the automation on, and check who has paid already in the old system.
-- Legal guardians without an e-mail address are recognised again by the child they belong to, their mobile number, or the column `family`
-  (the same value in the rows of one family, also across the parts of a file).
+| Step | Tools | Scopes |
+|---|---|---|
+| 1. Map | read your files, show the mapping as a table; `list_membership_types`, `list_person_fields` | `people:read` |
+| 2. Dry run | `import_preview` with `source` and `rows` (at most 5000; `complete` false: call again with `preview_id` and `from`); `suggest_import_families` | `import:write`, `people:read` |
+| 3. Import | `import_people` with the `preview_id` of the dry run you approved; `continue_import` while `status` is `running` | `import:write`, `people:read` |
+| 4. Find the ids | `list_import_people` gives the person id of every `source_id` | `import:write`, `people:read` |
+| 5. Memberships, groups, guardians (if not in the rows) | `add_membership`, `add_group_member`, `add_guardian` | `people:write` |
+| 6. Registrations of the past | `register_participant` with `quiet` | `events:write`, `events:read` |
+| 7. Payments of the past | `create_invoice`, `issue_invoice`, `record_payment` or `import_bank_statement` with `quiet` | `finance:write` |
+| 8. Check | `search_people`, `get_statistics`, `list_payments` | `people:read`, `events:read`, `finance:read` |
+
+**What goes into the rows (step 2)**
+
+- **People, legal guardians, families.** A row with `guardian1_first_name` (or `guardian1_name`) is a child; its legal guardian also pays.
+  A second one (`guardian2_…`) becomes an emergency contact. A guardian without an e-mail address is recognised again by the child, by
+  mobile number or by `family` (the same value in the rows of one family, also in later parts). `suggest_import_families` shows which
+  rows probably belong together; decide the doubtful ones with the human.
+- **Memberships.** `memberships` holds the history as `type:first day:last day;…`, for example
+  `Regular member:2015-01-01:2018-12-31;Regular member:2021-01-01:`; an empty last day means it runs. `membership_type` with
+  `membership_start` and `membership_end` is one membership. All of them are lasting memberships (not for the duration of an event) and
+  owe **no joining fee**. `add_membership` in step 5 owes none either, unless you ask with `charge_joining_fee` or `joining_fee`. Membership
+  fees of the current year come from the invoice run of the type: start it only after the import and check in the old system who has paid.
+- **Groups.** `groups` names manual groups divided by commas; a missing group is created. Groups by rules and of events fill themselves.
+- **Past participations** can be a column too: `participations` is `event:role:status;…` (the event by id or exact title, status default
+  `attended`) and sends nothing. Use `register_participant` with `quiet` `true` and `status` (`registered`, `confirmed`, `attended`, `no_show`) when
+  an event needs more than that, or is not in the file at the time.
+
+**Quiet** means: nobody gets a mail. `register_participant` with `quiet` takes any event, also a past or closed one, and sets the status at once
+without a check of the places. `record_payment` and `import_bank_statement` with `quiet` send no payment confirmation. Use it only for the past,
+and only because the human said so.
+
+**Payments of the past (step 7).** Make the invoices as drafts (`create_invoice`, payer = the person id from step 4), issue them with
+`send` `false` (`issue_invoice`), then record the payment with its real date (`record_payment`, `quiet` `true`). A bank statement of the past
+goes in as CSV text with `import_bank_statement` and `quiet` `true`; repeat it while `remaining` is above 0, and check `list_payments` with `match`
+`unmatched`. Find a draft again after a lost answer with `list_invoices` and `payer` or `search`, instead of making it twice.
+
+**Checks.** The dry run finds what would stop the import (too long values, an unknown gender, an event whose title several events have –
+then give the event id). Importing the same file again updates the people and creates nobody twice, so a part that failed can be sent again.
+After each step let the assistant count (`search_people`, `list_imports`) and show you the numbers before it goes on.
 
 A prompt to start with:
 
 ```text
-Kasmin is connected as MCP server. Call whoami and stop if the token has scopes the plan does not need (import:write, people:read,
-and people:write for custom fields).
-Read <members.xlsx>, map each column to the import fields of Kasmin (use <Member no.> as source_id), show me the mapping as a table
-and leave health data out. Then call import_preview with source "old-list" and show me the errors and the family suggestions with
-confidence medium. Change nothing in Kasmin until I write "import". Never call rollback_import without asking me.
+Kasmin is connected as MCP server. Call whoami and stop if the token has scopes this plan does not need.
+Read <members.xlsx>, map each column to the import fields of Kasmin (use <Member no.> as source_id, source "old-list"), show me the mapping
+as a table and leave health data out. Then call import_preview and show me the errors and the family suggestions. Change nothing in
+Kasmin until I write "import". Then import by the preview_id, give every call an idempotency_key, and list the person ids with
+list_import_people. Use quiet for everything of the past, give nobody a joining fee, and never call rollback_import without asking me.
 ```
 
 Without an assistant, a script does the same with the REST endpoints `POST /imports/people/preview` and `POST /imports/people` ([REST API](rest.md#people-peopleread--peoplewrite)).

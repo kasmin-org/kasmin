@@ -11,6 +11,7 @@ use App\Support\Api\Presenter;
 use App\Support\Automations\Engine;
 use App\Support\Records\Records;
 use App\Support\Records\UniqueName;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,6 +23,7 @@ use Illuminate\Validation\ValidationException;
  */
 class AutomationsController extends ApiController
 {
+    /** The automations with their trigger, mode and state. */
     public function index(): JsonResponse
     {
         $this->scope('automations:read');
@@ -138,6 +140,7 @@ class AutomationsController extends ApiController
         return response()->json(['data' => $page->getCollection()->map(fn (AutomationRun $r) => Presenter::run($r))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
+    /** One run of an automation: state, who decided, the items it touches. */
     public function showRun(int $run): JsonResponse
     {
         $this->scope('automations:read');
@@ -146,6 +149,7 @@ class AutomationsController extends ApiController
     }
 
     /** Approve (optionally without some items) or deny a pending run. Needs approvals:decide and an approver role. */
+    #[BodyParameter('excluded', 'Approve without these items (ids as the run lists them); the rest is done.', type: 'array')]
     public function decide(Request $request, int $run): JsonResponse
     {
         $this->scope('approvals:decide');

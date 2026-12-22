@@ -16,6 +16,7 @@ use Illuminate\Validation\Rule;
  */
 class WebhooksController extends ApiController
 {
+    /** The webhooks with their address, events and state; the secret is never shown. */
     public function index(): JsonResponse
     {
         $this->scope('settings:write');

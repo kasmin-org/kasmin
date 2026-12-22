@@ -394,6 +394,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   changes name, address and reply-to, on the mail page; an API token could otherwise send every reply of the families elsewhere.
   `GET /mail-sender` (tool `get_mail_sender`, `mail:read`) reads who sends; `/sender-profiles` and the tools `list_sender_profiles`,
   `create_sender_profile` and `update_sender_profile` are gone. The table `sender_profiles` is gone, its columns are in `mail_accounts`.
+- **REST, MCP: the audit log shows only the categories of the areas the token may read**, as a role sees only the log of its areas:
+  besides `audit:read`, `people:read` for people, forms and privacy, `events:read`, `health:read`, `finance:read`, `mail:read`,
+  `automations:read`, and `settings:write` for login and security and for the system. Naming another category answers `403`.
+- **REST, MCP: the data copy of a person with invoices needs `finance:read`** as well (`GET /people/{id}/export`, `export_person_data`).
 
 ### Fixed (N11)
 

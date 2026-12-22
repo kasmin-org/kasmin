@@ -358,6 +358,10 @@ class AccountingChangesApiTest extends TestCase
         $this->withToken($token)->patchJson('/api/v1/expense-claims/'.$paper->id, ['event' => $event->public_id])->assertOk()
             ->assertJsonPath('data.cost_center', $camp->id)->assertJsonPath('data.event', $event->public_id);
         $this->withToken($token)->patchJson('/api/v1/expense-claims/'.$paper->id, ['event' => null])->assertOk()->assertJsonPath('data.event', null);
+        // Removing the event and choosing a cost centre in one change: the chosen one, not the series of the event that went.
+        $this->withToken($token)->patchJson('/api/v1/expense-claims/'.$paper->id, ['event' => $event->public_id])->assertOk()->assertJsonPath('data.cost_center', $camp->id);
+        $this->withToken($token)->patchJson('/api/v1/expense-claims/'.$paper->id, ['event' => null, 'cost_center' => $weekend->id])->assertOk()
+            ->assertJsonPath('data.event', null)->assertJsonPath('data.cost_center', $weekend->id);
         $this->withToken($token)->patchJson('/api/v1/expense-claims/'.$tape->id, ['account' => $food->id])->assertUnprocessable();
         $this->withToken($token)->patchJson('/api/v1/expense-claims/'.$paper->id, [])->assertJsonValidationErrors('account');
         $this->withToken($token)->patchJson('/api/v1/expense-claims/'.$paper->id, ['account' => $this->account('Donations')->id])->assertUnprocessable();

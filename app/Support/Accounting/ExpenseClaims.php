@@ -315,7 +315,9 @@ class ExpenseClaims
                 if (array_key_exists('cost_center_id', $data) && filled($chosen) && CostCenter::query()->whereKey(is_numeric($chosen) ? (int) $chosen : 0)->where('active', true)->doesntExist()) {
                     throw AccountingException::because('change_cost_center');
                 }
-                $event = Event::query()->whereKey($values['event_id'] ?? $claim->event_id)->first();
+                // An event removed in this change counts as none – not the one the claim had.
+                $eventId = array_key_exists('event_id', $values) ? $values['event_id'] : $claim->event_id;
+                $event = $eventId !== null ? Event::query()->whereKey($eventId)->first() : null;
                 $values['cost_center_id'] = $this->costCenterFor($event, $chosen);
             }
             $claim->forceFill($values)->save(); // in the audit log as every change of a claim

@@ -133,6 +133,10 @@ class SettingsController extends ApiController
         foreach (self::templateKeys() as $key) {
             $data[$key] = is_numeric($data[$key]) && (int) $data[$key] > 0 ? (int) $data[$key] : null;
         }
+        // Invoices and letters always print with a template: the one in use, so that GET can be sent back as it is.
+        foreach (['invoice', 'letter'] as $purpose) {
+            $data[DocumentTemplates::setting($purpose)] ??= DocumentTemplates::for($purpose)->id;
+        }
 
         return response()->json(['data' => [...$data, ...array_combine(self::RETENTION, [Retention::receiptYears(), Retention::ibanDays()])]]);
     }

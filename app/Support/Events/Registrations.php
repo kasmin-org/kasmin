@@ -8,6 +8,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Automations\Engine;
+use App\Support\Automations\Triggers;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\Routing;
@@ -52,7 +53,7 @@ class Registrations
         if (! $force && ! $event->isOpenForRegistration()) {
             throw RegistrationException::because('not_open');
         }
-        $participation = DB::transaction(function () use ($event, $person, $roleKey, $registeredBy, $force, $status) {
+        $save = fn (): Participation => DB::transaction(function () use ($event, $person, $roleKey, $registeredBy, $force, $status) {
             $role = self::lock($event)->firstWhere('role_key', $roleKey) ?? throw RegistrationException::because('no_role');
             if (! $role->allowsAge($person->ageAt($event->ageReferenceDate()))) {
                 throw RegistrationException::because('age');
@@ -74,6 +75,8 @@ class Registrations
 
             return $participation;
         });
+        // Taking over history starts no automation either (a mail, an invoice, a notice to the team), as the import does.
+        $participation = $quiet ? Triggers::muted($save) : $save();
 
         if (! $quiet) {
             $this->confirm($participation->load(['event', 'person']));

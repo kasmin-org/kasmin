@@ -76,6 +76,16 @@ class SettingsApiTest extends TestCase
         }
     }
 
+    public function test_what_get_answers_can_be_sent_back_as_it_is(): void
+    {
+        $token = $this->token(['settings:write', 'finance:write']);
+        $data = (array) $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->json('data');
+        $this->assertNotNull($data['document_template_invoice'] ?? null, 'invoices always print with a template');
+        $this->assertNotNull($data['document_template_letter'] ?? null, 'letters always print with a template');
+        $writable = array_intersect_key($data, array_flip(['document_template_invoice', 'document_template_letter', 'document_template_membership', 'invoice_due_days', 'mail_color']));
+        $this->withToken($token)->patchJson('/api/v1/settings', $writable)->assertOk();
+    }
+
     public function test_the_age_of_the_own_login_and_the_rights_of_the_own_events_are_refused_with_their_reason(): void
     {
         Settings::set('min_login_age', '14');

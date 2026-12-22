@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Mcp\ApiTool;
 use App\Models\ApiToken;
+use App\Models\Automation;
 use App\Models\Event;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
@@ -128,6 +129,12 @@ class EventsAndSwitchesApiTest extends TestCase
         $before = OutgoingMail::query()->count();
         $this->withToken($token)->postJson($url, ['person' => $kim->public_id, 'role' => 'child', 'quiet' => true, 'status' => 'attended'])->assertCreated()->assertJsonPath('data.status', 'attended');
         $this->assertSame($before, OutgoingMail::query()->count(), 'nobody is told');
+        // Nor does an automation on the status start: taking over history mails nobody and invoices nothing.
+        Automation::query()->create(['key' => 'on_attended', 'name' => 'Mail at once', 'action' => 'custom', 'trigger' => 'on_status', 'trigger_config' => ['statuses' => ['attended', 'registered']],
+            'config' => ['target' => ['source' => 'subject'], 'steps' => [['type' => 'send_mail', 'template' => 'event_information', 'to' => 'guardians']]], 'mode' => 'automatic', 'active' => true]);
+        $lee = Person::factory()->create(['birth_date' => '2016-01-01', 'email' => 'lee@example.org']);
+        $this->withToken($token)->postJson($url, ['person' => $lee->public_id, 'role' => 'child', 'quiet' => true, 'status' => 'attended'])->assertCreated();
+        $this->assertSame($before, OutgoingMail::query()->count(), 'no automation ran');
         $this->withToken($token)->postJson($url, ['person' => Person::factory()->create(['birth_date' => '2016-01-01'])->public_id, 'role' => 'child', 'status' => 'attended'])->assertUnprocessable();
         $this->withToken($token)->postJson($url, ['person' => Person::factory()->create(['birth_date' => '2016-01-01'])->public_id, 'role' => 'child', 'quiet' => true, 'status' => 'cancelled'])->assertUnprocessable();
     }

@@ -111,17 +111,7 @@ class AccountingReportsPage extends Page
     /** @return array<string, string> */
     public function reports(): array
     {
-        $all = __('accounting.reports.kinds');
-
-        return array_filter($all, fn (string $key) => match ($key) {
-            'cost_centers' => Accounting::costCenters(),
-            // Balance sheet and income statement count open invoices and show another result than the income and
-            // expenditure account; only an association that keeps a balance sheet needs them.
-            'balance', 'income', 'fixed_assets' => Accounting::balanceSheet(),
-            'budget' => Accounting::budgets(), // 0.39: "Use budgets"
-            'funds' => Accounting::funds(),
-            default => true,
-        }, ARRAY_FILTER_USE_KEY);
+        return array_filter(__('accounting.reports.kinds'), Reports::offered(...), ARRAY_FILTER_USE_KEY);
     }
 
     /** Another period or report starts at the first page of the journal. */

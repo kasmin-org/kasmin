@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_booking')]
-#[Description('Books a typed-in booking with any number of lines: debit and credit must add up to the same amount, the date must be in an open period. Income and expense lines get a cost centre (else the standard one), lines on the equity of the funds a fund (else the general fund). Bookings cannot be changed, only reversed: show the lines to the human first.')]
+#[Description('Books a typed-in booking with any number of lines: debit and credit must add up to the same amount, the date must be in an open period. Income and expense lines get a cost centre (else the one of their event, else the standard cost centre), lines on the equity of the funds a fund (else the general fund). For a simple income or expense use create_simple_booking. Bookings are not deleted, only reversed (afterwards change_bookings changes only the cost centre or an account): show the lines to the human first.')]
 class CreateBooking extends ApiTool
 {
     public const ENDPOINT = ['POST', '/accounting/bookings'];

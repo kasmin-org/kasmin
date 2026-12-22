@@ -862,7 +862,7 @@ class BankReconciliation
     private function bookSupplierPayment(OutgoingPayment $line, Account $bank, int $invoiceId, ?Person $by): array
     {
         $invoice = SupplierInvoice::query()->find($invoiceId) ?? throw AccountingException::because('bank_choose_supplier_invoice');
-        $payment = $this->suppliers->pay([$invoice], $bank, self::bookingDay($line), false, false, $by, $line->amount_cents)['payments'][0];
+        $payment = $this->suppliers->pay([$invoice], $bank, self::bookingDay($line), false, $by, $line->amount_cents)['payments'][0];
 
         return [$this->suppliers->bookedPayment($payment) ?? throw AccountingException::because('bank_no_bookings')];
     }

@@ -324,6 +324,51 @@ class ExpenseClaims
         });
     }
 
+    /** Why "Change several" leaves a claim as it is (null: it changes): only a claim that is submitted and not decided yet. */
+    public static function whyUnchangeable(ExpenseClaim $claim): ?string
+    {
+        return $claim->status === 'submitted' ? null
+            : (string) __('accounting.expenses.admin.already_decided', ['status' => __('accounting.expenses.status.'.$claim->status)]);
+    }
+
+    /**
+     * "Change several" (admin interface, REST and MCP): account, cost centre and event of many claims at once, each through
+     * change() in a transaction of its own; claims that are decided already stay as they are and are named. The values are
+     * checked once before: an expense account, an active cost centre, an event that exists.
+     *
+     * @param  list<int>  $ids
+     * @param  array<string, mixed>  $data  only what changes: account_id, cost_center_id, event_id (null: no event)
+     * @return array{changed: int, refused: array<string, list<int>>} with $dryRun: what would change
+     *
+     * @throws AccountingException for nothing to change, too many claims, a value that does not fit or missing rights
+     */
+    public function changeMany(array $ids, array $data, Person $by, bool $dryRun = false): array
+    {
+        if (! Permissions::allows($by, 'finance', 'edit')) {
+            throw AccountingException::because('change_rights');
+        }
+        $data = array_intersect_key($data, array_flip(['account_id', 'cost_center_id', 'event_id']));
+        if ($data === []) {
+            throw new AccountingException((string) __('admin.bulk_edit.nothing'));
+        }
+        if (count(array_unique($ids)) > RowChanges::MAX) {
+            throw new AccountingException((string) __('admin.bulk_edit.too_many', ['max' => RowChanges::MAX]));
+        }
+        if (array_key_exists('account_id', $data)) {
+            $this->account($data['account_id']);
+        }
+        $center = $data['cost_center_id'] ?? null;
+        if (array_key_exists('cost_center_id', $data) && filled($center) && CostCenter::query()->whereKey(is_numeric($center) ? (int) $center : 0)->where('active', true)->doesntExist()) {
+            throw AccountingException::because('change_cost_center');
+        }
+        if (filled($data['event_id'] ?? null) && Event::query()->whereKey(is_numeric($data['event_id']) ? (int) $data['event_id'] : 0)->doesntExist()) {
+            throw AccountingException::because('expense_event');
+        }
+        $claims = ExpenseClaim::query()->whereKey(array_values(array_unique($ids)))->orderBy('id')->get();
+
+        return RowChanges::run($claims, self::whyUnchangeable(...), $dryRun ? null : fn (ExpenseClaim $claim) => $this->change($claim, $data, $by));
+    }
+
     public function reject(ExpenseClaim $claim, Person $by, string $reason): ExpenseClaim
     {
         $this->expect($claim, ['submitted']);

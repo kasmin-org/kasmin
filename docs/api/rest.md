@@ -1,8 +1,7 @@
 # REST API
 
 > **Development paused.** REST and MCP are not being extended at the moment. What exists keeps working, but new functions come to
-> the admin interface first, so the API may lag behind it. A few options removed from the interface in December 2026 still exist
-> in the API (for example `per_supplier` when paying supplier invoices). What is missing is listed on [What the API cannot do](missing.md).
+> the admin interface first, so the API may lag behind it. What is missing is listed on [What the API cannot do](missing.md).
 
 ## What is it for?
 
@@ -161,18 +160,21 @@ Every route is listed here; behaviour that is not obvious is noted.
 
 ### Invoices and payments (`finance:read` / `finance:write`)
 
-- Invoices: `GET /invoices` (`status` = `draft`, `issued`, `partially_paid`, `paid`, `cancelled`, `corrected` or `overdue`; `event`; `organisation`), `GET /invoices/{number}`,
+- Invoices: `GET /invoices` (`status` = `draft`, `issued`, `partially_paid`, `paid`, `cancelled`, `corrected` or `overdue`; `event`; `organisation`; `payer` – the
+  public id of a person; `search` – in the number and the name of the payer), `GET /invoices/{number}`,
   `GET /invoices/{number}/pdf`. `POST /invoices` writes a single invoice as a draft (`payer` or `organisation`, `lines`). Then
   `POST /invoices/{number}/issue` (sends it unless `send` is `false`), `POST /invoices/{number}/send`, `POST /invoices/{number}/cancel`
-  (`reason` required, makes a credit note), `POST /invoices/{number}/payments` (`amount`, `paid_on`, `method`).
+  (`reason` required, makes a credit note), `POST /invoices/{number}/payments` (`amount`, `paid_on`, `method`; `quiet` `true`: no payment confirmation,
+  for a payment of the past).
 - Payments: `GET /payments` (`match`), `POST /bank-statements` (CSV or XLSX up to 10 MB, or `content`; send the same file again when the answer
-  has `remaining`), `POST /payments/{number}/assign`, `POST /payments/{number}/book-elsewhere` (accounting on), `POST /payments/{number}/ignore`.
+  has `remaining`; `quiet` `true`: no payment confirmations, for a statement of the past), `POST /payments/{number}/assign`, `POST /payments/{number}/book-elsewhere` (accounting on), `POST /payments/{number}/ignore`.
 - Refunds: `GET /refunds`, `POST /refunds/{number}/done` (needs `approvals:decide`), `POST /refunds/{number}/keep`. Old system: `GET /invoice-archive`.
 - Templates (read only): `GET /document-templates`, `GET /document-templates/{id}`, `GET /document-templates/{id}/preview`.
 - Address book: `GET|POST /organisations`, `GET|PATCH|DELETE /organisations/{organisation}`.
 - Expense claims (while expense claims are in use): `GET|POST /expense-claims`, `POST /expense-claims/pay`, `POST /expense-claims/{id}/approve`,
   `POST /expense-claims/{id}/reject`, `POST /expense-claims/{id}/cancel-approval`, `POST /expense-claims/{id}/donate`, `POST /expense-claims/{id}/return`, `POST /expense-claims/{id}/cancel-cash-payout`. Approving and paying out need `approvals:decide`; a SEPA file
-  (`way` `sepa`, in `sepa_xml`) also needs `finance:sepa`. Receipt files only in the interface.
+  (`way` `sepa`, in `sepa_xml`) also needs `finance:sepa`. Receipt files only in the interface. While a claim is submitted, `PATCH /expense-claims/{id}`
+  changes `account`, `cost_center` or `event` (only what is given); `POST /expense-claims/change` does it for many (`claims`, see *Change several*).
 
 ### Accounting (`finance:read` / `finance:write`; `409` while *Use accounting* is off)
 
@@ -190,10 +192,18 @@ Paths start with `/accounting`. Accounts, cost centres, funds and periods are na
   books documents that have no booking yet (`202` while it works in blocks: send again).
 - Bookings: `GET|POST /accounting/bookings` (`date`, `text`, `lines` with `account`, `debit` or `credit`, `cost_center`, …, debit and credit must be equal),
   `GET /accounting/bookings/{id}`, `GET /accounting/bookings/{id}/receipt`, `POST /accounting/bookings/{id}/reverse` (only typed-in bookings).
+  `POST /accounting/bookings/simple` books income, an expense or money between own money accounts without debit and credit (`kind` `income`,
+  `expense` or `transfer`, `amount`, `account` – what it was for, `money_account` – cash or bank, `cost_center`, `date`, `text`, `receipt`).
+  `POST /accounting/bookings/change` changes the cost centre or an account of booked income and expense lines (`bookings`, `cost_center` and/or
+  `account_from` with `account_to`, `reason` required; see *Change several*).
 - Reports: `GET /accounting/reports/{report}` (`balance`, `income`, `cash`, `assets`, `cost_centers`, `budget`, `funds`, `ledger`, `open_items`, `payables`,
   `fixed_assets`, `journal`; `format` `csv`, `xlsx` or `pdf`), `GET /accounting/report-pack`, `GET /accounting/journal-export` (`layout` `kasmin` or `bmd_datev`).
+  As on the page, a report of a part that is switched off answers `409`: `balance`, `income` and `fixed_assets` need *Fixed assets and deferrals*,
+  `budget` budgets, `cost_centers` cost centres, `funds` funds. The `journal` as JSON comes in pages of 100 bookings (`page`; `meta` has `page` and
+  `last_page`), each with what it brings and carries forward; CSV and XLSX have all of it.
 - Supplier invoices: `GET|POST /accounting/supplier-invoices`, `POST /accounting/supplier-invoices/{id}/payments`, `POST /accounting/supplier-invoices/pay`
-  (many invoices; `per_supplier` is a leftover), `POST /accounting/supplier-invoices/{id}/cancel`, `POST /accounting/supplier-payments/{id}/reverse`.
+  (many invoices, one transfer per invoice), `PATCH /accounting/supplier-invoices/{id}` (`due_on`), `POST /accounting/supplier-invoices/change`
+  (`invoices`, `due_on`; see *Change several*), `POST /accounting/supplier-invoices/{id}/cancel`, `POST /accounting/supplier-payments/{id}/reverse`.
   Paying needs `approvals:decide`, a SEPA file `finance:sepa`. A supplier invoice on an asset account can register the asset (`asset`).
 - Fixed assets and deposits (while *Fixed assets and deferrals* is on): `GET|POST /accounting/assets`, `PATCH|DELETE /accounting/assets/{asset}`,
   `POST /accounting/assets/{asset}/dispose`, `POST /accounting/assets/{asset}/undo-disposal`, `GET /accounting/deferrals`,
@@ -201,6 +211,17 @@ Paths start with `/accounting`. Accounts, cost centres, funds and periods are na
 - Bank reconciliation: `GET /accounting/outgoing-payments`, `POST /accounting/outgoing-payments/match`, `GET /accounting/outgoing-payments/not-on-statement`,
   `GET /accounting/outgoing-payments/{line}/candidates`, `POST /accounting/outgoing-payments/{line}/match`, `POST /accounting/outgoing-payments/{line}/book` (`kind` `account`,
   `supplier_invoice`, `expense_claims`, `refund`, `overpaid`), `POST /accounting/outgoing-payments/{line}/ignore`, `POST /accounting/outgoing-payments/{line}/reset`.
+
+### Change several
+
+As *Change* in the lists of the admin interface, for bookings, expense claims and supplier invoices: at most 500 ids, only the fields given
+change, every record in a step of its own. `dry_run: true` only says what would happen. The answer is the same for both:
+
+```json
+{"changed": 2, "refused": {"decided already (approved)": [17]}, "dry_run": false}
+```
+
+`refused` names, per reason in the words of the interface, the ids (for bookings their numbers) of the records that stay as they are.
 
 ### Mail and letters (`mail:read` / `mail:write`)
 

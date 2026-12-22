@@ -169,6 +169,39 @@ class SupplierInvoices
         return $invoice;
     }
 
+    /**
+     * Why "Change several" gives an invoice no new due date (null: it gets it): only open invoices, and never a day before the
+     * invoice date.
+     */
+    public static function whyNoNewDueDate(SupplierInvoice $invoice, \DateTimeInterface|string|null $due): ?string
+    {
+        return match (true) {
+            ! in_array($invoice->status, SupplierInvoice::OPEN, true) => (string) __('accounting.suppliers.not_open'),
+            filled($due) && Carbon::parse($due)->startOfDay()->lt($invoice->issued_on) => (string) __('accounting.errors.supplier_due'),
+            default => null,
+        };
+    }
+
+    /**
+     * "Change several" (admin interface, REST and MCP): the due date of many open invoices at once, each through update() in a
+     * transaction of its own; the others stay as they are and are named.
+     *
+     * @param  list<int>  $ids
+     * @return array{changed: int, refused: array<string, list<int>>} with $dryRun: what would change
+     *
+     * @throws AccountingException for too many invoices
+     */
+    public function changeDueDates(array $ids, \DateTimeInterface|string $due, bool $dryRun = false): array
+    {
+        if (count(array_unique($ids)) > RowChanges::MAX) {
+            throw new AccountingException((string) __('admin.bulk_edit.too_many', ['max' => RowChanges::MAX]));
+        }
+        $invoices = SupplierInvoice::query()->whereKey(array_values(array_unique($ids)))->orderBy('id')->get();
+
+        return RowChanges::run($invoices, fn (SupplierInvoice $invoice) => self::whyNoNewDueDate($invoice, $due),
+            $dryRun ? null : fn (SupplierInvoice $invoice) => $this->update($invoice, ['due_on' => $due]));
+    }
+
     /** Whether a receipt file can be given now: always before the invoice is booked, afterwards only while it has none. */
     public function receiptReplaceable(SupplierInvoice $invoice): bool
     {
@@ -186,12 +219,12 @@ class SupplierInvoices
      * Pays open invoices from a bank or cash account on a day: payables of the supplier to the money account, one
      * payment and one booking per invoice. Every invoice is paid with what is still open – or, for one invoice, with
      * the amount given (a part). From a bank account with $sepa the answer holds the SEPA file (one transfer per
-     * invoice, or per supplier); every supplier then needs an IBAN, which is copied into the payment.
+     * invoice); every supplier then needs an IBAN, which is copied into the payment.
      *
      * @param  iterable<SupplierInvoice>  $invoices
      * @return array{payments: list<SupplierPayment>, sepa: string|null}
      */
-    public function pay(iterable $invoices, Account $from, \DateTimeInterface|string $on, bool $sepa = true, bool $perSupplier = false, ?Person $by = null, ?int $amount = null): array
+    public function pay(iterable $invoices, Account $from, \DateTimeInterface|string $on, bool $sepa = true, ?Person $by = null, ?int $amount = null): array
     {
         $list = collect($invoices)->values();
         if ($list->isEmpty()) {
@@ -213,7 +246,7 @@ class SupplierInvoices
             }
         }
 
-        $result = DB::transaction(function () use ($list, $from, $date, $sepa, $perSupplier, $by, $amount, $method) {
+        $result = DB::transaction(function () use ($list, $from, $date, $sepa, $by, $amount, $method) {
             // All invoices locked first, in the order of their ids, then checked and paid: two payments at once never wait
             // for each other in a circle, and the second one finds the invoices paid.
             foreach ($list->sortBy('id') as $invoice) {
@@ -245,7 +278,7 @@ class SupplierInvoices
                 $payments[] = $payment;
             }
 
-            return ['payments' => $payments, 'sepa' => $sepa ? $this->sepa(collect($payments), $from, $date, $perSupplier, $entries, $by) : null];
+            return ['payments' => $payments, 'sepa' => $sepa ? $this->sepa(collect($payments), $from, $date, $entries, $by) : null];
         });
         Audit::record('supplier_invoices.paid', null, null, ['count' => count($result['payments']), 'total' => array_sum(array_map(fn (SupplierPayment $p) => $p->amount_cents, $result['payments'])), 'account' => $from->id, 'method' => $method]);
 
@@ -463,19 +496,17 @@ class SupplierInvoices
      * @param  Collection<int, SupplierPayment>  $payments
      * @param  list<JournalEntry>  $entries  the bookings of the payments, remembered with the file for the bank reconciliation
      */
-    private function sepa(Collection $payments, Account $from, Carbon $date, bool $perSupplier, array $entries, ?Person $by): string
+    private function sepa(Collection $payments, Account $from, Carbon $date, array $entries, ?Person $by): string
     {
-        $groups = $perSupplier ? $payments->groupBy(fn (SupplierPayment $p) => $p->invoice->supplier_id)->values() : $payments->map(fn (SupplierPayment $p) => collect([$p]));
-        $transfers = $groups->map(function (Collection $group) {
-            /** @var SupplierPayment $first */
-            $first = $group->first();
-            $supplier = $first->invoice->supplier;
-            $text = self::text('transfer_text', ['numbers' => $group->map(fn (SupplierPayment $p) => $p->invoice->number)->unique()->implode(', ')]);
+        // One transfer per invoice: the bank statement then shows every invoice on a line of its own.
+        $transfers = $payments->map(function (SupplierPayment $payment) {
+            $supplier = $payment->invoice->supplier;
+            $text = self::text('transfer_text', ['numbers' => $payment->invoice->number]);
             if (filled($supplier->customer_number)) {
                 $text .= ', '.self::text('transfer_customer', ['number' => (string) $supplier->customer_number]);
             }
 
-            return ['id' => SepaCreditTransfer::endToEndId('KASMIN-S', $group->pluck('id')), 'name' => $supplier->name, 'iban' => (string) $first->iban, 'cents' => (int) $group->sum('amount_cents'), 'text' => $text];
+            return ['id' => SepaCreditTransfer::endToEndId('KASMIN-S', [$payment->id]), 'name' => $supplier->name, 'iban' => (string) $payment->iban, 'cents' => $payment->amount_cents, 'text' => $text];
         })->values()->all();
 
         $messageId = SepaCreditTransfer::messageId();

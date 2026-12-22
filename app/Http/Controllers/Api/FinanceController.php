@@ -32,16 +32,23 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class FinanceController extends ApiController
 {
-    /** Invoices; filter by status (issued, partially_paid, paid, overdue …), event and organisation (id). */
+    /**
+     * Invoices, newest first; filter by status (issued, partially_paid, paid, overdue …), event, organisation (id), payer (public
+     * id of the person) and search (in the number and the name of the payer, as the search of the list in the admin interface).
+     */
     public function index(Request $request): JsonResponse
     {
         $this->scope('finance:read');
+        $data = $request->validate(['payer' => ['sometimes', 'nullable', 'string', 'max:40'], 'search' => ['sometimes', 'nullable', 'string', 'max:100']]);
+        $search = is_string($data['search'] ?? null) ? trim($data['search']) : '';
         $page = Invoice::query()->with('event')
             ->when($request->query('status'), fn ($q, $s) => $s === 'overdue'
                 ? $q->whereIn('status', ['issued', 'partially_paid'])->whereDate('due_on', '<', LocalTime::today()->toDateString())
                 : $q->where('status', $s))
             ->when($request->query('event'), fn ($q, $e) => $q->whereHas('event', fn ($q) => $q->where('public_id', $e)))
             ->when($request->query('organisation'), fn ($q, $o) => $q->where('organisation_id', is_numeric($o) ? (int) $o : 0))
+            ->when($data['payer'] ?? null, fn ($q, $p) => $q->whereHas('payer', fn ($q) => $q->where('public_id', $p)))
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('number', 'like', '%'.$search.'%')->orWhere('payer_name', 'like', '%'.$search.'%')))
             ->orderByDesc('id')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (Invoice $i) => Presenter::invoice($i))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
@@ -59,7 +66,7 @@ class FinanceController extends ApiController
      * id) or for one organisation of the address book (organisation = id or exact name; it becomes a customer),
      * independent of events – exactly one of the two. Every line has a description, an amount and what it is booked on:
      * revenue_account (id or exact name of an income account; default "Other income") and cost_center (id or exact name;
-     * default the standard cost centre of the account, else the standard cost centre). Check it, then
+     * default the standard cost centre). Check it, then
      * POST /invoices/{id}/issue.
      */
     public function store(Request $request): JsonResponse
@@ -120,16 +127,19 @@ class FinanceController extends ApiController
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$service->fileName($model).'"']);
     }
 
-    /** Record a payment; a fully paid invoice sends the payment confirmation. */
+    /**
+     * Record a payment; a fully paid invoice sends the payment confirmation – not with quiet true (a payment of the past, e.g. taken
+     * over from another system).
+     */
     public function pay(Request $request, int $invoice): JsonResponse
     {
         $this->scope('finance:write');
         $model = Invoice::query()->whereIn('status', ['issued', 'partially_paid'])->findOrFail($invoice);
         $data = $request->validate([
             'amount' => ['required', 'numeric', Amount::rule(), 'min:0.01'], 'paid_on' => ['required', 'date'],
-            'method' => ['nullable', Rule::in(['bank', 'cash', 'other'])], 'note' => ['nullable', 'string', 'max:250'],
+            'method' => ['nullable', Rule::in(['bank', 'cash', 'other'])], 'note' => ['nullable', 'string', 'max:250'], 'quiet' => ['sometimes', 'boolean'],
         ]);
-        app(Payments::class)->record($model, Amount::cents($data['amount']), Carbon::parse($data['paid_on']), $data['method'] ?? 'bank', $data['note'] ?? null);
+        app(Payments::class)->record($model, Amount::cents($data['amount']), Carbon::parse($data['paid_on']), $data['method'] ?? 'bank', $data['note'] ?? null, quiet: $request->boolean('quiet'));
 
         return response()->json(['data' => Presenter::invoice($model->refresh()->load('event', 'lines', 'payments'), true)], 201);
     }

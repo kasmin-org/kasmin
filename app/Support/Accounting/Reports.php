@@ -24,6 +24,37 @@ class Reports
     public function __construct(private readonly Balances $balances, private readonly Budgets $budgets) {}
 
     /**
+     * Whether a report is offered: a part of the accounting that is switched off has no report – on the page, over REST and
+     * MCP alike. Balance sheet, income statement and fixed assets count open invoices and show another result than the
+     * income and expenditure account; only an organisation that keeps a balance sheet needs them.
+     */
+    public static function offered(string $report): bool
+    {
+        return match ($report) {
+            'cost_centers' => Accounting::costCenters(),
+            'balance', 'income', 'fixed_assets' => Accounting::balanceSheet(),
+            'budget' => Accounting::budgets(),
+            'funds' => Accounting::funds(),
+            default => true,
+        };
+    }
+
+    /** Why a report is not offered (offered()), in the words of the switch, for REST and MCP; null while it is. */
+    public static function switchedOff(string $report): ?string
+    {
+        if (self::offered($report)) {
+            return null;
+        }
+
+        return (string) __(match ($report) {
+            'cost_centers' => 'switches.off_api.cost_centers',
+            'funds' => 'switches.off_api.funds',
+            'budget' => 'accounting.switch.budgets_switched_off_api',
+            default => 'accounting.switch.balance_sheet_off_api',
+        });
+    }
+
+    /**
      * The accounts of a type by the groups of the chart – per group a heading, its accounts and its total; groups whose
      * accounts are all 0 are left out. $amounts gives the amounts of an account (one per column; null leaves the account out);
      * $columns the number of amount columns. Two spaces in front of a label are one step in (the page indents by them).

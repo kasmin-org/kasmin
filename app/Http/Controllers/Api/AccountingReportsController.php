@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Period;
-use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AnnualReports;
 use App\Support\Accounting\JournalExport;
 use App\Support\Accounting\ReportPack;
@@ -35,23 +34,38 @@ class AccountingReportsController extends AccountingController
      * cost_center), cash – the income and expenditure account (period, cost_center), assets – the statement of assets
      * (date, compare), cost_centers (period), budget (period, cost_center), funds (period), ledger (account, from, to),
      * open_items (date), payables (date: the supplier invoices still to pay), fixed_assets (period: the fixed assets with
-     * their book values), journal (period; as json, csv or xlsx – a year of bookings is too big for a PDF). The date is today and the period the current one unless given. While "Use
-     * budgets" is off (0.39) the report budget answers 409 and cost_centers has no columns Budget and Difference.
+     * their book values), journal (period; as json, csv or xlsx – a year of bookings is too big for a PDF; as json in pages of 100
+     * bookings, page from 1, each with what it brings forward and carries forward, as on the page; meta names page and last_page;
+     * csv and xlsx have all of them). The date is today and the period the current one unless given. As on the page, a report of a
+     * part that is switched off answers 409 with the switch: balance, income and fixed_assets without "Fixed assets and deferrals
+     * (for the balance sheet)", budget without "Use budgets", cost_centers without cost centres, funds without funds; while
+     * budgets are off cost_centers has no columns Budget and Difference.
      */
     public function show(Request $request, string $report): JsonResponse|Response
     {
         $this->scope('finance:read');
         abort_unless(array_key_exists($report, (array) __('accounting.reports.kinds')), 404);
-        if ($report === 'budget' && ! Accounting::budgets()) {
-            return response()->json(['message' => (string) __('accounting.switch.budgets_switched_off_api')], 409); // "Use budgets" is off (0.39)
+        if (($off = Reports::switchedOff($report)) !== null) {
+            return response()->json(['message' => $off], 409);
         }
         $data = $request->validate([
             'date' => ['sometimes', 'nullable', 'date'], 'period' => ['sometimes', 'nullable'], 'cost_center' => ['sometimes', 'nullable'], 'account' => [$report === 'ledger' ? 'required' : 'sometimes', 'nullable'],
             'from' => ['sometimes', 'nullable', 'date'], 'to' => ['sometimes', 'nullable', 'date'], 'compare' => ['sometimes', 'nullable', 'date'],
             'format' => ['sometimes', 'nullable', Rule::in($report === 'journal' ? ['json', 'xlsx', 'csv'] : ['json', ...ListExport::FORMATS])],
+            'page' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ], $report === 'journal' ? ['format.in' => (string) __('statements.journal.no_pdf')] : []);
-        $table = $this->table($report, $data);
         $format = (string) ($data['format'] ?? 'json');
+        if ($report === 'journal' && $format === 'json') {
+            // As on the page: in pages, with what the pages before bring forward; a page after the last one is the last one.
+            $period = $this->reportPeriod($data);
+            $pages = app(AnnualReports::class)->journalPages($period->starts_on, $period->ends_on);
+            $page = min(max(1, $request->integer('page', 1)), $pages);
+            $table = app(AnnualReports::class)->journal($period->starts_on, $period->ends_on, $this->journalTitle($period), $page);
+
+            return response()->json(['data' => ['report' => $report, 'title' => $table->title, 'headers' => $table->headers, 'rows' => $table->rows, 'confidential' => $table->confidential],
+                'meta' => ['page' => $page, 'last_page' => $pages]]);
+        }
+        $table = $this->table($report, $data);
         if ($format === 'json') {
             return response()->json(['data' => ['report' => $report, 'title' => $table->title, 'headers' => $table->headers, 'rows' => $table->rows, 'confidential' => $table->confidential]]);
         }
@@ -138,8 +152,7 @@ class AccountingReportsController extends AccountingController
         $reports = app(Reports::class);
         $annual = app(AnnualReports::class);
         $day = Carbon::parse($data['date'] ?? LocalTime::today());
-        $period = fn (): Period => $this->findOptional(Period::class, $data['period'] ?? null, 'period') ?? $this->currentPeriod()
-            ?? throw ValidationException::withMessages(['period' => ['There is no period yet.']]);
+        $period = fn (): Period => $this->reportPeriod($data);
 
         return match ($report) {
             'balance' => $reports->balanceSheet($day),
@@ -156,6 +169,17 @@ class AccountingReportsController extends AccountingController
             'fixed_assets' => $reports->assets($period()),
             default => $reports->openItems($day),
         };
+    }
+
+    /**
+     * The period given, else the current one.
+     *
+     * @param  array<mixed>  $data
+     */
+    private function reportPeriod(array $data): Period
+    {
+        return $this->findOptional(Period::class, $data['period'] ?? null, 'period') ?? $this->currentPeriod()
+            ?? throw ValidationException::withMessages(['period' => ['There is no period yet.']]);
     }
 
     private function journal(Period $period): ListTable

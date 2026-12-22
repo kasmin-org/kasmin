@@ -13,7 +13,6 @@ use App\Support\LocalTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Fixed assets (0.33): the register with the book value by the plan, depreciated by months at every closing. Accounts
@@ -148,17 +147,6 @@ class FixedAssetsController extends AccountingController
         }
 
         return $values;
-    }
-
-    /** A bank or cash account by id, exact name or number, or "bank" / "cash" for the standard ones. */
-    private function moneyAccount(mixed $value, string $field): Account
-    {
-        $account = in_array($value, ['bank', 'cash'], true) ? Account::query()->where('system_key', $value)->first() : ($value === null ? null : $this->find(Account::class, $value, $field));
-        if ($account === null || $account->money === null) {
-            throw ValidationException::withMessages([$field => ['Choose a bank or cash account (id, name, or "bank" or "cash").']]);
-        }
-
-        return $account;
     }
 
     private function user(): Person

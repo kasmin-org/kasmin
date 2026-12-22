@@ -35,8 +35,7 @@ class PaySupplierInvoices extends ApiTool
             'invoices' => $schema->array()->items($schema->integer())->description('ids of open supplier invoices')->required(),
             'account' => $schema->string()->description('bank or cash account: id, exact name, or "bank" or "cash"')->required(),
             'date' => $schema->string()->description('day of the payment YYYY-MM-DD')->required(),
-            'sepa' => $schema->boolean()->description('from a bank account: the answer has the SEPA file in sepa_xml for a human to upload; needs the permission finance:sepa (default false: only record what was paid)'),
-            'per_supplier' => $schema->boolean()->description('one transfer per supplier instead of one per invoice'),
+            'sepa' => $schema->boolean()->description('from a bank account: the answer has the SEPA file in sepa_xml for a human to upload, one transfer per invoice; needs the permission finance:sepa (default false: only record what was paid)'),
         ];
     }
 }

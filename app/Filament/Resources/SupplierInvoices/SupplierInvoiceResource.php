@@ -16,6 +16,7 @@ use App\Models\Person;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Money;
 use App\Support\Accounting\SupplierInvoices;
@@ -35,6 +36,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Exceptions\Halt;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\RecordActionsPosition;
@@ -43,7 +45,6 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -166,17 +167,7 @@ class SupplierInvoiceResource extends Resource
                     ]))),
             ]),
         ], RecordActionsPosition::BeforeColumns)->toolbarActions([
-            // "Change several": the due date of open invoices, through the rules of a single change (not before the invoice date).
-            BulkEdit::make([
-                BulkProperty::make('due_on', __('accounting.suppliers.due_on'))->allowed(fn () => self::canCreate())
-                    ->fields(fn (\Closure $on) => [DatePicker::make('due_on')->label(__('accounting.suppliers.due_on'))->hiddenLabel()->required($on)])
-                    ->why(fn (SupplierInvoice $record, array $data) => match (true) {
-                        ! in_array($record->status, SupplierInvoice::OPEN, true) => (string) __('accounting.suppliers.not_open'),
-                        is_string($data['due_on'] ?? null) && $data['due_on'] !== '' && Carbon::parse($data['due_on'])->lt($record->issued_on) => (string) __('accounting.errors.supplier_due'),
-                        default => null,
-                    })
-                    ->apply(fn (SupplierInvoice $record, array $data) => app(SupplierInvoices::class)->update($record, ['due_on' => is_string($data['due_on'] ?? null) ? $data['due_on'] : null])),
-            ], fn (SupplierInvoice $record) => $record->supplier->name.' '.$record->number),
+            self::bulkEdit(),
             BulkAction::make('pay_selected')->label(__('accounting.suppliers.pay_selected'))->icon('heroicon-o-banknotes')->visible(fn () => self::canCreate())
                 ->modalDescription(fn (Collection $records) => __('accounting.suppliers.pay_hint').' '.self::payees($records))
                 ->schema(self::paySchema())
@@ -191,6 +182,58 @@ class SupplierInvoiceResource extends Resource
                     return self::pay($invoices, $data, null);
                 }),
         ]);
+    }
+
+    /**
+     * "Change several": the due date of open invoices, through SupplierInvoices::changeDueDates() as over REST and MCP (not
+     * before the invoice date).
+     */
+    private static function bulkEdit(): BulkAction
+    {
+        $ids = fn (Collection $records): array => array_values(array_filter($records->map(fn (mixed $r) => $r instanceof SupplierInvoice ? $r->id : null)->all(), is_int(...)));
+        $due = fn (array $data): ?string => is_string($data['due_on'] ?? null) && $data['due_on'] !== '' ? $data['due_on'] : null;
+        $run = function (Collection $records, array $data, bool $dryRun) use ($ids, $due): array {
+            if (($day = $due($data)) === null) {
+                return ['changed' => 0, 'refused' => []]; // not filled in yet
+            }
+            try {
+                $result = app(SupplierInvoices::class)->changeDueDates($ids($records), $day, $dryRun);
+            } catch (AccountingException $e) {
+                Notification::make()->title($e->getMessage())->danger()->persistent()->send();
+
+                throw new Halt;
+            }
+
+            return ['changed' => $result['changed'], 'refused' => self::invoiceNames($result['refused'])];
+        };
+
+        return BulkEdit::make([
+            BulkProperty::make('due_on', __('accounting.suppliers.due_on'))->allowed(fn () => self::canCreate())
+                ->fields(fn (\Closure $on) => [DatePicker::make('due_on')->label(__('accounting.suppliers.due_on'))->hiddenLabel()->required($on)]),
+        ], fn (SupplierInvoice $record) => $record->supplier->name.' '.$record->number,
+            preview: function (Collection $records, array $data) use ($run): array {
+                $result = $run($records, $data, true);
+
+                return ['ok' => $result['changed'], 'refused' => $result['refused']];
+            },
+            apply: fn (Collection $records, array $data): array => $run($records, $data, false));
+    }
+
+    /**
+     * The ids per reason, as the window of Change several names the rows.
+     *
+     * @param  array<string, list<int>>  $refused
+     * @return array<string, list<string>>
+     */
+    private static function invoiceNames(array $refused): array
+    {
+        $records = SupplierInvoice::query()->with('supplier')->whereKey(array_merge([], ...array_values($refused)))->get()->keyBy('id');
+        $out = [];
+        foreach ($refused as $reason => $list) {
+            $out[$reason] = array_map(fn (int $id): string => ($invoice = $records->get($id)) !== null ? $invoice->supplier->name.' '.$invoice->number : '#'.$id, $list);
+        }
+
+        return $out;
     }
 
     private static function payAction(): Action
@@ -251,7 +294,7 @@ class SupplierInvoiceResource extends Resource
     {
         $account = Account::query()->find((int) ($data['account_id'] ?? 0));
         $result = $account === null ? null : CostCenterResource::attempt(fn () => app(SupplierInvoices::class)->pay(
-            $invoices, $account, (string) $data['paid_on'], (bool) ($data['sepa'] ?? false), false, self::user(), $amount,
+            $invoices, $account, (string) $data['paid_on'], (bool) ($data['sepa'] ?? false), self::user(), $amount,
         ));
         if (! is_array($result)) {
             return null;

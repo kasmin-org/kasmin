@@ -17,6 +17,7 @@ use App\Models\ExpenseClaim;
 use App\Models\Payment;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Money;
 use App\Support\Finance\Iban;
@@ -35,6 +36,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Exceptions\Halt;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\RecordActionsPosition;
@@ -196,25 +198,71 @@ class ExpenseClaimResource extends Resource
     }
 
     /**
-     * "Change several" for claims that are submitted and not decided yet: account, cost centre and event. Nothing is booked
-     * yet; the approval reads the values.
+     * "Change several" for claims that are submitted and not decided yet: account, cost centre and event, through
+     * ExpenseClaims::changeMany() as over REST and MCP. Nothing is booked yet; the approval reads the values.
      */
     private static function bulkEdit(): BulkAction
     {
-        $submitted = fn (ExpenseClaim $record): ?string => $record->status === 'submitted' ? null
-            : (string) __('accounting.expenses.admin.already_decided', ['status' => __('accounting.expenses.status.'.$record->status)]);
-        $change = fn (string $field) => fn (ExpenseClaim $record, array $data) => app(ExpenseClaims::class)->change($record, [$field => $data[$field] ?? null], self::user());
+        $fields = ['account' => 'account_id', 'cost_center' => 'cost_center_id', 'event' => 'event_id'];
+        $values = function (array $data, array $keys) use ($fields): array {
+            $values = [];
+            foreach ($fields as $key => $field) {
+                if (in_array($key, $keys, true)) {
+                    $values[$field] = $data[$field] ?? null;
+                }
+            }
+
+            return $values;
+        };
+        $ids = fn (Collection $records): array => array_values(array_filter($records->map(fn (mixed $r) => $r instanceof ExpenseClaim ? $r->id : null)->all(), is_int(...)));
 
         return BulkEdit::make([
-            BulkProperty::make('account', __('accounting.expenses.admin.account'))->allowed(fn () => self::canCreate())->why($submitted)->apply($change('account_id'))
+            BulkProperty::make('account', __('accounting.expenses.admin.account'))->allowed(fn () => self::canCreate())
                 ->fields(fn (\Closure $on) => [Select::make('account_id')->label(__('accounting.expenses.admin.account'))->hiddenLabel()->required($on)
                     ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())]),
-            BulkProperty::make('cost_center', __('accounting.expenses.admin.cost_center'))->allowed(fn () => self::canCreate() && Accounting::costCenters())->why($submitted)
-                ->hint(__('accounting.expenses.admin.cost_center_event'))->apply($change('cost_center_id'))
+            BulkProperty::make('cost_center', __('accounting.expenses.admin.cost_center'))->allowed(fn () => self::canCreate() && Accounting::costCenters())
+                ->hint(__('accounting.expenses.admin.cost_center_event'))
                 ->fields(fn (\Closure $on) => [Select::make('cost_center_id')->label(__('accounting.expenses.admin.cost_center'))->hiddenLabel()->searchable()->required($on)->options(fn () => CostCenter::options())]),
-            BulkProperty::make('event', __('accounting.expenses.admin.event'))->allowed(fn () => self::canCreate())->why($submitted)->apply($change('event_id'))
+            BulkProperty::make('event', __('accounting.expenses.admin.event'))->allowed(fn () => self::canCreate())
                 ->fields(fn (\Closure $on) => [Select::make('event_id')->label(__('accounting.expenses.admin.event'))->hiddenLabel()->searchable()->placeholder(__('accounting.expenses.admin.no_event'))->options(fn () => AccountingFields::events())]),
-        ], fn (ExpenseClaim $record) => $record->person->fullName().' – '.$record->purpose);
+        ], fn (ExpenseClaim $record) => $record->person->fullName().' – '.$record->purpose,
+            preview: function (Collection $records, array $data, array $keys) use ($values, $ids): array {
+                try {
+                    $result = app(ExpenseClaims::class)->changeMany($ids($records), $values($data, $keys), self::user(), dryRun: true);
+                } catch (AccountingException $e) {
+                    return ['ok' => 0, 'refused' => [$e->getMessage() => []]];
+                }
+
+                return ['ok' => $result['changed'], 'refused' => self::claimNames($result['refused'])];
+            },
+            apply: function (Collection $records, array $data, array $keys) use ($values, $ids): array {
+                try {
+                    $result = app(ExpenseClaims::class)->changeMany($ids($records), $values($data, $keys), self::user());
+                } catch (AccountingException $e) {
+                    Notification::make()->title($e->getMessage())->danger()->persistent()->send();
+
+                    throw new Halt;
+                }
+
+                return ['changed' => $result['changed'], 'refused' => self::claimNames($result['refused'])];
+            });
+    }
+
+    /**
+     * The ids per reason, as the window of Change several names the rows.
+     *
+     * @param  array<string, list<int>>  $refused
+     * @return array<string, list<string>>
+     */
+    private static function claimNames(array $refused): array
+    {
+        $records = ExpenseClaim::query()->with('person')->whereKey(array_merge([], ...array_values($refused)))->get()->keyBy('id');
+        $out = [];
+        foreach ($refused as $reason => $list) {
+            $out[$reason] = array_map(fn (int $id): string => ($claim = $records->get($id)) !== null ? $claim->person->fullName().' – '.$claim->purpose : '#'.$id, $list);
+        }
+
+        return $out;
     }
 
     private static function approveAction(): Action

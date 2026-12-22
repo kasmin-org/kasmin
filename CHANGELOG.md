@@ -100,7 +100,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   ([Accounting](docs/accounting/bookings.md#changing-several-bookings-at-once)). Credit notes and cancellations stay with their original,
   a line of an event keeps the cost centre of its series, and the notes are anonymised with the person who made them. The list of
   bookings has a filter by cost centre.
-- REST and MCP do not have this yet ([What is missing at present](docs/api/missing.md)).
+- REST and MCP change bookings, expense claims and supplier invoices the same way, with the same rules and reasons: `POST /accounting/bookings/change`,
+  `POST /expense-claims/change`, `POST /accounting/supplier-invoices/change` (`dry_run` first) and the tools `change_bookings`, `change_expense_claims`,
+  `change_supplier_invoices`; registrations and people do not have it yet ([What is missing at present](docs/api/missing.md)).
 
 ### Changed: registrations
 
@@ -112,6 +114,15 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **Payments of the past without a confirmation:** `POST /invoices/{id}/payments` and `POST /bank-statements` (MCP `record_payment`,
+  `import_bank_statement`) take `quiet: true` – an invoice paid in full then sends no payment confirmation, e.g. when taking over a club
+  from another system. **Invoices are found by payer and number:** `GET /invoices` (MCP `list_invoices`) filters by `payer` and `search`.
+- **Reports over REST and MCP follow the switches, as the page does:** balance sheet, income statement and fixed assets answer `409`
+  while *Fixed assets and deferrals* is off, the reports of cost centres, budgets and funds while they are off. The journal as JSON comes in
+  pages of 100 bookings with what each page brings and carries forward (`page`); CSV and XLSX keep all bookings.
+- **A single expense claim or supplier invoice is changed over REST and MCP too:** `PATCH /expense-claims/{id}` (account, cost centre,
+  event while it is submitted) and `PATCH /accounting/supplier-invoices/{id}` (due date), tools `update_expense_claim` and
+  `update_supplier_invoice`.
 - **The documentation is new.** Written for board members with little technical knowledge, in ten areas (getting started,
   installation, people, events, money, accounting, communication, administration, portal, API), at about a third of the
   words: each page says what a feature is for, when to use it, an example with one of five invented clubs, and the steps
@@ -120,7 +131,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Security:** Twig 3.32.1 closes four advisories of 21 December 2026, among them a bypass of the sandbox in which the mail
   templates are rendered (CVE-2026-156287, high).
 - **Paying several supplier invoices makes one transfer per invoice**, with its number in the text, so the supplier can match each
-  payment; the box *One transfer per supplier* is gone (REST and MCP keep `per_supplier` until their pause ends).
+  payment; the box *One transfer per supplier* is gone, and REST and MCP no longer take `per_supplier`.
 - **The booking with several lines is there for everybody.** It no longer needs *Fixed assets and deferrals*: *Record a booking ▾*
   ends, set apart, with *Other kinds of booking …* – for a loan, money the organisation only passes on and a receipt split over
   several accounts. The switch still decides on fixed assets, deferrals, balance sheet and income statement.
@@ -130,7 +141,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   expense account), cash or bank, the cost centre (where cost centres are used), date, text and receipt – or money between own money
   accounts (from the bank to the cash box); Kasmin makes the two lines. The form with debit and credit is now *Booking with several
   lines* and is offered only while *Fixed assets and deferrals (for the balance sheet)* is on. Journal, ledger and exports show debit and
-  credit as before; REST and MCP are unchanged ([Income or an expense](docs/accounting/bookings.md#booking-income-or-an-expense)).
+  credit as before; REST `POST /accounting/bookings/simple` and MCP `create_simple_booking` book the same way ([Income or an expense](docs/accounting/bookings.md#booking-income-or-an-expense)).
 - **A SEPA file of expense claims has always one transfer per person**, with the sum and the purposes of their claims; the tick *One
   transfer per person* is gone. REST `POST /expense-claims/pay` and MCP `pay_expense_claims` ignore `per_person`
   ([Expense claims](docs/money/expenses.md)).

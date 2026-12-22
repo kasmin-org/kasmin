@@ -78,7 +78,7 @@ final class BankStatement
      * @param  Layout  $layout
      * @return array{imported: int, matched: int, suggested: int, duplicates: int, outgoing: int, outgoing_matched: int, remaining: int, ambiguous: int}
      */
-    public static function import(string $path, string $name, array $layout, ?Account $bank = null): array
+    public static function import(string $path, string $name, array $layout, ?Account $bank = null, bool $quiet = false): array
     {
         $mapping = ['skip_rows' => $layout['skip_rows'], 'delimiter' => $layout['delimiter'], 'date_format' => $layout['date_format']];
         foreach (self::COLUMNS as $column) {
@@ -87,7 +87,7 @@ final class BankStatement
             }
         }
 
-        return app(Payments::class)->import($path, $name, $mapping, $bank !== null ? BankReconciliation::importName($bank) : null, self::seconds());
+        return app(Payments::class)->import($path, $name, $mapping, $bank !== null ? BankReconciliation::importName($bank) : null, self::seconds(), $quiet);
     }
 
     /** @return Collection<int, Account> the active bank accounts */

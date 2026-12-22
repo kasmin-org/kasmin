@@ -83,7 +83,7 @@ class AccountingApiTest extends TestCase
                 }
             }
         }
-        $this->assertCount(64, $routes); // 0.66: switching cost centres on (preview and switch), active per period, make standard; Groups of the chart, opening balance sheet
+        $this->assertCount(68, $routes); // The simple booking, changing several bookings and supplier invoices, one supplier invoice; 0.66: switching cost centres on (preview and switch), active per period, make standard; Groups of the chart, opening balance sheet
         foreach ($routes as [$method, $path]) {
             $this->withToken($none)->json($method, $path)->assertForbidden();
             if ($method !== 'GET') {

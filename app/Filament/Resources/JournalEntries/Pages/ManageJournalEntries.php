@@ -9,6 +9,7 @@ use App\Filament\Resources\JournalEntries\JournalEntryResource;
 use App\Filament\Resources\SupplierInvoices\SupplierInvoiceResource;
 use App\Filament\Support\ListTools;
 use App\Support\Accounting\Journal;
+use App\Support\Accounting\SimpleBooking;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Resources\Pages\ManageRecords;
@@ -45,7 +46,7 @@ class ManageJournalEntries extends ManageRecords
     {
         return Action::make('simple')->label(__('bookings.capture_items.simple'))->modalSubmitActionLabel(__('admin.do.book'))->icon('heroicon-o-banknotes')->visible(fn () => JournalEntryResource::canCreate())
             ->modalHeading(__('accounting.simple.heading'))->modalDescription(__('accounting.simple.hint'))->modalWidth('xl')->schema(JournalEntryResource::simpleSchema())
-            ->action(fn (array $data) => CostCenterResource::attemptOrStay(fn () => app(Journal::class)->post(JournalEntryResource::simpleEntry($data), JournalEntryResource::simpleLines($data))));
+            ->action(fn (array $data) => CostCenterResource::attemptOrStay(fn () => app(SimpleBooking::class)->book($data)));
     }
 
     /**

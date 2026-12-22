@@ -305,9 +305,6 @@ class Mailings
             }
             $created = $this->composer->queue($template, $mail['to'], ['children' => $mail['children'], 'event' => $event, 'participations' => array_values(array_intersect_key($registrations, array_flip($mail['subjects'])))],
                 $mailing->is_newsletter ? 'newsletter' : 'mailing', 'held', $mailing->id, $this->attachments($mailing) ?: null, $mail['channel'] === 'post');
-            if ($created !== null && $mailing->sender_profile_id !== null) {
-                $created->forceFill(['sender_profile_id' => $mailing->sender_profile_id])->save();
-            }
             $count += $created !== null ? 1 : 0;
         }
 

@@ -199,11 +199,13 @@ class BudgetCopyTest extends TestCase
         $next = Period::query()->findOrFail((int) $created->json('data.id'));
         $this->assertSame($this->plan2027(), $this->budget($next));
 
-        // A period with a budget: 422, nothing changes – also with the old key confirm_overwrite, which is ignored.
+        // A period with a budget: 422, nothing changes; the old key confirm_overwrite is refused as no longer supported.
         $url = '/api/v1/accounting/periods/2028/budgets/copy';
         $this->withToken($read)->postJson($url)->assertForbidden();
-        $this->withToken($token)->postJson($url, ['confirm_overwrite' => true])->assertUnprocessable()
+        $this->withToken($token)->postJson($url)->assertUnprocessable()
             ->assertJsonPath('message', 'The period 2028 already has a budget: change it under “Budget”.');
+        $this->withToken($token)->postJson($url, ['confirm_overwrite' => true])->assertUnprocessable()
+            ->assertJsonValidationErrors(['confirm_overwrite' => 'no longer supported']);
         $this->assertSame($this->plan2027(), $this->budget($next));
 
         // An empty period: at once.

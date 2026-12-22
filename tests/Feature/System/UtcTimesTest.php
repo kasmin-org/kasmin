@@ -245,7 +245,7 @@ class UtcTimesTest extends TestCase
         $this->travelTo(Carbon::parse('2027-03-01 09:15:00', 'UTC'));
         $person = Person::factory()->create(['birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $token = ApiToken::issue(self::loginAddress($person->id, 'owner@example.org'), 'test', ['audit:read', 'events:read'])['plain'];
+        $token = ApiToken::issue(self::loginAddress($person->id, 'owner@example.org'), 'test', ['audit:read', 'events:read', 'settings:write'])['plain'];
         Audit::record('test.done', null, null, null, 'system');
         $this->event('2027-07-20 10:00', '2027-07-27 16:00');
 
@@ -269,7 +269,7 @@ class UtcTimesTest extends TestCase
             $this->travelTo(Carbon::parse($utc, 'UTC'));
             Audit::record('test.'.$name, null, null, null, 'system');
         }
-        $token = ApiToken::issue($owner, 'test', ['audit:read'])['plain'];
+        $token = ApiToken::issue($owner, 'test', ['audit:read', 'settings:write'])['plain']; // entries of the category system
         $actions = fn (string $query) => collect((array) $this->withToken($token)->getJson('/api/v1/audit?action=test.&'.$query)->assertOk()->json('data'))
             ->pluck('action')->sort()->values()->all();
 
@@ -281,7 +281,7 @@ class UtcTimesTest extends TestCase
 
         // MCP passes the call on: the same answer.
         Settings::set('ai_processing', 'all');
-        $mcp = ApiToken::issue($owner, 'assistant', ['audit:read'], true)['plain'];
+        $mcp = ApiToken::issue($owner, 'assistant', ['audit:read', 'settings:write'], true)['plain'];
         $text = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'read_audit_log', 'arguments' => ['action' => 'test.', 'to' => '2027-08-01']]])
             ->assertOk()->json('result.content.0.text');

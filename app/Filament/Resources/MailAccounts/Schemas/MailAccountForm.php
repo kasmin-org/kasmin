@@ -27,7 +27,7 @@ class MailAccountForm
         $livewire = $schema->getLivewire();
 
         return $schema->components([
-            // The sender is stored next to the account (SenderProfile); the pages read and write it.
+            // The sender is part of the account (name, address, reply-to); only administrators reach this page.
             Section::make(__('admin.mail.sender'))->description(__('admin.mail.sender_hint'))->columns(2)->schema([
                 TextInput::make('from_name')->label(__('admin.mail.from_name'))->required()->maxLength(120)
                     ->default(fn () => MailSuggestions::senderName(self::text(Settings::get('organisation_name')))),

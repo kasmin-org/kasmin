@@ -98,9 +98,9 @@ class McpParityTest extends TestCase
         'automations:write' => ['create_automation', 'delete_automation'],
         'import:write' => ['suggest_import_families'],
         'import:write,people:read' => ['list_import_people'],
-        'mail:read' => ['list_mail_template_versions', 'list_outgoing_mails', 'list_bad_addresses', 'list_sender_profiles'],
+        'mail:read' => ['list_mail_template_versions', 'list_outgoing_mails', 'list_bad_addresses', 'get_mail_sender'],
         'mail:write' => ['update_mail_template', 'restore_mail_template_version', 'clear_bad_address'],
-        'settings:write' => ['create_sender_profile', 'update_sender_profile', 'get_settings', 'update_settings', 'list_webhooks', 'update_webhook', 'delete_webhook',
+        'settings:write' => ['get_settings', 'update_settings', 'list_webhooks', 'update_webhook', 'delete_webhook',
             'create_own_list', 'update_own_list', 'delete_own_list'],
         'audit:read' => ['list_consents', 'list_deletion_requests'],
         'audit:read,people:read' => ['export_person_data'],
@@ -385,8 +385,8 @@ class McpParityTest extends TestCase
         }
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
-        $this->assertCount(91, $new);
-        $this->assertCount(287, $names); // change_people and list_import_people; change_participations; update_participation instead of three tools of a registration; the simple booking and five of Change several; The switch-on of cost centres, its preview, the preview of deleting a series, make_default_cost_center and set_cost_center_active gone (one tick Active via update); Four of own lists, three of the mails that wait for an approval, seven an assistant missed; List_person_core_fields, update_person_core_field, list_update_history; List_contact_points, add_contact_point and remove_contact_point gone (update_person); Propose_left_out_again; Three of the templates of invoices and letters; Four of the groups of the chart, two of the opening balance sheet; Reinstate_event; Cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the event folder; 0.50: delete_group; Eight of the files; set_early_login gone; get_calendar_link and revoke_calendar_link gone
+        $this->assertCount(89, $new);
+        $this->assertCount(285, $names); // the sender is read only (get_mail_sender; create_ and update_sender_profile gone); change_people and list_import_people; change_participations; update_participation instead of three tools of a registration; the simple booking and five of Change several; The switch-on of cost centres, its preview, the preview of deleting a series, make_default_cost_center and set_cost_center_active gone (one tick Active via update); Four of own lists, three of the mails that wait for an approval, seven an assistant missed; List_person_core_fields, update_person_core_field, list_update_history; List_contact_points, add_contact_point and remove_contact_point gone (update_person); Propose_left_out_again; Three of the templates of invoices and letters; Four of the groups of the chart, two of the opening balance sheet; Reinstate_event; Cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the event folder; 0.50: delete_group; Eight of the files; set_early_login gone; get_calendar_link and revoke_calendar_link gone
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -1020,7 +1020,7 @@ class McpParityTest extends TestCase
         $this->assertStringContainsString('HTTP 403', $this->refused($this->token(['events:read']), 'get_event_list', ['id' => $id, 'key' => $medical], 'not without health:read'));
     }
 
-    public function test_mail_templates_log_bad_addresses_and_sender_profiles(): void
+    public function test_mail_templates_log_bad_addresses_and_the_sender(): void
     {
         $token = $this->token(['mail:read', 'mail:write', 'settings:write']);
         $invoice = MailTemplate::query()->where('key', 'invoice')->firstOrFail();
@@ -1045,15 +1045,15 @@ class McpParityTest extends TestCase
         $this->assertNull($this->tool($token, 'clear_bad_address', ['id' => $point->id])['data']['bounced_at'] ?? null);
         $this->assertSame([], $this->tool($token, 'list_bad_addresses')['data'] ?? null);
 
-        $account = MailAccount::query()->create(['name' => 'Office', 'smtp_host' => 'smtp.example.org', 'smtp_username' => 'office', 'smtp_password' => 'smtp-secret-1', 'imap_password' => 'imap-secret-2']);
-        $profile = $this->tool($token, 'create_sender_profile', ['name' => 'Camp', 'from_name' => 'Camp team', 'from_address' => 'camp@example.org', 'reply_to' => 'office@example.org', 'mail_account' => $account->id]);
-        $updated = $this->tool($token, 'update_sender_profile', ['id' => $profile['data']['id'] ?? 0, 'from_name' => 'The camp team', 'clear' => ['reply_to', 'from_address']]);
-        $this->assertSame(['The camp team', 'camp@example.org', null], [$updated['data']['from_name'] ?? null, $updated['data']['from_address'], $updated['data']['reply_to']]);
-        $listed = $this->callTool($token, 'list_sender_profiles', [])->assertOk();
-        $this->assertStringContainsString('Office', (string) $listed->getContent());
-        $this->assertStringNotContainsString('secret', (string) $listed->getContent());
-        // Sender profiles are settings: not with the scopes for mail alone.
-        $this->assertSame([], array_values(array_intersect(['create_sender_profile', 'update_sender_profile'], $this->listed($this->token(['mail:read', 'mail:write'])))));
+        MailAccount::query()->create(['name' => 'Office', 'smtp_host' => 'smtp.example.org', 'smtp_username' => 'office', 'smtp_password' => 'smtp-secret-1', 'imap_password' => 'imap-secret-2',
+            'from_name' => 'Camp team', 'from_address' => 'camp@example.org', 'reply_to' => 'office@example.org']);
+        $sender = $this->callTool($token, 'get_mail_sender', [])->assertOk();
+        $this->assertStringContainsString('office@example.org', (string) $sender->getContent());
+        $this->assertStringNotContainsString('secret', (string) $sender->getContent());
+        // The sender is read only: no tool changes it, whatever the scopes (only administrators change it in the interface).
+        $all = $this->listed($this->token(ApiToken::SCOPES));
+        $this->assertContains('get_mail_sender', $all);
+        $this->assertSame([], array_values(array_filter(array_diff($all, ['get_mail_sender']), fn (string $name): bool => str_contains($name, 'sender'))));
     }
 
     public function test_public_submissions_never_show_confidential_answers(): void
@@ -1132,6 +1132,12 @@ class McpParityTest extends TestCase
         $this->assertStringContainsString('Nuts', $full);
         $this->assertStringContainsString('Olive Oak', $full);
         $this->assertStringContainsString('HTTP 403', $this->refused($this->token(['audit:read', 'people:read']), 'export_person_data', $arguments, 'not without health:read'));
+        // Invoices with their payments need finance:read.
+        Invoice::query()->create(['payer_id' => $ann->id, 'payer_name' => 'Ann Ash', 'total_cents' => 4200, 'status' => 'issued', 'number' => 'R-2027-0042', 'issued_on' => '2027-03-01']);
+        $refused = $this->refused($read, 'export_person_data', $arguments, 'not without finance:read');
+        $this->assertStringContainsString('HTTP 403', $refused);
+        $this->assertStringNotContainsString('R-2027-0042', $refused);
+        $this->assertStringContainsString('R-2027-0042', (string) json_encode($this->tool($this->token(['audit:read', 'people:read', 'health:read', 'finance:read']), 'export_person_data', $arguments)));
         Settings::set('ai_processing', 'non_confidential');
 
         // Anonymise: own scope, preview first, the reason is required.

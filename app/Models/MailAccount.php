@@ -3,14 +3,18 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\NormalisesEmails;
 use App\Support\LocalTime;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * SMTP account for sending and optionally IMAP for copies of sent mails and for notices of undeliverable ones.
+ * SMTP account for sending and optionally IMAP for copies of sent mails and for notices of undeliverable ones. The account
+ * also holds the sender every mail goes out with (name, address, reply-to); only administrators change it.
  *
  * @property int $id
  * @property string $name
+ * @property string|null $from_name
+ * @property string|null $from_address
+ * @property string|null $reply_to
  * @property string $smtp_host
  * @property int $smtp_port
  * @property string $smtp_encryption
@@ -31,7 +35,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class MailAccount extends BaseModel
 {
-    use Auditable;
+    use Auditable, NormalisesEmails;
 
     protected $guarded = ['id'];
 
@@ -40,12 +44,6 @@ class MailAccount extends BaseModel
     protected function casts(): array
     {
         return ['smtp_password' => 'encrypted', 'imap_password' => 'encrypted', 'dkim_private_key' => 'encrypted', 'last_imap_check_at' => 'datetime'];
-    }
-
-    /** @return HasMany<SenderProfile, $this> */
-    public function senderProfiles(): HasMany
-    {
-        return $this->hasMany(SenderProfile::class);
     }
 
     /**
@@ -95,6 +93,12 @@ class MailAccount extends BaseModel
     public function canReceive(): bool
     {
         return $this->imap_host !== null && $this->imap_host !== '';
+    }
+
+    /** @return list<string> */
+    public function emailAttributes(): array
+    {
+        return ['from_address', 'reply_to'];
     }
 
     /** The mail account of the installation: there is one. */

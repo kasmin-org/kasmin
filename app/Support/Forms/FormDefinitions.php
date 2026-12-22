@@ -69,19 +69,6 @@ class FormDefinitions
         $groups = $this->groups($data);
         $form = $into ?? (isset($data['key']) ? Form::query()->where('key', $data['key'])->first() : null)
             ?? Records::findByName(Form::query()->where('kind', $data['kind']), (string) $data['name'], 'name');
-        // "Sensitivity" is a tick now. An old definition that called a field confidential by the old word is refused – ignoring it would
-        // show the answers to more people.
-        foreach (array_values((array) ($definition['fields'] ?? [])) as $i => $old) {
-            if (is_array($old) && in_array($old['sensitivity'] ?? null, ['health', 'identity'], true) && ! filter_var($old['confidential'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-                throw ValidationException::withMessages(["fields.{$i}.sensitivity" => [__('admin.form.sensitivity_gone')]]);
-            }
-        }
-        // "Send reminders" is gone: reminders go for every form that is asked for for events. An old definition that switches
-        // reminders off for such a form is refused – ignoring it would send mails the caller did not want.
-        $reminders = array_key_exists('send_reminders', $definition) ? filter_var($definition['send_reminders'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) : null;
-        if ($reminders === false && (bool) ($data['track_missing'] ?? ($form instanceof Form && $form->track_missing))) {
-            throw ValidationException::withMessages(['send_reminders' => [__('admin.form.send_reminders_gone')]]);
-        }
         // The kind of an existing form never changes (see below): its questions are checked against that kind.
         $this->checkCustomFields($fields, $form !== null ? (string) $form->kind : (string) $data['kind']);
         $this->checkChoices($fields, $form);
@@ -211,8 +198,6 @@ class FormDefinitions
             'description' => ['nullable', 'string', 'max:2000'],
             'applies_to' => ['sometimes', Rule::in(Audience::VALUES)],
             'groups' => ['sometimes', 'nullable', 'array', 'max:100'], 'groups.*' => ['required'],
-            // The minimum age of a form is gone; a value would be ignored and the form asked of younger people, so it is refused.
-            'min_age' => ['prohibited'],
             'max_age' => ['nullable', 'integer', 'min:0', 'max:120'],
             'health_data' => ['boolean'], 'track_missing' => ['boolean'],
             'confirm_every_days' => ['nullable', 'integer', 'min:1', 'max:3650'],

@@ -58,7 +58,6 @@ class Composer
         $unsubscribe = $kind === 'newsletter' ? Newsletter::unsubscribeUrl($recipient) : null;
 
         return OutgoingMail::query()->create([
-            'sender_profile_id' => $template->sender_profile_id,
             'mail_template_id' => $template->id,
             'template_version' => $template->version,
             'mailing_id' => $mailingId,
@@ -103,7 +102,7 @@ class Composer
         }
 
         return OutgoingMail::query()->create([
-            'sender_profile_id' => $model->sender_profile_id, 'mail_template_id' => $model->id, 'template_version' => $model->version,
+            'mail_template_id' => $model->id, 'template_version' => $model->version,
             'event_id' => $about['event']->id ?? $about['invoice']->event_id ?? null, 'organisation_id' => $recipient->id,
             'to_address' => $address, 'to_name' => $recipient->name, 'subject' => $rendered['subject'],
             'html' => $this->layout($rendered['subject'], $rendered['html'], $locale, null),
@@ -124,7 +123,7 @@ class Composer
     private function letter(MailTemplate $template, array $rendered, array $to, string $kind, string $status, ?int $mailingId, ?array $attachments): OutgoingMail
     {
         return OutgoingMail::query()->create($to + [
-            'sender_profile_id' => $template->sender_profile_id, 'mail_template_id' => $template->id, 'template_version' => $template->version,
+            'mail_template_id' => $template->id, 'template_version' => $template->version,
             'mailing_id' => $mailingId, 'to_address' => '', 'subject' => $rendered['subject'],
             'html' => TemplateHtml::buttons($rendered['html'], self::colour()), 'text' => $rendered['text'],
             'kind' => $kind, 'status' => $status === 'held' ? 'held' : 'print', 'channel' => 'post', 'attachments' => $attachments,

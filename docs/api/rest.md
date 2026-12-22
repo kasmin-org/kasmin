@@ -31,6 +31,10 @@ the same. Access is by [API token](tokens.md); three worked calls are in [Exampl
   is still running `409`.
 - **Dangerous actions need a human:** starting an automation (invoice runs, mailings …) creates an approval request unless the token has
   `approvals:decide`.
+- **Removed fields:** a field the admin interface no longer has is refused with `422`, whatever its value, and nothing of the request is
+  done: `errors` names it as no longer supported, with what to do instead (`"roles.0.role_discount": ["role_discount is no longer
+  supported: give the role its lower price (price)."]`). It is never ignored, so an older script does not silently get something
+  else. The OpenAPI description lists these fields per endpoint; answers never contain them.
 
 ### Ids and names
 
@@ -87,7 +91,9 @@ Every route is listed here; behaviour that is not obvious is noted.
 ### Account
 
 `GET /me` · `GET|PATCH /settings` (`settings:write`; see [Settings only in the admin interface](#settings-only-in-the-admin-interface))
-· `GET /audit` (`audit:read`; filters `category`, `action` as prefix, `actor_type`, `from`, `to`; a date alone in `to` includes that whole local day)
+· `GET /audit` (`audit:read`; filters `category`, `action` as prefix, `actor_type`, `from`, `to`; a date alone in `to` includes that whole local day;
+only the categories whose area the token reads: `people:read` for people, forms and privacy, `events:read`, `health:read`, `finance:read`,
+`mail:read`, `automations:read`, `settings:write` for security and system; naming another category answers `403`)
 · `GET /system/updates` (`audit:read`; the update history).
 
 ### People (`people:read` / `people:write`)
@@ -137,7 +143,7 @@ Every route is listed here; behaviour that is not obvious is noted.
   One import at a time: another `POST` answers `409`.
 - Public forms (read, accept, reject): `GET /public-forms`, `GET /public-submissions`, `POST /public-submissions/{number}/accept`,
   `POST /public-submissions/{number}/reject`.
-- Privacy: `GET /consents`, `GET /deletion-requests` (`audit:read`), `GET /people/{id}/export` (`audit:read` and `people:read`, logged),
+- Privacy: `GET /consents`, `GET /deletion-requests` (`audit:read`), `GET /people/{id}/export` (`audit:read` and `people:read`; `health:read` with health data, `finance:read` with invoices; logged),
   `POST /people/{id}/anonymise` (`privacy:write`; `preview` `true` changes nothing; cannot be undone).
 
 ### Events (`events:read` / `events:write`)
@@ -248,7 +254,8 @@ change, every record in a step of its own. `dry_run: true` only says what would 
 - Mailings: `GET|POST /mailings`, `GET|PATCH|DELETE /mailings/{number}`, `POST /mailings/{number}/files`, `DELETE /mailings/{number}/files/{file}`,
   `POST /mailings/{number}/prepare`, `POST /mailings/{number}/release` (asks for approval unless the token has `approvals:decide`).
 - Log and addresses: `GET /outgoing-mails` (login links are never in it), `GET /bad-addresses`, `POST /bad-addresses/{address}/clear`,
-  `GET|POST /sender-profiles`, `PATCH /sender-profiles/{profile}`.
+  `GET /mail-sender` (who sends: from name and address, reply-to, name of the mail account; read only – the sender is part of the
+  mail account, which only an administrator changes in the admin interface).
 - Mails that wait for approval (a token with *Send mails only after approval*): `GET /held-mails`, `POST /held-mails/{id}/approve` and
   `POST /held-mails/{id}/discard` (both also need `approvals:decide`).
 - Letters (`mail:*` or `finance:*`; `409` while *Use letters by post* is off): `GET /letters`, `GET /letters/pdf`, `POST /letters/printed`,
@@ -275,12 +282,19 @@ and where `asks_age_confirmation` is true send `age_confirmed: true`.
 
 ## Settings only in the admin interface
 
-`PATCH /settings` with one of these answers `422` with `interface_only` and saves nothing of the request: `retention_receipt_years`,
+`PATCH /settings` with one of these answers `422` with `interface_only` and `reasons` and saves nothing of the request: `retention_receipt_years`,
 `retention_iban_days`, `retention_health_years`, `retention_invoice_years`, `retention_audit_years`, `audit_ip_days`, `retention_mail_years`,
-`backup_keep`, `backup_remote_url`, `backup_remote_user`, `organisation_iban`, `organisation_bic`, `organisation_bank`, `public_url`,
-`mail_test_address`, `timezone` and `ai_processing`. They delete data or redirect money, mail or logins, so a person sets them.
+`backup_keep`, `backup_remote_url`, `backup_remote_user`, `backup_passphrase`, `backup_remote_password`, `organisation_iban`, `organisation_bic`,
+`organisation_bank`, `public_url`, `mail_test_address`, `timezone`, `ai_processing`, the reverse proxy (`proxy_enabled`, `proxy_type`,
+`proxy_addresses`), `min_login_age`, `own_event_days`, `default_locale` and the updates (`auto_update`, `auto_update_days`,
+`auto_update_time`). They delete data, redirect money, mail or logins, or decide who logs in, so a person sets them.
 API tokens, system status, backups, updates and saving the key of the installation are also interface only, as are the personal
-notification settings.
+notification settings. `newsletter_ask`, `newsletter_enabled` and `newsletter_form_id` answer `422` naming `PATCH /newsletter`.
+
+The settings of the invoices – `invoice_number_format`, `invoice_next_number` (of the current year when the format has `{year}`; a number
+taken already is skipped), due days, reminders, `invoice_attach_paid` and the templates by purpose (`document_template_invoice`,
+`_membership`, `_event`, `_reminder`, `_credit_note`, `_letter`: the id of a template) – also work with `finance:write`, as the
+switches of the accounting do. `mail_color` is the colour of the mails.
 
 ## Related topics
 

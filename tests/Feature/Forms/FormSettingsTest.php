@@ -224,9 +224,9 @@ class FormSettingsTest extends TestCase
         $saved = $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', $own)->assertOk()->json('data');
         $this->assertSame([15, true], [$saved['max_age'], $saved['track_missing']]);
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['min_age' => 10] + $own)->assertStatus(422)->assertJsonValidationErrors('min_age'); // refused, not ignored: the form would be asked of younger people
-        // A file of an installation before 0.66 still names the lists of a question: it is read, without them.
+        // A definition of an older version that still names the lists of a question is refused, the field named as no longer supported.
         $old = $own['fields'][0] + ['list_use' => ['kitchen']];
-        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['fields' => [$old]] + $own)->assertOk()->assertJsonPath('data.fields.0.label', 'A')->assertJsonMissingPath('data.fields.0.list_use');
+        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['fields' => [$old]] + $own)->assertUnprocessable()->assertJsonValidationErrors(['fields.0.list_use' => 'no longer supported']);
 
         // MCP passes the same definition through: the same answer.
         Settings::set('ai_processing', 'non_confidential');
@@ -236,19 +236,20 @@ class FormSettingsTest extends TestCase
         $viaMcp = (array) json_decode((string) $mcp->json('result.content.0.text'), true);
         $this->assertSame([15, true], [$viaMcp['data']['max_age'] ?? null, $viaMcp['data']['track_missing'] ?? null]);
 
-        // An old definition that names mail templates or switches reminders on is read, the values are ignored: nothing more is sent.
-        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['mail_templates' => ['reminder' => 'payment_reminder', 'thanks' => 'form_reminder'], 'send_reminders' => true] + $own)->assertOk();
-        // An old definition with the three levels of confidentiality: "health" and "identity" without the tick are refused (ignoring them would
-        // show the answers to more people); "normal", the removed settings of a field and the tick itself are fine.
+        // An old definition is refused whatever it says, never read in part: mail templates, reminders (on or off), the three levels of
+        // confidentiality (also with the tick), and the removed settings of a field.
         $field = ['key' => 'a', 'type' => 'text', 'label' => 'A'];
-        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['fields' => [$field + ['sensitivity' => 'identity']]] + $own)->assertStatus(422)->assertJsonValidationErrors('fields.0.sensitivity');
-        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['fields' => [$field + ['sensitivity' => 'health', 'confidential' => true]]] + $own)->assertOk();
+        foreach ([[['mail_templates' => ['reminder' => 'payment_reminder', 'thanks' => 'form_reminder']], 'mail_templates'], [['send_reminders' => true], 'send_reminders'],
+            [['send_reminders' => false, 'track_missing' => false], 'send_reminders'], [['fields' => [$field + ['sensitivity' => 'identity']]], 'fields.0.sensitivity'],
+            [['fields' => [$field + ['sensitivity' => 'health', 'confidential' => true]]], 'fields.0.sensitivity'], [['fields' => [$field + ['sensitivity' => 'normal']]], 'fields.0.sensitivity'],
+            [['fields' => [$field + ['scope' => 'family']]], 'fields.0.scope'], [['fields' => [$field + ['carry_over' => false]]], 'fields.0.carry_over']] as [$old, $key]) {
+            $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', $old + $own)->assertUnprocessable()->assertJsonValidationErrors([$key => 'no longer supported']);
+        }
+        $version = Form::query()->where('name', 'Own sheet')->firstOrFail()->version;
+        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['fields' => [$field + ['confidential' => true]]] + $own)->assertOk();
         $this->assertTrue((bool) FormField::query()->where('key', 'a')->value('confidential'));
-        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['fields' => [$field + ['sensitivity' => 'normal', 'scope' => 'family', 'carry_over' => false]]] + $own)->assertOk();
-        $this->assertSame(1, FormField::query()->where('key', 'a')->where('confidential', true)->count(), 'the field stays confidential: a definition without the tick changes nothing');
-        // Reminders cannot be switched off apart from the form asked for for events any more: ignoring "false" would send mails the caller did not want.
-        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['send_reminders' => false] + $own)->assertStatus(422)->assertJsonValidationErrors('send_reminders');
-        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['send_reminders' => false, 'track_missing' => false] + $own)->assertOk()->assertJsonPath('data.track_missing', false);
+        $this->assertSame($version + 1, Form::query()->where('name', 'Own sheet')->firstOrFail()->version, 'only the definition without old fields was saved');
+        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['track_missing' => false] + $own)->assertOk()->assertJsonPath('data.track_missing', false);
     }
 
     public function test_create_event_offers_empty_template_and_existing_event(): void

@@ -316,9 +316,11 @@ class MailingFormTest extends TestCase
         $token = ApiToken::issue($admin, 'test', ['mail:read', 'mail:write'])['plain'];
         $body = ['name' => 'R', 'template' => (string) MailTemplate::query()->where('key', 'newsletter')->firstOrFail()->id, 'groups' => [$this->group->id], 'event' => $this->event->public_id, 'routing' => 'person'];
         $this->withToken($token)->postJson('/api/v1/mailings', $body + ['by_email' => false, 'by_post' => false])->assertUnprocessable()->assertJsonValidationErrors('by_email');
-        // 'and' once meant fewer recipients; an older script that still sends it is refused instead of writing to more people.
-        $this->withToken($token)->postJson('/api/v1/mailings', $body + ['combine' => 'and'])->assertUnprocessable()
-            ->assertJsonValidationErrors(['combine' => __('admin.mail.combine_gone')]);
+        // 'and' once meant fewer recipients; an older script that still sends combine is refused instead of writing to more people – also with 'or'.
+        foreach (['and', 'or'] as $combine) {
+            $this->withToken($token)->postJson('/api/v1/mailings', $body + ['combine' => $combine])->assertUnprocessable()
+                ->assertJsonValidationErrors(['combine' => 'groups and an event always add up']);
+        }
         $this->assertFalse(Mailing::query()->where('name', 'R')->exists());
         $this->withToken($token)->postJson('/api/v1/mailings', $body + ['scheduled_at' => '2027-03-06T08:00'])->assertCreated()
             ->assertJsonMissingPath('data.combine')->assertJsonPath('data.by_email', true)->assertJsonPath('data.by_post', true)
@@ -335,11 +337,12 @@ class MailingFormTest extends TestCase
         $refused = $rpc(['name' => 'M', 'combine' => 'and'] + $body)->assertOk()->assertJsonPath('result.isError', true);
         $text = $refused->json('result.content.0.text');
         $this->assertIsString($text);
-        $this->assertStringContainsString('no longer available', $text);
+        $this->assertStringContainsString('combine is no longer supported', $text);
         $this->withToken($token)->patchJson("/api/v1/mailings/$id", ['combine' => 'and'])->assertUnprocessable()->assertJsonValidationErrors('combine');
-        $rpc(['name' => 'M', 'by_email' => true, 'by_post' => false, 'combine' => 'or'] + $body)->assertOk()->assertJsonPath('result.isError', false);
+        $rpc(['name' => 'M', 'by_email' => true, 'by_post' => false, 'combine' => 'or'] + $body)->assertOk()->assertJsonPath('result.isError', true);
+        $rpc(['name' => 'M', 'by_email' => true, 'by_post' => false] + $body)->assertOk()->assertJsonPath('result.isError', false);
         $created = Mailing::query()->where('name', 'M')->sole();
-        $this->assertArrayNotHasKey('combine', $created->recipients, "'or' is accepted and changes nothing");
+        $this->assertArrayNotHasKey('combine', $created->recipients);
         $this->assertFalse($created->by_post);
         $this->assertSame(['mails' => 1, 'letters' => 0, 'excluded' => 1, 'families' => 0], app(Mailings::class)->summary($created));
     }

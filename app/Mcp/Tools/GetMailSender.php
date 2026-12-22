@@ -11,12 +11,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Name('list_sender_profiles')]
-#[Description('The sender of the installation (there is one): from name and address, reply-to and the name of the mail account. Passwords and keys of mail accounts are never part of an answer.')]
+#[Name('get_mail_sender')]
+#[Description('Who sends the mails of the installation: from name and address, reply-to and the name of the mail account. Read only: the sender is part of the mail account, which only an administrator changes in the admin interface. Passwords and keys are never part of an answer.')]
 #[IsReadOnly]
-class ListSenderProfiles extends ApiTool
+class GetMailSender extends ApiTool
 {
-    public const ENDPOINT = ['GET', '/sender-profiles'];
+    public const ENDPOINT = ['GET', '/mail-sender'];
 
     protected string $scope = 'mail:read';
 

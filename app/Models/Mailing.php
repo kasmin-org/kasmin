@@ -12,7 +12,6 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $name
  * @property int $mail_template_id
- * @property int|null $sender_profile_id
  * @property array{group_ids?: list<int>, event_id?: int|null, statuses?: list<string>, person_ids?: list<int>} $recipients groups and event add up
  * @property string $routing
  * @property bool $one_per_family
@@ -33,7 +32,7 @@ class Mailing extends BaseModel
     protected $attributes = ['status' => 'draft', 'routing' => 'guardians', 'one_per_family' => true, 'is_newsletter' => false, 'by_email' => true, 'by_post' => true];
 
     /** What makes the prepared mails: changing it after preparing them makes them out of date. */
-    public const CONTENT = ['mail_template_id', 'sender_profile_id', 'recipients', 'routing', 'one_per_family', 'is_newsletter', 'by_email', 'by_post', 'attachments', 'document_ids'];
+    public const CONTENT = ['mail_template_id', 'recipients', 'routing', 'one_per_family', 'is_newsletter', 'by_email', 'by_post', 'attachments', 'document_ids'];
 
     protected static function booted(): void
     {

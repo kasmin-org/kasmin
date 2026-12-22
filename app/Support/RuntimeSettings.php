@@ -56,7 +56,6 @@ class RuntimeSettings
             $account = MailAccount::main();
             $account = $account !== null && ! $account->isDirect() && $account->smtp_host ? $account : null;
             if ($account !== null) {
-                $from = $account->senderProfiles()->orderBy('id')->first();
                 config([
                     'mail.default' => 'smtp',
                     'mail.mailers.smtp' => [
@@ -70,8 +69,8 @@ class RuntimeSettings
                         },
                     ],
                 ]);
-                if ($from !== null) {
-                    config(['mail.from' => ['address' => $from->from_address, 'name' => $from->from_name]]);
+                if (filled($account->from_address)) {
+                    config(['mail.from' => ['address' => $account->from_address, 'name' => $account->from_name]]);
                 }
             }
         } catch (QueryException) {

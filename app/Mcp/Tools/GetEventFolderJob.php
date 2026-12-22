@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_event_folder_job')]
-#[Description('How far an event folder in the background is (start_event_folder_job): status running, done, failed or expired (the file is deleted a day after it was finished), block of blocks, participants, pages, participants without a safety sheet, when it expires and file_available. Counts only, no names or health data.')]
+#[Description('How far an event folder in the background is (start_event_folder_job): status running, done, failed or expired (the file is deleted a day after it was finished), block of blocks, participants, pages, participants without a form with health data, when it expires and file_available. Counts only, no names or health data.')]
 #[IsReadOnly]
 class GetEventFolderJob extends ApiTool
 {

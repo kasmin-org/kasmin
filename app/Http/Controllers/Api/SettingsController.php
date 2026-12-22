@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\DocumentTemplate;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\FourEyes;
 use App\Support\Accounting\Retention;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Countries;
+use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\Currency;
+use App\Support\Finance\Invoices;
 use App\Support\Mail\Letters;
+use App\Support\Mail\Newsletter;
 use App\Support\Organisation\Logo;
 use App\Support\People\Children;
 use App\Support\Settings;
@@ -21,9 +25,11 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Settings, also "Use children and legal guardians", the switches of the accounting ("Use accounting", "Use cost centres", "Use funds", "Use budgets") and the four-eyes principle of
- * expense claims. Scope: settings:write. The settings in INTERFACE_ONLY are changed only in the admin interface: bank data, public address, mail test mode, time zone, reverse proxy and
- * AI settings could be misused to redirect payments, logins or data, and the retention periods let the nightly run delete data. The retention periods of receipt files and
- * IBAN copies are part of the answer (read only).
+ * expense claims, the colour of the mails, and the settings of the invoices (number format and next number, which template prints what). Scope: settings:write; the
+ * switches of the accounting and the settings of the invoices also finance:write, as treasurers change them in the admin interface. The settings in INTERFACE_ONLY are
+ * changed only in the admin interface: bank data, public address, mail test mode, time zone, reverse proxy and AI settings could be misused to redirect payments, logins
+ * or data, the retention periods let the nightly run delete data, and the age of the own login, the rights of the own events, the updates and the secrets of the backups
+ * stay with the pages of the interface. The retention periods of receipt files and IBAN copies are part of the answer (read only).
  */
 class SettingsController extends ApiController
 {
@@ -31,6 +37,8 @@ class SettingsController extends ApiController
         'organisation_name' => ['required', 'string', 'max:70'], 'organisation_address' => ['nullable', 'string', 'max:500'], 'organisation_email' => ['nullable', 'email'],
         'organisation_website' => ['nullable', 'url'], 'privacy_policy_url' => ['nullable', 'url', 'max:500'], 'organisation_footer' => ['nullable', 'string', 'max:1000'],
         'organisation_country' => ['nullable', 'string', 'max:2'], 'currency' => ['required', 'in:EUR,CHF'], 'logo' => ['nullable', 'string'],
+        'mail_color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+        'invoice_number_format' => ['required', 'string', 'max:100'], 'invoice_next_number' => ['required', 'integer', 'min:1', 'max:999999999'],
         'invoice_due_days' => ['required', 'integer', 'min:0', 'max:365'], 'invoice_reminder_days_before' => ['required', 'integer', 'min:0', 'max:365'],
         'invoice_overdue_days' => ['required', 'regex:/^\d+(\s*,\s*\d+)*$/'], 'invoice_attach_paid' => ['required', 'boolean'],
         'use_children' => ['required', 'boolean'], 'use_letters' => ['required', 'boolean'],
@@ -57,6 +65,16 @@ class SettingsController extends ApiController
         'backup_keep' => 'deletes backups', 'backup_remote_url' => 'address of backups', 'backup_remote_user' => 'address of backups',
         // Which headers give the address of the browser – a wrong value would let anybody claim any address (limits, audit log).
         'proxy_enabled' => 'trusted proxy headers', 'proxy_type' => 'trusted proxy headers', 'proxy_addresses' => 'trusted proxy headers',
+        // Who logs in and how long rights last: for now only in the admin interface.
+        'min_login_age' => 'age from which children log in themselves', 'own_event_days' => 'how long a role for the own events keeps its rights',
+        // The program itself and the secrets of the backups, as on the page of the global settings (administrators).
+        'auto_update' => 'updates of the program', 'auto_update_days' => 'updates of the program', 'auto_update_time' => 'updates of the program',
+        'default_locale' => 'language of the installation', 'backup_passphrase' => 'secret of the backups', 'backup_remote_password' => 'secret of the backups',
+    ];
+
+    /** Settings that have an endpoint of their own: PATCH /settings answers 422 and names it. */
+    public const array ELSEWHERE = [
+        'newsletter_ask' => 'PATCH /newsletter (ask)', Newsletter::ENABLED => 'PATCH /newsletter (enabled)', Newsletter::FORM => 'PATCH /newsletter (form)',
     ];
 
     /** The retention periods of the accounting: read only, shown as numbers (null = kept for good). */
@@ -69,10 +87,34 @@ class SettingsController extends ApiController
     public const FINANCE = ['use_accounting', 'use_cost_centers', 'use_funds', Accounting::BUDGETS, Accounting::EXPENSES, Accounting::BALANCE_SHEET];
 
     /**
-     * Settings of older versions that are gone; sent anyway, they are ignored – nothing depends on them any more: an account
-     * shows its number whenever it has one.
+     * The settings of the invoices, which treasurers change in the admin interface as well (finance:write or settings:write): number
+     * format and next number, due days, reminders, the paid invoice attached, and which template prints what.
+     *
+     * @return list<string>
      */
-    public const GONE = ['use_account_numbers'];
+    public static function invoiceKeys(): array
+    {
+        return ['invoice_number_format', 'invoice_next_number', 'invoice_due_days', 'invoice_reminder_days_before', 'invoice_overdue_days', 'invoice_attach_paid',
+            ...self::templateKeys()];
+    }
+
+    /** @return list<string> the settings of the templates by purpose (document_template_invoice …): the id of a template, or null */
+    private static function templateKeys(): array
+    {
+        return array_map(DocumentTemplates::setting(...), array_keys(DocumentTemplates::PURPOSES));
+    }
+
+    /** @return array<string, list<string>> */
+    private static function rules(): array
+    {
+        $rules = self::RULES;
+        foreach (array_keys(DocumentTemplates::PURPOSES) as $purpose) {
+            // The template of the invoices and of the letters is always set, as on the page; the others fall back to it.
+            $rules[DocumentTemplates::setting($purpose)] = [in_array($purpose, ['invoice', 'letter'], true) ? 'required' : 'nullable', 'integer'];
+        }
+
+        return $rules;
+    }
 
     /** The settings that can be changed with the API, and the retention periods of receipt files and IBAN copies (read only). */
     public function index(): JsonResponse
@@ -84,8 +126,13 @@ class SettingsController extends ApiController
 
     private function current(): JsonResponse
     {
-        $data = array_map(fn (string $key) => Settings::get($key), array_combine(array_keys(self::RULES), array_keys(self::RULES)));
+        $keys = array_keys(self::rules());
+        $data = array_map(fn (string $key) => Settings::get($key), array_combine($keys, $keys));
         $data[Logo::SETTING] = Logo::url(); // Its public address (PATCH takes base64 data)
+        $data['invoice_next_number'] = Invoices::nextNumber(); // of the current year when the numbers start anew every year
+        foreach (self::templateKeys() as $key) {
+            $data[$key] = is_numeric($data[$key]) && (int) $data[$key] > 0 ? (int) $data[$key] : null;
+        }
 
         return response()->json(['data' => [...$data, ...array_combine(self::RETENTION, [Retention::receiptYears(), Retention::ibanDays()])]]);
     }
@@ -93,11 +140,11 @@ class SettingsController extends ApiController
     /**
      * Changes settings. For a token of AI assistants, expense_four_eyes (expense claims approved by a second person) also needs the scope approvals:decide.
      * The four-eyes principle is switched on only with at least two people who can approve. The settings that are
-     * changed only in the admin interface (bank data, retention periods …, BREAKING 0.40 for the retention periods of
-     * receipt files and IBAN copies) answer 422 with the list. A request that only changes the switches of the
-     * accounting settings (use_accounting, use_cost_centers, use_funds, use_budgets, use_expenses, use_balance_sheet) needs settings:write
-     * or finance:write (as treasurers in the admin interface); its answer is the
-     * settings as well.
+     * changed only in the admin interface (bank data, retention periods, the age of the own login, the rights of the own
+     * events …) answer 422 with the list and the reason of each; those of the newsletter name PATCH /newsletter. A request that only
+     * changes the switches of the accounting settings (use_accounting, use_cost_centers, use_funds, use_budgets, use_expenses,
+     * use_balance_sheet) and the settings of the invoices needs settings:write or finance:write (as treasurers in the admin
+     * interface); its answer is the settings as well.
      *
      * @throws AuthorizationException
      */
@@ -105,7 +152,11 @@ class SettingsController extends ApiController
     #[BodyParameter('use_children', 'Use children and legal guardians (0.34): off only while nobody has a running legal guardian (422 with the number of links).', type: 'boolean')]
     #[BodyParameter('use_letters', 'Use letters by post for people without e-mail: off only while no letter waits (422 with their number).', type: 'boolean')]
     #[BodyParameter('use_accounting', 'Use accounting (0.33): off, Kasmin only invoices. Off only while nothing is booked and no expense claim or supplier invoice is open.', type: 'boolean')]
-    #[BodyParameter('use_cost_centers', 'Use cost centres. Switched on later while series have no cost centre or booking lines with an event would move (0.42): 422 – use POST /accounting/cost-centers/switch-on with its preview.', type: 'boolean')]
+    #[BodyParameter('use_cost_centers', 'Use cost centres: switched on at once; a new cost centre counts from now on, nothing booked so far changes.', type: 'boolean')]
+    #[BodyParameter('invoice_number_format', 'Number format of invoices: needs {number}; with {year} the numbers start anew every year.', type: 'string')]
+    #[BodyParameter('invoice_next_number', 'The next invoice number (of the current year when the format has {year}). A number an invoice or an archived invoice has already is skipped.', type: 'integer')]
+    #[BodyParameter('mail_color', 'Colour of the buttons and the head of the mails, #rrggbb.', type: 'string')]
+    #[BodyParameter('document_template_invoice', 'Id of the invoice template for every invoice (GET /document-templates); document_template_membership, _event, _reminder and _credit_note choose one for these purposes (null = the one of the invoices), document_template_letter the letter template.', type: 'integer')]
     #[BodyParameter('use_funds', 'Use funds (needs cost centres).', type: 'boolean')]
     #[BodyParameter('use_budgets', 'Use budgets (0.39): off, the budget endpoints and the report budget answer 409 and the report cost_centers has no budget columns; stored budgets stay.', type: 'boolean')]
     #[BodyParameter('use_expenses', 'Use expense claims: off, the endpoints of the expense claims answer 409 and the portal has no page for them. Off only while no claim waits for a decision or its payout.', type: 'boolean')]
@@ -113,19 +164,28 @@ class SettingsController extends ApiController
     #[BodyParameter('expense_four_eyes', 'A second person approves expense claims; on only while two people can approve. A token for AI assistants needs approvals:decide.', type: 'boolean')]
     public function update(Request $request): JsonResponse
     {
-        $keys = array_values(array_diff(array_keys($request->all()), self::GONE));
-        // The switches of the accounting settings alone also with finance:write; everything else needs settings:write.
-        if ($keys === [] || array_diff($keys, self::FINANCE) !== [] || ! ApiContext::allows('finance:write')) {
+        $keys = array_keys($request->all()); // a setting that is gone was refused before (GoneFields)
+        // The switches of the accounting settings and the settings of the invoices alone also with finance:write, as treasurers
+        // change them in the admin interface; everything else needs settings:write.
+        if ($keys === [] || array_diff($keys, [...self::FINANCE, ...self::invoiceKeys()]) !== [] || ! ApiContext::allows('finance:write')) {
             $this->scope('settings:write');
         }
         // Settings that delete something (retention periods) or redirect payments, logins or data: interface only.
         $interfaceOnly = array_values(array_intersect($keys, array_keys(self::INTERFACE_ONLY)));
         if ($interfaceOnly !== []) {
-            return response()->json(['message' => (string) __('api.interface_only', ['keys' => implode(', ', $interfaceOnly)]), 'interface_only' => $interfaceOnly], 422);
+            return response()->json(['message' => (string) __('api.interface_only', ['keys' => implode(', ', $interfaceOnly)]), 'interface_only' => $interfaceOnly,
+                'reasons' => array_intersect_key(self::INTERFACE_ONLY, array_flip($interfaceOnly))], 422);
         }
-        $unknown = array_diff($keys, array_keys(self::RULES));
+        $elsewhere = array_intersect_key(self::ELSEWHERE, array_flip($keys));
+        if ($elsewhere !== []) {
+            throw ValidationException::withMessages(array_map(fn (string $endpoint): array => ["Changed with {$endpoint}."], $elsewhere));
+        }
+        $rules = self::rules();
+        $unknown = array_diff($keys, array_keys($rules));
         abort_if($unknown !== [], 422, 'Not available: '.implode(', ', $unknown));
-        $data = $request->validate(array_map(fn (array $rules) => ['sometimes', ...$rules], self::RULES));
+        /** @var array<string, mixed> $data */
+        $data = $request->validate(array_map(fn (array $rules) => ['sometimes', ...$rules], $rules));
+        $this->invoiceSettings($data);
         // An AI assistant must not switch an approval off (see AutomationInput::protect).
         // A switch is compared as a switch: false sent again is no change of the stored "0".
         if (array_key_exists('expense_four_eyes', $data) && (bool) $data['expense_four_eyes'] !== Settings::bool('expense_four_eyes')) {
@@ -181,6 +241,12 @@ class SettingsController extends ApiController
         if (array_key_exists(Accounting::BALANCE_SHEET, $data)) {
             Accounting::setBalanceSheet((bool) $data[Accounting::BALANCE_SHEET], 'api');
         }
+        // The next number of the current year when the numbers start anew every year (with the format sent with it), as on the page.
+        if (array_key_exists('invoice_next_number', $data)) {
+            $format = $data['invoice_number_format'] ?? null;
+            Invoices::setNextNumber(is_numeric($data['invoice_next_number']) ? (int) $data['invoice_next_number'] : 1, is_string($format) ? $format : null);
+            unset($data['invoice_next_number']);
+        }
         foreach (array_diff_key($data, [FourEyes::SETTING => true, 'use_accounting' => true, Currency::SETTING => true, Children::SETTING => true, Letters::SETTING => true, Accounting::BUDGETS => true, Accounting::EXPENSES => true, Accounting::BALANCE_SHEET => true]) as $key => $value) {
             Settings::set($key, is_bool($value) ? ($value ? '1' : '0') : ($value === null ? null : (string) $value));
         }
@@ -190,6 +256,25 @@ class SettingsController extends ApiController
         Audit::record('settings.updated', null, null, ['section' => 'api', 'keys' => array_keys($data)]);
 
         return $this->current();
+    }
+
+    /**
+     * The settings of the invoices are checked as on their page: a number format needs {number}; a template is one of its
+     * kind (invoice templates for invoices, membership fees, events, reminders and credit notes, letter templates for letters).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function invoiceSettings(array $data): void
+    {
+        if (array_key_exists('invoice_number_format', $data) && ! Invoices::validNumberFormat(is_string($data['invoice_number_format']) ? $data['invoice_number_format'] : '')) {
+            throw ValidationException::withMessages(['invoice_number_format' => [(string) __('admin.settings.number_format_invalid')]]);
+        }
+        foreach (DocumentTemplates::PURPOSES as $purpose => $kind) {
+            $id = $data[DocumentTemplates::setting($purpose)] ?? null;
+            if (is_numeric($id) && ! DocumentTemplate::query()->whereKey((int) $id)->where('kind', $kind)->exists()) {
+                throw ValidationException::withMessages([DocumentTemplates::setting($purpose) => ["Unknown {$kind} template: give the id of one (GET /document-templates)."]]);
+            }
+        }
     }
 
     /**

@@ -15,7 +15,6 @@ use App\Models\NotificationSubscription;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\SenderProfile;
 use App\Support\Events\Registrations;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Mailings;
@@ -94,10 +93,9 @@ class MailTest extends TestCase
 
     public function test_sender_sends_queued_mails_and_respects_rate_limits(): void
     {
-        $account = MailAccount::query()->create(['name' => 'Office', 'smtp_host' => 'smtp.example.org', 'rate_per_minute' => 1]);
-        $profile = SenderProfile::query()->create(['name' => 'Office', 'from_name' => 'Camp', 'from_address' => 'office@example.org', 'mail_account_id' => $account->id]);
+        MailAccount::query()->create(['name' => 'Office', 'smtp_host' => 'smtp.example.org', 'rate_per_minute' => 1, 'from_name' => 'Camp', 'from_address' => 'office@example.org']);
         foreach (['a@example.org', 'b@example.org'] as $to) {
-            OutgoingMail::query()->create(['sender_profile_id' => $profile->id, 'to_address' => $to, 'subject' => 'S', 'html' => '<p>x</p>', 'text' => 'x']);
+            OutgoingMail::query()->create(['to_address' => $to, 'subject' => 'S', 'html' => '<p>x</p>', 'text' => 'x']);
         }
         // Use the array transport instead of a real SMTP server.
         $sender = new class extends Sender
@@ -194,19 +192,18 @@ class MailTest extends TestCase
         Livewire::test(CreateMailAccount::class)->fillForm(['from_name' => 'Example Camp', 'from_address' => 'office@example.org', 'reply_to' => 'team@example.org', 'delivery' => 'smtp', 'smtp_host' => 'smtp.example.org', 'smtp_port' => 465, 'smtp_encryption' => 'ssl'])
             ->call('create')->assertHasNoFormErrors();
         $account = MailAccount::query()->sole();
-        $this->assertSame(['Example Camp', 'office@example.org', 'team@example.org'], array_values(SenderProfile::query()->sole()->only(['from_name', 'from_address', 'reply_to'])));
+        $this->assertSame(['Example Camp', 'office@example.org', 'team@example.org'], array_values($account->only(['from_name', 'from_address', 'reply_to'])));
         $this->get('/admin/mail-accounts')->assertRedirect('/admin/mail-accounts/'.$account->id.'/edit');
         $this->get('/admin/mail-accounts/create')->assertRedirect('/admin/mail-accounts/'.$account->id.'/edit');
 
         Livewire::test(EditMailAccount::class, ['record' => $account->id])->assertFormSet(['from_address' => 'office@example.org', 'smtp_host' => 'smtp.example.org'])
             ->fillForm(['from_name' => 'The Camp', 'reply_to' => null])->call('save')->assertHasNoFormErrors();
-        $this->assertSame(['The Camp', null], array_values(SenderProfile::query()->sole()->only(['from_name', 'reply_to'])));
+        $this->assertSame(['The Camp', null], array_values($account->refresh()->only(['from_name', 'reply_to'])));
 
-        // Templates and mailings offer no choice of a sender, and a mail that still names an old one uses the one sender.
+        // Templates and mailings offer no choice of a sender: every mail goes out with the sender of the account.
         $this->get('/admin/mail-templates/'.MailTemplate::query()->firstOrFail()->id.'/edit')->assertOk()->assertDontSee('Sender profile');
-        $old = SenderProfile::query()->create(['name' => 'Old', 'from_name' => 'Old sender', 'from_address' => 'old@example.org', 'mail_account_id' => $account->id]);
-        $mail = OutgoingMail::query()->create(['sender_profile_id' => $old->id, 'to_address' => 'a@example.org', 'subject' => 'S', 'html' => '<p>x</p>', 'text' => 'x']);
-        $email = app(Sender::class)->build($mail, SenderProfile::main(), MailAccount::main());
+        $mail = OutgoingMail::query()->create(['to_address' => 'a@example.org', 'subject' => 'S', 'html' => '<p>x</p>', 'text' => 'x']);
+        $email = app(Sender::class)->build($mail, MailAccount::main());
         $this->assertSame('office@example.org', $email->getFrom()[0]->getAddress());
         $this->assertSame('The Camp', $email->getFrom()[0]->getName());
         $this->assertSame($account->id, MailAccount::main()?->id);

@@ -80,8 +80,8 @@ Schritt 5. Der Anmeldelink kommt per Mail und braucht auf Webhosting den **Posta
 - Ein Container füllt die Felder aus `KASMIN_MAIL_*` vor ([Docker](../docker.md)).
 
 **Der Anmeldelink kommt nicht an:** Auf einer Kommandozeile gibt `php artisan kasmin:login-link admin@example.org` ihn aus. Sonst
-ändern Sie in phpMyAdmin die Tabellen `mail_accounts` (`smtp_host`, `smtp_port`, `smtp_encryption` = `ssl` oder `tls`,
-`smtp_username`) und `sender_profiles` (`from_address`; mit Präfix) und fordern den Link neu an. Ein falsches Passwort (verschlüsselt)
+ändern Sie in phpMyAdmin die Tabelle `mail_accounts` (mit Präfix: `smtp_host`, `smtp_port`, `smtp_encryption` = `ssl` oder `tls`,
+`smtp_username`, `from_address`) und fordern den Link neu an. Ein falsches Passwort (verschlüsselt)
 lässt sich dort nicht ändern: Installieren Sie neu, in einen leeren Ordner und eine leere Datenbank ([Datenbank](database.md)).
 
 ## Auf der Kommandozeile

@@ -94,6 +94,9 @@ exports and through the interfaces; with several roles a person sees what they o
 
 An example: A role that sees *Finance* and *Privacy* reads the booking and the data copy, but not the logins and not the opening of a
 safety sheet. The role *Leader* sees the log only in the timeline of the registrations of its own events, never the page *Audit log*.
+An API token reads the categories whose area it may read: besides `audit:read` it needs `people:read` (people, forms, data protection),
+`events:read`, `health:read`, `finance:read`, `mail:read` or `automations:read`, and `settings:write` for login and security and for the
+system ([REST API](../api/rest.md#account)).
 
 The log itself holds personal data and is therefore kept short: After **30 days** Kasmin cuts the IP address to its network part and the
 browser to its kind, and the nightly run deletes entries after **10 years**. You set both under *Administration → Organisation →

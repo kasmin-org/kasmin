@@ -7,7 +7,6 @@ use App\Models\MailAccount;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\SenderProfile;
 use App\Support\Install\Defaults;
 use App\Support\Mail\MailDns;
 use App\Support\Mail\Sender;
@@ -131,9 +130,8 @@ class DkimSigningModesTest extends TestCase
                 };
             }
         };
-        $account = $this->account('direct', ['dkim_selector' => 'kasmin1']);
-        $profile = SenderProfile::query()->create(['name' => 'Office', 'from_name' => 'Camp', 'from_address' => 'office@example.org', 'mail_account_id' => $account->id]);
-        $mail = fn () => OutgoingMail::query()->create(['sender_profile_id' => $profile->id, 'to_address' => 'a@example.org', 'subject' => 'S', 'html' => '<p>x</p>', 'text' => 'x']);
+        $account = $this->account('direct', ['dkim_selector' => 'kasmin1', 'from_name' => 'Camp', 'from_address' => 'office@example.org']);
+        $mail = fn () => OutgoingMail::query()->create(['to_address' => 'a@example.org', 'subject' => 'S', 'html' => '<p>x</p>', 'text' => 'x']);
 
         $first = $mail();
         $this->assertTrue($sender->send($first, $account->fresh()), 'direct delivery without a key sends all the same');
@@ -194,7 +192,7 @@ class DkimSigningModesTest extends TestCase
         $this->actingAsAdministrator();
         $account = $this->account('smtp', ['dkim_selector' => 'kasmin1']);
         $account->generateDkimKey();
-        SenderProfile::query()->create(['name' => 'Office', 'from_name' => 'Camp', 'from_address' => 'office@example.org', 'mail_account_id' => $account->id]);
+        $account->forceFill(['from_name' => 'Camp', 'from_address' => 'office@example.org'])->save();
         $this->app->instance(MailDns::class, new MailDns(fn () => []));
 
         $this->get('/admin/system')->assertOk()->assertSee('(Standard, Mail server)')->assertSee('SPF')->assertDontSeeHtml('kasmin1._domainkey')->assertDontSeeText('No DKIM record');

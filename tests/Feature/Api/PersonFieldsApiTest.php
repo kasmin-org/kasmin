@@ -74,13 +74,15 @@ class PersonFieldsApiTest extends TestCase
         $this->withToken($read)->postJson('/api/v1/person-fields', ['name' => 'Rank', 'type' => 'text'])->assertForbidden();
 
         $id = $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:3}', 'auto_assign' => 'manual'])
-            ->assertCreated()->assertJsonPath('data.number_format', 'M-{number:3}')->assertJsonPath('data.unique', true)->json('data.id');
-        // Removed settings of older clients: a lost reminder or uniqueness is ignored; another edit area would let more people
-        // change the field than meant and is refused; an area outside the three is refused.
-        $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Badge', 'type' => 'date', 'view_area' => 'health', 'reminder_days' => 14, 'unique' => true])
+            ->assertCreated()->assertJsonPath('data.number_format', 'M-{number:3}')->assertJsonMissingPath('data.unique')->json('data.id');
+        // Removed settings of older clients are refused as no longer supported, whatever the value: a reminder, uniqueness, an
+        // edit area (also the same as view_area); an area outside the three is refused.
+        foreach ([['reminder_days' => 14], ['unique' => true], ['unique' => false], ['edit_area' => 'people'], ['edit_area' => 'health'], ['edit_area' => 'settings']] as $old) {
+            $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Card', 'type' => 'text', 'view_area' => 'health'] + $old)->assertUnprocessable()
+                ->assertJsonValidationErrors([array_key_first($old) => 'no longer supported']);
+        }
+        $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Badge', 'type' => 'date', 'view_area' => 'health'])
             ->assertCreated()->assertJsonPath('data.scopes', ['read' => 'health:read', 'write' => 'health:write'])->assertJsonMissingPath('data.reminder_days')->assertJsonMissingPath('data.edit_area');
-        $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Card', 'type' => 'text', 'view_area' => 'health', 'edit_area' => 'people'])->assertUnprocessable()->assertJsonValidationErrors('edit_area');
-        $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Card', 'type' => 'text', 'edit_area' => 'settings'])->assertUnprocessable()->assertJsonValidationErrors('edit_area');
         $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Card', 'type' => 'text', 'view_area' => 'audit'])->assertUnprocessable()->assertJsonValidationErrors('view_area');
         $this->assertFalse(PersonField::query()->where('name', 'Card')->exists());
         $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Duties', 'type' => 'choice', 'multiple' => true, 'choices' => ['Kitchen', 'Tents']])->assertCreated()->assertJsonPath('data.multiple', true)->assertJsonPath('data.choices.1.label', 'Tents');

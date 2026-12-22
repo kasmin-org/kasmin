@@ -77,8 +77,8 @@ Step 5. The login link comes by mail, and on web hosting that needs the **outgoi
 - A container pre-fills the fields from `KASMIN_MAIL_*` ([Docker](../docker.md)).
 
 **The login link does not arrive:** on a command line, `php artisan kasmin:login-link admin@example.org` prints it. Otherwise change in
-phpMyAdmin the tables `mail_accounts` (`smtp_host`, `smtp_port`, `smtp_encryption` = `ssl` or `tls`, `smtp_username`) and
-`sender_profiles` (`from_address`; with the prefix) and request the link again. A wrong password (encrypted) cannot be changed there:
+phpMyAdmin the table `mail_accounts` (with the prefix: `smtp_host`, `smtp_port`, `smtp_encryption` = `ssl` or `tls`, `smtp_username`,
+`from_address`) and request the link again. A wrong password (encrypted) cannot be changed there:
 install again, into an empty folder and an empty database ([Database](database.md)).
 
 ## On the command line

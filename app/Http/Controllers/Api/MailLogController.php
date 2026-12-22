@@ -3,22 +3,21 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\ContactPoint;
+use App\Models\MailAccount;
 use App\Models\MailTemplate;
 use App\Models\MailTemplateVersion;
 use App\Models\OutgoingMail;
-use App\Models\SenderProfile;
 use App\Support\Mail\BadAddresses;
 use App\Support\Mail\MailLinks;
 use App\Support\Records\Records;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /**
- * Versions of mail templates, the mail log, addresses that do not work and sender profiles. Scopes: mail:read,
- * mail:write; changing sender profiles needs settings:write. Passwords and keys of mail accounts are never part
- * of an answer, and mails are returned as stored: without personal login links.
+ * Versions of mail templates, the mail log, addresses that do not work and who sends. Scopes: mail:read, mail:write.
+ * The sender is part of the mail account and is read only here: only an administrator changes it, in the admin interface.
+ * Passwords and keys of mail accounts are never part of an answer, and mails are returned as stored: without personal login links.
  */
 class MailLogController extends ApiController
 {
@@ -88,37 +87,19 @@ class MailLogController extends ApiController
         return response()->json(['data' => $this->presentBad($point->refresh())]);
     }
 
-    /** The sender of the installation: from name and address, reply-to and the mail account (name only). There is one. */
-    public function senderProfiles(): JsonResponse
+    /**
+     * Who sends the mails of the installation: from name and address, reply-to and the name of the mail account (null while
+     * there is no account). Read only: the sender is part of the mail account, which only an administrator changes in the
+     * admin interface – an API token could otherwise send every reply of the families to another address.
+     */
+    public function sender(): JsonResponse
     {
         $this->scope('mail:read');
+        $account = MailAccount::main();
 
-        $sender = SenderProfile::main();
-
-        return response()->json(['data' => $sender === null ? [] : [$this->presentProfile($sender->load('account'))]]);
-    }
-
-    /** Creates the sender for the mail account (mail_account = its number), if there is none yet – an installation has one sender. Needs settings:write. */
-    public function createSenderProfile(Request $request): JsonResponse
-    {
-        $this->scope('settings:write');
-        $data = $this->profileData($request, true);
-        if (SenderProfile::query()->exists()) {
-            throw ValidationException::withMessages(['from_address' => [__('admin.mail.one_sender')]]);
-        }
-        $profile = SenderProfile::query()->create($data);
-
-        return response()->json(['data' => $this->presentProfile($profile->load('account'))], 201);
-    }
-
-    /** Changes the sender. Needs settings:write. */
-    public function updateSenderProfile(Request $request, int $profile): JsonResponse
-    {
-        $this->scope('settings:write');
-        $model = SenderProfile::query()->findOrFail($profile);
-        $model->update($this->profileData($request, false));
-
-        return response()->json(['data' => $this->presentProfile($model->refresh()->load('account'))]);
+        return response()->json(['data' => $account === null ? null : [
+            'from_name' => $account->from_name, 'from_address' => $account->from_address, 'reply_to' => $account->reply_to, 'mail_account_name' => $account->name,
+        ]]);
     }
 
     /**
@@ -127,37 +108,12 @@ class MailLogController extends ApiController
      */
     public static function withoutPersonalLinks(string $text): string
     {
-        return (string) preg_replace('#/(login/link|approvals)/(?!'.preg_quote(MailLinks::PLACEHOLDER, '#').'(?![A-Za-z0-9_-]))[^\s"\'<>)\]]+#', '/$1/'.MailLinks::PLACEHOLDER, $text);
+        return (string) preg_replace('#/login/link/(?!'.preg_quote(MailLinks::PLACEHOLDER, '#').'(?![A-Za-z0-9_-]))[^\s"\'<>)\]]+#', '/login/link/'.MailLinks::PLACEHOLDER, $text);
     }
 
     private function template(string $template): MailTemplate
     {
         return Records::findOrFail(MailTemplate::query(), $template, 'template');
-    }
-
-    /** @return array<string, mixed> */
-    private function profileData(Request $request, bool $new): array
-    {
-        $need = $new ? 'required' : 'sometimes';
-        $data = $request->validate([
-            'name' => [$need, 'string', 'max:200'], 'from_name' => [$need, 'string', 'max:200'], 'from_address' => [$need, 'email', 'max:254'],
-            'reply_to' => ['sometimes', 'nullable', 'email', 'max:254'], 'mail_account' => [$need, 'integer', 'exists:mail_accounts,id'],
-        ]);
-        if (array_key_exists('mail_account', $data)) {
-            $data['mail_account_id'] = (int) $data['mail_account'];
-            unset($data['mail_account']);
-        }
-
-        return $data;
-    }
-
-    /** @return array<string, mixed> */
-    private function presentProfile(SenderProfile $p): array
-    {
-        return [
-            'id' => $p->id, 'name' => $p->name, 'from_name' => $p->from_name, 'from_address' => $p->from_address, 'reply_to' => $p->reply_to,
-            'mail_account' => $p->mail_account_id, 'mail_account_name' => $p->account?->name,
-        ];
     }
 
     /** @return array<string, mixed> */

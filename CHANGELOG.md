@@ -427,6 +427,26 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   addresses it connects from); the switch moved from the top of the global settings to a section *Technical* at the end. An own proxy is
   believed the address of the visitor (`X-Forwarded-For`, or `X-Real-IP` without it) and the scheme, only from its addresses – never
   `X-Forwarded-Host` or `-Port`, so Apache needs `ProxyPreserveHost On` ([Proxy configurations](docs/installation/technical/proxies.md)).
+- **BREAKING (REST, MCP): the sender is part of the mail account and can no longer be changed over the API.** Only an administrator
+  changes name, address and reply-to, on the mail page; an API token could otherwise send every reply of the families elsewhere.
+  `GET /mail-sender` (tool `get_mail_sender`, `mail:read`) reads who sends; `/sender-profiles` and the tools `list_sender_profiles`,
+  `create_sender_profile` and `update_sender_profile` are gone. The table `sender_profiles` is gone, its columns are in `mail_accounts`.
+- **REST, MCP: the audit log shows only the categories of the areas the token may read**, as a role sees only the log of its areas:
+  besides `audit:read`, `people:read` for people, forms and privacy, `events:read`, `health:read`, `finance:read`, `mail:read`,
+  `automations:read`, and `settings:write` for login and security and for the system. Naming another category answers `403`.
+- **REST, MCP: the data copy of a person with invoices needs `finance:read`** as well (`GET /people/{id}/export`, `export_person_data`).
+- **REST, MCP: `PATCH /settings` has the settings of the pages that were missing:** the number format and the next number of the invoices
+  (to go on with the numbers of an earlier program; of the current year with `{year}`), which template prints what
+  (`document_template_*`) and the colour of the mails; the settings of the invoices also with `finance:write`, as for treasurers. The age
+  from which children log in themselves, how long a role for the own events keeps its rights, the updates, the language and the secrets
+  of the backups stay in the admin interface: `422` with the reason; the settings of the newsletter name `PATCH /newsletter`.
+- **BREAKING (REST, MCP): one rule for removed fields.** A field the admin interface no longer has is refused with `422`, whatever its
+  value, named as no longer supported with what to do instead – no longer ignored: an older script gets a clear message instead of the
+  full price for a role discount, a binding registration or another cost centre. This covers among others `registration_binding`,
+  `role_discount`, `installments[].cost_center`, `paid_add_group`, `applies_to`, `groups`, `unique`, `reminder_days` and `edit_area` of a
+  custom field, `carry_over`, `scope`, `sensitivity`, `list_use`, `send_reminders` and `mail_templates` of a form definition, `combine` of a
+  mailing, `text` of a mail template, `use_account_numbers`, `per_person`, `per_supplier`, `confirm_overwrite` and `locale`
+  ([REST API](docs/api/rest.md#basics)). `unique` is no longer in the answer of a custom field: only an automatic number is unique.
 
 ### Fixed (N11)
 

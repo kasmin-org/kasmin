@@ -3,7 +3,6 @@
 namespace App\Support\Install;
 
 use App\Models\MailAccount;
-use App\Models\SenderProfile;
 use App\Support\Audit\Audit;
 use App\Support\Countries;
 use App\Support\Input\EmailAddress;
@@ -42,7 +41,7 @@ class EnvConfig
         'KASMIN_MAIL_PASSWORD' => 'smtp_password',
     ];
 
-    /** Variable => column of the sender profile created at the set-up. */
+    /** Variable => column of the sender (part of the mail account) created at the set-up. */
     public const SENDER = [
         'KASMIN_MAIL_FROM_ADDRESS' => 'from_address',
         'KASMIN_MAIL_FROM_NAME' => 'from_name',
@@ -66,8 +65,6 @@ class EnvConfig
     ];
 
     private const string MAIL_ACCOUNT = 'env_mail_account';
-
-    private const string SENDER_PROFILE = 'env_sender_profile';
 
     /** The value of a variable (or of the file in NAME_FILE); null if it is not set or empty. */
     public static function value(string $name): ?string
@@ -187,19 +184,12 @@ class EnvConfig
             // The installer stored the mail server it tested (its form was filled with these variables); from now on it is
             // compared with them (differences()).
             Settings::set(self::MAIL_ACCOUNT, (string) $installed->id);
-            if (($profile = SenderProfile::main()) !== null) {
-                Settings::set(self::SENDER_PROFILE, (string) $profile->id);
-            }
         } elseif (isset(($mail = $this->columns(self::MAIL))['smtp_host'])) {
-            $account = MailAccount::query()->create($mail + [
+            $sender = $this->columns(self::SENDER);
+            $account = MailAccount::query()->create($mail + (isset($sender['from_address']) ? $sender + ['from_name' => (string) Settings::get('organisation_name')] : []) + [
                 'name' => 'SMTP', 'delivery' => 'smtp', 'smtp_port' => MailEncryption::PORTS[MailEncryption::normal($mail['smtp_encryption'] ?? 'ssl')], 'smtp_encryption' => 'ssl',
             ]);
             Settings::set(self::MAIL_ACCOUNT, (string) $account->id);
-            $sender = $this->columns(self::SENDER);
-            if (isset($sender['from_address'])) {
-                $profile = SenderProfile::query()->create($sender + ['name' => 'Standard', 'from_name' => (string) Settings::get('organisation_name'), 'mail_account_id' => $account->id]);
-                Settings::set(self::SENDER_PROFILE, (string) $profile->id);
-            }
         }
         Audit::record('settings.environment_stored', null, null, null, 'system');
     }
@@ -226,12 +216,8 @@ class EnvConfig
             $compare($name, Settings::get($key));
         }
         $account = MailAccount::query()->find((int) Settings::get(self::MAIL_ACCOUNT));
-        foreach (self::MAIL as $name => $column) {
+        foreach ([...self::MAIL, ...self::SENDER] as $name => $column) {
             $compare($name, $account?->getAttribute($column));
-        }
-        $profile = SenderProfile::query()->find((int) Settings::get(self::SENDER_PROFILE));
-        foreach (self::SENDER as $name => $column) {
-            $compare($name, $profile?->getAttribute($column));
         }
 
         return $result;

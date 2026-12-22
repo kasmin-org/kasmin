@@ -124,7 +124,7 @@ class ApiParityTest extends TestCase
         foreach ([['patch', "/people/$p"], ['put', "/people/$p/guardian"], ['put', "/people/$p/emergency-contacts"], ['post', "/people/$p/memberships"], ['post', '/duplicates/merge'],
             ['post', "/people/$p/roles"], ['delete', "/people/$p/roles/1"], ['post', "/events/$e/offers"], ['post', '/event-series'], ['post', "/events/$e/documents"], ['post', '/event-templates'], ['delete', '/event-documents/1'], ['post', "/events/$e/divisions"], ['delete', '/units/1'],
             ['post', '/invoices/1/issue'], ['post', '/invoices/1/cancel'], ['post', '/payments/1/assign'], ['post', '/refunds/1/done'], ['post', '/mail-templates/invoice/versions/1/restore'],
-            ['post', '/sender-profiles'], ['post', '/public-submissions/1/accept'], ['post', "/people/$p/anonymise"], ['post', '/automations'], ['delete', '/automations/waitlist_offers'],
+            ['post', '/public-submissions/1/accept'], ['post', "/people/$p/anonymise"], ['post', '/automations'], ['delete', '/automations/waitlist_offers'],
             ['get', '/webhooks'], ['post', '/webhooks']] as [$method, $path]) {
             $this->withToken($read)->json($method, '/api/v1'.$path)->assertForbidden();
         }
@@ -163,7 +163,8 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['bus_seats' => null])->assertOk()->assertJsonPath('data.bus', null);
 
         // A registration is always binding (0.66): no event says otherwise, and nobody can be set to a request.
-        $this->withToken($token)->patchJson("/api/v1/events/{$event->public_id}", ['registration_binding' => false])->assertOk()->assertJsonMissingPath('data.registration_binding');
+        $this->withToken($token)->patchJson("/api/v1/events/{$event->public_id}", ['registration_binding' => false])->assertUnprocessable()->assertJsonValidationErrors(['registration_binding' => 'no longer supported']);
+        $this->withToken($token)->getJson("/api/v1/events/{$event->public_id}")->assertOk()->assertJsonMissingPath('data.registration_binding');
         $this->withToken($token)->patchJson("/api/v1/participations/{$first->id}", ['status' => 'requested'])->assertUnprocessable()->assertJsonValidationErrors('status');
         $this->assertSame('registered', $first->refresh()->status);
 
@@ -572,7 +573,7 @@ class ApiParityTest extends TestCase
         }
     }
 
-    public function test_mail_versions_log_without_personal_links_bad_addresses_and_sender_profiles(): void
+    public function test_mail_versions_log_without_personal_links_bad_addresses_and_the_sender(): void
     {
         $token = $this->token(['mail:read', 'mail:write']);
         $contents = fn (string $subject) => ['subject' => $subject, 'html' => '<p>Hello</p>'];
@@ -612,22 +613,21 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->postJson("/api/v1/bad-addresses/{$point->id}/clear")->assertOk()->assertJsonPath('data.bounced_at', null);
         $this->withToken($token)->postJson("/api/v1/bad-addresses/{$point->id}/clear")->assertNotFound();
 
-        // Sender profiles: reading with mail:read, changing needs settings:write; no passwords anywhere.
-        $account = MailAccount::query()->create(['name' => 'Office', 'smtp_host' => 'smtp.example.org', 'smtp_username' => 'office', 'smtp_password' => 'smtp-secret-1', 'imap_password' => 'imap-secret-2']);
-        $profile = ['name' => 'Office', 'from_name' => 'Example Camp', 'from_address' => 'office@example.org', 'mail_account' => $account->id];
-        $this->withToken($token)->postJson('/api/v1/sender-profiles', $profile)->assertForbidden();
-        $admin = $this->token(['mail:read', 'settings:write']);
-        $this->withToken($admin)->postJson('/api/v1/sender-profiles', ['from_address' => 'office'] + $profile)->assertUnprocessable()->assertJsonValidationErrors('from_address');
-        $this->withToken($admin)->postJson('/api/v1/sender-profiles', ['mail_account' => 999] + $profile)->assertUnprocessable()->assertJsonValidationErrors('mail_account');
-        $id = $this->withToken($admin)->postJson('/api/v1/sender-profiles', $profile)->assertCreated()->assertJsonPath('data.mail_account_name', 'Office')->json('data.id');
-        $changed = $this->withToken($admin)->patchJson("/api/v1/sender-profiles/$id", ['reply_to' => 'team@example.org', 'smtp_password' => 'x'])->assertOk()->assertJsonPath('data.reply_to', 'team@example.org');
-        $this->withToken($admin)->postJson('/api/v1/sender-profiles', ['from_address' => 'second@example.org'] + $profile)->assertUnprocessable()->assertJsonValidationErrors('from_address'); // an installation has one sender
-        $list = $this->withToken($token)->getJson('/api/v1/sender-profiles')->assertOk()->assertJsonCount(1, 'data');
-        foreach ([$changed, $list] as $answer) {
-            $this->assertStringNotContainsString('secret', (string) $answer->getContent());
-            $this->assertStringNotContainsString('password', (string) $answer->getContent());
+        // Who sends: read with mail:read, never changed over the API (the reply-to would send every answer of the families
+        // elsewhere) – the sender is part of the mail account, which only administrators change in the interface. No passwords.
+        $this->withToken($token)->getJson('/api/v1/mail-sender')->assertOk()->assertJsonPath('data', null);
+        $account = MailAccount::query()->create(['name' => 'Office', 'smtp_host' => 'smtp.example.org', 'smtp_username' => 'office', 'smtp_password' => 'smtp-secret-1', 'imap_password' => 'imap-secret-2',
+            'from_name' => 'Example Camp', 'from_address' => 'office@example.org', 'reply_to' => 'team@example.org']);
+        $this->withToken($this->token(['settings:write']))->getJson('/api/v1/mail-sender')->assertForbidden();
+        $sender = $this->withToken($token)->getJson('/api/v1/mail-sender')->assertOk()
+            ->assertExactJson(['data' => ['from_name' => 'Example Camp', 'from_address' => 'office@example.org', 'reply_to' => 'team@example.org', 'mail_account_name' => 'Office']]);
+        $this->assertStringNotContainsString('secret', (string) $sender->getContent());
+        $admin = $this->token(['mail:read', 'mail:write', 'settings:read', 'settings:write']);
+        foreach ([['get', '/sender-profiles', 404], ['post', '/sender-profiles', 404], ['patch', '/sender-profiles/1', 404], ['post', '/mail-sender', 405], ['patch', '/mail-sender', 405], ['put', '/mail-sender', 405]] as [$method, $path, $status]) {
+            $this->withToken($admin)->json($method, '/api/v1'.$path, ['reply_to' => 'elsewhere@example.net'])->assertStatus($status);
         }
-        $this->assertSame('smtp-secret-1', $account->refresh()->smtp_password);
+        $this->withToken($admin)->patchJson('/api/v1/settings', ['reply_to' => 'elsewhere@example.net'])->assertUnprocessable();
+        $this->assertSame(['team@example.org', 'smtp-secret-1'], [$account->refresh()->reply_to, $account->smtp_password]);
     }
 
     public function test_public_forms_and_their_submissions(): void
@@ -687,6 +687,15 @@ class ApiParityTest extends TestCase
         $this->assertSame(1, AuditEvent::query()->where('action', 'privacy.data_exported')->count());
         $full = $this->withToken($this->token(['audit:read', 'people:read', 'health:read']))->getJson($url)->assertOk();
         $this->assertStringContainsString('Nuts', (string) $full->getContent());
+        // Invoices and their payments are finance: an invoice of the person needs finance:read as well; a draft is not in the copy.
+        $invoice = Invoice::query()->create(['payer_id' => $ann->id, 'payer_name' => 'Ann Ash', 'total_cents' => 4200, 'status' => 'draft']);
+        $this->withToken($this->token(['audit:read', 'people:read', 'health:read']))->getJson($url)->assertOk()->assertJsonPath('data.invoices', []);
+        $invoice->forceFill(['status' => 'issued', 'number' => 'R-2027-0042', 'issued_on' => '2027-03-01'])->save();
+        $exports = AuditEvent::query()->where('action', 'privacy.data_exported')->count();
+        $refused = $this->withToken($this->token(['audit:read', 'people:read', 'health:read']))->getJson($url)->assertForbidden();
+        $this->assertStringNotContainsString('R-2027-0042', (string) $refused->getContent());
+        $this->assertSame($exports, AuditEvent::query()->where('action', 'privacy.data_exported')->count(), 'a refused export is not recorded');
+        $this->withToken($this->token(['audit:read', 'people:read', 'health:read', 'finance:read']))->getJson($url)->assertOk()->assertJsonPath('data.invoices.0.number', 'R-2027-0042');
 
         // Anonymise: own scope, preview, reason required, refused while the person has a role.
         $write = $this->token(['privacy:write']);

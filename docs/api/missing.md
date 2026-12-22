@@ -17,7 +17,7 @@ lists what the interfaces offer **less** than the admin interface. MCP tools cal
 | Expense claims, supplier invoices | yes | yes, no receipt or invoice files | yes | files |
 | Accounting reports as files | yes | JSON, CSV, XLSX, PDF | tables only | files over MCP |
 | Letters and labels | yes | yes | part | MCP: PDF only up to 8 MB |
-| Mail accounts | yes | no | no | deliberately interface only; sender profiles exist |
+| Mail accounts | yes | no | no | deliberately interface only, with the sender (administrators); `GET /mail-sender` reads who sends |
 | Own notifications | yes | no | no | personal to the logged-in person |
 | Webhooks | yes | yes | part (list, rename, events, switch, delete) | creating, address and secret are not for an assistant |
 | API tokens, system status, backups, updates, saving the key | yes | no | no | deliberately interface only |

@@ -14,6 +14,10 @@ return new class extends Migration
         Schema::create('mail_accounts', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            // The sender every mail goes out with: an installation has one account and so one sender.
+            $table->string('from_name')->nullable();
+            $table->string('from_address')->nullable();
+            $table->string('reply_to')->nullable();
             $table->string('delivery', 8)->default('smtp'); // smtp (a mail server: of the provider or a relay, login optional) or direct (MX of the recipient)
             $table->string('smtp_host');
             $table->unsignedSmallInteger('smtp_port')->default(465);
@@ -35,21 +39,10 @@ return new class extends Migration
             $table->datetimes();
         });
 
-        Schema::create('sender_profiles', function (Blueprint $table) {
-            $table->id();
-            $table->string('name');
-            $table->string('from_name');
-            $table->string('from_address');
-            $table->string('reply_to')->nullable();
-            $table->foreignId('mail_account_id')->constrained()->restrictOnDelete();
-            $table->datetimes();
-        });
-
         Schema::create('mail_templates', function (Blueprint $table) {
             $table->id();
             $table->string('key')->unique();
             $table->string('name', 200);
-            $table->foreignId('sender_profile_id')->nullable()->constrained()->nullOnDelete();
             $table->string('audience', 16)->default('guardians'); // guardians, person, both
             $table->string('locale', 5); // the language of the installation when the text was written
             $table->string('subject');
@@ -94,7 +87,6 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->foreignId('mail_template_id')->constrained()->restrictOnDelete();
-            $table->foreignId('sender_profile_id')->nullable()->constrained()->nullOnDelete();
             $table->json('recipients'); // {group_ids: [], event_id: null, statuses: [], person_ids: []}
             $table->string('routing', 16)->default('guardians'); // guardians, person, both
             $table->boolean('one_per_family')->default(true);
@@ -114,7 +106,6 @@ return new class extends Migration
         Schema::create('outgoing_mails', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique();
-            $table->foreignId('sender_profile_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('mail_template_id')->nullable()->constrained()->nullOnDelete();
             $table->unsignedInteger('template_version')->nullable();
             $table->foreignId('mailing_id')->nullable()->constrained()->cascadeOnDelete();

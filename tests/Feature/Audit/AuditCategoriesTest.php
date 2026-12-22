@@ -314,7 +314,7 @@ class AuditCategoriesTest extends TestCase
         Audit::record('journal.posted');
         Audit::record('login.failed');
         Audit::record('privacy.anonymised');
-        $token = ApiToken::issue($this->admin, 'test', ['audit:read'])['plain'];
+        $token = ApiToken::issue($this->admin, 'test', ['audit:read', 'finance:read', 'people:read', 'settings:write'])['plain'];
         $all = $this->withToken($token)->getJson('/api/v1/audit')->assertOk();
         $this->assertContains('finance', array_column((array) $all->json('data'), 'category'));
         $actions = fn (string $query) => array_column((array) $this->withToken($token)->getJson('/api/v1/audit?'.$query)->assertOk()->json('data'), 'action');
@@ -323,11 +323,86 @@ class AuditCategoriesTest extends TestCase
         $this->assertSame(['privacy.anonymised', 'login.failed'], $actions('category[]=security&category[]=privacy'));
         $this->withToken($token)->getJson('/api/v1/audit?category=money')->assertUnprocessable()->assertJsonValidationErrors('category.0');
 
-        $mcp = ApiToken::issue($this->admin, 'mcp', ['audit:read'], mcp: true)['plain'];
+        $mcp = ApiToken::issue($this->admin, 'mcp', ['audit:read', 'finance:read'], mcp: true)['plain'];
         $answer = (string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'read_audit_log', 'arguments' => ['category' => 'finance']]])->getContent();
         $this->assertStringContainsString('journal.posted', $answer);
         $this->assertStringNotContainsString('login.failed', $answer);
+    }
+
+    /**
+     * A token reads the log of a category only with the read scope of its area, as a role sees only the log of the areas it
+     * may see: audit:read alone shows nothing. Security and system need settings:write, health data health:read (with the
+     * switch of the token). Naming a category without its scope is refused; MCP passes the call on.
+     */
+    public function test_rest_and_mcp_read_only_the_categories_of_the_scopes_of_the_token(): void
+    {
+        DB::table('audit_events')->delete();
+        $actions = ['security' => 'login.failed', 'people' => 'person.merged', 'events' => 'participation.moved', 'forms' => 'public_form.accepted',
+            'health' => 'person.emergency_contacts_viewed', 'finance' => 'journal.posted', 'mail' => 'mail.failed', 'automations' => 'automation.ran',
+            'privacy' => 'privacy.anonymised', 'system' => 'settings.updated'];
+        foreach ($actions as $category => $action) {
+            $this->assertSame($category, Audit::record($action)->category);
+        }
+        $this->assertSame(AuditCategories::CATEGORIES, array_keys(AuditCategories::SCOPE), 'every category has its scope');
+        $categories = $this->apiCategories(...);
+
+        $this->assertSame([], $categories([]), 'audit:read alone reads no category');
+        $this->assertEqualsCanonicalizing(['people', 'forms', 'privacy'], $categories(['people:read']));
+        $this->assertSame(['events'], $categories(['events:read']));
+        $this->assertSame(['finance'], $categories(['finance:read']));
+        $this->assertSame(['mail'], $categories(['mail:read']));
+        $this->assertSame(['automations'], $categories(['automations:read']));
+        $this->assertEqualsCanonicalizing(['security', 'system'], $categories(['settings:write']));
+        $this->assertSame(['health'], $categories(['health:read']));
+        $this->assertEqualsCanonicalizing(AuditCategories::CATEGORIES, $categories(ApiToken::SCOPES));
+        // Writing an area without reading it is no way around: writing needs reading (TokenScopes), and the log asks for reading.
+        $this->assertSame([], $categories(['finance:write', 'events:write', 'mail:write']));
+        $this->assertSame(['finance'], $categories(['finance:read', 'people:read'], '?category=finance'));
+
+        // Health data: not without the switch of the token, even with the scope.
+        $noSwitch = ApiToken::issue($this->admin, 'test', ['audit:read', 'health:read'], healthData: false)['plain'];
+        $this->assertSame([], array_column((array) $this->withToken($noSwitch)->getJson('/api/v1/audit')->assertOk()->json('data'), 'category'));
+
+        // Naming a category without its scope is refused (403), also among allowed ones; an unknown one stays 422.
+        $finance = ApiToken::issue($this->admin, 'test', ['audit:read', 'finance:read'])['plain'];
+        foreach (['security', 'system', 'health', 'people', 'forms', 'privacy', 'events', 'mail', 'automations', 'finance,security'] as $category) {
+            $this->withToken($finance)->getJson('/api/v1/audit?category='.$category)->assertForbidden();
+        }
+        $this->withToken($noSwitch)->getJson('/api/v1/audit?category=health')->assertForbidden();
+        $this->withToken($finance)->getJson('/api/v1/audit?category=money')->assertUnprocessable();
+        $this->withToken(ApiToken::issue($this->admin, 'test', ['finance:read'])['plain'])->getJson('/api/v1/audit')->assertForbidden();
+
+        // MCP: the same categories and the same refusal.
+        Settings::set('ai_processing', 'all');
+        $mcp = ApiToken::issue($this->admin, 'mcp', ['audit:read', 'finance:read'], mcp: true)['plain'];
+        $call = fn (array $arguments) => $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'read_audit_log', 'arguments' => $arguments]]);
+        $answer = (string) $call([])->assertOk()->getContent();
+        $this->assertStringContainsString('journal.posted', $answer);
+        foreach (['login.failed', 'person.merged', 'emergency_contacts_viewed', 'settings.updated', 'privacy.anonymised'] as $hidden) {
+            $this->assertStringNotContainsString($hidden, $answer);
+        }
+        $refused = $call(['category' => 'security']);
+        $this->assertTrue((bool) $refused->json('result.isError'));
+        $this->assertStringContainsString('403', (string) json_encode($refused->json('result.content')));
+    }
+
+    /**
+     * The categories of the entries a token with audit:read and these scopes reads over REST.
+     *
+     * @param  list<string>  $scopes
+     * @return list<string>
+     */
+    private function apiCategories(array $scopes, string $query = ''): array
+    {
+        $token = ApiToken::issue($this->admin, 'test', ['audit:read', ...$scopes])['plain'];
+        $categories = [];
+        foreach ((array) $this->withToken($token)->getJson('/api/v1/audit'.$query)->assertOk()->json('data') as $entry) {
+            $categories[] = is_array($entry) && is_string($entry['category'] ?? null) ? $entry['category'] : '';
+        }
+
+        return array_values(array_unique($categories));
     }
 
     public function test_time_filters_take_local_times_and_days(): void
@@ -340,7 +415,7 @@ class AuditCategoriesTest extends TestCase
         $insert('system.before', '2027-07-31 21:30:00'); // 23:30 on 31 July in Vienna (filtered out below)
         $early = $insert('system.early', '2027-07-31 22:30:00');   // 00:30 on 1 August
         $late = $insert('system.late', '2027-08-01 21:30:00');     // 23:30 on 1 August
-        $token = ApiToken::issue($this->admin, 'test', ['audit:read', 'people:read'])['plain'];
+        $token = ApiToken::issue($this->admin, 'test', ['audit:read', 'people:read', 'settings:write'])['plain'];
         $actions = fn (string $query) => array_column((array) $this->withToken($token)->getJson('/api/v1/audit?'.$query)->assertOk()->json('data'), 'action');
 
         $this->assertSame(['system.late', 'system.early'], $actions('from=2027-08-01T00:00'), 'local time without an offset');

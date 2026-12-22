@@ -54,6 +54,7 @@ use App\Http\Controllers\Api\UpdateHistoryController;
 use App\Http\Controllers\Api\WebhooksController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\Idempotency;
+use App\Http\Middleware\RefuseGoneFields;
 use App\Http\Middleware\RequiresAccounting;
 use App\Http\Middleware\RequiresChildren;
 use App\Http\Middleware\RequiresLetters;
@@ -67,7 +68,8 @@ Route::prefix('v1/public')->group(function () {
     Route::post('/forms/{slug}', [PublicController::class, 'submit'])->middleware('throttle:public-form');
 });
 
-Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Idempotency::class])->group(function () {
+// A field the admin interface no longer has is refused with 422 (RefuseGoneFields, the list in GoneFields).
+Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', RefuseGoneFields::class, Idempotency::class])->group(function () {
     Route::get('/me', [MeController::class, 'show']);
 
     Route::get('/people', [PeopleController::class, 'index']);
@@ -371,9 +373,8 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     });
     Route::get('/bad-addresses', [MailLogController::class, 'badAddresses']);
     Route::post('/bad-addresses/{address}/clear', [MailLogController::class, 'clearBadAddress'])->whereNumber('address');
-    Route::get('/sender-profiles', [MailLogController::class, 'senderProfiles']);
-    Route::post('/sender-profiles', [MailLogController::class, 'createSenderProfile']);
-    Route::patch('/sender-profiles/{profile}', [MailLogController::class, 'updateSenderProfile'])->whereNumber('profile');
+    // Who sends: read only. The sender is part of the mail account, which only administrators change in the interface.
+    Route::get('/mail-sender', [MailLogController::class, 'sender']);
 
     Route::get('/public-forms', [PublicFormsController::class, 'index']);
     Route::get('/public-submissions', [PublicFormsController::class, 'submissions']);

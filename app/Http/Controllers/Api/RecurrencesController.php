@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Event;
 use App\Models\EventRecurrence;
+use App\Support\Api\Fields\ApiFields;
+use App\Support\Api\Fields\RecurrenceFields;
 use App\Support\Auth\Permissions;
 use App\Support\Calendar\RecurrenceRule;
 use App\Support\Calendar\Recurrences;
@@ -45,6 +47,7 @@ class RecurrencesController extends ApiController
      * (a day) or count (number of dates with the event itself). What is not given follows the event (its weekday, day,
      * position in the month). dry_run answers with the days only.
      */
+    #[ApiFields(RecurrenceFields::class, create: true)]
     public function store(Request $request): JsonResponse
     {
         $this->scope('events:write');
@@ -65,6 +68,7 @@ class RecurrencesController extends ApiController
      * or booking names them (removed); otherwise they stay (kept, with the reason). Days without a date get one (added),
      * copied from the last date before "from". dry_run shows this without changing anything.
      */
+    #[ApiFields(RecurrenceFields::class, create: false)]
     public function update(Request $request, int $recurrence): JsonResponse
     {
         $this->scope('events:write');

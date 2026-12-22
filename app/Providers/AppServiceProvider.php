@@ -11,6 +11,7 @@ use App\Http\Middleware\RequiresAccounting;
 use App\Http\Middleware\RequiresLetters;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\Api\Fields\ApiFields;
 use App\Support\Api\GoneFields;
 use App\Support\Api\Presenter;
 use App\Support\Auth\PersonGuard;
@@ -35,6 +36,7 @@ use App\Support\Webhooks\Webhooks;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\Operation;
+use Dedoc\Scramble\Support\Generator\RequestBodyObject;
 use Dedoc\Scramble\Support\Generator\Response as ScrambleResponse;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Dedoc\Scramble\Support\RouteInfo;
@@ -216,6 +218,15 @@ class AppServiceProvider extends ServiceProvider
         Scramble::configure()->withDocumentTransformers(fn (OpenApi $openApi) => $openApi->secure(SecurityScheme::http('bearer')))
             // The endpoints of the accounting and of its parts (0.33), and those of the letters, answer 409 while they are switched off.
             ->withOperationTransformers(function (Operation $operation, RouteInfo $route): void {
+                // The body of creating and changing: described once (ApiFields), the MCP tools read the same description.
+                $action = $route->route->getActionName();
+                if (str_contains($action, '@') && method_exists(Str::before($action, '@'), Str::after($action, '@'))) {
+                    $attribute = (new \ReflectionMethod(Str::before($action, '@'), Str::after($action, '@')))->getAttributes(ApiFields::class)[0] ?? null;
+                    if ($attribute !== null) {
+                        $fields = $attribute->newInstance();
+                        $operation->addRequestBodyObject(RequestBodyObject::make()->setContent('application/json', $fields->fields::openApi($fields->create)));
+                    }
+                }
                 // Fields the admin interface no longer has: refused with 422 (RefuseGoneFields).
                 if (($gone = GoneFields::of($route->route->getActionName())) !== []) {
                     $operation->description(trim($operation->description."\n\nNo longer supported (answers 422): ".implode(', ', array_map(fn (string $path): string => '`'.$path.'`', array_keys($gone))).'.'));

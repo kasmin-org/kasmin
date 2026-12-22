@@ -7,6 +7,8 @@ use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldSection;
 use App\Models\PersonFieldValue;
+use App\Support\Api\Fields\ApiFields;
+use App\Support\Api\Fields\PersonFieldFields;
 use App\Support\Fields\ChoiceList;
 use App\Support\People\CoreFields;
 use App\Support\People\PersonFields;
@@ -78,20 +80,7 @@ class PersonFieldsController extends ApiController
     }
 
     /** Creates a custom field. */
-    #[BodyParameter('name', 'Name of the field (unique, at most 150 characters).', required: true, type: 'string')]
-    #[BodyParameter('type', 'text, number, date, choice or auto_number; not changeable once the field has values.', required: true, type: 'string')]
-    #[BodyParameter('multiple', 'Choice: several at once. Back to one only while nobody has more than one.', type: 'boolean')]
-    #[BodyParameter('choices', 'Choice: the whole list (up to 200), each a label or {id, label, with_text, means_none}. An id renames that choice and changes no value; without an id the choice with this label is meant, else it is new; what is left out is deleted, or only no longer offered while people have it.', type: 'array')]
-    #[BodyParameter('help', 'Help text below the field.', type: 'string')]
-    #[BodyParameter('required', 'Required on the person page and in the API.', type: 'boolean')]
-    #[BodyParameter('active', 'Switched off, the field is hidden everywhere and keeps its values.', type: 'boolean')]
-    #[BodyParameter('sort', 'Order of the fields.', type: 'integer')]
-    #[BodyParameter('view_area', 'Who sees and edits the field: people (everybody with access to people, default), health or finance (only who may see health data or finance). Its scope is needed to read it, the write scope of the area to change its values.', type: 'string')]
-    #[BodyParameter('number_format', 'Automatic number: format with {number} or {number:4} exactly once and optionally {year}, e.g. M-{number:4}.', type: 'string')]
-    #[BodyParameter('next_number', 'Automatic number: the next number to give out.', type: 'integer')]
-    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first lasting membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual). Only for an automatic number.', type: 'string')]
-    #[BodyParameter('portal', 'In the portal: hidden (default), visible or editable by the person (legal guardians for their children).', type: 'string')]
-    #[BodyParameter('section', 'The section (heading) the field is shown under: id or exact name, see GET /person-field-sections; null: none ("More details").', type: 'string')]
+    #[ApiFields(PersonFieldFields::class, create: true)]
     public function store(Request $request): JsonResponse
     {
         $this->scope('settings:write');
@@ -102,20 +91,7 @@ class PersonFieldsController extends ApiController
     }
 
     /** Changes a custom field; only the fields given change. */
-    #[BodyParameter('name', 'Name of the field (unique, at most 150 characters).', required: false, type: 'string')]
-    #[BodyParameter('type', 'text, number, date, choice or auto_number; not changeable once the field has values.', required: false, type: 'string')]
-    #[BodyParameter('multiple', 'Choice: several at once. Back to one only while nobody has more than one.', type: 'boolean')]
-    #[BodyParameter('choices', 'Choice: the whole list (up to 200), each a label or {id, label, with_text, means_none}. An id renames that choice and changes no value; without an id the choice with this label is meant, else it is new; what is left out is deleted, or only no longer offered while people have it.', type: 'array')]
-    #[BodyParameter('help', 'Help text below the field.', type: 'string')]
-    #[BodyParameter('required', 'Required on the person page and in the API.', type: 'boolean')]
-    #[BodyParameter('active', 'Switched off, the field is hidden everywhere and keeps its values.', type: 'boolean')]
-    #[BodyParameter('sort', 'Order of the fields.', type: 'integer')]
-    #[BodyParameter('view_area', 'Who sees and edits the field: people (everybody with access to people, default), health or finance (only who may see health data or finance). Its scope is needed to read it, the write scope of the area to change its values.', type: 'string')]
-    #[BodyParameter('number_format', 'Automatic number: format with {number} or {number:4} exactly once and optionally {year}, e.g. M-{number:4}.', type: 'string')]
-    #[BodyParameter('next_number', 'Automatic number: the next number to give out.', type: 'integer')]
-    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first lasting membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual). Only for an automatic number.', type: 'string')]
-    #[BodyParameter('portal', 'In the portal: hidden (default), visible or editable by the person (legal guardians for their children).', type: 'string')]
-    #[BodyParameter('section', 'The section (heading) the field is shown under: id or exact name, see GET /person-field-sections; null: none ("More details").', type: 'string')]
+    #[ApiFields(PersonFieldFields::class, create: false)]
     public function update(Request $request, string $field): JsonResponse
     {
         $this->scope('settings:write');

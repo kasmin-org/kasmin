@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_person')]
-#[Description('Creates a person (optionally a child with its legal guardian, who gets its own record and login; every child has exactly one legal guardian, a second one given as guardian2_… becomes an emergency contact of the child). Recorded as an import batch that can be rolled back.')]
+#[Description('Creates a person (optionally a child with its legal guardian, who gets its own record and login; every child has exactly one legal guardian, a second one given as guardian2_… becomes an emergency contact of the child), with groups and a membership (type, first and last day; no joining fee). Recorded as an import batch of the source "api" that can be rolled back; search_people with source "api" and the source_id finds the person again. For many people use import_preview and import_people.')]
 class CreatePerson extends ApiTool
 {
     public const ENDPOINT = ['POST', '/people'];
@@ -33,6 +33,14 @@ class CreatePerson extends ApiTool
             'first_name' => $schema->string()->description('first name')->required(),
             'last_name' => $schema->string()->description('last name')->required(),
             'birth_date' => $schema->string()->description('date of birth YYYY-MM-DD'),
+            'gender' => $schema->string()->enum(['female', 'male', 'diverse', 'unspecified'])->description('gender'),
+            'source_id' => $schema->string()->description('the id of the person in the old system: a second call with it updates instead of creating again'),
+            'groups' => $schema->string()->description('names of groups filled by hand, divided by commas (a missing group is created)'),
+            'membership_type' => $schema->string()->description('id or exact name of a membership type, see list_membership_types'),
+            'membership_start' => $schema->string()->description('first day of the membership YYYY-MM-DD (default today)'),
+            'membership_end' => $schema->string()->description('last day of the membership YYYY-MM-DD'),
+            'memberships' => $schema->string()->description('a history instead: "type:first day:last day;…"'),
+            'notes' => $schema->string()->description('notes of the administration'),
             'email' => $schema->string()->description('the one e-mail address of the person (adults): login, information, invoices; one person per address'),
             'mobile' => $schema->string()->description('the one mobile number of the person'),
             'guardian1_first_name' => $schema->string()->description('legal guardian of a child, first name'),

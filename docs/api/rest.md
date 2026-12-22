@@ -93,16 +93,24 @@ Every route is listed here; behaviour that is not obvious is noted.
 ### People (`people:read` / `people:write`)
 
 - `GET|POST /people`, `GET|PATCH /people/{id}`: search with `search`, `group`, `updated_since`, `age_from`, `age_to`, `age_on`, `newsletter`,
-  `events_min`, `events_max`, `events_series`, `events_kind`, and `field` with `field_value` or `field_from`/`field_to`. `POST` takes the fields of one
-  import row, `email`, `mobile`, `country` (ISO 3166-1) and custom fields as `fields`; it is recorded as an import that can be rolled back.
-  A `membership_type` creates the membership without a joining fee. Every person has one e-mail address, which is also the login:
-  another person's address answers `422`, a confirmed address is changed by the person in the portal, and a token never gives a person
-  with an admin role a new address.
+  `events_min`, `events_max`, `events_series`, `events_kind`, `field` with `field_value` or `field_from`/`field_to`, the filters of the list of
+  people (`membership` `running`/`future`/`ended`/`none` on `member_on` or from `member_on` to `member_until`, `membership_type`,
+  `membership_kind`, `member_years_min`, `children`, `guardians`, `reach` `post`/`email`/`unreachable`, `overlaps`) and `source` with
+  `source_id` (the people an import made of these rows). Every person has `membership` (`status`, `day`, `joined_on`, `left_on`, worked out from
+  the memberships); one person also `sources`. `POST` takes the fields of one import row, `email`, `mobile`, `country` (ISO 3166-1) and
+  custom fields as `fields`; it is recorded as an import of the source `api` that can be rolled back. `membership_type` with
+  `membership_start` and `membership_end` (or a history in `memberships`) creates the membership without a joining fee. Every person has
+  one e-mail address, which is also the login: another person's address answers `422`, a confirmed address is changed by the person in the
+  portal, and a token never gives a person with an admin role a new address.
+- Change several: `POST /people/change` (`people`: up to 200 ids, `postal_mail`, `fields`, `dry_run`) – as *Change* in the list of people: only
+  custom fields of the kinds text, number, date and choice of the area people, never unique ones; the answer has `changed` and `refused`
+  (reason and names).
 - Legal guardian (one per child): `GET|POST /people/{id}/guardians`, `PUT /people/{id}/guardian` (change; the old guardianship ends yesterday),
   `DELETE /people/{id}/guardians/{guardian}`. Emergency contacts (also need `health:read` / `health:write`):
   `GET|PUT /people/{id}/emergency-contacts`.
 - Memberships: `GET|POST /people/{id}/memberships`, `PATCH|DELETE /people/{id}/memberships/{number}`, `POST /memberships/end` (many people at once). A new
-  membership of another type ends the running one the day before. Types: `GET|POST /membership-types`, `PATCH /membership-types/{type}`.
+  membership of another type ends the running one the day before. `PATCH` corrects the days and the `type`; a membership for the duration of
+  an event follows its registration (`422`). Types: `GET|POST /membership-types`, `PATCH /membership-types/{type}`.
 - Roles (read `people:read`, change `roles:write`; never the role administrator): `GET /roles`, `GET|POST /people/{id}/roles`,
   `DELETE /people/{id}/roles/{number}`.
 - Login (`people:read`; lock and unlock need `logins:write`): `GET /people/{id}/login`, `POST /people/{id}/login/lock` (`reason`, required),
@@ -112,7 +120,8 @@ Every route is listed here; behaviour that is not obvious is noted.
   (next automatic numbers), sections `GET|POST /person-field-sections`, `PATCH|DELETE /person-field-sections/{section}`, fixed fields
   `GET /person-core-fields`, `PATCH /person-core-fields/{key}`. A field of the area *health* or *finance* also needs that area's scope.
 - Duplicates: `GET /duplicates`, `POST /duplicates/merge` (cannot be undone), `POST /duplicates/dismiss`.
-- Groups: `GET|POST /groups`, `GET|PATCH|DELETE /groups/{group}`, `POST /groups/{group}/members`, `DELETE /groups/{group}/members/{person}`.
+- Groups: `GET|POST /groups`, `GET|PATCH|DELETE /groups/{group}`, `POST /groups/{group}/members` (`person`, or `people` with up to 1000 ids),
+  `DELETE /groups/{group}/members/{person}`.
   Groups with rules have `kind` `dynamic` and a `filter` (blocks with `match` `all`/`any`, `rules`, `not`; fields `age`, `events`, `membership`, `role`,
   `group`, `newsletter`, `person_field`; at most three levels and 50 rules). Deleting a group that forms are only for answers `409` naming them;
   send `confirm=true` to go on.
@@ -120,9 +129,12 @@ Every route is listed here; behaviour that is not obvious is noted.
   `GET /people/{id}/forms`, `GET|PATCH /people/{id}/forms/{form}` (confidential answers need `health:read` / `health:write`).
 - Newsletter: `GET|PATCH /newsletter` (`settings:write`), `GET /newsletter/subscribers`, `GET|PUT /people/{id}/newsletter`.
 - Import (`import:write`): `GET /imports`, `POST /imports/people/preview`, `POST /imports/people/families`, `POST /imports/people`,
-  `POST /imports/{number}/continue`, `POST /imports/{number}/rollback`. Custom fields are columns `field:<key, id or name>`. A long import
-  works in blocks: `POST /imports/people` answers `202` with `status` `running`; call `continue` until it answers `200`
-  (the cron job also goes on by itself). One import at a time: another `POST` answers `409`.
+  `POST /imports/{number}/continue`, `POST /imports/{number}/rollback`, `GET /imports/{number}/people` (also `people:read`: the person id of every
+  `source_id`). Custom fields are columns `field:<key, id or name>`; the description of the dry run lists every column. The dry run answers a
+  `preview_id` (kept 24 hours for the token): `POST /imports/people` takes it instead of the rows, and a dry run that ran out of time
+  (`complete` `false`) goes on with `preview_id` and `from`; `only_problems` and `limit` shorten the answer. A long import works in blocks:
+  `POST /imports/people` answers `202` with `status` `running`; call `continue` until it answers `200` (the cron job also goes on by itself).
+  One import at a time: another `POST` answers `409`.
 - Public forms (read, accept, reject): `GET /public-forms`, `GET /public-submissions`, `POST /public-submissions/{number}/accept`,
   `POST /public-submissions/{number}/reject`.
 - Privacy: `GET /consents`, `GET /deletion-requests` (`audit:read`), `GET /people/{id}/export` (`audit:read` and `people:read`, logged),
@@ -161,7 +173,8 @@ Every route is listed here; behaviour that is not obvious is noted.
 - Event folder (PDF, one page per participant; `events:read` and `health:read`): `GET /events/{id}/folder` at once for up to 30
   participants (more: `422`, `too_large`), otherwise in the background: `POST /events/{id}/folder/jobs`, `GET /event-folder/jobs/{number}`,
   `POST /event-folder/jobs/{number}/continue`, `GET /event-folder/jobs/{number}/download` (`409` while it is made, `410` a day after it was finished).
-- Reports: `GET /statistics`, `GET /statistics/age-groups` (also `people:read`), `GET /dashboard` (money figures only with `finance:read`).
+- Reports: `GET /statistics` (members on `members_on`, or from `members_on` to `members_until`), `GET /statistics/age-groups` (also `people:read`),
+  `GET /dashboard` (money figures only with `finance:read`).
 
 ### Invoices and payments (`finance:read` / `finance:write`)
 

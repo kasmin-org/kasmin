@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('add_group_member')]
-#[Description('Adds a person to a manual group.')]
+#[Description('Adds a person (person) or many people at once (people: up to 1000 ids) to a manual group; with people the answer says how many were added and which ids are unknown. Groups by rules and of events fill themselves.')]
 class AddGroupMember extends ApiTool
 {
     public const ENDPOINT = ['POST', '/groups/{group}/members'];
@@ -32,7 +32,8 @@ class AddGroupMember extends ApiTool
     {
         return [
             'id' => $schema->integer()->description('group id')->required(),
-            'person' => $schema->string()->description('person id')->required(),
+            'person' => $schema->string()->description('person id (or people)'),
+            'people' => $schema->array()->items($schema->string())->description('person ids, up to 1000 (instead of person)'),
         ];
     }
 }

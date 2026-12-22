@@ -57,31 +57,89 @@ use RuntimeException;
  * export can be imported again without duplicates; every import is a batch that can be rolled back as long as
  * nothing was changed afterwards.
  *
- * Row fields (all optional except names): source_id, first_name, last_name, birth_date, gender, email,
- * mobile (the one e-mail address and mobile number of the person), street, postal_code, city, country, family (rows of one
- * family: recognises the same legal guardians without e-mail address; families are not stored), groups (comma-separated),
- * membership_type, membership_start, membership_end (the days of joining and leaving; without a type: the first type of the
- * list), guardian1_first_name, guardian1_last_name, guardian1_email,
- * guardian1_mobile (the legal guardian of the child), guardian2_… (same; becomes an emergency contact of the child),
- * guardian1_name / guardian2_name (full name in one field), participations
- * ("Event title:role:status;…"), custom fields as "field:<internal key, id or exact name>" (an empty cell
- * leaves the value as it is) and postal_mail (yes/no: letters instead of mails; empty: a new person without e-mail
- * address and without legal guardians gets letters, an existing one keeps what it has).
+ * The columns of a row and their formats are described in COLUMNS (also the text of the API and of MCP).
  */
 class PeopleImporter
 {
     /** Prefix of the columns of custom fields, e.g. "field:member_number". */
     public const FIELD_PREFIX = 'field:';
 
+    /**
+     * The kind of the ids of the source that name a legal guardian without e-mail address by the family of the file and its name:
+     * a file in parts (or imported again) finds the same person.
+     */
+    private const string GUARDIAN_ID = 'guardian';
+
+    /** Marks a row whose family comes from the file (not one Kasmin worked out within the file, which counts its rows). */
+    private const string FAMILY_GIVEN = '_family_given';
+
     /** Kind of the import records that keep the custom fields of a person before the import. */
     private const string FIELD_RECORD = 'person_field_values';
+
+    /**
+     * What every column takes, in the words of the API description and of the MCP tools – one source for both. Every column is
+     * optional except the names; an empty cell leaves what a person has as it is.
+     */
+    public const array COLUMNS = [
+        'source_id' => 'the id of the row in the source (at most 191 characters): the same source and source_id update the person instead of creating it again',
+        'first_name' => 'first name (required, at most 120 characters)',
+        'last_name' => 'last name (required, at most 120 characters)',
+        'birth_date' => 'date of birth, YYYY-MM-DD, DD.MM.YYYY or DD/MM/YYYY; without source_id the names with the date of birth find a person again',
+        'gender' => 'female, male, diverse or unspecified (also f, w, m, d, x and the words of the admin interface)',
+        'email' => 'the one e-mail address of an adult (login; one person per address); not stored for a child',
+        'mobile' => 'the one mobile number (digits, spaces and + ( ) / . -)',
+        'street' => 'street and house number (at most 200 characters)',
+        'postal_code' => 'postal code: letters, digits, spaces and hyphens, at most 16',
+        'city' => 'city (at most 120 characters)',
+        'country' => 'two letters (ISO 3166-1 alpha-2), e.g. AT',
+        'family' => 'the same value in the rows of one family: their legal guardians without e-mail address are recognised as the same people, also in a later file of the same source',
+        'groups' => 'names of groups filled by hand, divided by commas (a missing group is created)',
+        'membership_type' => 'id or exact name of a membership type; with membership_start and membership_end its first and last day (imported again: corrects the latest membership of the type)',
+        'membership_start' => 'first day of the membership (a date); without membership_type: the first type of the list',
+        'membership_end' => 'last day of the membership (a date)',
+        'memberships' => 'a history of memberships "type:first day:last day;…", e.g. "Regular member:2015-01-01:2018-12-31;Regular member:2021-01-01:" (imported again: the membership of the type with the same first day)',
+        'guardian1_first_name' => 'first name of the one legal guardian of a child (makes the row a child; the legal guardian also pays)',
+        'guardian1_last_name' => 'last name of the legal guardian (default: the one of the child)',
+        'guardian1_name' => 'first and last name of the legal guardian in one cell (the last word is the last name)',
+        'guardian1_email' => 'e-mail address of the legal guardian (recognises the person)',
+        'guardian1_mobile' => 'mobile number of the legal guardian (without e-mail address: with the names it recognises the person)',
+        'guardian2_first_name' => 'a second legal guardian: becomes an emergency contact of the child, with guardian2_mobile (the same for _last_name, _name, _email, _mobile)',
+        'participations' => 'past participations "event:role:status;…" – the event by its id (see list_events) or its exact title (refused when several events have it), the role by its name (default: the first role for participants), the status default attended',
+        'postal_mail' => 'yes or no: letters instead of mails; empty: a new adult without e-mail address gets letters',
+        'notes' => 'notes of the administration (at most 5000 characters)',
+        self::FIELD_PREFIX.'<field>' => 'a custom field by its internal key, id or exact name (see list_person_fields); dates and choices as in the admin interface, several choices divided by ";"',
+    ];
+
+    /** COLUMNS as one text: "name: what it takes; …". */
+    public static function columnsText(): string
+    {
+        return implode('; ', array_map(fn (string $column, string $text) => $column.': '.$text, array_keys(self::COLUMNS), self::COLUMNS));
+    }
 
     public const FIELDS = [
         'source_id', 'first_name', 'last_name', 'birth_date', 'gender', 'email', 'mobile', 'street', 'postal_code', 'city', 'country',
         'family', 'groups', 'membership_type', 'membership_start', 'membership_end',
         'guardian1_first_name', 'guardian1_last_name', 'guardian1_email', 'guardian1_mobile',
         'guardian2_first_name', 'guardian2_last_name', 'guardian2_email', 'guardian2_mobile', 'participations',
-        'guardian1_name', 'guardian2_name', 'postal_mail',
+        'guardian1_name', 'guardian2_name', 'postal_mail', 'notes', 'memberships',
+    ];
+
+    /**
+     * The longest value of a column: the same limits as POST /people and the database, so that the dry run finds a value that
+     * is too long – not the import, where it would stop the block of the row.
+     */
+    public const array LENGTHS = [
+        'source_id' => 191, 'first_name' => 120, 'last_name' => 120, 'email' => 254, 'street' => 200, 'postal_code' => 16, 'city' => 120,
+        'guardian1_first_name' => 120, 'guardian1_last_name' => 120, 'guardian1_email' => 254,
+        'guardian2_first_name' => 120, 'guardian2_last_name' => 120, 'guardian2_email' => 254, 'notes' => 5000,
+    ];
+
+    /** The values of the column gender, and what else a file may say for them (upper and lower case do not matter). */
+    public const array GENDERS = [
+        'female' => ['f', 'w', 'weiblich', 'frau', 'woman'],
+        'male' => ['m', 'männlich', 'maennlich', 'mann', 'man'],
+        'diverse' => ['d', 'x', 'divers', 'other'],
+        'unspecified' => ['u', 'keine angabe', 'not specified', 'unknown', '-'],
     ];
 
     /** @var array<string, int> legal guardians created or found during the import (ids), by guardian key – kept between the blocks */
@@ -142,16 +200,30 @@ class PeopleImporter
     }
 
     /**
-     * Dry run: what would be created, updated or skipped, with validation errors per row.
+     * Dry run: what would be created, updated or skipped, with validation errors per row. With a time budget it stops when the
+     * budget is used up ("checked": the number of the last row it checked) and goes on from a row with $from (0: the first) –
+     * thousands of rows take longer than a request of a web hosting may.
      *
      * @param  list<array<string, mixed>>  $rows
-     * @return array{rows: list<array{row: int, action: string, name: string, messages: list<string>}>, summary: array<string, int>, families: list<array<string, mixed>>}
+     * @return array{rows: list<array{row: int, action: string, name: string, messages: list<string>}>, summary: array<string, int>, families: list<array<string, mixed>>, checked: int}
      */
-    public function plan(array $rows, string $source): array
+    public function plan(array $rows, string $source, ?TimeBudget $budget = null, int $from = 0): array
     {
         $result = [];
         $summary = ['create' => 0, 'update' => 0, 'error' => 0];
-        foreach ($rows as $i => $raw) {
+        $emails = []; // the e-mail addresses of the adults of the file so far: a second row with one is told so now
+        foreach (array_slice($rows, 0, max(0, $from)) as $i => $raw) {
+            $email = is_string($raw['email'] ?? null) ? EmailAddress::normalise($raw['email']) : '';
+            if ($email !== '' && ! self::isChildRow($raw)) {
+                $emails[$email] ??= $i + 1;
+            }
+        }
+        $checked = min(count($rows), max(0, $from));
+        foreach (array_slice($rows, max(0, $from), null, true) as $i => $raw) {
+            if ($budget?->over() === true && $result !== []) {
+                break;
+            }
+            $checked = $i + 1;
             $row = $this->normalise($raw);
             $messages = $this->validate($row, $source);
             if ($messages !== []) {
@@ -163,10 +235,20 @@ class PeopleImporter
             $existing = $this->find($row, $source);
             $action = $existing !== null ? 'update' : 'create';
             $summary[$action]++;
-            $result[] = ['row' => $i + 1, 'action' => $action, 'name' => $row['first_name'].' '.$row['last_name'], 'messages' => $this->notes($row)];
+            $notes = $this->notes($row);
+            $email = is_string($row['email'] ?? null) ? $row['email'] : '';
+            if ($email !== '' && ! self::isChildRow($row)) {
+                if (isset($emails[$email])) {
+                    $notes[] = "e-mail address {$email} is the address of row {$emails[$email]} too: one person per address – not stored for this row";
+                } elseif (Logins::takenByOther($email, $existing?->id)) {
+                    $notes[] = "e-mail address {$email} belongs to another person – not stored";
+                }
+                $emails[$email] ??= $i + 1;
+            }
+            $result[] = ['row' => $i + 1, 'action' => $action, 'name' => $row['first_name'].' '.$row['last_name'], 'messages' => $notes];
         }
 
-        return ['rows' => $result, 'summary' => $summary, 'families' => app(FamilyBuilder::class)->suggest($rows)];
+        return ['rows' => $result, 'summary' => $summary, 'families' => $from === 0 ? app(FamilyBuilder::class)->suggest($rows) : [], 'checked' => $checked];
     }
 
     /**
@@ -432,6 +514,7 @@ class PeopleImporter
 
                 continue;
             }
+            $row[self::FAMILY_GIVEN] = filled($row['family'] ?? null);
             $row['family'] ??= $families[$i] ?? null;
             $this->rowMessages = [];
             $created = $this->importRow($row, $batch->source);
@@ -527,7 +610,7 @@ class PeopleImporter
             'country' => Countries::normalise($row['country'] ?? null)], fn ($v) => $v !== null && $v !== '');
         $attributes = array_filter([
             'first_name' => $row['first_name'], 'last_name' => $row['last_name'], 'birth_date' => $row['birth_date'] ?? null,
-            'gender' => $row['gender'] ?? null,
+            'gender' => $row['gender'] ?? null, 'notes' => $row['notes'] ?? null,
         ], fn ($v) => $v !== null && $v !== '') + $address;
         $fieldValues = $this->fieldValues($row);
         // A number from the file is taken as it is: no automatic number is given out for that field first.
@@ -549,11 +632,15 @@ class PeopleImporter
         // child (name, phone, e-mail address), without access.
         $given = array_values(array_filter([1, 2], fn (int $n) => ! empty($row["guardian{$n}_first_name"]) || ! empty($row["guardian{$n}_email"])));
         $isChild = $given !== [];
-        // The address of an adult is its login address (0.34), unless another person logs in with it already.
+        // The address of an adult is its login address, unless another person logs in with it already. A child is reached
+        // through its legal guardian: the address of its row is not stored, and the row says so.
         $this->contacts($person, $isChild ? null : ($row['email'] ?? null), $row['mobile'] ?? null);
+        if ($isChild && filled($row['email'] ?? null)) {
+            $this->rowMessages[] = self::childEmailNote();
+        }
         if ($isChild) {
             $given = $this->familyFirst($row, $given);
-            $guardian = $this->guardian($row, $given[0]);
+            $guardian = $this->guardian($row, $given[0], $person);
             $family = isset($row['family']) && is_scalar($row['family']) ? (string) $row['family'] : null;
             if ($family !== null) {
                 $this->familyGuardians[$family] ??= $guardian->id;
@@ -623,12 +710,20 @@ class PeopleImporter
         return $email !== '' ? 'mail:'.$email : 'name:'.Str::lower($text("guardian{$n}_first_name").'|'.$last.'|'.$family);
     }
 
-    /** @param  array<string, mixed>  $row */
-    private function guardian(array $row, int $n): Person
+    /**
+     * The legal guardian of a row: the one of this file so far, else a person with its e-mail address, else – for a guardian
+     * without one – the legal guardian the child already has with this name (the same file imported again), a person with its
+     * mobile number and first name, or the one an earlier import of the same source and family created (a file in parts);
+     * a new person only when none of them fits.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function guardian(array $row, int $n, Person $child): Person
     {
         $first = trim((string) ($row["guardian{$n}_first_name"] ?? ''));
         $last = trim((string) ($row["guardian{$n}_last_name"] ?? '')) ?: (string) $row['last_name'];
         $email = EmailAddress::normalise((string) ($row["guardian{$n}_email"] ?? ''));
+        $mobile = trim((string) ($row["guardian{$n}_mobile"] ?? ''));
         $key = $this->guardianKey($row, $n, isset($row['family']) && is_scalar($row['family']) ? (string) $row['family'] : 'row-'.(++$this->rowsWithoutFamily));
         // Between two blocks (minutes with the cron job) the person may have been anonymised: then not again.
         if (isset($this->guardians[$key]) && ($known = Person::query()->whereNull('anonymised_at')->find($this->guardians[$key])) !== null) {
@@ -639,11 +734,29 @@ class PeopleImporter
             $person = Person::query()->whereHas('contactPoints', fn ($q) => $q->where('type', 'email')->where('value', $email))
                 ->when($first !== '', fn ($q) => $q->where('first_name', $first))->first();
         }
+        $name = ['first_name' => $first !== '' ? $first : '?', 'last_name' => $last];
+        // The child has this legal guardian already: the row is imported again.
+        if ($person === null && $child->exists) {
+            $person = $child->guardians()->whereNull('anonymised_at')->where($name)->first();
+        }
+        if ($person === null && $email === '' && $mobile !== '' && $first !== '') {
+            $person = Person::query()->whereNull('anonymised_at')->where($name)->whereHas('contactPoints', fn ($q) => $q->where('type', 'phone')->where('value', $mobile))->first();
+        }
+        $family = ($row[self::FAMILY_GIVEN] ?? false) === true && is_scalar($row['family'] ?? null) ? (string) $row['family'] : null;
+        $source = $this->batch?->source;
+        $familyKey = $family !== null && $source !== null ? mb_substr('guardian:'.mb_strtolower($family.'|'.$first.'|'.$last), 0, 191) : null;
+        if ($person === null && $familyKey !== null) {
+            $id = DB::table('external_ids')->where('source', $source)->where('source_id', $familyKey)->where('model_type', self::GUARDIAN_ID)->value('model_id');
+            $person = is_numeric($id) ? Person::query()->whereNull('anonymised_at')->find((int) $id) : null;
+        }
         if ($person === null) {
             $person = Person::query()->create(['first_name' => $first !== '' ? $first : '?', 'last_name' => $last]);
             $this->recordCreated($person);
         }
-        $this->contacts($person, $email ?: null, $row["guardian{$n}_mobile"] ?? null);
+        if ($familyKey !== null && $email === '') {
+            $this->keepId($source, $familyKey, self::GUARDIAN_ID, $person->id);
+        }
+        $this->contacts($person, $email ?: null, $mobile !== '' ? $mobile : null);
 
         $this->guardians[$key] = (int) $person->id;
 
@@ -674,6 +787,17 @@ class PeopleImporter
         $contact = $child->emergencyContacts()->create(['name' => $name, 'relation' => (string) __('forms.legal_guardian'), 'phone' => $phone,
             'email' => $email !== '' ? mb_substr($email, 0, 254) : null, 'sort' => (int) $child->emergencyContacts()->max('sort') + 1]);
         $this->recordCreated($contact);
+    }
+
+    /** @param  array<string, mixed>  $row */
+    private static function isChildRow(array $row): bool
+    {
+        return filled($row['guardian1_first_name'] ?? null) || filled($row['guardian1_email'] ?? null) || filled($row['guardian2_first_name'] ?? null) || filled($row['guardian2_email'] ?? null);
+    }
+
+    private static function childEmailNote(): string
+    {
+        return 'email of a child row is not stored: a child is reached through its legal guardian (guardian1_email) – left out';
     }
 
     private static function secondParentNote(int $n): string
@@ -737,41 +861,110 @@ class PeopleImporter
         }
     }
 
-    /** @param  array<string, mixed>  $row */
+    /**
+     * The memberships of a row: the columns membership_type, membership_start and membership_end, and every entry of the column
+     * memberships ("type:first day:last day;…", for a history such as 2015–2018 and from 2021).
+     *
+     * Imported again, a row changes what it says and nothing else: membership_type with its days corrects the latest lasting
+     * membership of the type (an earlier one that has ended stays, a later first day after its end is a new one); an entry of
+     * memberships is the membership of the type with the same first day. A last day ends it, an empty one leaves it as it is.
+     *
+     * @param  array<string, mixed>  $row
+     */
     private function membership(Person $person, array $row): void
     {
-        try {
-            $type = self::membershipType($row['membership_type'] ?? null) ?? self::typeForDays($row);
-        } catch (ValidationException) {
-            return; // reported by the check of the row
+        foreach ($this->membershipEntries($row) as $entry) {
+            try {
+                $type = self::membershipType($entry['type']) ?? self::typeForDays(['membership_start' => $entry['start'], 'membership_end' => $entry['end']]);
+            } catch (ValidationException) {
+                continue; // reported by the check of the row
+            }
+            if ($type === null) {
+                continue;
+            }
+            try {
+                $this->importMembership($person, $type, $entry['start'], $entry['end'], $entry['history']);
+            } catch (ValidationException $e) {
+                $this->rowMessages[] = ($entry['history'] ? 'memberships ' : 'membership_type ').$type->label().': '.collect($e->errors())->flatten()->first();
+            }
         }
-        // A membership of the type from an earlier import (or entered by hand) is not imported again.
-        if ($type === null || $person->memberships()->lasting()->where('membership_type_id', $type->id)->exists()) {
+    }
+
+    /** @throws ValidationException */
+    private function importMembership(Person $person, MembershipType $type, ?string $startsOn, ?string $endsOn, bool $history): void
+    {
+        $same = $person->memberships()->lasting()->where('membership_type_id', $type->id);
+        $known = $history ? ($startsOn !== null ? $same->whereDate('starts_on', $startsOn)->first() : null)
+            : $same->latest('starts_on')->orderByDesc('id')->first();
+        // Ended before the first day of the row: a new membership of the type, not a correction of the old one.
+        if (! $history && $known !== null && $startsOn !== null && ($ended = self::day($known->getAttribute('ends_on'))) !== null
+            && $ended < Carbon::parse($startsOn)->subDay()->toDateString()) {
+            $known = null;
+        }
+        if ($known !== null) {
+            $from = $startsOn ?? (string) self::day($known->getAttribute('starts_on'));
+            $until = $endsOn ?? self::day($known->getAttribute('ends_on'));
+            if ($from !== self::day($known->getAttribute('starts_on')) || $until !== self::day($known->getAttribute('ends_on'))) {
+                $this->recordUpdated($known);
+                Memberships::change($known, $from, $until);
+            }
+
             return;
         }
         // The rules of every other way in: at most one membership per person on any day; one of another type that runs on
         // the first day ends the day before (a change of the type) – its old days are kept for the rollback.
-        $startsOn = (string) ($row['membership_start'] ?? LocalTime::today()->toDateString());
-        $endsOn = isset($row['membership_end']) && $row['membership_end'] !== '' ? (string) $row['membership_end'] : null;
-        try {
-            foreach (Memberships::plan($person, $type, $startsOn, $endsOn) as $ending) {
-                $this->recordUpdated($ending);
-            }
-            $membership = Memberships::add($person, $type, $startsOn, $endsOn, 0, 1); // imported members have joined before
-        } catch (ValidationException $e) {
-            $this->rowMessages[] = 'membership_type '.$type->label().': '.collect($e->errors())->flatten()->first();
-
-            return;
+        $startsOn ??= LocalTime::today()->toDateString();
+        foreach (Memberships::plan($person, $type, $startsOn, $endsOn) as $ending) {
+            $this->recordUpdated($ending);
         }
-        $this->recordCreated($membership);
+        $this->recordCreated(Memberships::add($person, $type, $startsOn, $endsOn, 0, 1)); // imported members have joined before: no joining fee
     }
 
-    /** Historical participations "Event title:role:status;…"; the event must exist. */
+    /** A date of a model as YYYY-MM-DD, or null. */
+    private static function day(mixed $value): ?string
+    {
+        return $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return list<array{type: string|null, start: string|null, end: string|null, history: bool}>
+     */
+    private function membershipEntries(array $row): array
+    {
+        $text = fn (mixed $value): ?string => is_scalar($value) && trim((string) $value) !== '' ? trim((string) $value) : null;
+        $entries = [];
+        if ($text($row['membership_type'] ?? null) !== null || $text($row['membership_start'] ?? null) !== null || $text($row['membership_end'] ?? null) !== null) {
+            $entries[] = ['type' => $text($row['membership_type'] ?? null), 'start' => $text($row['membership_start'] ?? null), 'end' => $text($row['membership_end'] ?? null), 'history' => false];
+        }
+        foreach (self::names($row['memberships'] ?? null, ';') as $entry) {
+            [$type, $start, $end] = array_pad(array_map(trim(...), explode(':', $entry, 3)), 3, '');
+            $entries[] = ['type' => $text($type), 'start' => $start !== '' ? ($this->date($start) ?? $start) : null, 'end' => $end !== '' ? ($this->date($end) ?? $end) : null, 'history' => true];
+        }
+
+        return $entries;
+    }
+
+    /**
+     * The events an entry of the column participations names: by its id (see GET /events), else by its exact title. More than one:
+     * the title is not enough (an event of every year), the row is refused.
+     *
+     * @return list<Event>
+     */
+    private static function eventsNamed(string $ref): array
+    {
+        $byId = Event::query()->where('public_id', $ref)->first();
+
+        return $byId !== null ? [$byId] : array_values(Event::query()->where('title', $ref)->oldest('starts_at')->limit(2)->get()->all());
+    }
+
+    /** Historical participations "Event id or title:role:status;…"; the event must exist. */
     private function participations(Person $person, string $value): void
     {
         foreach (array_filter(array_map(trim(...), explode(';', $value))) as $entry) {
             [$title, $role, $status] = array_pad(array_map(trim(...), explode(':', $entry)), 3, null);
-            $event = Event::query()->where('title', $title)->first();
+            $events = self::eventsNamed((string) $title);
+            $event = count($events) === 1 ? $events[0] : null;
             if ($event === null || Participation::query()->where('event_id', $event->id)->where('person_id', $person->id)->exists()) {
                 continue;
             }
@@ -840,8 +1033,25 @@ class PeopleImporter
         }
         $row['email'] = ! empty($row['email']) ? EmailAddress::normalise((string) $row['email']) : null;
         $row['postal_mail'] = self::yesNo($row['postal_mail'] ?? null);
+        $row['gender'] = self::gender($row['gender'] ?? null);
 
         return $row;
+    }
+
+    /** The gender of a cell as Kasmin keeps it (female, male, diverse, unspecified); an unknown value stays as it is for the check. */
+    private static function gender(mixed $value): mixed
+    {
+        if (! is_string($value) || $value === '') {
+            return $value === '' ? null : $value;
+        }
+        $text = mb_strtolower(trim($value));
+        foreach (self::GENDERS as $gender => $other) {
+            if ($text === $gender || in_array($text, $other, true) || $text === mb_strtolower((string) __('admin.genders.'.$gender))) {
+                return $gender;
+            }
+        }
+
+        return $value;
     }
 
     /** A yes or no of a cell ("yes", "ja", "1", "x", true / "no", "nein", "0", false); null for an empty or unknown one. */
@@ -872,6 +1082,22 @@ class PeopleImporter
         foreach (['birth_date', 'membership_start', 'membership_end'] as $field) {
             if (! empty($row[$field]) && $this->date((string) $row[$field]) === null) {
                 $messages[] = "{$field} is not a date";
+            }
+        }
+        foreach (self::LENGTHS as $field => $max) {
+            if (is_scalar($row[$field] ?? null) && mb_strlen((string) $row[$field]) > $max) {
+                $messages[] = "{$field} is longer than {$max} characters";
+            }
+        }
+        if (filled($row['gender'] ?? null) && ! array_key_exists((string) (is_scalar($row['gender']) ? $row['gender'] : ''), self::GENDERS)) {
+            $messages[] = 'gender is none of female, male, diverse, unspecified (also f, w, m, d, x and the words of the admin interface)';
+        }
+        if (filled($row['postal_code'] ?? null) && preg_match('/^[A-Za-z0-9 -]+$/', is_scalar($row['postal_code']) ? (string) $row['postal_code'] : '') !== 1) {
+            $messages[] = 'postal_code may contain only letters, digits, spaces and hyphens';
+        }
+        foreach (self::names($row['groups'] ?? null, ',') as $name) {
+            if (mb_strlen($name) > 150) {
+                $messages[] = 'the group name "'.mb_substr($name, 0, 30).'…" is longer than 150 characters';
             }
         }
         foreach (['email', 'guardian1_email', 'guardian2_email'] as $field) {
@@ -917,16 +1143,38 @@ class PeopleImporter
             $messages[] = "group \"{$name}\" is a group with rules (".($kind === 'event' ? 'participants of an event' : 'by rules')
                 .'): its members are calculated, the import cannot add anybody – remove it from groups';
         }
-        if (! empty($row['membership_type'])) {
-            try {
-                if (self::membershipType($row['membership_type']) === null) {
-                    $messages[] = 'unknown membership_type '.$row['membership_type'];
-                }
-            } catch (ValidationException) {
-                $messages[] = 'membership_type '.$row['membership_type'].' is the name of several membership types';
+        foreach (self::names($row['participations'] ?? null, ';') as $entry) {
+            $title = trim(explode(':', $entry)[0]);
+            if (count(self::eventsNamed($title)) > 1) {
+                $messages[] = "participations: several events have the title \"{$title}\" – give the id of the event instead (see list_events)";
             }
-        } elseif ((filled($row['membership_start'] ?? null) || filled($row['membership_end'] ?? null)) && self::typeForDays($row) === null) {
-            $messages[] = 'membership_start needs a membership type: create one first';
+        }
+        foreach ($this->membershipEntries($row) as $entry) {
+            $column = $entry['history'] ? 'memberships' : 'membership_type';
+            if ($entry['type'] !== null) {
+                try {
+                    if (self::membershipType($entry['type']) === null) {
+                        $messages[] = "unknown {$column} ".$entry['type'];
+                    }
+                } catch (ValidationException) {
+                    $messages[] = "{$column} ".$entry['type'].' is the name of several membership types';
+                }
+            } elseif (self::typeForDays(['membership_start' => $entry['start'], 'membership_end' => $entry['end']]) === null) {
+                $messages[] = 'membership_start needs a membership type: create one first';
+            }
+            if ($entry['history']) {
+                foreach (['start' => 'first day', 'end' => 'last day'] as $key => $what) {
+                    if ($entry[$key] !== null && $this->date($entry[$key]) === null) {
+                        $messages[] = "memberships: the {$what} of ".($entry['type'] ?? '?').' is not a date';
+                    }
+                }
+                if ($entry['start'] === null) {
+                    $messages[] = 'memberships: every entry needs its first day ("type:first day:last day")';
+                }
+            }
+            if ($entry['start'] !== null && $entry['end'] !== null && $this->date($entry['end']) !== null && $this->date($entry['end']) < ($this->date($entry['start']) ?? '')) {
+                $messages[] = "{$column}: the last day lies before the first day";
+            }
         }
 
         return $messages;
@@ -952,6 +1200,17 @@ class PeopleImporter
         return $found;
     }
 
+    /**
+     * The entries of a cell divided by $separator, without spaces at their ends and without empty ones.
+     *
+     * @param  non-empty-string  $separator
+     * @return list<string>
+     */
+    private static function names(mixed $cell, string $separator): array
+    {
+        return array_values(array_filter(array_map(trim(...), explode($separator, is_scalar($cell) ? (string) $cell : '')), fn (string $name) => $name !== ''));
+    }
+
     /** The note of a row from Webling whose Webling group is a group with rules in Kasmin. */
     private static function calculatedGroupNote(string $name, string $kind): string
     {
@@ -971,6 +1230,9 @@ class PeopleImporter
                 $notes[] = self::calculatedGroupNote($name, $kind);
             }
         }
+        if (self::isChildRow($row) && filled($row['email'] ?? null)) {
+            $notes[] = self::childEmailNote();
+        }
         // A further legal guardian becomes an emergency contact of the child only with a first name and a phone number.
         $given = array_values(array_filter([1, 2], fn (int $n) => ! empty($row["guardian{$n}_first_name"]) || ! empty($row["guardian{$n}_email"])));
         foreach (array_slice($given, 1) as $n) {
@@ -980,7 +1242,7 @@ class PeopleImporter
         }
         foreach (array_filter(array_map(trim(...), explode(';', (string) ($row['participations'] ?? '')))) as $entry) {
             $title = trim(explode(':', $entry)[0]);
-            if (! Event::query()->where('title', $title)->exists()) {
+            if (self::eventsNamed($title) === []) {
                 $notes[] = "event \"{$title}\" not found – participation skipped";
             }
         }
@@ -1123,11 +1385,17 @@ class PeopleImporter
 
     private function externalId(string $source, string $sourceId, Person $person): void
     {
-        $exists = DB::table('external_ids')->where('source', $source)->where('source_id', $sourceId)->where('model_type', $person->getMorphClass())->exists();
+        $this->keepId($source, $sourceId, $person->getMorphClass(), $person->id);
+    }
+
+    /** Keeps which record an id of the source is (once); the rollback removes it again. */
+    private function keepId(string $source, string $sourceId, string $type, int $modelId): void
+    {
+        $exists = DB::table('external_ids')->where('source', $source)->where('source_id', $sourceId)->where('model_type', $type)->exists();
         if ($exists) {
             return;
         }
-        $id = DB::table('external_ids')->insertGetId(['source' => $source, 'source_id' => $sourceId, 'model_type' => $person->getMorphClass(), 'model_id' => $person->id, 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('external_ids')->insertGetId(['source' => $source, 'source_id' => $sourceId, 'model_type' => $type, 'model_id' => $modelId, 'created_at' => now(), 'updated_at' => now()]);
         DB::table('import_records')->insert(['import_batch_id' => $this->batch?->id, 'model_type' => 'external_id', 'model_id' => $id, 'action' => 'created']);
     }
 

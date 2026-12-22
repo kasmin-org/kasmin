@@ -75,16 +75,7 @@ class PeopleBulkActions
     /** @param  array<array-key, int|string>  $personIds */
     public static function addToGroup(int $groupId, array $personIds): int
     {
-        $group = Group::query()->where('kind', 'manual')->findOrFail($groupId);
-        $added = 0;
-        foreach (Person::query()->whereKey($personIds)->whereNull('anonymised_at')->get() as $person) {
-            if (GroupMembers::join($group, $person->id, 'bulk', trigger: false)) {
-                $added++;
-            }
-        }
-        Audit::record('group.members_added', $group, meta: ['count' => $added]);
-
-        return $added;
+        return GroupMembers::addMany(Group::query()->where('kind', 'manual')->findOrFail($groupId), $personIds, 'bulk');
     }
 
     /** @param  array<array-key, int|string>  $personIds */

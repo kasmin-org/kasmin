@@ -435,6 +435,26 @@ class GroupMembers
     }
 
     /**
+     * Adds several people to a group filled by hand ("Add to a group" of the list of people, REST and MCP), without the
+     * anonymised ones and without starting automations, as the list of people always did. Returns how many were added; who was
+     * a member already counts not.
+     *
+     * @param  array<array-key, int|string>  $personIds
+     */
+    public static function addMany(Group $group, array $personIds, string $source): int
+    {
+        $added = 0;
+        foreach (Person::query()->whereKey($personIds)->whereNull('anonymised_at')->get() as $person) {
+            if (self::join($group, $person->id, $source, trigger: false)) {
+                $added++;
+            }
+        }
+        Audit::record('group.members_added', $group, meta: ['count' => $added]);
+
+        return $added;
+    }
+
+    /**
      * Returns false if the person already was a member. $trigger = false for the ways that never started automations.
      *
      * A person has at most one running membership of a group: the database refuses a second one (ended_id 0),

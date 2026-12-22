@@ -48,16 +48,18 @@ Ein Zurückrollen nach einem langen Import überschreibt auch Änderungen, die j
 |---|---|
 | `source_id` | ID im Quellsystem, nötig für wiederholte Importe |
 | `first_name`, `last_name` | Pflicht |
-| `birth_date`, `gender` | Datum als `2015-03-04` oder `04.03.2015` |
+| `birth_date`, `gender` | Datum als `2015-03-04` oder `04.03.2015`; Geschlecht `female`, `male`, `diverse`, `unspecified` (auch `w`, `m`, `d`, `weiblich`, `männlich`, `divers`) |
 | `email`, `mobile` | die eine Adresse und Nummer der Person. Eine **bestätigte** Adresse ersetzt der Import nicht ([Personen](people.md#kontaktdaten-und-land)) |
 | `street`, `postal_code`, `city`, `country` | `country` als Code wie `AT` oder `de` |
 | `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_mobile` (oder `guardian1_name`) | die erziehungsberechtigte Person; die Zeile wird zum Kind |
 | `guardian2_…` | eine zweite Person: wird **Notfallkontakt des Kindes** (Vorname und Telefon sind nötig) |
 | `family` | Schlüssel, der Zeilen einer Familie verbindet |
 | `groups` | Namen von Gruppen, durch Beistriche getrennt; fehlende werden angelegt |
-| `membership_type`, `membership_start`, `membership_end` | Name der Mitgliedsart und Eintritt/Austritt. Ohne Art nimmt Kasmin die erste der Liste |
-| `participations` | frühere Teilnahmen: `Titel:Rolle:Status;…`, z. B. `Ferienlager 2026:Kind:attended` (Veranstaltung und Rolle müssen existieren) |
+| `membership_type`, `membership_start`, `membership_end` | Name der Mitgliedsart und Eintritt/Austritt. Ohne Art nimmt Kasmin die erste der Liste. Erneut importiert, berichtigen die Tage die Mitgliedschaft |
+| `memberships` | ein Verlauf: `Art:erster Tag:letzter Tag;…`, z. B. `Ordentliches Mitglied:2015-01-01:2018-12-31;Ordentliches Mitglied:2021-01-01:` |
+| `participations` | frühere Teilnahmen: `Titel:Rolle:Status;…`, z. B. `Ferienlager 2026:Kind:attended` (Veranstaltung und Rolle müssen existieren; haben mehrere Veranstaltungen den Titel, statt dessen die ID der Veranstaltung) |
 | `postal_mail` | nur mit [Briefen](../communication/letters.md): `ja` oder `nein` |
+| `notes` | Notizen der Verwaltung |
 | `field:<Feld>` | ein Stammdatenfeld, z. B. `field:mitgliedsnummer` |
 
 Es gelten die Regeln der Verwaltung: Eine Person mit erziehungsberechtigter Person bekommt keine zweite, und wer 18 ist,
@@ -75,7 +77,7 @@ Die Werte einer Zeile werden alle gesetzt oder keiner.
 
 Zeilen mit gleicher **E-Mail-Adresse** oder **Telefonnummer** einer erziehungsberechtigten Person verbindet Kasmin zu einer Familie (Sicherheit *hoch*). Gleiche
 Namen oder gleiche Adresse zeigt der Probelauf nur als Vorschlag (*mittel*): Ergänzen Sie eine Spalte `family`, um sie zusammenzuführen. Eine erziehungsberechtigte
-Person ohne E-Mail-Adresse ist nur innerhalb derselben `family` dieselbe Person. Entstehen doch zwei Einträge einer Person, finden Sie sie unter *Doppelte Einträge* ([Personen](people.md)).
+Person ohne E-Mail-Adresse ist innerhalb derselben `family` (auch in einer späteren Datei derselben Quelle) oder mit derselben Handynummer dieselbe Person. Entstehen doch zwei Einträge einer Person, finden Sie sie unter *Doppelte Einträge* ([Personen](people.md)).
 
 ### <a id="regelgruppen-in-der-spalte-groups"></a>Gruppen nach Regeln in der Spalte `groups`
 
@@ -95,10 +97,10 @@ Kasmin bekommt die Nummer nach der höchsten importierten.
 ## Typische Fehler
 
 - **„birth_date is not a date“.** Das Datum hat ein anderes Format; ändern Sie es in der Tabelle auf `TT.MM.JJJJ`.
-- **Werte wie `w` oder `m` bleiben so stehen.** Der Assistent übersetzt keine Werte. Ändern Sie sie vorher in der Quelle, oder nehmen Sie einen KI-Assistenten.
+- **Werte wie `ja` oder `Frau` bleiben so stehen.** Der Assistent übersetzt nur das Geschlecht (`w`, `m`, `d`). Ändern Sie andere Werte vorher in der Quelle, oder nehmen Sie einen KI-Assistenten.
 - **Alle Zeilen sind „aktualisieren“.** Die `source_id` stimmt mit einem früheren Import überein; das ist so gewollt.
 - **Zurückrollen geht nicht.** Eine Person wurde nach dem Import geändert.
-- **Zwei Personen mit dem Namen einer erziehungsberechtigten Person.** Ohne E-Mail-Adresse oder `family` erkennt Kasmin sie nicht als dieselbe; führen Sie sie zusammen.
+- **Zwei Personen mit dem Namen einer erziehungsberechtigten Person.** Ohne E-Mail-Adresse, Handynummer oder `family` erkennt Kasmin sie nicht als dieselbe; führen Sie sie zusammen. Dieselbe Datei, noch einmal importiert, findet die erziehungsberechtigte Person des Kindes.
 
 ## Verwandte Themen
 

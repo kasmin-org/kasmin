@@ -106,15 +106,29 @@ Before you start:
 - Check that your privacy policy and a data processing agreement allow passing member data to this AI service, and that the provider does
   not train on it. Export only the fields you migrate.
 - Leave health data out (let the legal guardians enter them in the portal). Set *AI processing allowed* to "Non-confidential data".
-- Use a token with the AI switch and only `people:read`, `events:read` and `import:write`, valid for a few days. Revoke it afterwards and
-  delete the files and the conversation as far as your provider allows.
+- Use a token with the AI switch, valid for a few days, with the scopes of the steps you plan: the import itself needs `import:write` and
+  `people:read`; custom fields (`field:` columns), memberships and groups afterwards also `people:write`; past participations need the events
+  (`events:read` to look them up). Revoke the token afterwards and delete the files and the conversation as far as your provider allows.
 
 Steps: give the assistant your files, let it show the mapping as a table, run the dry run, review errors and family suggestions together,
-and say "import" only when the preview is clean. Use the same source name (for example `old-list`) for every repetition, so rows are updated and
-not doubled. A prompt to start with:
+and say "import" only when the preview is clean. Use the same source name (for example `old-list`) for every repetition and every part of a
+large file, so rows are updated and not doubled, and give every row its `source_id`.
+
+- The dry run finds what would stop the import (too long values, an unknown gender, an event whose title several events have – then the
+  event id). `import_people` takes the `preview_id` of the approved dry run, so the rows are not sent twice.
+- After the import `list_import_people` gives the person id of every `source_id`; the next steps (memberships, groups, registrations) use
+  these ids, never names.
+- A history of memberships goes into the column `memberships` (`type:first day:last day;…`). Imported memberships and `add_membership`
+  owe no joining fee unless you ask for one. Membership fees of the current year come from the membership fee runs: start them only after the
+  import, with the approval of the automation on, and check who has paid already in the old system.
+- Legal guardians without an e-mail address are recognised again by the child they belong to, their mobile number, or the column `family`
+  (the same value in the rows of one family, also across the parts of a file).
+
+A prompt to start with:
 
 ```text
-Kasmin is connected as MCP server. Call whoami and stop if the token has more than import:write, people:read and events:read.
+Kasmin is connected as MCP server. Call whoami and stop if the token has scopes the plan does not need (import:write, people:read,
+and people:write for custom fields).
 Read <members.xlsx>, map each column to the import fields of Kasmin (use <Member no.> as source_id), show me the mapping as a table
 and leave health data out. Then call import_preview with source "old-list" and show me the errors and the family suggestions with
 confidence medium. Change nothing in Kasmin until I write "import". Never call rollback_import without asking me.

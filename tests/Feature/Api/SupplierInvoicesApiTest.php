@@ -156,7 +156,8 @@ class SupplierInvoicesApiTest extends TestCase
         $a = $this->invoice($token, 'Hillside Lodge', 'L-1', 10)->json('data.id');
         $b = $this->invoice($token, 'Hillside Lodge', 'L-2', 20)->json('data.id');
         $paid = $this->withToken($token)->postJson($this->url('/supplier-invoices/pay'), ['invoices' => [$a, $b], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true])->assertOk();
-        $xml = (string) $paid->json('sepa_xml');
+        $xml = $paid->json('sepa_xml');
+        $this->assertIsString($xml);
         $this->assertStringContainsString('<NbOfTxs>2</NbOfTxs>', $xml);
         $this->assertSame(2, substr_count($xml, '<CdtTrfTxInf>'), 'never one transfer with the sum');
         $this->assertStringContainsString('<InstdAmt Ccy="EUR">10.00</InstdAmt>', $xml);

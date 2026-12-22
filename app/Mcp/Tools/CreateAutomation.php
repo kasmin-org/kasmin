@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_automation')]
-#[Description('Creates an own automation (target, conditions, steps such as sending a mail, changing a group or a status, creating an invoice). It is created switched off; switch it on with update_automation after the human has seen it. Without the permission approvals:decide leave out mode, max_items, approvals_needed and approver_roles: the automation then asks the approvers before every run (mode confirm), and other values are refused. A step that creates invoices also needs finance:write.')]
+#[Description('Creates an own automation (target, conditions, steps such as sending a mail, changing a group or a status, creating an invoice). It is created switched off; switch it on with update_automation after the human has seen it. Without the permission approvals:decide leave out mode (it is refused): the automation then asks before every run (mode confirm: whoever has the right *Automations: Edit* gets a mail and decides after logging in). A step that creates invoices also needs finance:write.')]
 class CreateAutomation extends ApiTool
 {
     public const ENDPOINT = ['POST', '/automations'];

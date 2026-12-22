@@ -41,8 +41,9 @@ a client can ask before it calls them.
 
 4. Ask the assistant to call `whoami`: it shows the scopes, `mcp` and `health_data` of the token.
 
-**Recommendation:** give an assistant `automations:run` but not `approvals:decide` – it can prepare runs, the approvers decide – and leave
-*Send mails only after approval* on, so that no mail leaves Kasmin unread. Give `finance:write`, `finance:sepa`, `privacy:write`,
+**Recommendation:** give an assistant `automations:run` but not `approvals:decide` – it can prepare runs, and whoever has the right
+*Automations: Edit* gets a mail and decides after logging in – and leave *Send mails only after approval* on, so that no mail leaves
+Kasmin unread. Give `finance:write`, `finance:sepa`, `privacy:write`,
 `settings:write`, `roles:write` and `logins:write` only for the task at hand.
 
 ## What an assistant cannot do

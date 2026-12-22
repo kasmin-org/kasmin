@@ -250,7 +250,7 @@ class PeriodsController extends AccountingController
 
     /**
      * Takes over the budget of the period before, as the button *Budget from previous period*: the budgets per account of
-     * every cost centre active in the period. Only while the period has no budget yet – one that has is changed with PUT
+     * the active cost centres. Only while the period has no budget yet – one that has is changed with PUT
      * …/budgets. The answer names from and copied. Refused (422) for a closed period, one with a budget, without a period
      * before, or when that has no budget for the active cost centres. While "Use budgets" is off (0.39): 409.
      */

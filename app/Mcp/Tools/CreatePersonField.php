@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_person_field')]
-#[Description('Creates a custom field of people. Values are not encrypted: confidential data such as health belong into forms (safety sheet), never into a custom field. Show the human the field before creating it.')]
+#[Description('Creates a custom field of people. Values are not encrypted: confidential data such as health data belong into a form with confidential questions, never into a custom field. Show the human the field before creating it.')]
 class CreatePersonField extends ApiTool
 {
     public const ENDPOINT = ['POST', '/person-fields'];

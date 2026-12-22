@@ -12,6 +12,7 @@ use App\Support\Api\Amount;
 use App\Support\Api\ApiContext;
 use App\Support\Finance\Iban;
 use App\Support\LocalTime;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -40,6 +41,7 @@ class ExpensesController extends ApiController
      * Enters a claim for a person, as the treasurer does in the admin interface: amount and purpose. Without a receipt
      * file. An IBAN given is stored for the refunds of the person.
      */
+    #[BodyParameter('iban', 'IBAN for the refunds of the person; stored for the person when it differs from the one saved.', type: 'string')]
     public function store(Request $request): JsonResponse
     {
         $this->scope('finance:write');

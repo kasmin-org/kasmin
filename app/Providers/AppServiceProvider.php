@@ -11,8 +11,10 @@ use App\Http\Middleware\RequiresAccounting;
 use App\Http\Middleware\RequiresLetters;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\Api\Fields\ApiFields;
 use App\Support\Api\GoneFields;
 use App\Support\Api\Presenter;
+use App\Support\Api\ToolDescriptions;
 use App\Support\Auth\PersonGuard;
 use App\Support\Auth\PersonProvider;
 use App\Support\Automations\Triggers;
@@ -33,10 +35,15 @@ use App\Support\Schema\SchemaStatus;
 use App\Support\Schema\TableBlueprint;
 use App\Support\Webhooks\Webhooks;
 use Dedoc\Scramble\Scramble;
+use Dedoc\Scramble\Support\Generator\MediaType;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\Operation;
+use Dedoc\Scramble\Support\Generator\RequestBodyObject;
 use Dedoc\Scramble\Support\Generator\Response as ScrambleResponse;
+use Dedoc\Scramble\Support\Generator\Schema as OpenApiSchema;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
+use Dedoc\Scramble\Support\Generator\Types\ObjectType;
+use Dedoc\Scramble\Support\Generator\Types\Type as OpenApiType;
 use Dedoc\Scramble\Support\RouteInfo;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -216,6 +223,27 @@ class AppServiceProvider extends ServiceProvider
         Scramble::configure()->withDocumentTransformers(fn (OpenApi $openApi) => $openApi->secure(SecurityScheme::http('bearer')))
             // The endpoints of the accounting and of its parts (0.33), and those of the letters, answer 409 while they are switched off.
             ->withOperationTransformers(function (Operation $operation, RouteInfo $route): void {
+                // The body of creating and changing: described once (ApiFields), the MCP tools read the same description.
+                $action = $route->route->getActionName();
+                if (str_contains($action, '@') && method_exists(Str::before($action, '@'), Str::after($action, '@'))) {
+                    $attribute = (new \ReflectionMethod(Str::before($action, '@'), Str::after($action, '@')))->getAttributes(ApiFields::class)[0] ?? null;
+                    if ($attribute !== null) {
+                        $fields = $attribute->newInstance();
+                        $operation->addRequestBodyObject(RequestBodyObject::make()->setContent('application/json', $fields->fields::openApi($fields->create)));
+                    }
+                }
+                // A field of a body without a description of its own takes the one of the MCP tool for the same endpoint.
+                $body = $operation->requestBodyObject;
+                $json = $body instanceof RequestBodyObject ? ($body->content['application/json'] ?? null) : null;
+                $json = $json instanceof MediaType ? $json->schema : $json;
+                if ($json instanceof OpenApiSchema && $json->type instanceof ObjectType) {
+                    $described = ToolDescriptions::for($operation->method, Str::after($route->route->uri(), 'api/v1'));
+                    foreach ($json->type->properties as $name => $property) {
+                        if ($property instanceof OpenApiType && trim($property->description) === '' && isset($described[$name])) {
+                            $property->setDescription($described[$name]);
+                        }
+                    }
+                }
                 // Fields the admin interface no longer has: refused with 422 (RefuseGoneFields).
                 if (($gone = GoneFields::of($route->route->getActionName())) !== []) {
                     $operation->description(trim($operation->description."\n\nNo longer supported (answers 422): ".implode(', ', array_map(fn (string $path): string => '`'.$path.'`', array_keys($gone))).'.'));

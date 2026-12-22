@@ -115,6 +115,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **REST and MCP are developed with the admin interface again.** The pause is over: the documentation of the API lists what is still missing, and the guide for
+  AI assistants has a step-by-step walkthrough for importing a whole club ([AI assistants](docs/api/ai-assistants.md)).
+- **One description of the fields for REST and MCP.** Membership types, custom person fields and recurrences describe the fields of creating
+  and changing once; the OpenAPI document and the MCP tools show the same text, and a test fails when they differ. Fields of a request body
+  without a text of their own take the one of the matching MCP tool.
 - **Payments of the past without a confirmation:** `POST /invoices/{id}/payments` and `POST /bank-statements` (MCP `record_payment`,
   `import_bank_statement`) take `quiet: true` – an invoice paid in full then sends no payment confirmation, e.g. when taking over a club
   from another system. **Invoices are found by payer and number:** `GET /invoices` (MCP `list_invoices`) filters by `payer` and `search`.
@@ -195,8 +200,6 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   between two greetings by age, is gone.
 - **Reports, statistics and the list of people ask less:** the balance sheet and the statement of assets read the balances of all accounts
   in one query, the statistics all years of a series in one, and the list of people checks once whether somebody may see everybody.
-- **REST and MCP pause for new functions.** New functions come to the user interface first, so that development is faster. What REST and MCP offer
-  already keeps working; what is missing is listed in the [description](docs/api/missing.md).
 - **Existing documents are booked in blocks.** The first period of an association with a few hundred invoices and payments took
   longer than the 30 seconds a web hosting allows, and the page broke off. Now the page answers at once (a small association is
   booked in the same moment) and Kasmin goes on booking: the pages of *Finance* show the progress (*120 of 560 documents booked*),

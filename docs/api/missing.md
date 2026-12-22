@@ -1,7 +1,7 @@
 # What the API cannot do
 
-New functions come to the admin interface first; REST and MCP follow later, and at the moment they are not being extended. This page
-lists what the interfaces offer **less** than the admin interface. MCP tools call the REST API, so MCP can never do more than REST.
+REST and MCP are meant to do what the admin interface does. This page lists what they offer **less**, on purpose or not yet. MCP tools
+call the REST API, so MCP can never do more than REST.
 
 ## Gaps
 
@@ -26,6 +26,7 @@ lists what the interfaces offer **less** than the admin interface. MCP tools cal
 
 ## Things to know
 
+- A field the admin interface no longer has is refused with `422` and named as no longer supported (see [REST API](rest.md#basics)).
 - A request with `PATCH /settings` for a setting that only the interface changes is refused completely (see [REST API](rest.md#settings-only-in-the-admin-interface)).
 
 ## Related topics

@@ -1,8 +1,5 @@
 # REST API
 
-> **Development paused.** REST and MCP are not being extended at the moment. What exists keeps working, but new functions come to
-> the admin interface first, so the API may lag behind it. What is missing is listed on [What the API cannot do](missing.md).
-
 ## What is it for?
 
 The REST API lets a script, a website or another program do what an administrator does in the admin interface: read and change

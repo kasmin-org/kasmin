@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
  */
 class UpdateHistoryController extends ApiController
 {
+    /** The history of the updates of this installation, newest first. */
     public function index(Request $request): JsonResponse
     {
         $this->scope('audit:read');

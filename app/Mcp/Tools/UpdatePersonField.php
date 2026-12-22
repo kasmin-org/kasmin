@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Mcp\ApiTool;
+use App\Support\Api\Fields\PersonFieldFields;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
@@ -28,20 +29,7 @@ class UpdatePersonField extends ApiTool
     {
         return [
             'field' => $schema->string()->description('id or exact name of the field, see list_person_fields')->required(),
-            'name' => $schema->string()->description('name, unique among the custom fields'),
-            'type' => $schema->string()->enum(['text', 'number', 'date', 'choice', 'auto_number'])->description('text, number, date, choice or auto_number (member number); cannot change while people have a value'),
-            'multiple' => $schema->boolean()->description('choice: several at once; back to one only while nobody has more than one'),
-            'choices' => $schema->array()->description('choice: the whole list in its order, each a label or an object {id, label, with_text (asks for a text, e.g. "Yes, namely:"), means_none (answered, but nothing to report, e.g. "None")}. Give the id to rename a choice: no value changes. What is left out is deleted, or only no longer offered while people have it'),
-            'help' => $schema->string()->description('help text shown below the field'),
-            'required' => $schema->boolean()->description('cannot be left empty on the person page and via the API'),
-            'active' => $schema->boolean()->description('switched off, the field is hidden everywhere and its values are kept'),
-            'sort' => $schema->integer()->description('order (lower first)'),
-            'view_area' => $schema->string()->enum(['people', 'health', 'finance'])->description('who sees and edits the field: people (everybody with access to people, default), health or finance (only who may see health data or finance)'),
-            'number_format' => $schema->string()->description('auto_number: e.g. M-{number:4} or {year}-{number}'),
-            'next_number' => $schema->integer()->description('auto_number: the number the next person gets'),
-            'auto_assign' => $schema->string()->enum(['new', 'year_membership', 'any_membership', 'manual'])->description('auto_number only: to every new person, with the first lasting membership (default), with the first membership of any kind (also one for the duration of an event), or only by hand'),
-            'portal' => $schema->string()->enum(['hidden', 'visible', 'editable'])->description('in the portal: hidden (default), visible to the person and its legal guardians, or editable by them (never for auto_number)'),
-            'section' => $schema->string()->description('the section (heading) the field is shown under: id or exact name, see list_person_field_sections'),
+        ] + PersonFieldFields::mcp($schema, create: false) + [
             'clear' => $schema->array()->items($schema->string())->description('names of settings to empty: help, number_format, section (then shown under "More details")'),
         ];
     }

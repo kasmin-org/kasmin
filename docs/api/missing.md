@@ -26,8 +26,6 @@ lists what the interfaces offer **less** than the admin interface. MCP tools cal
 
 ## Things to know
 
-- The balance sheet reports `balance`, `income` and `fixed_assets` (`GET /accounting/reports/{report}`) answer even while *Fixed assets and
-  deferrals* is off; the interface shows them only with it.
 - A request with `PATCH /settings` for a setting that only the interface changes is refused completely (see [REST API](rest.md#settings-only-in-the-admin-interface)).
 
 ## Related topics

@@ -114,6 +114,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **Reports over REST and MCP follow the switches, as the page does:** balance sheet, income statement and fixed assets answer `409`
+  while *Fixed assets and deferrals* is off, the reports of cost centres, budgets and funds while they are off. The journal as JSON comes in
+  pages of 100 bookings with what each page brings and carries forward (`page`); CSV and XLSX keep all bookings.
 - **A single expense claim or supplier invoice is changed over REST and MCP too:** `PATCH /expense-claims/{id}` (account, cost centre,
   event while it is submitted) and `PATCH /accounting/supplier-invoices/{id}` (due date), tools `update_expense_claim` and
   `update_supplier_invoice`.

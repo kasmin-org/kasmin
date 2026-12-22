@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Filament\Pages\AccountingReportsPage;
 use App\Filament\Resources\ExpenseClaims\Pages\ManageExpenseClaims;
 use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
 use App\Filament\Resources\SupplierInvoices\Pages\ManageSupplierInvoices;
@@ -19,10 +20,13 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SupplierInvoice;
+use App\Support\Accounting\Accounting;
+use App\Support\Accounting\AnnualReports;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
+use App\Support\Accounting\Reports;
 use App\Support\Accounting\SupplierInvoices;
 use App\Support\Finance\Organisations;
 use App\Support\Install\Defaults;
@@ -422,6 +426,106 @@ class AccountingChangesApiTest extends TestCase
 
         $this->send($this->token(['finance:read']), '/accounting/supplier-invoices/change', $change)->assertForbidden();
         $this->withToken($this->token(['finance:read']))->patchJson('/api/v1/accounting/supplier-invoices/'.$a->id, ['due_on' => '2027-08-01'])->assertForbidden();
+    }
+
+    public function test_reports_of_parts_that_are_switched_off_answer_409_as_the_page_hides_them(): void
+    {
+        $token = $this->token(['finance:read']);
+        $mcp = $this->token(['finance:read'], true);
+        Settings::set(Accounting::BALANCE_SHEET, '0');
+        Settings::set('use_funds', '0');
+        Settings::set('use_budgets', '0');
+        Settings::set('use_cost_centers', '0');
+        $this->actingAs($this->treasurer);
+        $offered = array_keys($this->reportsPage()->reports());
+        foreach (['balance', 'income', 'fixed_assets', 'cost_centers', 'budget', 'funds'] as $report) {
+            $this->assertNotContains($report, $offered);
+            $this->withToken($token)->getJson('/api/v1/accounting/reports/'.$report.'?period=2027')->assertStatus(409)->assertJsonPath('message', Reports::switchedOff($report));
+        }
+        $this->assertStringContainsString('balance sheet', (string) Reports::switchedOff('income'));
+        foreach (['cash', 'assets', 'journal', 'open_items', 'payables'] as $report) {
+            $this->assertContains($report, $offered);
+            $this->withToken($token)->getJson('/api/v1/accounting/reports/'.$report.'?period=2027')->assertOk();
+        }
+        $this->withToken($token)->getJson('/api/v1/accounting/reports/ledger?account=Bank')->assertOk();
+
+        // Switched on, the same reports are there on the page and over REST and MCP.
+        Settings::set(Accounting::BALANCE_SHEET, '1');
+        Settings::set('use_funds', '1');
+        Settings::set('use_budgets', '1');
+        Settings::set('use_cost_centers', '1');
+        $this->assertSame(array_keys((array) __('accounting.reports.kinds')), array_keys($this->reportsPage()->reports()));
+        foreach (['balance', 'income', 'fixed_assets', 'cost_centers', 'budget', 'funds'] as $report) {
+            $this->withToken($token)->getJson('/api/v1/accounting/reports/'.$report.'?period=2027')->assertOk();
+        }
+        $this->assertSame(['Account', 'Amount'], self::data($this->tool($mcp, 'get_report', ['report' => 'income', 'period' => '2027']))['headers'] ?? null);
+    }
+
+    public function test_the_journal_comes_in_pages_with_what_they_bring_and_carry_forward_as_on_the_page(): void
+    {
+        AnnualReports::$bookingsPerPage = 2;
+        try {
+            $journal = app(Journal::class);
+            foreach ([1000, 2000, 3000, 4000, 5000] as $i => $cents) {
+                $journal->post(['date' => '2027-03-0'.($i + 1), 'text' => 'Donation '.($i + 1)], [['account' => 'bank', 'debit' => $cents], ['account' => $this->account('Donations')->id, 'credit' => $cents]]);
+            }
+            $token = $this->token(['finance:read']);
+            $first = $this->withToken($token)->getJson('/api/v1/accounting/reports/journal?period=2027')->assertOk();
+            $this->assertSame(['page' => 1, 'last_page' => 3], $first->json('meta'));
+            $rows = (array) $first->json('data.rows');
+            $this->assertCount(5, $rows, 'two bookings of two lines and what is carried forward');
+            $this->assertSame(['Carried forward to the next page', '30,00 €', '30,00 €'], self::sums($rows));
+
+            // The second page starts with what the first one carries forward, as the page of the admin interface does.
+            $this->actingAs($this->treasurer);
+            $page = $this->reportsPage(['report' => 'journal', 'period' => Period::query()->where('name', '2027')->value('id')]);
+            $screen = $page->table(2);
+            $second = $this->withToken($token)->getJson('/api/v1/accounting/reports/journal?period=2027&page=2')->assertOk();
+            $this->assertSame($screen?->rows, $second->json('data.rows'));
+            $this->assertSame(['Brought forward from the pages before', '30,00 €', '30,00 €'], self::sums([((array) $second->json('data.rows'))[0] ?? []]));
+            $last = $this->withToken($token)->getJson('/api/v1/accounting/reports/journal?period=2027&page=9')->assertOk();
+            $this->assertSame(['page' => 3, 'last_page' => 3], $last->json('meta'), 'a page after the last one is the last one');
+            $this->assertSame(['Total', '150,00 €', '150,00 €'], self::sums((array) $last->json('data.rows')));
+            $this->withToken($token)->getJson('/api/v1/accounting/reports/journal?period=2027&page=0')->assertJsonValidationErrors('page');
+
+            // The files have all bookings; over MCP the pages are the same.
+            $csv = (string) $this->withToken($token)->get('/api/v1/accounting/reports/journal?period=2027&format=csv')->assertOk()->getContent();
+            $this->assertStringContainsString('Donation 1', $csv);
+            $this->assertStringContainsString('Donation 5', $csv);
+            $this->assertStringNotContainsString('Carried forward', $csv);
+            $mcp = $this->tool($this->token(['finance:read'], true), 'get_report', ['report' => 'journal', 'period' => '2027', 'page' => 2]);
+            $this->assertSame(['page' => 2, 'last_page' => 3], $mcp['meta'] ?? null);
+            $this->assertSame($second->json('data.rows'), self::data($mcp)['rows'] ?? null);
+        } finally {
+            AnnualReports::$bookingsPerPage = 100;
+        }
+    }
+
+    /** @param  array<string, mixed>  $set */
+    private function reportsPage(array $set = []): AccountingReportsPage
+    {
+        $test = Livewire::test(AccountingReportsPage::class);
+        foreach ($set as $name => $value) {
+            $test->set($name, $value);
+        }
+        $page = $test->instance();
+        $this->assertInstanceOf(AccountingReportsPage::class, $page);
+
+        return $page;
+    }
+
+    /**
+     * Label, debit and credit of the last row (the sums).
+     *
+     * @param  array<mixed>  $rows
+     * @return list<mixed>
+     */
+    private static function sums(array $rows): array
+    {
+        $row = end($rows);
+        $row = is_array($row) ? array_values($row) : [];
+
+        return [$row[0] ?? null, $row[5] ?? null, $row[6] ?? null];
     }
 
     public function test_the_admin_interface_names_a_claim_that_was_decided_while_the_window_was_open(): void

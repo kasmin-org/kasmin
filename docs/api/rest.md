@@ -196,6 +196,9 @@ Paths start with `/accounting`. Accounts, cost centres, funds and periods are na
   `account_from` with `account_to`, `reason` required; see *Change several*).
 - Reports: `GET /accounting/reports/{report}` (`balance`, `income`, `cash`, `assets`, `cost_centers`, `budget`, `funds`, `ledger`, `open_items`, `payables`,
   `fixed_assets`, `journal`; `format` `csv`, `xlsx` or `pdf`), `GET /accounting/report-pack`, `GET /accounting/journal-export` (`layout` `kasmin` or `bmd_datev`).
+  As on the page, a report of a part that is switched off answers `409`: `balance`, `income` and `fixed_assets` need *Fixed assets and deferrals*,
+  `budget` budgets, `cost_centers` cost centres, `funds` funds. The `journal` as JSON comes in pages of 100 bookings (`page`; `meta` has `page` and
+  `last_page`), each with what it brings and carries forward; CSV and XLSX have all of it.
 - Supplier invoices: `GET|POST /accounting/supplier-invoices`, `POST /accounting/supplier-invoices/{id}/payments`, `POST /accounting/supplier-invoices/pay`
   (many invoices, one transfer per invoice), `PATCH /accounting/supplier-invoices/{id}` (`due_on`), `POST /accounting/supplier-invoices/change`
   (`invoices`, `due_on`; see *Change several*), `POST /accounting/supplier-invoices/{id}/cancel`, `POST /accounting/supplier-payments/{id}/reverse`.

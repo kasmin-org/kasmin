@@ -108,7 +108,7 @@ class MailLogController extends ApiController
      */
     public static function withoutPersonalLinks(string $text): string
     {
-        return (string) preg_replace('#/(login/link|approvals)/(?!'.preg_quote(MailLinks::PLACEHOLDER, '#').'(?![A-Za-z0-9_-]))[^\s"\'<>)\]]+#', '/$1/'.MailLinks::PLACEHOLDER, $text);
+        return (string) preg_replace('#/login/link/(?!'.preg_quote(MailLinks::PLACEHOLDER, '#').'(?![A-Za-z0-9_-]))[^\s"\'<>)\]]+#', '/login/link/'.MailLinks::PLACEHOLDER, $text);
     }
 
     private function template(string $template): MailTemplate

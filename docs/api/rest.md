@@ -86,7 +86,9 @@ Every route is listed here; behaviour that is not obvious is noted.
 ### Account
 
 `GET /me` · `GET|PATCH /settings` (`settings:write`; see [Settings only in the admin interface](#settings-only-in-the-admin-interface))
-· `GET /audit` (`audit:read`; filters `category`, `action` as prefix, `actor_type`, `from`, `to`; a date alone in `to` includes that whole local day)
+· `GET /audit` (`audit:read`; filters `category`, `action` as prefix, `actor_type`, `from`, `to`; a date alone in `to` includes that whole local day;
+only the categories whose area the token reads: `people:read` for people, forms and privacy, `events:read`, `health:read`, `finance:read`,
+`mail:read`, `automations:read`, `settings:write` for security and system; naming another category answers `403`)
 · `GET /system/updates` (`audit:read`; the update history).
 
 ### People (`people:read` / `people:write`)

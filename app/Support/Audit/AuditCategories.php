@@ -34,6 +34,16 @@ final class AuditCategories
         'mail' => 'mailings', 'automations' => 'automations', 'privacy' => 'privacy', 'system' => 'settings',
     ];
 
+    /**
+     * The scope an API token needs, in addition to audit:read, to read the log of each category – the read scope of its area,
+     * as a role sees the log of the areas it may see. Logins, roles, tokens and the system go with the settings
+     * (settings:write); forms are read with people:read over the API.
+     */
+    public const array SCOPE = [
+        'security' => 'settings:write', 'people' => 'people:read', 'events' => 'events:read', 'forms' => 'people:read', 'health' => 'health:read',
+        'finance' => 'finance:read', 'mail' => 'mail:read', 'automations' => 'automations:read', 'privacy' => 'people:read', 'system' => 'settings:write',
+    ];
+
     /** Category of an action that is not known. */
     public const string FALLBACK = 'system';
 
@@ -191,6 +201,17 @@ final class AuditCategories
         }
 
         return array_values(array_intersect(self::CATEGORIES, $chosen));
+    }
+
+    /**
+     * The categories an API token reads: those whose scope (SCOPE) it has; health only while the token may read health data.
+     *
+     * @param  callable(string): bool  $allows  whether the token has a scope (ApiContext::allows)
+     * @return list<string>
+     */
+    public static function forScopes(callable $allows): array
+    {
+        return array_values(array_filter(self::CATEGORIES, fn (string $category): bool => $allows(self::SCOPE[$category])));
     }
 
     /**

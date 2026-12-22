@@ -97,7 +97,9 @@ der Bereiche, die sie sehen darf (in Liste, Filter, Export und über die Schnitt
 
 Ein Beispiel: Eine Rolle, die *Finanzen* und *Datenschutz* sieht, liest die Buchung und die Datenauskunft, aber nicht die Anmeldungen
 und nicht das Öffnen eines Sicherheitsblatts. Die Rolle *Leitung* sieht das Protokoll nur im Verlauf der Anmeldungen ihrer eigenen
-Veranstaltungen, nie die Seite *Audit-Protokoll*.
+Veranstaltungen, nie die Seite *Audit-Protokoll*. Ein API-Token liest die Kategorien der Bereiche, die es lesen darf: Neben `audit:read`
+braucht es `people:read` (Personen, Formulare, Datenschutz), `events:read`, `health:read`, `finance:read`, `mail:read` oder
+`automations:read`, und `settings:write` für Anmeldung und Sicherheit sowie für das System ([REST-API (englisch)](../../api/rest.md#account)).
 
 Das Protokoll enthält selbst personenbezogene Daten und wird deshalb knapp gehalten: Nach **30 Tagen** kürzt Kasmin die IP-Adresse auf
 ihren Netzwerkteil und den Browser auf seine Art, und Einträge nach **10 Jahren** löscht der nächtliche Lauf. Beide Fristen stellen Sie

@@ -9590,18 +9590,6 @@ parameters:
 			path: tests/Feature/Api/McpParityTest.php
 
 		-
-			message: '#^Cannot access offset ''from_address'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Api/McpParityTest.php
-
-		-
-			message: '#^Cannot access offset ''from_name'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Api/McpParityTest.php
-
-		-
 			message: '#^Cannot access offset ''funds'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -9622,7 +9610,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''id'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 16
+			count: 15
 			path: tests/Feature/Api/McpParityTest.php
 
 		-
@@ -9717,12 +9705,6 @@ parameters:
 
 		-
 			message: '#^Cannot access offset ''released'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Api/McpParityTest.php
-
-		-
-			message: '#^Cannot access offset ''reply_to'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: tests/Feature/Api/McpParityTest.php

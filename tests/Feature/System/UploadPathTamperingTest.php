@@ -171,7 +171,7 @@ class UploadPathTamperingTest extends TestCase
         $mail = app(Composer::class)->queue($template, $person);
         $this->assertNotNull($mail);
         $this->expectException(MailException::class); // a mail never goes out without the file it promises, nor with another one
-        app(Sender::class)->build($mail, null, null);
+        app(Sender::class)->build($mail, null);
     }
 
     public function test_the_imports_read_and_delete_only_their_own_upload(): void

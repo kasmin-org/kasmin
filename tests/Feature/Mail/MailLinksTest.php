@@ -40,7 +40,7 @@ class MailLinksTest extends TestCase
         $this->post('/login/link/'.MailLinks::PLACEHOLDER)->assertRedirect('/login');
         $this->assertGuest();
 
-        $email = app(Sender::class)->build($mail, null, null);
+        $email = app(Sender::class)->build($mail, null);
         $this->assertSame(1, LoginToken::query()->where('scope', 'limited')->count());
         $this->assertMatchesRegularExpression('#/login/link/[A-Za-z0-9]{48}"#', (string) $email->getHtmlBody());
         preg_match('#/login/link/[A-Za-z0-9]{48}#', (string) $email->getTextBody(), $match);
@@ -54,10 +54,10 @@ class MailLinksTest extends TestCase
     {
         $mail = $this->mail();
         Settings::set('mail_test_address', 'test@example.org');
-        $this->assertStringNotContainsString('/login/link/', (string) app(Sender::class)->build($mail, null, null)->getHtmlBody());
+        $this->assertStringNotContainsString('/login/link/', (string) app(Sender::class)->build($mail, null)->getHtmlBody());
         Settings::set('mail_test_address', '');
         $mail->forceFill(['to_address' => 'other@example.org']);
-        $this->assertStringNotContainsString('/login/link/', (string) app(Sender::class)->build($mail, null, null)->getHtmlBody());
+        $this->assertStringNotContainsString('/login/link/', (string) app(Sender::class)->build($mail, null)->getHtmlBody());
         $this->assertSame(0, LoginToken::query()->count());
     }
 }

@@ -201,7 +201,7 @@ class NewsletterTest extends TestCase
         $this->assertSame('newsletter', $mail->kind);
         $this->assertStringContainsString('/newsletter/unsubscribe/'.$ann->public_id, $mail->html);
         $this->assertStringContainsString('/newsletter/unsubscribe/'.$ann->public_id, $mail->text);
-        $email = app(Sender::class)->build($mail, null, null);
+        $email = app(Sender::class)->build($mail, null);
         $this->assertStringContainsString('/newsletter/unsubscribe/'.$ann->public_id, (string) $email->getHeaders()->get('List-Unsubscribe')?->getBodyAsString());
 
         // With a group: only the subscribed members.

@@ -247,7 +247,7 @@ class MailingsAndGroupsTest extends TestCase
         $mailing->update(['document_ids' => [$document->id]]);
         app(Mailings::class)->prepare($mailing);
         $mail = OutgoingMail::query()->where('mailing_id', $mailing->id)->sole();
-        $email = app(Sender::class)->build($mail, null, null);
+        $email = app(Sender::class)->build($mail, null);
         $this->assertSame(['list.pdf', 'packing-list.pdf'], array_map(fn ($a) => $a->getFilename(), $email->getAttachments()));
         Storage::disk('local')->delete('mail-attachments/list.pdf');
         $this->assertFalse(app(Sender::class)->send($mail, null), 'never sent without a promised file');
@@ -258,9 +258,9 @@ class MailingsAndGroupsTest extends TestCase
         $ann = $this->person('Ann');
         $mail = app(Composer::class)->queue('newsletter', $ann);
         $this->assertNotNull($mail);
-        $this->assertSame('ann@example.org', app(Sender::class)->build($mail, null, null)->getTo()[0]->getAddress());
+        $this->assertSame('ann@example.org', app(Sender::class)->build($mail, null)->getTo()[0]->getAddress());
         Settings::set('mail_test_address', 'catchall@example.org');
-        $email = app(Sender::class)->build($mail, null, null);
+        $email = app(Sender::class)->build($mail, null);
         $this->assertSame('catchall@example.org', $email->getTo()[0]->getAddress());
         $this->assertStringStartsWith('[TEST → ann@example.org]', (string) $email->getSubject());
         config(['mail.default' => 'array']);

@@ -138,7 +138,7 @@ class MailOperationTest extends TestCase
         $mail = OutgoingMail::query()->sole();
         $this->assertStringContainsString('/mail-images/'.$file, $mail->html);
         $this->assertStringContainsString('/logo/'.$logo, $mail->html);
-        $email = app(Sender::class)->build($mail, null, null);
+        $email = app(Sender::class)->build($mail, null);
         $this->assertStringContainsString('cid:'.$file, (string) $email->getHtmlBody());
         $this->assertStringContainsString('cid:'.$logo, (string) $email->getHtmlBody());
         $this->assertStringNotContainsString('/mail-images/', (string) $email->getHtmlBody());

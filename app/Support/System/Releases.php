@@ -207,7 +207,7 @@ class Releases
     /** The offset of this installation (minutes): the same on every call, different for another key. */
     public static function offsetMinutes(): int
     {
-        return (int) (hexdec(substr(hash_hmac('sha256', 'kasmin-release-check', config('app.key').'|'.config('app.url')), 0, 8)) % self::SPREAD_MINUTES);
+        return hexdec(substr(hash_hmac('sha256', 'kasmin-release-check', config('app.key').'|'.config('app.url')), 0, 8)) % self::SPREAD_MINUTES;
     }
 
     /**

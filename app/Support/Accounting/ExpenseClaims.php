@@ -144,7 +144,7 @@ class ExpenseClaims
         $id = $event?->costCenterId();
         $id ??= $chosen !== null && $chosen !== '' ? (int) $chosen : null;
 
-        return $id !== null && CostCenter::query()->whereKey((int) $id)->exists() ? (int) $id : CostCenter::default()->id;
+        return $id !== null && CostCenter::query()->whereKey($id)->exists() ? $id : CostCenter::default()->id;
     }
 
     /**

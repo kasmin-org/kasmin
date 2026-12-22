@@ -398,6 +398,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   besides `audit:read`, `people:read` for people, forms and privacy, `events:read`, `health:read`, `finance:read`, `mail:read`,
   `automations:read`, and `settings:write` for login and security and for the system. Naming another category answers `403`.
 - **REST, MCP: the data copy of a person with invoices needs `finance:read`** as well (`GET /people/{id}/export`, `export_person_data`).
+- **REST, MCP: `PATCH /settings` has the settings of the pages that were missing:** the number format and the next number of the invoices
+  (to go on with the numbers of an earlier program; of the current year with `{year}`), which template prints what
+  (`document_template_*`) and the colour of the mails; the settings of the invoices also with `finance:write`, as for treasurers. The age
+  from which children log in themselves, how long a role for the own events keeps its rights, the updates, the language and the secrets
+  of the backups stay in the admin interface: `422` with the reason; the settings of the newsletter name `PATCH /newsletter`.
 
 ### Fixed (N11)
 

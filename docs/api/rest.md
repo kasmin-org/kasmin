@@ -239,12 +239,19 @@ and where `asks_age_confirmation` is true send `age_confirmed: true`.
 
 ## Settings only in the admin interface
 
-`PATCH /settings` with one of these answers `422` with `interface_only` and saves nothing of the request: `retention_receipt_years`,
+`PATCH /settings` with one of these answers `422` with `interface_only` and `reasons` and saves nothing of the request: `retention_receipt_years`,
 `retention_iban_days`, `retention_health_years`, `retention_invoice_years`, `retention_audit_years`, `audit_ip_days`, `retention_mail_years`,
-`backup_keep`, `backup_remote_url`, `backup_remote_user`, `organisation_iban`, `organisation_bic`, `organisation_bank`, `public_url`,
-`mail_test_address`, `timezone` and `ai_processing`. They delete data or redirect money, mail or logins, so a person sets them.
+`backup_keep`, `backup_remote_url`, `backup_remote_user`, `backup_passphrase`, `backup_remote_password`, `organisation_iban`, `organisation_bic`,
+`organisation_bank`, `public_url`, `mail_test_address`, `timezone`, `ai_processing`, the reverse proxy (`proxy_enabled`, `proxy_type`,
+`proxy_addresses`), `min_login_age`, `own_event_days`, `default_locale` and the updates (`auto_update`, `auto_update_days`,
+`auto_update_time`). They delete data, redirect money, mail or logins, or decide who logs in, so a person sets them.
 API tokens, system status, backups, updates and saving the key of the installation are also interface only, as are the personal
-notification settings.
+notification settings. `newsletter_ask`, `newsletter_enabled` and `newsletter_form_id` answer `422` naming `PATCH /newsletter`.
+
+The settings of the invoices – `invoice_number_format`, `invoice_next_number` (of the current year when the format has `{year}`; a number
+taken already is skipped), due days, reminders, `invoice_attach_paid` and the templates by purpose (`document_template_invoice`,
+`_membership`, `_event`, `_reminder`, `_credit_note`, `_letter`: the id of a template) – also work with `finance:write`, as the
+switches of the accounting do. `mail_color` is the colour of the mails.
 
 ## Related topics
 

@@ -282,6 +282,38 @@ class Invoices
         return str_contains((string) Settings::get('invoice_number_format'), '{year}');
     }
 
+    /** Whether a number format can number invoices: it needs {number}; with {year} in it the numbers start anew every year. */
+    public static function validNumberFormat(string $format): bool
+    {
+        return str_contains($format, '{number}');
+    }
+
+    /**
+     * The next number as the settings show it – of the current year when the numbers start anew every year, else of the one
+     * range. The settings of the invoices and PATCH /settings show and change the same one.
+     */
+    public static function nextNumber(): int
+    {
+        return max(1, (int) Settings::get(self::perYear() ? self::yearRange() : 'invoice_next_number'));
+    }
+
+    /**
+     * Sets the next number: of the current year when the numbers start anew every year (the ranges of other years stay), else
+     * of the one range. A number an invoice or an archived invoice has already is skipped all the same (takeNumber()).
+     * $format: the number format saved together with it (default: the stored one).
+     */
+    public static function setNextNumber(int $next, ?string $format = null): void
+    {
+        $perYear = str_contains($format ?? (string) Settings::get('invoice_number_format'), '{year}');
+        Settings::set($perYear ? self::yearRange() : 'invoice_next_number', (string) max(1, $next));
+    }
+
+    /** The setting of the range of the numbers of the current year (takeNumber()). */
+    private static function yearRange(): string
+    {
+        return 'invoice_next_number_'.LocalTime::now()->format('Y');
+    }
+
     /**
      * The next invoice number: one range, or one per year (a format with {year}). Its row stays locked until the invoice is saved, so the numbers have
      * no gaps. The row is only inserted while it is missing, for the same reason as in Journal::lockNumbering(): two requests at

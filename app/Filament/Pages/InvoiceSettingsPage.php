@@ -13,7 +13,6 @@ use App\Support\Auth\Permissions;
 use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\Iban;
 use App\Support\Finance\Invoices;
-use App\Support\LocalTime;
 use App\Support\Mail\Letters;
 use App\Support\Settings;
 use BackedEnum;
@@ -76,7 +75,7 @@ class InvoiceSettingsPage extends SettingsPage
     /** Whether a number format has {number}; with {year} in it the numbers start anew every year. */
     public static function validFormat(string $format): bool
     {
-        return str_contains($format, '{number}');
+        return Invoices::validNumberFormat($format);
     }
 
     protected function sections(): array
@@ -136,7 +135,7 @@ class InvoiceSettingsPage extends SettingsPage
     protected function filling(array &$data): void
     {
         if (Invoices::perYear()) {
-            $data['invoice_next_number'] = Settings::get(self::yearRange()) ?? '1';
+            $data['invoice_next_number'] = (string) Invoices::nextNumber();
         }
     }
 
@@ -148,17 +147,11 @@ class InvoiceSettingsPage extends SettingsPage
             // Only a number changed on this page: an invoice issued meanwhile has moved the range on, saving another field keeps it.
             $loaded = $this->savedData['invoice_next_number'] ?? null;
             if (Chart::int($data['invoice_next_number']) !== Chart::int($loaded)) {
-                Settings::set(self::yearRange(), (string) Chart::int($data['invoice_next_number']));
+                Invoices::setNextNumber(Chart::int($data['invoice_next_number']), $format);
             }
             unset($data['invoice_next_number']); // the range over the years stays as it is
         }
         parent::persist($data);
-    }
-
-    /** The range of the numbers of the current year (Invoices::takeNumber()). */
-    private static function yearRange(): string
-    {
-        return 'invoice_next_number_'.LocalTime::now()->format('Y');
     }
 
     protected function storing(string $key, mixed $value): mixed

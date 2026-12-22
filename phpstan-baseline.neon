@@ -1039,12 +1039,6 @@ parameters:
 			path: app/Filament/Resources/Letters/Widgets/PrintJobsWidget.php
 
 		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Filament/Resources/MailAccounts/Pages/CreateMailAccount.php
-
-		-
 			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
 			identifier: ternary.condNotBoolean
 			count: 1
@@ -1053,7 +1047,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 4
+			count: 1
 			path: app/Filament/Resources/MailAccounts/Pages/EditMailAccount.php
 
 		-
@@ -2880,7 +2874,6 @@ parameters:
 			count: 2
 			path: app/Http/Controllers/Api/MailLogController.php
 
-
 		-
 			message: '#^Parameter \#1 \$id of method App\\Http\\Controllers\\Api\\ApiController\:\:person\(\) expects string, mixed given\.$#'
 			identifier: argument.type
@@ -3377,12 +3370,6 @@ parameters:
 			message: '#^Only booleans are allowed in a negated boolean, mixed given\.$#'
 			identifier: booleanNot.exprNotBoolean
 			count: 4
-			path: app/Http/Controllers/Api/SettingsController.php
-
-		-
-			message: '#^Parameter \#1 \$data of method App\\Http\\Controllers\\Api\\SettingsController\:\:accountingSwitches\(\) expects array\<string, mixed\>, array given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Http/Controllers/Api/SettingsController.php
 
 		-
@@ -5002,7 +4989,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 2
+			count: 1
 			path: app/Support/Accounting/SupplierInvoices.php
 
 		-
@@ -5031,12 +5018,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$value of function collect expects Illuminate\\Contracts\\Support\\Arrayable\<\(int\|string\), App\\Models\\SupplierInvoice\>\|iterable\<\(int\|string\), App\\Models\\SupplierInvoice\>\|null, iterable\<App\\Models\\SupplierInvoice\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Accounting/SupplierInvoices.php
-
-		-
-			message: '#^Parameter \#2 \$ids of static method App\\Support\\Accounting\\SepaCreditTransfer\:\:endToEndId\(\) expects iterable\<int\|string\>, Illuminate\\Support\\Collection\<\(int\|string\), mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Support/Accounting/SupplierInvoices.php
@@ -6140,18 +6121,6 @@ parameters:
 			path: app/Support/Import/FamilyBuilder.php
 
 		-
-			message: '#^Binary operation "\." between ''membership_type '' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: app/Support/Import/PeopleImporter.php
-
-		-
-			message: '#^Binary operation "\." between ''unknown membership…'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: app/Support/Import/PeopleImporter.php
-
-		-
 			message: '#^Binary operation "\." between mixed and '' '' results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 2
@@ -6184,7 +6153,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 31
+			count: 30
 			path: app/Support/Import/PeopleImporter.php
 
 		-
@@ -6208,7 +6177,7 @@ parameters:
 		-
 			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
 			identifier: empty.notAllowed
-			count: 20
+			count: 19
 			path: app/Support/Import/PeopleImporter.php
 
 		-
@@ -6706,12 +6675,6 @@ parameters:
 		-
 			message: '#^Only booleans are allowed in a ternary operator condition, int\|false given\.$#'
 			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Support/Mail/Sender.php
-
-		-
-			message: '#^Only booleans are allowed in an if condition, string\|null given\.$#'
-			identifier: if.condNotBoolean
 			count: 1
 			path: app/Support/Mail/Sender.php
 
@@ -8636,12 +8599,6 @@ parameters:
 			path: tests/Feature/Accounting/UnclearPaymentsTest.php
 
 		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: tests/Feature/Accounting/UseAccountingTest.php
-
-		-
 			message: '#^Cannot access offset ''move_due_on'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -9064,7 +9021,7 @@ parameters:
 		-
 			message: '#^Part \$id \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
-			count: 33
+			count: 32
 			path: tests/Feature/Api/ApiParityTest.php
 
 		-
@@ -11168,6 +11125,12 @@ parameters:
 			path: tests/Feature/Forms/SafetySheetCompleteTest.php
 
 		-
+			message: '#^Cannot access offset ''confidential'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/Forms/SafetySheetCompleteTest.php
+
+		-
 			message: '#^Cannot access offset ''fields'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -11175,12 +11138,6 @@ parameters:
 
 		-
 			message: '#^Cannot access offset ''label'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Forms/SafetySheetCompleteTest.php
-
-		-
-			message: '#^Cannot access offset ''confidential'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: tests/Feature/Forms/SafetySheetCompleteTest.php

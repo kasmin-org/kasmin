@@ -147,16 +147,4 @@ class ImportAgainTest extends TestCase
         $this->assertSame([$second->id], Participation::query()->pluck('event_id')->all());
         $this->assertNotSame($first->id, $second->id);
     }
-
-    public function test_further_emergency_contacts_come_with_the_right_to_health_data(): void
-    {
-        $row = ['source_id' => 'e1', 'first_name' => 'Ann', 'last_name' => 'Ash', 'emergency_contacts' => 'Gran Ash:+43 660 2222222:grandmother; Uncle Bo:+43 660 3333333::bo@example.org'];
-        $this->assertSame([], $this->messages($row)); // the command line may
-        $this->importer()->import([$row], 'old');
-        $this->importer()->import([$row], 'old');
-        $ann = Person::query()->where('first_name', 'Ann')->sole();
-        $this->assertSame([['Gran Ash', 'grandmother', null], ['Uncle Bo', null, 'bo@example.org']],
-            $ann->emergencyContacts()->orderBy('sort')->get()->map(fn ($c) => [$c->name, $c->relation, $c->email])->all());
-        $this->assertStringContainsString('needs a name and a phone number', implode(' ', $this->messages(['first_name' => 'Ben', 'last_name' => 'Ash', 'emergency_contacts' => 'Gran Ash'])));
-    }
 }

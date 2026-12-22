@@ -30,7 +30,8 @@ class GetStatistics extends ApiTool
     {
         return [
             'event' => $schema->string()->description('event id'),
-            'members_on' => $schema->string()->description('day of the member figures, YYYY-MM-DD (default today)'),
+            'members_on' => $schema->string()->description('day of the member figures, YYYY-MM-DD (default today); with members_until the first day of a period'),
+            'members_until' => $schema->string()->description('last day of a period: members at any time from members_on to this day, e.g. a whole year'),
             'event_members' => $schema->boolean()->description('also count members for the duration of an event (default false)'),
             'role' => $schema->string()->description('participants (default: the roles of the kind participant), all, or one role of the event by its id or exact name'),
             'groups' => $schema->integer()->description('number of age groups, default 3'),

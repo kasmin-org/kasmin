@@ -107,7 +107,6 @@ class PeopleImporter
         'participations' => 'past participations "event:role:status;…" – the event by its id (see list_events) or its exact title (refused when several events have it), the role by its name (default: the first role for participants), the status default attended',
         'postal_mail' => 'yes or no: letters instead of mails; empty: a new adult without e-mail address gets letters',
         'notes' => 'notes of the administration (at most 5000 characters)',
-        'emergency_contacts' => 'further emergency contacts "name:phone:relation:e-mail;…" (relation and e-mail optional); health data: needs health:write',
         self::FIELD_PREFIX.'<field>' => 'a custom field by its internal key, id or exact name (see list_person_fields); dates and choices as in the admin interface, several choices divided by ";"',
     ];
 
@@ -122,7 +121,7 @@ class PeopleImporter
         'family', 'groups', 'membership_type', 'membership_start', 'membership_end',
         'guardian1_first_name', 'guardian1_last_name', 'guardian1_email', 'guardian1_mobile',
         'guardian2_first_name', 'guardian2_last_name', 'guardian2_email', 'guardian2_mobile', 'participations',
-        'guardian1_name', 'guardian2_name', 'postal_mail', 'notes', 'memberships', 'emergency_contacts',
+        'guardian1_name', 'guardian2_name', 'postal_mail', 'notes', 'memberships',
     ];
 
     /**
@@ -201,17 +200,30 @@ class PeopleImporter
     }
 
     /**
-     * Dry run: what would be created, updated or skipped, with validation errors per row.
+     * Dry run: what would be created, updated or skipped, with validation errors per row. With a time budget it stops when the
+     * budget is used up ("checked": the number of the last row it checked) and goes on from a row with $from (0: the first) –
+     * thousands of rows take longer than a request of a web hosting may.
      *
      * @param  list<array<string, mixed>>  $rows
-     * @return array{rows: list<array{row: int, action: string, name: string, messages: list<string>}>, summary: array<string, int>, families: list<array<string, mixed>>}
+     * @return array{rows: list<array{row: int, action: string, name: string, messages: list<string>}>, summary: array<string, int>, families: list<array<string, mixed>>, checked: int}
      */
-    public function plan(array $rows, string $source): array
+    public function plan(array $rows, string $source, ?TimeBudget $budget = null, int $from = 0): array
     {
         $result = [];
         $summary = ['create' => 0, 'update' => 0, 'error' => 0];
         $emails = []; // the e-mail addresses of the adults of the file so far: a second row with one is told so now
-        foreach ($rows as $i => $raw) {
+        foreach (array_slice($rows, 0, max(0, $from)) as $i => $raw) {
+            $email = is_string($raw['email'] ?? null) ? EmailAddress::normalise($raw['email']) : '';
+            if ($email !== '' && ! self::isChildRow($raw)) {
+                $emails[$email] ??= $i + 1;
+            }
+        }
+        $checked = min(count($rows), max(0, $from));
+        foreach (array_slice($rows, max(0, $from), null, true) as $i => $raw) {
+            if ($budget?->over() === true && $result !== []) {
+                break;
+            }
+            $checked = $i + 1;
             $row = $this->normalise($raw);
             $messages = $this->validate($row, $source);
             if ($messages !== []) {
@@ -236,7 +248,7 @@ class PeopleImporter
             $result[] = ['row' => $i + 1, 'action' => $action, 'name' => $row['first_name'].' '.$row['last_name'], 'messages' => $notes];
         }
 
-        return ['rows' => $result, 'summary' => $summary, 'families' => app(FamilyBuilder::class)->suggest($rows)];
+        return ['rows' => $result, 'summary' => $summary, 'families' => $from === 0 ? app(FamilyBuilder::class)->suggest($rows) : [], 'checked' => $checked];
     }
 
     /**
@@ -646,7 +658,6 @@ class PeopleImporter
                 $this->secondParent($person, $row, $n);
             }
         }
-        $this->emergencyContacts($person, $row);
         // By post: as the row says; without a value suggested for a new person nobody else gets the mails of.
         $post = $row['postal_mail'] ?? null;
         if (Letters::used() && (is_bool($post) || ($created && ! $isChild && empty($row['email'])))) {
@@ -776,58 +787,6 @@ class PeopleImporter
         $contact = $child->emergencyContacts()->create(['name' => $name, 'relation' => (string) __('forms.legal_guardian'), 'phone' => $phone,
             'email' => $email !== '' ? mb_substr($email, 0, 254) : null, 'sort' => (int) $child->emergencyContacts()->max('sort') + 1]);
         $this->recordCreated($contact);
-    }
-
-    /**
-     * The further emergency contacts of the column emergency_contacts ("name:phone:relation:e-mail;…", relation and e-mail
-     * optional): added to those the person has, once per name, up to EmergencyContacts::MAX.
-     *
-     * @param  array<string, mixed>  $row
-     */
-    private function emergencyContacts(Person $person, array $row): void
-    {
-        foreach (self::contactEntries($row) as $contact) {
-            if ($contact['name'] === '' || $contact['phone'] === '' || $person->emergencyContacts()->where('name', $contact['name'])->exists()) {
-                continue;
-            }
-            if ($person->emergencyContacts()->count() >= EmergencyContacts::MAX) {
-                $this->rowMessages[] = 'emergency_contacts: at most '.EmergencyContacts::MAX.' – '.$contact['name'].' left out';
-
-                continue;
-            }
-            $sort = $person->emergencyContacts()->max('sort');
-            $this->recordCreated($person->emergencyContacts()->create(['name' => $contact['name'], 'phone' => $contact['phone'],
-                'relation' => $contact['relation'] !== '' ? $contact['relation'] : null, 'email' => $contact['email'] !== '' ? $contact['email'] : null,
-                'sort' => (is_numeric($sort) ? (int) $sort : 0) + 1]));
-        }
-    }
-
-    /**
-     * @param  array<string, mixed>  $row
-     * @return list<array{name: string, phone: string, relation: string, email: string}>
-     */
-    private static function contactEntries(array $row): array
-    {
-        $entries = [];
-        foreach (self::names($row['emergency_contacts'] ?? null, ';') as $entry) {
-            [$name, $phone, $relation, $email] = array_pad(array_map(trim(...), explode(':', $entry, 4)), 4, '');
-            $entries[] = ['name' => $name, 'phone' => $phone, 'relation' => $relation, 'email' => EmailAddress::normalise($email)];
-        }
-
-        return $entries;
-    }
-
-    /**
-     * Emergency contacts are health data: a token needs health:write (as PUT /people/{id}/emergency-contacts), a person the
-     * right to edit health data; the command line may.
-     */
-    private static function mayEditEmergencyContacts(): bool
-    {
-        if (ApiContext::token() !== null) {
-            return ApiContext::allows('health:write');
-        }
-
-        return Auth::user() === null || Permissions::current('health', 'edit');
     }
 
     /** @param  array<string, mixed>  $row */
@@ -1183,23 +1142,6 @@ class PeopleImporter
         foreach ($this->fromWebling ? [] : $this->calculatedGroups($row) as $name => $kind) {
             $messages[] = "group \"{$name}\" is a group with rules (".($kind === 'event' ? 'participants of an event' : 'by rules')
                 .'): its members are calculated, the import cannot add anybody – remove it from groups';
-        }
-        $contacts = self::contactEntries($row);
-        if ($contacts !== [] && ! self::mayEditEmergencyContacts()) {
-            $messages[] = 'emergency_contacts are health data: no right to change them (a token needs health:write)';
-        }
-        foreach ($contacts as $contact) {
-            $limits = ['name' => 120, 'phone' => 40, 'relation' => 60, 'email' => 254];
-            if ($contact['name'] === '' || $contact['phone'] === '') {
-                $messages[] = 'emergency_contacts: every contact needs a name and a phone number ("name:phone:relation:e-mail")';
-            } elseif ($contact['email'] !== '' && filter_var($contact['email'], FILTER_VALIDATE_EMAIL) === false) {
-                $messages[] = "emergency_contacts: {$contact['email']} is not an e-mail address";
-            }
-            foreach ($limits as $key => $max) {
-                if (mb_strlen($contact[$key]) > $max) {
-                    $messages[] = "emergency_contacts: the {$key} of a contact is longer than {$max} characters";
-                }
-            }
         }
         foreach (self::names($row['participations'] ?? null, ';') as $entry) {
             $title = trim(explode(':', $entry)[0]);

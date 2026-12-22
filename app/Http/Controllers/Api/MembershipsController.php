@@ -11,6 +11,7 @@ use App\Support\People\Memberships;
 use App\Support\Records\Records;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Memberships of a person: which membership type from when to when. Scopes: people:read, people:write. At most one
@@ -51,8 +52,10 @@ class MembershipsController extends ApiController
     }
 
     /**
-     * Ends a membership (ends_on = the last day), lets it run again (ends_on null) or corrects the first day (starts_on). It
-     * ends nothing else: an overlap with another membership of any type answers 422.
+     * Ends a membership (ends_on = the last day), lets it run again (ends_on null), corrects the first day (starts_on) or the
+     * type (type: id or name – it was entered wrongly; a change of the type from a day on is a new membership with
+     * POST). It ends nothing else: an overlap with another membership of any type answers 422. A membership for the duration of
+     * an event follows its registration and is changed there (422), as in the admin interface.
      */
     public function update(Request $request, string $person, int $membership): JsonResponse
     {
@@ -60,18 +63,26 @@ class MembershipsController extends ApiController
         $model = $this->person($person);
         /** @var Membership $item */
         $item = $model->memberships()->findOrFail($membership);
-        $data = $request->validate(['starts_on' => ['sometimes', 'date'], 'ends_on' => ['sometimes', 'nullable', 'date']]);
-        Memberships::change($item, $data['starts_on'] ?? null, array_key_exists('ends_on', $data) ? $data['ends_on'] : $item->getAttribute('ends_on')?->toDateString());
+        $data = $request->validate(['starts_on' => ['sometimes', 'date'], 'ends_on' => ['sometimes', 'nullable', 'date'], 'type' => ['sometimes', 'required']]);
+        self::refuseForEvent($item);
+        $type = isset($data['type']) ? Records::require(MembershipType::query(), $data['type'], 'type') : null;
+        Memberships::change($item, $data['starts_on'] ?? null, array_key_exists('ends_on', $data) ? $data['ends_on'] : $item->getAttribute('ends_on')?->toDateString(), $type);
 
         return $this->list($model);
     }
 
-    /** Deletes a membership entered by mistake; to end a membership, give it a last day instead. */
+    /**
+     * Deletes a membership entered by mistake; to end a membership, give it a last day instead. One for the duration of an event
+     * goes with its registration (422).
+     */
     public function destroy(string $person, int $membership): JsonResponse
     {
         $this->scope('people:write');
         $model = $this->person($person);
-        $model->memberships()->findOrFail($membership)->delete();
+        /** @var Membership $item */
+        $item = $model->memberships()->findOrFail($membership);
+        self::refuseForEvent($item);
+        $item->delete();
 
         return $this->list($model);
     }
@@ -88,6 +99,14 @@ class MembershipsController extends ApiController
         $type = isset($data['type']) ? Records::require(MembershipType::query(), $data['type'], 'type')->id : null;
 
         return response()->json(['data' => Memberships::endAll($ids, (string) $data['ends_on'], $type) + ['people' => count($ids)]]);
+    }
+
+    /** A membership for the duration of an event follows its registration: changed or cancelled there, never by hand. */
+    private static function refuseForEvent(Membership $membership): void
+    {
+        if ($membership->isForEvent()) {
+            throw ValidationException::withMessages(['membership' => 'This membership is for the duration of an event and follows its registration: change the registration instead.']);
+        }
     }
 
     private function list(Person $person, int $status = 200): JsonResponse

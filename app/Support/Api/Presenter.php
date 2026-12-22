@@ -20,8 +20,10 @@ use App\Support\Documents\SwissQr;
 use App\Support\Events\Bus;
 use App\Support\Finance\Currency;
 use App\Support\People\Guardianships;
+use App\Support\People\MemberDates;
 use App\Support\People\PersonFields;
 use App\Support\People\RuleInput;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Plain arrays for the REST API and MCP. Confidential data (safety sheets, health) is never included here; it has
@@ -38,6 +40,12 @@ class Presenter
             'postal_mail' => (bool) $p->postal_mail, // letters instead of mails
             'updated_at' => $p->updated_at?->toIso8601String(),
         ];
+        // Whether and since when the person is a member, worked out from the memberships (as the list of people shows it):
+        // in lists that load them, and for one person.
+        if ($details || $p->relationLoaded('memberships')) {
+            $dates = MemberDates::of($p);
+            $data['membership'] = ['status' => $dates['status'], 'day' => $dates['day'], 'joined_on' => $dates['joined'], 'left_on' => $dates['left']];
+        }
         if ($details) {
             // One e-mail address (login, information, invoices) and one mobile number; email_confirmed: proved by a link or a login.
             $email = $p->contactPoints->firstWhere('type', 'email');
@@ -53,6 +61,9 @@ class Presenter
             $data['groups'] = $p->groups->map(fn ($g) => ['id' => $g->id, 'name' => $g->name])->values()->all();
             $data['participations'] = $p->participations->map(fn (Participation $x) => self::participation($x))->values()->all();
             $data['fields'] = app(PersonFields::class)->forApi($p); // own fields the token may see
+            // Where the person came from: the ids of the rows of imports (source, source_id).
+            $data['sources'] = DB::table('external_ids')->where('model_type', $p->getMorphClass())->where('model_id', $p->id)->orderBy('id')
+                ->get(['source', 'source_id'])->map(fn (object $row): array => ['source' => $row->source ?? null, 'source_id' => $row->source_id ?? null])->values()->all();
         }
 
         return $data;

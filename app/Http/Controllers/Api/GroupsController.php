@@ -84,12 +84,26 @@ class GroupsController extends ApiController
         return response()->json(['data' => ['deleted' => true, 'id' => $group, 'affected' => $affected]]);
     }
 
-    /** Adds a person to a manual group: 201 when the person was added, 200 when it already was a member. */
+    /**
+     * Adds a person (person) or up to 1000 people (people: ids) to a manual group: 201 when somebody was added, 200 when all
+     * were members already. With people the answer also says how many were added and which ids are unknown; as "Add to a
+     * group" in the list of people, it starts no automations.
+     */
     public function addMember(Request $request, int $group): JsonResponse
     {
         $this->scope('people:write');
         $model = $this->manual($group);
-        $added = GroupMembers::join($model, $this->person((string) $request->validate(['person' => ['required', 'string']])['person'])->id, 'api');
+        $data = $request->validate(['person' => ['required_without:people', 'string'], 'people' => ['required_without:person', 'prohibits:person', 'array', 'min:1', 'max:1000'], 'people.*' => ['string', 'max:40']]);
+        if (isset($data['people'])) {
+            $text = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
+            $ids = array_values(array_unique(array_map($text, (array) $data['people'])));
+            $found = Person::query()->whereIn('public_id', $ids)->whereNull('anonymised_at')->pluck('id', 'public_id');
+            $added = GroupMembers::addMany($model, array_values(array_map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, $found->all())), 'api');
+
+            return response()->json(['data' => $this->present($model->loadCount('people')), 'added' => $added,
+                'unknown' => array_values(array_diff($ids, array_map($text, $found->keys()->all())))], $added > 0 ? 201 : 200);
+        }
+        $added = GroupMembers::join($model, $this->person((string) $data['person'])->id, 'api');
 
         return response()->json(['data' => $this->present($model->loadCount('people'))], $added ? 201 : 200);
     }

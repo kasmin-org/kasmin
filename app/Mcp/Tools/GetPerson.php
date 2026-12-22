@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_person')]
-#[Description('One person with address, contact data, the legal guardian (legal_guardian, who also pays; null for none), children, groups, participations and the custom fields the token may see. No health data.')]
+#[Description('One person with address, contact data, the legal guardian (legal_guardian, who also pays; null for none), children, groups, participations, the membership (status, joined_on, left_on; list_memberships for the history), the ids of the rows of imports (sources) and the custom fields the token may see. No health data.')]
 #[IsReadOnly]
 class GetPerson extends ApiTool
 {

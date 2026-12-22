@@ -24,7 +24,8 @@ class ReportsController extends ApiController
      * The reports of the page "Statistics" for one event (default: the next event with participants): age
      * distribution, age groups for activities (groups = how many, default 3), income, discounts and the costs from the bookings
      * that name the event, per expense account – null without the accounting (finance:read),
-     * and participants per year; with people:read the members on a day (members_on, default today) by type, members for the duration of an
+     * and participants per year; with people:read the members on a day (members_on, default today) – or at any time from members_on to
+     * members_until, e.g. a whole year – by type, members for the duration of an
      * event as rows of their own (for_event) only with event_members=true. role limits the ages: "participants" (default, the roles of the kind participant), "all", or one
      * role of the event by its id or exact name.
      */
@@ -33,7 +34,7 @@ class ReportsController extends ApiController
         $this->scope('events:read');
         $data = $request->validate([
             'event' => ['sometimes', 'nullable', 'string'], 'role' => ['sometimes', 'nullable', 'string', 'max:100'], 'groups' => ['sometimes', 'integer', 'between:1,20'],
-            'members_on' => ['sometimes', 'nullable', 'date'], 'event_members' => ['sometimes', 'boolean'],
+            'members_on' => ['sometimes', 'nullable', 'date'], 'members_until' => ['sometimes', 'nullable', 'date'], 'event_members' => ['sometimes', 'boolean'],
         ]);
         $event = isset($data['event']) ? $this->event($data['event']) : $this->defaultEvent();
         $roles = $event !== null ? Statistics::roleKeys($event->load('roles'), $data['role'] ?? 'participants') : [];
@@ -48,7 +49,8 @@ class ReportsController extends ApiController
             'discounts' => $event !== null && $finance ? $stats->discounts($event) : null,
             'years' => $stats->years(),
             // Members on a day by type (people:read); members for the duration of an event only with event_members=true.
-            'members' => ApiContext::allows('people:read') ? $stats->members(isset($data['members_on']) ? Carbon::parse((string) $data['members_on']) : null, (bool) ($data['event_members'] ?? false)) : null,
+            'members' => ApiContext::allows('people:read') ? $stats->members(isset($data['members_on']) ? Carbon::parse((string) $data['members_on']) : null, (bool) ($data['event_members'] ?? false),
+                $request->date('members_until')) : null,
         ]]);
     }
 

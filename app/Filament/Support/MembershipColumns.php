@@ -9,7 +9,7 @@ use App\Support\Auth\Permissions;
 use App\Support\LocalTime;
 use App\Support\People\MemberDates;
 use App\Support\People\Memberships;
-use App\Support\Schema\Tables;
+use App\Support\People\PeopleFilters;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -160,18 +160,7 @@ final class MembershipColumns
      */
     public static function period(array $data): ?array
     {
-        if (blank($data['on'] ?? null) && blank($data['until'] ?? null)) {
-            return null;
-        }
-        $from = filled($data['on'] ?? null) ? Carbon::parse(self::text($data['on']))->toDateString() : LocalTime::today()->toDateString();
-        $to = filled($data['until'] ?? null) ? Carbon::parse(self::text($data['until']))->toDateString() : $from;
-
-        return [$from, max($from, $to)];
-    }
-
-    private static function text(mixed $value): string
-    {
-        return is_scalar($value) ? (string) $value : '';
+        return PeopleFilters::period($data);
     }
 
     /**
@@ -181,27 +170,7 @@ final class MembershipColumns
      */
     public static function apply(Builder $query, array $data): Builder
     {
-        $state = $data['state'] ?? null;
-        if (! is_string($state) || $state === '') {
-            return $query;
-        }
-        [$from, $to] = self::period($data) ?? [LocalTime::today()->toDateString(), LocalTime::today()->toDateString()];
-        $type = filled($data['type'] ?? null) ? (int) self::text($data['type']) : null;
-        $kind = $data['kind'] ?? null;
-        // Ended on the day before its first day: the membership never came into effect and runs on no day.
-        $ofType = fn (Builder $q) => $q->when($type !== null, fn (Builder $q) => $q->where('membership_type_id', $type))
-            ->when($kind === 'lasting', fn (Builder $q) => $q->whereNull('participation_id'))->when($kind === 'event', fn (Builder $q) => $q->whereNotNull('participation_id'))
-            ->where(fn (Builder $q) => $q->whereNull('ends_on')->orWhereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})')));
-        $running = fn (Builder $q) => $ofType($q)->whereDate('starts_on', '<=', $to)->where(fn (Builder $q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $from));
-
-        return match ($state) {
-            'running' => $query->whereHas('memberships', $running),
-            'future' => $query->whereHas('memberships', fn (Builder $q) => $ofType($q)->whereDate('starts_on', '>', $to)),
-            // Ended: had one, and none runs on the day or in the period.
-            'ended' => $query->whereHas('memberships', fn (Builder $q) => $ofType($q)->whereNotNull('ends_on')->whereDate('ends_on', '<', $from))->whereDoesntHave('memberships', $running),
-            'none' => $query->whereDoesntHave('memberships', $running),
-            default => $query,
-        };
+        return PeopleFilters::membership($query, $data);
     }
 
     /** Up to this many selected people are named in the dialog. */

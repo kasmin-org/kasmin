@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Mail\Labels;
 use App\Support\Mail\Letters;
+use App\Support\People\PeopleFilters;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Notifications\Notification;
@@ -39,17 +40,10 @@ class PostalActions
      */
     public static function filter(): SelectFilter
     {
-        $noEmail = fn (Builder $q) => $q->whereDoesntHave('contactPoints', fn (Builder $c) => $c->where('type', 'email'));
-
         return SelectFilter::make('post')->label(fn (): string => (string) __(Letters::used() ? 'letters.filter' : 'letters.reachable'))
             ->options(fn (): array => Letters::used() ? ['post' => __('letters.filter_post'), 'unreachable' => __('letters.filter_unreachable'), 'email' => __('letters.filter_email')]
                 : ['unreachable' => __('letters.not_reachable'), 'email' => __('letters.filter_email')])
-            ->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
-                'post' => $query->where('postal_mail', true),
-                'unreachable' => $noEmail($query->when(Letters::used(), fn (Builder $q) => $q->where('postal_mail', false)))->whereDoesntHave('guardians'),
-                'email' => $query->when(Letters::used(), fn (Builder $q) => $q->where('postal_mail', false))->whereHas('contactPoints', fn (Builder $c) => $c->where('type', 'email')),
-                default => $query,
-            });
+            ->query(fn (Builder $query, array $data) => PeopleFilters::reach($query, is_string($data['value'] ?? null) ? $data['value'] : null));
     }
 
     /** Address labels of the members of a group (with its subgroups). */

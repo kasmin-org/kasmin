@@ -37,7 +37,7 @@ class KasminServer extends Server
     protected array $tools = [
         Tools\WhoAmI::class,
         // People, legal guardians, memberships, roles
-        Tools\SearchPeople::class, Tools\GetPerson::class, Tools\CreatePerson::class, Tools\UpdatePerson::class,
+        Tools\SearchPeople::class, Tools\GetPerson::class, Tools\CreatePerson::class, Tools\UpdatePerson::class, Tools\ChangePeople::class,
         Tools\ListGuardians::class, Tools\AddGuardian::class, Tools\EndGuardianship::class,
         Tools\ChangeGuardian::class, Tools\GetEmergencyContacts::class, Tools\SaveEmergencyContacts::class,
         Tools\ListMembershipTypes::class, Tools\CreateMembershipType::class, Tools\UpdateMembershipType::class,
@@ -90,7 +90,7 @@ class KasminServer extends Server
         Tools\ListAutomations::class, Tools\GetAutomation::class, Tools\CreateAutomation::class, Tools\UpdateAutomation::class, Tools\DeleteAutomation::class, Tools\ProposeLeftOutAgain::class,
         Tools\PreviewAutomation::class, Tools\RequestAutomationRun::class, Tools\ListApprovals::class, Tools\GetAutomationRun::class, Tools\DecideApproval::class,
         // Imports
-        Tools\ImportPreview::class, Tools\SuggestImportFamilies::class, Tools\ImportPeople::class, Tools\ContinueImport::class, Tools\ListImports::class, Tools\RollbackImport::class,
+        Tools\ImportPreview::class, Tools\SuggestImportFamilies::class, Tools\ImportPeople::class, Tools\ContinueImport::class, Tools\ListImports::class, Tools\ListImportPeople::class, Tools\RollbackImport::class,
         // Forms and public forms
         Tools\ListForms::class, Tools\GetFormDefinition::class, Tools\SaveFormDefinition::class, Tools\GetPersonForms::class, Tools\GetPersonForm::class, Tools\UpdatePersonForm::class,
         Tools\ListPublicForms::class, Tools\ListPublicSubmissions::class, Tools\AcceptPublicSubmission::class, Tools\RejectPublicSubmission::class,

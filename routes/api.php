@@ -71,6 +71,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
 
     Route::get('/people', [PeopleController::class, 'index']);
     Route::post('/people', [PeopleController::class, 'store']);
+    Route::post('/people/change', [PeopleController::class, 'change']);
     Route::get('/people/{person}', [PeopleController::class, 'show']);
     Route::patch('/people/{person}', [PeopleController::class, 'update']);
     Route::get('/people/{person}/guardians', [GuardiansController::class, 'index']);
@@ -308,6 +309,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/imports/people', [ImportsController::class, 'store']);
     Route::post('/imports/{batch}/continue', [ImportsController::class, 'continue'])->whereNumber('batch');
     Route::post('/imports/{batch}/rollback', [ImportsController::class, 'rollback'])->whereNumber('batch');
+    Route::get('/imports/{batch}/people', [ImportsController::class, 'people'])->whereNumber('batch');
 
     Route::get('/groups', [GroupsController::class, 'index']);
     Route::post('/groups', [GroupsController::class, 'store']);

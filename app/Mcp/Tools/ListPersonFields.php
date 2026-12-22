@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_person_fields')]
-#[Description('Lists the custom fields of people (e.g. member number, passport valid until, size of the uniform) with id, name, type, choices (id, label, with_text, means_none, active), whether several can be chosen, whether required or unique, who sees and edits them, the scopes their values need, the reminder before a date expires and the format of an automatic number.')]
+#[Description('Lists the custom fields of people (e.g. member number, passport valid until, size of the uniform) with id, name, type, choices (id, label, with_text, means_none, active), whether several can be chosen, whether required, who sees and edits them, the scopes their values need and the format of an automatic number (only an automatic number is unique).')]
 #[IsReadOnly]
 class ListPersonFields extends ApiTool
 {

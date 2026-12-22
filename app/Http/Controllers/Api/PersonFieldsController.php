@@ -279,13 +279,6 @@ class PersonFieldsController extends ApiController
             'required' => ['sometimes', 'boolean'], 'active' => ['sometimes', 'boolean'],
             'sort' => ['sometimes', 'integer', 'min:0', 'max:100000'],
             'view_area' => ['sometimes', Rule::in(PersonField::AREAS)],
-            // One area sees and edits a field. An older client that asks for another edit area would let more people change
-            // the field than it means: refused, not ignored. "unique" and "reminder_days" are gone and ignored.
-            'edit_area' => ['sometimes', function (string $attribute, mixed $value, Closure $fail) use ($request, $model): void {
-                if ($value !== $request->input('view_area', $model->view_area ?? 'people')) {
-                    $fail('edit_area is gone: the area of view_area decides who sees and edits the field.');
-                }
-            }],
             'number_format' => ['sometimes', 'nullable', 'string', 'max:64', function (string $attribute, mixed $value, Closure $fail): void {
                 if (! PersonField::validFormat(is_string($value) ? $value : null)) {
                     $fail('The format needs {number} (or {number:4}) exactly once; other braces are only {year}.');
@@ -341,7 +334,7 @@ class PersonFieldsController extends ApiController
     {
         return [
             'id' => $f->id, 'name' => $f->name, 'type' => $f->type, 'multiple' => $f->isMultiple(), 'choices' => $f->takesChoices() ? ChoiceList::present($f->choices) : null, 'help' => $f->help,
-            'required' => $f->required, 'unique' => $f->isUnique(), 'active' => $f->active, 'sort' => $f->sort,
+            'required' => $f->required, 'active' => $f->active, 'sort' => $f->sort,
             'view_area' => $f->view_area,
             'scopes' => ['read' => PersonFields::apiScope($f->view_area), 'write' => PersonFields::apiScope($f->view_area, 'edit')],
             'visible' => PersonFields::apiMayView($f), 'editable' => PersonFields::apiMayEdit($f),

@@ -11,6 +11,7 @@ use App\Http\Middleware\RequiresAccounting;
 use App\Http\Middleware\RequiresLetters;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\Api\GoneFields;
 use App\Support\Api\Presenter;
 use App\Support\Auth\PersonGuard;
 use App\Support\Auth\PersonProvider;
@@ -213,6 +214,11 @@ class AppServiceProvider extends ServiceProvider
         Scramble::configure()->withDocumentTransformers(fn (OpenApi $openApi) => $openApi->secure(SecurityScheme::http('bearer')))
             // The endpoints of the accounting and of its parts (0.33), and those of the letters, answer 409 while they are switched off.
             ->withOperationTransformers(function (Operation $operation, RouteInfo $route): void {
+                // Fields the admin interface no longer has: refused with 422 (RefuseGoneFields).
+                if (($gone = GoneFields::of($route->route->getActionName())) !== []) {
+                    $operation->description(trim($operation->description."\n\nNo longer supported (answers 422): ".implode(', ', array_map(fn (string $path): string => '`'.$path.'`', array_keys($gone))).'.'));
+                    $operation->addResponse(ScrambleResponse::make(422)->setDescription('Invalid input, or a field that is no longer supported (named in errors, with what to do instead).'));
+                }
                 foreach ($route->route->gatherMiddleware() as $middleware) {
                     if (is_string($middleware) && in_array(Str::before($middleware, ':'), [RequiresAccounting::class, RequiresLetters::class], true)) {
                         $operation->addResponse(ScrambleResponse::make(409)->setDescription('The function these endpoints belong to is switched off; the message says which, and where it is switched on.'));

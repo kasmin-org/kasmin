@@ -324,7 +324,7 @@ class OffersTest extends TestCase
         $this->withToken($token)->postJson($url, ['people' => [$ann->public_id, 'nobody']] + $body)->assertUnprocessable()->assertJsonValidationErrors('people.1');
         $this->withToken($token)->postJson($url, ['people' => [$ann->public_id, $ann->public_id]] + $body)->assertUnprocessable()->assertJsonValidationErrors('people.0');
         $this->withToken($token)->postJson($url, ['people' => array_fill(0, 201, 'x')] + $body)->assertUnprocessable()->assertJsonValidationErrors('people');
-        $this->withToken($token)->postJson($url, ['person' => $ann->public_id, 'people' => null] + $body)->assertUnprocessable()->assertJsonValidationErrors('people');
+        $this->withToken($token)->postJson($url, ['person' => $ann->public_id, 'people' => null] + $body)->assertUnprocessable()->assertJsonValidationErrors(['person' => 'use people']);
 
         $preview = $this->withToken($token)->postJson($url, $body + ['dry_run' => true])->assertOk()->assertJsonPath('data.offers', 3)->assertJsonPath('data.free', 2)->assertJsonPath('data.more_than_free', true)->json('data.people');
         $this->assertSame(['would_offer', 'skipped', 'would_offer', 'would_offer'], array_column((array) $preview, 'result'));

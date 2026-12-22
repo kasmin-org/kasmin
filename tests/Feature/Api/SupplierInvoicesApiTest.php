@@ -184,7 +184,7 @@ class SupplierInvoicesApiTest extends TestCase
         // A SEPA file only with the scope finance:sepa, the same on REST and MCP; paying at all needs approvals:decide.
         $house = $this->invoice($token, 'Hillside Lodge', '2027-118', 2400)->assertCreated()->json('data');
         $payOne = ['invoice' => $house['id'], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true];
-        foreach ([['pay_supplier_invoice', $payOne], ['pay_supplier_invoices', ['invoices' => [$house['id']], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true, 'per_supplier' => true]]] as [$tool, $arguments]) {
+        foreach ([['pay_supplier_invoice', $payOne], ['pay_supplier_invoices', ['invoices' => [$house['id']], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true]]] as [$tool, $arguments]) {
             $this->assertStringContainsString('finance:sepa', $this->refused($decider, $tool, $arguments));
         }
         $this->withToken($decider)->postJson($this->url('/supplier-invoices/'.$house['id'].'/payments'), $payOne)->assertForbidden()->assertJsonPath('message', 'The token lacks the scope finance:sepa.');

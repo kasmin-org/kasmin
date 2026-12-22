@@ -132,8 +132,6 @@ return [
         'delete_form' => 'Formular „:name“', 'delete_for_everybody' => 'ihre letzte Gruppe: gilt dann für alle',
         'delete_used_hint' => 'Ändern Sie die Formulare vorher, wenn sie weiter nur für einige Gruppen gelten sollen. Details: [Dokumentation](:url).'],
     'form' => [
-        'sensitivity_gone' => 'Der Wert „sensitivity“ gibt es nicht mehr: Setzen Sie „confidential“ auf wahr, damit das Feld vertraulich bleibt.',
-        'send_reminders_gone' => 'Der Wert „send_reminders“ gibt es nicht mehr: Erinnert wird an jedes Formular, das für Veranstaltungen verlangt wird. Setzen Sie „track_missing“ auf falsch, wenn keine Erinnerungen gehen sollen.',
         'kind' => 'Art', 'kinds' => ['person' => 'Person (gilt für alle Veranstaltungen)', 'registration' => 'Fragen einer Veranstaltung'], 'singular' => 'Formular', 'plural' => 'Formulare', 'name_taken' => 'Dieser Name ist schon vergeben. Bitte wählen Sie einen anderen.',
 
         'active' => 'Aktiv', 'name' => 'Name', 'description' => 'Beschreibung',
@@ -211,7 +209,6 @@ return [
         'statuses_hint' => 'Nur die Status, die bei dieser Veranstaltung vorkommen, mit Anzahl. Der Status wählt nur unter den Teilnehmenden der Veranstaltung aus, nie unter den Gruppen. Leer: alle Teilnehmenden.',
         'routing_hint' => 'Wer keine E-Mail-Adresse hat oder Briefe per Post bekommt, bekommt stattdessen einen Brief auf Zu drucken. Bei Beide bekommt ein Kind ohne E-Mail-Adresse nichts Eigenes; seine Erziehungsberechtigten bekommen die Aussendung. Wer weder eine E-Mail-Adresse noch eine vollständige Postanschrift hat, entfällt (keine Adresse).',
         'by_email' => 'Per E-Mail', 'by_post' => 'Per Post', 'by_post_hint' => 'Beide an: eine Mail, sonst ein Brief. Nur E-Mail: wer keine Adresse hat oder Briefe per Post bekommt, entfällt. Nur Post: alle mit vollständiger Postanschrift bekommen einen Brief. Ein Newsletter geht nur per E-Mail.', 'no_way' => 'Mindestens einen Versandweg wählen: E-Mail oder Post.',
-        'combine_gone' => 'Gruppen und Veranstaltung zählen immer zusammen; „and“ (nur wer in beidem ist) gibt es nicht mehr. Filtern Sie dafür die Personenliste nach Gruppe und Veranstaltung und schreiben Sie an die Ausgewählten.',
         'preview_counts' => 'Vorschau', 'preview_counts_text' => ':mails Mails · :letters Briefe · :excluded ausgeschlossen',
         'routing_hint_without_letters' => 'Bei Beide bekommt ein Kind ohne E-Mail-Adresse nichts Eigenes; seine Erziehungsberechtigten bekommen die Aussendung. Wer keine E-Mail-Adresse hat, ist nicht erreichbar und steht in der Vorschau unter „ausgeschlossen“.',
         'preview_counts_text_without_letters' => ':mails Mails · :excluded ausgeschlossen', 'prepare_hint_without_letters' => ':mails Mails werden erstellt (:excluded Personen ausgeschlossen, z. B. wegen Abmeldung oder ohne E-Mail-Adresse). Danach können Sie jede Mail anzeigen und bearbeiten.',

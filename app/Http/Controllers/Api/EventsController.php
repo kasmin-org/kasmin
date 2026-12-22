@@ -381,7 +381,7 @@ class EventsController extends ApiController
         $model = Participation::query()->with('event', 'person')->findOrFail($participation);
         $data = $request->validate([
             'status' => [Rule::requiredIf(! $request->hasAny(['bus', 'membership_consent', 'priority', 'price'])), Rule::in([...Registrations::BY_HAND, 'cancelled'])], 'bus' => ['sometimes', 'boolean'],
-            'priority' => ['sometimes', 'boolean'], 'priority_reason' => ['required_if_accepted:priority', 'nullable', 'string', 'max:250'], 'skip_reason' => ['prohibited'],
+            'priority' => ['sometimes', 'boolean'], 'priority_reason' => ['required_if_accepted:priority', 'nullable', 'string', 'max:250'],
             'reason' => ['sometimes', 'nullable', 'string', 'max:250', 'prohibited_unless:status,cancelled'],
             'membership_consent' => ['sometimes', 'accepted'],
             'price' => ['sometimes', 'nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'price_reason' => [Rule::requiredIf($request->filled('price')), 'nullable', 'string', 'max:250'],

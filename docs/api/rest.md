@@ -30,6 +30,10 @@ the same. Access is by [API token](tokens.md); three worked calls are in [Exampl
   is still running `409`.
 - **Dangerous actions need a human:** starting an automation (invoice runs, mailings …) creates an approval request unless the token has
   `approvals:decide`.
+- **Removed fields:** a field the admin interface no longer has is refused with `422`, whatever its value, and nothing of the request is
+  done: `errors` names it as no longer supported, with what to do instead (`"roles.0.role_discount": ["role_discount is no longer
+  supported: give the role its lower price (price)."]`). It is never ignored, so an older script does not silently get something
+  else. The OpenAPI description lists these fields per endpoint; answers never contain them.
 
 ### Ids and names
 

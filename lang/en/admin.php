@@ -132,8 +132,6 @@ return [
         'delete_form' => 'Form ":name"', 'delete_for_everybody' => 'its last group: it then applies to everybody',
         'delete_used_hint' => 'Change the forms first if they shall stay for some groups only. Details: [documentation](:url).'],
     'form' => [
-        'sensitivity_gone' => 'The value “sensitivity” is gone: set “confidential” to true so that the field stays confidential.',
-        'send_reminders_gone' => 'The value “send_reminders” is gone: reminders go for every form that is asked for for events. Set “track_missing” to false if no reminders should be sent.',
         'kind' => 'Kind', 'kinds' => ['person' => 'Person (kept for all events)', 'registration' => 'Questions of an event'], 'singular' => 'Form', 'plural' => 'Forms', 'name_taken' => 'This name is already taken. Please choose another one.',
 
         'active' => 'Active', 'name' => 'Name', 'description' => 'Description',
@@ -211,7 +209,6 @@ return [
         'statuses_hint' => 'Only the statuses that occur at this event, with their number. The status chooses only among the participants of the event, never among the groups. Empty: all participants.',
         'routing_hint' => 'Who has no e-mail address or gets letters by post gets a letter on To print instead. With Both a child without e-mail address gets nothing of its own; its legal guardians get the mailing. Who has neither an e-mail address nor a complete postal address is left out (no address).',
         'by_email' => 'By e-mail', 'by_post' => 'By post', 'by_post_hint' => 'Both on: a mail, else a letter. Only e-mail: who has no address or gets letters by post is left out. Only post: everybody with a complete postal address gets a letter. A newsletter goes only by e-mail.', 'no_way' => 'Choose at least one way: e-mail or post.',
-        'combine_gone' => 'Groups and event always add up; "and" (only who is in both) is no longer available. For that, filter the list of people by group and event and write to the selected.',
         'preview_counts' => 'Preview', 'preview_counts_text' => ':mails mails · :letters letters · :excluded left out',
         'routing_hint_without_letters' => 'With Both a child without e-mail address gets nothing of its own; its legal guardians get the mailing. Who has no e-mail address cannot be reached and is named in the preview as left out.',
         'preview_counts_text_without_letters' => ':mails mails · :excluded left out', 'prepare_hint_without_letters' => ':mails mails will be created (:excluded people excluded, e.g. because they opted out or have no e-mail address). Then you can view and edit every mail.',

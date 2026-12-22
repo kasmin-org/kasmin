@@ -116,12 +116,6 @@ class SettingsController extends ApiController
         return $rules;
     }
 
-    /**
-     * Settings of older versions that are gone; sent anyway, they are ignored – nothing depends on them any more: an account
-     * shows its number whenever it has one.
-     */
-    public const GONE = ['use_account_numbers'];
-
     /** The settings that can be changed with the API, and the retention periods of receipt files and IBAN copies (read only). */
     public function index(): JsonResponse
     {
@@ -170,7 +164,7 @@ class SettingsController extends ApiController
     #[BodyParameter('expense_four_eyes', 'A second person approves expense claims; on only while two people can approve. A token for AI assistants needs approvals:decide.', type: 'boolean')]
     public function update(Request $request): JsonResponse
     {
-        $keys = array_values(array_diff(array_keys($request->all()), self::GONE));
+        $keys = array_keys($request->all()); // a setting that is gone was refused before (GoneFields)
         // The switches of the accounting settings and the settings of the invoices alone also with finance:write, as treasurers
         // change them in the admin interface; everything else needs settings:write.
         if ($keys === [] || array_diff($keys, [...self::FINANCE, ...self::invoiceKeys()]) !== [] || ! ApiContext::allows('finance:write')) {

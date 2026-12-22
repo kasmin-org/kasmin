@@ -111,12 +111,14 @@ class PersonFieldGroupsTest extends TestCase
 
     // --- Settings of a field ------------------------------------------------------------------------------------------
 
-    public function test_a_field_is_for_everybody_and_requests_that_still_name_groups_are_ignored(): void
+    public function test_a_field_is_for_everybody_and_requests_that_still_name_groups_are_refused(): void
     {
         $other = $this->person('Otto', false);
         $token = $this->token(['people:read', 'people:write', 'settings:write']);
-        // No field is only for some groups (0.66): the former keys are ignored like every unknown key.
-        $car = $this->withToken($token)->postJson('/api/v1/person-fields', ['name' => 'Car', 'type' => 'text', 'applies_to' => 'groups', 'groups' => ['Team']])->assertCreated()->json('data');
+        // No field is only for some groups: the former keys are refused as no longer supported, never ignored.
+        $this->withToken($token)->postJson('/api/v1/person-fields', ['name' => 'Car', 'type' => 'text', 'applies_to' => 'groups', 'groups' => ['Team']])->assertUnprocessable()
+            ->assertJsonValidationErrors(['applies_to' => 'no longer supported', 'groups' => 'no longer supported']);
+        $car = $this->withToken($token)->postJson('/api/v1/person-fields', ['name' => 'Car', 'type' => 'text'])->assertCreated()->json('data');
         $this->assertSame([], array_intersect(['applies_to', 'groups'], array_keys((array) $car)));
         $read = $this->withToken($token)->patchJson('/api/v1/people/'.$other->public_id.'/fields', ['values' => ['Car' => 'VW', 'Hoodie size' => 'M']])->assertOk()->json('data');
         $read = (array) $read;

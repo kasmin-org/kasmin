@@ -54,6 +54,7 @@ use App\Http\Controllers\Api\UpdateHistoryController;
 use App\Http\Controllers\Api\WebhooksController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\Idempotency;
+use App\Http\Middleware\RefuseGoneFields;
 use App\Http\Middleware\RequiresAccounting;
 use App\Http\Middleware\RequiresLetters;
 use Illuminate\Support\Facades\Route;
@@ -66,7 +67,8 @@ Route::prefix('v1/public')->group(function () {
     Route::post('/forms/{slug}', [PublicController::class, 'submit'])->middleware('throttle:public-form');
 });
 
-Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Idempotency::class])->group(function () {
+// A field the admin interface no longer has is refused with 422 (RefuseGoneFields, the list in GoneFields).
+Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', RefuseGoneFields::class, Idempotency::class])->group(function () {
     Route::get('/me', [MeController::class, 'show']);
 
     Route::get('/people', [PeopleController::class, 'index']);

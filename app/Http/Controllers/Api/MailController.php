@@ -245,13 +245,10 @@ class MailController extends ApiController
             'documents' => ['nullable', 'array', 'max:20'], 'documents.*' => ['integer', 'exists:event_documents,id'],
             'routing' => ['sometimes', Rule::in(['guardians', 'person', 'both'])],
             'one_per_family' => ['nullable', 'boolean'],
-            // Groups and an event always add up since 0.66. 'and' once meant fewer recipients: refused, so that an older
-            // script does not write to more people than it meant to. 'or' is what happens anyway.
-            'combine' => ['nullable', Rule::in(['or'])],
             'by_email' => ['nullable', 'boolean'], 'by_post' => ['nullable', 'boolean'], // The ways, at least one
             'scheduled_at' => ['nullable', 'date'],
             'newsletter' => ['nullable', 'boolean'], // Only to subscribed people, without recipients to all of them
-        ], ['combine.in' => (string) __('admin.mail.combine_gone')]);
+        ]);
         if ($request->boolean('newsletter') && ! Newsletter::enabled()) {
             throw ValidationException::withMessages(['newsletter' => [(string) __('newsletter.off')]]);
         }

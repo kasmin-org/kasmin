@@ -403,6 +403,13 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   (`document_template_*`) and the colour of the mails; the settings of the invoices also with `finance:write`, as for treasurers. The age
   from which children log in themselves, how long a role for the own events keeps its rights, the updates, the language and the secrets
   of the backups stay in the admin interface: `422` with the reason; the settings of the newsletter name `PATCH /newsletter`.
+- **BREAKING (REST, MCP): one rule for removed fields.** A field the admin interface no longer has is refused with `422`, whatever its
+  value, named as no longer supported with what to do instead – no longer ignored: an older script gets a clear message instead of the
+  full price for a role discount, a binding registration or another cost centre. This covers among others `registration_binding`,
+  `role_discount`, `installments[].cost_center`, `paid_add_group`, `applies_to`, `groups`, `unique`, `reminder_days` and `edit_area` of a
+  custom field, `carry_over`, `scope`, `sensitivity`, `list_use`, `send_reminders` and `mail_templates` of a form definition, `combine` of a
+  mailing, `text` of a mail template, `use_account_numbers`, `per_person`, `per_supplier`, `confirm_overwrite` and `locale`
+  ([REST API](docs/api/rest.md#basics)). `unique` is no longer in the answer of a custom field: only an automatic number is unique.
 
 ### Fixed (N11)
 

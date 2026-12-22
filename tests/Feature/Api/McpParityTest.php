@@ -1126,6 +1126,12 @@ class McpParityTest extends TestCase
         $this->assertStringContainsString('Nuts', $full);
         $this->assertStringContainsString('Olive Oak', $full);
         $this->assertStringContainsString('HTTP 403', $this->refused($this->token(['audit:read', 'people:read']), 'export_person_data', $arguments, 'not without health:read'));
+        // Invoices with their payments need finance:read.
+        Invoice::query()->create(['payer_id' => $ann->id, 'payer_name' => 'Ann Ash', 'total_cents' => 4200, 'status' => 'issued', 'number' => 'R-2027-0042', 'issued_on' => '2027-03-01']);
+        $refused = $this->refused($read, 'export_person_data', $arguments, 'not without finance:read');
+        $this->assertStringContainsString('HTTP 403', $refused);
+        $this->assertStringNotContainsString('R-2027-0042', $refused);
+        $this->assertStringContainsString('R-2027-0042', (string) json_encode($this->tool($this->token(['audit:read', 'people:read', 'health:read', 'finance:read']), 'export_person_data', $arguments)));
         Settings::set('ai_processing', 'non_confidential');
 
         // Anonymise: own scope, preview first, the reason is required.

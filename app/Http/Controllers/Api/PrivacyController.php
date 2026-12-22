@@ -51,9 +51,9 @@ class PrivacyController extends ApiController
 
     /**
      * The copy of the data of a person and the children it is a legal guardian of – the same export as in the admin
-     * interface and the portal. Needs audit:read and people:read, and health:read when the export holds answers to
-     * confidential questions (e.g. a safety sheet) or emergency contacts the person entered. Every export is
-     * recorded in the audit log.
+     * interface and the portal. Needs audit:read and people:read, health:read when the export holds answers to
+     * confidential questions (e.g. health data in a form) or emergency contacts the person entered, and finance:read when it
+     * holds invoices with their payments. Every export is recorded in the audit log.
      */
     public function export(string $person): JsonResponse
     {
@@ -67,6 +67,10 @@ class PrivacyController extends ApiController
         // assistant only gets them when all data may be processed.
         if ($this->hasEmergencyContacts($model)) {
             $this->scope('health:read');
+        }
+        // Invoices and their payments are finance: not without finance:read, as the invoices themselves.
+        if (DataExport::invoices($model)->exists()) {
+            $this->scope('finance:read');
         }
         // Custom fields with a value: the scope of each area (e.g. health:read for the area health), as for the values themselves.
         $people = array_values([$model->id, ...DB::table('guardianships')->where('guardian_id', $model->id)->pluck('child_id')->map(fn ($id) => (int) $id)->all()]);

@@ -686,6 +686,15 @@ class ApiParityTest extends TestCase
         $this->assertSame(1, AuditEvent::query()->where('action', 'privacy.data_exported')->count());
         $full = $this->withToken($this->token(['audit:read', 'people:read', 'health:read']))->getJson($url)->assertOk();
         $this->assertStringContainsString('Nuts', (string) $full->getContent());
+        // Invoices and their payments are finance: an invoice of the person needs finance:read as well; a draft is not in the copy.
+        $invoice = Invoice::query()->create(['payer_id' => $ann->id, 'payer_name' => 'Ann Ash', 'total_cents' => 4200, 'status' => 'draft']);
+        $this->withToken($this->token(['audit:read', 'people:read', 'health:read']))->getJson($url)->assertOk()->assertJsonPath('data.invoices', []);
+        $invoice->forceFill(['status' => 'issued', 'number' => 'R-2027-0042', 'issued_on' => '2027-03-01'])->save();
+        $exports = AuditEvent::query()->where('action', 'privacy.data_exported')->count();
+        $refused = $this->withToken($this->token(['audit:read', 'people:read', 'health:read']))->getJson($url)->assertForbidden();
+        $this->assertStringNotContainsString('R-2027-0042', (string) $refused->getContent());
+        $this->assertSame($exports, AuditEvent::query()->where('action', 'privacy.data_exported')->count(), 'a refused export is not recorded');
+        $this->withToken($this->token(['audit:read', 'people:read', 'health:read', 'finance:read']))->getJson($url)->assertOk()->assertJsonPath('data.invoices.0.number', 'R-2027-0042');
 
         // Anonymise: own scope, preview, reason required, refused while the person has a role.
         $write = $this->token(['privacy:write']);

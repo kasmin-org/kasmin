@@ -19,6 +19,7 @@ use App\Support\Forms\RegistrationAnswers;
 use App\Support\LocalTime;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Copy of the data of a person and the children it is a legal guardian of (Art. 15 and 20 GDPR).
@@ -28,7 +29,7 @@ class DataExport
     /** @return array<string, mixed> */
     public function for(Person $person): array
     {
-        $invoices = Invoice::query()->where('status', '!=', 'draft')->where('payer_id', $person->id)->with('lines', 'payments')->get();
+        $invoices = self::invoices($person)->with('lines', 'payments')->get();
 
         return [
             'exported_at' => LocalTime::iso(now()),
@@ -41,6 +42,16 @@ class DataExport
                 'payments' => $i->payments->map(fn ($p) => ['paid_on' => $p->paid_on->toDateString(), 'amount' => $p->amount_cents / 100])->values()->all()])->values()->all(),
             'mails' => OutgoingMail::query()->where('person_id', $person->id)->where('kind', '!=', 'notification')->latest('id')->get()->map(fn (OutgoingMail $m) => ['sent_at' => $m->sent_at?->toIso8601String(), 'to' => $m->to_address, 'subject' => $m->subject])->values()->all(),
         ];
+    }
+
+    /**
+     * The invoices in the copy, with their payments: those the person pays, except drafts.
+     *
+     * @return Builder<Invoice>
+     */
+    public static function invoices(Person $person): Builder
+    {
+        return Invoice::query()->where('status', '!=', 'draft')->where('payer_id', $person->id);
     }
 
     /** @return array<string, mixed> */

@@ -126,7 +126,7 @@ only the categories whose area the token reads: `people:read` for people, forms 
   (the cron job also goes on by itself). One import at a time: another `POST` answers `409`.
 - Public forms (read, accept, reject): `GET /public-forms`, `GET /public-submissions`, `POST /public-submissions/{number}/accept`,
   `POST /public-submissions/{number}/reject`.
-- Privacy: `GET /consents`, `GET /deletion-requests` (`audit:read`), `GET /people/{id}/export` (`audit:read` and `people:read`, logged),
+- Privacy: `GET /consents`, `GET /deletion-requests` (`audit:read`), `GET /people/{id}/export` (`audit:read` and `people:read`; `health:read` with health data, `finance:read` with invoices; logged),
   `POST /people/{id}/anonymise` (`privacy:write`; `preview` `true` changes nothing; cannot be undone).
 
 ### Events (`events:read` / `events:write`)

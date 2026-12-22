@@ -30,6 +30,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Tests\Support\ListsMcpTools;
 use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
@@ -40,6 +41,7 @@ use Tests\TestCase;
  */
 class UseAccountingTest extends TestCase
 {
+    use ListsMcpTools;
     use RefreshDatabase;
     use WholeAccounting;
 
@@ -156,10 +158,10 @@ class UseAccountingTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.use_accounting', '0');
 
         $mcp = ApiToken::issue($user, 'assistant', ['finance:read', 'finance:write'], true)['plain'];
-        $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
-            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'list_accounts', 'arguments' => []]])->assertOk();
-        $this->assertTrue((bool) $answer->json('result.isError'));
-        $this->assertStringContainsString('HTTP 409', (string) $answer->json('result.content.0.text'));
+        // The tools of the accounting are not listed while it is off; invoices stay.
+        $names = $this->offeredTools($mcp);
+        $this->assertNotContains('list_accounts', $names);
+        $this->assertContains('list_invoices', $names);
 
         // The portal has no page for expense claims; a date of a document waits for nothing.
         $this->assertFalse(PortalExpensesController::mayUse($this->treasurer));

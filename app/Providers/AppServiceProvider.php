@@ -100,7 +100,9 @@ class AppServiceProvider extends ServiceProvider
     /** Also called again when the limiter is re-created before installation (EnsureSchemaIsCompatible). */
     public static function defineRateLimiters(): void
     {
-        app(RateLimiter::class)->for('api', fn (Request $request) => Limit::perMinute(120)->by('api|'.($request->bearerToken() !== null ? hash('sha256', (string) $request->bearerToken()) : $request->ip())));
+        // A call of an MCP tool to the REST API inside the server is not counted a second time: /mcp has counted it already.
+        app(RateLimiter::class)->for('api', fn (Request $request) => $request->attributes->get('kasmin_call_counted') === true ? Limit::none()
+            : Limit::perMinute(120)->by('api|'.($request->bearerToken() !== null ? hash('sha256', (string) $request->bearerToken()) : $request->ip())));
         foreach (['install' => 10, 'install-run' => 60, 'preferences' => 10, 'public-form' => 5, 'login-send' => 5, 'login-code' => 10, 'login-link' => 10, 'confirm-code' => 10] as $name => $perMinute) {
             app(RateLimiter::class)->for($name, fn (Request $request) => Limit::perMinute($perMinute)->by($name.'|'.$request->ip()));
         }

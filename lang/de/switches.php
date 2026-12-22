@@ -55,6 +55,7 @@ return [
     'off_api' => [
         'cost_centers' => 'Kostenstellen sind ausgeschaltet („Kostenstellen verwenden“ in den Einstellungen der Buchhaltung).',
         'funds' => 'Fonds sind ausgeschaltet („Fonds verwenden“ in den Einstellungen der Buchhaltung).',
+        'children' => 'Kinder und Erziehungsberechtigte sind ausgeschaltet („Kinder und Erziehungsberechtigte verwenden“ in den Einstellungen des Vereins, use_children in PATCH /settings).',
     ],
     'elsewhere' => ['title' => 'Weitere Funktionen', 'hint' => 'Was Sie auf anderen Seiten ein- und ausschalten. Ein Klick führt zum Schalter.'],
     'state' => ['on' => 'an', 'off' => 'aus'],

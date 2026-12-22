@@ -22,6 +22,7 @@ use App\Support\Events\Bus;
 use App\Support\Events\Cancellation;
 use App\Support\Events\EventCopier;
 use App\Support\Events\Offers;
+use App\Support\Events\ParticipationChanges;
 use App\Support\Events\RegistrationException;
 use App\Support\Events\Registrations;
 use App\Support\Events\ReservePlaces;
@@ -339,16 +340,26 @@ class EventsController extends ApiController
     /**
      * Register a person, as the team does: age limits and places apply, and a free place is given at once, also while others
      * wait or new registrations go to the waitlist. Without a free place the person goes to the waitlist.
+     * With quiet true (taking over history, e.g. in an import; the token of an administrator) nobody gets a mail and the team no
+     * notification, and the registration works whatever the status of the event (also a past one); status (registered, confirmed,
+     * attended or no_show, only with quiet) is then set at once, without a check of the places.
      */
+    #[BodyParameter('quiet', 'true: no mail to the legal guardians, no notification to the team, any event whatever its status (also past ones). For taking over history; only for the token of an administrator.', type: 'boolean')]
+    #[BodyParameter('status', 'Only with quiet: registered, confirmed, attended or no_show, set at once without a check of the places. Without it the places decide: registered or the waitlist.', type: 'string')]
     public function register(Request $request, string $event): JsonResponse
     {
         $this->scope('events:write');
-        $data = $request->validate(['person' => ['required', 'string'], 'role' => ['required', 'max:100'], 'membership_consent' => ['sometimes', 'boolean']]);
+        $data = $request->validate([
+            'person' => ['required', 'string'], 'role' => ['required', 'max:100'], 'membership_consent' => ['sometimes', 'boolean'],
+            'quiet' => ['sometimes', 'boolean'], 'status' => ['sometimes', 'nullable', 'prohibited_unless:quiet,1,true', Rule::in(Registrations::BY_HAND)],
+        ]);
+        $quiet = (bool) ($data['quiet'] ?? false);
+        abort_if($quiet && ApiContext::token()?->person?->isAdministrator() !== true, 403, 'quiet is only for the token of an administrator.');
         $person = $this->person($data['person']);
         $model = $this->event($event);
         $role = EventRole::requireIn($model, $data['role']); // id or exact name
         try {
-            $participation = app(Registrations::class)->register($model, $person, $role->role_key);
+            $participation = app(Registrations::class)->register($model, $person, $role->role_key, quiet: $quiet, status: is_string($data['status'] ?? null) ? $data['status'] : null);
             // The consent to the membership for the duration, given elsewhere (e.g. on paper) and recorded here.
             $type = ($data['membership_consent'] ?? false) ? EventMemberships::forRegistration($model->load('roles'), $role->role_key, $person) : null;
             if ($type !== null) {
@@ -359,6 +370,52 @@ class EventsController extends ApiController
         }
 
         return response()->json(['data' => Presenter::participation($participation->load('event', 'person'))], 201);
+    }
+
+    /**
+     * Changes the status (registered, confirmed, attended, no_show – from one of them only) and/or the seat on the bus of several
+     * registrations of an event at once, as "Change several" in the admin interface (the same code): at most 500, what is not sent stays
+     * as it is. Every registration is changed on its own; those that cannot get it are named under refused with the reason (a registration
+     * on the waitlist, offered, cancelled or declined has no status by hand; the bus only for those who have a place). Automations start as
+     * for a single change. With dry_run true nothing happens: the answer shows how many would change and who would not.
+     */
+    #[BodyParameter('participations', 'Ids of the registrations (from the list of participants), at most 500, all of this event.', required: true, type: 'array')]
+    #[BodyParameter('status', 'registered, confirmed, attended or no_show.', type: 'string')]
+    #[BodyParameter('bus', 'true: has a seat on the bus, false: does not take the bus; only for an event with a booked bus.', type: 'boolean')]
+    #[BodyParameter('dry_run', 'true: only the preview, nothing is changed.', type: 'boolean')]
+    public function changeParticipations(Request $request, string $event): JsonResponse
+    {
+        $this->scope('events:write');
+        $model = $this->event($event);
+        $data = $request->validate([
+            'participations' => ['required', 'array', 'list', 'min:1', 'max:'.ParticipationChanges::MAX], 'participations.*' => ['required', 'integer', 'distinct'],
+            'status' => ['sometimes', Rule::in(Registrations::BY_HAND)], 'bus' => ['sometimes', 'boolean'], 'dry_run' => ['sometimes', 'boolean'],
+        ]);
+        $keys = array_values(array_filter(ParticipationChanges::PROPERTIES, $request->has(...)));
+        if ($keys === []) {
+            throw ValidationException::withMessages(['status' => ['Give what to change: status or bus.']]);
+        }
+        if (in_array('bus', $keys, true) && ! Bus::booked($model)) {
+            throw ValidationException::withMessages(['bus' => ['No bus is booked for this event (bus_seats of the event).']]);
+        }
+        $ids = array_values(array_map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, (array) $data['participations']));
+        $found = Participation::query()->where('event_id', $model->id)->whereIn('id', $ids)->with('person', 'event')->get()->keyBy('id');
+        $records = collect($ids)->map(fn (int $id) => $found->get($id))->filter()->values();
+        $refused = [];
+        foreach (array_diff($ids, $found->keys()->all()) as $id) {
+            $refused['Not a registration of this event'][] = '#'.$id;
+        }
+        $changes = app(ParticipationChanges::class);
+        $dryRun = $request->boolean('dry_run');
+        if ($dryRun) {
+            $preview = $changes->preview($records, $keys, $data);
+            [$count, $why] = [$preview['ok'], $preview['refused']];
+        } else {
+            $done = $changes->apply($records, $keys, $data);
+            [$count, $why] = [$done['changed'], $done['refused']];
+        }
+
+        return response()->json(['data' => ['dry_run' => $dryRun, 'changed' => $count, 'refused' => $refused + $why]]);
     }
 
     /**

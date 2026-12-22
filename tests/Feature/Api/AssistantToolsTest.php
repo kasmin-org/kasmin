@@ -316,12 +316,12 @@ class AssistantToolsTest extends TestCase
         $kim = Person::factory()->create(['birth_date' => '1990-01-01']);
         $place = Participation::query()->create(['event_id' => $event->id, 'person_id' => $kim->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
 
-        $this->tool($token, 'set_reduced_place', ['id' => $place->id, 'price' => 100])->assertJsonPath('result.isError', true);
-        $this->assertEquals(100, $this->data($this->tool($token, 'set_reduced_place', ['id' => $place->id, 'price' => 100, 'price_reason' => 'Social fund']))['reduced_price']);
+        $this->tool($token, 'update_participation', ['id' => $place->id, 'price' => 100])->assertJsonPath('result.isError', true);
+        $this->assertEquals(100, $this->data($this->tool($token, 'update_participation', ['id' => $place->id, 'price' => 100, 'price_reason' => 'Social fund']))['reduced_price']);
         $this->assertSame([10000, 'Social fund'], [$place->refresh()->price_cents, $place->price_reason]);
         $this->withToken($token)->patchJson("/api/v1/participations/{$place->id}", ['price' => 0, 'price_reason' => 'Free'])->assertOk()->assertJsonPath('data.reduced_price', 0);
         $this->withToken($token)->patchJson("/api/v1/participations/{$place->id}", ['price' => 1.005, 'price_reason' => 'Free'])->assertUnprocessable();
-        $this->tool($token, 'set_reduced_place', ['id' => $place->id, 'clear' => ['price']])->assertJsonPath('result.isError', false);
+        $this->tool($token, 'update_participation', ['id' => $place->id, 'clear' => ['price']])->assertJsonPath('result.isError', false);
         $this->assertSame([null, null], [$place->refresh()->price_cents, $place->price_reason]);
 
         $events = $this->token('events:read', 'events:write');

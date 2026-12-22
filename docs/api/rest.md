@@ -18,7 +18,9 @@ the same. Access is by [API token](tokens.md); three worked calls are in [Exampl
 - A token acts for the administrator who created it and only with its scopes. It stops working when that person loses the
   administrator role or may no longer log in. There is no API for legal guardians or other portal users.
 - Limit: 120 requests per minute per token (`429` above).
-- `GET /me` shows the token in use: name, scopes, expiry and the person it acts for.
+- `GET /me` shows the token in use: name, scopes, expiry and the person it acts for, and `features` – which functions are switched on
+  (`accounting`, `cost_centers`, `funds`, `budgets`, `expenses`, `balance_sheet`, `letters`, `children`; what is off answers `409`), the level
+  `ai_processing` and `hold_mails` of the token.
 - Answers: `201` for creating; `200` when the entry already existed (adding a member who is one already) and nothing changed; `422` with a
   `message` where the admin interface would refuse; `403` for a missing scope; `404` for something that does not exist;
   `409` while a feature is switched off (accounting, expense claims, letters, budgets) or an import is running.
@@ -139,8 +141,11 @@ Every route is listed here; behaviour that is not obvious is noted.
 - `POST /events/{id}/cancel` needs `confirm: true`; `dry_run` shows registrations, mails and open invoices; `notify`, `cancel_registrations`
   and `deposits_into_result` (needs `finance:write` and `approvals:decide`) go with it. `POST /events/{id}/reinstate` takes a cancelled
   event back (no mail goes out). `PATCH` refuses to set or leave `cancelled`.
-- Participants: `GET /events/{id}/participations`, `POST /events/{id}/registrations` (`person`, `role`, `membership_consent`),
+- Participants: `GET /events/{id}/participations`, `POST /events/{id}/registrations` (`person`, `role`, `membership_consent`;
+  `quiet: true` for taking over history – no mails, any event status, with `status` set at once; only for the token of an administrator),
   `PATCH /participations/{number}` (`status`, `bus`, `priority`, `price` for a reduced place – also needs `finance:write`),
+  `POST /events/{id}/participations/change` (`participations` – at most 500 –, `status` and/or `bus`, `dry_run`; answers `changed` and
+  `refused` with the reason per registration; the same rules as *Change several* in the admin interface),
   `POST /events/{id}/offers` (`people`, `role`, `until`, `reason`; `dry_run`), `POST /participations/{number}/reserve-place`,
   `POST /events/{id}/reserve-places/release`.
 - `GET /events/{id}/schedule`, `GET /event-series`, `POST /event-series`, `PATCH|DELETE /event-series/{number}` (`DELETE` with `into`),

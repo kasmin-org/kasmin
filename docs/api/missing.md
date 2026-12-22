@@ -7,7 +7,7 @@ lists what the interfaces offer **less** than the admin interface. MCP tools cal
 
 | Area | Browser | REST | MCP | Gap |
 |---|---|---|---|---|
-| Changing many at once (cost centre or account of bookings afterwards, a property for several registrations, people, claims or supplier invoices) | yes | one by one | one by one | the bulk change |
+| Changing many at once (cost centre or account of bookings afterwards, people, claims or supplier invoices; the registrations of an event are there) | yes | one by one | one by one | the bulk change |
 | Group waitlist | yes | no | no | both |
 | Confirmation of participation (PDF) | yes | no | no | both |
 | Event image, uploading a document or receipt | yes | documents and receipts as files; no image | no uploads | MCP carries only JSON |

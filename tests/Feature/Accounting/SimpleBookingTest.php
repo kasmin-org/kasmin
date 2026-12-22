@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Accounting;
 
-use App\Filament\Resources\JournalEntries\JournalEntryResource;
 use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
 use App\Models\Account;
 use App\Models\CostCenter;
@@ -14,6 +13,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Periods;
+use App\Support\Accounting\SimpleBooking;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -92,14 +92,14 @@ class SimpleBookingTest extends TestCase
     {
         Settings::set('use_cost_centers', '1');
         $kitchen = Account::query()->create(['name' => 'Cash box kitchen', 'type' => 'asset', 'money' => 'cash']);
-        $this->assertSame(['Bank', 'Cash', 'Cash box kitchen'], array_values(collect(JournalEntryResource::simpleAccounts('transfer'))->sort()->all()));
+        $this->assertSame(['Bank', 'Cash', 'Cash box kitchen'], array_values(collect(SimpleBooking::accounts('transfer'))->sort()->all()));
         $page = Livewire::test(ManageJournalEntries::class)->mountAction('simple')->fillForm(['kind' => 'transfer']);
         $page->assertFormFieldHidden('cost_center')->assertMountedActionModalSee(['From', 'To']);
         $this->book(['kind' => 'transfer', 'amount' => '300', 'account' => $kitchen->id, 'money' => Account::system('bank')->id, 'text' => 'For the kitchen']);
         $this->assertSame(['Cash box kitchen: +30000', 'Bank: -30000'], $this->lines(), 'no cost centre: no income or expense');
         $this->assertSame([30000, -30000], [$this->balance($kitchen), $this->balance('bank')]);
         $this->expectException(AccountingException::class);
-        JournalEntryResource::simpleLines(['kind' => 'transfer', 'amount' => 100, 'account' => $kitchen->id, 'money' => $kitchen->id]); // to itself
+        SimpleBooking::lines(['kind' => 'transfer', 'amount' => 100, 'account' => $kitchen->id, 'money' => $kitchen->id]); // to itself
     }
 
     public function test_the_cost_centre_goes_to_the_income_or_expense_line_and_the_reversal_takes_everything_back(): void
@@ -120,12 +120,12 @@ class SimpleBookingTest extends TestCase
 
     public function test_only_accounts_that_fit_and_an_amount_above_nothing(): void
     {
-        $income = JournalEntryResource::simpleAccounts('income');
+        $income = SimpleBooking::accounts('income');
         $this->assertContains('Donations', $income);
         $this->assertNotContains('Food', $income);
         $this->assertNotContains('Discounts given', $income, 'Kasmin keeps it itself');
-        $this->assertContains('Food', JournalEntryResource::simpleAccounts('expense'));
-        $this->assertNotContains('Depreciation', JournalEntryResource::simpleAccounts('expense'));
+        $this->assertContains('Food', SimpleBooking::accounts('expense'));
+        $this->assertNotContains('Depreciation', SimpleBooking::accounts('expense'));
 
         $bank = Account::system('bank')->id;
         foreach ([
@@ -137,7 +137,7 @@ class SimpleBookingTest extends TestCase
             ['kind' => 'gift', 'amount' => 1000, 'account' => $this->account('Food')->id, 'money' => $bank],
         ] as $data) {
             try {
-                JournalEntryResource::simpleLines($data);
+                SimpleBooking::lines($data);
                 $this->fail('accepted: '.json_encode($data));
             } catch (AccountingException) {
                 $this->addToAssertionCount(1);

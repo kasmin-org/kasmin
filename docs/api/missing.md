@@ -7,14 +7,14 @@ lists what the interfaces offer **less** than the admin interface. MCP tools cal
 
 | Area | Browser | REST | MCP | Gap |
 |---|---|---|---|---|
-| Changing many at once (cost centre or account of bookings afterwards, a property for several registrations, people, claims or supplier invoices) | yes | one by one | one by one | the bulk change |
+| Changing many at once (a property for several registrations or people) | yes | one by one | one by one | the bulk change; bookings, expense claims and supplier invoices have it |
 | Group waitlist | yes | no | no | both |
 | Confirmation of participation (PDF) | yes | no | no | both |
 | Event image, uploading a document or receipt | yes | documents and receipts as files; no image | no uploads | MCP carries only JSON |
 | Public forms | yes | part (read, accept, reject) | part | creating and changing a public form |
 | Payments | yes | part (list, bank import, assign, book elsewhere, ignore) | part (bank import as CSV) | splitting one payment, using a credit |
 | Invoice archive | yes | read only | read only | import |
-| Expense claims, supplier invoices | yes | yes, no receipt or invoice files | yes | files; changing the due date of a supplier invoice |
+| Expense claims, supplier invoices | yes | yes, no receipt or invoice files | yes | files |
 | Accounting reports as files | yes | JSON, CSV, XLSX, PDF | tables only | files over MCP |
 | Letters and labels | yes | yes | part | MCP: PDF only up to 8 MB |
 | Mail accounts | yes | no | no | deliberately interface only; sender profiles exist |

@@ -169,6 +169,39 @@ class SupplierInvoices
         return $invoice;
     }
 
+    /**
+     * Why "Change several" gives an invoice no new due date (null: it gets it): only open invoices, and never a day before the
+     * invoice date.
+     */
+    public static function whyNoNewDueDate(SupplierInvoice $invoice, \DateTimeInterface|string|null $due): ?string
+    {
+        return match (true) {
+            ! in_array($invoice->status, SupplierInvoice::OPEN, true) => (string) __('accounting.suppliers.not_open'),
+            filled($due) && Carbon::parse($due)->startOfDay()->lt($invoice->issued_on) => (string) __('accounting.errors.supplier_due'),
+            default => null,
+        };
+    }
+
+    /**
+     * "Change several" (admin interface, REST and MCP): the due date of many open invoices at once, each through update() in a
+     * transaction of its own; the others stay as they are and are named.
+     *
+     * @param  list<int>  $ids
+     * @return array{changed: int, refused: array<string, list<int>>} with $dryRun: what would change
+     *
+     * @throws AccountingException for too many invoices
+     */
+    public function changeDueDates(array $ids, \DateTimeInterface|string $due, bool $dryRun = false): array
+    {
+        if (count(array_unique($ids)) > RowChanges::MAX) {
+            throw new AccountingException((string) __('admin.bulk_edit.too_many', ['max' => RowChanges::MAX]));
+        }
+        $invoices = SupplierInvoice::query()->whereKey(array_values(array_unique($ids)))->orderBy('id')->get();
+
+        return RowChanges::run($invoices, fn (SupplierInvoice $invoice) => self::whyNoNewDueDate($invoice, $due),
+            $dryRun ? null : fn (SupplierInvoice $invoice) => $this->update($invoice, ['due_on' => $due]));
+    }
+
     /** Whether a receipt file can be given now: always before the invoice is booked, afterwards only while it has none. */
     public function receiptReplaceable(SupplierInvoice $invoice): bool
     {

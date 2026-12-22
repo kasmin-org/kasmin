@@ -121,7 +121,8 @@ class McpParityTest extends TestCase
             'create_supplier_invoice', 'cancel_supplier_invoice', 'reverse_supplier_payment',
             'create_fixed_asset', 'update_fixed_asset', 'delete_fixed_asset', 'dispose_fixed_asset', 'undo_asset_disposal', 'hold_deferrals',
             'match_outgoing_payment', 'book_outgoing_payment', 'ignore_outgoing_payment', 'reset_outgoing_payment', 'rematch_outgoing_payments',
-            'ignore_payment', 'return_expense_payout'],
+            'ignore_payment', 'return_expense_payout',
+            'create_simple_booking', 'change_bookings', 'update_expense_claim', 'change_expense_claims', 'update_supplier_invoice', 'change_supplier_invoices'],
     ];
 
     /**
@@ -380,7 +381,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(89, $new);
-        $this->assertCount(280, $names); // The switch-on of cost centres, its preview, the preview of deleting a series, make_default_cost_center and set_cost_center_active gone (one tick Active via update); Four of own lists, three of the mails that wait for an approval, seven an assistant missed; List_person_core_fields, update_person_core_field, list_update_history; List_contact_points, add_contact_point and remove_contact_point gone (update_person); Propose_left_out_again; Three of the templates of invoices and letters; Four of the groups of the chart, two of the opening balance sheet; Reinstate_event; Cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the event folder; 0.50: delete_group; Eight of the files; set_early_login gone; get_calendar_link and revoke_calendar_link gone
+        $this->assertCount(286, $names); // The simple booking and five of Change several; The switch-on of cost centres, its preview, the preview of deleting a series, make_default_cost_center and set_cost_center_active gone (one tick Active via update); Four of own lists, three of the mails that wait for an approval, seven an assistant missed; List_person_core_fields, update_person_core_field, list_update_history; List_contact_points, add_contact_point and remove_contact_point gone (update_person); Propose_left_out_again; Three of the templates of invoices and letters; Four of the groups of the chart, two of the opening balance sheet; Reinstate_event; Cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the event folder; 0.50: delete_group; Eight of the files; set_early_login gone; get_calendar_link and revoke_calendar_link gone
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void

@@ -98,6 +98,16 @@ abstract class ApiController extends Controller
         return $id !== null ? (int) $id : false;
     }
 
+    /**
+     * The ids of a list that was validated with the rule integer, each once.
+     *
+     * @return list<int>
+     */
+    protected function uniqueIds(mixed $list): array
+    {
+        return array_values(array_unique(array_map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, is_array($list) ? $list : [])));
+    }
+
     protected function perPage(): int
     {
         return max(1, min(200, (int) request()->query('per_page', '50')));

@@ -209,6 +209,8 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::get('/expense-claims', [ExpensesController::class, 'index']);
         Route::post('/expense-claims', [ExpensesController::class, 'store']);
         Route::post('/expense-claims/pay', [ExpensesController::class, 'pay']);
+        Route::post('/expense-claims/change', [ExpensesController::class, 'change']); // Change several
+        Route::patch('/expense-claims/{claim}', [ExpensesController::class, 'update'])->whereNumber('claim');
         Route::post('/expense-claims/{claim}/approve', [ExpensesController::class, 'approve'])->whereNumber('claim');
         Route::post('/expense-claims/{claim}/reject', [ExpensesController::class, 'reject'])->whereNumber('claim');
         Route::post('/expense-claims/{claim}/cancel-approval', [ExpensesController::class, 'cancelApproval'])->whereNumber('claim'); // BH4
@@ -256,6 +258,8 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::post('/periods/{period}/reopen', [PeriodsController::class, 'reopen']);
         Route::get('/bookings', [BookingsController::class, 'index']);
         Route::post('/bookings', [BookingsController::class, 'store']);
+        Route::post('/bookings/simple', [BookingsController::class, 'simple']); // Income or expense without debit and credit
+        Route::post('/bookings/change', [BookingsController::class, 'change']); // Change several: cost centre or account afterwards
         Route::get('/bookings/{booking}', [BookingsController::class, 'show'])->whereNumber('booking');
         Route::get('/bookings/{booking}/receipt', [BookingsController::class, 'receipt'])->whereNumber('booking');
         Route::post('/bookings/{booking}/reverse', [BookingsController::class, 'reverse'])->whereNumber('booking');
@@ -265,6 +269,8 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::get('/supplier-invoices', [SupplierInvoicesController::class, 'index']);
         Route::post('/supplier-invoices', [SupplierInvoicesController::class, 'store']);
         Route::post('/supplier-invoices/pay', [SupplierInvoicesController::class, 'payMany']);
+        Route::post('/supplier-invoices/change', [SupplierInvoicesController::class, 'change']); // Change several: the due date
+        Route::patch('/supplier-invoices/{invoice}', [SupplierInvoicesController::class, 'update'])->whereNumber('invoice');
         Route::post('/supplier-invoices/{invoice}/payments', [SupplierInvoicesController::class, 'pay'])->whereNumber('invoice');
         Route::post('/supplier-invoices/{invoice}/cancel', [SupplierInvoicesController::class, 'cancel'])->whereNumber('invoice');
         Route::post('/supplier-payments/{payment}/reverse', [SupplierInvoicesController::class, 'reverse'])->whereNumber('payment');

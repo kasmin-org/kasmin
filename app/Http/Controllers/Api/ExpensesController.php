@@ -7,6 +7,7 @@ use App\Models\ExpenseClaim;
 use App\Models\Person;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ExpenseClaims;
+use App\Support\Accounting\RowChanges;
 use App\Support\Api\Amount;
 use App\Support\Api\ApiContext;
 use App\Support\Finance\Iban;
@@ -14,6 +15,7 @@ use App\Support\LocalTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Expense claims. Scopes: finance:read, finance:write. IBANs are shown masked; the SEPA file of a
@@ -101,6 +103,74 @@ class ExpensesController extends ApiController
         $request->validate(['reason' => ['sometimes', 'nullable', 'string', 'max:250']]);
 
         return $this->attempt(fn () => app(ExpenseClaims::class)->cancelApproval($model, $this->user(), $request->string('reason')->toString()));
+    }
+
+    /**
+     * Changes account, cost centre or event of a claim that is submitted and not decided yet (422 else), as Change several in the
+     * admin interface: account (id of an expense account), cost_center (id; only while cost centres are used, 409 else), event
+     * (public id; null: no event). Only what is given changes. The cost centre of an event is the one of its series. Nothing is
+     * booked yet: the approval reads the values.
+     */
+    public function update(Request $request, int $claim): JsonResponse
+    {
+        $this->scope('finance:write');
+        $model = ExpenseClaim::query()->findOrFail($claim);
+
+        return $this->attempt(fn () => app(ExpenseClaims::class)->change($model, $this->changes($request), $this->user()));
+    }
+
+    /**
+     * Account, cost centre or event of many claims at once, as Change several in the admin interface (at most 500): claims
+     * (ids), account, cost_center, event as in PATCH /expense-claims/{id} (only what is given changes), dry_run (true: only
+     * what would happen). A claim that is decided already stays as it is. The answer: changed (with dry_run what would
+     * change), refused (per reason the ids of the claims left as they are), dry_run.
+     */
+    public function change(Request $request): JsonResponse
+    {
+        $this->scope('finance:write');
+        $data = $request->validate([
+            'claims' => ['required', 'array', 'min:1', 'max:'.RowChanges::MAX], 'claims.*' => ['integer'], 'dry_run' => ['sometimes', 'boolean'],
+        ]);
+        $ids = $this->uniqueIds($data['claims']);
+        abort_unless(ExpenseClaim::query()->whereKey($ids)->count() === count($ids), 404, 'Unknown expense claim.');
+        $dryRun = $request->boolean('dry_run');
+        try {
+            $result = app(ExpenseClaims::class)->changeMany($ids, $this->changes($request), $this->user(), $dryRun);
+        } catch (AccountingException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['changed' => $result['changed'], 'refused' => (object) $result['refused'], 'dry_run' => $dryRun]);
+    }
+
+    /**
+     * What a change of claims sets: only the fields given, as ids.
+     *
+     * @return array<string, int|null>
+     */
+    private function changes(Request $request): array
+    {
+        $data = $request->validate([
+            'account' => ['sometimes', 'integer'], 'cost_center' => ['sometimes', 'integer'], 'event' => ['sometimes', 'nullable', 'string', 'max:40'],
+        ]);
+        if ($data === []) {
+            throw ValidationException::withMessages(['account' => ['Give what changes: account, cost_center or event.']]);
+        }
+        if (array_key_exists('cost_center', $data)) {
+            $this->requireSwitch('cost_centers');
+        }
+        $changes = [];
+        if (array_key_exists('account', $data)) {
+            $changes['account_id'] = $request->integer('account');
+        }
+        if (array_key_exists('cost_center', $data)) {
+            $changes['cost_center_id'] = $request->integer('cost_center');
+        }
+        if (array_key_exists('event', $data)) {
+            $changes['event_id'] = filled($data['event']) ? $this->event($request->string('event')->toString())->id : null;
+        }
+
+        return $changes;
     }
 
     /** Rejects a submitted claim; the reason is mailed to the person. */

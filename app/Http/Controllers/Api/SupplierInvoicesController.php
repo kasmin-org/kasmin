@@ -9,6 +9,7 @@ use App\Models\Organisation;
 use App\Models\Person;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
+use App\Support\Accounting\RowChanges;
 use App\Support\Accounting\SupplierInvoices;
 use App\Support\Api\AccountingPresenter;
 use App\Support\Api\Amount;
@@ -77,6 +78,40 @@ class SupplierInvoicesController extends AccountingController
         ], $this->user());
 
         return response()->json(['data' => self::invoice($invoice->refresh())], 201);
+    }
+
+    /**
+     * Changes what books nothing, as Edit in the admin interface: due_on (not before the invoice date). The receipt file is
+     * given in the admin interface only.
+     */
+    public function update(Request $request, int $invoice): JsonResponse
+    {
+        $this->scope('finance:write');
+        $model = SupplierInvoice::query()->findOrFail($invoice);
+        $request->validate(['due_on' => ['required', 'date']]);
+        app(SupplierInvoices::class)->update($model, ['due_on' => $request->string('due_on')->toString()]);
+
+        return response()->json(['data' => self::invoice($model->refresh())]);
+    }
+
+    /**
+     * The due date of many open invoices at once, as Change several in the admin interface (at most 500): invoices (ids),
+     * due_on, dry_run (true: only what would happen). An invoice that is paid or cancelled, or whose invoice date is after
+     * due_on, stays as it is. The answer: changed (with dry_run what would change), refused (per reason the ids of the
+     * invoices left as they are), dry_run.
+     */
+    public function change(Request $request): JsonResponse
+    {
+        $this->scope('finance:write');
+        $data = $request->validate([
+            'invoices' => ['required', 'array', 'min:1', 'max:'.RowChanges::MAX], 'invoices.*' => ['integer'], 'due_on' => ['required', 'date'], 'dry_run' => ['sometimes', 'boolean'],
+        ]);
+        $ids = $this->uniqueIds($data['invoices']);
+        abort_unless(SupplierInvoice::query()->whereKey($ids)->count() === count($ids), 404, 'Unknown supplier invoice.');
+        $dryRun = $request->boolean('dry_run');
+        $result = app(SupplierInvoices::class)->changeDueDates($ids, $request->string('due_on')->toString(), $dryRun);
+
+        return response()->json(['changed' => $result['changed'], 'refused' => (object) $result['refused'], 'dry_run' => $dryRun]);
     }
 
     /**
@@ -162,17 +197,6 @@ class SupplierInvoicesController extends AccountingController
         }
 
         return response()->json($answer);
-    }
-
-    /** A bank or cash account by id, exact name or number, or "bank" / "cash" for the standard ones. */
-    private function moneyAccount(mixed $value): Account
-    {
-        $account = in_array($value, ['bank', 'cash'], true) ? Account::query()->where('system_key', $value)->first() : $this->find(Account::class, $value, 'account');
-        if ($account === null || $account->money === null) {
-            throw ValidationException::withMessages(['account' => ['Choose a bank or cash account (id, name, or "bank" or "cash").']]);
-        }
-
-        return $account;
     }
 
     private function user(): Person

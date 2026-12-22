@@ -29,7 +29,7 @@ class BookPaymentElsewhere extends ApiTool
         return [
             'id' => $schema->integer()->description('payment id from list_payments')->required(),
             'account' => $schema->string()->description('account: id, exact name or account number (list_accounts)')->required(),
-            'cost_center' => $schema->string()->description('cost centre for an income or expense account: id or exact name; default the standard one of the account'),
+            'cost_center' => $schema->string()->description('cost centre for an income or expense account: id or exact name; default the standard cost centre'),
             'text' => $schema->string()->description('what the payment is, e.g. "Donation of the parish"'),
             'date' => $schema->string()->description('day of the booking (YYYY-MM-DD); default the day of the payment, or today when its period is closed'),
         ];

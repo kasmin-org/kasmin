@@ -146,7 +146,9 @@ class WebhosterLimitsTest extends TestCase
         $token = ApiToken::issue($this->admin, 'reports', ['finance:read'])['plain'];
         $this->withToken($token)->getJson('/api/v1/accounting/reports/journal?format=pdf&period='.$period->id)->assertStatus(422)
             ->assertJsonValidationErrors(['format' => 'The journal comes as Excel or CSV']);
-        $this->withToken($token)->get('/api/v1/accounting/reports/journal?format=xlsx&part=2&period='.$period->id)->assertOk(); // the old key part is ignored
+        $this->withToken($token)->getJson('/api/v1/accounting/reports/journal?format=xlsx&part=2&period='.$period->id)->assertUnprocessable()
+            ->assertJsonValidationErrors(['part' => 'no longer supported']); // the old key part is refused
+        $this->withToken($token)->get('/api/v1/accounting/reports/journal?format=xlsx&period='.$period->id)->assertOk();
         $this->withToken($token)->get('/api/v1/accounting/reports/cash?format=pdf&period='.$period->id)->assertOk()->assertHeader('Content-Type', 'application/pdf');
 
         $this->actingAs($this->admin);

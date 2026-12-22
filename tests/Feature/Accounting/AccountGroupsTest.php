@@ -224,8 +224,10 @@ class AccountGroupsTest extends TestCase
         $this->withToken($token)->patchJson('/api/v1/accounting/accounts/Bus', ['group' => AccountGroup::query()->where('system_key', 'current_assets')->value('id')])->assertOk()
             ->assertJsonPath('data.type', 'asset')->assertJsonPath('data.group.name', 'Current assets');
 
-        // "Use account numbers" of older versions is gone: sent, it is ignored.
-        $this->withToken($token)->patchJson('/api/v1/settings', ['use_account_numbers' => true, 'use_budgets' => true])->assertOk()->assertJsonMissingPath('data.use_account_numbers');
+        // "Use account numbers" of older versions is gone: sent, it is refused as no longer supported and nothing of the request is saved.
+        $this->withToken($token)->patchJson('/api/v1/settings', ['use_account_numbers' => true, 'use_budgets' => true])->assertUnprocessable()
+            ->assertJsonValidationErrors(['use_account_numbers' => 'no longer supported']);
+        $this->withToken($token)->patchJson('/api/v1/settings', ['use_budgets' => true])->assertOk()->assertJsonMissingPath('data.use_account_numbers');
 
         // MCP passes through: the same answer as REST.
         Settings::set('ai_processing', 'non_confidential');

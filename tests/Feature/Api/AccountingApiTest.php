@@ -198,8 +198,10 @@ class AccountingApiTest extends TestCase
         Settings::set('use_cost_centers', '1');
         $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents'])->assertStatus(409); // Switched off, not there
         Settings::set('use_funds', '1');
-        // The bank account of a fund is gone: the old key account is ignored.
-        $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents', 'account' => 'Bank'])->assertCreated()
+        // The bank account of a fund is gone: the old key account is refused as no longer supported.
+        $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents', 'account' => 'Bank'])->assertUnprocessable()->assertJsonValidationErrors(['account' => 'no longer supported']);
+        $this->withToken($token)->patchJson($this->url('/funds/1'), ['account' => 'Bank'])->assertUnprocessable()->assertJsonValidationErrors(['account' => 'no longer supported']);
+        $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents'])->assertCreated()
             ->assertJsonMissingPath('data.account')->assertJsonPath('data.balance', 0)->assertJsonPath('data.deletable', true);
         $this->withToken($token)->patchJson($this->url('/funds/Tents'), ['note' => 'For new tents'])->assertOk()->assertJsonPath('data.note', 'For new tents');
 

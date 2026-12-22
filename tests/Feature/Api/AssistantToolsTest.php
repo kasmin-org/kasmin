@@ -112,9 +112,10 @@ class AssistantToolsTest extends TestCase
         $wrong = ['name' => 'Wrong', 'subject' => 'Invoice {{ invoice.number }}', 'html' => '<p>x</p>'];
         $this->withToken($token)->postJson('/api/v1/mail-templates', $wrong)->assertUnprocessable()->assertJsonValidationErrors('html');
         $this->withToken($token)->postJson('/api/v1/mail-templates', ['group' => 'invoice'] + $wrong)->assertCreated()->assertJsonPath('data.group', 'invoice');
-        // The plain text part is always made from the HTML: a "text" sent is ignored, also with a placeholder of another group.
+        // The plain text part is always made from the HTML: a "text" sent is refused as no longer supported.
         $this->withToken($token)->postJson('/api/v1/mail-templates', ['name' => 'Plain', 'subject' => 'Hello', 'html' => '<p>Hi</p>', 'text' => '{{ invoice.number }}'])
-            ->assertCreated()->assertJsonMissingPath('data.text');
+            ->assertUnprocessable()->assertJsonValidationErrors(['text' => 'made from html']);
+        $this->withToken($token)->postJson('/api/v1/mail-templates', ['name' => 'Plain', 'subject' => 'Hello', 'html' => '<p>Hi</p>'])->assertCreated()->assertJsonMissingPath('data.text');
         $this->withToken($token)->postJson('/api/v1/mail-templates', ['name' => 'spring LETTER'] + $wrong)->assertUnprocessable()->assertJsonValidationErrors('name');
         $this->withToken($this->token('mail:read'))->postJson('/api/v1/mail-templates', $wrong)->assertForbidden();
     }

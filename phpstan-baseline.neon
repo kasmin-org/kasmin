@@ -2877,14 +2877,9 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 3
+			count: 2
 			path: app/Http/Controllers/Api/MailLogController.php
 
-		-
-			message: '#^Method App\\Http\\Controllers\\Api\\MailLogController\:\:profileData\(\) should return array\<string, mixed\> but returns array\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/Api/MailLogController.php
 
 		-
 			message: '#^Parameter \#1 \$id of method App\\Http\\Controllers\\Api\\ApiController\:\:person\(\) expects string, mixed given\.$#'

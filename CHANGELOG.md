@@ -56,8 +56,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Import**: a row with a date of joining or of leaving but without a membership type becomes a membership of the first type of the list;
   columns called *Date of joining*, *Member since*, *Eintrittsdatum* or *Austrittsdatum* are assigned by themselves, also from Webling
   ([Import](docs/people/import.md)).
-- The development of the REST API and of MCP is paused: the period of the filter, the dates worked out from the memberships and a new person with
-  a membership are in the admin interface only.
+- REST and MCP have it too: the filters of the list of people in `GET /people` (`search_people`), `membership` with `status`, `joined_on` and
+  `left_on` in every person, the period of the statistics (`members_until`), a new person with a membership (`membership_start`,
+  `membership_end`) and the correction of the type of a membership (`PATCH /people/{id}/memberships/{number}`, `update_membership`).
 
 ### Changed: cost centres
 
@@ -100,7 +101,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   ([Accounting](docs/accounting/bookings.md#changing-several-bookings-at-once)). Credit notes and cancellations stay with their original,
   a line of an event keeps the cost centre of its series, and the notes are anonymised with the person who made them. The list of
   bookings has a filter by cost centre.
-- REST and MCP do not have this yet ([What is missing at present](docs/api/missing.md)).
+- REST and MCP: people with `POST /people/change` (`change_people`, with a dry run); the other lists do not have it yet
+  ([What is missing at present](docs/api/missing.md)).
 
 ### Changed: registrations
 
@@ -111,6 +113,18 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   them, `422` else) or `cancelled`.
 
 ### Changed (N11)
+
+- **An import can run again and in parts without duplicates.** A legal guardian without e-mail address is found again by the child, the mobile
+  number or the column `family` (also in a later file of the same source); `membership_type` with its days corrects the membership when the
+  file comes again, and the new column `memberships` takes a history (`type:first day:last day;…`); `participations` takes the id of an event
+  and refuses a title several events have; the new column `notes`. The dry run finds values that are too long, an unknown gender (`f`, `w`,
+  `m`, `d` and the words of the interface are taken) and e-mail addresses that will not be stored ([Import](docs/people/import.md)).
+- **REST and MCP for a whole club**: the dry run answers a `preview_id` that the import takes instead of the rows, goes on where it ran out of
+  time (`from`) and shows only the problems on request; `GET /imports/{number}/people` (`list_import_people`) gives the person id of every
+  `source_id`, `GET /people` finds people by `source` and `source_id`; `POST /groups/{id}/members` takes up to 1000 people; the import tools
+  describe every column. `add_membership` (MCP) owes no joining fee unless asked for. A membership for the duration of an event is no
+  longer changed or deleted by REST, as in the interface ([AI assistants](docs/api/ai-assistants.md)).
+- **BREAKING** (REST): `gender` of `PATCH /people/{id}` takes only `female`, `male`, `diverse` or `unspecified`; `GET /imports` comes in pages.
 
 - **The documentation is new.** Written for board members with little technical knowledge, in ten areas (getting started,
   installation, people, events, money, accounting, communication, administration, portal, API), at about a third of the

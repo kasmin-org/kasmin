@@ -46,16 +46,18 @@ Rolling back after a long import also overwrites changes somebody made in betwee
 |---|---|
 | `source_id` | ID in the source system, needed for repeated imports |
 | `first_name`, `last_name` | required |
-| `birth_date`, `gender` | date as `2015-03-04` or `04.03.2015` |
+| `birth_date`, `gender` | date as `2015-03-04` or `04.03.2015`; gender `female`, `male`, `diverse`, `unspecified` (also `f`, `w`, `m`, `d`) |
 | `email`, `mobile` | the one address and number of the person. The import does not replace a **confirmed** address ([People](people.md#contact-data-and-country)) |
 | `street`, `postal_code`, `city`, `country` | `country` as a code like `AT` or `de` |
 | `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_mobile` (or `guardian1_name`) | the legal guardian; the row becomes a child |
 | `guardian2_…` | a second person: becomes an **emergency contact of the child** (first name and phone are needed) |
 | `family` | key that joins the rows of a family |
 | `groups` | names of groups separated by commas; missing ones are created |
-| `membership_type`, `membership_start`, `membership_end` | name of the membership type and joining/leaving. Without a type Kasmin takes the first of the list |
-| `participations` | earlier participation: `Title:Role:Status;…`, e.g. `Ferienlager 2026:Kind:attended` (event and role must exist) |
+| `membership_type`, `membership_start`, `membership_end` | name of the membership type and joining/leaving. Without a type Kasmin takes the first of the list. Imported again, the days correct the membership |
+| `memberships` | a history: `Type:first day:last day;…`, e.g. `Regular member:2015-01-01:2018-12-31;Regular member:2021-01-01:` |
+| `participations` | earlier participation: `Title:Role:Status;…`, e.g. `Ferienlager 2026:Kind:attended` (event and role must exist; if several events have the title, the id of the event instead) |
 | `postal_mail` | only with [letters](../communication/letters.md): `yes` or `no` |
+| `notes` | notes of the administration |
 | `field:<field>` | a custom field, e.g. `field:member_number` |
 
 The rules of the administration apply: a person with a legal guardian gets no second one, and whoever is 18 gets none. Without *Use children and legal guardians*
@@ -71,7 +73,7 @@ gets no new one. The values of a row are all set or none.
 ### Recognise families
 
 Rows with the same **e-mail address** or **phone number** of a legal guardian are joined into a family by Kasmin (confidence *high*). The same names or the same address
-are only suggestions in the dry run (*medium*): add a column `family` to join them. A legal guardian without e-mail address is the same person only within the same `family`.
+are only suggestions in the dry run (*medium*): add a column `family` to join them. A legal guardian without e-mail address is the same person within the same `family` (also in a later file of the same source) or with the same mobile number.
 If two entries of one person still arise, you find them under *Duplicate entries* ([People](people.md)).
 
 ### <a id="groups-with-rules-in-the-column-groups"></a>Groups by rules in the column `groups`
@@ -90,10 +92,10 @@ existing numbers are updated. The next invoice from Kasmin gets the number after
 ## Typical mistakes
 
 - **"birth_date is not a date".** The date has another format; change it in the table to `DD.MM.YYYY`.
-- **Values like `w` or `m` stay as they are.** The wizard translates no values. Change them in the source first, or use an AI assistant.
+- **Values like `yes` or `Mrs` stay as they are.** The wizard translates only the gender (`w`, `m`, `d`). Change other values in the source first, or use an AI assistant.
 - **Every row says "update".** The `source_id` matches an earlier import; that is intended.
 - **Rolling back is not possible.** A person was changed after the import.
-- **Two people with the name of a legal guardian.** Without e-mail address or `family` Kasmin does not see them as the same; merge them.
+- **Two people with the name of a legal guardian.** Without e-mail address, mobile number or `family` Kasmin does not see them as the same; merge them. The same file imported again finds the legal guardian of the child.
 
 ## Related topics
 

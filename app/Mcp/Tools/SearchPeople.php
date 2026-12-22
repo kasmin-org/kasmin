@@ -53,7 +53,7 @@ class SearchPeople extends ApiTool
             'member_until' => $schema->string()->description('last day of the period of the membership filter, e.g. YYYY-12-31 for a whole year'),
             'member_years_min' => $schema->integer()->description('lasting member today for at least so many years (jubilees)'),
             'children' => $schema->boolean()->description('true: only people with a legal guardian; false: only without'),
-            'guardians' => $schema->boolean()->description('true: only legal guardians of a child; false: only others'),
+            'guardians' => $schema->boolean()->description('true: only people who are the legal guardian of a child; false: only others'),
             'reach' => $schema->string()->enum(['post', 'email', 'unreachable'])->description('how the person is reached: letters by post, e-mail, or not at all'),
             'overlaps' => $schema->boolean()->description('true: only people with memberships that overlap (to correct)'),
             'source' => $schema->string()->description('with source_id: the source of an import'),

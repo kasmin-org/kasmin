@@ -84,6 +84,9 @@ class MembershipsRelationManager extends RelationManager
             // Only where the type has a joining fee: nothing to decide otherwise.
             Money::input('joining_fee_cents', __('memberships.joining_fee'))->hiddenOn('edit')->visible($joiningFee)->helperText(__('memberships.joining_fee_membership_hint')),
             TextInput::make('joining_fee_installments')->label(__('memberships.joining_fee_installments'))->hiddenOn('edit')->visible($joiningFee)->numeric()->integer()->minValue(1)->maxValue(20)->default(1),
+            // A member taken over from the system used before: the fee runs leave the years paid there out.
+            TextInput::make('fee_paid_until')->label(__('memberships.fee_paid_until'))->numeric()->integer()->minValue(1900)->maxValue(fn () => Memberships::feePaidUntilMax())
+                ->placeholder('–')->helperText(__('memberships.fee_paid_until_hint')),
         ]);
     }
 
@@ -99,6 +102,7 @@ class MembershipsRelationManager extends RelationManager
                 TextColumn::make('starts_on')->label(__('memberships.period'))->state(fn (Membership $record) => self::period($record))->sortable(),
                 TextColumn::make('joining_fee_cents')->label(__('memberships.joining_fee'))->toggleable(isToggledHiddenByDefault: true)->alignEnd()->visibleFrom('md')
                     ->formatStateUsing(fn ($state, Membership $record) => (int) $state === 0 ? '–' : Invoice::money((int) $state).($record->joining_fee_installments > 1 ? ' / '.$record->joining_fee_installments : '')),
+                TextColumn::make('fee_paid_until')->label(__('memberships.fee_paid_until'))->toggleable(isToggledHiddenByDefault: true)->placeholder('–')->visibleFrom('md'),
                 TextColumn::make('status')->label(__('memberships.status'))->badge()->state(fn (Membership $record) => Memberships::status($record))
                     ->formatStateUsing(fn (string $state) => __('memberships.statuses.'.$state))
                     ->color(fn (string $state) => match ($state) {
@@ -111,7 +115,8 @@ class MembershipsRelationManager extends RelationManager
 
                         // Without the fields of the joining fee (the type has none) the membership takes what the type says.
                         $membership = $this->guarded(fn () => Memberships::add($this->person(), $type, (string) $data['starts_on'], $data['ends_on'] ?? null,
-                            isset($data['joining_fee_cents']) ? (int) $data['joining_fee_cents'] : null, isset($data['joining_fee_installments']) ? (int) $data['joining_fee_installments'] : null));
+                            isset($data['joining_fee_cents']) ? (int) $data['joining_fee_cents'] : null, isset($data['joining_fee_installments']) ? (int) $data['joining_fee_installments'] : null,
+                            self::year($data['fee_paid_until'] ?? null)));
                         // A change of the type ends the running membership the day before – say which.
                         foreach ($membership->replaced as $ended) {
                             Notification::make()->title(__('memberships.type_changed', ['type' => $ended->type?->label() ?? '?', 'date' => $ended->getAttribute('ends_on')?->isoFormat('L')]))->info()->send();
@@ -131,13 +136,19 @@ class MembershipsRelationManager extends RelationManager
                         Notification::make()->title(__('memberships.ended'))->success()->send();
                     }),
                 EditAction::make()->visible($mayEdit)
-                    ->using(fn (Membership $record, array $data): Membership => $this->guarded(fn () => Memberships::change($record, (string) $data['starts_on'], $data['ends_on'] ?? null,
-                        MembershipType::query()->findOrFail((int) self::number($data['membership_type_id'] ?? null))))),
+                    ->using(fn (Membership $record, array $data): Membership => $this->guarded(fn () => Memberships::setFeePaidUntil(Memberships::change($record, (string) $data['starts_on'], $data['ends_on'] ?? null,
+                        MembershipType::query()->findOrFail((int) self::number($data['membership_type_id'] ?? null))), self::year($data['fee_paid_until'] ?? null)))),
                 DeleteAction::make()->visible($mayEdit),
                 // It follows the registration: cancelled, moved or given another role there.
                 Action::make('event')->label(__('event_memberships.to_event'))->icon('heroicon-o-calendar-days')->color('gray')
                     ->visible(fn (Membership $record) => self::eventUrl($record) !== null)->url(fn (Membership $record) => self::eventUrl($record)),
             ]);
+    }
+
+    /** A year typed into "Fee paid until", or null when the field is empty. */
+    private static function year(mixed $state): ?int
+    {
+        return is_numeric($state) ? (int) $state : null;
     }
 
     /** "Regular member", or for the duration of an event "Holiday camp 2015 (Associate member)". */

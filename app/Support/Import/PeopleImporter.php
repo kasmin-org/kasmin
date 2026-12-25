@@ -98,6 +98,7 @@ class PeopleImporter
         'membership_start' => 'first day of the membership (a date); without membership_type: the first type of the list',
         'membership_end' => 'last day of the membership (a date)',
         'memberships' => 'a history of memberships "type:first day:last day;…", e.g. "Regular member:2015-01-01:2018-12-31;Regular member:2021-01-01:" (imported again: the membership of the type with the same first day)',
+        'fee_paid_until' => 'the last year whose membership fee was paid in the source (a year from 1900 to next year), for the latest membership of the person: the fee runs leave this year and every earlier one out (also instalments of a joining fee of those years) and invoice from the next year on',
         'guardian1_first_name' => 'first name of the one legal guardian of a child (makes the row a child; the legal guardian also pays)',
         'guardian1_last_name' => 'last name of the legal guardian (default: the one of the child)',
         'guardian1_name' => 'first and last name of the legal guardian in one cell (the last word is the last name)',
@@ -121,7 +122,7 @@ class PeopleImporter
         'family', 'groups', 'membership_type', 'membership_start', 'membership_end',
         'guardian1_first_name', 'guardian1_last_name', 'guardian1_email', 'guardian1_mobile',
         'guardian2_first_name', 'guardian2_last_name', 'guardian2_email', 'guardian2_mobile', 'participations',
-        'guardian1_name', 'guardian2_name', 'postal_mail', 'notes', 'memberships',
+        'guardian1_name', 'guardian2_name', 'postal_mail', 'notes', 'memberships', 'fee_paid_until',
     ];
 
     /**
@@ -665,6 +666,7 @@ class PeopleImporter
         }
         $this->groups($person, (string) ($row['groups'] ?? ''));
         $this->membership($person, $row);
+        $this->feePaidUntil($person, $row['fee_paid_until'] ?? null);
         $this->participations($person, (string) ($row['participations'] ?? ''));
 
         return $created;
@@ -920,6 +922,41 @@ class PeopleImporter
         $this->recordCreated(Memberships::add($person, $type, $startsOn, $endsOn, 0, 1)); // imported members have joined before: no joining fee
     }
 
+    /**
+     * "Fee paid until" of the row on the latest lasting membership of the person (after the memberships of the row): the fee
+     * runs leave that year and every earlier one out. Empty leaves it as it is; a person without a membership gets a note.
+     */
+    private function feePaidUntil(Person $person, mixed $value): void
+    {
+        $year = self::year($value);
+        if ($year === null) {
+            return;
+        }
+        $membership = $person->memberships()->lasting()->latest('starts_on')->orderByDesc('id')->first();
+        if ($membership === null) {
+            $this->rowMessages[] = 'fee_paid_until: the person has no membership to set it on';
+
+            return;
+        }
+        if ($membership->fee_paid_until === $year) {
+            return;
+        }
+        $this->recordUpdated($membership);
+        try {
+            Memberships::setFeePaidUntil($membership, $year);
+        } catch (ValidationException $e) {
+            $this->rowMessages[] = 'fee_paid_until: '.collect($e->errors())->flatten()->first();
+        }
+    }
+
+    /** A year of the column fee_paid_until ("2026", also "2026.0" of a spreadsheet), or null when the cell is empty or no year. */
+    private static function year(mixed $value): ?int
+    {
+        $text = is_scalar($value) ? trim((string) $value) : '';
+
+        return preg_match('/^(\d{4})(\.0+)?$/', $text, $m) === 1 ? (int) $m[1] : null;
+    }
+
     /** A date of a model as YYYY-MM-DD, or null. */
     private static function day(mixed $value): ?string
     {
@@ -1082,6 +1119,12 @@ class PeopleImporter
         foreach (['birth_date', 'membership_start', 'membership_end'] as $field) {
             if (! empty($row[$field]) && $this->date((string) $row[$field]) === null) {
                 $messages[] = "{$field} is not a date";
+            }
+        }
+        if (filled($row['fee_paid_until'] ?? null)) {
+            $year = self::year($row['fee_paid_until']);
+            if ($year === null || $year < 1900 || $year > Memberships::feePaidUntilMax()) {
+                $messages[] = 'fee_paid_until is no year from 1900 to '.Memberships::feePaidUntilMax();
             }
         }
         foreach (self::LENGTHS as $field => $max) {

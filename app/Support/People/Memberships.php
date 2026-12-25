@@ -146,15 +146,16 @@ final class Memberships
      *
      * @throws ValidationException
      */
-    public static function add(Person $person, MembershipType $type, ?string $startsOn = null, ?string $endsOn = null, ?int $joiningFeeCents = null, ?int $installments = null): Membership
+    public static function add(Person $person, MembershipType $type, ?string $startsOn = null, ?string $endsOn = null, ?int $joiningFeeCents = null, ?int $installments = null, ?int $feePaidUntil = null): Membership
     {
+        self::checkFeePaidUntil($feePaidUntil);
         $startsOn = Carbon::parse($startsOn ?? LocalTime::today())->toDateString();
         $endsOn = $endsOn !== null && $endsOn !== '' ? Carbon::parse($endsOn)->toDateString() : null;
         // Without a joining fee of its own the membership takes the one of the type (Membership::booted).
         $fee = $joiningFeeCents === null ? [] : ['joining_fee_cents' => max(0, $joiningFeeCents), 'joining_fee_installments' => max(1, $installments ?? $type->joining_fee_installments)];
 
         // Checked and created under a lock of the person: two requests at the same moment never make two overlapping ones.
-        $added = DB::transaction(function () use ($person, $type, $startsOn, $endsOn, $fee): Membership {
+        $added = DB::transaction(function () use ($person, $type, $startsOn, $endsOn, $fee, $feePaidUntil): Membership {
             Person::query()->whereKey($person->id)->lockForUpdate()->first();
             $ending = self::plan($person, $type, $startsOn, $endsOn);
             $dayBefore = Carbon::parse($startsOn)->subDay()->toDateString();
@@ -167,7 +168,7 @@ final class Memberships
                 $fee = ['joining_fee_cents' => 0, 'joining_fee_installments' => 1];
             }
             /** @var Membership $membership */
-            $membership = $person->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => $startsOn, 'ends_on' => $endsOn] + $fee);
+            $membership = $person->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => $startsOn, 'ends_on' => $endsOn, 'fee_paid_until' => $feePaidUntil] + $fee);
             $membership->replaced = array_values($ending->all());
             $membership->joiningFeeWaived = $continues && $type->joining_fee_cents > 0;
 
@@ -199,6 +200,38 @@ final class Memberships
         $membership->unsetRelation('type');
 
         return $membership;
+    }
+
+    /**
+     * "Fee paid until": the last year whose fee was paid in the system used before (null: none). The fee runs leave this year
+     * and every earlier one out for the membership – the fee and the instalments of a joining fee of those years; from the next
+     * year on they invoice as usual.
+     *
+     * @throws ValidationException
+     */
+    public static function setFeePaidUntil(Membership $membership, ?int $year): Membership
+    {
+        self::checkFeePaidUntil($year);
+        if ($membership->isForEvent() && $year !== null) {
+            throw ValidationException::withMessages(['fee_paid_until' => [(string) __('memberships.fee_paid_until_event')]]);
+        }
+        $membership->update(['fee_paid_until' => $year]);
+
+        return $membership;
+    }
+
+    /** The years "Fee paid until" takes: from 1900 to next year. */
+    public static function feePaidUntilMax(): int
+    {
+        return LocalTime::today()->year + 1;
+    }
+
+    /** @throws ValidationException */
+    private static function checkFeePaidUntil(?int $year): void
+    {
+        if ($year !== null && ($year < 1900 || $year > self::feePaidUntilMax())) {
+            throw ValidationException::withMessages(['fee_paid_until' => [(string) __('memberships.fee_paid_until_range', ['max' => self::feePaidUntilMax()])]]);
+        }
     }
 
     /**

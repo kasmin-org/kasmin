@@ -86,6 +86,19 @@ class Engine
         return array_values(array_filter($plan, fn (array $i) => ! in_array(self::leftOut($i), $left, true)));
     }
 
+    /**
+     * Who the action leaves out on purpose and why (ExplainsSkipped), for the dry run, the run and its approval; empty for the
+     * other actions.
+     *
+     * @return list<array{label: string, details: string}>
+     */
+    public function skipped(Automation $automation, ?Event $event = null): array
+    {
+        $action = $this->action($automation);
+
+        return $action instanceof ExplainsSkipped ? $action->skipped($automation, $event) : [];
+    }
+
     /** Prefix of the remembered items left out of an approval (automation_subjects). */
     public const LEFT_OUT = 'left_out:';
 
@@ -222,6 +235,7 @@ class Engine
         try {
             $run = $automation->runs()->create([
                 'dedupe_key' => $dedupe, 'trigger' => $trigger, 'event_id' => $event?->id, 'context' => $context, 'plan' => $plan, 'status' => 'pending_approval',
+                'skipped' => ($skipped = $this->skipped($automation, $event)) !== [] ? $skipped : null,
                 'expires_at' => now()->addDays(max(1, (int) config('kasmin.approval_days', 7))),
             ]);
         } catch (UniqueConstraintViolationException) {

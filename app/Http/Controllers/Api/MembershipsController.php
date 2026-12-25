@@ -30,7 +30,8 @@ class MembershipsController extends ApiController
 
     /**
      * Gives the person a membership: type is the id or the name of a membership type, starts_on defaults to today.
-     * joining_fee and joining_fee_installments default to those of the type; 0 waives the joining fee. A change of the
+     * joining_fee and joining_fee_installments default to those of the type; 0 waives the joining fee. fee_paid_until: the last
+     * year whose fee was paid in the system used before – the fee runs leave it and every earlier year out. A change of the
      * type – a lasting membership runs on the day before starts_on – owes none, whatever joining_fee says. A membership of
      * another type that runs on starts_on ends the day before (change of the type) – the answer lists it with its new
      * ends_on. 422 (field type): a membership of the same type in the period, or one that begins on or after starts_on.
@@ -43,10 +44,12 @@ class MembershipsController extends ApiController
             'type' => ['required'], 'starts_on' => ['sometimes', 'date'],
             'ends_on' => ['sometimes', 'nullable', 'date', 'after_or_equal:'.($request->input('starts_on') ? 'starts_on' : LocalTime::today()->toDateString())],
             'joining_fee' => ['sometimes', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'joining_fee_installments' => ['sometimes', 'integer', 'min:1', 'max:20'],
+            'fee_paid_until' => self::feePaidUntilRule(),
         ]);
         $type = Records::require(MembershipType::query(), $data['type'], 'type');
         Memberships::add($model, $type, $data['starts_on'] ?? null, $data['ends_on'] ?? null,
-            isset($data['joining_fee']) ? Amount::cents($data['joining_fee']) : null, isset($data['joining_fee_installments']) ? (int) $data['joining_fee_installments'] : null);
+            isset($data['joining_fee']) ? Amount::cents($data['joining_fee']) : null, isset($data['joining_fee_installments']) ? (int) $data['joining_fee_installments'] : null,
+            isset($data['fee_paid_until']) ? (int) $data['fee_paid_until'] : null);
 
         return $this->list($model, 201);
     }
@@ -54,7 +57,7 @@ class MembershipsController extends ApiController
     /**
      * Ends a membership (ends_on = the last day), lets it run again (ends_on null), corrects the first day (starts_on) or the
      * type (type: id or name – it was entered wrongly; a change of the type from a day on is a new membership with
-     * POST). It ends nothing else: an overlap with another membership of any type answers 422. A membership for the duration of
+     * POST), or sets fee_paid_until (null: none). It ends nothing else: an overlap with another membership of any type answers 422. A membership for the duration of
      * an event follows its registration and is changed there (422), as in the admin interface.
      */
     public function update(Request $request, string $person, int $membership): JsonResponse
@@ -63,10 +66,15 @@ class MembershipsController extends ApiController
         $model = $this->person($person);
         /** @var Membership $item */
         $item = $model->memberships()->findOrFail($membership);
-        $data = $request->validate(['starts_on' => ['sometimes', 'date'], 'ends_on' => ['sometimes', 'nullable', 'date'], 'type' => ['sometimes', 'required']]);
+        $data = $request->validate(['starts_on' => ['sometimes', 'date'], 'ends_on' => ['sometimes', 'nullable', 'date'], 'type' => ['sometimes', 'required'], 'fee_paid_until' => self::feePaidUntilRule()]);
         self::refuseForEvent($item);
         $type = isset($data['type']) ? Records::require(MembershipType::query(), $data['type'], 'type') : null;
-        Memberships::change($item, $data['starts_on'] ?? null, array_key_exists('ends_on', $data) ? $data['ends_on'] : $item->getAttribute('ends_on')?->toDateString(), $type);
+        if (array_key_exists('starts_on', $data) || array_key_exists('ends_on', $data) || $type !== null) {
+            Memberships::change($item, $data['starts_on'] ?? null, array_key_exists('ends_on', $data) ? $data['ends_on'] : $item->getAttribute('ends_on')?->toDateString(), $type);
+        }
+        if (array_key_exists('fee_paid_until', $data)) {
+            Memberships::setFeePaidUntil($item, $data['fee_paid_until'] !== null ? (int) $data['fee_paid_until'] : null);
+        }
 
         return $this->list($model);
     }
@@ -101,6 +109,16 @@ class MembershipsController extends ApiController
         return response()->json(['data' => Memberships::endAll($ids, (string) $data['ends_on'], $type) + ['people' => count($ids)]]);
     }
 
+    /**
+     * "Fee paid until": a year from 1900 to next year, or null.
+     *
+     * @return list<string>
+     */
+    private static function feePaidUntilRule(): array
+    {
+        return ['sometimes', 'nullable', 'integer', 'min:1900', 'max:'.Memberships::feePaidUntilMax()];
+    }
+
     /** A membership for the duration of an event follows its registration: changed or cancelled there, never by hand. */
     private static function refuseForEvent(Membership $membership): void
     {
@@ -117,6 +135,7 @@ class MembershipsController extends ApiController
             'id' => (int) $m->getKey(), 'type' => $m->getAttribute('membership_type_id'), 'name' => $m->type?->label(),
             'starts_on' => $m->getAttribute('starts_on')?->toDateString(), 'ends_on' => $m->getAttribute('ends_on')?->toDateString(),
             'status' => Memberships::status($m), 'joining_fee' => $m->joining_fee_cents / 100, 'joining_fee_installments' => $m->joining_fee_installments,
+            'fee_paid_until' => $m->fee_paid_until,
             // For the duration of an event: the registration it came from, and its event.
             'participation' => $m->participation_id, 'event' => $m->participation?->event?->public_id, 'event_title' => $m->participation?->event?->title,
         ])->values()], $status);

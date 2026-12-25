@@ -107,6 +107,15 @@ final class FirstYearFees
         $startsOn = Carbon::parse($startsOn);
         $count = max(1, (int) $membership->getAttribute('joining_fee_installments'));
         $done = $billed($person->id, $type->id, $year, 'joining_fee', $startsOn->year);
+        // "Fee paid until": the instalments of the years up to then were paid in the system used before (one per year from the
+        // year of joining); after them only what Kasmin invoiced from the next year on counts.
+        $paidUntil = $membership->fee_paid_until;
+        if ($paidUntil !== null) {
+            if ($year <= $paidUntil) {
+                return null;
+            }
+            $done = min($count, max(0, $paidUntil - $startsOn->year + 1)) + $billed($person->id, $type->id, $year, 'joining_fee', max($startsOn->year, $paidUntil + 1));
+        }
         if ($year < $startsOn->year || $done >= $count) {
             return null;
         }

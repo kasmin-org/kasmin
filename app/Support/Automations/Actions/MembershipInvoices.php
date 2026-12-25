@@ -6,6 +6,8 @@ use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Membership;
 use App\Support\Automations\Action;
+use App\Support\Automations\ExplainsSkipped;
+use App\Support\Finance\FeePeriod;
 use App\Support\Finance\InvoiceMail;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
@@ -17,7 +19,7 @@ use App\Support\LocalTime;
  * per month, quarter or half year, and those that invoice by themselves on a day, have MembershipPeriodInvoices;
  * a yearly type can still be invoiced here as well – nothing is invoiced twice.
  */
-class MembershipInvoices implements Action
+class MembershipInvoices implements Action, ExplainsSkipped
 {
     public function __construct(private readonly MembershipFees $fees, private readonly Invoices $invoices) {}
 
@@ -30,6 +32,13 @@ class MembershipInvoices implements Action
         }
 
         return $items;
+    }
+
+    /** Who is left out because the fee of the year was paid in the system used before. */
+    public function skipped(Automation $automation, ?Event $event): array
+    {
+        return array_map(fn (array $s) => ['label' => (string) $s['membership']->person?->fullName(), 'details' => $s['membership']->type?->label().' · '.__('memberships.fee_paid_until_skip', ['year' => $s['year']])],
+            $this->fees->skipped(FeePeriod::ofYear($this->year($automation))));
     }
 
     public function execute(Automation $automation, array $item, ?Event $event): string

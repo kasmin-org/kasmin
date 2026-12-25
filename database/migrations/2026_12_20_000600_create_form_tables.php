@@ -86,6 +86,7 @@ return new class extends Migration
             $table->unsignedInteger('joining_fee_cents')->default(0);
             $table->unsignedTinyInteger('joining_fee_installments')->default(1);
             $table->foreignId('participation_id')->nullable()->constrained()->cascadeOnDelete();
+            $table->unsignedSmallInteger('fee_paid_until')->nullable(); // the last year paid in the system used before: the fee runs skip it
             $table->datetimes();
         });
     }

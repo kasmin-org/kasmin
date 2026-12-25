@@ -42,7 +42,7 @@ return [
     'event' => 'Veranstaltung',
     'started' => 'Lauf gestartet (:status).', 'nothing' => 'Nichts zu tun.',
     'approve' => 'Freigeben', 'approve_selected' => 'Ausgewählte freigeben', 'deny' => 'Ablehnen', 'comment' => 'Kommentar',
-    'planned' => 'Geplante Aktionen', 'decided_by' => 'Entschieden von', 'excluded' => 'Nicht ausgeführt',
+    'planned' => 'Geplante Aktionen', 'decided_by' => 'Entschieden von', 'excluded' => 'Nicht ausgeführt', 'skipped' => 'Ausgelassen',
     'trigger_label' => 'Ausgelöst durch', 'created' => 'Erstellt', 'expires' => 'Läuft ab',
     'items' => [
         'mailing' => '„:name“ verschicken (:count Mails)',

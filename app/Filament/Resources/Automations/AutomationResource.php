@@ -227,6 +227,13 @@ class AutomationResource extends Resource
                 $body = $plan === [] ? __('automations.dry_run_empty')
                     : '<ul>'.collect(array_slice($plan, 0, 30))->map(fn ($i) => '<li>'.e($i['label']).(isset($i['details']) ? ' – '.e((string) $i['details']) : '').'</li>')->implode('').'</ul>'
                         .(count($plan) > 30 ? '<p>… +'.(count($plan) - 30).'</p>' : '');
+                // Who is left out on purpose and why (e.g. "paid until 2027").
+                $skipped = app(Engine::class)->skipped($record, $event);
+                if ($skipped !== []) {
+                    $body .= '<p><strong>'.e(__('automations.skipped')).' ('.count($skipped).')</strong></p><ul>'
+                        .collect(array_slice($skipped, 0, 30))->map(fn (array $s) => '<li>'.e($s['label']).' – '.e($s['details']).'</li>')->implode('').'</ul>'
+                        .(count($skipped) > 30 ? '<p>… +'.(count($skipped) - 30).'</p>' : '');
+                }
                 Notification::make()->title(__('automations.dry_run_title', ['count' => count($plan)]))->body(new HtmlString($body))->info()->persistent()->send();
             });
     }

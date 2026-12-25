@@ -10,5 +10,13 @@
 @if (count($run->plan) > count($items))
 <p>{{ __('automations.mail.more', ['count' => count($run->plan) - count($items)], $locale) }}</p>
 @endif
+@if (($run->skipped ?? []) !== [])
+<p>{{ __('automations.skipped', [], $locale) }} ({{ count($run->skipped) }}):</p>
+<ul>
+@foreach (array_slice($run->skipped, 0, 20) as $skipped)
+    <li>{{ $skipped['label'] }} – {{ $skipped['details'] }}</li>
+@endforeach
+</ul>
+@endif
 {{ \App\Support\Mail\MailHtml::buttons([['url' => $url, 'label' => __('automations.mail.review', [], $locale)]]) }}
 {{ \App\Support\Mail\MailHtml::note(__('automations.mail.note', ['date' => $run->expires_at?->locale($locale)->isoFormat('LLL')], $locale)) }}

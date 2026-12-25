@@ -122,6 +122,12 @@ class AutomationRunResource extends Resource
                         TextEntry::make('result')->hiddenLabel(),
                     ]),
             ]),
+            // Who the run leaves out on purpose, e.g. a fee paid in the system used before.
+            Section::make(__('automations.skipped'))->columnSpanFull()->visible(fn (AutomationRun $record) => ($record->skipped ?? []) !== [])->schema([
+                RepeatableEntry::make('skipped_rows')->hiddenLabel()
+                    ->state(fn (AutomationRun $record) => array_map(fn (array $s) => ['label' => $s['label'].' – '.$s['details']], $record->skipped ?? []))
+                    ->schema([TextEntry::make('label')->hiddenLabel()]),
+            ]),
         ]);
     }
 

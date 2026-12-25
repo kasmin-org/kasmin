@@ -8,11 +8,13 @@ use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Support\Automations\Action;
 use App\Support\Automations\ApprovalPerItem;
+use App\Support\Automations\ExplainsSkipped;
 use App\Support\Automations\RemembersLeftOut;
 use App\Support\Finance\FeePeriod;
 use App\Support\Finance\InvoiceMail;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
+use App\Support\LocalTime;
 
 /**
  * Invoices of the membership fee per period (month, quarter, half year, year) for the types that invoice by
@@ -20,7 +22,7 @@ use App\Support\Finance\MembershipFees;
  * person, membership type and period. The automation runs in the mode "automatic"; the invoices of a type
  * with the switch "Approve the invoices first" wait for the approvers (ApprovalPerItem), as with the payment reminders.
  */
-class MembershipPeriodInvoices implements Action, ApprovalPerItem, RemembersLeftOut
+class MembershipPeriodInvoices implements Action, ApprovalPerItem, ExplainsSkipped, RemembersLeftOut
 {
     public function __construct(private readonly MembershipFees $fees, private readonly Invoices $invoices) {}
 
@@ -34,6 +36,23 @@ class MembershipPeriodInvoices implements Action, ApprovalPerItem, RemembersLeft
         }
 
         return $items;
+    }
+
+    /** Who the periods whose day has come leave out because the fee of their year was paid in the system used before. */
+    public function skipped(Automation $automation, ?Event $event): array
+    {
+        $today = LocalTime::today();
+        $skipped = [];
+        foreach (MembershipType::query()->where('fee_run', '!=', 'manual')->orderBy('sort')->orderBy('id')->get() as $type) {
+            foreach (MembershipFees::duePeriods($type, $today) as $period) {
+                foreach ($this->fees->skipped($period, $type->id) as $s) {
+                    $skipped[$s['membership']->id] = ['label' => (string) $s['membership']->person?->fullName(),
+                        'details' => $type->label().' · '.__('memberships.fee_paid_until_skip', ['year' => $s['year']])];
+                }
+            }
+        }
+
+        return array_values($skipped);
     }
 
     /** The invoices of a type with the switch "Approve the invoices first" wait for the approvers. */

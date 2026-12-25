@@ -40,6 +40,7 @@ class CreatePerson extends ApiTool
             'membership_start' => $schema->string()->description('first day of the membership YYYY-MM-DD (default today)'),
             'membership_end' => $schema->string()->description('last day of the membership YYYY-MM-DD'),
             'memberships' => $schema->string()->description('a history instead: "type:first day:last day;…"'),
+            'fee_paid_until' => $schema->integer()->description('the last year whose membership fee was paid in the old system (1900 to next year): the fee runs leave it and every earlier year out'),
             'notes' => $schema->string()->description('notes of the administration'),
             'email' => $schema->string()->description('the one e-mail address of the person (adults): login, information, invoices; one person per address'),
             'mobile' => $schema->string()->description('the one mobile number of the person'),

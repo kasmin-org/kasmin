@@ -45,6 +45,7 @@ return new class extends Migration
             $table->string('comment', 500)->nullable();
             $table->dateTime('executed_at')->nullable();
             $table->json('context')->nullable(); // person and registration that started the run
+            $table->json('skipped')->nullable(); // who the run leaves out and why, e.g. a fee paid in the system used before
             $table->datetimes();
             $table->unique(['automation_id', 'dedupe_key']);
             $table->index(['status', 'expires_at']);

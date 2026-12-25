@@ -15,6 +15,7 @@ use App\Support\People\ContactDetails;
 use App\Support\People\CoreFields;
 use App\Support\People\MemberDates;
 use App\Support\People\MembershipOverlaps;
+use App\Support\People\Memberships;
 use App\Support\People\PastEvents;
 use App\Support\People\PeopleChanges;
 use App\Support\People\PeopleFilters;
@@ -137,6 +138,7 @@ class PeopleController extends ApiController
             'street' => ['nullable', 'string', 'max:200'], 'postal_code' => ['nullable', 'string', 'max:16'], 'city' => ['nullable', 'string', 'max:120'],
             'groups' => ['nullable', 'string', 'max:500'], 'membership_type' => ['nullable', 'string', 'max:150'],
             'membership_start' => ['nullable', 'date'], 'membership_end' => ['nullable', 'date'], 'memberships' => ['nullable', 'string', 'max:2000'],
+            'fee_paid_until' => ['nullable', 'integer', 'min:1900', 'max:'.Memberships::feePaidUntilMax()],
             'notes' => ['nullable', 'string', 'max:5000'],
             'guardian1_first_name' => ['nullable', 'string', 'max:120'], 'guardian1_last_name' => ['nullable', 'string', 'max:120'],
             'guardian1_email' => ['nullable', 'email', 'max:254'], 'guardian1_mobile' => ContactDetails::mobileRules(),

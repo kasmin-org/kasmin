@@ -99,4 +99,10 @@ return [
     ],
     'fee_approval' => 'Rechnungen vor dem Versand freigeben',
     'fee_approval_hint' => 'Ein: Die Rechnungen, die Kasmin selbst erstellt, warten auf die Freigebenden (wie die Zahlungserinnerungen). Aus: Sie werden sofort erstellt und versendet.',
+    // Beitrag bezahlt bis (Übernahme aus dem bisherigen System)
+    'fee_paid_until' => 'Beitrag bezahlt bis',
+    'fee_paid_until_hint' => 'Das letzte Jahr, dessen Beitrag schon im bisherigen System bezahlt ist (Jahreszahl, z. B. 2026). Die Beitragsläufe lassen dieses und jedes frühere Jahr aus – auch Raten einer Beitrittsgebühr dieser Jahre –, ab dem nächsten Jahr verrechnen sie wie immer. Leer: keines.',
+    'fee_paid_until_range' => 'Bitte ein Jahr von 1900 bis :max angeben.',
+    'fee_paid_until_event' => 'Eine Mitgliedschaft für die Dauer einer Veranstaltung hat keinen eigenen Beitrag.',
+    'fee_paid_until_skip' => 'bezahlt bis :year',
 ];

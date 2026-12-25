@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $membership_type_id
  * @property int $joining_fee_cents what the member owes for joining, taken from the type when the membership is added
  * @property int $joining_fee_installments
+ * @property int|null $fee_paid_until the last year whose fee was paid in the system used before: the fee runs leave this year and
+ *                                    every earlier one out (also the instalments of a joining fee of those years)
  * @property int|null $participation_id the registration a membership for the duration of an event belongs to; without one the
  *                                      membership lasts until it is ended. The type says nothing about it: the same type can be
  *                                      held for good or for one event.
@@ -57,7 +59,7 @@ class Membership extends BaseModel
 
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'ends_on' => 'date', 'joining_fee_cents' => 'integer', 'joining_fee_installments' => 'integer'];
+        return ['starts_on' => 'date', 'ends_on' => 'date', 'joining_fee_cents' => 'integer', 'joining_fee_installments' => 'integer', 'fee_paid_until' => 'integer'];
     }
 
     /** Whether the membership is only for the duration of an event: made by a registration, never part of the fee runs. */

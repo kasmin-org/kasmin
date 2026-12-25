@@ -41,6 +41,7 @@ class AddMembership extends ApiTool
             'charge_joining_fee' => $schema->boolean()->description('true: the membership owes the joining fee of its type (only when the human asks for it; default: none)'),
             'joining_fee' => $schema->number()->description('a joining fee of its own this membership owes (only when the human asks for it); ignored on a change of the type, which owes none'),
             'joining_fee_installments' => $schema->integer()->description('in how many yearly runs; default: the one of the type'),
+            'fee_paid_until' => $schema->integer()->description('for a member taken over from another system: the last year whose fee was paid there (1900 to next year); the fee runs leave this year and every earlier one out, also instalments of a joining fee of those years'),
         ];
     }
 }

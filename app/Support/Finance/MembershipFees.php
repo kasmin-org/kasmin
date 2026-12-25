@@ -196,6 +196,27 @@ class MembershipFees
         return $joining !== null ? [...$lines, $joining] : $lines;
     }
 
+    /** Whether the fee of the year was paid in the system used before ("Fee paid until" of the membership). */
+    public static function paidBefore(Membership $membership, int $year): bool
+    {
+        return $membership->fee_paid_until !== null && $year <= $membership->fee_paid_until;
+    }
+
+    /**
+     * The memberships the run of the period leaves out because their fee of its year was paid in the system used before ("Fee
+     * paid until"), with the year – shown in the preview and the approval of the run, so the treasurer sees who is not invoiced
+     * and why. Only memberships whose type invoices in this interval; with $type only those of the type.
+     *
+     * @return list<array{membership: Membership, year: int}>
+     */
+    public function skipped(FeePeriod $period, ?int $type = null): array
+    {
+        return array_values($this->running($period, null)->whereNotNull('fee_paid_until')->where('fee_paid_until', '>=', $period->year())
+            ->when($type !== null, fn ($q) => $q->where('membership_type_id', $type))
+            ->whereHas('type', fn ($q) => $q->where('fee_interval', $period->interval)->where('pays_fee', true)->where('fee_cents', '>', 0))->get()
+            ->map(fn (Membership $m) => ['membership' => $m, 'year' => (int) $m->fee_paid_until])->all());
+    }
+
     /**
      * The memberships that still owe the first instalment of their joining fee – invoiced at once when somebody joins
      * (automation "Joining fee invoice"); with $membership only that one.
@@ -264,7 +285,7 @@ class MembershipFees
     private function fee(Membership $membership, MembershipType $type, FeePeriod $period, Carbon $startsOn, ?string $locale): ?array
     {
         $fee = max(0, (int) $type->fee_cents);
-        if (! (bool) $type->getAttribute('pays_fee') || $fee === 0 || $type->fee_interval !== $period->interval) {
+        if (! (bool) $type->getAttribute('pays_fee') || $fee === 0 || $type->fee_interval !== $period->interval || self::paidBefore($membership, $period->year())) {
             return null;
         }
         $covered = $this->coveredMonths($membership, $period);

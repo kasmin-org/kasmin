@@ -99,4 +99,10 @@ return [
     ],
     'fee_approval' => 'Approve the invoices before they are sent',
     'fee_approval_hint' => 'On: the invoices Kasmin makes by itself wait for the approvers (like the payment reminders). Off: they are made and sent at once.',
+    // Fee paid until (taken over from the system used before)
+    'fee_paid_until' => 'Fee paid until',
+    'fee_paid_until_hint' => 'The last year whose fee is paid in the system used before already (a year, e.g. 2026). The fee runs leave this year and every earlier one out – also instalments of a joining fee of those years –, from the next year on they invoice as usual. Empty: none.',
+    'fee_paid_until_range' => 'Please give a year from 1900 to :max.',
+    'fee_paid_until_event' => 'A membership for the duration of an event has no fee of its own.',
+    'fee_paid_until_skip' => 'paid until :year',
 ];

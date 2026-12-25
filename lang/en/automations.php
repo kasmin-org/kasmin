@@ -42,7 +42,7 @@ return [
     'event' => 'Event',
     'started' => 'Run started (:status).', 'nothing' => 'Nothing to do.',
     'approve' => 'Approve', 'approve_selected' => 'Approve the selected items', 'deny' => 'Deny', 'comment' => 'Comment',
-    'planned' => 'Planned actions', 'decided_by' => 'Decided by', 'excluded' => 'Not carried out',
+    'planned' => 'Planned actions', 'decided_by' => 'Decided by', 'excluded' => 'Not carried out', 'skipped' => 'Left out',
     'trigger_label' => 'Triggered by', 'created' => 'Created', 'expires' => 'Expires',
     'items' => [
         'mailing' => 'Send ":name" (:count mails)',

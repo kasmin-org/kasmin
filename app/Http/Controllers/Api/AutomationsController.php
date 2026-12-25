@@ -91,14 +91,18 @@ class AutomationsController extends ApiController
         return response()->json(['data' => null]);
     }
 
-    /** Dry run: what the automation would do now (nothing is changed). */
+    /**
+     * Dry run: what the automation would do now (nothing is changed). `skipped` lists who it leaves out on purpose and why, e.g.
+     * a membership fee paid in the system used before ("paid until 2027").
+     */
     public function preview(Request $request, string $automation): JsonResponse
     {
         $this->scope('automations:read');
         $model = $this->automation($automation);
         $event = $request->input('event') ? $this->event((string) $request->input('event')) : null;
+        $engine = app(Engine::class);
 
-        return response()->json(['data' => app(Engine::class)->preview($model, $event)]);
+        return response()->json(['data' => $engine->preview($model, $event), 'skipped' => $engine->skipped($model, $event)]);
     }
 
     /**

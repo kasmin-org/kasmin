@@ -75,7 +75,8 @@ class ImportPeoplePage extends Page
         // The days of joining and leaving are no fields of a person: they become a membership.
         'membership_type' => ['mitgliedsart', 'mitgliedschaft', 'membership type', 'membership'],
         'membership_start' => ['eintrittsdatum', 'eintritt', 'mitglied seit', 'date of joining', 'joining date', 'joined', 'member since'],
-        'membership_end' => ['austrittsdatum', 'austritt', 'date of leaving', 'leaving date', 'left']];
+        'membership_end' => ['austrittsdatum', 'austritt', 'date of leaving', 'leaving date', 'left'],
+        'fee_paid_until' => ['beitrag bezahlt bis', 'bezahlt bis', 'fee paid until', 'paid until']];
 
     /** How long the page waits before it asks again while another request imports the block (milliseconds). */
     public const WAIT_MS = 5000;

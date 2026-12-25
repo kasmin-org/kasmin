@@ -112,7 +112,7 @@ class FinanceController extends ApiController
 
     /**
      * Takes over an open invoice of the system used before (an opening invoice), as "Take over open invoice" in the admin
-     * interface: it keeps its old number (refused when an invoice or the invoice archive has it), its date and due date, is not
+     * interface: it keeps its old number (refused when an invoice has it; one of the invoice archive is replaced, its PDF kept), its date and due date, is not
      * sent and books no income – its open amount (total minus `paid`, what was paid in the old system) belongs to the
      * receivables of the opening. Afterwards it is like any invoice: open in the list and the portal, matched by the bank import
      * by its number, reminded and dunned by its due date, paid with POST /invoices/{id}/payments. The payer is a person (payer:

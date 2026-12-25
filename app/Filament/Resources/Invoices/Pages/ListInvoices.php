@@ -55,6 +55,22 @@ class ListInvoices extends ListRecords
      * "Take over open invoice": one invoice that is still open in the system used before – apart from the single invoice,
      * because it is no new invoice: it keeps its number, date and due date, is not sent and books no income.
      */
+    /**
+     * The people a line of an invoice taken over can be for: the paying person and the children it is the legal guardian of.
+     *
+     * @return array<int, string>
+     */
+    private static function linePeople(mixed $payer): array
+    {
+        $person = is_numeric($payer) ? Person::query()->whereNull('anonymised_at')->find((int) $payer) : null;
+        if ($person === null) {
+            return [];
+        }
+
+        return Person::query()->whereKey([$person->id, ...OpeningInvoices::wards($person)])->whereNull('anonymised_at')->orderBy('last_name')->orderBy('first_name')->get()
+            ->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all();
+    }
+
     public static function takeOverAction(): Action
     {
         return Action::make('take_over')->label(__('finance.opening.action'))->modalHeading(__('finance.opening.heading'))->modalDescription(__('finance.opening.hint'))
@@ -62,7 +78,7 @@ class ListInvoices extends ListRecords
             ->schema([
                 ToggleButtons::make('recipient')->label(__('organisations.invoice_to'))->inline()->live()->default('person')
                     ->options(['person' => __('organisations.to_person'), 'organisation' => __('organisations.to_organisation')]),
-                PersonPicker::make('payer_id')->label(__('finance.recipient'))->fullAccessIn(['finance'])->required(fn (Get $get) => $get('recipient') !== 'organisation')
+                PersonPicker::make('payer_id')->label(__('finance.recipient'))->fullAccessIn(['finance'])->live()->required(fn (Get $get) => $get('recipient') !== 'organisation')
                     ->visible(fn (Get $get) => $get('recipient') !== 'organisation'),
                 Select::make('organisation_id')->label(__('organisations.singular'))->searchable()->required(fn (Get $get) => $get('recipient') === 'organisation')
                     ->visible(fn (Get $get) => $get('recipient') === 'organisation')
@@ -75,6 +91,11 @@ class ListInvoices extends ListRecords
                 Repeater::make('lines')->label(__('admin.finance.lines'))->minItems(1)->maxItems(50)->columns(['md' => 2])->addActionLabel(__('admin.finance.add_line'))->schema([
                     TextInput::make('description')->label(__('finance.description'))->required()->maxLength(250),
                     TextInput::make('amount')->label(__('finance.amount'))->numeric()->minValue(0.01)->suffix(fn (): string => Currency::symbol())->rule(Amount::rule())->required(),
+                    // Whose the line is: the paying person or one of the children it pays for (the fee of a child).
+                    Select::make('person_id')->label(__('finance.opening.line_person'))->placeholder('–')
+                        ->options(fn (Get $get) => self::linePeople($get('../../payer_id')))
+                        ->visible(fn (Get $get) => $get('../../recipient') !== 'organisation')
+                        ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('finance.opening.line_person_hint')),
                     Select::make('membership_type_id')->label(__('memberships.type'))->live()
                         ->options(fn () => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
                         ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('finance.opening.fee_year_hint')),
@@ -104,6 +125,7 @@ class ListInvoices extends ListRecords
                     $line = is_array($line) ? $line : [];
                     $type = $id($line['membership_type_id'] ?? null);
                     $lines[] = ['description' => $text($line['description'] ?? null), 'amount_cents' => Money::toCents($line['amount'] ?? null),
+                        'person_id' => $payer instanceof Person && in_array($id($line['person_id'] ?? null), [$payer->id, ...OpeningInvoices::wards($payer)], true) ? $id($line['person_id']) : null,
                         'membership_type_id' => $type, 'year' => $type !== null ? $id($line['year'] ?? null) : null,
                         'revenue_account_id' => $id($line['revenue_account_id'] ?? null), 'cost_center_id' => $id($line['cost_center_id'] ?? null)];
                 }

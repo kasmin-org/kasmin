@@ -97,7 +97,10 @@ Kasmin bekommt die Nummer nach der höchsten importierten.
 
 Rechnungen, die im bisherigen System **noch offen** sind, gehören nicht ins Archiv: Übernehmen Sie sie nach dem Import der
 Personen mit *Offene Rechnung übernehmen* ([Rechnungen](../money/invoices.md#taking-over-open-invoices)), über REST oder mit
-einem KI-Assistenten. Sie behalten ihre alte Nummer und werden wie eigene Rechnungen bezahlt, erinnert und gemahnt.
+einem KI-Assistenten. Sie behalten ihre alte Nummer und werden wie eigene Rechnungen bezahlt, erinnert und gemahnt. Der Import des
+Archivs überspringt deshalb Zeilen mit dem Status *offen* oder *unbezahlt* (oder *Bezahlt* `nein`) und Zeilen, deren Nummer schon
+eine Rechnung in Kasmin hat, und nennt sie mit dem Grund. Eine offene Rechnung, die schon im Archiv steht, ersetzt die Übernahme
+(ihr PDF bleibt).
 
 ## Typische Fehler
 

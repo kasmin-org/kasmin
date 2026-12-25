@@ -7,10 +7,12 @@ use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\ArchivedInvoice;
+use App\Models\AuditEvent;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\MembershipType;
+use App\Models\Organisation;
 use App\Models\OutgoingMail;
 use App\Models\Payment;
 use App\Models\Period;
@@ -23,6 +25,7 @@ use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\OpeningBalance;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\Reports;
+use App\Support\Finance\InvoiceArchive;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
 use App\Support\Finance\OpeningInvoices;
@@ -31,12 +34,14 @@ use App\Support\Finance\Reminders;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
 use App\Support\Lists\ListTable;
+use App\Support\People\Guardianships;
 use App\Support\People\Memberships;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -126,11 +131,8 @@ class OpeningInvoicesTest extends TestCase
         $own = app(Invoices::class)->issue(app(Invoices::class)->single($this->alex, [['description' => 'Kasmin', 'amount_cents' => 1000]]));
         $this->assertNotSame('2026-15', $own->number);
 
-        // The number exists: as an invoice, or in the invoice archive.
-        foreach (['2026-15', $own->number, 'A-7'] as $taken) {
-            if ($taken === 'A-7') {
-                ArchivedInvoice::query()->create(['number' => 'A-7', 'total_cents' => 100, 'status' => 'open']);
-            }
+        // The number exists as an invoice (an invoice of the archive is replaced instead: see below).
+        foreach (['2026-15', $own->number] as $taken) {
             try {
                 $this->takeOver((string) $taken);
                 $this->fail('A number that exists is refused: '.$taken);
@@ -307,5 +309,161 @@ class OpeningInvoicesTest extends TestCase
             'recipient' => 'person', 'payer_id' => $this->alex->id, 'number' => '2026-15', 'issued_on' => '2026-11-10', 'lines' => [['description' => 'Again', 'amount' => '10']],
         ])->assertNotified(__('finance.opening.number_taken', ['number' => '2026-15']));
         $this->assertSame(1, Invoice::query()->count());
+    }
+
+    private function payment(string $reference, int $cents): Payment
+    {
+        return Payment::query()->create(['amount_cents' => $cents, 'paid_on' => '2027-01-19', 'method' => 'bank', 'reference' => $reference, 'payer_name' => 'Somebody', 'match' => 'unmatched']);
+    }
+
+    public function test_the_bank_import_does_not_take_a_plain_old_number_for_a_year_or_a_day(): void
+    {
+        $own = app(Invoices::class)->issue(app(Invoices::class)->single($this->alex, [['description' => 'Fee', 'amount_cents' => 6000]]));
+        $year = $this->takeOver('2027', 6000);
+        $day = $this->takeOver('15', 6000);
+        $payments = app(Payments::class);
+
+        // "Membership fee 2027 R…": Kasmin's invoice, not the old invoice 2027.
+        [$found, $certain] = $payments->match($this->payment('Mitgliedsbeitrag 2027 '.$own->number, 6000));
+        $this->assertSame([$own->id, true], [$found?->id, $certain]);
+        // "Invoice of 15.03.2027": neither the old invoice 15 nor 2027 by their number.
+        [$found] = $payments->match($this->payment('Rechnung vom 15.03.2027', 6000));
+        $this->assertNotContains($found?->id, [$year->id, $day->id]);
+        // By its RF reference a plain old number is still found.
+        [$found, $certain] = $payments->match($this->payment((string) $year->reference, 6000));
+        $this->assertSame([$year->id, true], [$found?->id, $certain]);
+
+        // Two numbers named equally clearly: only a suggestion; the RF reference before a number; the longer number before a shorter one.
+        $a = $this->takeOver('W-100', 5000);
+        $b = $this->takeOver('W-101', 7000);
+        $c = $this->takeOver('W-1011', 7000);
+        [$found, $certain] = $payments->match($this->payment('W-100 und W-101', 5000));
+        $this->assertTrue($found !== null && in_array($found->id, [$a->id, $b->id], true) && ! $certain);
+        [$found, $certain] = $payments->match($this->payment('W-100 '.$b->reference, 7000));
+        $this->assertSame([$b->id, true], [$found?->id, $certain]);
+        [$found, $certain] = $payments->match($this->payment('W-1011 W-100', 5000));
+        $this->assertSame([$c->id, true], [$found?->id, $certain]);
+    }
+
+    public function test_the_fee_of_a_child_is_the_line_of_the_child(): void
+    {
+        $type = MembershipType::query()->create(['name' => 'Youth', 'pays_fee' => true, 'fee_cents' => 4000, 'fee_due_days' => 30]);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => '2015-05-05']);
+        app(Guardianships::class)->add($kim, $this->alex, 'admin');
+        Memberships::add($kim, $type, '2020-01-01', null, 0);
+        $fee = [['description' => 'Youth fee 2026 Kim', 'amount_cents' => 4000, 'membership_type_id' => $type->id, 'year' => 2026]];
+
+        // Without a person: the one child with such a membership; due by the payment term of the type.
+        $invoice = $this->takeOver('2026-40', lines: $fee, dueOn: null);
+        $this->assertSame($kim->id, $invoice->lines()->sole()->person_id);
+        $this->assertSame('2026-12-10', $invoice->due_on?->toDateString());
+        $this->assertCount(0, app(MembershipFees::class)->pending(2026));
+        // The paying person has no such membership: refused; as a second child with one makes it ambiguous.
+        foreach ([fn () => $this->takeOver('2026-41', lines: [['person_id' => $this->alex->id] + $fee[0]]), fn () => $this->takeOver('2026-42', lines: [['year' => 2019] + $fee[0]])] as $wrong) {
+            try {
+                $wrong();
+                $this->fail('a fee without the membership is refused');
+            } catch (ValidationException $e) {
+                $this->assertSame([__('finance.opening.line_fee_member')], $e->errors()['lines.0'] ?? null);
+            }
+        }
+        $lea = Person::factory()->create(['first_name' => 'Lea', 'last_name' => 'Ash', 'birth_date' => '2016-05-05']);
+        app(Guardianships::class)->add($lea, $this->alex, 'admin');
+        Memberships::add($lea, $type, '2021-01-01', null, 0);
+        $this->expectException(ValidationException::class);
+        $this->takeOver('2026-43', lines: [['year' => 2027] + $fee[0]]);
+    }
+
+    public function test_the_fee_of_a_child_in_the_interface_and_over_rest(): void
+    {
+        $type = MembershipType::query()->create(['name' => 'Youth', 'pays_fee' => true, 'fee_cents' => 4000]);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => '2015-05-05']);
+        app(Guardianships::class)->add($kim, $this->alex, 'admin');
+        Memberships::add($kim, $type, '2020-01-01', null, 0);
+        $this->withoutMiddleware(AuthenticateSession::class);
+        $this->actingAs($this->admin);
+        Livewire::test(ListInvoices::class)->callAction('take_over', data: [
+            'recipient' => 'person', 'payer_id' => $this->alex->id, 'number' => '2026-15', 'issued_on' => '2026-11-10',
+            'lines' => [['description' => 'Youth fee 2026', 'amount' => '40', 'person_id' => $kim->id, 'membership_type_id' => $type->id, 'year' => '2026']],
+        ])->assertHasNoActionErrors()->assertNotified(__('finance.opening.done', ['number' => '2026-15']));
+        $this->assertSame($kim->id, Invoice::query()->where('number', '2026-15')->sole()->lines()->sole()->person_id);
+
+        $token = ApiToken::issue($this->admin, 'assistant', ['finance:write'])['plain'];
+        $body = ['payer' => $this->alex->public_id, 'number' => '2026-16', 'issued_on' => '2026-11-10', 'lines' => [['description' => 'Fee 2025', 'amount' => 40, 'person' => $this->alex->public_id, 'membership_type' => 'Youth', 'year' => 2025]]];
+        $this->withToken($token)->postJson('/api/v1/invoices/opening', $body)->assertStatus(422)->assertJsonValidationErrors('lines.0');
+        $body['lines'][0]['person'] = $kim->public_id;
+        $this->withToken($token)->postJson('/api/v1/invoices/opening', $body)->assertCreated();
+    }
+
+    public function test_a_takeover_replaces_the_open_invoice_of_the_archive_and_the_archive_import_skips_what_is_taken_over_or_open(): void
+    {
+        Storage::disk('local')->put(ArchivedInvoice::DIRECTORY.'/old-a7.pdf', "%PDF-1.4\n% A-7\n");
+        $archived = ArchivedInvoice::query()->create(['number' => 'A-7', 'total_cents' => 34000, 'status' => 'open', 'pdf_path' => ArchivedInvoice::DIRECTORY.'/old-a7.pdf']);
+        $invoice = $this->takeOver('A-7');
+        $this->assertNull(ArchivedInvoice::query()->find($archived->id));
+        $this->assertSame(ArchivedInvoice::DIRECTORY.'/old-a7.pdf', $invoice->original_pdf_path, 'its PDF is kept');
+        $this->assertTrue(Storage::disk('local')->exists(ArchivedInvoice::DIRECTORY.'/old-a7.pdf'));
+        $this->assertSame(1, AuditEvent::query()->where('action', 'invoice_archive.replaced')->count());
+
+        $file = tempnam(sys_get_temp_dir(), 'archive');
+        file_put_contents((string) $file, "number;date;name;amount;status\nA-7;2026-11-10;Alex Ash;340,00;paid\nA-8;2026-11-11;Alex Ash;20,00;offen\nA-9;2026-11-12;Alex Ash;30,00;bezahlt\n");
+        $result = app(InvoiceArchive::class)->import((string) $file, 'archive.csv');
+        @unlink((string) $file);
+        $this->assertSame(1, $result['imported']);
+        $this->assertSame(['A-9'], ArchivedInvoice::query()->pluck('number')->all());
+        $this->assertSame([__('finance.archive.is_invoice', ['row' => 2, 'number' => 'A-7']), __('finance.archive.is_open', ['row' => 3, 'number' => 'A-8'])], $result['skipped']);
+    }
+
+    public function test_an_organisation_switched_off_is_refused_with_a_message(): void
+    {
+        $firm = Organisation::query()->create(['name' => 'Old Firm', 'active' => false]);
+        try {
+            app(OpeningInvoices::class)->takeOver($firm, ['number' => 'F-1', 'issued_on' => '2026-11-10', 'lines' => [['description' => 'Hall', 'amount_cents' => 10000]]]);
+            $this->fail('refused');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('organisation', $e->errors());
+        }
+        $token = ApiToken::issue($this->admin, 'assistant', ['finance:write'])['plain'];
+        $this->withToken($token)->postJson('/api/v1/invoices/opening', ['organisation' => 'Old Firm', 'number' => 'F-1', 'issued_on' => '2026-11-10', 'lines' => [['description' => 'Hall', 'amount' => 100]]])
+            ->assertStatus(422)->assertJsonValidationErrors('organisation');
+        $this->assertSame(0, Invoice::query()->count());
+    }
+
+    public function test_the_number_is_part_of_the_insert_and_a_long_number_gets_no_rf_reference(): void
+    {
+        $numbers = [];
+        Invoice::creating(function (Invoice $invoice) use (&$numbers): void {
+            $numbers[] = $invoice->number;
+        });
+        $short = $this->takeOver('2026-15');
+        $long = $this->takeOver('WEBLING-2026-0000123456789', 1000);
+        $this->assertSame(['2026-15', 'WEBLING-2026-0000123456789'], $numbers, 'the unique number decides between two takeovers at once');
+        $this->assertSame(Invoices::creditorReference('2026-15'), $short->reference);
+        $this->assertNull($long->reference);
+        $this->assertNotNull(OpeningInvoices::reference('ABCDEFGHIJ0123456789K'));
+        $this->assertNull(OpeningInvoices::reference('ABCDEFGHIJ0123456789KL'));
+    }
+
+    public function test_a_payment_from_before_the_start_on_a_taken_over_invoice_leaves_the_income_of_the_other_invoice_where_it_is(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-01 10:00'));
+        Settings::set('use_accounting', '0');
+        $events = Account::query()->where('name', 'Income from events')->firstOrFail();
+        $fees = Account::query()->where('name', 'Membership fees')->firstOrFail();
+        $w1 = app(OpeningInvoices::class)->takeOver($this->alex, ['number' => 'W-1', 'issued_on' => '2026-10-01', 'lines' => [['description' => 'Old fee', 'amount_cents' => 10000, 'revenue_account_id' => $fees->id]]]);
+        $r5 = app(Invoices::class)->issue(app(Invoices::class)->single($this->alex, [['description' => 'Camp', 'amount_cents' => 5000, 'revenue_account_id' => $events->id]]));
+        $this->travelTo(Carbon::parse('2026-12-10 10:00'));
+        app(Payments::class)->record($w1->refresh(), 4000, Carbon::parse('2026-12-10'));
+        $this->travelTo(Carbon::parse('2027-01-10 10:00'));
+        $period = $this->startAccounting();
+        $this->assertSame(11000, $this->receivables());
+
+        app(Payments::class)->record($r5->refresh(), 5000, Carbon::parse('2027-01-10'));
+        $cash = self::rows(app(AnnualReports::class)->incomeAndExpenditure($period));
+        $this->assertSame([5000, null, 5000, 0], [$cash['Income from events'] ?? null, $cash['Membership fees'] ?? null, $cash['Total income'] ?? null, $cash['Check (must be 0)'] ?? null]);
+        // The rest of W-1 is income of its account when it comes in.
+        app(Payments::class)->record($w1->refresh(), 6000, Carbon::parse('2027-01-11'));
+        $cash = self::rows(app(AnnualReports::class)->incomeAndExpenditure($period));
+        $this->assertSame([5000, 6000, 11000, 0], [$cash['Income from events'] ?? null, $cash['Membership fees'] ?? null, $cash['Total income'] ?? null, $cash['Check (must be 0)'] ?? null]);
     }
 }

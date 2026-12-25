@@ -109,14 +109,17 @@ eigene:
 
 1. *Finanzen → Rechnungen → Offene Rechnung übernehmen*: **Rechnung an** eine Person oder eine Organisation.
 2. **Alte Rechnungsnummer**, **Rechnungsdatum** und **Fällig am** genau wie im bisherigen System. Ohne Fälligkeit nimmt Kasmin das
-   Rechnungsdatum plus die Zahlungsfrist der Rechnungseinstellungen.
+   Rechnungsdatum plus die Zahlungsfrist der Rechnungseinstellungen (bei einem Mitgliedsbeitrag das Zahlungsziel der Mitgliedsart).
 3. Die **Positionen** mit Text und Betrag. Ist eine Position der Mitgliedsbeitrag eines Jahres, wählen Sie die **Mitgliedsart**
    und das **Jahr**: Der Beitragslauf verrechnet dieses Jahr dann nicht noch einmal.
 4. **Im bisherigen System schon bezahlt**: eine Teilzahlung, die nicht als Zahlung in Kasmin steht. Offen bleibt der Rest.
+   Bei einem Kind wählen Sie bei der Zeile **Für** das Kind; ohne Angabe nimmt Kasmin das eine Kind der zahlenden Person mit
+   einer Mitgliedschaft dieser Art im Jahr. Hat niemand eine, lehnt Kasmin die Zeile ab.
 5. Optional das **PDF der alten Rechnung**. **Übernehmen.**
 
 Die Rechnung behält Nummer und Tage. Kasmin verschickt nichts, und die eigenen Rechnungsnummern laufen weiter wie bisher. Eine
-Nummer, die es schon gibt (als Rechnung oder im Rechnungsarchiv), lehnt Kasmin ab. Danach steht die Rechnung offen in der Liste
+Nummer, die schon eine Rechnung hat, lehnt Kasmin ab. Steht die Rechnung im Rechnungsarchiv (als offen importiert), ersetzt die
+Übernahme den Eintrag im Archiv und behält sein PDF, wenn Sie keines angeben. Danach steht die Rechnung offen in der Liste
 und im Portal, der Kontoauszug findet die Zahlung über die alte Nummer, Erinnerungen und Mahnungen laufen nach der alten
 Fälligkeit. Eine schon überfällige Rechnung bekommt beim nächsten Lauf die Mahnung ihrer Stufe; soll sie warten, **Frist
 verlängern**.
@@ -171,7 +174,7 @@ wer trotz Mahnungen nicht zahlt ([Mitgliedschaften](../people/memberships.md#bee
   erziehungsberechtigte Personen.
 - **Die Währung lässt sich nicht mehr ändern.** Es gibt schon eine Rechnung, Zahlung oder Buchung.
 - **Eine Rechnung lässt sich nicht löschen.** Nur Entwürfe lassen sich löschen; alles andere wird storniert.
-- **Eine alte Rechnung lässt sich nicht übernehmen.** Ihre Nummer gibt es schon (Rechnung oder Rechnungsarchiv), oder es ist nichts
+- **Eine alte Rechnung lässt sich nicht übernehmen.** Ihre Nummer hat schon eine Rechnung, oder es ist nichts
   mehr offen.
 
 ## Verwandte Themen

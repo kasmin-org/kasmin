@@ -188,9 +188,9 @@ only the categories whose area the token reads: `people:read` for people, forms 
   `POST /invoices/{number}/issue` (sends it unless `send` is `false`), `POST /invoices/{number}/send`, `POST /invoices/{number}/cancel`
   (`reason` required, makes a credit note), `POST /invoices/{number}/payments` (`amount`, `paid_on`, `method`; `quiet` `true`: no payment confirmation,
   for a payment of the past).
-- Open invoices of the system used before: `POST /invoices/opening` takes one over with its old `number` (`422` when an invoice or the
-  invoice archive has it), `issued_on` and `due_on`; the payer as `payer`, `organisation`, or `source` with `source_id` of the people import;
-  `lines` (`description`, `amount`, optional `person`, `membership_type` with `year`, `revenue_account`, `cost_center`); `paid` for a part
+- Open invoices of the system used before: `POST /invoices/opening` takes one over with its old `number` (`422` when an invoice has it; an
+  invoice of the archive with the number is replaced, its PDF kept), `issued_on` and `due_on`; the payer as `payer`, `organisation`, or `source` with `source_id` of the people import;
+  `lines` (`description`, `amount`, optional `person` – for a fee the person with the membership, e.g. the child –, `membership_type` with `year`, `revenue_account`, `cost_center`); `paid` for a part
   paid there; the old PDF as `pdf` (multipart file or base64). Nothing is sent, the numbering stays, no income is booked (the open amount is
   a receivable of the opening). Every invoice answers `taken_over`, `paid_before` and `has_original_pdf`.
 - Payments: `GET /payments` (`match`), `POST /bank-statements` (CSV or XLSX up to 10 MB, or `content`; send the same file again when the answer

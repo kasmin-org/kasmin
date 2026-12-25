@@ -119,6 +119,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   open invoice*, `POST /invoices/opening`, MCP `take_over_invoice`): nothing is sent, Kasmin's own numbering stays, a part paid there can be
   given. They book no income – the open amount is a receivable of the opening, a payment books bank to receivables – and are otherwise
   like Kasmin's own invoices: portal, bank import by the old number, reminders and dunning ([Invoices](docs/money/invoices.md#taking-over-open-invoices)).
+  An invoice of the archive with the same number is replaced; the import of the archive skips open rows and numbers Kasmin has as invoices.
 - **"Fee paid until" on a membership:** the fee runs leave the years paid in the system used before out (also instalments of a joining
   fee) and show who was left out and why in the dry run and the approval; set by the import (column `fee_paid_until`), REST, MCP and the
   person page ([Memberships](docs/people/memberships.md#fee-paid-until)).

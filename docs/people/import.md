@@ -92,7 +92,9 @@ existing numbers are updated. The next invoice from Kasmin gets the number after
 
 Invoices that are **still open** in the system used before do not belong into the archive: take them over after the import of the
 people with *Take over open invoice* ([Invoices](../money/invoices.md#taking-over-open-invoices)), over REST or with an AI
-assistant. They keep their old number and are paid, reminded and dunned like Kasmin's own invoices.
+assistant. They keep their old number and are paid, reminded and dunned like Kasmin's own invoices. So the import of the archive
+skips rows with the status *open* or *unpaid* (or *paid* `no`) and rows whose number an invoice of Kasmin has already, and names
+them with the reason. An open invoice that is in the archive already is replaced by the takeover (its PDF stays).
 
 ## Typical mistakes
 

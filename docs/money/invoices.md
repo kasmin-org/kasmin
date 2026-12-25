@@ -106,14 +106,17 @@ When a club moves to Kasmin (e.g. from Webling), some invoices are still open. T
 
 1. *Finance → Invoices → Take over open invoice*: **Invoice to** a person or an organisation.
 2. **Old invoice number**, **Invoice date** and **Due on** exactly as in the system used before. Without a due date Kasmin takes
-   the invoice date plus the payment term of the invoice settings.
+   the invoice date plus the payment term of the invoice settings (for a membership fee the payment term of the membership type).
 3. The **lines** with text and amount. If a line is the membership fee of a year, choose the **membership type** and the
    **year**: the fee run then does not invoice this year again.
 4. **Paid in the system used before**: a part payment that is not recorded as a payment in Kasmin. The rest stays open.
+   For a child choose the child at **For** of the line; without it Kasmin takes the one child of the paying person with a
+   membership of this type in the year. If nobody has one, Kasmin refuses the line.
 5. Optionally the **PDF of the old invoice**. **Take over.**
 
-The invoice keeps its number and days. Kasmin sends nothing, and its own invoice numbers go on as before. A number that exists
-already (as an invoice or in the invoice archive) is refused. Afterwards the invoice is open in the list and in the portal, the
+The invoice keeps its number and days. Kasmin sends nothing, and its own invoice numbers go on as before. A number that an invoice
+has already is refused. If the invoice is in the invoice archive (imported as open), the takeover replaces the entry of the archive
+and keeps its PDF unless you give one. Afterwards the invoice is open in the list and in the portal, the
 bank statement finds its payment by the old number, reminders and dunning go by the old due date. An invoice that is overdue
 already gets the reminder of its level with the next run; to let it wait, **Extend deadline**.
 
@@ -163,7 +166,7 @@ settings. Paid invoices get none. There are no fees for reminders. If the member
 - **The sibling discount is missing.** *Use children and legal guardians* is off, or the children have different legal guardians.
 - **The currency can no longer be changed.** There is already an invoice, payment or booking.
 - **An invoice cannot be deleted.** Only drafts can be deleted; everything else is cancelled.
-- **An old invoice cannot be taken over.** Its number exists already (invoice or invoice archive), or nothing is open any more.
+- **An old invoice cannot be taken over.** Its number has an invoice already, or nothing is open any more.
 
 ## Related topics
 

@@ -25,7 +25,7 @@ Die Vorschau sagt: *Geht an: Mitglieder von „Orchester“ und Angemeldete von 
 
 ### Eine Aussendung anlegen
 
-1. *Kommunikation → Aussendungen*, **Aussendung anlegen**. Geben Sie einen *Namen* ein und wählen Sie die *Mailvorlage*
+1. *Kommunikation → Aussendungen*, **Aussendung anlegen**. Geben Sie einen *Namen* ein (nur für Ihre Liste, Empfänger sehen ihn nicht, z. B. *Newsletter 2026-12-25*) und wählen Sie die *Mailvorlage*
    (Gruppe *Allgemein* oder *Newsletter*; mit einer Veranstaltung auch *Veranstaltung*). Soll der Text von Ihnen sein, [ändern Sie die Vorlage](mail.md#eine-vorlage-ändern) vorher.
 2. *Senden ab*: Datum und Uhrzeit, wann die Mails hinausgehen sollen. Leer heißt sofort beim Senden.
 3. *Anhänge* (PDF, JPG, PNG; höchstens fünf mit 5 MB) gelten nur für diese Aussendung. **Dokumente einer Veranstaltung anhängen** bietet die Dokumente an,

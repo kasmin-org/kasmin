@@ -23,7 +23,7 @@ The Musikverein Musterdorf invites to the spring concert. The group *Orchestra* 
 
 ### Create a mailing
 
-1. *Communication → Mailings*, **New mailing**. Enter a *Name* and choose the *Mail template* (group *General* or *Newsletter*; with an event also *Event*). If the text should be yours,
+1. *Communication → Mailings*, **New mailing**. Enter a *Name* (only for your list, recipients never see it, e.g. *Newsletter 2026-12-25*) and choose the *Mail template* (group *General* or *Newsletter*; with an event also *Event*). If the text should be yours,
    [change the template](mail.md#change-a-template) first.
 2. *Send from*: date and time when the mails should go out. Empty means at once when sent.
 3. *Attachments* (PDF, JPG, PNG; at most five of 5 MB) are for this mailing only. **Attach documents of an event** offers the documents uploaded with events; those of the chosen event come first.

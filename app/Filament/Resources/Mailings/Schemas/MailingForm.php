@@ -10,6 +10,7 @@ use App\Models\Group;
 use App\Models\Mailing;
 use App\Models\MailTemplate;
 use App\Models\Participation;
+use App\Support\LocalTime;
 use App\Support\Mail\Letters;
 use App\Support\Mail\Mailings;
 use App\Support\Mail\Newsletter;
@@ -40,7 +41,9 @@ class MailingForm
 
         return $schema->components([
             Section::make(__('admin.mail.mailing'))->columns(2)->schema([
-                TextInput::make('name')->label(__('admin.mail.name'))->required(),
+                // The name is internal: it appears in the list and on the review page, never in the mail (which has the subject of the template).
+                TextInput::make('name')->label(__('admin.mail.name'))->required()
+                    ->helperText(fn (): string => (string) __('admin.mail.mailing_name_hint', ['date' => LocalTime::now()->format('Y-m-d'), 'year' => LocalTime::now()->year + 1])),
                 Select::make('mail_template_id')->searchable()->label(__('admin.mail.template'))->placeholder(__('admin.mail.placeholders.template'))->required()
                     // A mailing is about nothing in particular or about an event: templates of other groups (invoice,
                     // registration, membership) and mails of the system have placeholders a mailing cannot fill.

@@ -182,6 +182,7 @@ return [
         'attachments' => 'Attachments', 'attachments_hint' => 'PDF, JPG or PNG, at most 5 files of 5 MB. Large attachments make mails slow and are often rejected; a document at the event is usually better.',
         'mailing' => 'Mailing', 'mailing_plural' => 'Mailings',
         'undeliverable_filter' => 'Undeliverable (30 days)', 'log' => 'Mail', 'log_plural' => 'Mail log',
+        'mailing_name_hint' => 'Only for your list; recipients never see it. For example “Newsletter :date”, “Invitation to the general meeting :year” or “Summer camp information :year”.',
         'name' => 'Name', 'host' => 'Server', 'port' => 'Port', 'encryption' => 'Encryption',
         'username' => 'User name', 'password' => 'Password', 'sent_folder' => 'Folder for sent mails',
         'imap_hint' => 'Optional. With IMAP Kasmin can store copies of sent mails and notice which mails could not be delivered. It does not read replies.',

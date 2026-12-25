@@ -182,6 +182,7 @@ return [
         'attachments' => 'Anhänge', 'attachments_hint' => 'PDF, JPG oder PNG, höchstens 5 Dateien mit 5 MB. Große Anhänge machen Mails langsam und werden oft abgelehnt; ein Dokument bei der Veranstaltung ist meist besser.',
         'mailing' => 'Aussendung', 'mailing_plural' => 'Aussendungen',
         'undeliverable_filter' => 'Unzustellbar (30 Tage)', 'log' => 'Mail', 'log_plural' => 'Mailprotokoll',
+        'mailing_name_hint' => 'Nur für Ihre Liste, Empfänger:innen sehen ihn nicht. Zum Beispiel „Newsletter :date“, „Einladung Generalversammlung :year“ oder „Infos Sommerlager :year“.',
         'name' => 'Name', 'host' => 'Server', 'port' => 'Port', 'encryption' => 'Verschlüsselung',
         'username' => 'Benutzername', 'password' => 'Passwort', 'sent_folder' => 'Ordner für gesendete Mails',
         'imap_hint' => 'Optional. Mit IMAP kann Kasmin Kopien gesendeter Mails ablegen und erkennen, welche Mails unzustellbar waren. Antworten liest es nicht.',

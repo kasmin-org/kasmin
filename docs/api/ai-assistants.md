@@ -99,7 +99,7 @@ An assistant can take over a club from your tables: people with legal guardians 
 registrations and payments of the past. Kasmin decides nothing differently for an assistant – same import, same checks, same rollback
 (`rollback_import`). The people come first; everything else uses their ids.
 
-**Before you start**
+### Before you start
 
 - Check that your privacy policy and a data processing agreement allow passing member data to this AI service, and that the provider does
   not train on it. Export only the fields you migrate, and leave health data out (legal guardians enter them in the portal). Set *AI
@@ -113,7 +113,7 @@ registrations and payments of the past. Kasmin decides nothing differently for a
 - Give every writing call its own `idempotency_key` (for example `import-people-part-3`). If an answer is lost, repeat the call with the
   same key: it is made once. Use one `source` name (for example `old-list`) for the whole migration, and a `source_id` in every row.
 
-**Steps**
+### Steps
 
 | Step | Tools | Scopes |
 |---|---|---|
@@ -126,7 +126,7 @@ registrations and payments of the past. Kasmin decides nothing differently for a
 | 7. Payments of the past | `create_invoice`, `issue_invoice`, `record_payment` or `import_bank_statement` with `quiet` | `finance:write` |
 | 8. Check | `search_people`, `get_statistics`, `list_payments` | `people:read`, `events:read`, `finance:read` |
 
-**What goes into the rows (step 2)**
+### What goes into the rows (step 2)
 
 - **People, legal guardians, families.** A row with `guardian1_first_name` (or `guardian1_name`) is a child; its legal guardian also pays.
   A second one (`guardian2_…`) becomes an emergency contact. A guardian without an e-mail address is recognised again by the child, by

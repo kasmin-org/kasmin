@@ -115,6 +115,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **Security:** eloquent-power-joins 4.4.1 closes an SQL injection through operator and sort arguments (high), league/commonmark 2.11.4
+  closes a limit bypass. openspout has no fixed 4.x version for its advisory of 23 December 2026 (crafted ODS/XLSX files can exhaust memory);
+  Filament still requires openspout 4, so it is listed as known in `composer.json` until openspout 5 can be used – Kasmin reads such files only
+  from team members with import or finance rights.
 - **REST and MCP are developed with the admin interface again.** The pause is over: the documentation of the API lists what is still missing, and the guide for
   AI assistants has a step-by-step walkthrough for importing a whole club ([AI assistants](docs/api/ai-assistants.md)).
 - **One description of the fields for REST and MCP.** Membership types, custom person fields and recurrences describe the fields of creating

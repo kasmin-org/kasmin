@@ -105,6 +105,9 @@
         "audit": {
             "ignore-abandoned": {
                 "symplify/rule-doc-generator-contracts": "development only: required by driftingly/rector-laravel (Rector rules), no runtime code; drop when rector-laravel no longer needs it"
+            },
+            "ignore": {
+                "PKSA-fzw3-cjhk-3239": "openspout 4 has no fixed version (fixed in 5.16.1) and Filament 5.12 requires openspout ^4.23. Kasmin reads XLSX only from files that logged-in team members with import or finance rights upload, and the memory limit of PHP ends such a request. Remove as soon as Filament allows openspout 5."
             }
         }
     },

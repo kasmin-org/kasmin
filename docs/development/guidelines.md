@@ -20,6 +20,9 @@ here and a tool contradict each other, the rule wins and the tool is adjusted.
     Kasmin does not rebuild.
   - What few need is behind *Add more functions*; a new setting needs a good reason.
   - Build it so that it cannot easily be used wrongly. A warning in the documentation is only the second-best solution.
+- **Standard content belongs to the organisation** once it is installed: forms, membership types, event templates,
+  automations. An update never changes it. Only mail templates offer the new standard text to look at and to take over;
+  the own text stays as a version.
 - **Wording.** "legal guardians" / "Erziehungsberechtigte", never "parents" / "Eltern". Gender-neutral wording where
   easily possible. The German user interface and the mails say "Sie" to
   everybody; who wants another form of address changes the mail template.

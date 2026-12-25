@@ -34,13 +34,14 @@
              when no name is shown). --}}
         @php($publicLogo = request()->routeIs('install*', 'system.*') ? null : \App\Support\Organisation\Logo::url())
         @php($named = $organisation !== '' && $organisation !== 'Kasmin')
-        <div class="mb-6 flex items-center justify-between gap-4">
+        {{-- On a phone the help link moves below the name instead of overlapping it. --}}
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:flex-nowrap">
             <div class="flex min-w-0 items-center gap-3">
-                <img src="/brand/kasmin-logo-horizontal.svg" alt="Kasmin" class="{{ $named || $publicLogo ? 'h-8' : 'h-10' }}">
+                <img src="/brand/kasmin-logo-horizontal.svg" alt="Kasmin" class="shrink-0 {{ $named || $publicLogo ? 'h-8' : 'h-10' }}">
                 @if ($named || $publicLogo)
                     <div class="flex min-w-0 items-center gap-2 border-l border-kasmin-line pl-3">
                         @if ($publicLogo)<img src="{{ $publicLogo }}" alt="{{ $named ? '' : $organisation }}" class="h-10 w-auto max-w-32 shrink-0 object-contain" data-public-logo>@endif
-                        @if ($named)<p class="min-w-0 font-semibold leading-tight text-kasmin-text" data-organisation-name>{{ $organisation }}</p>@endif
+                        @if ($named)<p class="min-w-0 break-words font-semibold leading-tight text-kasmin-text hyphens-auto" data-organisation-name>{{ $organisation }}</p>@endif
                     </div>
                 @endif
             </div>

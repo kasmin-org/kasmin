@@ -125,6 +125,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   [Setting up e-mail sending](docs/installation/mail-server.md).
 - **The test mail keeps to the mail test mode**: it goes to the test address, and the dialog and the message say so.
 - **A new mailing explains its name**: it is only for the list, with three examples.
+- **The head of the portal on a phone:** the help link stands below a longer name of the organisation instead of on top of it.
 - **No false "Unsaved changes"** on opening the e-mail sending page or a standard mail template with a list.
 - **Open invoices of the system used before can be taken over** with their old number, date and due date (*Finance → Invoices → Take over
   open invoice*, `POST /invoices/opening`, MCP `take_over_invoice`): nothing is sent, Kasmin's own numbering stays, a part paid there can be

@@ -42,8 +42,8 @@ Simpler: upload `kasmin-setup.php` again. Then the 60 minutes start anew.
 
 ### 3. Download Kasmin
 
-1. The newest version is already chosen. Click **Download, verify and unpack**. (The script checks the signature itself; you can also [check it by hand](technical/signature.md).)
-2. A bar shows the progress. It takes a few minutes.
+1. The newest version is already chosen. Click **Download, verify and unpack**. *Development versions* are for testing only; the list then shows branches with a development package.
+2. The script downloads Kasmin from GitHub in pieces, checks checksum and signature ([you can also do it by hand](technical/signature.md)) and unpacks it. A bar shows the progress. It takes a few minutes.
 3. If it stops or you close the browser, open the script again. It goes on where it was.
 4. At the end the script deletes itself, and step 4 opens by itself.
 

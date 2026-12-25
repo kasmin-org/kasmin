@@ -366,6 +366,17 @@ class SimpleInstallTest extends TestCase
         $this->assertMatchesRegularExpression('/if \(\$result\[\'phase\'\] === \'done\'\) \{.*?\$_SESSION = \[\];\s*session_destroy\(\);/s', $web);
     }
 
+    public function test_the_version_step_is_short_and_offers_the_development_versions_below_the_list(): void
+    {
+        $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
+        $this->assertLessThan((int) strpos($script, 'id="dev" name="development"'), (int) strpos($script, '<select id="release"'));
+        foreach (['de', 'en'] as $lang) {
+            $explain = \ks_t('step3.explain', $lang);
+            $this->assertLessThan(90, mb_strlen($explain), 'one short sentence; the rest is in the guide');
+            $this->assertStringNotContainsString('.env', $explain);
+        }
+    }
+
     public function test_the_page_warns_about_a_subfolder_and_servers_that_ignore_htaccess(): void
     {
         $this->assertSame('', \ks_subfolder('/kasmin-setup.php'));

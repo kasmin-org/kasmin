@@ -3201,7 +3201,9 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
         <script>(function () { var s = document.getElementById('db_tls'), b = document.getElementById('db_ca_box'); if (s && b) { s.addEventListener('change', function () { b.hidden = s.value !== 'tls'; }); } })();</script>
     <?php } else { ?>
         <h2><?= $tt('step3.title') ?></h2>
-        <div class="explain"><?= $paragraphs(ks_t($unpacked !== null ? 'step3.explain_unpacked' : 'step3.explain', $lang)) ?><p><a href="<?= $h($docsAt('installation/web-hosting', 'version', $current['tag'] ?? null)) ?>" target="_blank" rel="noopener"><?= $tt('common.docs') ?></a></p></div>
+        <?php if (! $running) { ?>
+            <div class="explain"><?= $paragraphs(ks_t($unpacked !== null ? 'step3.explain_unpacked' : 'step3.explain', $lang)) ?><p><a href="<?= $h($docsAt('installation/web-hosting', 'version', $current['tag'] ?? null)) ?>" target="_blank" rel="noopener"><?= $tt('common.docs') ?></a></p></div>
+        <?php } ?>
         <?php if ($running) { ?>
             <div id="progress" data-progress>
                 <p><strong><?= $h(isset($job['version']) ? ks_t('progress.title', $lang, ['version' => (string) $job['version']]) : ks_t('progress.title_check', $lang, ['version' => (string) $unpacked])) ?></strong></p>
@@ -3264,14 +3266,6 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
             <?php if ($unpacked !== null) { ?>
                 <p class="ok" data-unpacked><?= $tt('step3.found', ['version' => $unpacked]) ?></p>
             <?php } else { ?>
-                <?php // Development builds only while GitHub lists one (or the mode is switched on).
-                if ($development || ($githubReleases !== null && ks_release_list(true, null, $githubReleases) !== [])) { ?>
-                <div class="row" style="margin-top:1rem">
-                    <input type="checkbox" id="dev" name="development" value="1" <?= $development ? 'checked' : '' ?> aria-describedby="dev_hint" onchange="location.search='?step=3&development='+(this.checked?1:'')">
-                    <label for="dev"><?= $tt('step3.development') ?></label>
-                </div>
-                <p><small id="dev_hint" data-development-hint><?= $tt('step3.development_hint') ?></small></p>
-                <?php } ?>
                 <label for="release"><?= $development ? $tt('step3.branch') : $tt('step3.version') ?></label>
                 <select id="release" name="release" required onchange="location.search='?step=3&release='+encodeURIComponent(this.value)<?= $development ? "+'&development=1'" : '' ?>">
                     <?php foreach ($releases as $r) { ?>
@@ -3280,6 +3274,13 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
                 </select>
                 <?php if ($currentProblems !== []) { ?>
                     <div class="red" role="alert" data-release-problems><?= $paragraphs(ks_t('version.red', $lang, ['version' => (string) $current['name']])."\n\n".implode("\n\n", $currentProblems)) ?></div>
+                <?php } ?>
+                <?php // Development builds only while GitHub lists one (or the mode is switched on); the choice changes the list above.
+                if ($development || ($githubReleases !== null && ks_release_list(true, null, $githubReleases) !== [])) { ?>
+                <div class="row" style="margin-top:1rem">
+                    <input type="checkbox" id="dev" name="development" value="1" <?= $development ? 'checked' : '' ?> onchange="location.search='?step=3&development='+(this.checked?1:'')">
+                    <label for="dev"><?= $tt('step3.development') ?></label>
+                </div>
                 <?php } ?>
                 <?php if ($releases !== []) { // A label in front of the links, in both modes?>
                     <p data-changes><small><?= $tt('step3.changes') ?> <?= implode(' · ', array_map(static fn (array $r): string => '<a href="'.$h($r['url']).'" target="_blank" rel="noopener">'.$h($r['name']).'</a>', array_slice($releases, 0, KASMIN_MAX_RELEASES))) ?></small></p>

@@ -42,8 +42,8 @@ Einfacher: Laden Sie `kasmin-setup.php` noch einmal hoch. Dann zählen die 60 Mi
 
 ### 3. Kasmin herunterladen
 
-1. Die neueste Version ist schon gewählt. Klicken Sie **Herunterladen, prüfen und entpacken**. (Das Skript prüft die Signatur selbst; Sie können sie auch [von Hand prüfen](technical/signature.md).)
-2. Ein Balken zeigt den Fortschritt. Das dauert einige Minuten.
+1. Die neueste Version ist schon gewählt. Klicken Sie **Herunterladen, prüfen und entpacken**. *Entwicklerversionen* sind nur zum Testen; die Liste zeigt dann Branches mit Entwicklungspaket.
+2. Das Skript lädt Kasmin in Stücken von GitHub, prüft Prüfsumme und Signatur (auch [von Hand möglich](technical/signature.md)) und entpackt es. Ein Balken zeigt den Fortschritt. Das dauert einige Minuten.
 3. Bricht es ab oder schließen Sie den Browser, öffnen Sie das Skript noch einmal. Es macht dort weiter, wo es stand.
 4. Am Ende löscht sich das Skript, und Schritt 4 öffnet sich von selbst.
 

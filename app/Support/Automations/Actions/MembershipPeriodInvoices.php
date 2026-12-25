@@ -38,17 +38,21 @@ class MembershipPeriodInvoices implements Action, ApprovalPerItem, ExplainsSkipp
         return $items;
     }
 
-    /** Who the periods whose day has come leave out because the fee of their year was paid in the system used before. */
+    /** Who the period of the run leaves out because the fee of its year was paid in the system used before. */
     public function skipped(Automation $automation, ?Event $event): array
     {
         $today = LocalTime::today();
         $skipped = [];
         foreach (MembershipType::query()->where('fee_run', '!=', 'manual')->orderBy('sort')->orderBy('id')->get() as $type) {
-            foreach (MembershipFees::duePeriods($type, $today) as $period) {
-                foreach ($this->fees->skipped($period, $type->id) as $s) {
-                    $skipped[$s['membership']->id] = ['label' => (string) $s['membership']->person?->fullName(),
-                        'details' => $type->label().' · '.__('memberships.fee_paid_until_skip', ['year' => $s['year']])];
-                }
+            // The period of the run: the newest one whose day has come (the earlier ones of the year had their runs).
+            $due = MembershipFees::duePeriods($type, $today);
+            if ($due === []) {
+                continue;
+            }
+            $period = $due[count($due) - 1];
+            foreach ($this->fees->skipped($period, $type->id) as $s) {
+                $skipped[$s['membership']->id] = ['label' => (string) $s['membership']->person?->fullName(),
+                    'details' => $type->label().' · '.$period->label().' · '.__('memberships.fee_paid_until_skip', ['year' => $s['year']])];
             }
         }
 

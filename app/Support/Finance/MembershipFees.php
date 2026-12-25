@@ -205,7 +205,8 @@ class MembershipFees
     /**
      * The memberships the run of the period leaves out because their fee of its year was paid in the system used before ("Fee
      * paid until"), with the year – shown in the preview and the approval of the run, so the treasurer sees who is not invoiced
-     * and why. Only memberships whose type invoices in this interval; with $type only those of the type.
+     * and why. Only memberships whose type invoices in this interval and that would owe something for the period without
+     * it; with $type only those of the type.
      *
      * @return list<array{membership: Membership, year: int}>
      */
@@ -214,6 +215,13 @@ class MembershipFees
         return array_values($this->running($period, null)->whereNotNull('fee_paid_until')->where('fee_paid_until', '>=', $period->year())
             ->when($type !== null, fn ($q) => $q->where('membership_type_id', $type))
             ->whereHas('type', fn ($q) => $q->where('fee_interval', $period->interval)->where('pays_fee', true)->where('fee_cents', '>', 0))->get()
+            // Only who would owe something without it (not who is invoiced for the period already).
+            ->filter(function (Membership $m) use ($period): bool {
+                $probe = clone $m;
+                $probe->fee_paid_until = null;
+
+                return $this->lines($probe, $period) !== [];
+            })
             ->map(fn (Membership $m) => ['membership' => $m, 'year' => (int) $m->fee_paid_until])->all());
     }
 

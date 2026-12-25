@@ -159,6 +159,10 @@ final class Memberships
             Person::query()->whereKey($person->id)->lockForUpdate()->first();
             $ending = self::plan($person, $type, $startsOn, $endsOn);
             $dayBefore = Carbon::parse($startsOn)->subDay()->toDateString();
+            // A change of the type keeps "Fee paid until" of the membership it ends, unless another year is given: the fee
+            // paid in the system used before stays paid.
+            $carried = $ending->max('fee_paid_until');
+            $feePaidUntil ??= is_numeric($carried) ? (int) $carried : null;
             foreach ($ending as $old) {
                 $old->update(['ends_on' => $dayBefore]);
                 Audit::record('membership.type_changed', $old, null, ['ends_on' => $dayBefore, 'new_type' => $type->id]);

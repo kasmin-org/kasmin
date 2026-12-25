@@ -128,7 +128,8 @@ class FeePaidUntilTest extends TestCase
 
         $this->assertSame(['Ben'], $names());
         $automation = Automation::query()->where('key', 'membership_period_invoices')->firstOrFail();
-        $this->assertSame([['label' => 'Ann Example', 'details' => 'Monthly · paid until 2027']], app(Engine::class)->skipped($automation));
+        // Only the period of the run (February, the newest whose day has come), and only who would owe it.
+        $this->assertSame([['label' => 'Ann Example', 'details' => 'Monthly · '.FeePeriod::containing('month', '2027-02-01')->label().' · paid until 2027']], app(Engine::class)->skipped($automation));
         $this->travelTo(Carbon::parse('2028-01-01 10:00'));
         $this->assertSame(['Ann', 'Ben'], $names());
     }
@@ -206,5 +207,23 @@ class FeePaidUntilTest extends TestCase
         Livewire::test(MembershipsRelationManager::class, $page)
             ->callTableAction('edit', $membership, data: ['membership_type_id' => $this->type->id, 'starts_on' => '2015-01-01', 'fee_paid_until' => null])->assertHasNoTableActionErrors();
         $this->assertNull($membership->refresh()->fee_paid_until);
+    }
+
+    public function test_a_change_of_the_type_keeps_the_year_paid_before(): void
+    {
+        $quarterly = MembershipType::query()->create(['name' => 'Quarterly', 'pays_fee' => true, 'fee_cents' => 3000, 'fee_interval' => 'quarter', 'fee_run' => 'start', 'fee_approval' => false]);
+        $other = MembershipType::query()->create(['name' => 'Family quarterly', 'pays_fee' => true, 'fee_cents' => 4500, 'fee_interval' => 'quarter', 'fee_run' => 'start', 'fee_approval' => false]);
+        $old = $this->member('Ann', '2020-01-01', 2027, $quarterly);
+        $person = $old->person ?? $this->fail('the member');
+        $new = Memberships::add($person, $other, '2027-07-01');
+        $endsOn = $old->refresh()->getAttribute('ends_on');
+        $this->assertSame([2027, '2027-06-30'], [$new->fee_paid_until, $endsOn instanceof Carbon ? $endsOn->toDateString() : null]);
+        $fees = app(MembershipFees::class);
+        $this->assertSame([], $fees->lines($new->refresh(), FeePeriod::containing('quarter', '2027-07-01')));
+        $this->assertSame([], $fees->lines($new, FeePeriod::containing('quarter', '2027-10-01')));
+        $this->assertNotSame([], $fees->lines($new, FeePeriod::containing('quarter', '2028-01-01')));
+        // A year given for the new membership wins.
+        $ben = $this->member('Ben', '2020-01-01', 2027, $quarterly)->person ?? $this->fail('the member');
+        $this->assertSame(2026, Memberships::add($ben, $other, '2027-07-01', null, null, null, 2026)->fee_paid_until);
     }
 }

@@ -331,9 +331,13 @@ class SimpleInstallTest extends TestCase
         $this->assertStringContainsString('<input type="hidden" name="token" value="'.$token.'">', $form);
         $this->assertSame(1, substr_count($form, $token), 'the token only in the body of the request, never in an address');
         $this->assertStringContainsString('name="lang" value="en"', $form);
-        $this->assertStringContainsString('document.getElementById("handover").submit();', $form, 'sent at once');
-        $this->assertStringContainsString('<button type="submit">Continue to the installation</button>', $form, 'and without JavaScript by the button');
-        $this->assertStringContainsString('Weiter zur Installation', \ks_handover_form('https://club.example.org', $token, 'de'));
+        $this->assertStringContainsString('document.getElementById("handover").submit();', $form, 'sent by itself after the countdown');
+        $this->assertStringContainsString('<button type="submit">Continue</button>', $form, 'at once by the button, also without JavaScript');
+        // A visible countdown; screen readers hear it once, not every second.
+        $german = \ks_handover_form('https://club.example.org', $token, 'de');
+        $this->assertStringContainsString('<p id="countdown" aria-hidden="true" data-seconds="5" data-many="Weiter zu Schritt 4 in :seconds Sekunden …"', $german);
+        $this->assertStringContainsString('role="status" data-text="Die Seite geht in 5 Sekunden von selbst weiter zu Schritt 4.', $german);
+        $this->assertStringContainsString('<button type="submit">Weiter</button>', $german);
         $this->assertStringContainsString('&quot;', \ks_handover_form('https://club.example.org/"x', $token, 'de'), 'escaped');
     }
 

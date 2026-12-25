@@ -119,6 +119,8 @@ const KASMIN_EXTENSIONS = ['pdo_mysql', 'intl', 'mbstring', 'openssl', 'zip', 'g
 const KASMIN_CHUNK_BYTES = 5242880;
 const KASMIN_EXTRACT_BLOCK = 500;
 const KASMIN_CHECK_BLOCK = 500;
+// Seconds the last page of step 3 counts down before it opens step 4 by itself.
+const KASMIN_HANDOVER_SECONDS = 5;
 // The state of the set-up between the steps (ks_state_read()); the list of checksums of the files of a package (ZIP way).
 const KASMIN_STATE_FILE = 'kasmin-setup-state.php';
 const KASMIN_MANIFEST = 'installer/files.sha256';
@@ -1646,18 +1648,30 @@ function ks_public_url_problem(string $url, string $lang): ?string
 /**
  * The page after unpacking hands the one-time token over to /install: a form that sends it with POST to /install/handover,
  * which keeps it in the session and opens /install – the token is never part of an address, so it is neither in the access
- * log of the web server nor in the history of the browser or a Referer. JavaScript sends the form at once; without it, the
- * button does.
+ * log of the web server nor in the history of the browser or a Referer. JavaScript counts down visibly and then sends the
+ * form; the button sends it at once (and is the only way without JavaScript). Screen readers hear the countdown once (the
+ * live region), not every second.
  */
 function ks_handover_form(string $appUrl, string $token, string $lang): string
 {
     $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES);
+    $t = static fn (string $key): string => ks_t($key, $lang, ['seconds' => KASMIN_HANDOVER_SECONDS]);
 
     return '<form method="post" action="'.$h(rtrim($appUrl, '/').'/install/handover').'" id="handover">'
         .'<input type="hidden" name="token" value="'.$h($token).'">'
         .'<input type="hidden" name="lang" value="'.($lang === 'en' ? 'en' : 'de').'">'
-        .'<button type="submit">'.$h($lang === 'en' ? 'Continue to the installation' : 'Weiter zur Installation').'</button>'
-        .'</form><script>document.getElementById("handover").submit();</script>';
+        .'<p id="countdown" aria-hidden="true" data-seconds="'.KASMIN_HANDOVER_SECONDS.'" data-many="'.$h(ks_t('done.countdown', $lang)).'" data-one="'.$h(ks_t('done.countdown_one', $lang)).'" hidden></p>'
+        .'<p id="countdown-announce" class="sr-only" role="status" data-text="'.$h($t('done.countdown_announce')).'"></p>'
+        .'<button type="submit">'.$h($t('common.next')).'</button>'
+        .'</form><script>(function () {'
+        .'var form = document.getElementById("handover"), line = document.getElementById("countdown"), say = document.getElementById("countdown-announce"), left = Number(line.dataset.seconds), timer;'
+        .'function show() { line.textContent = (left === 1 ? line.dataset.one : line.dataset.many).replace(":seconds", left); }'
+        .'line.hidden = false; show();'
+        .'setTimeout(function () { say.textContent = say.dataset.text; }, 100);'
+        .'form.addEventListener("submit", function () { clearInterval(timer); });'
+        .'timer = setInterval(function () { left -= 1; if (left > 0) { show(); return; } clearInterval(timer); document.getElementById("handover").submit(); }, 1000);'
+        .'form.querySelector("button").focus();'
+        .'})();</script>';
 }
 
 /**
@@ -2939,7 +2953,7 @@ if ($post && $error === null && $step === 3 && ($_POST['action'] ?? '') === 'can
  * the address of the automatic reload with the one-time value of the last answer. Only one at a time (a lock on the state file).
  * At the end the files are moved into the folder, .env is written, the script deletes itself and hands over to /install.
  *
- * @return array{phase: string, percent: int, text: string, nonce: string, error?: string, handover?: string, left?: list<string>, verified?: string, unsigned?: bool}
+ * @return array{phase: string, percent: int, text: string, nonce: string, error?: string, handover?: string, left?: list<string>, verified?: string}
  */
 /**
  * The result of the check of the package, once it is checked – "Checksum ✓, signature ✓" or why there is no signature
@@ -3006,7 +3020,7 @@ $runStep = static function () use (&$state, $dir, $target, $scriptFile, $package
         $left = ks_cleanup($dir, $packaged ? $dir.'/'.KASMIN_STATE_FILE : $scriptFile);
 
         return ['phase' => 'done', 'percent' => 100, 'text' => ks_t('progress.done', $lang), 'nonce' => '', 'handover' => ks_handover_form((string) $state['app_url'], $token, $lang), 'left' => $left,
-            'verified' => $verified($job), 'unsigned' => ($job['signature'] ?? 'signed') !== 'signed'];
+            'verified' => $verified($job)];
     } finally {
         flock($lock, LOCK_UN);
         fclose($lock);
@@ -3098,6 +3112,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
         .bar { height: 1.2rem; background: var(--ks-step-current-bg); border: 1px solid var(--ks-field); border-radius: .6rem; overflow: hidden; }
         .bar > div { height: 100%; background: var(--ks-primary); transition: width .3s; }
         .verified { font-weight: 600; }
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
         pre { white-space: pre-wrap; font-size: .85rem; }
     </style>
 </head>
@@ -3239,10 +3254,13 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
                             if (j.error) { problem.textContent = j.error; problem.hidden = false; setTimeout(function () { location.href = '?step=3'; }, 6000); return; }
                             if (j.verified) { verified.textContent = j.verified; verified.hidden = false; }
                             if (j.handover) {
-                                // The result of the check stays in view; an unsigned package a few seconds longer before /install opens.
-                                document.getElementById('progress').innerHTML = j.handover;
-                                document.getElementById('progress').insertAdjacentElement('afterbegin', verified);
-                                setTimeout(function () { document.getElementById('handover').submit(); }, j.unsigned ? 4000 : 0);
+                                // The result of the check stays in view during the countdown to /install.
+                                var box = document.getElementById('progress'), script, run = document.createElement('script');
+                                box.innerHTML = j.handover;
+                                box.insertAdjacentElement('afterbegin', verified);
+                                script = box.querySelector('script'); // a script set with innerHTML does not run
+                                run.textContent = script.textContent;
+                                script.replaceWith(run);
                                 return;
                             }
                             setTimeout(next, j.phase === 'busy' ? 2000 : 50);

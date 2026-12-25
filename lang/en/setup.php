@@ -113,8 +113,11 @@ return [
         'damaged' => ':count files are missing or damaged, e.g. :files. Upload the package again completely (in binary mode) and try once more.',
     ],
     'done' => [
-        'text' => 'Kasmin was unpacked into this folder, and this set-up script has deleted itself. Next comes step 4 in the installation wizard (/install) – it opens by itself.',
-        'text_packaged' => 'The files are checked and the settings are written. Next comes step 4 in the installation wizard (/install) – it opens by itself.',
+        'text' => 'Kasmin is unpacked into this folder, and this set-up script has deleted itself.',
+        'text_packaged' => 'The files are checked and the settings are written.',
+        'countdown' => 'Continuing to step 4 in :seconds seconds …',
+        'countdown_one' => 'Continuing to step 4 in 1 second …',
+        'countdown_announce' => 'The page continues to step 4 by itself in :seconds seconds. “Continue” goes on at once.',
         'left' => 'These files could not be deleted – please delete them via FTP:',
         'fallback' => 'If /install does not open: the one-time token is in the file .env of this folder as KASMIN_INSTALL_TOKEN (readable via FTP); /install asks for it.',
     ],

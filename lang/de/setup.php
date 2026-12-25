@@ -113,8 +113,11 @@ return [
         'damaged' => ':count Dateien fehlen oder sind beschädigt, z. B. :files. Laden Sie das Paket erneut vollständig hoch (im Binärmodus) und versuchen Sie es noch einmal.',
     ],
     'done' => [
-        'text' => 'Kasmin wurde in diesen Ordner entpackt, und dieses Setup-Skript hat sich gelöscht. Weiter geht es mit Schritt 4 im Installationsassistenten (/install) – er öffnet sich von selbst.',
-        'text_packaged' => 'Die Dateien sind geprüft und die Einstellungen geschrieben. Weiter geht es mit Schritt 4 im Installationsassistenten (/install) – er öffnet sich von selbst.',
+        'text' => 'Kasmin ist in diesem Ordner entpackt, und dieses Setup-Skript hat sich gelöscht.',
+        'text_packaged' => 'Die Dateien sind geprüft und die Einstellungen geschrieben.',
+        'countdown' => 'Weiter zu Schritt 4 in :seconds Sekunden …',
+        'countdown_one' => 'Weiter zu Schritt 4 in 1 Sekunde …',
+        'countdown_announce' => 'Die Seite geht in :seconds Sekunden von selbst weiter zu Schritt 4. Mit „Weiter“ geht es sofort.',
         'left' => 'Diese Dateien ließen sich nicht löschen – löschen Sie sie bitte per FTP:',
         'fallback' => 'Öffnet sich /install nicht: Das Einmal-Token steht als KASMIN_INSTALL_TOKEN in der Datei .env dieses Ordners (per FTP lesbar); /install fragt danach.',
     ],

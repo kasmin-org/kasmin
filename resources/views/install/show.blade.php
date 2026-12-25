@@ -279,7 +279,7 @@
                         <span class="ki-hint mt-1 block text-sm">{{ __('install.mail.test_to_hint') }}</span>
                     </label>
                 </div>
-                <p class="ki-hint text-sm" data-mail-later @if ($mail['mail'] !== 'later') hidden @endif>{{ __('install.mail.later_hint') }}
+                <p class="ki-warning text-sm" data-mail-later @if ($mail['mail'] !== 'later') hidden @endif>{{ __('install.mail.later_hint') }}
                     {{-- The guide is a link. --}}
                     <a href="{{ $installDocs }}#{{ $mailAnchor }}" target="_blank" rel="noopener" data-mail-later-docs>{{ __('install.mail.later_docs') }}</a></p>
             </fieldset>

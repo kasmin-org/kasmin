@@ -96,7 +96,7 @@ class ListInvoices extends ListRecords
                         ->options(fn (Get $get) => self::linePeople($get('../../payer_id')))
                         ->visible(fn (Get $get) => $get('../../recipient') !== 'organisation')
                         ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('finance.opening.line_person_hint')),
-                    Select::make('membership_type_id')->label(__('memberships.type'))->live()
+                    Select::make('membership_type_id')->label(__('memberships.type'))->searchable()->live()
                         ->options(fn () => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
                         ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('finance.opening.fee_year_hint')),
                     TextInput::make('year')->label(__('finance.opening.fee_year'))->numeric()->integer()->minValue(1900)->maxValue(fn () => LocalTime::today()->year + 1)

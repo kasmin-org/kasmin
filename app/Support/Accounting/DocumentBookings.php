@@ -145,10 +145,6 @@ class DocumentBookings
             }, $walk);
             $made += JournalEntry::query()->count() - $before;
         });
-        // Open invoices taken over from the system used before after the opening was made, whose booking is missing: added to it.
-        $walk->each($opening->made() ? Invoice::query()->where('opening', true)->where('type', 'invoice')->where('status', '!=', 'draft')
-            ->whereNotIn('id', OpeningItem::query()->where('source_type', (new Invoice)->getMorphClass())->select('source_id')) : null, null,
-            fn (Invoice $i) => $count($this->safely($this->describe($i), fn () => $opening->includeInvoice($i), $walk)));
         // Invoices before payments, and an invoice before the credit note that cancels it.
         $walk->each(Invoice::query()->where('status', '!=', 'draft')->whereDate('issued_on', '>=', $start->toDateString()), 'issued_on',
             fn (Invoice $i) => $count($this->safely($this->describe($i), fn () => $this->bookInvoice($i), $walk)));
@@ -163,6 +159,11 @@ class DocumentBookings
             fn (Payment $p) => $count($this->safely($this->describe($p), fn () => $this->bookPayment($p), $walk)));
         $walk->each($opened ? Refund::query()->where('status', 'done')->whereDate('done_on', '<', $begin->toDateString())->whereNotIn('id', $items((new Refund)->getMorphClass())) : null, null,
             fn (Refund $r) => $count($this->safely($this->describe($r), fn () => $this->bookRefund($r), $walk)));
+        // Open invoices taken over from the system used before after the opening was made, whose booking is missing: added to
+        // it (a credit note of one adds it first itself).
+        $walk->each($opened ? Invoice::query()->where('opening', true)->where('type', 'invoice')->where('status', '!=', 'draft')
+            ->whereNotIn('id', $items((new Invoice)->getMorphClass())) : null, null,
+            fn (Invoice $i) => $count($this->safely($this->describe($i), fn () => $opening->includeInvoice($i), $walk)));
         // Expense claims are booked when they are approved and paid; this books what is missing after the start moved
         // earlier: of claims that were part of the opening, the expense, payout or donation that now lies inside a period.
         $walk->each(ExpenseClaim::query()->whereIn('status', ['approved', 'paid', 'donated'])
@@ -578,7 +579,9 @@ class DocumentBookings
     private function takenOverMirror(Invoice $original): array
     {
         $opening = app(Opening::class);
-        $opening->ensure(); // the opening (and so the booking of the invoice) first
+        if ($opening->ensure()) {
+            $opening->includeInvoice($original); // the booking of the invoice first, if it is missing
+        }
         $entries = JournalEntry::query()->with('lines')->where('kind', 'opening')->where('source_type', $original->getMorphClass())->where('source_id', $original->id)
             ->whereDoesntHave('reversal')->orderBy('id')->get();
         $lines = [];

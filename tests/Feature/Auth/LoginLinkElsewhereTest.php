@@ -13,6 +13,7 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 /**
@@ -127,6 +128,7 @@ class LoginLinkElsewhereTest extends TestCase
 
     public function test_mails_nobody_asked_for_in_a_browser_carry_only_the_link(): void
     {
+        URL::forceRootUrl('http://localhost'); // the subject names the host of the links, whatever APP_URL of the machine says
         $robin = $this->person('Robin', 'robin@example.org');
         ['token' => $token, 'code' => $code, 'model' => $model] = app(LoginLinks::class)->issue($robin, sentTo: 'robin@example.org');
         $this->assertNull($code);

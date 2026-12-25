@@ -62,7 +62,7 @@ English column is the translation of the German one.
 | | **Einsendungen** | **Submissions** | dashboard *Submissions to review*, like the menu |
 | | **Anmeldung** | **Registration** | the record, also on the waiting list or cancelled (sub-page *Registrations* of an event) |
 | | **Teilnehmende** | **Participants** | only confirmed people |
-| | **Anzeigen** | **View** | everywhere, also in the title (*R1 anzeigen*), never "ansehen" |
+| | **Anzeigen** | **View** | actions of lists and buttons; the page of a record is titled with its name alone (*R1*); never "ansehen" |
 | | **… anlegen** | **New … / Create …** | instead of "Erstellen", on the button and in the title (*Person anlegen*); documents and files are still *erstellt* (created) |
 | | **Als Entwurf speichern** | **Save as draft** | mailings |
 | | **Suchen** | **Search** | every search field, at the top as in tables |

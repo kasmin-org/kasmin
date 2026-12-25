@@ -1,8 +1,8 @@
 <?php
 
-// Glossary: "Anzeigen" everywhere – the title of the page of a record is "R1 anzeigen", like the action "Anzeigen" of a list.
+// Glossary: "Anzeigen" everywhere – the action of a list is "Anzeigen"; the title of the page of a record is its name alone ("R1").
 return [
-    'title' => ':label anzeigen',
+    'title' => ':label',
     'breadcrumb' => 'Anzeigen',
     'navigation_label' => 'Anzeigen',
     'content' => [

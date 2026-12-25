@@ -92,7 +92,7 @@ return [
         'mobile_invalid' => 'Die Mobilnummer darf nur Ziffern, Leerzeichen und die Zeichen + ( ) / . - enthalten (höchstens 40 Zeichen).', 'mobile' => 'Mobilnummer', 'email_hint' => 'Für Anmeldung, Informationen und Rechnungen; eine Person je Adresse. Kinder können eine eigene haben.', 'email_hint_without_children' => 'Für Anmeldung, Informationen und Rechnungen; eine Person je Adresse.',
         'notes' => 'Notizen', 'notes_hint' => 'Nicht im Portal sichtbar; aber Teil der Kopie der Daten, die die Person herunterladen kann (Datenschutz).',
         'confirmed_address_locked' => 'Die bestätigte Adresse :address ändert die Person selbst im Portal (mit Bestätigung der neuen Adresse); hier können das nur Administrator:innen.',
-        'section_person' => 'Person', 'section_contacts' => 'Kontaktdaten',
+        'section_person' => 'Person', 'not_filled' => 'Noch nicht ausgefüllt: :fields.', 'fill_in' => 'Jetzt ergänzen', 'no_guardian' => 'Für dieses Kind ist noch keine erziehungsberechtigte Person eingetragen. Tragen Sie sie weiter unten ein.', 'section_contacts' => 'Kontaktdaten',
         'first_name' => 'Vorname', 'last_name' => 'Nachname', 'birth_date' => 'Geburtsdatum', 'age' => 'Alter',
         'birth_date_hint' => 'Wird für Altersgrenzen von Veranstaltungen und Rollen verwendet.',
         'age_today' => '{0} Alter heute: unter 1 Jahr|{1} Alter heute: 1 Jahr|[2,*] Alter heute: :age Jahre', 'birth_date_future' => 'Dieses Datum liegt in der Zukunft – bitte prüfen.',

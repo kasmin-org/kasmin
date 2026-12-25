@@ -219,22 +219,50 @@ class PersonFieldsSchema
             return $values[$record->id] ??= app(PersonFields::class)->values($record);
         };
 
+        // A field without a value takes no room (the person page names it in one line), a section without any is left out.
         return array_map(fn (array $part) => Section::make($part[0])->columns(3)->collapsible()
+            ->visible(fn (Person $record): bool => $part[1]->contains(fn (PersonField $field): bool => self::shown($field, $record, $load)))
             ->schema($part[1]->map(fn (PersonField $field) => self::entry($field, $load))->all()), PersonFields::bySection($fields));
+    }
+
+    /**
+     * The names of the own fields without a value that the user may see; numbers Kasmin assigns are not filled in by anybody.
+     *
+     * @return list<string>
+     */
+    public static function notFilled(Person $person): array
+    {
+        $values = app(PersonFields::class)->values($person);
+
+        return array_values(self::visible()->filter(fn (PersonField $f) => $f->type !== 'auto_number' && blank(PersonFields::display($f, $values[$f->id] ?? null)))
+            ->map(fn (PersonField $f): string => $f->name)->all());
+    }
+
+    /** @param  Closure(Person): array<int, mixed>  $load */
+    private static function shown(PersonField $field, Person $record, Closure $load): bool
+    {
+        return filled(PersonFields::display($field, $load($record)[$field->id] ?? null)) || self::assignable($field, $record, $load);
+    }
+
+    /** @param  Closure(Person): array<int, mixed>  $load */
+    private static function assignable(PersonField $field, Person $record, Closure $load): bool
+    {
+        $user = auth()->user();
+
+        return $field->type === 'auto_number' && ! isset($load($record)[$field->id]) && $record->getAttribute('anonymised_at') === null
+            && PersonFields::mayEdit($user instanceof Person ? $user : null, $field);
     }
 
     /** @param  Closure(Person): array<int, mixed>  $load */
     private static function entry(PersonField $field, Closure $load): TextEntry
     {
         $entry = TextEntry::make('person_field_'.$field->id)->label($field->name)->placeholder('–')
+            ->visible(fn (Person $record): bool => self::shown($field, $record, $load))
             ->state(fn (Person $record) => PersonFields::display($field, $load($record)[$field->id] ?? null) ?: null);
         if ($field->type === 'auto_number') {
-            $entry->copyable()->suffixAction(Action::make('assign_'.$field->id)->icon('heroicon-o-hashtag')->tooltip(__('person_fields.assign_number'))
-                ->visible(function (Person $record) use ($field, $load): bool {
-                    $user = auth()->user();
-
-                    return ! isset($load($record)[$field->id]) && $record->getAttribute('anonymised_at') === null && PersonFields::mayEdit($user instanceof Person ? $user : null, $field);
-                })
+            // A hint action, not one after the value: without a number there is no value to stand after.
+            $entry->copyable()->hintAction(Action::make('assign_'.$field->id)->icon('heroicon-o-hashtag')->iconButton()->tooltip(__('person_fields.assign_number'))
+                ->visible(fn (Person $record): bool => self::assignable($field, $record, $load))
                 ->requiresConfirmation()
                 ->action(function (Person $record) use ($field): void {
                     $number = app(PersonFields::class)->assignNumber($record, $field);

@@ -115,6 +115,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **The page of a person** uses the full width and shows only what is filled in; one line names what is missing, and a child
+  without a legal guardian gets a hint. The page that shows a record is titled with its name alone.
 - **E-mail sending in one column** with short texts; proposed servers are clicked, the explanations are in
   [Setting up e-mail sending](docs/installation/mail-server.md).
 - **The test mail keeps to the mail test mode**: it goes to the test address, and the dialog and the message say so.

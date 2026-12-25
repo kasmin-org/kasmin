@@ -92,7 +92,7 @@ return [
         'mobile_invalid' => 'The mobile number may contain only digits, spaces and the characters + ( ) / . - (at most 40 characters).', 'mobile' => 'Mobile number', 'email_hint' => 'For the login, information and invoices; one person per address. Children can have their own.', 'email_hint_without_children' => 'For the login, information and invoices; one person per address.',
         'notes' => 'Notes', 'notes_hint' => 'Not shown in the portal; part of the copy of the data the person can download (data protection).',
         'confirmed_address_locked' => 'The confirmed address :address is changed by the person in the portal (with a confirmation of the new address); here only administrators can change it.',
-        'section_person' => 'Person', 'section_contacts' => 'Contact data',
+        'section_person' => 'Person', 'not_filled' => 'Not filled in yet: :fields.', 'fill_in' => 'Fill in now', 'no_guardian' => 'No legal guardian is entered for this child yet. Enter one further down.', 'section_contacts' => 'Contact data',
         'first_name' => 'First name', 'last_name' => 'Last name', 'birth_date' => 'Date of birth', 'age' => 'Age',
         'birth_date_hint' => 'Used for the age limits of events and roles.',
         'age_today' => '{0} Age today: under 1 year|{1} Age today: 1 year|[2,*] Age today: :age years', 'birth_date_future' => 'This date is in the future – please check it.',

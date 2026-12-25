@@ -46,7 +46,7 @@ use Throwable;
  * The receivables and credits of an invoice to an organisation of the address book are kept per organisation as they
  * are per person: in the keys of a payment the organisation is "o" and its number.
  *
- * @phpstan-type Line array{account: Account|int, debit?: int, credit?: int, cost_center?: int|null, person_id?: int|null, organisation_id?: int|null, text?: string|null, event?: int|null, defer_until?: string|null}
+ * @phpstan-type Line array{account: Account|int, debit?: int, credit?: int, cost_center?: int|null, fund?: int|null, supplier_id?: int|null, person_id?: int|null, organisation_id?: int|null, text?: string|null, event?: int|null, defer_until?: string|null}
  */
 class DocumentBookings
 {
@@ -67,6 +67,22 @@ class DocumentBookings
             return; // only invoicing: the documents are booked when the accounting is switched on and its first period created
         }
         DB::afterCommit(fn () => $this->safely($this->describe($invoice), fn () => $this->bookInvoice($invoice)));
+    }
+
+    /**
+     * An open invoice was taken over from the system used before: it books no income – its open amount is added to the
+     * opening (Opening::includeInvoice()), once the change is saved. Before the opening is made it comes along with it.
+     */
+    public function invoiceTakenOver(Invoice $invoice): void
+    {
+        if (! Accounting::used()) {
+            return; // only invoicing: part of the opening once the accounting is switched on and its first period created
+        }
+        DB::afterCommit(fn () => $this->safely($this->describe($invoice), function () use ($invoice) {
+            $opening = app(Opening::class);
+
+            return $opening->ensure() ? $opening->includeInvoice($invoice) : null;
+        }));
     }
 
     /** A payment was assigned, became a credit or moved; booked once the change is saved. */
@@ -129,6 +145,10 @@ class DocumentBookings
             }, $walk);
             $made += JournalEntry::query()->count() - $before;
         });
+        // Open invoices taken over from the system used before after the opening was made, whose booking is missing: added to it.
+        $walk->each($opening->made() ? Invoice::query()->where('opening', true)->where('type', 'invoice')->where('status', '!=', 'draft')
+            ->whereNotIn('id', OpeningItem::query()->where('source_type', (new Invoice)->getMorphClass())->select('source_id')) : null, null,
+            fn (Invoice $i) => $count($this->safely($this->describe($i), fn () => $opening->includeInvoice($i), $walk)));
         // Invoices before payments, and an invoice before the credit note that cancels it.
         $walk->each(Invoice::query()->where('status', '!=', 'draft')->whereDate('issued_on', '>=', $start->toDateString()), 'issued_on',
             fn (Invoice $i) => $count($this->safely($this->describe($i), fn () => $this->bookInvoice($i), $walk)));
@@ -187,7 +207,8 @@ class DocumentBookings
     {
         $invoice = Invoice::query()->with('lines', 'event.series', 'event.installments')->find($invoice->id);
         $kind = $invoice?->type === 'credit_note' ? 'credit_note' : 'invoice';
-        if ($invoice === null || $invoice->status === 'draft' || $invoice->issued_on === null || ! $this->started($invoice->issued_on)) {
+        // An invoice taken over from the system used before books no income: it is part of the opening (Opening::includeInvoice()).
+        if ($invoice === null || $invoice->status === 'draft' || $invoice->issued_on === null || $invoice->opening || ! $this->started($invoice->issued_on)) {
             return null;
         }
         if (($booked = $this->booked($invoice, $kind)) !== null) {
@@ -529,6 +550,9 @@ class DocumentBookings
     private function creditNoteLines(Invoice $credit): array
     {
         $original = $credit->corrects_id !== null ? Invoice::query()->with('lines', 'event.series', 'event.installments')->find($credit->corrects_id) : null;
+        if ($original?->opening === true) {
+            return $this->takenOverMirror($original);
+        }
         $entry = $original !== null ? $this->booked($original, 'invoice') : null;
         if ($entry !== null) {
             // A deferred line (an invoice for a later event) is mirrored on its real account: the credit note is deferred
@@ -541,6 +565,28 @@ class DocumentBookings
         }
 
         return array_map(fn (array $l) => ['debit' => $l['credit'] ?? 0, 'credit' => $l['debit'] ?? 0] + $l, $this->invoiceLines($original));
+    }
+
+    /**
+     * The credit note of an invoice taken over from the system used before takes back what the opening holds for it – its
+     * open amount on the receivables of the payer, against the general fund – and books no income: the invoice never did.
+     * Nothing when the opening holds nothing of it (cancelled before the start). What was paid of it in the system used
+     * before stays paid (it is no credit in Kasmin).
+     *
+     * @return list<Line>
+     */
+    private function takenOverMirror(Invoice $original): array
+    {
+        $opening = app(Opening::class);
+        $opening->ensure(); // the opening (and so the booking of the invoice) first
+        $entries = JournalEntry::query()->with('lines')->where('kind', 'opening')->where('source_type', $original->getMorphClass())->where('source_id', $original->id)
+            ->whereDoesntHave('reversal')->orderBy('id')->get();
+        $lines = [];
+        foreach ($entries as $entry) {
+            array_push($lines, ...Journal::mirror($entry)); // with the general fund of the opening
+        }
+
+        return $lines;
     }
 
     /**

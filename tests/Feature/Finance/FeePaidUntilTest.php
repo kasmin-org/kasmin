@@ -106,7 +106,9 @@ class FeePaidUntilTest extends TestCase
         // 300 in three yearly instalments from 2025: 2025 and 2026 were paid in the old system, 2027 owes the third.
         $this->member('Ann', '2025-01-01', 2026, joining: 30000, installments: 3);
         $fees = app(MembershipFees::class);
-        $draft = $fees->draft(2027, $fees->pending(2027)->first() ?? collect());
+        $group = $fees->pending(2027)->first();
+        $this->assertNotNull($group);
+        $draft = $fees->draft(2027, $group);
         $this->assertNotNull($draft);
         $lines = $draft->lines()->orderBy('sort')->get()->map(fn ($l) => [$l->kind, $l->amount_cents])->all();
         $this->assertSame([[null, 6000], ['joining_fee', 10000]], $lines);
@@ -139,8 +141,9 @@ class FeePaidUntilTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('fee_paid_until');
         $this->withToken($token)->postJson('/api/v1/people/'.$ann->public_id.'/memberships', ['type' => 'Member', 'starts_on' => '2015-01-01', 'fee_paid_until' => 2029])
             ->assertStatus(422)->assertJsonValidationErrors('fee_paid_until');
-        $id = $this->withToken($token)->postJson('/api/v1/people/'.$ann->public_id.'/memberships', ['type' => 'Member', 'starts_on' => '2015-01-01', 'fee_paid_until' => 2028])
-            ->assertCreated()->assertJsonPath('data.0.fee_paid_until', 2028)->json('data.0.id');
+        $this->withToken($token)->postJson('/api/v1/people/'.$ann->public_id.'/memberships', ['type' => 'Member', 'starts_on' => '2015-01-01', 'fee_paid_until' => 2028])
+            ->assertCreated()->assertJsonPath('data.0.fee_paid_until', 2028);
+        $id = $ann->memberships()->sole()->id;
         $this->withToken($token)->patchJson('/api/v1/people/'.$ann->public_id.'/memberships/'.$id, ['fee_paid_until' => 2026])->assertOk()
             ->assertJsonPath('data.0.fee_paid_until', 2026)->assertJsonPath('data.0.ends_on', null);
         $this->withToken($token)->patchJson('/api/v1/people/'.$ann->public_id.'/memberships/'.$id, ['fee_paid_until' => null])->assertOk()->assertJsonPath('data.0.fee_paid_until', null);
@@ -151,7 +154,8 @@ class FeePaidUntilTest extends TestCase
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => $arguments]])->assertOk();
         $mcp('update_membership', ['person' => $ann->public_id, 'id' => $id, 'fee_paid_until' => 2027]);
         $fresh = Membership::query()->findOrFail($id);
-        $this->assertSame([2027, '2027-12-31'], [$fresh->fee_paid_until, $fresh->getAttribute('ends_on')?->toDateString()]);
+        $endsOn = $fresh->getAttribute('ends_on');
+        $this->assertSame([2027, '2027-12-31'], [$fresh->fee_paid_until, $endsOn instanceof Carbon ? $endsOn->toDateString() : null]);
         $mcp('update_membership', ['person' => $ann->public_id, 'id' => $id, 'clear' => ['fee_paid_until']]);
         $this->assertNull(Membership::query()->findOrFail($id)->fee_paid_until);
         $ben = Person::factory()->create(['first_name' => 'Ben', 'last_name' => 'Example']);
@@ -180,7 +184,7 @@ class FeePaidUntilTest extends TestCase
         $this->assertSame(2027, $ann->memberships()->sole()->fee_paid_until);
         $dan = Person::query()->where('first_name', 'Dan')->sole();
         // The latest membership of the history gets it.
-        $this->assertSame([null, 2026], $dan->memberships()->orderBy('starts_on')->pluck('fee_paid_until')->all());
+        $this->assertSame([null, 2026], $dan->memberships()->oldest('starts_on')->pluck('fee_paid_until')->all());
         $this->assertSame(['Dan'], $this->invoiced(2027));
     }
 

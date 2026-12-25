@@ -15,21 +15,31 @@ use App\Models\ArchivedInvoice;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventInstallment;
+use App\Models\MembershipType;
 use App\Models\Organisation;
 use App\Models\Person;
+use App\Support\Accounting\Accounting;
 use App\Support\Api\Amount;
+use App\Support\Files\StoredFiles;
 use App\Support\Finance\Currency;
 use App\Support\Finance\Invoices;
+use App\Support\Finance\OpeningInvoices;
 use App\Support\Finance\Organisations;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Exceptions\Halt;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class ListInvoices extends ListRecords
@@ -37,6 +47,82 @@ class ListInvoices extends ListRecords
     use ListTools;
 
     protected static string $resource = InvoiceResource::class;
+
+    /** Folder of the uploaded PDF of an invoice taken over, deleted once read (the PDF is kept with the invoice). */
+    public const UPLOADS = 'imports';
+
+    /**
+     * "Take over open invoice": one invoice that is still open in the system used before – apart from the single invoice,
+     * because it is no new invoice: it keeps its number, date and due date, is not sent and books no income.
+     */
+    public static function takeOverAction(): Action
+    {
+        return Action::make('take_over')->label(__('finance.opening.action'))->modalHeading(__('finance.opening.heading'))->modalDescription(__('finance.opening.hint'))
+            ->modalSubmitActionLabel(__('finance.opening.submit'))->icon('heroicon-o-arrow-down-on-square')->color('gray')->visible(fn () => Money::canManage())
+            ->schema([
+                ToggleButtons::make('recipient')->label(__('organisations.invoice_to'))->inline()->live()->default('person')
+                    ->options(['person' => __('organisations.to_person'), 'organisation' => __('organisations.to_organisation')]),
+                PersonPicker::make('payer_id')->label(__('finance.recipient'))->fullAccessIn(['finance'])->required(fn (Get $get) => $get('recipient') !== 'organisation')
+                    ->visible(fn (Get $get) => $get('recipient') !== 'organisation'),
+                Select::make('organisation_id')->label(__('organisations.singular'))->searchable()->required(fn (Get $get) => $get('recipient') === 'organisation')
+                    ->visible(fn (Get $get) => $get('recipient') === 'organisation')
+                    ->options(fn () => Organisation::query()->where('active', true)->orderByDesc('is_customer')->orderBy('name')->pluck('name', 'id')->all()),
+                Grid::make(['md' => 3])->schema([
+                    TextInput::make('number')->label(__('finance.opening.number'))->required()->maxLength(60),
+                    DatePicker::make('issued_on')->label(__('finance.opening.issued_on'))->required()->maxDate(fn () => LocalTime::today()),
+                    DatePicker::make('due_on')->label(__('finance.opening.due_on'))->afterOrEqual('issued_on')->helperText(__('finance.opening.due_on_hint')),
+                ]),
+                Repeater::make('lines')->label(__('admin.finance.lines'))->minItems(1)->maxItems(50)->columns(['md' => 2])->addActionLabel(__('admin.finance.add_line'))->schema([
+                    TextInput::make('description')->label(__('finance.description'))->required()->maxLength(250),
+                    TextInput::make('amount')->label(__('finance.amount'))->numeric()->minValue(0.01)->suffix(fn (): string => Currency::symbol())->rule(Amount::rule())->required(),
+                    Select::make('membership_type_id')->label(__('memberships.type'))->live()
+                        ->options(fn () => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
+                        ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('finance.opening.fee_year_hint')),
+                    TextInput::make('year')->label(__('finance.opening.fee_year'))->numeric()->integer()->minValue(1900)->maxValue(fn () => LocalTime::today()->year + 1)
+                        ->required(fn (Get $get) => filled($get('membership_type_id')))->visible(fn (Get $get) => filled($get('membership_type_id'))),
+                    AccountingFields::revenueAccount(__('accounting.fields.line_revenue_hint'))->visible(fn (Get $get) => Accounting::used() && blank($get('membership_type_id'))),
+                    AccountingFields::costCenter(__('accounting.fields.line_cost_center_hint')),
+                ]),
+                TextInput::make('paid')->label(__('finance.opening.paid'))->numeric()->minValue(0)->suffix(fn (): string => Currency::symbol())->rule(Amount::rule())
+                    ->helperText(__('finance.opening.paid_hint')),
+                FileUpload::make('pdf')->label(__('finance.opening.pdf'))->disk('local')->directory(self::UPLOADS)->maxSize(20480)->acceptedFileTypes(['application/pdf']),
+            ])
+            ->action(function (array $data, ListInvoices $livewire) {
+                $text = fn (mixed $value): string => is_scalar($value) ? trim((string) $value) : '';
+                $id = fn (mixed $value): ?int => is_numeric($value) ? (int) $value : null;
+                $payer = ($data['recipient'] ?? 'person') === 'organisation'
+                    ? Organisation::query()->findOrFail($id($data['organisation_id'] ?? null))
+                    : Person::query()->whereNull('anonymised_at')->findOrFail($id($data['payer_id'] ?? null));
+                $upload = $text($data['pdf'] ?? null);
+                abort_unless($upload === '' || StoredFiles::isIn($upload, self::UPLOADS), 422); // only the file uploaded here
+                $pdf = $upload !== '' ? Storage::disk('local')->get($upload) : null;
+                if ($upload !== '') {
+                    StoredFiles::delete($upload, self::UPLOADS);
+                }
+                $lines = [];
+                foreach (is_array($data['lines'] ?? null) ? $data['lines'] : [] as $line) {
+                    $line = is_array($line) ? $line : [];
+                    $type = $id($line['membership_type_id'] ?? null);
+                    $lines[] = ['description' => $text($line['description'] ?? null), 'amount_cents' => Money::toCents($line['amount'] ?? null),
+                        'membership_type_id' => $type, 'year' => $type !== null ? $id($line['year'] ?? null) : null,
+                        'revenue_account_id' => $id($line['revenue_account_id'] ?? null), 'cost_center_id' => $id($line['cost_center_id'] ?? null)];
+                }
+                $due = $text($data['due_on'] ?? null);
+                try {
+                    $invoice = app(OpeningInvoices::class)->takeOver($payer, [
+                        'number' => $text($data['number'] ?? null), 'issued_on' => $text($data['issued_on'] ?? null), 'due_on' => $due !== '' ? $due : null,
+                        'paid_cents' => filled($data['paid'] ?? null) ? Money::toCents($data['paid']) : 0, 'lines' => $lines,
+                    ], $pdf);
+                } catch (ValidationException $e) {
+                    $first = collect($e->errors())->flatten()->first();
+                    Notification::make()->title(is_string($first) ? $first : '')->danger()->send();
+
+                    throw new Halt;
+                }
+                Notification::make()->title(__('finance.opening.done', ['number' => $invoice->number]))->success()->send();
+                $livewire->redirect(InvoiceResource::getUrl('view', ['record' => $invoice]));
+            });
+    }
 
     protected function getHeaderActions(): array
     {
@@ -83,6 +169,8 @@ class ListInvoices extends ListRecords
                     }
                     $this->redirect(InvoiceResource::getUrl('view', ['record' => $invoice]));
                 }),
+            // An invoice still open in the system used before: its old number and days, no mail, no income (OpeningInvoices).
+            self::takeOverAction(),
             // Invoice run: drafts per paying person for one instalment; review, then "issue and send".
             Action::make('run')->label(__('admin.finance.invoice_run'))->modalSubmitActionLabel(__('admin.do.drafts'))->icon('heroicon-o-document-duplicate')
                 ->visible(fn () => Money::canManage())

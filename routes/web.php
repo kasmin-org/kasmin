@@ -142,6 +142,7 @@ Route::middleware('auth')->group(function () {
     });
     Route::get('/admin/invoice-archive/{archived}/pdf', [InvoicePdfController::class, 'archived'])->middleware(RequireFullLogin::class)->whereNumber('archived')->name('admin.invoice-archive.pdf');
     Route::get('/admin/invoices/{invoice}/pdf', [InvoicePdfController::class, 'admin'])->middleware(RequireFullLogin::class)->name('admin.invoices.pdf');
+    Route::get('/admin/invoices/{invoice}/original.pdf', [InvoicePdfController::class, 'original'])->middleware(RequireFullLogin::class)->name('admin.invoices.original-pdf');
     // The live preview of the editor of templates and the sample PDF of a template (made-up data only).
     Route::get('/admin/document-template-pdf/preview/{token}', [DocumentTemplateController::class, 'preview'])->middleware(RequireFullLogin::class)->where('token', '[A-Za-z0-9]{40}')->name('admin.document-templates.preview');
     Route::get('/admin/document-template-pdf/{template}/sample', [DocumentTemplateController::class, 'sample'])->middleware(RequireFullLogin::class)->whereNumber('template')->name('admin.document-templates.sample');

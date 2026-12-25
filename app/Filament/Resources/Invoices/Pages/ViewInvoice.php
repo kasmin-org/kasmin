@@ -46,6 +46,10 @@ class ViewInvoice extends ViewRecord
         return [
             Action::make('pdf')->label('PDF')->icon('heroicon-o-arrow-down-tray')->color('gray')
                 ->url(fn () => route('admin.invoices.pdf', $this->invoice()))->openUrlInNewTab(),
+            // The PDF of the system used before, of an invoice taken over with it.
+            Action::make('original_pdf')->label(__('finance.opening.original_pdf'))->icon('heroicon-o-document')->color('gray')
+                ->visible(fn () => $this->invoice()->original_pdf_path !== null)
+                ->url(fn () => route('admin.invoices.original-pdf', $this->invoice()))->openUrlInNewTab(),
             Action::make('issue')->label(__('admin.finance.issue_and_send'))->icon('heroicon-o-paper-airplane')
                 ->visible(fn () => Money::canManage() && $this->invoice()->status === 'draft')->requiresConfirmation()
                 ->action(function () {

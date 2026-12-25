@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Models\Account;
 use App\Models\ArchivedInvoice;
 use App\Models\Invoice;
+use App\Models\MembershipType;
 use App\Models\Organisation;
 use App\Models\Payment;
+use App\Models\Person;
 use App\Models\Refund;
 use App\Support\Api\Amount;
 use App\Support\Api\ApiContext;
@@ -16,12 +18,17 @@ use App\Support\Finance\Credits;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\NoDraft;
+use App\Support\Finance\OpeningInvoices;
 use App\Support\Finance\Payments;
 use App\Support\LocalTime;
+use App\Support\Records\Records;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -101,6 +108,77 @@ class FinanceController extends ApiController
         }
 
         return response()->json(['data' => Presenter::invoice($invoice->refresh()->load('event', 'lines', 'payments'), true)], 201);
+    }
+
+    /**
+     * Takes over an open invoice of the system used before (an opening invoice), as "Take over open invoice" in the admin
+     * interface: it keeps its old number (refused when an invoice or the invoice archive has it), its date and due date, is not
+     * sent and books no income – its open amount (total minus `paid`, what was paid in the old system) belongs to the
+     * receivables of the opening. Afterwards it is like any invoice: open in the list and the portal, matched by the bank import
+     * by its number, reminded and dunned by its due date, paid with POST /invoices/{id}/payments. The payer is a person (payer:
+     * public id, or source and source_id of the people import) or an organisation of the address book. A line can name the
+     * membership fee of a year (membership_type and year): the fee run does not invoice that year again. The PDF of the old
+     * invoice can come along as `pdf` (multipart file or base64 in JSON).
+     */
+    #[BodyParameter('pdf', 'The PDF of the old invoice, optional: a multipart file, or base64 in JSON; at most 20 MB.', type: 'string')]
+    public function takeOver(Request $request): JsonResponse
+    {
+        $this->scope('finance:write');
+        $data = $request->validate([
+            'payer' => ['nullable', 'string', 'max:40'], 'organisation' => ['nullable'],
+            'source' => ['nullable', 'string', 'max:60', 'required_with:source_id'], 'source_id' => ['nullable', 'string', 'max:191', 'required_with:source'],
+            'number' => ['required', 'string', 'max:60'], 'issued_on' => ['required', 'date'], 'due_on' => ['nullable', 'date', 'after_or_equal:issued_on'],
+            'paid' => ['sometimes', 'nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
+            'lines' => ['required', 'array', 'min:1', 'max:50'],
+            'lines.*.description' => ['required', 'string', 'max:250'], 'lines.*.amount' => ['required', 'numeric', Amount::rule(), 'min:0.01', 'max:1000000'],
+            'lines.*.person' => ['sometimes', 'nullable', 'string', 'max:40'], 'lines.*.membership_type' => ['sometimes', 'nullable'],
+            'lines.*.year' => ['sometimes', 'nullable', 'integer', 'min:1900', 'max:'.(LocalTime::today()->year + 1)],
+            'lines.*.revenue_account' => ['sometimes', 'nullable'], 'lines.*.cost_center' => ['sometimes', 'nullable'],
+        ]);
+        $text = fn (mixed $value): string => is_scalar($value) ? trim((string) $value) : '';
+        $given = array_filter([$text($data['payer'] ?? null), $text($data['organisation'] ?? null), $text($data['source_id'] ?? null)], fn (string $v) => $v !== '');
+        if (count($given) !== 1) {
+            throw ValidationException::withMessages(['payer' => 'Give exactly one of payer, organisation, or source with source_id.']);
+        }
+        $payer = match (true) {
+            $text($data['payer'] ?? null) !== '' => $this->person($text($data['payer'])),
+            $text($data['organisation'] ?? null) !== '' => $this->organisation($data['organisation']),
+            default => $this->imported($text($data['source'] ?? null), $text($data['source_id'] ?? null)),
+        };
+        $lines = [];
+        foreach (is_array($data['lines']) ? array_values($data['lines']) : [] as $i => $line) {
+            $line = is_array($line) ? $line : [];
+            $type = filled($line['membership_type'] ?? null) ? Records::require(MembershipType::query(), $line['membership_type'], "lines.{$i}.membership_type")->id : null;
+            $lines[] = [
+                'description' => $text($line['description'] ?? null), 'amount_cents' => Amount::cents($line['amount'] ?? 0),
+                'person_id' => $text($line['person'] ?? null) !== '' ? $this->person($text($line['person']))->id : null,
+                'membership_type_id' => $type, 'year' => is_numeric($line['year'] ?? null) ? (int) $line['year'] : null,
+                'revenue_account_id' => $this->revenueAccountRef($line['revenue_account'] ?? null, "lines.{$i}.revenue_account"),
+                'cost_center_id' => $this->costCenterRef($line['cost_center'] ?? null, "lines.{$i}.cost_center"),
+            ];
+        }
+        $upload = $request->file('pdf');
+        $content = $request->input('pdf');
+        $pdf = $upload instanceof UploadedFile ? (string) $upload->get() : (is_string($content) && $content !== '' ? base64_decode($content, true) : null);
+        if ($pdf === false) {
+            throw ValidationException::withMessages(['pdf' => 'A PDF file of at most 20 MB, in JSON as base64.']);
+        }
+        $due = $text($data['due_on'] ?? null);
+        $invoice = app(OpeningInvoices::class)->takeOver($payer, [
+            'number' => $text($data['number']), 'issued_on' => $text($data['issued_on']), 'due_on' => $due !== '' ? $due : null,
+            'paid_cents' => is_numeric($data['paid'] ?? null) ? Amount::cents($data['paid']) : 0, 'lines' => $lines,
+        ], $pdf);
+
+        return response()->json(['data' => Presenter::invoice($invoice->load('event', 'lines', 'payments'), true)], 201);
+    }
+
+    /** The person of the people import with this source and source_id; 422 on the field "source_id" when there is none. */
+    private function imported(string $source, string $sourceId): Person
+    {
+        $id = DB::table('external_ids')->where('source', $source)->where('source_id', $sourceId)->where('model_type', (new Person)->getMorphClass())->value('model_id');
+        $person = is_numeric($id) ? Person::query()->whereNull('anonymised_at')->find((int) $id) : null;
+
+        return $person ?? throw ValidationException::withMessages(['source_id' => ['No person of the import has this source and source_id.']]);
     }
 
     /** An organisation of the address book by its id or exact name; 422 on the field "organisation" when there is none. */

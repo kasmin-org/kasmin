@@ -945,7 +945,8 @@ class PeopleImporter
         try {
             Memberships::setFeePaidUntil($membership, $year);
         } catch (ValidationException $e) {
-            $this->rowMessages[] = 'fee_paid_until: '.collect($e->errors())->flatten()->first();
+            $first = collect($e->errors())->flatten()->first();
+            $this->rowMessages[] = 'fee_paid_until: '.(is_string($first) ? $first : 'refused');
         }
     }
 

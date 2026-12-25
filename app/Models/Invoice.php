@@ -30,6 +30,10 @@ use Illuminate\Support\Carbon;
  * @property int|null $corrects_id
  * @property int|null $organisation_id an invoice or credit note to an organisation of the address book instead of a person
  * @property string|null $payer_vat_id the VAT number of the organisation when the invoice was made
+ * @property bool $opening an open invoice taken over from the system used before ("opening invoice"): its own number and dates, no
+ *                         income in Kasmin – its open amount is part of the opening (receivables against the general fund)
+ * @property int $opening_paid_cents what was paid of it in the system used before (part of paid_cents)
+ * @property string|null $original_pdf_path the PDF of the system used before, if it was given
  */
 class Invoice extends BaseModel
 {
@@ -40,7 +44,8 @@ class Invoice extends BaseModel
     protected $guarded = ['id'];
 
     /** What an issued invoice says never changes; only status, payments and due date. */
-    private const array FIXED = ['number', 'type', 'payer_id', 'event_id', 'installment_key', 'installment_id', 'currency', 'total_cents', 'reference', 'issued_on', 'payer_name', 'payer_address', 'corrects_id', 'organisation_id', 'payer_vat_id'];
+    private const array FIXED = ['number', 'type', 'payer_id', 'event_id', 'installment_key', 'installment_id', 'currency', 'total_cents', 'reference', 'issued_on', 'payer_name', 'payer_address', 'corrects_id', 'organisation_id', 'payer_vat_id',
+        'opening', 'opening_paid_cents'];
 
     protected static function booted(): void
     {
@@ -57,11 +62,11 @@ class Invoice extends BaseModel
         });
     }
 
-    protected $attributes = ['status' => 'draft', 'type' => 'invoice', 'total_cents' => 0, 'paid_cents' => 0];
+    protected $attributes = ['status' => 'draft', 'type' => 'invoice', 'total_cents' => 0, 'paid_cents' => 0, 'opening' => false, 'opening_paid_cents' => 0];
 
     protected function casts(): array
     {
-        return ['issued_on' => 'date', 'due_on' => 'date', 'fee_waived' => 'boolean'];
+        return ['issued_on' => 'date', 'due_on' => 'date', 'fee_waived' => 'boolean', 'opening' => 'boolean', 'opening_paid_cents' => 'integer'];
     }
 
     /** @return HasMany<InvoiceLine, $this> */

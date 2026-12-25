@@ -33,6 +33,11 @@ use Illuminate\Support\Facades\DB;
  * paid out only the payment. A document from before the start that is recorded only after the opening was made (e.g. an
  * old bank statement imported later) is added to the opening with its own booking against the general fund.
  *
+ * An open invoice taken over from the system used before (an opening invoice, OpeningInvoices) belongs to the opening
+ * whatever its date: its open amount (the total minus what was paid in that system) is a receivable of the payer against the
+ * general fund, in a booking of the kind "Opening" of its own – on the start day while the first period is open, else on the
+ * day it is taken over. It never books income; its payment books bank to receivables, its credit note the opening back.
+ *
  * Moving the start of the first period (only while nothing is closed) makes the opening again: the opening and the
  * bookings made from the start states are removed and made anew for the new start, as if the first period had been created
  * with it today (Periods).
@@ -118,6 +123,9 @@ class Opening
             }
             $this->record($start);
             $this->book($start);
+            // Every open invoice taken over from the system used before with a booking of its own, on the start day.
+            Invoice::query()->where('opening', true)->where('type', 'invoice')->where('status', '!=', 'draft')->orderBy('id')->lazy(500)
+                ->each(fn (Invoice $i) => $this->takenOver($i, $start, $start));
             DB::table('system_meta')->where('key', self::MARKER)->update(['value' => $start->toDateString(), 'updated_at' => now()]);
         });
 
@@ -176,6 +184,62 @@ class Opening
 
             return $this->correct($document, $this->openItems($items), 'added', $day);
         });
+    }
+
+    /**
+     * Adds an open invoice taken over from the system used before to the opening made already: its open amount as a
+     * receivable of the payer against the general fund – on the start day while the first period is open, else today. Null
+     * when it is part of the opening already, or the opening is not made (it brings the invoice along when it is made).
+     */
+    public function includeInvoice(Invoice $invoice): ?JournalEntry
+    {
+        if (! $invoice->opening || $invoice->type !== 'invoice') {
+            return null;
+        }
+
+        return DB::transaction(function () use ($invoice) {
+            $this->lock();
+            $locked = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->first();
+            if ($locked === null || $locked->status === 'draft' || ! $this->madeNow() || $this->has($locked, true)) {
+                return null;
+            }
+            $start = $this->start() ?? LocalTime::today();
+
+            return $this->takenOver($locked, $start, Period::of($start)?->isClosed() === false ? $start : LocalTime::today());
+        });
+    }
+
+    /**
+     * What is open of an invoice taken over on the start day of the accounting: its total minus what was paid of it in the
+     * system used before – nothing when a credit note from before the start cancelled it (its own payments in Kasmin have
+     * start states of their own).
+     */
+    public static function openOfTakenOver(Invoice $invoice, Carbon $start): int
+    {
+        $cancelled = Invoice::query()->where('type', 'credit_note')->where('corrects_id', $invoice->id)->where('status', '!=', 'draft')
+            ->whereNotNull('issued_on')->whereDate('issued_on', '<', $start->toDateString())->exists();
+
+        return $cancelled ? 0 : max(0, $invoice->total_cents - $invoice->opening_paid_cents);
+    }
+
+    /** The start state and the booking of an invoice taken over: receivables of the payer against the general fund on $day. */
+    private function takenOver(Invoice $invoice, Carbon $start, Carbon $day): ?JournalEntry
+    {
+        if ($this->has($invoice, true)) {
+            return null;
+        }
+        $cents = self::openOfTakenOver($invoice, $start);
+        $item = $this->item('receivables', $invoice->payer_id, $cents, $this->label($invoice), $invoice->organisation_id);
+        $this->store($invoice, [$item]);
+        if ($cents === 0) {
+            return null;
+        }
+
+        return $this->journal->post(['date' => $day, 'text' => $this->text('taken_over', ['document' => $this->label($invoice), 'open' => Money::format($cents)]),
+            'receipt' => $invoice->number, 'kind' => 'opening', 'source' => $invoice, 'once' => false, 'created_by_id' => null], [
+                ['account' => $item['account_id'], 'person_id' => $item['person_id'], 'organisation_id' => $item['organisation_id'], 'text' => $item['text'], 'debit' => $cents],
+                ['account' => 'funds', 'fund' => Fund::default()->id, 'credit' => $cents],
+            ]);
     }
 
     /**
@@ -264,7 +328,10 @@ class Opening
     private function record(Carbon $start): void
     {
         $day = $start->toDateString();
+        // Invoices taken over from the system used before, and their credit notes, have bookings of their own (takenOver()).
+        $takenOver = Invoice::query()->where('opening', true)->select('id');
         Invoice::query()->where('status', '!=', 'draft')->whereNotNull('issued_on')->whereDate('issued_on', '<', $day)->where('total_cents', '!=', 0)
+            ->where('opening', false)->where(fn (Builder $q) => $q->whereNull('corrects_id')->orWhereNotIn('corrects_id', $takenOver))
             ->orderBy('id')->lazy(500)->each(fn (Invoice $i) => $this->store($i, [$this->item('receivables', $i->payer_id, $i->total_cents, $this->label($i), $i->organisation_id)]));
         Payment::query()->whereNull('parent_id')->whereDate('paid_on', '<', $day)->orderBy('id')->lazy(500)->each(fn (Payment $p) => $this->store($p, $this->paymentItems($p)));
         Refund::query()->where('status', 'done')->whereNotNull('done_on')->whereDate('done_on', '<', $day)->orderBy('id')->lazy(500)->each(fn (Refund $r) => $this->store($r, $this->refundItems($r)));

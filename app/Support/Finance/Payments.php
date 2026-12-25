@@ -220,11 +220,14 @@ class Payments
         return $part;
     }
 
-    /** Recalculates the paid amount and status; triggers confirmation and follow-ups when fully paid. */
+    /**
+     * Recalculates the paid amount and status; triggers confirmation and follow-ups when fully paid. What was paid of an
+     * invoice taken over in the system used before counts as paid.
+     */
     public function apply(Invoice $invoice, bool $quiet = false): void
     {
         $wasPaid = $invoice->status === 'paid';
-        $paid = (int) $invoice->payments()->sum('amount_cents');
+        $paid = $invoice->opening_paid_cents + (int) $invoice->payments()->sum('amount_cents');
         $status = $paid >= $invoice->total_cents ? 'paid' : ($paid > 0 ? 'partially_paid' : 'issued');
         $invoice->forceFill(['paid_cents' => $paid, 'status' => $status])->save();
         app(Webhooks::class)->emit('payment.received', Presenter::invoice($invoice));

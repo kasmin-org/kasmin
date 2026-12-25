@@ -374,6 +374,7 @@ return [
         'removed' => 'Eröffnung: :document entfernt (keine Zahlung dieses Kontos)',
         'claim_rejected' => 'Eröffnung: Auslage von :name abgelehnt – nicht mehr offen (:purpose)',
         'claim_paid_before' => 'Eröffnung: Auslage von :name vor dem Start ausbezahlt – am Starttag nicht offen (:purpose)',
+        'taken_over' => 'Eröffnung: offene :document aus dem bisherigen System übernommen (offen :open)',
         'label' => [
             'invoice' => 'Rechnung :number', 'credit_note' => 'Gutschrift :number', 'payment' => 'Zahlung :date :payer', 'refund' => 'Rückzahlung :date :payer',
             'expense_claim' => 'Auslage :id: :purpose', 'period' => 'Start der Buchhaltung',

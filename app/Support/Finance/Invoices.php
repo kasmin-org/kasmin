@@ -184,7 +184,7 @@ class Invoices
      *
      * @return array{organisation_id: int, payer_id: null, payer_name: string, payer_address: string|null, payer_vat_id: string|null}
      */
-    private function customer(Organisation $organisation): array
+    public function customer(Organisation $organisation): array
     {
         $locked = Organisation::query()->whereKey($organisation->id)->lockForUpdate()->firstOrFail();
         if (! $locked->active) {
@@ -388,7 +388,8 @@ class Invoices
             if (! $cancellable($locked)) {
                 throw new RuntimeException('Only issued invoices can be cancelled.');
             }
-            $credit = $locked->replicate(['number', 'reference', 'issued_on', 'due_on', 'paid_cents']);
+            // A credit note is always one of Kasmin's own, also for an invoice taken over from the system used before.
+            $credit = $locked->replicate(['number', 'reference', 'issued_on', 'due_on', 'paid_cents', 'opening', 'opening_paid_cents', 'original_pdf_path']);
             $credit->fill(['type' => 'credit_note', 'status' => 'draft', 'total_cents' => -$locked->total_cents, 'corrects_id' => $locked->id])->save();
             $suffix = ' ('.$reason.')';
             foreach ($locked->lines as $line) {

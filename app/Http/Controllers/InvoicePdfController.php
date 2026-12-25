@@ -38,6 +38,20 @@ class InvoicePdfController extends Controller
         return $this->pdf($invoice);
     }
 
+    /** The PDF of the system used before of an invoice taken over with it, for finance roles. */
+    public function original(Request $request, Invoice $invoice): Response
+    {
+        $user = $request->user();
+        abort_unless($user instanceof Person && $user->canViewFinance(), 403);
+        abort_unless(StoredFiles::usable($invoice->original_pdf_path, ArchivedInvoice::DIRECTORY), 404);
+        Audit::record('invoice.original_pdf_downloaded', $invoice, null, ['number' => $invoice->number, 'channel' => 'admin']);
+
+        return response((string) Storage::disk('local')->get((string) $invoice->original_pdf_path), 200, [
+            'Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store',
+            'Content-Disposition' => 'inline; filename="'.preg_replace('/[^A-Za-z0-9_.-]+/', '-', (string) $invoice->number).'.pdf"',
+        ]);
+    }
+
     /** PDF of an invoice from the archive, for finance roles. */
     public function archived(Request $request, ArchivedInvoice $archived): Response
     {

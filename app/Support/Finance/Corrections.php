@@ -140,7 +140,7 @@ class Corrections
             $payments = $invoice->payments()->oldest('paid_on')->get();
             $new = null;
             if ($proposal['lines'] !== []) {
-                $new = $invoice->replicate(['number', 'reference', 'issued_on', 'due_on', 'paid_cents', 'status', 'total_cents']);
+                $new = $invoice->replicate(['number', 'reference', 'issued_on', 'due_on', 'paid_cents', 'status', 'total_cents', 'opening', 'opening_paid_cents', 'original_pdf_path']);
                 $new->fill(['status' => 'draft', 'total_cents' => 0, 'paid_cents' => 0])->save();
                 foreach ($proposal['lines'] as $sort => $line) {
                     $new->lines()->create($line + ['sort' => $sort]);

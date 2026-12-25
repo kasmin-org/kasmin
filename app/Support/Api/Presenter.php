@@ -149,6 +149,8 @@ class Presenter
             'organisation' => $i->organisation_id, 'payer_vat_id' => $i->payer_vat_id,
             // A cancelled invoice of membership fees whose fee was waived (its periods count as paid).
             'fee_waived' => $i->fee_waived,
+            // Taken over as an open invoice from the system used before: what was paid there is part of "paid".
+            'taken_over' => $i->opening, 'paid_before' => $i->opening_paid_cents / 100, 'has_original_pdf' => $i->original_pdf_path !== null,
         ];
         if ($details) {
             // What a line of a single invoice is booked on; null for lines booked by the rules of events and membership fees.

@@ -87,6 +87,9 @@ class InvoiceResource extends Resource
                 TextEntry::make('total_cents')->label(__('finance.total'))->formatStateUsing(fn (Invoice $record, $state) => $money($record, (int) $state)),
                 TextEntry::make('paid_cents')->label(__('finance.already_paid'))->formatStateUsing(fn (Invoice $record, $state) => $money($record, (int) $state)),
                 TextEntry::make('open')->label(__('finance.open'))->state(fn (Invoice $record) => $money($record, $record->openCents())),
+                // Taken over as an open invoice from the system used before: what was paid there.
+                TextEntry::make('opening_paid_cents')->label(__('finance.opening.taken_over'))->visible(fn (Invoice $record) => $record->opening)->badge()->color('gray')
+                    ->formatStateUsing(fn (Invoice $record) => $record->opening_paid_cents > 0 ? __('finance.opening.paid_before').': '.$money($record, $record->opening_paid_cents) : __('finance.opening.badge')),
             ]),
             Section::make(__('admin.finance.lines'))->columnSpanFull()->schema([
                 RepeatableEntry::make('lines')->hiddenLabel()->columns(3)->schema([

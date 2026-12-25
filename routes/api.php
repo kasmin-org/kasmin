@@ -188,6 +188,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Re
 
     Route::get('/invoices', [FinanceController::class, 'index']);
     Route::post('/invoices', [FinanceController::class, 'store']);
+    Route::post('/invoices/opening', [FinanceController::class, 'takeOver']); // Like "Take over open invoice" in the admin interface
     Route::get('/invoices/{invoice}', [FinanceController::class, 'show'])->whereNumber('invoice');
     Route::get('/invoices/{invoice}/pdf', [FinanceController::class, 'pdf'])->whereNumber('invoice');
     Route::post('/invoices/{invoice}/payments', [FinanceController::class, 'pay'])->whereNumber('invoice');

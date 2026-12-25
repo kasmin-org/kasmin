@@ -119,6 +119,7 @@ final class CashFlows
             ->cursor();
         $deferral = array_flip(Deferrals::accountIds());
         $claimType = (new ExpenseClaim)->getMorphClass();
+        $invoiceType = (new Invoice)->getMorphClass();
         foreach ($rows as $row) {
             $date = substr((string) $row->date, 0, 10);
             // A deposit (0.42): on a cash basis a line on "Prepaid expenses" or "Deferred income" counts on its real account
@@ -150,7 +151,9 @@ final class CashFlows
             }
             $entry = ['id' => (int) $row->entry_id, 'number' => (int) $row->number, 'date' => $date, 'kind' => (string) $row->kind, 'receipt' => $row->receipt !== null ? (string) $row->receipt : null,
                 // A correction of the opening for an expense claim (rejected, paid before the start) names the claim (BH3).
-                'claim' => $row->source_type === $claimType && is_numeric($row->source_id) ? (int) $row->source_id : null];
+                'claim' => $row->source_type === $claimType && is_numeric($row->source_id) ? (int) $row->source_id : null,
+                // The opening booking of an invoice taken over from the system used before names it.
+                'invoice' => $row->kind === 'opening' && $row->source_type === $invoiceType && is_numeric($row->source_id) ? (int) $row->source_id : null];
             $lines[] = $line;
         }
         if ($entry !== null) {
@@ -161,7 +164,7 @@ final class CashFlows
     }
 
     /**
-     * @param  array{id: int, number: int, date: string, kind: string, receipt: string|null, claim: int|null}  $entry
+     * @param  array{id: int, number: int, date: string, kind: string, receipt: string|null, claim: int|null, invoice: int|null}  $entry
      * @param  list<Line>  $lines
      */
     private function entry(array $entry, array $lines, bool $inPeriod): void
@@ -180,7 +183,7 @@ final class CashFlows
             }
         }
         if ($entry['kind'] === 'opening') {
-            $this->opening($lines, $tags, $entry['date']);
+            $this->opening($lines, $tags, $entry['date'], $entry['invoice']);
         } elseif ($hasMoney) {
             $this->money($entry, $lines, $money, $inPeriod, $tags);
         } else {
@@ -251,16 +254,21 @@ final class CashFlows
     }
 
     /**
-     * What open items an opening booking brings: they stand for "before the start".
+     * What open items an opening booking brings: they stand for "before the start". The booking of an invoice taken over from
+     * the system used before ($invoice) stands for the income accounts and cost centres of that invoice, under its number –
+     * as an invoice from before the start, its payment is income of the year the money comes in.
      *
      * @param  list<Line>  $lines
      * @param  list<string>  $tags
      */
-    private function opening(array $lines, array $tags, string $date): void
+    private function opening(array $lines, array $tags, string $date, ?int $invoice = null): void
     {
         foreach ($lines as $line) {
             if ($this->kind($line['account']) === 'pool') {
                 [, $rest, $tag] = $this->settle($this->pool($line), $line['value'], $tags);
+                if ($invoice !== null && $rest > 0 && $line['account'] === $this->receivables) {
+                    $rest = $this->takenOver($this->pool($line), $invoice, $rest);
+                }
                 if ($rest > 0 && $line['account'] === $this->receivables && $line['person'] !== 0 && ! isset($this->opened[$line['person']])) {
                     $this->opened[$line['person']] = true;
                     $rest = $this->invoicesBeforeStart($this->pool($line), $line['person'], $rest, $date);
@@ -277,6 +285,28 @@ final class CashFlows
     }
 
     /**
+     * The receivable of an invoice taken over from the system used before stands for its income accounts and cost centres,
+     * under its number.
+     *
+     * @return int what is left of $cents (nothing, unless the invoice has no income lines)
+     */
+    private function takenOver(string $pool, int $id, int $cents): int
+    {
+        $invoice = Invoice::query()->find($id);
+        $revenue = $invoice !== null ? app(DocumentBookings::class)->revenueOf($invoice) : [];
+        if ($invoice === null || array_sum($revenue) <= 0) {
+            return $cents;
+        }
+        foreach ($this->scale($revenue, $cents) as $key => $part) {
+            if ($part !== 0) {
+                $this->put($pool, ['cat' => 'r:'.$key.':0', 'cents' => $part, 'flow' => null, 'tag' => (string) $invoice->number]);
+            }
+        }
+
+        return 0;
+    }
+
+    /**
      * The receivables of a payer in the opening: what is open of each invoice from before the start stands for the
      * income accounts and cost centres of the invoice, under its number – so its payment is income. Open on the start day
      * is the invoice minus the payments assigned to it from before the start and its credit notes from before the start –
@@ -287,7 +317,8 @@ final class CashFlows
      */
     private function invoicesBeforeStart(string $pool, int $person, int $cents, string $start): int
     {
-        $invoices = Invoice::query()->where('payer_id', $person)->where('type', '!=', 'credit_note')->where('status', '!=', 'draft')
+        // Invoices taken over from the system used before have opening bookings of their own (takenOver()).
+        $invoices = Invoice::query()->where('payer_id', $person)->where('type', '!=', 'credit_note')->where('status', '!=', 'draft')->where('opening', false)
             ->whereNotNull('issued_on')->whereDate('issued_on', '<', $start)->whereNotNull('number')->where('total_cents', '>', 0)->orderBy('id')->get();
         $open = [];
         foreach ($invoices as $invoice) {
@@ -370,7 +401,7 @@ final class CashFlows
      * A booking that moves money: the other lines say what for. Money that goes into an open item waits there for what
      * settles it.
      *
-     * @param  array{id: int, number: int, date: string, kind: string, receipt: string|null, claim: int|null}  $entry
+     * @param  array{id: int, number: int, date: string, kind: string, receipt: string|null, claim: int|null, invoice: int|null}  $entry
      * @param  list<Line>  $lines
      * @param  list<string>  $tags
      */

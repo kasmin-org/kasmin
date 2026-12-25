@@ -374,6 +374,7 @@ return [
         'removed' => 'Opening: :document removed (no payment of this account)',
         'claim_rejected' => 'Opening: expense claim of :name rejected – no longer owed (:purpose)',
         'claim_paid_before' => 'Opening: expense claim of :name paid out before the start – not owed on the start day (:purpose)',
+        'taken_over' => 'Opening: open :document taken over from the system used before (open :open)',
         'label' => [
             'invoice' => 'Invoice :number', 'credit_note' => 'Credit note :number', 'payment' => 'Payment :date :payer', 'refund' => 'Refund :date :payer',
             'expense_claim' => 'Expense claim :id: :purpose', 'period' => 'Start of the accounting',

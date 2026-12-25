@@ -49,7 +49,7 @@ class MembershipsController extends ApiController
         $type = Records::require(MembershipType::query(), $data['type'], 'type');
         Memberships::add($model, $type, $data['starts_on'] ?? null, $data['ends_on'] ?? null,
             isset($data['joining_fee']) ? Amount::cents($data['joining_fee']) : null, isset($data['joining_fee_installments']) ? (int) $data['joining_fee_installments'] : null,
-            isset($data['fee_paid_until']) ? (int) $data['fee_paid_until'] : null);
+            is_numeric($data['fee_paid_until'] ?? null) ? (int) $data['fee_paid_until'] : null);
 
         return $this->list($model, 201);
     }
@@ -73,7 +73,7 @@ class MembershipsController extends ApiController
             Memberships::change($item, $data['starts_on'] ?? null, array_key_exists('ends_on', $data) ? $data['ends_on'] : $item->getAttribute('ends_on')?->toDateString(), $type);
         }
         if (array_key_exists('fee_paid_until', $data)) {
-            Memberships::setFeePaidUntil($item, $data['fee_paid_until'] !== null ? (int) $data['fee_paid_until'] : null);
+            Memberships::setFeePaidUntil($item, is_numeric($data['fee_paid_until']) ? (int) $data['fee_paid_until'] : null);
         }
 
         return $this->list($model);

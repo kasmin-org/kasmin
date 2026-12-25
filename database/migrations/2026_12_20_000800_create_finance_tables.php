@@ -33,6 +33,10 @@ return new class extends Migration
             $table->foreignId('organisation_id')->nullable()->constrained()->restrictOnDelete();
             $table->string('payer_vat_id', 20)->nullable();
             $table->boolean('fee_waived')->default(false);
+            // An open invoice taken over from the system used before: its own number and dates, part of the opening.
+            $table->boolean('opening')->default(false);
+            $table->integer('opening_paid_cents')->default(0); // paid in the system used before
+            $table->string('original_pdf_path')->nullable(); // the PDF of the system used before
             $table->datetimes();
         });
 

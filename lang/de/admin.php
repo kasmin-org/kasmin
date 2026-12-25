@@ -187,7 +187,7 @@ return [
         'username' => 'Benutzername', 'password' => 'Passwort', 'sent_folder' => 'Ordner für gesendete Mails',
         'imap_hint' => 'Optional. Mit IMAP kann Kasmin Kopien gesendeter Mails ablegen und erkennen, welche Mails unzustellbar waren. Antworten liest es nicht.',
         'rate_limits' => 'Versandgrenzen', 'per_minute' => 'pro Minute', 'per_hour' => 'pro Stunde', 'per_day' => 'pro Tag',
-        'test' => 'Testmail', 'test_to' => 'Empfänger', 'test_ok' => 'Testmail gesendet.', 'test_failed' => 'Testmail fehlgeschlagen',
+        'test' => 'Testmail', 'test_to' => 'Empfänger', 'test_ok' => 'Testmail an :address gesendet.', 'test_ok_redirected' => 'Testmail an die Testadresse :address gesendet (Mail-Testmodus).', 'test_redirect' => 'Der Mail-Testmodus ist eingeschaltet: Die Testmail geht an :address, nicht an den eingegebenen Empfänger. Dieser steht im Betreff.', 'test_failed' => 'Testmail fehlgeschlagen',
         'test_subject' => 'Testmail von Kasmin', 'test_text' => 'Diese Testmail zeigt: Kasmin kann über das Mailkonto „:name“ senden. Sie müssen nichts tun.',
         'from_name' => 'Absendername', 'from_address' => 'Absenderadresse', 'reply_to' => 'Antwortadresse',
         'audience' => 'Empfänger', 'standard' => 'Standardvorlage',

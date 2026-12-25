@@ -187,7 +187,7 @@ return [
         'username' => 'User name', 'password' => 'Password', 'sent_folder' => 'Folder for sent mails',
         'imap_hint' => 'Optional. With IMAP Kasmin can store copies of sent mails and notice which mails could not be delivered. It does not read replies.',
         'rate_limits' => 'Rate limits', 'per_minute' => 'per minute', 'per_hour' => 'per hour', 'per_day' => 'per day',
-        'test' => 'Test mail', 'test_to' => 'Recipient', 'test_ok' => 'Test mail sent.', 'test_failed' => 'Test mail failed',
+        'test' => 'Test mail', 'test_to' => 'Recipient', 'test_ok' => 'Test mail sent to :address.', 'test_ok_redirected' => 'Test mail sent to the test address :address (mail test mode).', 'test_redirect' => 'The mail test mode is on: the test mail goes to :address, not to the recipient you enter. That address is in the subject.', 'test_failed' => 'Test mail failed',
         'test_subject' => 'Test mail from Kasmin', 'test_text' => 'This test mail shows that Kasmin can send through the mail account “:name”. You need not do anything.',
         'from_name' => 'From name', 'from_address' => 'From address', 'reply_to' => 'Reply-to',
         'audience' => 'Recipients', 'standard' => 'Default template',

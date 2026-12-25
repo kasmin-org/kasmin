@@ -26,7 +26,7 @@ Musikverein Musterdorf sends through the mailbox `office@example.org` at its hos
 3. Choose **Mail server** under *Send through*. Enter *Server*, *Port*, *Encryption*, *User name* and *Password*. With SSL/TLS the port is usually 465, with STARTTLS 587. Kasmin always checks the certificate. A relay without a login (e.g. in your own network) works too: leave user name and password empty.
 4. Optional **IMAP**: then Kasmin can put a copy of every sent mail in the *Folder for sent mails* (e.g. `Sent`) and recognise which mails were undeliverable.
 5. Under *Sending limits* enter how many mails your provider allows *per minute*, *per hour* and *per day*. Mails over the limit go out in the next run.
-6. Save and click **Test mail**. You get *Test mail sent.* or the reason for the failure.
+6. Save and click **Test mail**. You see where it went, or the reason for the failure. While the mail test mode is on, the test mail goes to the test address too; the subject names the recipient you entered.
 
 To try things out there is the mail test mode: [Use the test mode](../communication/mail.md#use-the-test-mode).
 

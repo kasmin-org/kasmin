@@ -26,7 +26,7 @@ Der Musikverein Musterdorf sendet über das Postfach `office@example.org` bei se
 3. Wählen Sie bei *Versand über* **Mailserver**. Tragen Sie *Server*, *Port*, *Verschlüsselung*, *Benutzername* und *Passwort* ein. Bei SSL/TLS ist der Port meist 465, bei STARTTLS 587. Das Zertifikat prüft Kasmin immer. Ein Relay ohne Anmeldung (z. B. im eigenen Netz) geht auch: Lassen Sie Benutzername und Passwort leer.
 4. Optional **IMAP**: Dann kann Kasmin eine Kopie jeder gesendeten Mail im *Ordner für gesendete Mails* ablegen (z. B. `Sent`) und erkennen, welche Mails unzustellbar waren.
 5. Tragen Sie unter *Versandgrenzen* ein, wie viele Mails Ihr Anbieter *pro Minute*, *pro Stunde* und *pro Tag* erlaubt. Mails über der Grenze gehen beim nächsten Durchlauf hinaus.
-6. Speichern Sie und klicken Sie **Testmail**. Sie bekommen *Testmail gesendet* oder den Grund des Fehlers.
+6. Speichern Sie und klicken Sie **Testmail**. Sie sehen, wohin sie ging, oder den Grund des Fehlers. Ist der Mail-Testmodus an, geht auch die Testmail an die Testadresse; im Betreff steht der eingegebene Empfänger.
 
 Zum Ausprobieren gibt es den Mail-Testmodus: [Den Testmodus nutzen](../communication/mail.md#den-testmodus-nutzen).
 

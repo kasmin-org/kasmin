@@ -13,6 +13,17 @@ Kasmin sendet Anmeldelinks, Rechnungen und Erinnerungen per Mail. Dafür braucht
 
 Einen Versand über PHP `mail()` oder `sendmail` gibt es nicht: Er wäre unverschlüsselt und ohne Signatur.
 
+Der **Mailserver** ist der übliche Weg: Der Server Ihres Webhosters oder Postfachs nimmt jede Mail entgegen und stellt sie zu. Ein *Relay* ist ein solcher Server, der Mails ohne Anmeldung annimmt, meist im eigenen Netz.
+
+**Direkt** ist für Fachleute: Kasmin stellt jede Mail selbst dem Mailserver der Empfänger zu. Dafür braucht Ihr Server:
+
+- einen nach außen offenen **Port 25** (Webhosting und die meisten Cloud-Anbieter sperren ihn),
+- einen **SPF**-Eintrag im DNS Ihrer Domain, der Ihren Server zum Senden erlaubt,
+- einen **DMARC**-Eintrag, der sagt, was Empfänger mit Mails tun, die die Prüfungen nicht bestehen,
+- am besten eine **DKIM**-Signatur (unten) und einen dazu passenden Rückwärtsnamen (PTR) der Serveradresse.
+
+Der *Systemstatus* prüft SPF, DMARC und DKIM Ihrer Absenderdomain und schlägt fehlende Einträge vor.
+
 ## Beispiel
 
 Der Musikverein Musterdorf sendet über das Postfach `office@example.org` bei seinem Hoster: Server `mail.example.org`, Verschlüsselung STARTTLS, Port 587, Absender „Musikverein Musterdorf“.
@@ -26,7 +37,7 @@ Der Musikverein Musterdorf sendet über das Postfach `office@example.org` bei se
 3. Wählen Sie bei *Versand über* **Mailserver**. Tragen Sie *Server*, *Port*, *Verschlüsselung*, *Benutzername* und *Passwort* ein. Bei SSL/TLS ist der Port meist 465, bei STARTTLS 587. Das Zertifikat prüft Kasmin immer. Ein Relay ohne Anmeldung (z. B. im eigenen Netz) geht auch: Lassen Sie Benutzername und Passwort leer.
 4. Optional **IMAP**: Dann kann Kasmin eine Kopie jeder gesendeten Mail im *Ordner für gesendete Mails* ablegen (z. B. `Sent`) und erkennen, welche Mails unzustellbar waren.
 5. Tragen Sie unter *Versandgrenzen* ein, wie viele Mails Ihr Anbieter *pro Minute*, *pro Stunde* und *pro Tag* erlaubt. Mails über der Grenze gehen beim nächsten Durchlauf hinaus.
-6. Speichern Sie und klicken Sie **Testmail**. Sie bekommen *Testmail gesendet* oder den Grund des Fehlers.
+6. Speichern Sie und klicken Sie **Testmail**. Sie sehen, wohin sie ging, oder den Grund des Fehlers. Ist der Mail-Testmodus an, geht auch die Testmail an die Testadresse; im Betreff steht der eingegebene Empfänger.
 
 Zum Ausprobieren gibt es den Mail-Testmodus: [Den Testmodus nutzen](../communication/mail.md#den-testmodus-nutzen).
 

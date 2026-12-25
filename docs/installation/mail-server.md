@@ -13,6 +13,17 @@ Kasmin sends login links, invoices and reminders by mail. For that it needs a **
 
 Sending through PHP `mail()` or `sendmail` does not exist: it would be unencrypted and unsigned.
 
+**Mail server** is the usual way: the server of your web host or mailbox takes each mail and delivers it. A *relay* is such a server that accepts mails without a login, mostly in your own network.
+
+**Directly** is for experts: Kasmin itself delivers each mail to the recipient's mail server. For that your server needs:
+
+- an open **port 25** to the outside (web hosting and most cloud providers block it),
+- an **SPF** record in the DNS of your domain that names your server as allowed to send,
+- a **DMARC** record that says what recipients do with mails that fail the checks,
+- preferably a **DKIM** signature (below), and a reverse name (PTR) of the server's address that matches it.
+
+The *System status* checks SPF, DMARC and DKIM of your sender domain and proposes missing records.
+
 ## Example
 
 Musikverein Musterdorf sends through the mailbox `office@example.org` at its hosting company: server `mail.example.org`, encryption STARTTLS, port 587, sender “Musikverein Musterdorf”.
@@ -26,7 +37,7 @@ Musikverein Musterdorf sends through the mailbox `office@example.org` at its hos
 3. Choose **Mail server** under *Send through*. Enter *Server*, *Port*, *Encryption*, *User name* and *Password*. With SSL/TLS the port is usually 465, with STARTTLS 587. Kasmin always checks the certificate. A relay without a login (e.g. in your own network) works too: leave user name and password empty.
 4. Optional **IMAP**: then Kasmin can put a copy of every sent mail in the *Folder for sent mails* (e.g. `Sent`) and recognise which mails were undeliverable.
 5. Under *Sending limits* enter how many mails your provider allows *per minute*, *per hour* and *per day*. Mails over the limit go out in the next run.
-6. Save and click **Test mail**. You get *Test mail sent.* or the reason for the failure.
+6. Save and click **Test mail**. You see where it went, or the reason for the failure. While the mail test mode is on, the test mail goes to the test address too; the subject names the recipient you entered.
 
 To try things out there is the mail test mode: [Use the test mode](../communication/mail.md#use-the-test-mode).
 

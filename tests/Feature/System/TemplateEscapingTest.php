@@ -23,7 +23,7 @@ class TemplateEscapingTest extends TestCase
         'install/show.blade.php' => ['$stepBar'],
         // The consent with the link to the privacy policy – PublicForms::privacyConsentHtml(), an HtmlString of escaped parts (http/https only).
         'public/checkbox.blade.php' => ['$text'],
-        'filament/person-overview.blade.php' => ["\$links(\$o['guardians']) ?: '–'", "\$links(\$o['children']) ?: '–'"],
+        'filament/person-overview.blade.php' => ["\$links(\$o['guardians'])", "\$links(\$o['children'])"],
     ];
 
     public function test_no_template_puts_a_text_into_javascript_with_html_escaping_or_prints_unchecked_markup(): void

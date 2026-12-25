@@ -43,7 +43,7 @@ class GlossaryTermsTest extends TestCase
         // The list of an event holds all registrations, also on the waiting list.
         $this->assertSame('Anmeldungen', $de('admin.event.participants'));
         // "anzeigen", "… anlegen" and "Suchen" – also in the texts of Filament.
-        $this->assertSame('R1 anzeigen', $de('filament-panels::resources/pages/view-record.title', 'R1'));
+        $this->assertSame('R1', $de('filament-panels::resources/pages/view-record.title', 'R1'));
         $this->assertSame('Person anlegen', $de('filament-panels::resources/pages/create-record.title', 'Person'));
         $this->assertSame('Person anlegen', $de('filament-actions::create.single.label', 'Person'));
         $this->assertSame('Anlegen', $de('filament-panels::resources/pages/create-record.form.actions.create.label'));

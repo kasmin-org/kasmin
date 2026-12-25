@@ -30,7 +30,7 @@ user interface.
 - **Help texts:** one sentence, with an example if needed; more behind *More*. No logical operators (AND/OR) but words
   ("Alle zusammen", "Nur wer beides ist") or a preview in words ("Geht an 27 Erziehungsberechtigte …").
 - **Placeholders** fit the field ("Mailvorlage wählen", "Alle" for filters), never "Select an option".
-- **Titles** name the record in full ("Julian Baumgartner bearbeiten", "R1 anzeigen").
+- **Titles** name the record in full ("Julian Baumgartner bearbeiten"); the page that shows a record has its name alone ("R1").
 - All texts are in `lang/de` and `lang/en`; new standard texts of Filament are adapted in `lang/vendor`.
 
 ## 3. Forms

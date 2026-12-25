@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Filament\Support\DateField;
 use App\Filament\Support\ListDefaults;
 use App\Filament\Support\PrimaryButtons;
+use App\Filament\Support\RevealablePasswords;
 use App\Filament\Support\Switches\TimedNotification;
 use App\Filament\Support\Uploads;
 use App\Http\Middleware\RequiresAccounting;
@@ -210,6 +211,8 @@ class AppServiceProvider extends ServiceProvider
         FilamentTimezone::set(fn (): string => LocalTime::timezone());
         // Text fields hand over their value without spaces at its beginning and end (Livewire skips TrimStrings).
         TrimInput::configureAdmin();
+        // Opening a form with a password field is no change (no "unsaved changes").
+        RevealablePasswords::configure();
         // Every upload field takes only a new upload or a file of its record.
         Uploads::configure();
         // An empty cell of a clickable row is a link without text (axe-core link-name, WCAG 2.2 AA): show a dash instead.

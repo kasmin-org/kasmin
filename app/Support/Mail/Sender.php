@@ -273,21 +273,29 @@ class Sender
 
     /**
      * Sends a test mail at once, from the sender of the account. Through a mail server it is the check of the installer, with its
-     * time limits and with what is wrong in plain words.
+     * time limits and with what is wrong in plain words. As every mail, it goes to the test address while the mail test mode
+     * is on, with the entered address in the subject.
+     *
+     * @return string the address the mail went to
      *
      * @throws SmtpCheckFailed
      */
-    public function test(MailAccount $account, string $to): void
+    public function test(MailAccount $account, string $to): string
     {
         $from = filled($account->from_address) ? $account->from_address : config()->string('mail.from.address');
         [$subject, $text] = [(string) __('admin.mail.test_subject'), (string) __('admin.mail.test_text', ['name' => $account->name])];
+        if (($testAddress = self::testAddress()) !== null) {
+            [$to, $subject] = [$testAddress, '[TEST → '.$to.'] '.$subject];
+        }
         if ($account->isDirect()) {
             $this->sendDirect((new Email)->from($from)->to($to)->subject($subject)->text($text), $to);
 
-            return;
+            return $to;
         }
         app(SmtpCheck::class)->check(['host' => $account->smtp_host, 'port' => $account->smtp_port ?? MailEncryption::PORTS[MailEncryption::normal($account->smtp_encryption)],
             'encryption' => MailEncryption::normal($account->smtp_encryption), 'username' => $account->smtp_username, 'password' => $account->smtp_password, 'from_address' => $from, 'from_name' => null], $to, $subject, $text);
+
+        return $to;
     }
 
     private function withinRateLimits(MailAccount $account): bool

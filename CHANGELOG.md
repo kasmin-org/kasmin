@@ -119,6 +119,13 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   without a mail server is shown as a warning.
 - **First administrator:** first and last name are two fields. `kasmin:install` takes `--admin-first-name` and `--admin-last-name`
   instead of `--admin-name`, containers `KASMIN_ADMIN_FIRST_NAME` and `KASMIN_ADMIN_LAST_NAME` instead of `KASMIN_ADMIN_NAME`.
+- **The page of a person** uses the full width and shows only what is filled in; one line names what is missing, and a child
+  without a legal guardian gets a hint. The page that shows a record is titled with its name alone.
+- **E-mail sending in one column** with short texts; proposed servers are clicked, the explanations are in
+  [Setting up e-mail sending](docs/installation/mail-server.md).
+- **The test mail keeps to the mail test mode**: it goes to the test address, and the dialog and the message say so.
+- **A new mailing explains its name**: it is only for the list, with three examples.
+- **No false "Unsaved changes"** on opening the e-mail sending page or a standard mail template with a list.
 - **Open invoices of the system used before can be taken over** with their old number, date and due date (*Finance → Invoices → Take over
   open invoice*, `POST /invoices/opening`, MCP `take_over_invoice`): nothing is sent, Kasmin's own numbering stays, a part paid there can be
   given. They book no income – the open amount is a receivable of the opening, a payment books bank to receivables – and are otherwise

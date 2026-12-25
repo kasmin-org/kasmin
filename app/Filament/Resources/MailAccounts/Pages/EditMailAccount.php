@@ -102,11 +102,14 @@ class EditMailAccount extends EditRecord
     {
         return [
             Action::make('test')->label(__('admin.mail.test'))->modalSubmitActionLabel(__('admin.do.test_mail'))->icon('heroicon-o-paper-airplane')
+                // With the mail test mode on, the dialog says where the mail really goes.
+                ->modalDescription(fn () => ($address = Sender::testAddress()) !== null ? __('admin.mail.test_redirect', ['address' => $address]) : null)
                 ->schema([TextInput::make('to')->label(__('admin.mail.test_to'))->email()->required()->default(fn () => auth()->user()?->getAttribute('email'))])
                 ->action(function (array $data) {
                     try {
-                        app(Sender::class)->test($this->account(), (string) $data['to']);
-                        Notification::make()->title(__('admin.mail.test_ok'))->success()->send();
+                        $sentTo = app(Sender::class)->test($this->account(), (string) $data['to']);
+                        $redirected = Sender::testAddress() !== null;
+                        Notification::make()->title(__($redirected ? 'admin.mail.test_ok_redirected' : 'admin.mail.test_ok', ['address' => e($sentTo)]))->success()->send();
                     } catch (SmtpCheckFailed $e) {
                         Notification::make()->title(__('admin.mail.test_failed'))->body(e($e->sentence()).'<br><br>'.e(__('mail.technical_details').': '.$e->getMessage()))->danger()->send();
                     } catch (Throwable $e) {

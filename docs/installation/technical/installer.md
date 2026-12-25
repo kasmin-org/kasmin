@@ -31,7 +31,7 @@ Kasmin is set up (`.env` and `storage/app/private/kasmin-configured.txt`), `setu
 - **7** a [template](#templates) and the [accounting](#accounting) (preselected: *No, only invoices*), then *Install*.
 
 *Install* sets up the database in stages (*Setting up the database 4/9*, the content last, in one transaction), because web hosting and
-proxies stop requests early. Until then the answers are in `storage/app/private/install-running.json`; while the file exists, the
+proxies stop requests early. One request runs at most a tenth of the migrations and starts no new one after 6 seconds. Until then the answers are in `storage/app/private/install-running.json`; while the file exists, the
 database counts as not installed, and reloading goes on where it stopped. *Open Kasmin* on the last page logs in the first person with
 administrator rights (once, for one hour, only in this browser).
 

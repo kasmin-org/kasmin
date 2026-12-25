@@ -92,6 +92,25 @@ class StagedInstallationTest extends TestCase
         $this->get('/install')->assertRedirect('/');
     }
 
+    /** A tenth of the migrations of the start per request, however much time is left – the same number for every request. */
+    public function test_a_request_runs_at_most_a_tenth_of_the_migrations_of_the_start(): void
+    {
+        StagedInstallation::$budget = 600.0;
+        $this->begin();
+        $first = $this->postJson('/install/run')->assertOk();
+        $total = $first->json('total');
+        $this->assertIsInt($total);
+        $each = (int) ceil($total / 10);
+        $this->assertSame($each, $first->json('done'));
+
+        // 25 open migrations at the start: three per request, also when fewer are left.
+        $state = json_decode((string) file_get_contents(StagedInstallation::file()), true);
+        $this->assertIsArray($state);
+        $this->assertSame($total, $state['open_at_start']);
+        file_put_contents(StagedInstallation::file(), json_encode(['open_at_start' => 25] + $state));
+        $this->assertSame($each + min(3, $total - $each), $this->postJson('/install/run')->json('done'));
+    }
+
     /** The last page has the only login. It comes again when its answer was lost, and without JavaScript – for this browser, until it was used. */
     public function test_the_last_page_is_shown_again_until_its_login_was_used(): void
     {
@@ -197,7 +216,10 @@ class StagedInstallationTest extends TestCase
         $this->app->instance(Installer::class, $failing);
         $this->app->forgetInstance(StagedInstallation::class);
 
-        $this->assertSame('content', $this->postJson('/install/run')->json('phase'), 'all migrations within the budget');
+        do { // a tenth of the migrations per request
+            $phase = $this->postJson('/install/run')->json('phase');
+        } while ($phase === 'migrate');
+        $this->assertSame('content', $phase, 'the content has a request of its own');
         $this->postJson('/install/run')->assertStatus(500)->assertJson(['phase' => 'error']);
         $this->assertTrue(StagedInstallation::running());
         $this->assertSame(0, DB::table('people')->count(), 'rolled back');

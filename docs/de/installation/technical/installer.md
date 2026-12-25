@@ -30,7 +30,7 @@ Ist Kasmin eingerichtet (`.env` und `storage/app/private/kasmin-configured.txt`)
 - **7** eine [Vorlage](#vorlagen) und die [Buchhaltung](#buchhaltung) (vorgewählt: *Nein, nur Rechnungen*), dann *Installieren*.
 
 *Installieren* richtet die Datenbank in Etappen ein (*Datenbank einrichten 4/9*, zuletzt die Inhalte in einer Transaktion), weil
-Webhosting und Proxys Anfragen früh abbrechen. Die Antworten liegen bis dahin in `storage/app/private/install-running.json`; solange
+Webhosting und Proxys Anfragen früh abbrechen. Eine Anfrage führt höchstens ein Zehntel der Migrationen aus und beginnt nach 6 Sekunden keine neue mehr. Die Antworten liegen bis dahin in `storage/app/private/install-running.json`; solange
 die Datei besteht, gilt die Datenbank als nicht installiert, und ein Neuladen macht dort weiter. *Kasmin öffnen* auf der letzten Seite
 meldet die erste Person mit Administrationsrechten an (einmal, eine Stunde lang, nur in diesem Browser).
 

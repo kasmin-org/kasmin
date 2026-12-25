@@ -12,7 +12,7 @@ use Throwable;
 
 /**
  * The web installer creates the database in stages, like the set-up script downloads the package in step 3: each
- * request runs the migrations for a few seconds (BUDGET; at least one), the page shows "Setting up the database 5/9", then one
+ * request runs some migrations (about a tenth of them, no new one after BUDGET seconds; at least one), the page shows "Setting up the database 5/9", then one
  * request creates the content (settings, roles, standard content, the first person with administration rights, the mail server –
  * in one transaction). Before, one request did everything and took minutes on shared hosting; Cloudflare and many proxies stop
  * a request after 100 seconds.
@@ -101,7 +101,7 @@ final class StagedInstallation
             }
             [$pending, $total] = $this->pending();
             if ($pending !== []) {
-                $this->migrateFor($pending, $budget);
+                $this->migrateFor($pending, $budget, $this->perRequest(count($pending)));
                 $left = count($this->pending()[0]);
 
                 return ['phase' => $left === 0 ? 'content' : 'migrate', 'done' => $total - $left, 'total' => $total];
@@ -113,6 +113,21 @@ final class StagedInstallation
             flock($lock, LOCK_UN);
             fclose($lock);
         }
+    }
+
+    /**
+     * How many migrations one request runs at most: a tenth of those that were open when the installation began, so that
+     * the page gets about ten answers and its bar fills evenly. Kept with the answers, the same for every request.
+     */
+    private function perRequest(int $pending): int
+    {
+        $state = self::read();
+        if (! is_int($state['open_at_start'] ?? null)) {
+            $state['open_at_start'] = $pending;
+            self::write($state);
+        }
+
+        return max(1, (int) ceil($state['open_at_start'] / 10));
     }
 
     /** Whether the file is still there – asked again after the wait for the lock (another request may have ended it). */
@@ -143,18 +158,18 @@ final class StagedInstallation
     }
 
     /**
-     * Runs migrations one by one until the budget is used (at least one).
+     * Runs migrations one by one until the budget is used or $limit ran (at least one).
      *
      * @param  list<string>  $pending
      */
-    private function migrateFor(array $pending, float $budget): void
+    private function migrateFor(array $pending, float $budget, int $limit): void
     {
         $start = microtime(true);
         $repository = $this->migrator->getRepository();
         if (! $repository->repositoryExists()) {
             $repository->createRepository();
         }
-        foreach ($pending as $file) {
+        foreach (array_slice($pending, 0, $limit) as $file) {
             // MariaDB and MySQL keep the tables of a migration that was stopped half way. prepare() refuses to begin with any of
             // these tables in the database, so what is there was made by the stage before.
             Tables::drop(Tables::createdBy($file));

@@ -2,8 +2,8 @@
 
 ## What is it for?
 
-Every child in Kasmin has **exactly one legal guardian**. The guardian registers the child, pays for it, changes its data and safety
-sheet and sees it in the portal. The other mother or father is an **emergency contact** of the child, without access to the child. Kasmin does
+Every child in Kasmin has **exactly one legal guardian**. The guardian registers the child, pays for it, changes its data and health
+form and sees all that in the portal. The other mother or father is an **emergency contact** of the child, without access to the child. Kasmin does
 not store families: a family is a legal guardian with their children.
 
 ## When do I use it, when something else?
@@ -65,13 +65,13 @@ The legal guardian is automatically the first emergency contact of their childre
 - Contacts of the **legal guardian** (grandparents, neighbours) apply to them and all their children.
 
 ```text
-  Safety sheet of Tim
+  Health form of Tim
   1. Petra Lindner  (legal guardian)  ← automatic
   2. Georg Lindner  (legal guardian)  ← contact of Tim only
   3. Grandma Lindner (grandmother)    ← entered by Petra, for all her children
 ```
 
-**Where:** in the portal under *Emergency contacts* and in the safety sheet (*For me and all my children* or *Only for Tim*); in the administration
+**Where:** in the portal under *Emergency contacts* and in the health form (*For me and all my children* or *Only for Tim*); in the administration
 on the page of the person in the section *Emergency contacts* (only with the right for health data). The note on a contact is seen only by you in the
 administration, never in the portal. If a contact has no phone number, for example after an import, the portal asks for it.
 
@@ -120,7 +120,7 @@ allotment society, Kasmin with **off** is an ordinary club management: no sectio
 every person fills in their own forms. Date of birth, age limits and waitlists stay. The import then refuses rows with legal guardians.
 
 **Switching off** works only while nobody has a running legal guardian; otherwise Kasmin names the number of links, which you end on the pages of
-the people first. **Switching on** always works. Nothing is deleted. While it is on, two buttons stand below: **Create children content** (safety sheet,
+the people first. **Switching on** always works. Nothing is deleted. While it is on, two buttons stand below: **Create children content** (health form,
 event template *Event for children*) and **Create camp content** (plus vaccinations, swimming, the template *Camp (children, overnight)* with sibling discount); they create only what is missing.
 
 ## Typical mistakes

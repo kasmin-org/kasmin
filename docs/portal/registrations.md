@@ -53,5 +53,5 @@ invoice ([Invoices](../money/invoices.md#what-a-cancellation-of-the-registration
 ## Related topics
 
 - [Children](children.md)
-- [Forms and safety sheet](forms.md)
+- [Forms and health form](forms.md)
 - [Invoices and payments](invoices.md)

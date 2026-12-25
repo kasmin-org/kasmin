@@ -112,7 +112,7 @@ Schritt 7 fragt, womit Sie beginnen. Jede Vorlage enthält die vorige.
 | | Verein (`club`) | + Verein mit Kindern (`children`) | + Ferienlager (`camp`) |
 |---|---|---|---|
 | Kinder und Erziehungsberechtigte | aus | an | an |
-| Sicherheitsblatt | – | kurz (Versicherung, Ernährung, Allergien, Medikamente, Fotos) | ausführlich (auch Impfungen, Schwimmen) |
+| Gesundheitsbogen | – | kurz (Versicherung, Ernährung, Allergien, Medikamente, Fotos) | ausführlich (auch Impfungen, Schwimmen) |
 | Sonst | *Mitgliedsnummer* (`M-0001`); Mitgliedsarten Ordentliches, Außerordentliches, Ehrenmitglied; Vorlagen für Veranstaltung mit Anmeldung, Treffen, Generalversammlung; Standard-Automationen (aus) | Veranstaltung für Kinder | Vorlage Ferienlager (Rollen nach Alter, Anzahlung, Geschwisterrabatt) |
 
 Immer angelegt, auch bei *Ohne Standardinhalte* (`none`): Rollen, Kontenplan, Vorlagen für Rechnungen und Briefe, Registrierungsformular.

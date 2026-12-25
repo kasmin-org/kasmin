@@ -1,6 +1,6 @@
-# Forms and safety sheet
+# Forms and health form
 
-Your club can ask for details that stay the same from year to year in **forms**: for example a **safety sheet** (insurance,
+Your club can ask for details that stay the same from year to year in **forms**: for example a **health form** (insurance,
 allergies, medication, swimming, consent to photos) or the journey. You fill them in once and confirm them when the club asks
 for it – usually once a year.
 
@@ -8,7 +8,7 @@ Forms for a child are on the page of the child under **Information**, your own u
 state.
 
 *Still missing* means: never filled in. *Please confirm*: filled in, but the confirmation is due. *Confirmed*: up to date. For
-the first two the overview shows a task like *Safety sheet of Kim is missing or has to be confirmed*.
+the first two the overview shows a task like *Health form of Kim is missing or has to be confirmed*.
 
 ## How to do it
 
@@ -25,10 +25,10 @@ changed, never the values.
 With choice questions, *None* is a real answer and different from an empty field. A mandatory consent must be answered with
 *Yes*.
 
-### Understand the safety sheet
+### Understand the health form
 
-The safety sheet contains health data. It is stored **encrypted**, only the people responsible for safety see it, and every
-view is logged. It never appears in mails. Your [emergency contacts](emergency-contacts.md) are on the sheet as well.
+The health form contains health data. It is stored **encrypted**, only the people responsible for safety see it, and every
+view is logged. It never appears in mails. Your [emergency contacts](emergency-contacts.md) are on the form as well.
 
 ### Answer the questions of an event
 

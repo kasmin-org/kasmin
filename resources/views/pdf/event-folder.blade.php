@@ -20,13 +20,13 @@
 </head>
 <body>
 <div class="footer">{{ __('lists.confidential') }} · {{ $event->title }} · {{ \App\Support\LocalTime::local($at ?? now())?->isoFormat('LLL') }}</div>
-@foreach ($sheets as $sheet)
+@foreach ($pages as $page)
 <div class="page">
-    <h1>{{ $sheet['person']->fullName() }}</h1>
-    <div>{{ $sheet['person']->birth_date?->isoFormat('LL') ?? '–' }} · {{ __('admin.person.age') }} {{ $sheet['person']->ageAt($event->ageReferenceDate()) ?? '–' }} · {{ $event->title }} <span class="secret">· {{ __('lists.confidential') }}</span></div>
+    <h1>{{ $page['person']->fullName() }}</h1>
+    <div>{{ $page['person']->birth_date?->isoFormat('LL') ?? '–' }} · {{ __('admin.person.age') }} {{ $page['person']->ageAt($event->ageReferenceDate()) ?? '–' }} · {{ $event->title }} <span class="secret">· {{ __('lists.confidential') }}</span></div>
     <h2>{{ __('forms.emergency_contacts') }}</h2>
-    <table>@foreach ($sheet['contacts'] as $c)<tr><td class="l">{{ $c['name'] }}@if ($c['relation'] !== '') ({{ $c['relation'] }})@endif</td><td>{{ $c['phone'] !== '' ? $c['phone'] : $c['email'] }}</td></tr>@endforeach</table>
-    @foreach ($sheet['forms'] as $f)
+    <table>@foreach ($page['contacts'] as $c)<tr><td class="l">{{ $c['name'] }}@if ($c['relation'] !== '') ({{ $c['relation'] }})@endif</td><td>{{ $c['phone'] !== '' ? $c['phone'] : $c['email'] }}</td></tr>@endforeach</table>
+    @foreach ($page['forms'] as $f)
         <h2>{{ $f['title'] }} – {{ $f['status'] }}</h2>
         <table>@foreach ($f['fields'] as $row)<tr><td class="l">{{ $row['label'] }}</td><td @class(['changed' => $row['changed']])>{{ $row['value'] }}</td></tr>@endforeach</table>
     @endforeach

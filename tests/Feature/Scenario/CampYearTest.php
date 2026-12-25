@@ -70,7 +70,7 @@ class CampYearTest extends TestCase
         $this->depositInvoices();
         $this->paymentRemindersAndReleasedPlace();
         $this->balanceInvoicesWithSiblingDiscount();
-        $this->safetySheet();
+        $this->healthForm();
         $this->listsBeforeTheCamp();
         $this->afterTheCamp();
         $this->nextCamp();
@@ -284,14 +284,14 @@ class CampYearTest extends TestCase
         $this->assertSame(0, Invoice::query()->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->count());
     }
 
-    /** Step 5: one safety sheet is filled in; the others are reminded. */
-    private function safetySheet(): void
+    /** Step 5: one health form is filled in; the others are reminded. */
+    private function healthForm(): void
     {
         $this->travelTo(Carbon::parse('2027-06-10 12:00'));
-        $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
+        $healthForm = Form::query()->where('key', 'health_form')->firstOrFail();
         $alder = $this->children['Alder'];
         $this->logIn('ash@example.org');
-        $url = '/portal/children/'.$alder->public_id.'/forms/'.self::formId('safety_sheet');
+        $url = '/portal/children/'.$alder->public_id.'/forms/'.self::formId('health_form');
         $this->get($url)->assertOk()->assertSee('Known allergies')->assertSee('Alex Ash');
         $this->post($url, ['values' => [
             'diet' => 'Vegetarian', 'intolerances' => 'None', 'allergies' => self::yes('Peanuts'), 'medical_needs' => 'None',
@@ -299,8 +299,8 @@ class CampYearTest extends TestCase
         ]])->assertSessionHasNoErrors()->assertRedirect('/portal/children/'.$alder->public_id);
         $this->get('/portal/children/'.$alder->public_id)->assertSee('Confirmed');
         $this->post('/logout');
-        $this->assertSame('confirmed', app(Forms::class)->status($sheet, $alder));
-        $this->assertSame(0, $this->mails('ash', 'Thank you: safety sheet confirmed'), 'no mail carries the answers of a form');
+        $this->assertSame('confirmed', app(Forms::class)->status($healthForm, $alder));
+        $this->assertSame(0, $this->mails('ash', 'Thank you: health form confirmed'), 'no mail carries the answers of a form');
 
         $this->travelTo(Carbon::parse('2027-06-10 19:00'));
         $this->tick();
@@ -308,13 +308,13 @@ class CampYearTest extends TestCase
         $labels = array_column($run->plan, 'label');
         sort($labels);
         $this->assertSame(['Aspen Ash', 'Cy Cedar'], $labels, 'only children without a sheet (families have no stored name)');
-        $request = $this->mail('ash', 'Please fill in or confirm “Safety sheet”%');
+        $request = $this->mail('ash', 'Please fill in or confirm “Health form”%');
         $this->assertStringContainsString('Aspen', $request->html);
         $this->assertStringNotContainsString('Alder', $request->html);
         $this->assertStringNotContainsString('Peanuts', $request->html);
-        $this->assertSame(1, $this->mails('cedar', 'Please fill in or confirm “Safety sheet”%'));
-        $this->assertSame(0, $this->mails('dogwood', '%safety sheet%'), 'not for the waitlist');
-        $this->assertSame(0, $this->mails('birch', '%safety sheet%'), 'not for cancelled registrations');
+        $this->assertSame(1, $this->mails('cedar', 'Please fill in or confirm “Health form”%'));
+        $this->assertSame(0, $this->mails('dogwood', '%health form%'), 'not for the waitlist');
+        $this->assertSame(0, $this->mails('birch', '%health form%'), 'not for cancelled registrations');
     }
 
     /** Step 6: lists for the team. */

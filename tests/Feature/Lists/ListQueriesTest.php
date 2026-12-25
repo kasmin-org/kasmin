@@ -18,7 +18,7 @@ use App\Support\Install\Defaults;
 use App\Support\Lists\AttendanceList;
 use App\Support\Lists\EventFolder;
 use App\Support\Lists\EventLists;
-use App\Support\Lists\MissingSheets;
+use App\Support\Lists\MissingForms;
 use App\Support\Lists\OwnLists;
 use App\Support\People\EmergencyContacts;
 use App\Support\People\Guardianships;
@@ -44,7 +44,7 @@ class ListQueriesTest extends TestCase
 
     private Event $earlier;
 
-    private Form $sheet;
+    private Form $healthForm;
 
     private Form $questions;
 
@@ -65,7 +65,7 @@ class ListQueriesTest extends TestCase
         $this->earlier = $this->event('Camp 2026', '2026-08-01', '2026-08-08');
         $this->event = $this->event('Camp 2027', '2027-08-01', '2027-08-08', ['bus_seats' => 60]);
         $this->event->roles()->update(['registration_form_id' => $this->questions->id, 'event_membership_type_id' => $type->id]);
-        $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        $this->healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
         $this->group = Group::query()->create(['name' => 'Choir', 'kind' => 'manual']);
         $travel = Form::query()->create(['name' => 'Journey', 'kind' => 'person', 'track_missing' => true]);
         $travel->fields()->create(['key' => 'how', 'label' => 'How', 'type' => 'text', 'sort' => 1]);
@@ -122,7 +122,7 @@ class ListQueriesTest extends TestCase
     private function answer(Person $person, mixed $allergies, ?Person $guardian = null): void
     {
         $insured = $guardian === null ? [] : ['co_insured_with' => $guardian->fullName(), 'co_insured_number' => '1234 010180'];
-        app(Forms::class)->save($this->sheet, $person, $insured + ['diet' => 'Vegan', 'allergies' => $allergies, 'intolerances' => 'None', 'medical_needs' => 'None', 'swimmer' => 'Yes', 'photos_internal' => 'yes', 'photos_public' => 'no'], null);
+        app(Forms::class)->save($this->healthForm, $person, $insured + ['diet' => 'Vegan', 'allergies' => $allergies, 'intolerances' => 'None', 'medical_needs' => 'None', 'swimmer' => 'Yes', 'photos_internal' => 'yes', 'photos_public' => 'no'], null);
     }
 
     /** @return array<string, Closure(): mixed> */
@@ -140,8 +140,8 @@ class ListQueriesTest extends TestCase
 
         return $build + [
             'attendance with every column' => fn (): mixed => $attendance->build($event(), null, ['columns' => array_keys($attendance->columns($this->event)), 'groups' => [$this->group->id], 'members' => true]),
-            'folder' => fn (): mixed => app(EventFolder::class)->sheets($event()),
-            'families to remind' => fn (): mixed => app(MissingSheets::class)->labels($event()),
+            'folder' => fn (): mixed => app(EventFolder::class)->pages($event()),
+            'families to remind' => fn (): mixed => app(MissingForms::class)->labels($event()),
             'dashboard' => fn (): mixed => app(DashboardData::class)->forms(),
         ];
     }

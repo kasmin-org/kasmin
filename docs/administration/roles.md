@@ -81,7 +81,7 @@ people. A login alone gives no rights: Somebody who is only in the team of an ev
 
 **The auditor.** This role is meant for the people who check the finances every year ([Accounting](../accounting/reports.md)). It reads
 bookings with their receipts, periods, reports, the report pack and the export for the tax adviser, invoices, payments, expense claims
-and the finance log. It sees no pages of people, forms, safety sheets, mails and mailings, no privacy pages and no settings, and it cannot
+and the finance log. It sees no pages of people, forms, health forms, mails and mailings, no privacy pages and no settings, and it cannot
 search for people. Every opened receipt and every export is in the log.
 
 **E-mail sending.** Mail accounts (server, access, sender) are edited by administrators only, even when another role may edit *Settings*.
@@ -92,7 +92,7 @@ it, and only administrators delete such a person.
 
 ### Who sees health data?
 
-Health data are the answers of forms with *Contains health data* (e.g. the safety sheet), all *confidential* fields, the emergency contacts and the confidential lists of an event including the folder of the event ([Lists](../events/lists.md)).
+Health data are the answers of forms with *Contains health data* (e.g. the health form), all *confidential* fields, the emergency contacts and the confidential lists of an event including the folder of the event ([Lists](../events/lists.md)).
 
 - **Administrators** always see them.
 - **Everybody else** only with the permission *Health data* in one of their roles: *View* to read, *Edit* to change. The role *Health officer* has it from the start, the *Board* does not.

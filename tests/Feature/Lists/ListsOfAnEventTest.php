@@ -46,11 +46,11 @@ class ListsOfAnEventTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->mine = $this->event('My camp');
         $this->other = $this->event('Other camp');
-        $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        $healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
         foreach ([[$this->mine, 'Ann'], [$this->other, 'Ben']] as [$event, $name]) {
             $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => '2015-08-03']);
             Participation::query()->create(['event_id' => $event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
-            app(Forms::class)->save($sheet, $child, ['diet' => 'Vegan', 'allergies' => self::yes('Nuts of '.$name), 'intolerances' => 'None', 'medical_needs' => 'None', 'swimmer' => 'Yes'], null);
+            app(Forms::class)->save($healthForm, $child, ['diet' => 'Vegan', 'allergies' => self::yes('Nuts of '.$name), 'intolerances' => 'None', 'medical_needs' => 'None', 'swimmer' => 'Yes'], null);
         }
     }
 

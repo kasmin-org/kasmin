@@ -109,7 +109,7 @@ Step 7 asks what to begin with. Each template contains the previous one.
 | | Club (`club`) | + Club with children (`children`) | + Holiday camp (`camp`) |
 |---|---|---|---|
 | Children and guardians | off | on | on |
-| Safety sheet | – | short (insurance, diet, allergies, medication, photos) | detailed (also vaccinations, swimming) |
+| Health form | – | short (insurance, diet, allergies, medication, photos) | detailed (also vaccinations, swimming) |
 | Otherwise | *Member number* (`M-0001`); membership types Regular, Associate, Honorary member; templates for an event with registration, meeting, general assembly; standard automations (off) | event for children | template Holiday camp (roles by age, deposit, sibling discount) |
 
 Always created, also with *No standard content* (`none`): roles, chart of accounts, templates for invoices and letters, the registration

@@ -4,7 +4,7 @@
 
 The **lists** of an event are ready-made extracts for everyday use: who comes, who takes the bus, who signs, what the kitchen has to
 know. Every list can be viewed, printed as a PDF or downloaded as XLSX or CSV. The **event folder** is one page per child with emergency
-contacts and safety sheet, to take along.
+contacts and health form, to take along.
 
 ## When do I use it, when something else?
 
@@ -85,15 +85,15 @@ the template *General meeting* comes with the installation for clubs – and a q
 
 ### Make the event folder
 
-The folder shows one page per child with emergency contacts and the safety sheet, marked confidential. You see the button only with the
+The folder shows one page per child with emergency contacts and the health form, marked confidential. You see the button only with the
 right to the health data of the event.
 
 1. In the tab *Lists* under **Event folder**: up to 30 participants the button downloads the folder at once.
 2. With **more than 30 participants**: **Make event folder**. Kasmin builds it in the background in blocks; the row shows *Block 7 of 10*. Keep
    the page open and it goes faster; otherwise the cron job goes on ([Cron job](../installation/cron.md)). The bell at the top tells you when it is ready.
-3. **Download the event folder**. The file contains health data and is **deleted after 24 hours**. **Make it again** creates a fresh one after safety sheets changed.
+3. **Download the event folder**. The file contains health data and is **deleted after 24 hours**. **Make it again** creates a fresh one after health forms changed.
 
-Participants without a safety sheet that applies to them get no page; the row names their number. Every download is in the audit log.
+Participants without a health form that applies to them get no page; the row names their number. Every download is in the audit log.
 
 ### Change several rows at once
 

@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
  * Families whose forms asked for for events are missing or not confirmed, and the reminder to
  * selected ones.
  */
-class MissingSheets
+class MissingForms
 {
     /** A recipient is not reminded by hand again within this number of hours. */
     public const PAUSE_HOURS = 12;

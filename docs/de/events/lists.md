@@ -4,7 +4,7 @@
 
 Die **Listen** einer Veranstaltung sind fertige Auszüge für den Alltag: wer kommt, wer fährt im Bus, wer unterschreibt, was die
 Küche wissen muss. Jede Liste lässt sich ansehen, als PDF drucken oder als XLSX oder CSV herunterladen. Die **Mappe der
-Veranstaltung** ist eine Seite je Kind mit Notfallkontakten und Sicherheitsblatt, zum Mitnehmen.
+Veranstaltung** ist eine Seite je Kind mit Notfallkontakten und Gesundheitsbogen, zum Mitnehmen.
 
 ## Wann nehme ich es, wann etwas anderes?
 
@@ -90,7 +90,7 @@ einer eigenen Frage *Ich bevollmächtige …* ([Formulare](forms.md#fragen-einer
 
 ### Die Mappe der Veranstaltung erstellen
 
-Die Mappe zeigt je Kind eine Seite mit Notfallkontakten und dem Sicherheitsblatt, als vertraulich gekennzeichnet. Sie sehen den
+Die Mappe zeigt je Kind eine Seite mit Notfallkontakten und dem Gesundheitsbogen, als vertraulich gekennzeichnet. Sie sehen den
 Knopf nur mit dem Recht für die Gesundheitsdaten der Veranstaltung.
 
 1. Im Reiter *Listen* unter **Mappe der Veranstaltung**: bis 30 Teilnehmende lädt der Knopf die Mappe sofort herunter.
@@ -98,9 +98,9 @@ Knopf nur mit dem Recht für die Gesundheitsdaten der Veranstaltung.
    zeigt *Block 7 von 10*. Lassen Sie die Seite offen, dann geht es schneller; sonst macht der Cronjob weiter
    ([Cronjob](../installation/cron.md)). Die Glocke oben meldet, wenn sie fertig ist.
 3. **Mappe der Veranstaltung herunterladen**. Die Datei enthält Gesundheitsdaten und wird **nach 24 Stunden gelöscht**. **Neu erstellen**
-   macht eine frische, wenn sich Sicherheitsblätter geändert haben.
+   macht eine frische, wenn sich Gesundheitsbögen geändert haben.
 
-Teilnehmende ohne ein Sicherheitsblatt, das für sie gilt, bekommen keine Seite; die Zeile nennt ihre Zahl. Jeder Download steht im
+Teilnehmende ohne einen Gesundheitsbogen, der für sie gilt, bekommen keine Seite; die Zeile nennt ihre Zahl. Jeder Download steht im
 Protokoll.
 
 ### Mehrere Zeilen auf einmal ändern

@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Who may edit forms must not get access to health data that way: once there are answers, only people with access to
- * the safety sheets may make a confidential field less confidential, rename or remove it, turn the safety sheet
+ * the health forms may make a confidential field less confidential, rename or remove it, turn the health form
  * into an ordinary form (no emergency contacts, no health data) or delete it – nor let a choice of a confidential field mean
  * "nothing to report": who chose it would no longer stand out on the kitchen list.
  */

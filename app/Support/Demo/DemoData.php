@@ -34,8 +34,8 @@ class DemoData
 {
     private Generator $faker;
 
-    /** The default safety sheet, false when the installation has none. */
-    private Form|false|null $sheet = null;
+    /** The default health form, false when the installation has none. */
+    private Form|false|null $healthForm = null;
 
     /**
      * The login address of a demo legal guardian: with the family and the guardian number, because two legal guardians of
@@ -94,9 +94,9 @@ class DemoData
                     $child->emergencyContacts()->create(['name' => $other->fullName(), 'relation' => $this->relation('legal_guardian', $locale),
                         'phone' => (string) $other->contactPoints()->where('type', 'phone')->value('value'), 'email' => $other->primaryEmail(), 'sort' => $sort]);
                 }
-                // Every second family has filled in the safety sheet, so the demo shows a prefilled sheet.
+                // Every second family has filled in the health form, so the demo shows a prefilled form.
                 if ($i % 2 === 0) {
-                    $this->safetySheet($child, $guardians[0], $locale, $i * 10 + $c);
+                    $this->healthForm($child, $guardians[0], $locale, $i * 10 + $c);
                 }
                 if (isset($types['associate'])) {
                     $child->memberships()->create(['membership_type_id' => $types['associate'], 'starts_on' => now()->subYears($this->faker->numberBetween(0, 4))->startOfYear()]);
@@ -133,13 +133,13 @@ class DemoData
     }
 
     /**
-     * A filled in and confirmed safety sheet of the default form, with answers of its own random generator (the other demo
+     * A filled in and confirmed health form of the default form, with answers of its own random generator (the other demo
      * data stay the same for a seed). Written directly: no notifications or webhooks for demo answers.
      */
-    private function safetySheet(Person $child, Person $guardian, string $locale, int $seed): void
+    private function healthForm(Person $child, Person $guardian, string $locale, int $seed): void
     {
-        $this->sheet ??= Form::query()->where('key', 'safety_sheet')->with('fields')->first() ?? false;
-        if ($this->sheet === false || $child->birth_date === null) {
+        $this->healthForm ??= Form::query()->where('key', 'health_form')->with('fields')->first() ?? false;
+        if ($this->healthForm === false || $child->birth_date === null) {
             return;
         }
         $faker = Faker::create($locale === 'en' ? 'en_GB' : 'de_AT');
@@ -160,10 +160,10 @@ class DemoData
             'swimmer' => $faker->randomElement($de ? ['Ja', 'Ja', 'Nein'] : ['Yes', 'Yes', 'No']), 'photos_internal' => 'yes', 'photos_public' => $faker->randomElement(['yes', 'no']),
             'notes' => $faker->boolean(75) ? null : ($de ? 'Schläft gern mit Nachtlicht.' : 'Likes to sleep with a night light.'),
         ];
-        $keys = $this->sheet->fields->pluck('key')->all();
+        $keys = $this->healthForm->fields->pluck('key')->all();
         FormResponse::query()->create([
-            'form_id' => $this->sheet->id, 'person_id' => $child->id, 'form_version' => $this->sheet->version,
-            'values' => app(Forms::class)->normalise($this->sheet, array_filter(array_intersect_key($values, array_flip($keys)), fn ($v) => $v !== null), $child),
+            'form_id' => $this->healthForm->id, 'person_id' => $child->id, 'form_version' => $this->healthForm->version,
+            'values' => app(Forms::class)->normalise($this->healthForm, array_filter(array_intersect_key($values, array_flip($keys)), fn ($v) => $v !== null), $child),
             'changed_keys' => [], 'confirmed_at' => now()->subDays($faker->numberBetween(30, 300)), 'confirmed_by_id' => $guardian->id,
         ]);
     }

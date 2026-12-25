@@ -11,7 +11,7 @@ Löschung zu verlangen. In Kasmin erledigen Sie das selbst, am Ende von **Meine 
 
 Sie bekommen die Datei `kasmin-data.json` mit allem, was über **Sie und Ihre Kinder** gespeichert ist: Personendaten,
 Kontaktdaten, Adressen, Mitgliedschaften, Anmeldungen, Antworten, Formulare, Einwilligungen und Rechnungen. Interne Notizen der
-Verwaltung fehlen. Sie enthält **vertrauliche Daten**, zum Beispiel die Sicherheitsblätter Ihrer Kinder:
+Verwaltung fehlen. Sie enthält **vertrauliche Daten**, zum Beispiel die Gesundheitsbögen Ihrer Kinder:
 Bewahren Sie sie sicher auf.
 
 ### Die Löschung beantragen

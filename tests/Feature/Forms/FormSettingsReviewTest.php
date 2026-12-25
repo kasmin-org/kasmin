@@ -11,7 +11,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Automations\Engine;
 use App\Support\Install\Defaults;
-use App\Support\Lists\MissingSheets;
+use App\Support\Lists\MissingForms;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * Reminders of several forms, older definition files of a safety sheet and the setting "Send
+ * Reminders of several forms, older definition files of a health form and the setting "Send
  * reminders" with an automation that names its form.
  */
 class FormSettingsReviewTest extends TestCase
@@ -61,11 +61,11 @@ class FormSettingsReviewTest extends TestCase
     /** Both forms use the general reminder: the pause of the button must not take the mail of the first form for the second one. */
     public function test_two_forms_with_the_same_reminder_template_are_both_reminded(): void
     {
-        Form::query()->where('key', 'safety_sheet')->update(['track_missing' => false]);
+        Form::query()->where('key', 'health_form')->update(['track_missing' => false]);
         $this->ownForm('Bike check', 50);
         $this->ownForm('Photo consent', 60);
         $this->child('Ash');
-        $missing = app(MissingSheets::class);
+        $missing = app(MissingForms::class);
 
         $result = $missing->remind($this->event, array_keys($missing->labels($this->event)));
 
@@ -81,7 +81,7 @@ class FormSettingsReviewTest extends TestCase
         $this->child('Birch');
         $automation = Automation::query()->where('key', 'form_reminders')->firstOrFail();
         $automation->update(['active' => true, 'mode' => 'automatic', 'config' => ['interval_days' => 7, 'max' => 4, 'window_days' => 60]]);
-        Form::query()->where('key', 'safety_sheet')->firstOrFail()->update(['track_missing' => false]);
+        Form::query()->where('key', 'health_form')->firstOrFail()->update(['track_missing' => false]);
 
         $this->travelTo(now()->setTime(19, 0));
         app(Engine::class)->tick();

@@ -68,7 +68,7 @@ class FormForm
                     ->hintIcon(...$hint('family_emergency_contacts')),
                 // The version is no field: every answer keeps it; the history of the form shows it.
             ]),
-            // What the safety sheet did by its key, as settings of every person form.
+            // What the health form did by its key, as settings of every person form.
             Section::make(__('admin.form.behaviour'))->columnSpanFull()->columns(['md' => 2])->visible(fn ($get) => $get('kind') !== 'registration')->schema([
                 Checkbox::make('health_data')->label(__('admin.form.health_data'))->hintIcon(...$hint('health_data')),
                 Checkbox::make('track_missing')->label(__('admin.form.track_missing'))->hintIcon(...$hint('track_missing')),

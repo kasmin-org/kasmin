@@ -11,7 +11,7 @@ deletion. In Kasmin you do this yourself, at the end of **My data**.
 
 You get the file `kasmin-data.json` with everything that is stored about **you and your children**: personal data, contact
 data, addresses, memberships, registrations, answers, forms, consents and invoices. Internal notes of the administration are
-missing. It contains **confidential data**, for example the safety sheets of your children: Keep it safe.
+missing. It contains **confidential data**, for example the health forms of your children: Keep it safe.
 
 ### Ask for the deletion
 

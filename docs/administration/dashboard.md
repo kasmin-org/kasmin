@@ -48,7 +48,7 @@ and **invoices** (by number, payment reference or paying person).
 
 ### View the portal of a person
 
-On the page of a person: **View the portal of this person** (administrators only, because safety sheets are visible too). The portal opens
+On the page of a person: **View the portal of this person** (administrators only, because health forms are visible too). The portal opens
 as the person sees it, read-only. A bar marks the preview and ends it. Start and end are in the [audit log](privacy.md#the-audit-log).
 
 ### Use the statistics

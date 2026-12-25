@@ -58,16 +58,16 @@ class FieldLabelsTest extends TestCase
     public function test_the_api_refuses_a_label_twice(): void
     {
         $token = ApiToken::issue($this->admin, 'test', ['people:read', 'settings:write', 'health:read'])['plain'];
-        $definition = $this->withToken($token)->getJson('/api/v1/forms/Safety%20sheet/definition')->assertOk()->json('data');
+        $definition = $this->withToken($token)->getJson('/api/v1/forms/Health%20form/definition')->assertOk()->json('data');
         $this->assertIsArray($definition);
         $fields = $definition['fields'];
         $fields[] = ['type' => 'text', 'label' => '  '.mb_strtoupper((string) $fields[0]['label']), 'confidential' => false];
-        $this->withToken($token)->putJson('/api/v1/forms/Safety%20sheet/definition', ['fields' => $fields] + $definition)->assertUnprocessable()->assertJsonValidationErrors('fields');
+        $this->withToken($token)->putJson('/api/v1/forms/Health%20form/definition', ['fields' => $fields] + $definition)->assertUnprocessable()->assertJsonValidationErrors('fields');
     }
 
     public function test_portal_addresses_use_the_number_of_the_form(): void
     {
-        $form = Form::query()->where('key', 'safety_sheet')->firstOrFail();
+        $form = Form::query()->where('key', 'health_form')->firstOrFail();
         $guardian = Person::factory()->create(['first_name' => 'Gia', 'last_name' => 'Guardian', 'birth_date' => '1980-01-01']);
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Guardian', 'birth_date' => now()->subYears(9)->toDateString()]);
         $child->guardians()->attach($guardian->id);
@@ -75,7 +75,7 @@ class FieldLabelsTest extends TestCase
         $this->assertStringEndsWith('/portal/children/'.$child->public_id.'/forms/'.$form->id, route('portal.form.edit', [$child->public_id, $form->id]));
         $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/'.$form->id)->assertOk();
         // The internal name no longer works and is not forwarded.
-        $this->get('/portal/children/'.$child->public_id.'/forms/safety_sheet')->assertNotFound();
-        $this->get('/portal/children/'.$child->public_id)->assertOk()->assertSeeHtml('/forms/'.$form->id)->assertDontSeeHtml('/forms/safety_sheet');
+        $this->get('/portal/children/'.$child->public_id.'/forms/health_form')->assertNotFound();
+        $this->get('/portal/children/'.$child->public_id)->assertOk()->assertSeeHtml('/forms/'.$form->id)->assertDontSeeHtml('/forms/health_form');
     }
 }

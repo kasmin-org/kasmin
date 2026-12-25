@@ -81,7 +81,7 @@ class NamesInsteadOfKeysTest extends TestCase
         Livewire::test(ManageMembershipTypes::class)->mountAction('create')->assertFormFieldExists('name')->assertFormFieldDoesNotExist('key');
         Livewire::test(ManageRoles::class)->mountAction('create')->assertFormFieldExists('name')->assertFormFieldDoesNotExist('key');
         $this->assertNoKeyField(Livewire::test(CreateForm::class)->assertFormFieldDoesNotExist('key'));
-        $this->assertNoKeyField(Livewire::test(EditForm::class, ['record' => Form::query()->where('key', 'safety_sheet')->value('id')])->assertFormFieldDoesNotExist('key'));
+        $this->assertNoKeyField(Livewire::test(EditForm::class, ['record' => Form::query()->where('key', 'health_form')->value('id')])->assertFormFieldDoesNotExist('key'));
         $this->assertNoKeyField(Livewire::test(CreateMailTemplate::class)->assertFormFieldDoesNotExist('key'));
         $this->assertNoKeyField(Livewire::test(EditMailTemplate::class, ['record' => MailTemplate::query()->where('key', 'invoice')->value('id')]));
         $this->assertNoKeyField(Livewire::test(CreateAutomation::class));
@@ -117,7 +117,7 @@ class NamesInsteadOfKeysTest extends TestCase
         $this->assertLessThanOrEqual(32, strlen((string) $two->installments()->create(['label' => $long, 'kind' => 'rest'])->key));
         // The software brings its own keys for its records.
         $this->assertTrue(Role::query()->where('key', 'administrator')->exists());
-        $this->assertSame('safety_sheet', Form::query()->where('key', 'safety_sheet')->value('key'));
+        $this->assertSame('health_form', Form::query()->where('key', 'health_form')->value('key'));
     }
 
     public function test_names_are_unique_in_the_admin_interface(): void
@@ -132,7 +132,7 @@ class NamesInsteadOfKeysTest extends TestCase
             ->assertHasTableActionErrors(['name']);
         Livewire::test(ManageRoles::class)->callTableAction('edit', $treasurer, data: ['name' => $treasurer->label(), 'is_admin' => true, 'scope' => 'all'])->assertHasNoTableActionErrors(); // its own name
 
-        Livewire::test(CreateForm::class)->fillForm(['name' => 'safety SHEET', 'kind' => 'person', 'active' => true])->call('create')->assertHasFormErrors(['name']);
+        Livewire::test(CreateForm::class)->fillForm(['name' => 'health FORM', 'kind' => 'person', 'active' => true])->call('create')->assertHasFormErrors(['name']);
         $newsletter = MailTemplate::query()->where('key', 'newsletter')->firstOrFail();
         Livewire::test(EditMailTemplate::class, ['record' => $newsletter->id])->fillForm(['name' => MailTemplate::query()->where('key', 'invoice')->firstOrFail()->label()])->call('save')->assertHasFormErrors(['name']);
         Livewire::test(CreateAutomation::class)->fillForm(['name' => Automation::query()->where('key', 'payment_reminders')->firstOrFail()->label()])->call('create')->assertHasFormErrors(['name']);
@@ -175,14 +175,14 @@ class NamesInsteadOfKeysTest extends TestCase
         $this->generalForm();
         /** @var list<array<string, mixed>> $forms */
         $forms = (array) $this->withToken($token)->getJson('/api/v1/forms')->assertOk()->json('data');
-        $sheet = collect($forms)->firstWhere('name', 'General information');
-        $this->assertIsArray($sheet);
-        $this->assertArrayNotHasKey('key', $sheet);
-        $field = $sheet['fields'][0];
+        $healthForm = collect($forms)->firstWhere('name', 'General information');
+        $this->assertIsArray($healthForm);
+        $this->assertArrayNotHasKey('key', $healthForm);
+        $field = $healthForm['fields'][0];
         $this->assertSame(['id', 'key', 'type', 'label'], array_slice(array_keys($field), 0, 4));
         $this->withToken($token)->patchJson("/api/v1/people/{$ann->public_id}/forms/".rawurlencode('general INFORMATION'), ['values' => [(string) $field['id'] => 'Train']])->assertOk()
-            ->assertJsonPath('data.form', $sheet['id'])->assertJsonPath('data.name', 'General information');
-        $this->withToken($token)->getJson("/api/v1/people/{$ann->public_id}/forms/{$sheet['id']}")->assertOk()->assertJsonPath('data.values.'.$field['key'].'.label', 'Train');
+            ->assertJsonPath('data.form', $healthForm['id'])->assertJsonPath('data.name', 'General information');
+        $this->withToken($token)->getJson("/api/v1/people/{$ann->public_id}/forms/{$healthForm['id']}")->assertOk()->assertJsonPath('data.values.'.$field['key'].'.label', 'Train');
     }
 
     public function test_a_number_is_a_name_when_no_record_has_that_id_and_accents_make_another_name(): void

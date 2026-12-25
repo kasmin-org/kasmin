@@ -27,7 +27,7 @@ class PortalPerson
         return $person;
     }
 
-    /** Only the administrator role: the preview shows everything the family sees, including safety sheets. */
+    /** Only the administrator role: the preview shows everything the family sees, including health forms. */
     public static function mayPreview(Person $person): bool
     {
         return $person->isAdministrator();

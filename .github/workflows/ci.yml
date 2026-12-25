@@ -285,7 +285,7 @@ jobs:
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
       # Fictitious families live through three seasons day by day: registrations, invoices, payments, reminders,
-      # cancellations, team, bus, groups, safety sheets, lists, closing, a weekend for adults. The job fails with the
+      # cancellations, team, bus, groups, health forms, lists, closing, a weekend for adults. The job fails with the
       # list of everything that went wrong (failed automations or mails, errors in the log, unfilled texts, pages that do not open).
       - run: vendor/bin/phpunit --group replay
         env: { DB_CONNECTION: sqlite, DB_DATABASE: ":memory:" }

@@ -158,7 +158,7 @@ class EventListsController extends ApiController
     }
 
     /**
-     * The event folder as PDF: one page per participant with emergency contacts and the safety sheet; person (public
+     * The event folder as PDF: one page per participant with emergency contacts and the health form; person (public
      * id) limits it to one participant. Scopes events:read and health:read; every download is in the audit log. A camp of
      * more than one block (0.49: 30 participants) is made in the background – POST /events/{event}/folder/jobs –;
      * here it answers 422 with error "too_large". One participant (one page) always works.

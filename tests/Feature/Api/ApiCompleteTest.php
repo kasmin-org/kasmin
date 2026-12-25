@@ -55,7 +55,7 @@ class ApiCompleteTest extends TestCase
         $p = Person::factory()->create()->public_id;
         $g = Group::query()->create(['name' => 'G', 'kind' => 'manual'])->id;
         foreach ([['get', '/groups'], ['post', '/groups'], ['get', '/groups/'.$g], ['patch', '/groups/'.$g], ['post', "/groups/$g/members"], ['delete', "/groups/$g/members/$p"], ['get', '/forms'], ['get', "/people/$p/forms"],
-            ['get', "/people/$p/forms/safety_sheet"], ['patch', "/people/$p/forms/safety_sheet"], ['get', '/mail-templates'], ['get', '/mail-templates/newsletter'], ['patch', '/mail-templates/newsletter'], ['post', '/mail-templates/newsletter/preview'],
+            ['get', "/people/$p/forms/health_form"], ['patch', "/people/$p/forms/health_form"], ['get', '/mail-templates'], ['get', '/mail-templates/newsletter'], ['patch', '/mail-templates/newsletter'], ['post', '/mail-templates/newsletter/preview'],
             ['get', '/mailings'], ['post', '/mailings'], ['get', '/settings'], ['patch', '/settings']] as [$method, $path]) {
             $this->withToken($none)->json($method, '/api/v1'.$path)->assertForbidden();
         }
@@ -79,9 +79,9 @@ class ApiCompleteTest extends TestCase
     public function test_confidential_form_values_need_the_health_scope(): void
     {
         $child = Person::factory()->create(['birth_date' => now()->subYears(10)->toDateString()]);
-        $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        app(Forms::class)->save($sheet, $child, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
-        $url = "/api/v1/people/{$child->public_id}/forms/{$sheet->id}";
+        $healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
+        app(Forms::class)->save($healthForm, $child, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
+        $url = "/api/v1/people/{$child->public_id}/forms/{$healthForm->id}";
         $normal = $this->withToken($this->token(['people:read', 'people:write']))->getJson($url)->assertOk();
         $this->assertStringNotContainsString('Nuts', (string) $normal->getContent());
         $normal->assertJsonPath('data.values.swimmer.label', 'Yes');
@@ -93,8 +93,8 @@ class ApiCompleteTest extends TestCase
         $this->withToken($this->token(['people:write', 'health:read']))->patchJson($url, ['values' => ['allergies' => self::yes('Wasps')]])->assertForbidden();
         $this->withToken($this->token(['people:write']))->patchJson($url, ['values' => ['swimmer' => 'maybe']])->assertUnprocessable();
         $this->withToken($this->token(['people:write', 'health:write']))->patchJson($url, ['values' => ['allergies' => self::yes('Wasps')]])->assertOk()->assertJsonPath('data.status', 'missing');
-        [$allergies, $swimmer] = [$sheet->fields()->where('key', 'allergies')->sole(), $sheet->fields()->where('key', 'swimmer')->sole()];
-        $this->assertSame(['allergies' => self::chosen($allergies, 'Yes, namely:', 'Wasps'), 'swimmer' => self::chosen($swimmer, 'Yes')], collect(app(Forms::class)->current($sheet, $child)?->values)->sortKeys()->all());
+        [$allergies, $swimmer] = [$healthForm->fields()->where('key', 'allergies')->sole(), $healthForm->fields()->where('key', 'swimmer')->sole()];
+        $this->assertSame(['allergies' => self::chosen($allergies, 'Yes, namely:', 'Wasps'), 'swimmer' => self::chosen($swimmer, 'Yes')], collect(app(Forms::class)->current($healthForm, $child)?->values)->sortKeys()->all());
         $this->assertStringNotContainsString('Wasps', (string) AuditEvent::query()->get()->toJson());
 
         $child->update(['birth_date' => now()->subYears(17)->toDateString()]);

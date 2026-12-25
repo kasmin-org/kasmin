@@ -84,7 +84,7 @@ interface because it does not finish on its large pages.
 ## Replay of two camp years
 
 `tests/Feature/Replay` plays three seasons day by day (sign-up, registrations, invoices, payments, reminders, cancellations, team, bus,
-groups, safety sheets, lists, closing) and fails with a list of everything that went wrong. It is not part of the normal suite:
+groups, health forms, lists, closing) and fails with a list of everything that went wrong. It is not part of the normal suite:
 
 ```
 vendor/bin/phpunit --group replay                       # fictitious families, a few minutes; own CI job

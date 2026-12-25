@@ -10,7 +10,7 @@ jeder Person hinzu. Sie stehen auf der Personenseite, als Spalte und Filter in d
 
 Kasmin hat zwei Arten, mehr über eine Person zu speichern. Den Unterschied zu Gruppen und Mitgliedschaften erklärt [Begriffe](../getting-started/terms.md).
 
-| | Stammdatenfeld | Formular (zum Beispiel das Sicherheitsblatt) |
+| | Stammdatenfeld | Formular (zum Beispiel der Gesundheitsbogen) |
 |---|---|---|
 | Für | einfache Angaben, die oft gebraucht werden | vertrauliche Angaben: Gesundheit, Medikamente, Zustimmungen |
 | Gespeichert | **unverschlüsselt**, ein Wert | verschlüsselt, **jede Version bleibt** |
@@ -116,7 +116,7 @@ mit einem Schloss und dem Typ *Fest (Kasmin)*, in einer Reihenfolge mit den eige
 
 ## Typische Fehler
 
-- **Allergien in ein Feld geschrieben.** Felder sind unverschlüsselt. Verwenden Sie ein Formular wie das Sicherheitsblatt.
+- **Allergien in ein Feld geschrieben.** Felder sind unverschlüsselt. Verwenden Sie ein Formular wie den Gesundheitsbogen.
 - **Die Art lässt sich nicht ändern.** Personen haben schon Werte. Legen Sie ein neues Feld an.
 - **Eine Nummer ist doppelt vergeben.** Kasmin lehnt eine Nummer ab, die schon eine andere Person hat.
 - **Ein Feld fehlt in der Liste.** Ihre Rolle sieht den Bereich des Felds nicht, oder die Spalte ist ausgeblendet.

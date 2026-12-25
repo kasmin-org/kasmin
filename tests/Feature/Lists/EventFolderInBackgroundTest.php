@@ -78,12 +78,12 @@ class EventFolderInBackgroundTest extends TestCase
         $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40]);
         $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1980-01-01']);
         $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 234']);
-        $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        $healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
         foreach (['Ann', 'Ben', 'Cat', 'Dan', 'Eve'] as $n => $name) {
             $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => '2015-0'.($n + 1).'-03']);
             app(Guardianships::class)->add($child, $guardian, 'test');
             Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
-            app(Forms::class)->save($sheet, $child, ['diet' => 'No restrictions', 'allergies' => self::yes('Nuts of '.$name), 'intolerances' => 'None', 'medical_needs' => 'None', 'swimmer' => 'yes'], null);
+            app(Forms::class)->save($healthForm, $child, ['diet' => 'No restrictions', 'allergies' => self::yes('Nuts of '.$name), 'intolerances' => 'None', 'medical_needs' => 'None', 'swimmer' => 'yes'], null);
             $this->children[] = $child;
         }
         EventFolderJobs::$perBlock = 2;
@@ -186,7 +186,7 @@ class EventFolderInBackgroundTest extends TestCase
         $part->call('tick')->assertSee('block 3 of 3');
         $part->call('tick')->assertSee('Ready: 5 pages of 5 participants')->assertDontSeeHtml('wire:poll')->assertSee('Download event folder')->assertSee('Make it again');
         $job->refresh();
-        $this->assertSame(['done', 3, null, 5, 0, 5], [$job->status, $job->done, $job->running_key, $job->stats['children'] ?? null, $job->stats['without_sheet'] ?? null, $job->stats['pages'] ?? null]);
+        $this->assertSame(['done', 3, null, 5, 0, 5], [$job->status, $job->done, $job->running_key, $job->stats['children'] ?? null, $job->stats['without_health_form'] ?? null, $job->stats['pages'] ?? null]);
         Storage::disk('local')->assertMissing('print-jobs/'.$job->id.'/part-0.pdf');
         $this->assertTrue($job->expires_at?->eq(now()->addHours(PrintJobs::KEEP_HOURS)));
 
@@ -350,11 +350,11 @@ class EventFolderInBackgroundTest extends TestCase
     {
         $token = ApiToken::issue($this->admin, 'script', ['events:read', 'health:read'])['plain'];
         $id = (int) $this->withToken($token)->postJson($this->url('/jobs'))->assertStatus(202)->json('data.id');
-        // Cat leaves the camp after the start: no page (counted with those without a safety sheet).
+        // Cat leaves the camp after the start: no page (counted with those without a health form).
         $this->event->participations()->where('person_id', $this->children[2]->id)->update(['status' => 'cancelled']);
         $this->withToken($token)->postJson('/api/v1/event-folder/jobs/'.$id.'/continue');
         $done = $this->withToken($token)->postJson('/api/v1/event-folder/jobs/'.$id.'/continue')->assertOk();
-        $this->assertSame(['done', 4, 1, 4], [$done->json('data.status'), $done->json('data.children'), $done->json('data.without_sheet'), $done->json('data.pages')]);
+        $this->assertSame(['done', 4, 1, 4], [$done->json('data.status'), $done->json('data.children'), $done->json('data.without_health_form'), $done->json('data.pages')]);
         $file = (string) PrintJob::query()->findOrFail($id)->file;
         Storage::disk('local')->assertExists($file);
 
@@ -384,7 +384,7 @@ class EventFolderInBackgroundTest extends TestCase
         $other = Event::query()->create(['title' => 'Autumn camp', 'starts_at' => '2027-10-01 09:00', 'ends_at' => '2027-10-03 16:00', 'status' => 'open']);
         $stranger = Person::factory()->create(['first_name' => 'Zoe', 'last_name' => 'Zed', 'birth_date' => '2015-01-01']);
         Participation::query()->create(['event_id' => $other->id, 'person_id' => $stranger->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $stranger, ['diet' => 'No restrictions', 'allergies' => 'None', 'intolerances' => 'None', 'medical_needs' => 'None', 'swimmer' => 'yes'], null);
+        app(Forms::class)->save(Form::query()->where('key', 'health_form')->with('fields')->firstOrFail(), $stranger, ['diet' => 'No restrictions', 'allergies' => 'None', 'intolerances' => 'None', 'medical_needs' => 'None', 'swimmer' => 'yes'], null);
         $own = (int) $this->withToken($token)->postJson('/api/v1/events/'.$other->public_id.'/folder/jobs')->assertCreated()->json('data.id');
 
         $this->actAs($this->admin);

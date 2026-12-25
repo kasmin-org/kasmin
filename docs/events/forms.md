@@ -5,7 +5,7 @@
 With forms you ask for what you need to know for an event: allergies, health insurance, how people travel, emergency contacts,
 consent for photos. There are two kinds:
 
-- **Person** (e.g. the **safety sheet**): kept for all events, filled in in the portal and confirmed once a year.
+- **Person** (e.g. the **health form**): kept for all events, filled in in the portal and confirmed once a year.
 - **Questions of an event**: answered when registering, for that event only.
 
 All answers are stored encrypted. Fields with the tick *Confidential* are seen only by whoever may see health data ([Who sees health data?](../administration/roles.md#who-sees-health-data)).
@@ -21,9 +21,9 @@ All answers are stored encrypted. Fields with the tick *Confidential* are seen o
 
 ## Example
 
-Ferienlager Waldwiese has the safety sheet of the installation (emergency contacts, health insurance, food, allergies, medication,
+Ferienlager Waldwiese has the health form of the installation (emergency contacts, health insurance, food, allergies, medication,
 photo consent) and asks one question of the event for the camp 2027: *Travel by bus or on your own?* The legal guardians of Kim (9)
-fill in the safety sheet in the portal and answer the travel question when registering. Whoever may see health data reads *Yes, namely: Nuts* in the list for the kitchen;
+fill in the health form in the portal and answer the travel question when registering. Whoever may see health data reads *Yes, namely: Nuts* in the list for the kitchen;
 the travel answer is in the list *Answers*.
 
 ## How to
@@ -42,7 +42,7 @@ the travel answer is in the list *Answers*.
      as a task in the portal, and Kasmin reminds them by mail (below).
 4. Under **Fields** use **Add field**, then **Save**.
 
-If you do not want to build the safety sheet and the lists by hand, create them with **Create children content** or **Create camp
+If you do not want to build the health form and the lists by hand, create them with **Create children content** or **Create camp
 content** (*Administration → Global settings*; the camp also asks for vaccinations, co-insurance and swimming). What exists stays unchanged.
 
 ### Add questions
@@ -104,11 +104,11 @@ longer needed* (meant once, not any more). Without children the choice *Children
 Example Kleingartenverein Sonnenwiese: a form *Swimming permission* applies only to the groups *Swimming course spring* and *Swimming
 course autumn*; the members of the board do not see it.
 
-### Emergency contacts in the safety sheet
+### Emergency contacts in the health form
 
 A form with **Show the emergency contacts** begins with a numbered list: 1. the legal guardian (fixed, with the data of their profile), then
 **Add more** with name, relation, phone and an optional e-mail address. With two or more children a contact with **Applies to all my
-children** is on all sheets. Adults keep their own contacts from number 1. Who else keeps the contacts: [Children and legal guardians](../people/families.md#emergency-contacts).
+children** is on the health forms of all of them. Adults keep their own contacts from number 1. Who else keeps the contacts: [Children and legal guardians](../people/families.md#emergency-contacts).
 
 ### Fill in, confirm, remind
 

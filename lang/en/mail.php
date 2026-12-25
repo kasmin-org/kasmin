@@ -76,7 +76,7 @@ return [
         'condition_hint' => 'The text may contain placeholders. Kasmin writes the condition into the template in the right syntax.',
         'operators' => ['filled' => 'filled in / yes', 'empty' => 'empty / no', 'equals' => 'equal to', 'not_equals' => 'not equal to', 'greater' => 'greater than', 'less' => 'less than'],
         'fields' => [
-            'recipient' => 'Recipient', 'recipient.first_name' => 'First name', 'recipient.last_name' => 'Last name', 'recipient.full_name' => 'Full name', 'recipient.age' => 'Age', 'recipient.member_since' => 'Date of joining (member since)', 'recipient.member_until' => 'Date of leaving', 'recipient.about_self' => 'Mail is only about the recipient (e.g. their own safety sheet)',
+            'recipient' => 'Recipient', 'recipient.first_name' => 'First name', 'recipient.last_name' => 'Last name', 'recipient.full_name' => 'Full name', 'recipient.age' => 'Age', 'recipient.member_since' => 'Date of joining (member since)', 'recipient.member_until' => 'Date of leaving', 'recipient.about_self' => 'Mail is only about the recipient (e.g. their own health form)',
             'children' => 'Children', 'children.first_name' => 'first name', 'children.last_name' => 'last name', 'children.full_name' => 'full name', 'children.age' => 'age', 'children.member_since' => 'date of joining', 'children.member_until' => 'date of leaving',
             'organisation' => 'Organisation', 'organisation.name' => 'Name of the organisation',
             'group' => 'Group', 'group.name' => 'Name of the group', 'group.offer_until' => 'Offer valid until',

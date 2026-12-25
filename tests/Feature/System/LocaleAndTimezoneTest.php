@@ -57,7 +57,7 @@ class LocaleAndTimezoneTest extends TestCase
     public function test_only_administrators_change_the_language_and_entered_texts_stay(): void
     {
         $this->user();
-        $form = Form::query()->where('key', 'safety_sheet')->firstOrFail();
+        $form = Form::query()->where('key', 'health_form')->firstOrFail();
         $name = $form->label();
         $subject = MailTemplate::query()->where('key', 'invoice')->firstOrFail()->subject;
 
@@ -71,9 +71,9 @@ class LocaleAndTimezoneTest extends TestCase
     public function test_the_standard_content_is_written_in_the_language_of_the_installation(): void
     {
         app(Defaults::class)->install('de');
-        $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
-        $this->assertSame('Sicherheitsblatt', DB::table('forms')->where('id', $sheet->id)->value('name'), 'a plain text');
-        $diet = $sheet->fields()->where('key', 'diet')->firstOrFail();
+        $healthForm = Form::query()->where('key', 'health_form')->firstOrFail();
+        $this->assertSame('Gesundheitsbogen', DB::table('forms')->where('id', $healthForm->id)->value('name'), 'a plain text');
+        $diet = $healthForm->fields()->where('key', 'diet')->firstOrFail();
         $this->assertSame(['Ernährung', 'Für die Küche.', 'Vegetarisch'], [$diet->label, $diet->help, $diet->choices->get(1)?->label]);
         $this->assertSame('Freie Plätze der Warteliste anbieten', DB::table('automations')->where('key', 'waitlist_offers')->value('name'));
         $this->assertSame('Vorstand', DB::table('roles')->where('key', 'board')->value('name'));

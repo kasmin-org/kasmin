@@ -69,16 +69,16 @@ class OwnListDefaults
      *
      * @param  list<string>  $questions  the columns of the prepared list in their order
      * @param  list<string>  $added
-     * @param  list<string>  $sheet  all questions of the form: a list without any of them only has the same name
+     * @param  list<string>  $all  all questions of the form: a list without any of them only has the same name
      */
-    private function add(OwnList $list, array $questions, array $added, array $sheet): void
+    private function add(OwnList $list, array $questions, array $added, array $all): void
     {
         $columns = $before = array_values($list->columns->map(fn (OwnListColumn $column): string => $column->key())->all());
         foreach (array_diff(array_intersect($questions, $added), $columns) as $i => $question) {
             $at = array_filter(array_map(fn (string $earlier): int|false => array_search($earlier, $columns, true), array_slice($questions, 0, $i)), is_int(...));
             array_splice($columns, $at === [] ? count($columns) : max($at) + 1, 0, [$question]);
         }
-        if ($columns !== $before && array_intersect($before, $sheet) !== []) {
+        if ($columns !== $before && array_intersect($before, $all) !== []) {
             // Whoever creates the content may not be allowed to open answers of this form to others: then the list is confidential from now on.
             OwnLists::save($list, ['columns' => $columns] + (OwnLists::mayBeOpen($columns) ? [] : ['confidential' => true]));
         }

@@ -15,10 +15,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * The demo data show the reworked safety sheet: filled in sheets that pass the rules of the form, and
+ * The demo data show the reworked health form: filled in forms that pass the rules of the form, and
  * relations of emergency contacts from the suggestions.
  */
-class SafetySheetDemoTest extends TestCase
+class HealthFormDemoTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -29,17 +29,17 @@ class SafetySheetDemoTest extends TestCase
     }
 
     #[DataProvider('locales')]
-    public function test_demo_families_have_valid_safety_sheets_and_suggested_relations(string $locale): void
+    public function test_demo_families_have_valid_health_forms_and_suggested_relations(string $locale): void
     {
         app()->setLocale($locale);
         app(Defaults::class)->install($locale);
         app(DemoData::class)->generate($locale, 4, 1);
-        $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        $responses = FormResponse::query()->where('form_id', $sheet->id)->get();
+        $healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
+        $responses = FormResponse::query()->where('form_id', $healthForm->id)->get();
         $this->assertNotEmpty($responses, $locale);
         foreach ($responses as $response) {
             $child = Person::query()->findOrFail($response->person_id);
-            $this->assertTrue(validator(['values' => $response->values], app(Forms::class)->rules($sheet, $child))->passes(), $locale.' '.json_encode($response->values));
+            $this->assertTrue(validator(['values' => $response->values], app(Forms::class)->rules($healthForm, $child))->passes(), $locale.' '.json_encode($response->values));
             $this->assertNotNull($response->confirmed_at);
             $this->assertArrayNotHasKey('allergy_severity', $response->values);
         }

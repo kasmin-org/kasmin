@@ -50,7 +50,7 @@ Drücken Sie `Strg+K` (Mac: `⌘K`) oder klicken Sie auf das Suchfeld bzw. die L
 
 ### Das Portal einer Person ansehen
 
-Auf der Seite einer Person: **Portal dieser Person ansehen** (nur Administrator:innen, weil auch Sicherheitsblätter sichtbar sind). Das Portal
+Auf der Seite einer Person: **Portal dieser Person ansehen** (nur Administrator:innen, weil auch Gesundheitsbögen sichtbar sind). Das Portal
 öffnet sich so, wie die Person es sieht, nur zum Lesen. Ein Balken zeigt die Vorschau an und beendet sie. Beginn und Ende stehen im
 [Audit-Protokoll](privacy.md#das-audit-protokoll).
 

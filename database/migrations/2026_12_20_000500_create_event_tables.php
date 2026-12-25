@@ -43,7 +43,7 @@ return new class extends Migration
 
             Schema::create('forms', function (Blueprint $table) {
                 $table->id();
-                $table->string('key')->unique(); // safety_sheet, general_information, …
+                $table->string('key')->unique(); // health_form, general_information, …
                 $table->string('name', 200);
                 $table->text('description')->nullable();
                 $table->unsignedInteger('version')->default(1);

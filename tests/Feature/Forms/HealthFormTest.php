@@ -17,19 +17,19 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
-class SafetySheetTest extends TestCase
+class HealthFormTest extends TestCase
 {
     use AnswersChoices;
     use RefreshDatabase;
 
-    private Form $sheet;
+    private Form $healthForm;
 
     protected function setUp(): void
     {
         parent::setUp();
         app()->setLocale('en');
         app(Defaults::class)->install('en');
-        $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        $this->healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
     }
 
     /** @return array{0: Person, 1: Person, 2: Person} login (the legal guardian), child, legal guardian */
@@ -57,19 +57,19 @@ class SafetySheetTest extends TestCase
 
     public function test_default_forms_are_installed_with_help_texts(): void
     {
-        $this->assertSame(15, $this->sheet->max_age);
-        $this->assertGreaterThanOrEqual(14, $this->sheet->fields->count());
+        $this->assertSame(15, $this->healthForm->max_age);
+        $this->assertGreaterThanOrEqual(14, $this->healthForm->fields->count());
         // No severity of the allergy, medication as one free text, vaccinations as years since birth.
-        $this->assertNull($this->sheet->fields->firstWhere('key', 'allergy_severity'));
-        $this->assertSame(['text', ['multiline' => true]], [$this->sheet->fields->firstWhere('key', 'medication')?->type, $this->sheet->fields->firstWhere('key', 'medication')?->options]);
-        $this->assertSame(['year_since_birth', 'year_since_birth'], [$this->sheet->fields->firstWhere('key', 'tetanus')?->type, $this->sheet->fields->firstWhere('key', 'tbe')?->type]);
-        $this->assertTrue($this->sheet->fields->every(fn (FormField $f) => $f->helpText() !== null));
+        $this->assertNull($this->healthForm->fields->firstWhere('key', 'allergy_severity'));
+        $this->assertSame(['text', ['multiline' => true]], [$this->healthForm->fields->firstWhere('key', 'medication')?->type, $this->healthForm->fields->firstWhere('key', 'medication')?->options]);
+        $this->assertSame(['year_since_birth', 'year_since_birth'], [$this->healthForm->fields->firstWhere('key', 'tetanus')?->type, $this->healthForm->fields->firstWhere('key', 'tbe')?->type]);
+        $this->assertTrue($this->healthForm->fields->every(fn (FormField $f) => $f->helpText() !== null));
         $this->assertSame(1, Form::query()->count(), 'N11 (46): no second form');
     }
 
     public function test_validation_rejects_invalid_vaccination_years(): void
     {
-        $rules = app(Forms::class)->rules($this->sheet, Person::factory()->create(['birth_date' => '2015-02-02']));
+        $rules = app(Forms::class)->rules($this->healthForm, Person::factory()->create(['birth_date' => '2015-02-02']));
         $this->assertTrue(validator(['values' => $this->answers()], $rules)->passes());
         $this->assertFalse(validator(['values' => ['tetanus' => '13.13.2017'] + $this->answers()], $rules)->passes());
         $this->assertFalse(validator(['values' => array_diff_key($this->answers(), ['allergies' => 1])], $rules)->passes());
@@ -79,10 +79,10 @@ class SafetySheetTest extends TestCase
     {
         [, $child] = $this->family();
         $forms = app(Forms::class);
-        $this->assertSame('missing', $forms->status($this->sheet, $child));
+        $this->assertSame('missing', $forms->status($this->healthForm, $child));
 
-        $forms->save($this->sheet, $child, $this->answers(), null);
-        $this->assertSame('confirmed', $forms->status($this->sheet, $child));
+        $forms->save($this->healthForm, $child, $this->answers(), null);
+        $this->assertSame('confirmed', $forms->status($this->healthForm, $child));
 
         // Values are encrypted in the database and never in the audit log.
         $raw = (string) DB::table('form_responses')->value('values');
@@ -90,15 +90,15 @@ class SafetySheetTest extends TestCase
         $this->assertStringNotContainsString('Peanuts', (string) json_encode(AuditEvent::query()->get()->toArray()));
 
         $this->travel(366)->days();
-        $this->assertSame('expired', $forms->status($this->sheet, $child));
-        $prefill = $forms->prefill($this->sheet, $child);
-        $allergies = $this->sheet->fields()->where('key', 'allergies')->sole();
+        $this->assertSame('expired', $forms->status($this->healthForm, $child));
+        $prefill = $forms->prefill($this->healthForm, $child);
+        $allergies = $this->healthForm->fields()->where('key', 'allergies')->sole();
         $this->assertSame(self::chosen($allergies, 'Yes, namely:', 'Peanuts'), $prefill['allergies']);
         // "Other important information" is prefilled as well.
         $this->assertSame('Afraid of the dark', $prefill['notes']);
 
-        $forms->save($this->sheet, $child, ['allergies' => self::yes('Peanuts, bee stings')] + $prefill, null);
-        $latest = $forms->current($this->sheet, $child);
+        $forms->save($this->healthForm, $child, ['allergies' => self::yes('Peanuts, bee stings')] + $prefill, null);
+        $latest = $forms->current($this->healthForm, $child);
         $this->assertNotNull($latest);
         $this->assertContains('allergies', $latest->changed_keys ?? []);
         $this->assertSame(2, DB::table('form_responses')->count());
@@ -109,26 +109,26 @@ class SafetySheetTest extends TestCase
     {
         [, $child] = $this->family();
         $forms = app(Forms::class);
-        $forms->save($this->sheet, $child, $this->answers(), null);
+        $forms->save($this->healthForm, $child, $this->answers(), null);
 
         $this->travel(366)->days();
-        $this->assertSame('expired', $forms->status($this->sheet, $child));
-        $this->assertSame('Afraid of the dark', $forms->prefill($this->sheet, $child)['notes'] ?? null);
+        $this->assertSame('expired', $forms->status($this->healthForm, $child));
+        $this->assertSame('Afraid of the dark', $forms->prefill($this->healthForm, $child)['notes'] ?? null);
 
         // A change without a confirmation (administration, REST/MCP) keeps the note as well.
-        $current = $forms->current($this->sheet, $child);
+        $current = $forms->current($this->healthForm, $child);
         $this->assertNotNull($current);
-        $forms->save($this->sheet, $child, ['allergies' => self::yes('Pollen, dust')] + $current->values, null, false);
-        $prefill = $forms->prefill($this->sheet, $child);
+        $forms->save($this->healthForm, $child, ['allergies' => self::yes('Pollen, dust')] + $current->values, null, false);
+        $prefill = $forms->prefill($this->healthForm, $child);
         $this->assertSame('Afraid of the dark', $prefill['notes'] ?? null);
         $this->assertSame('Pollen, dust', data_get($prefill, 'allergies.text'));
     }
 
-    public function test_safety_sheet_does_not_apply_from_the_age_limit(): void
+    public function test_health_form_does_not_apply_from_the_age_limit(): void
     {
         [$user, $child] = $this->family(childAge: 16);
-        $this->assertSame('not_applicable', app(Forms::class)->status($this->sheet, $child));
-        $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'))->assertNotFound();
+        $this->assertSame('not_applicable', app(Forms::class)->status($this->healthForm, $child));
+        $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/'.self::formId('health_form'))->assertNotFound();
     }
 
     public function test_emergency_contacts_start_with_the_legal_guardians_and_apply_to_their_children(): void
@@ -199,7 +199,7 @@ class SafetySheetTest extends TestCase
     public function test_guardian_fills_in_and_confirms_in_the_portal(): void
     {
         [$user, $child] = $this->family();
-        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
+        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('health_form');
         $this->actingAs($user)->get($url)->assertOk()->assertSee('Known allergies')->assertSee('Robin Example');
         $this->post($url, ['values' => $this->answers()])->assertRedirect('/portal/children/'.$child->public_id);
         $this->get('/portal/children/'.$child->public_id)->assertSee('Confirmed');
@@ -209,15 +209,15 @@ class SafetySheetTest extends TestCase
         $this->get($url)->assertDontSee('Confirm unchanged')->assertSee('We have prefilled all existing information – please check it and confirm.')
             ->assertSee('Afraid of the dark')->assertSee('Save and confirm');
         $this->post($url.'/confirm')->assertNotFound();
-        $this->post($url, ['values' => app(Forms::class)->prefill($this->sheet, $child)])->assertRedirect('/portal/children/'.$child->public_id);
-        $this->assertSame('confirmed', app(Forms::class)->status($this->sheet, $child));
+        $this->post($url, ['values' => app(Forms::class)->prefill($this->healthForm, $child)])->assertRedirect('/portal/children/'.$child->public_id);
+        $this->assertSame('confirmed', app(Forms::class)->status($this->healthForm, $child));
         $this->assertTrue(AuditEvent::query()->where('action', 'form.confirmed_unchanged')->exists());
     }
 
     public function test_only_the_health_officer_and_administrators_see_health_data_in_the_admin_interface(): void
     {
         [, $child] = $this->family();
-        app(Forms::class)->save($this->sheet, $child, $this->answers(), null);
+        app(Forms::class)->save($this->healthForm, $child, $this->answers(), null);
 
         $make = function (string $role, string $email): Person {
             $person = Person::factory()->create();
@@ -233,7 +233,7 @@ class SafetySheetTest extends TestCase
         $this->actingAs($board)
             ->get('/admin/people/'.$child->id)->assertOk()->assertDontSee('Peanuts');
         $this->actingAs($health)
-            ->get('/admin/people/'.$child->id)->assertOk()->assertSee('Safety sheet');
+            ->get('/admin/people/'.$child->id)->assertOk()->assertSee('Health form');
         $this->assertTrue(AuditEvent::query()->where('action', 'form.viewed')->exists());
     }
 

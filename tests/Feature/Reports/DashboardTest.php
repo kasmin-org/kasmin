@@ -106,7 +106,7 @@ class DashboardTest extends TestCase
     {
         app(Defaults::class)->install('en');
         $this->travelTo('2027-03-01 12:00');
-        $sheet = Form::withSetting('track_missing')->firstOrFail();
+        $healthForm = Form::withSetting('track_missing')->firstOrFail();
         $data = app(DashboardData::class);
         $event = function (string $title, string $day, int $people): Event {
             $event = Event::query()->create(['title' => $title, 'starts_at' => $day.' 09:00', 'ends_at' => $day.' 16:00', 'status' => 'open']);
@@ -131,8 +131,8 @@ class DashboardTest extends TestCase
         $event('Fair', '2027-06-01', 3);
         $this->assertSame($one, $count());
 
-        app(Forms::class)->save($sheet, Person::query()->whereKey($first->participations()->value('person_id'))->firstOrFail(), [], null);
-        $rows = collect($data->forms())->where('form', $sheet->label())->values();
+        app(Forms::class)->save($healthForm, Person::query()->whereKey($first->participations()->value('person_id'))->firstOrFail(), [], null);
+        $rows = collect($data->forms())->where('form', $healthForm->label())->values();
         $this->assertSame(['Hike', 'Camp', 'Fair'], $rows->pluck('event')->all());
         $this->assertSame([[1, 1], [0, 4], [0, 3]], $rows->map(fn (array $row) => [$row['confirmed'], $row['missing']])->all());
     }

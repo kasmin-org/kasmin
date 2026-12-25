@@ -448,7 +448,7 @@ class EventLists
             foreach ($forms as $form) {
                 $status = $people->forms->status($form, $this->person($p));
                 if (in_array($status, ['missing', 'expired'], true)) {
-                    // Adults fill in their own sheet: their own phone instead of a legal guardian's.
+                    // Adults fill in their own form: their own phone instead of a legal guardian's.
                     $guardian = $this->person($p)->guardians->first();
                     $rows[] = [$this->person($p)->fullName(), $form->label(), (string) __('forms.status.'.$status), $guardian?->fullName() ?? '–', $this->points($guardian ?? $this->person($p), 'phone')];
                 }

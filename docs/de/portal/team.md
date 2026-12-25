@@ -19,7 +19,7 @@ zum Beispiel als Leitung.
 ### Vertraulich behandeln
 
 *Listen für das Team. Bitte vertraulich behandeln. Jede Ansicht wird protokolliert.* Gesundheitsdaten zeigt die Team-Seite nie:
-Allergien, Medikamente und das Sicherheitsblatt sehen nur Personen mit dem Recht *Gesundheitsdaten* ([Wer sieht Gesundheitsdaten?](../administration/roles.md#wer-sieht-gesundheitsdaten)). Kopieren Sie die Listen
+Allergien, Medikamente und den Gesundheitsbogen sehen nur Personen mit dem Recht *Gesundheitsdaten* ([Wer sieht Gesundheitsdaten?](../administration/roles.md#wer-sieht-gesundheitsdaten)). Kopieren Sie die Listen
 nicht in Chats, und vernichten Sie Ausdrucke nach der Veranstaltung.
 
 Fehlt eine Liste, fragen Sie die Leitung der Veranstaltung.

@@ -1,7 +1,7 @@
 # Notfallkontakte
 
 Notfallkontakte sind die Personen, die Ihr Verein anruft, wenn bei einer Veranstaltung etwas passiert. Sie stehen auf dem
-Sicherheitsblatt. **Zuerst** steht immer die erziehungsberechtigte Person, mit den Nummern und der Adresse aus
+Gesundheitsbogen. **Zuerst** steht immer die erziehungsberechtigte Person, mit den Nummern und der Adresse aus
 [Meine Daten](my-data.md): Sie tragen sich nicht noch einmal ein. Danach folgen die Kontakte, die Sie eintragen, in dieser
 Reihenfolge.
 

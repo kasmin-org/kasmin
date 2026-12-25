@@ -16,16 +16,16 @@ return [
     // Inhalte nachträglich anlegen (dasselbe wie „Verein mit Kindern“ und „Ferienlager“ in der Installation).
     'children_content' => [
         'action' => 'Kinder-Inhalte anlegen',
-        'confirm' => 'Für Vereine mit Kindern. Legt an, was davon noch fehlt: das Sicherheitsblatt (Krankenversicherung, Ernährung, Allergien, Medikamente, Fotos) mit seinen Mailvorlagen, die Listen Küche, Medizinisches, Medikamente und Einwilligungen und die Veranstaltungsvorlage „Veranstaltung für Kinder“. Was schon da ist, bleibt unverändert.',
+        'confirm' => 'Für Vereine mit Kindern. Legt an, was davon noch fehlt: der Gesundheitsbogen (Krankenversicherung, Ernährung, Allergien, Medikamente, Fotos) mit seinen Mailvorlagen, die Listen Küche, Medizinisches, Medikamente und Einwilligungen und die Veranstaltungsvorlage „Veranstaltung für Kinder“. Was schon da ist, bleibt unverändert.',
     ],
     'camp_content' => [
         'action' => 'Ferienlager-Inhalte anlegen',
-        'confirm' => 'Für Ferienlager. Legt an, was davon noch fehlt: die Kinder-Inhalte, im Sicherheitsblatt die Fragen nach Impfungen, Mitversicherung und Schwimmen mit ihren Listen und die Veranstaltungsvorlage „Ferienlager“ mit Rollen nach Alter (auch Nachwuchs-Betreuung), Anzahlung und Geschwisterrabatt. Was schon da ist, bleibt unverändert, auch alle Antworten.',
+        'confirm' => 'Für Ferienlager. Legt an, was davon noch fehlt: die Kinder-Inhalte, im Gesundheitsbogen die Fragen nach Impfungen, Mitversicherung und Schwimmen mit ihren Listen und die Veranstaltungsvorlage „Ferienlager“ mit Rollen nach Alter (auch Nachwuchs-Betreuung), Anzahlung und Geschwisterrabatt. Was schon da ist, bleibt unverändert, auch alle Antworten.',
     ],
     'content' => [
         'submit' => 'Anlegen', 'done' => 'Angelegt', 'nothing' => 'Es ist schon alles da; nichts wurde angelegt.',
         'created' => [
-            'forms' => '{1} ein Formular|[2,*] :count Formulare', 'form_fields' => '{1} eine Frage im Sicherheitsblatt|[2,*] :count Fragen im Sicherheitsblatt',
+            'forms' => '{1} ein Formular|[2,*] :count Formulare', 'form_fields' => '{1} eine Frage im Gesundheitsbogen|[2,*] :count Fragen im Gesundheitsbogen',
             'mail_templates' => '{1} eine Mailvorlage|[2,*] :count Mailvorlagen',
             'event_templates' => '{1} eine Veranstaltungsvorlage|[2,*] :count Veranstaltungsvorlagen', 'lists' => '{1} eine Liste|[2,*] :count Listen',
         ],

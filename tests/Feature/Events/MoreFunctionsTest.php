@@ -172,7 +172,7 @@ class MoreFunctionsTest extends TestCase
     public function test_the_age_of_the_health_data_only_with_such_a_form(): void
     {
         $label = 'Health data not older than … days';
-        $this->form()->assertSee($label)->assertDontSee('Safety sheet');
+        $this->form()->assertSee($label)->assertDontSee('Health form');
         Form::query()->where('health_data', true)->update(['track_missing' => false]);
         $this->form()->assertDontSee($label)->call('save')->assertHasNoFormErrors();
         $this->event->update(['forms_confirm_days' => 60]);

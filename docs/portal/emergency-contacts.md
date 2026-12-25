@@ -1,6 +1,6 @@
 # Emergency contacts
 
-Emergency contacts are the people your club calls when something happens at an event. They are on the safety sheet. **First**
+Emergency contacts are the people your club calls when something happens at an event. They are on the health form. **First**
 comes always the legal guardian, with the numbers and the address from [My data](my-data.md): you do not enter yourself
 again. Then follow the contacts that you enter, in that order.
 

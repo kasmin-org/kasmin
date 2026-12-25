@@ -289,7 +289,7 @@ class LoginTest extends TestCase
         $this->assertSame(2, OutgoingMail::query()->where('subject', 'like', 'Administrator login%')->count(), 'not for other people');
     }
 
-    public function test_links_in_mails_do_not_open_the_admin_interface_or_safety_sheets(): void
+    public function test_links_in_mails_do_not_open_the_admin_interface_or_health_forms(): void
     {
         Mail::fake();
         $admin = $this->admin('administrator', 'a1@example.org');
@@ -300,7 +300,7 @@ class LoginTest extends TestCase
         $this->assertSame(0, RememberedDevice::query()->count());
 
         $this->get('/portal')->assertOk();
-        foreach (['/admin', '/admin/people', '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'), '/portal/children/new'] as $page) {
+        foreach (['/admin', '/admin/people', '/portal/children/'.$child->public_id.'/forms/'.self::formId('health_form'), '/portal/children/new'] as $page) {
             $this->get($page)->assertRedirect(route('step-up'));
         }
         $this->post('/portal/children', ['first_name' => 'X', 'last_name' => 'Y', 'birth_date' => '2016-01-01', 'gender' => 'male'])->assertRedirect(route('step-up'));

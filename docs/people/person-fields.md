@@ -10,7 +10,7 @@ person, as column and filter in the list of people, in the export, in mails, in 
 
 Kasmin has two ways to store more about a person. [Terms](../getting-started/terms.md) explains the difference to groups and memberships.
 
-| | Custom field | Form (for example the safety sheet) |
+| | Custom field | Form (for example the health form) |
 |---|---|---|
 | For | simple details that are often needed | confidential details: health, medication, consents |
 | Stored | **unencrypted**, one value | encrypted, **every version stays** |
@@ -114,7 +114,7 @@ The same page also shows the **fixed fields**: first name, last name, date of bi
 
 ## Typical mistakes
 
-- **Allergies written into a field.** Fields are unencrypted. Use a form such as the safety sheet.
+- **Allergies written into a field.** Fields are unencrypted. Use a form such as the health form.
 - **The type cannot be changed.** People already have values. Create a new field.
 - **A number is given twice.** Kasmin refuses a number that another person already has.
 - **A field is missing in the list.** Your role does not see the area of the field, or the column is hidden.

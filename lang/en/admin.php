@@ -265,7 +265,7 @@ return [
         'event_lists' => 'Lists of this event to look at, print and download – e.g. the attendance list to sign at the general meeting, or the contacts for the bus trip.',
         'calendar' => 'Dates that take place regularly, and the calendars to subscribe to and for your website – e.g. the training every Tuesday or the list of dates on your organisation\'s home page.',
         'statistics' => 'Figures about the participants of an event – e.g. the ages at a tournament or how many people take a course for the first time.',
-        'form' => 'Forms with questions people fill in in the portal – e.g. the safety sheet with allergies and emergency contacts or how people travel to a tournament.',
+        'form' => 'Forms with questions people fill in in the portal – e.g. the health form with allergies and emergency contacts or how people travel to a tournament.',
         'public_form' => 'Forms anybody can fill in at a web address without logging in – e.g. the registration for a taster course or the membership application of a music society.',
         'public_submission' => 'What came in through the public forms and waits for confirmation or approval – e.g. a new membership application or a registration for an open evening.',
         'automation' => 'Recurring work Kasmin does itself or proposes for approval – e.g. payment reminders or the information mail one week before a concert.',

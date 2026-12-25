@@ -12,7 +12,7 @@ use RuntimeException;
 
 /**
  * Links child ↔ legal guardian (0.44), the same rules for the admin interface, the portal, the import, REST and MCP:
- * - every child has **exactly one** legal guardian in Kasmin: it registers, pays, changes the data and the safety sheet and
+ * - every child has **exactly one** legal guardian in Kasmin: it registers, pays, changes the data and the health form and
  *   sees the child in the portal; the other legal guardian is an emergency contact of the child, without access;
  * - only the administration changes the legal guardian of a child (change()): the child and its future invoices go to the
  *   new person, issued invoices stay; the old guardianship ends yesterday, the new one starts today (audit log);
@@ -121,7 +121,7 @@ class Guardianships
 
     /**
      * The rules of every link, before the lock: not itself, not too old, never over somebody with an administrative role, and
-     * nobody but an administrator makes itself the legal guardian of a child (it would see the safety sheet in the portal) –
+     * nobody but an administrator makes itself the legal guardian of a child (it would see the health form in the portal) –
      * in the admin interface, the import, REST and MCP alike. The portal is the exception: there a person adds its own new
      * child (source "portal").
      */

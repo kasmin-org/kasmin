@@ -16,7 +16,7 @@ use App\Support\Lists\EventFolder;
 use App\Support\Lists\EventFolderJobs;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\ListTable;
-use App\Support\Lists\MissingSheets;
+use App\Support\Lists\MissingForms;
 use App\Support\Lists\OwnLists;
 use App\Support\People\GroupTree;
 use App\Support\People\PersonFields;
@@ -146,7 +146,7 @@ class EventListsPage extends Page
         if ($this->selected === []) {
             return;
         }
-        $result = app(MissingSheets::class)->remind($this->event(), $this->selected, $this->role());
+        $result = app(MissingForms::class)->remind($this->event(), $this->selected, $this->role());
         $this->selected = [];
         Notification::make()->title(__('lists.reminded', $result))->success()->send();
     }
@@ -172,7 +172,7 @@ class EventListsPage extends Page
             'fieldOptions' => $key === 'participants' ? app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($person, $f, $event->id))->mapWithKeys(fn (PersonField $f) => [$f->id => $f->name])->all() : [],
             'chosenFields' => $key === 'participants' ? $this->chosenFields() : [],
             'folder' => $health ? $this->folder($event) : null,
-            'families' => $key === 'missing' && $this->mayRemind() ? app(MissingSheets::class)->labels($event, $this->role()) : [],
+            'families' => $key === 'missing' && $this->mayRemind() ? app(MissingForms::class)->labels($event, $this->role()) : [],
         ];
     }
 

@@ -5,7 +5,7 @@
 Mit Formularen fragen Sie Dinge ab, die Sie für eine Veranstaltung wissen müssen: Allergien, Krankenversicherung,
 Anreise, Notfallkontakte, Einwilligungen für Fotos. Es gibt zwei Arten:
 
-- **Person** (z. B. das **Sicherheitsblatt**): gilt für alle Veranstaltungen, wird im Portal ausgefüllt und einmal im Jahr bestätigt.
+- **Person** (z. B. der **Gesundheitsbogen**): gilt für alle Veranstaltungen, wird im Portal ausgefüllt und einmal im Jahr bestätigt.
 - **Fragen einer Veranstaltung**: werden bei der Anmeldung beantwortet, nur für diese Veranstaltung.
 
 Alle Antworten sind verschlüsselt gespeichert. Felder mit dem Häkchen *Vertraulich* sieht nur, wer Gesundheitsdaten sehen darf ([Wer sieht Gesundheitsdaten?](../administration/roles.md#wer-sieht-gesundheitsdaten)).
@@ -21,9 +21,9 @@ Alle Antworten sind verschlüsselt gespeichert. Felder mit dem Häkchen *Vertrau
 
 ## Beispiel
 
-Das Ferienlager Waldwiese hat das Sicherheitsblatt der Installation (Notfallkontakte, Krankenversicherung, Ernährung, Allergien,
+Das Ferienlager Waldwiese hat den Gesundheitsbogen der Installation (Notfallkontakte, Krankenversicherung, Ernährung, Allergien,
 Medikamente, Fotoeinwilligung) und stellt für das Lager 2027 eine Frage der Veranstaltung: *Anreise mit dem Bus oder selbst?* Die
-Erziehungsberechtigten von Kim (9) füllen im Portal das Sicherheitsblatt aus und beantworten bei der Anmeldung die Anreise. Wer
+Erziehungsberechtigten von Kim (9) füllen im Portal den Gesundheitsbogen aus und beantworten bei der Anmeldung die Anreise. Wer
 Gesundheitsdaten sehen darf, liest *Ja, und zwar: Nüsse* in der Liste für die Küche; die Anreise steht in der Liste *Antworten*.
 
 ## So geht’s
@@ -43,7 +43,7 @@ Gesundheitsdaten sehen darf, liest *Ja, und zwar: Nüsse* in der Liste für die 
      im Dashboard und als Aufgabe im Portal, und Kasmin erinnert per Mail (unten).
 4. Unter **Felder** **Feld hinzufügen**, dann **Speichern**.
 
-Wer das Sicherheitsblatt und die Listen nicht von Hand bauen will, legt es mit **Kinder-Inhalte anlegen** oder **Ferienlager-Inhalte
+Wer den Gesundheitsbogen und die Listen nicht von Hand bauen will, legt beides mit **Kinder-Inhalte anlegen** oder **Ferienlager-Inhalte
 anlegen** an (*Administration → Globale Einstellungen*; das Ferienlager fragt zusätzlich nach Impfungen, Mitversicherung und
 Schwimmen). Was schon da ist, bleibt unverändert.
 
@@ -112,11 +112,11 @@ mehr nötig* (früher gedacht, jetzt nicht mehr). Ohne Kinder gibt es die Wahl *
 Beispiel Kleingartenverein Sonnenwiese: Ein Formular *Schwimmerlaubnis* gilt nur für die Gruppen *Schwimmkurs Frühling* und
 *Schwimmkurs Herbst*; die Mitglieder des Vorstands sehen es nicht.
 
-### Notfallkontakte im Sicherheitsblatt
+### Notfallkontakte im Gesundheitsbogen
 
 Ein Formular mit **Notfallkontakte anzeigen** beginnt mit einer nummerierten Liste: 1. die erziehungsberechtigte Person (fest, mit
 den Daten ihres Profils), dann **Weitere hinzufügen** mit Name, Beziehung, Telefon und freiwilliger E-Mail-Adresse. Bei zwei oder
-mehr Kindern gilt ein Kontakt mit **Gilt für alle meine Kinder** für alle Blätter. Erwachsene führen ihre eigenen Kontakte ab Nummer 1.
+mehr Kindern gilt ein Kontakt mit **Gilt für alle meine Kinder** für alle Bögen. Erwachsene führen ihre eigenen Kontakte ab Nummer 1.
 Wer die Kontakte sonst pflegt: [Kinder und Erziehungsberechtigte](../people/families.md#notfallkontakte).
 
 ### Ausfüllen, bestätigen, erinnern

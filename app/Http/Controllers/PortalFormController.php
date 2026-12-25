@@ -17,7 +17,7 @@ use Illuminate\View\View;
 
 /**
  * Legal guardians fill in and confirm the person forms of their children; adults – everybody without a
- * running legal guardian – fill in and confirm their own, the safety sheet included. Everybody maintains its own
+ * running legal guardian – fill in and confirm their own, the health form included. Everybody maintains its own
  * further emergency contacts, which apply to its children too.
  */
 class PortalFormController extends Controller
@@ -40,7 +40,7 @@ class PortalFormController extends Controller
             'status' => $this->forms->status($model, $person),
             'current' => $this->forms->current($model, $person),
             'filler' => $this->guardian($request),
-            'contacts' => $model->family_emergency_contacts ? old('contacts', app(EmergencyContacts::class)->sheetRows($person, $this->guardian($request))) : null,
+            'contacts' => $model->family_emergency_contacts ? old('contacts', app(EmergencyContacts::class)->formRows($person, $this->guardian($request))) : null,
             'contactRows' => (int) session('contact_rows', 0),
             'severalChildren' => ! $person->is($this->guardian($request)) && $this->guardian($request)->wards()->count() > 1,
             'history' => FormResponse::query()->where('form_id', $model->id)->where('person_id', $person->id)->latest('id')->limit(20)->get(),
@@ -72,7 +72,7 @@ class PortalFormController extends Controller
         // The form and its emergency contacts are confirmed together.
         DB::transaction(function () use ($model, $person, $data, $request, $contacts) {
             if ($contacts) {
-                app(EmergencyContacts::class)->saveSheetRows($person, $this->guardian($request), (array) ($data['contacts'] ?? []), 'portal');
+                app(EmergencyContacts::class)->saveFormRows($person, $this->guardian($request), (array) ($data['contacts'] ?? []), 'portal');
             }
 
             $this->forms->save($model, $person, (array) ($data['values'] ?? []), $this->guardian($request));

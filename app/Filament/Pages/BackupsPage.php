@@ -16,7 +16,7 @@ use Illuminate\Support\ViewErrorBag;
 
 /**
  * Backups for administrators: the nightly backups, a backup now, download, restore and decrypting a copy,
- * and saving the key of the installation (here, no longer on the system page): a backup alone does not open safety sheets, IBANs and the
+ * and saving the key of the installation (here, no longer on the system page): a backup alone does not open health forms, IBANs and the
  * passwords of the settings – they need the key, which is not part of any backup.
  */
 class BackupsPage extends Page

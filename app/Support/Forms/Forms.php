@@ -25,7 +25,7 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
- * Validation, versions, status and emergency contacts of person forms (safety sheet, profile forms).
+ * Validation, versions, status and emergency contacts of person forms (health form, profile forms).
  */
 class Forms
 {
@@ -422,7 +422,7 @@ class Forms
         ]);
 
         // Only field keys are logged; confidential values never reach the audit log.
-        // A form with confidential fields (the safety sheet) is health data: its entries are in that category.
+        // A form with confidential fields (the health form) is health data: its entries are in that category.
         Audit::record($action ?? ($changed === [] ? 'form.confirmed_unchanged' : 'form.saved'), $person, null, [
             'form' => $form->key, 'response_id' => $response->id, 'changed_fields' => $changed,
         ] + ($form->fields->contains(fn (FormField $f) => $f->isConfidential()) ? ['confidential' => true] : []));

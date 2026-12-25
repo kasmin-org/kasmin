@@ -93,7 +93,7 @@ class InboxTest extends TestCase
             Content-Type: text/rfc822-headers
 
             From: Office <office@example.org>
-            Subject: Safety sheet of Robin
+            Subject: Health form of Robin
             Message-ID:
              <{$mail->uuid}@example.org>
 
@@ -196,11 +196,11 @@ class InboxTest extends TestCase
 
     public function test_replies_are_neither_loaded_nor_stored(): void
     {
-        $mail = $this->sent('alex@example.org', 'Safety sheet');
+        $mail = $this->sent('alex@example.org', 'Health form');
         $reply = self::message(<<<MAIL
             From: Alex Ash <alex@example.org>
             To: office@example.org
-            Subject: Re: Safety sheet
+            Subject: Re: Health form
             Message-ID: <reply-1@example.org>
             In-Reply-To: <{$mail->message_id}>
             Content-Type: text/plain

@@ -229,12 +229,12 @@ class OneLegalGuardianTest extends TestCase
             ],
         ])->assertRedirect('/portal');
 
-        // Kim's sheet: the legal guardian, Kim's own contacts (the other legal guardian), then those of the legal guardian.
+        // Kim's form: the legal guardian, Kim's own contacts (the other legal guardian), then those of the legal guardian.
         $contacts = app(Forms::class)->emergencyContacts($kim->refresh());
         $this->assertSame(['Alex Ash', 'Robin Birch', 'Grandma'], array_column($contacts, 'name'));
         $this->assertSame(['+43 1 1', '+43 3', '+43 2'], array_column($contacts, 'phone'));
         $this->assertSame(['alex@example.org', 'robin@example.org', ''], array_column($contacts, 'email'));
-        $this->assertSame(['Alex Ash', 'Grandma'], array_column(app(Forms::class)->emergencyContacts($sam), 'name'), 'the other legal guardian of Kim is not on the sheet of Sam');
+        $this->assertSame(['Alex Ash', 'Grandma'], array_column(app(Forms::class)->emergencyContacts($sam), 'name'), 'the other legal guardian of Kim is not on the form of Sam');
         $this->assertSame(['Keep'], $stranger->emergencyContacts()->pluck('name')->all(), 'never the contacts of somebody else');
 
         // A row needs name and phone; the e-mail address must be one; at most ten.
@@ -245,7 +245,7 @@ class OneLegalGuardianTest extends TestCase
     }
 
     /**
-     * Nobody but an administrator makes itself the legal guardian of a child (it would see the safety sheet in the portal):
+     * Nobody but an administrator makes itself the legal guardian of a child (it would see the health form in the portal):
      * the admin interface, REST and MCP alike. In the portal a person still adds its own new child.
      */
     public function test_only_administrators_make_themselves_the_legal_guardian_of_a_child(): void

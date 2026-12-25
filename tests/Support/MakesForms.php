@@ -4,7 +4,7 @@ namespace Tests\Support;
 
 use App\Models\Form;
 
-/** A second form besides the safety sheet, as an organisation makes one: for everybody, not confidential, asked for always. */
+/** A second form besides the health form, as an organisation makes one: for everybody, not confidential, asked for always. */
 trait MakesForms
 {
     private function generalForm(): Form

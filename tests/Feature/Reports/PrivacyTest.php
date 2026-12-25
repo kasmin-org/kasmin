@@ -235,9 +235,9 @@ class PrivacyTest extends TestCase
         $this->assertSame(['Sam Birch'], $kim->emergencyContacts()->pluck('name')->all());
     }
 
-    public function test_retention_deletes_old_safety_sheets_only(): void
+    public function test_retention_deletes_old_health_forms_only(): void
     {
-        $form = Form::query()->where('key', 'safety_sheet')->firstOrFail();
+        $form = Form::query()->where('key', 'health_form')->firstOrFail();
         $old = Person::factory()->create(['birth_date' => now()->subYears(20)]);
         $recent = Person::factory()->create(['birth_date' => now()->subYears(10)]);
         $past = Event::query()->create(['title' => 'Camp old', 'starts_at' => now()->subYears(8), 'ends_at' => now()->subYears(8)->addWeek(), 'status' => 'finished']);

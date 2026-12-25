@@ -22,7 +22,7 @@ Jahr, steht es bereits auf Ihrer Übersicht. Fehlt die Schaltfläche, wenden Sie
 Tippen Sie auf der Übersicht auf die Karte des Kindes. Die Seite zeigt:
 
 - **Adresse** und weitere Felder, die Ihr Verein zeigt;
-- **Angaben**: die Formulare des Kindes mit ihrem Stand, zum Beispiel das Sicherheitsblatt ([Formulare](forms.md));
+- **Angaben**: die Formulare des Kindes mit ihrem Stand, zum Beispiel der Gesundheitsbogen ([Formulare](forms.md));
 - **Anmeldungen** und **Offene Veranstaltungen**, zu denen das Kind passt ([Anmeldungen](registrations.md));
 - **Rechnungen** mit einer Zeile für das Kind und **Einwilligungen**, zum Beispiel zu Fotos.
 
@@ -36,7 +36,7 @@ Ab einem Alter, das der Verein festlegt (oft 14), können Sie Ihrem Kind einen e
 2. Geben Sie die **eigene E-Mail-Adresse des Kindes** ein, nicht Ihre.
 3. Tippen Sie auf **Zugang anlegen**. Das Kind bekommt einen Anmeldelink.
 
-Mit eigenem Zugang sieht das Kind seine Anmeldungen und liest sein Sicherheitsblatt, kann es aber nicht ändern. Eine
+Mit eigenem Zugang sieht das Kind seine Anmeldungen und liest seinen Gesundheitsbogen, kann ihn aber nicht ändern. Eine
 Anmeldung, die Sie gemacht haben, kann es weder ändern noch stornieren. Sie sehen und ändern weiterhin alles. *Ein eigener
 Zugang mit dieser Adresse ist nicht möglich.* heißt: Die Adresse gehört schon einer anderen Person.
 
@@ -49,6 +49,6 @@ Wird das Kind 18, endet die Erziehungsberechtigung von selbst; Sie beide bekomme
 ## Verwandte Themen
 
 - [Anmeldungen](registrations.md)
-- [Formulare und Sicherheitsblatt](forms.md)
+- [Formulare und Gesundheitsbogen](forms.md)
 - [Notfallkontakte](emergency-contacts.md)
 - [Anmelden](login.md)

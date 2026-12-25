@@ -34,7 +34,7 @@ class ChoicesApiTest extends TestCase
     use MakesForms;
     use RefreshDatabase;
 
-    private Form $sheet;
+    private Form $healthForm;
 
     private Person $kim;
 
@@ -44,7 +44,7 @@ class ChoicesApiTest extends TestCase
         app()->setLocale('en');
         app(Defaults::class)->install('en');
         PersonField::query()->delete();
-        $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        $this->healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
         $this->kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => now()->subYears(9)->toDateString()]);
     }
 
@@ -59,13 +59,13 @@ class ChoicesApiTest extends TestCase
 
     private function field(string $key): FormField
     {
-        return FormField::query()->where('form_id', $this->sheet->id)->where('key', $key)->sole();
+        return FormField::query()->where('form_id', $this->healthForm->id)->where('key', $key)->sole();
     }
 
     public function test_answers_are_written_by_id_or_label_and_read_with_both(): void
     {
         $token = $this->token(['people:read', 'people:write', 'health:read', 'health:write']);
-        $url = '/api/v1/people/'.$this->kim->public_id.'/forms/'.$this->sheet->id;
+        $url = '/api/v1/people/'.$this->kim->public_id.'/forms/'.$this->healthForm->id;
         [$vegan, $yes] = [self::chosen($this->field('diet'), 'Vegan'), self::chosen($this->field('allergies'), 'Yes, namely:')];
         $this->withToken($token)->patchJson($url, ['values' => ['diet' => $vegan['option'], 'allergies' => ['option' => 'yes, namely:', 'text' => 'Nuts'], 'intolerances' => 'None', 'tetanus' => 2024, 'swimmer' => ['option' => 'No']]])->assertOk();
         $values = (array) $this->withToken($token)->getJson($url)->assertOk()->json('data.values');
@@ -91,7 +91,7 @@ class ChoicesApiTest extends TestCase
     public function test_a_choice_that_is_no_longer_offered_stays_with_who_has_it(): void
     {
         $token = $this->token(['people:read', 'people:write', 'health:read', 'health:write']);
-        $url = fn (Person $p): string => '/api/v1/people/'.$p->public_id.'/forms/'.$this->sheet->id;
+        $url = fn (Person $p): string => '/api/v1/people/'.$p->public_id.'/forms/'.$this->healthForm->id;
         $this->withToken($token)->patchJson($url($this->kim), ['values' => ['diet' => 'Vegan']])->assertOk();
         $this->field('diet')->update(['choices' => ['No restrictions', 'Vegetarian']]);
         $this->withToken($token)->patchJson($url($this->kim), ['values' => ['diet' => 'Vegan', 'swimmer' => 'Yes']])->assertOk();
@@ -106,8 +106,8 @@ class ChoicesApiTest extends TestCase
     public function test_a_definition_renames_by_id_and_takes_labels(): void
     {
         $token = $this->token(['people:read', 'people:write', 'settings:write', 'health:read', 'health:write']);
-        $url = '/api/v1/forms/'.$this->sheet->id.'/definition';
-        app(Forms::class)->save($this->sheet, $this->kim, ['diet' => 'Vegan'], null);
+        $url = '/api/v1/forms/'.$this->healthForm->id.'/definition';
+        app(Forms::class)->save($this->healthForm, $this->kim, ['diet' => 'Vegan'], null);
         $definition = (array) $this->withToken($token)->getJson($url)->assertOk()->json('data');
         $diet = 'fields.'.array_search('diet', (array) data_get($definition, 'fields.*.key'), true).'.';
         $this->assertSame(['id', 'label', 'with_text', 'means_none', 'active'], array_keys((array) data_get($definition, $diet.'choices.0')));
@@ -123,10 +123,10 @@ class ChoicesApiTest extends TestCase
         $saved = $this->withToken($token)->putJson($url, (array) $definition)->assertOk();
         $this->assertSame(['No restrictions', 'Purely plant-based', 'Halal', 'Vegetarian', 'No pork', 'Other, namely:'], $saved->json('data.'.$diet.'choices.*.label'), 'in the order given, texts and objects mixed');
         $this->assertSame([true, true, true, false, false, false], $saved->json('data.'.$diet.'choices.*.active'));
-        $this->withToken($token)->getJson('/api/v1/people/'.$this->kim->public_id.'/forms/'.$this->sheet->id)->assertJsonPath('data.values.diet', ['option' => $vegan, 'label' => 'Purely plant-based']);
+        $this->withToken($token)->getJson('/api/v1/people/'.$this->kim->public_id.'/forms/'.$this->healthForm->id)->assertJsonPath('data.values.diet', ['option' => $vegan, 'label' => 'Purely plant-based']);
 
         // Every mistake with its place; nothing is saved.
-        $version = $this->sheet->refresh()->version;
+        $version = $this->healthForm->refresh()->version;
         foreach ([
             ['choices.0.id', [['id' => self::chosen($this->field('allergies'), 'None')['option'], 'label' => 'None']]], // of another field
             ['choices.1', ['Halal', ['label' => 'Vegan', 'value' => 'vegan']]], ['choices', ['Halal', 'halal']], ['choices', []], ['choices.0', [['id' => $none]]],
@@ -141,7 +141,7 @@ class ChoicesApiTest extends TestCase
         foreach (['select', 'multiselect', 'textarea', 'yes_no', 'year_or_no', 'none_or_text'] as $gone) {
             $this->withToken($token)->putJson('/api/v1/forms/Gone/definition', ['format' => FormDefinitions::FORMAT, 'kind' => 'person', 'name' => 'Gone', 'fields' => [['type' => $gone, 'label' => 'A', 'confidential' => false]]])->assertUnprocessable()->assertJsonValidationErrors('fields.0.type');
         }
-        $this->assertSame($version, $this->sheet->refresh()->version);
+        $this->assertSame($version, $this->healthForm->refresh()->version);
         // A field without "choices" in the definition keeps them; a new choice needs some.
         data_set($definition, $diet.'options', null);
         $this->withToken($token)->putJson($url, (array) $definition)->assertOk()->assertJsonCount(6, 'data.'.$diet.'choices');
@@ -151,10 +151,10 @@ class ChoicesApiTest extends TestCase
     public function test_a_file_for_another_installation_has_no_ids(): void
     {
         $token = $this->token(['people:read', 'settings:write']);
-        app(Forms::class)->save($this->sheet, $this->kim, ['diet' => 'Vegan'], null);
+        app(Forms::class)->save($this->healthForm, $this->kim, ['diet' => 'Vegan'], null);
         $this->field('diet')->update(['choices' => ['No restrictions', 'Vegetarian', ['label' => 'Other:', 'with_text' => true]]]);
-        $file = app(FormDefinitions::class)->export($this->sheet->refresh());
-        $this->withToken($token)->getJson('/api/v1/forms/'.$this->sheet->id.'/definition?ids=0')->assertOk()->assertJson(['data' => $file]); // the same as the file of the admin interface
+        $file = app(FormDefinitions::class)->export($this->healthForm->refresh());
+        $this->withToken($token)->getJson('/api/v1/forms/'.$this->healthForm->id.'/definition?ids=0')->assertOk()->assertJson(['data' => $file]); // the same as the file of the admin interface
         $this->assertStringNotContainsString('"id"', (string) json_encode($file));
         $diet = collect((array) $file['fields'])->firstWhere('key', 'diet');
         $this->assertSame(['No restrictions', 'Vegetarian', 'Other:'], data_get($diet, 'choices.*.label'), 'without those that are no longer offered');
@@ -231,11 +231,11 @@ class ChoicesApiTest extends TestCase
 
             return (array) json_decode(is_string($text) ? $text : '', true);
         };
-        $sheet = collect((array) $tool('list_forms', [])['data'])->firstWhere('name', 'Safety sheet');
-        $allergies = collect((array) data_get($sheet, 'fields'))->firstWhere('key', 'allergies');
+        $healthForm = collect((array) $tool('list_forms', [])['data'])->firstWhere('name', 'Health form');
+        $allergies = collect((array) data_get($healthForm, 'fields'))->firstWhere('key', 'allergies');
         $this->assertSame(['None', 'Yes, namely:'], data_get($allergies, 'choices.*.label'));
-        $tool('update_person_form', ['id' => $this->kim->public_id, 'form' => 'Safety sheet', 'values' => ['allergies' => self::yes('Nuts'), 'diet' => self::chosen($this->field('diet'), 'Vegan')['option']]]);
-        $shown = $tool('get_person_form', ['id' => $this->kim->public_id, 'form' => 'Safety sheet']);
+        $tool('update_person_form', ['id' => $this->kim->public_id, 'form' => 'Health form', 'values' => ['allergies' => self::yes('Nuts'), 'diet' => self::chosen($this->field('diet'), 'Vegan')['option']]]);
+        $shown = $tool('get_person_form', ['id' => $this->kim->public_id, 'form' => 'Health form']);
         $this->assertSame(['Vegan', 'Nuts'], [data_get($shown, 'data.values.diet.label'), data_get($shown, 'data.values.allergies.text')]);
 
         $travel = $this->generalForm()->fields->firstOrFail();

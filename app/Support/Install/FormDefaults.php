@@ -9,11 +9,11 @@ use App\Support\Settings;
 
 /**
  * The form with what one has to know of a child, in the language of the installation: short for every club with children
- * (ChildrenDefaults), with the rest of the safety sheet for a camp (CampDefaults). Every field has a help text.
+ * (ChildrenDefaults), with the rest of the health form for a camp (CampDefaults). Every field has a help text.
  */
 class FormDefaults
 {
-    public const string KEY = 'safety_sheet';
+    public const string KEY = 'health_form';
 
     /** The format of the insurance number by the country of the organisation; its health insurances are offered as well. */
     private const array NUMBERS = ['AT' => 'at_social_insurance', 'DE' => 'de_health_insurance', 'CH' => 'ch_ahv'];
@@ -30,7 +30,7 @@ class FormDefaults
     private const array YES_NO = [['de' => 'Ja', 'en' => 'Yes'], ['de' => 'Nein', 'en' => 'No']];
 
     /**
-     * Creates the form; with $camp the whole safety sheet, or the fields a form that is there already lacks for it.
+     * Creates the form; with $camp the whole health form, or the fields a form that is there already lacks for it.
      *
      * @return array{forms: int, fields: list<string>} how many forms were created, and which fields of a form that was there
      */
@@ -51,7 +51,7 @@ class FormDefaults
         // It contains health data and is asked for for events and reminded of. A camp asks it of everybody up to
         // 15, also of somebody without a legal guardian in Kasmin.
         $form = Form::query()->create([
-            'key' => self::KEY, 'name' => Language::text(['de' => 'Sicherheitsblatt', 'en' => 'Safety sheet']), 'description' => Language::text([
+            'key' => self::KEY, 'name' => Language::text(['de' => 'Gesundheitsbogen', 'en' => 'Health form']), 'description' => Language::text([
                 'de' => 'Diese Angaben brauchen wir, damit wir gut auf Ihr Kind aufpassen können. Sie sind vertraulich und nur für wenige Personen sichtbar.',
                 'en' => 'We need this information to take good care of your child. It is confidential and visible only to a few people.',
             ]), 'applies_to' => $camp ? 'all' : 'children', 'max_age' => $camp ? 15 : null, 'confirm_every_days' => 365, 'family_emergency_contacts' => true, 'sort' => 10,
@@ -62,7 +62,7 @@ class FormDefaults
         return ['forms' => 1, 'fields' => []];
     }
 
-    /** @return list<array{key: string, ...<string, mixed>}> the fields of the whole sheet, in their order */
+    /** @return list<array{key: string, ...<string, mixed>}> the fields of the whole form, in their order */
     private function fields(): array
     {
         $country = Settings::get('organisation_country') ?? '';

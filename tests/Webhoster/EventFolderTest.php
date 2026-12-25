@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Support\AnswersChoices;
 
 /**
- * The event folder: 300 children with safety sheets in the background, in blocks of
+ * The event folder: 300 children with health forms in the background, in blocks of
  * EventFolderJobs::$perBlock – every request (start, cron job, continue) within 128 MB that cannot be raised and 30 seconds,
  * the file joined from the blocks. 0.48 made it in one piece and needed 256 MB (and more than 30 s from about 200 children).
  * The page of one child and a camp of one block are still made at once.
@@ -34,16 +34,16 @@ class EventFolderTest extends WebhosterTestCase
         $token = ApiToken::issue($admin, 'folder', ['events:read', 'health:read'], false, null, true)['plain'];
         $event = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => '2027-07-11 09:00', 'ends_at' => '2027-07-24 16:00', 'status' => 'open']);
         $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 300]);
-        $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        $healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
         $guardians = $this->people(300, fn (int $n) => ['first_name' => 'Guardian'.$n, 'last_name' => 'Family'.$n, 'birth_date' => '1985-01-01']);
         $children = $this->people(300, fn (int $n) => ['first_name' => 'Child'.$n, 'last_name' => 'Family'.$n, 'birth_date' => '2016-05-15']);
-        DB::transaction(function () use ($children, $guardians, $event, $sheet) {
+        DB::transaction(function () use ($children, $guardians, $event, $healthForm) {
             foreach ($children as $n => $id) {
                 $child = Person::query()->findOrFail($id);
                 app(Guardianships::class)->add($child, Person::query()->findOrFail($guardians[$n]), 'admin');
                 DB::table('contact_points')->insert(['person_id' => $guardians[$n], 'type' => 'phone', 'value' => '+43 660 '.(1000000 + $n), 'created_at' => now(), 'updated_at' => now()]);
                 Participation::query()->create(['event_id' => $event->id, 'person_id' => $id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
-                app(Forms::class)->save($sheet, $child, ['diet' => 'No restrictions', 'allergies' => self::yes('Nuts and pollen'), 'intolerances' => 'None', 'medical_needs' => self::yes('Inhaler before sports'), 'swimmer' => 'Yes'], null);
+                app(Forms::class)->save($healthForm, $child, ['diet' => 'No restrictions', 'allergies' => self::yes('Nuts and pollen'), 'intolerances' => 'None', 'medical_needs' => self::yes('Inhaler before sports'), 'swimmer' => 'Yes'], null);
             }
         });
         $blocks = (int) ceil(300 / EventFolderJobs::$perBlock);

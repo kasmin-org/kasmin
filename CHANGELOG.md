@@ -115,6 +115,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- The form with the health data of a person is now called **Gesundheitsbogen** (English: **health form**) everywhere.
 - **Open invoices of the system used before can be taken over** with their old number, date and due date (*Finance → Invoices → Take over
   open invoice*, `POST /invoices/opening`, MCP `take_over_invoice`): nothing is sent, Kasmin's own numbering stays, a part paid there can be
   given. They book no income – the open amount is a receivable of the opening, a payment books bank to receivables – and are otherwise
@@ -255,7 +256,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **BREAKING: `discount_kind` of the lines of an invoice is gone** from REST and MCP: there is only the sibling discount (`discount`, `discount_label`), and the
   member discount has fields of its own.
 - **A draft stays quiet**: the automations of the waitlist offer no places in an event that is still a draft.
-- **"Health data" instead of "safety sheet"** in the settings, the rights, the notifications and the form of an event, because any form can
+- **"Health data" instead of the name of one form** in the settings, the rights, the notifications and the form of an event, because any form can
   have health data. *Health data not older than … days* is there only with such a form. The standard form keeps its name.
 - **BREAKING: general names in REST, MCP, `.env` and the rights** instead of those of a camp, all at once. Rights, role and the switch of a token say
   *Health data* everywhere; the role *Safety officer* is called *Health officer*.
@@ -265,8 +266,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   - Roles: `leader`, `team`, `health_officer` (before `camp_leader`, `counsellor`, `safety_officer`).
   - Settings: `retention_health_years`, `KASMIN_RETENTION_HEALTH_YEARS` (before `retention_safety_years`, `KASMIN_RETENTION_SAFETY_YEARS`); event:
     `forms_confirm_days` (before `safety_confirm_days`); notification: `health_updates` (before `safety_updates`).
-  - Automation `form_reminder` with the key `form_reminders` (before `safety_sheet_reminder`, `safety_sheet_reminders`); `GET /dashboard`: `forms` (before
-    `safety_sheets`).
+  - Automation `form_reminder` with the key `form_reminders` (renamed); `GET /dashboard`: `forms` (renamed).
 - **A membership for the duration of an event** is mentioned only where it exists: the field of a role and the choice in the statistics with
   such a membership type, the list with a role that uses it ([Memberships for an event](docs/people/memberships.md)).
 - **The form of an event is short**: it shows what every event needs. The bus, the sibling discount, the member discount and the cancellation fee
@@ -333,12 +333,12 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Installer: country and currency** of the organisation are asked in step 4 (`--country`, `--currency`; `KASMIN_ORGANISATION_COUNTRY` for
   Docker). The Enter key goes on to the next step instead of back.
 - **BREAKING: one question instead of two – what an installation begins with**: *Club*, *Club with children*, *Camp* or *No standard content*,
-  each with everything of the one before it. *Club with children* is slim now: a short safety sheet, the membership type *Child* and an
+  each with everything of the one before it. *Club with children* is slim now: a short health form, the membership type *Child* and an
   *Event for children* without limits of age; vaccinations, co-insurance, swimming, junior counsellors and the camp belong to *Camp*.
-  *Create camp content* in the global settings adds that later; a safety sheet that is filled in already keeps its answers. The form
+  *Create camp content* in the global settings adds that later; a health form that is filled in already keeps its answers. The form
   *General information* is gone. `--template` and `KASMIN_TEMPLATE` take `club`, `children`, `camp` or `none`; `--defaults` and
   `KASMIN_DEFAULTS` are gone ([Installation](docs/installation/technical/installer.md#templates)).
-- **The health insurances of the safety sheet follow the country of the organisation**, no longer the time zone.
+- **The health insurances of the health form follow the country of the organisation**, no longer the time zone.
 - **BREAKING: a help text for every fixed field instead of notes about the gender of a child.** The notes of the organisation settings are
   gone, with their text about rooms; *Help text* in the dialog of a fixed field (REST and MCP: `help`) stands with it in the portal, in public
   forms and in the administration ([Custom fields](docs/people/person-fields.md#fixed-fields-of-kasmin)).
@@ -597,13 +597,13 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   are gone ([Reports](docs/accounting/reports.md#reports)).
 - **BREAKING: a form field has fewer settings.** *Carry over to next year* is gone: every answer is prefilled again, also after the yearly confirmation is
   due (an outdated note is changed when the form is confirmed). *Confidentiality* in three levels is one tick, **Confidential**: what was *health* or
-  *ID/insurance number* is confidential, as before (encrypted, never in mails, notifications or logs, only for who may see health data), the standard safety
-  sheet keeps all its confidential fields. *Asked: once per family* is gone: the question of an event stands at each child, and nothing is stored for a family any
+  *ID/insurance number* is confidential, as before (encrypted, never in mails, notifications or logs, only for who may see health data), the standard health
+  form keeps all its confidential fields. *Asked: once per family* is gone: the question of an event stands at each child, and nothing is stored for a family any
   more. REST and MCP: in a form definition `carry_over`, `scope` and `sensitivity` of a field are replaced by `confidential` (true/false); an older definition that
   still sends `carry_over` or `scope`, or `sensitivity: normal`, is read and the value is ignored, but `sensitivity: health` or `identity` without
   `confidential: true` answers 422, because ignoring it would show the answers to more people.
 - **BREAKING: one mail template for all forms.** The four mail templates a form could choose (first request, yearly confirmation, reminder) and the
-  six standard templates *Fill in a form*, *Yearly confirmation of a form*, *Safety sheet …* are replaced by one, **Reminder of a form**: it names the form,
+  six standard templates *Fill in a form*, *Yearly confirmation of a form*, *Health form …* are replaced by one, **Reminder of a form**: it names the form,
   asks to fill it in or to confirm the prefilled answers, and the association may edit it like any template. The two ticks *Ask for it for events* and
   *Send reminders* are one: the automation *Form reminders* and the button *Remind* of the list *Forms still missing* go for every form that is asked
   for for events. REST and MCP: `send_reminders` and `mail_templates` of the form definition (and `send_reminders` of `GET /forms`) are gone; an older
@@ -639,7 +639,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   no longer refuses a value because of groups, and `affected` of `DELETE /groups/{number}` names only `forms`.
 - **BREAKING: no mail after a form.** The *thank-you mail after filling in* of a form and the *summary by e-mail* are gone: the summary
   sent the health data of a child as a PDF by unencrypted mail, which Kasmin avoids everywhere else. The portal says that the form is
-  saved, and the answers can be read there at any time. The mail templates *Thank you for a form* and *Thank you, safety sheet confirmed*
+  saved, and the answers can be read there at any time. The mail templates *Thank you for a form* and *Thank you, health form confirmed*
   are no longer installed. REST and MCP: `thanks` in `mail_templates` of a form definition is gone (refused with 422, as every unknown
   kind).
 - **BREAKING: a registration is always binding.** The tick *Registration binding immediately* of an event and the state *Requested* are
@@ -754,7 +754,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   people* reads files and Webling the same way), and `kasmin:invoices:remind`, which queued every due payment reminder without the approval
   of the automation *Payment reminders* – reminders now go out only through it.
 - **BREAKING: the field types *Repeatable group* and *Person (choose one or enter a name)* are gone.** Rows of a question (e.g. medicines
-  with dose and time) are a text with several lines, and a person is a text with the name. The safety sheet of a camp asks *Co-insured with*
+  with dose and time) are a text with several lines, and a person is a text with the name. The health form of a camp asks *Co-insured with*
   as a name and *Insurance number* as its own text, checked like the number of the child; the own list *Insurance* shows both. REST and MCP:
   a form definition with a field of the type `repeater` or `person`, or with `options.fields` or `options.number`, is refused with 422
   ([Forms](docs/events/forms.md)).
@@ -777,7 +777,7 @@ request after 100 seconds): the page shows *Setting up the database 4/9*, then *
   itself – `kasmin@`, `no-reply@` and the user name are proposed. The warning about no encryption also knows a typed name that
   points to this server ([Mail server](docs/installation/technical/installer.md#mail-server)).
 - **Standard content: a base set and "With children".** The standard content always creates a base set for adults (member
-  number, membership types, event types and automations of a club); the box *With children* adds the safety sheet with its
+  number, membership types, event types and automations of a club); the box *With children* adds the health form with its
   mail templates, *General information*, the children's membership types and automations and the camp with sibling discount.
   New installations no longer get the form *Emergency contact and health*; the role `camp_leader` is named *Leader* there
 (before *Lagerleitung*/*Camp leader*). The role `counsellor` is named *Team* with and without children (before
@@ -1802,7 +1802,7 @@ Installer in steps and the documentation pilot "Operations & technology" (packag
   `kasmin:install`). The web installer always starts at step 4; one form with every field (no `step`) still installs at once.
 - **BREAKING:** `/install` asks in steps; "No, invoices only" is the accounting chosen to begin with (budgets, cost centres and
   funds only open under "Yes"), the first administrator is asked once, a mail server given by the set-up script or a container
-  is only shown (*Take it like this* / *Change*). The standard content "without children" has no safety sheet (as before); the
+  is only shown (*Take it like this* / *Change*). The standard content "without children" has no health form (as before); the
   page says so.
 - **One installation service** for the web installer, `kasmin:install` and the start of a container
   (`Installer::complete()`); the check of the database server (version, InnoDB) is the function of the set-up script.

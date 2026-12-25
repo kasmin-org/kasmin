@@ -88,7 +88,7 @@ class DataExport
                     'offer_reason' => $p->offer_reason, 'reserve_reason' => $p->reserve_reason,
                     'price_reason' => $p->price_reason, 'cancel_reason' => $p->cancel_reason, 'answers' => $form !== null ? self::texts($form, $answers->values($p, $form)) : []];
             })->values()->all(),
-            // Only forms that still apply; from the age limit on, legal guardians no longer see the safety sheet.
+            // Only forms that still apply; from the age limit on, legal guardians no longer see the health form.
             'forms' => FormResponse::query()->where('person_id', $person->id)->with('form.fields')->orderBy('id')->get()
                 ->filter(fn (FormResponse $r) => $r->form !== null && ($person->is($viewer) || $forms->status($r->form, $person) !== 'not_applicable'))
                 ->map(fn (FormResponse $r) => ['form' => $r->form?->label(), 'saved_at' => $r->created_at->toIso8601String(), 'confirmed_at' => $r->confirmed_at?->toIso8601String(), 'values' => $r->form !== null ? self::texts($r->form, $r->values) : []])->values()->all(),

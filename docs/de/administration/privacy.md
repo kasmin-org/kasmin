@@ -36,7 +36,7 @@ Gruppen, Anmeldungen samt den Gründen für Platzangebot, Preis oder Stornierung
 erziehungsberechtigte Person, die Rechnungen, die sie zahlt, die gesendeten Mails und die Angaben zur Anmeldung (Adressen mit Zeitpunkt
 der Bestätigung, letzte Anmeldung, Sperre). Jedes Herunterladen steht im Protokoll.
 
-**Notfallkontakte** (zum Beispiel Großeltern auf einem Sicherheitsblatt) haben ebenfalls ein Recht auf Auskunft. Ihre E-Mail-Adresse ist
+**Notfallkontakte** (zum Beispiel Großeltern auf einem Gesundheitsbogen) haben ebenfalls ein Recht auf Auskunft. Ihre E-Mail-Adresse ist
 freiwillig und nur dafür da: Eine Anfrage von genau dieser Adresse kann ohne Ausweis beantwortet werden.
 
 ### Eine Löschanfrage bearbeiten
@@ -45,7 +45,7 @@ Eine Person beantragt die Löschung im Portal (*Meine Daten löschen*) oder mit 
 per Mail oder Brief.
 
 1. *Administration → Löschung und Aufbewahrung*: Offene Anfragen stehen oben. Zu jeder gibt es **Prüfen**.
-2. Die Seite zeigt, was **gelöscht wird** (Kontaktdaten, Zugang, Formularangaben samt Sicherheitsblättern, Stammdatenfelder samt
+2. Die Seite zeigt, was **gelöscht wird** (Kontaktdaten, Zugang, Formularangaben samt Gesundheitsbögen, Stammdatenfelder samt
    Mitgliedsnummer, eingetragene Notfallkontakte, Mails, Verbindungen zu Familie und Gruppen) und was **bleibt**, mit dem Grund:
    - Rechnungen in der gesetzlichen Aufbewahrungsfrist (Voreinstellung 7 Jahre); der Name bleibt auf der Rechnung;
    - Teilnahmen, anonymisiert, für Statistiken (Geburtsjahr, Rolle, Jahr);
@@ -88,7 +88,7 @@ der Bereiche, die sie sehen darf (in Liste, Filter, Export und über die Schnitt
 | Personen und Mitgliedschaften | Personen und Gruppen | Änderungen an Personen, Gruppen, Mitgliedschaften, Importe |
 | Veranstaltungen und Anmeldungen | Veranstaltungen | Veranstaltungen, Preise, Anmeldungen, Wartelisten, Listen ohne Gesundheitsdaten |
 | Formulare | Formulare | Formulare und ausgefüllte Angaben ohne vertrauliche Felder |
-| Gesundheitsdaten | Gesundheitsdaten | Sicherheitsblätter gelesen oder geändert, Notfallkontakte, Listen mit Gesundheitsdaten |
+| Gesundheitsdaten | Gesundheitsdaten | Gesundheitsbögen gelesen oder geändert, Notfallkontakte, Listen mit Gesundheitsdaten |
 | Finanzen und Buchhaltung | Finanzen | Rechnungen, Zahlungen, Buchungen, Berichte, geöffnete Belege |
 | Mail und Aussendungen | Aussendungen und Mailprotokoll | Vorlagen, Aussendungen, Newsletter |
 | Automatisierungen und Freigaben | Automatisierungen | Änderungen, Anfragen, Freigaben, Läufe |
@@ -96,7 +96,7 @@ der Bereiche, die sie sehen darf (in Liste, Filter, Export und über die Schnitt
 | Einstellungen und System | Einstellungen | Einstellungen, Mailkonten, Sicherungen, Updates |
 
 Ein Beispiel: Eine Rolle, die *Finanzen* und *Datenschutz* sieht, liest die Buchung und die Datenauskunft, aber nicht die Anmeldungen
-und nicht das Öffnen eines Sicherheitsblatts. Die Rolle *Leitung* sieht das Protokoll nur im Verlauf der Anmeldungen ihrer eigenen
+und nicht das Öffnen eines Gesundheitsbogens. Die Rolle *Leitung* sieht das Protokoll nur im Verlauf der Anmeldungen ihrer eigenen
 Veranstaltungen, nie die Seite *Audit-Protokoll*. Ein API-Token liest die Kategorien der Bereiche, die es lesen darf: Neben `audit:read`
 braucht es `people:read` (Personen, Formulare, Datenschutz), `events:read`, `health:read`, `finance:read`, `mail:read` oder
 `automations:read`, und `settings:write` für Anmeldung und Sicherheit sowie für das System ([REST-API (englisch)](../../api/rest.md#account)).
@@ -109,7 +109,7 @@ unter *Administration → Organisation → Aufbewahrung* ein (0 = nie).
 
 Kasmin löscht jede Nacht von selbst:
 
-- **Gesundheits- und Ausweisdaten aus Formularen** (zum Beispiel Sicherheitsblätter), wenn die letzte Veranstaltung der Person länger
+- **Gesundheits- und Ausweisdaten aus Formularen** (zum Beispiel Gesundheitsbögen), wenn die letzte Veranstaltung der Person länger
   als die eingestellten Jahre zurückliegt (Voreinstellung 7; *Administration → Organisation → Aufbewahrung*) – außer die Person ist für
   eine kommende Veranstaltung angemeldet. Die Seite *Löschung und Aufbewahrung* zeigt, was fällig ist, und löscht es auf Wunsch sofort
   mit **Jetzt löschen**. Es löscht Antworten, nie Personen.

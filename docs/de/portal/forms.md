@@ -1,6 +1,6 @@
-# Formulare und Sicherheitsblatt
+# Formulare und Gesundheitsbogen
 
-Ihr Verein kann Angaben, die von Jahr zu Jahr bleiben, in **Formularen** erfragen: zum Beispiel ein **Sicherheitsblatt**
+Ihr Verein kann Angaben, die von Jahr zu Jahr bleiben, in **Formularen** erfragen: zum Beispiel einen **Gesundheitsbogen**
 (Versicherung, Allergien, Medikamente, Schwimmen, Einwilligung zu Fotos) oder die Anreise. Sie füllen sie einmal aus und
 bestätigen sie, wenn der Verein darum bittet – meist einmal im Jahr.
 
@@ -8,7 +8,7 @@ Formulare für ein Kind stehen auf der Seite des Kindes unter **Angaben**, Ihre 
 Jedes zeigt seinen Stand.
 
 *Fehlt noch* heißt: nie ausgefüllt. *Bitte bestätigen*: ausgefüllt, aber die Bestätigung ist fällig. *Bestätigt*: aktuell.
-Auf der Übersicht steht bei den ersten beiden eine Aufgabe wie *Sicherheitsblatt von Kim fehlt oder muss bestätigt werden*.
+Auf der Übersicht steht bei den ersten beiden eine Aufgabe wie *Gesundheitsbogen von Kim fehlt oder muss bestätigt werden*.
 
 ## So geht’s
 
@@ -25,10 +25,10 @@ wurde und welche Felder sich geändert haben, nie die Werte.
 Bei Fragen mit Auswahl ist *Keine* eine echte Antwort und etwas anderes als ein leeres Feld. Eine Pflicht-Einwilligung muss mit
 *Ja* beantwortet werden.
 
-### Das Sicherheitsblatt verstehen
+### Den Gesundheitsbogen verstehen
 
-Das Sicherheitsblatt enthält Gesundheitsdaten. Sie werden **verschlüsselt** gespeichert, nur die für die Sicherheit
-zuständigen Personen sehen sie, und jede Ansicht wird protokolliert. In Mails stehen sie nie. Auf dem Blatt stehen auch Ihre
+Der Gesundheitsbogen enthält Gesundheitsdaten. Sie werden **verschlüsselt** gespeichert, nur die für die Sicherheit
+zuständigen Personen sehen sie, und jede Ansicht wird protokolliert. In Mails stehen sie nie. Auf dem Bogen stehen auch Ihre
 [Notfallkontakte](emergency-contacts.md).
 
 ### Fragen einer Veranstaltung beantworten

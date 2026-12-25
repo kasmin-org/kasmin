@@ -323,7 +323,7 @@ class InstallMailTest extends TestCase
 
     public function test_the_command_line_installer_asks_tests_and_stores_the_mail_server(): void
     {
-        $options = ['--organisation' => 'Example Camp Association', '--locale' => 'en', '--admin-name' => 'Alex Example',
+        $options = ['--organisation' => 'Example Camp Association', '--locale' => 'en', '--admin-first-name' => 'Alex', '--admin-last-name' => 'Example',
             '--admin-email' => 'admin@example.org', '--accept-disclaimer' => true, '--template' => 'none', '--accounting' => 'no'];
 
         // Without a terminal and without options: no mail server, with a warning.

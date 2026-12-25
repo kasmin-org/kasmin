@@ -31,7 +31,7 @@ trait OpensWizardSteps
         $answers = [
             4 => ['locale' => $lang, 'organisation' => 'Example Camp', 'public_url' => 'https://club.example.org'],
             5 => ['mail' => 'later'],
-            6 => ['admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org'],
+            6 => ['admin_first_name' => 'Alex', 'admin_last_name' => 'Example', 'admin_email' => 'admin@example.org'],
         ];
         $this->get('/install?lang='.$lang.'&token='.$token);
         foreach ($answers as $done => $fields) {

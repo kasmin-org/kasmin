@@ -115,6 +115,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **Installation:** the version step is short, shows a countdown before step 4, and the bar of the database fills evenly; going on
+  without a mail server is shown as a warning.
+- **First administrator:** first and last name are two fields. `kasmin:install` takes `--admin-first-name` and `--admin-last-name`
+  instead of `--admin-name`, containers `KASMIN_ADMIN_FIRST_NAME` and `KASMIN_ADMIN_LAST_NAME` instead of `KASMIN_ADMIN_NAME`.
 - **Open invoices of the system used before can be taken over** with their old number, date and due date (*Finance → Invoices → Take over
   open invoice*, `POST /invoices/opening`, MCP `take_over_invoice`): nothing is sent, Kasmin's own numbering stays, a part paid there can be
   given. They book no income – the open amount is a receivable of the opening, a payment books bank to receivables – and are otherwise

@@ -331,9 +331,13 @@ class SimpleInstallTest extends TestCase
         $this->assertStringContainsString('<input type="hidden" name="token" value="'.$token.'">', $form);
         $this->assertSame(1, substr_count($form, $token), 'the token only in the body of the request, never in an address');
         $this->assertStringContainsString('name="lang" value="en"', $form);
-        $this->assertStringContainsString('document.getElementById("handover").submit();', $form, 'sent at once');
-        $this->assertStringContainsString('<button type="submit">Continue to the installation</button>', $form, 'and without JavaScript by the button');
-        $this->assertStringContainsString('Weiter zur Installation', \ks_handover_form('https://club.example.org', $token, 'de'));
+        $this->assertStringContainsString('document.getElementById("handover").submit();', $form, 'sent by itself after the countdown');
+        $this->assertStringContainsString('<button type="submit">Continue</button>', $form, 'at once by the button, also without JavaScript');
+        // A visible countdown; screen readers hear it once, not every second.
+        $german = \ks_handover_form('https://club.example.org', $token, 'de');
+        $this->assertStringContainsString('<p id="countdown" aria-hidden="true" data-seconds="5" data-many="Weiter zu Schritt 4 in :seconds Sekunden …"', $german);
+        $this->assertStringContainsString('role="status" data-text="Die Seite geht in 5 Sekunden von selbst weiter zu Schritt 4.', $german);
+        $this->assertStringContainsString('<button type="submit">Weiter</button>', $german);
         $this->assertStringContainsString('&quot;', \ks_handover_form('https://club.example.org/"x', $token, 'de'), 'escaped');
     }
 
@@ -364,6 +368,17 @@ class SimpleInstallTest extends TestCase
         // At the end: the files moved, .env with the token, the script and its files deleted, the token handed over in a POST.
         $this->assertMatchesRegularExpression('/ks_move_unpacked\(\$job\[\'work\'\]\.\'\/unpack\', \$target\);.*?\$token = ks_write_env\(\$target, \$state\[\'db\'\], \(string\) \$state\[\'app_url\'\], true\);.*?\$left = ks_cleanup\(.*?ks_handover_form\(/s', $web);
         $this->assertMatchesRegularExpression('/if \(\$result\[\'phase\'\] === \'done\'\) \{.*?\$_SESSION = \[\];\s*session_destroy\(\);/s', $web);
+    }
+
+    public function test_the_version_step_is_short_and_offers_the_development_versions_below_the_list(): void
+    {
+        $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
+        $this->assertLessThan((int) strpos($script, 'id="dev" name="development"'), (int) strpos($script, '<select id="release"'));
+        foreach (['de', 'en'] as $lang) {
+            $explain = \ks_t('step3.explain', $lang);
+            $this->assertLessThan(90, mb_strlen($explain), 'one short sentence; the rest is in the guide');
+            $this->assertStringNotContainsString('.env', $explain);
+        }
     }
 
     public function test_the_page_warns_about_a_subfolder_and_servers_that_ignore_htaccess(): void

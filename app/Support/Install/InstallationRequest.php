@@ -21,7 +21,8 @@ final readonly class InstallationRequest
     public function __construct(
         public string $organisation,
         public string $locale,
-        public string $adminName,
+        public string $adminFirstName,
+        public string $adminLastName,
         public string $adminEmail,
         public string $template = 'camp',
         public array $accounting = [],

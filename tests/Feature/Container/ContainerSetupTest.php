@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Container;
 
+use App\Models\Person;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -63,10 +64,15 @@ class ContainerSetupTest extends TestCase
         $this->env('KASMIN_ORGANISATION_COUNTRY', 'ch');
         $this->env('KASMIN_ACCOUNTING', 'true');
         $this->env('KASMIN_INVOICE_DUE_DAYS', '99');
+        $this->env('KASMIN_ADMIN_FIRST_NAME', 'Alex');
+        $this->env('KASMIN_ADMIN_LAST_NAME', 'Example');
+        $this->env('KASMIN_ADMIN_NAME', 'Robin Old');
 
         $this->startContainer()->expectsOutputToContain('[kasmin] KASMIN_ACCOUNTING is no longer read: set it in the interface after the first login')
             ->expectsOutputToContain('[kasmin] KASMIN_INVOICE_DUE_DAYS is no longer read')->doesntExpectOutputToContain('KASMIN_ORGANISATION_COUNTRY is no longer read')
+            ->expectsOutputToContain('[kasmin] KASMIN_ADMIN_NAME is no longer read')
             ->expectsOutputToContain('Installed.')->assertSuccessful()->run();
+        $this->assertSame(['Alex', 'Example'], [Person::query()->value('first_name'), Person::query()->value('last_name')]);
 
         Settings::flush();
         $this->assertSame(['CH', 'CHF'], [Settings::get('organisation_country'), Settings::get('currency')], 'the currency follows the country');

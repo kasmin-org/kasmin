@@ -92,6 +92,12 @@ class InstallWizardTest extends TestCase
         $this->get('/install?step=4&lang=en')->assertSeeHtml('value="Example Club"')->assertSee('Server checked: PHP');
     }
 
+    public function test_going_on_without_a_mail_server_is_a_warning_and_the_name_has_two_fields(): void
+    {
+        $this->assertMatchesRegularExpression('/<p class="ki-warning text-sm" data-mail-later/', (string) $this->wizardStep(5)->getContent());
+        $this->wizardStep(6)->assertSeeHtml('name="admin_first_name" required')->assertSeeHtml('name="admin_last_name" required')->assertDontSeeHtml('name="admin_name"');
+    }
+
     public function test_the_whole_wizard_installs_with_one_question_each(): void
     {
         $this->wizardStep(5);
@@ -117,7 +123,7 @@ class InstallWizardTest extends TestCase
         $this->post('/install', ['smtp_port' => '587'] + $next)->assertRedirect('/install?step=5#mail-result')->assertSessionHas('mail_unchecked');
         $this->get('/install?step=5&lang=en')->assertSeeHtml('data-mail-unchecked')->assertDontSeeHtml('data-mail-checked>');
         $this->post('/install', $next)->assertRedirect('/install?step=6');
-        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 6, 'action' => 'next', 'admin_name' => 'Alex Example', 'admin_email' => 'Admin@Example.org'])->assertRedirect('/install?step=7');
+        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 6, 'action' => 'next', 'admin_first_name' => 'Alex', 'admin_last_name' => 'Example', 'admin_email' => 'Admin@Example.org'])->assertRedirect('/install?step=7');
         $this->get('/install?step=7&lang=en')->assertOk()->assertSeeHtml('data-accounting')->assertDontSeeHtml('data-accounting-parts');
         // On web hosting the installation writes a token for the web cron to .env (here: a file of the test).
         $env = sys_get_temp_dir().'/kasmin-wizard-env-'.bin2hex(random_bytes(4));
@@ -305,7 +311,7 @@ class InstallWizardTest extends TestCase
         $this->app->instance(Installer::class, $installer);
 
         $this->installInSteps(['organisation' => 'Web'])->assertSessionHasErrors(['database' => 'stopped by the test']);
-        $this->artisan('kasmin:install', ['--organisation' => 'Cli', '--admin-name' => 'A B', '--admin-email' => 'a@example.org', '--accept-disclaimer' => true, '--no-mail' => true, '--template' => 'camp', '--no-interaction' => true])
+        $this->artisan('kasmin:install', ['--organisation' => 'Cli', '--admin-first-name' => 'A', '--admin-last-name' => 'B', '--admin-email' => 'a@example.org', '--accept-disclaimer' => true, '--no-mail' => true, '--template' => 'camp', '--no-interaction' => true])
             ->assertFailed(); // @phpstan-ignore method.nonObject
         putenv('KASMIN_ORGANISATION=Container');
         putenv('KASMIN_ADMIN_EMAIL=a@example.org');

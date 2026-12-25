@@ -54,7 +54,7 @@ class EnvConfig
      * login. A container that still sets one says so in its log instead of ignoring it silently.
      */
     public const REMOVED = [
-        'KASMIN_CURRENCY', 'KASMIN_ACCOUNTING', 'KASMIN_BUDGETS', 'KASMIN_COST_CENTERS', 'KASMIN_FUNDS',
+        'KASMIN_ADMIN_NAME', 'KASMIN_CURRENCY', 'KASMIN_ACCOUNTING', 'KASMIN_BUDGETS', 'KASMIN_COST_CENTERS', 'KASMIN_FUNDS',
         'KASMIN_ORGANISATION_ADDRESS', 'KASMIN_ORGANISATION_EMAIL', 'KASMIN_ORGANISATION_WEBSITE', 'KASMIN_ORGANISATION_IBAN',
         'KASMIN_ORGANISATION_BIC', 'KASMIN_ORGANISATION_BANK', 'KASMIN_ORGANISATION_FOOTER',
         'KASMIN_INVOICE_NUMBER_FORMAT', 'KASMIN_INVOICE_DUE_DAYS', 'KASMIN_INVOICE_ATTACH_PAID', 'KASMIN_INVOICE_REMINDER_DAYS_BEFORE',
@@ -164,7 +164,7 @@ class EnvConfig
     public static function form(): array
     {
         $fields = ['organisation' => self::value('KASMIN_ORGANISATION'), 'country' => self::value('KASMIN_ORGANISATION_COUNTRY'), 'locale' => self::value('KASMIN_LOCALE'), 'template' => self::value('KASMIN_TEMPLATE'),
-            'admin_name' => self::value('KASMIN_ADMIN_NAME'), 'admin_email' => self::value('KASMIN_ADMIN_EMAIL')];
+            'admin_first_name' => self::value('KASMIN_ADMIN_FIRST_NAME'), 'admin_last_name' => self::value('KASMIN_ADMIN_LAST_NAME'), 'admin_email' => self::value('KASMIN_ADMIN_EMAIL')];
 
         return array_filter($fields, fn (?string $value) => $value !== null);
     }

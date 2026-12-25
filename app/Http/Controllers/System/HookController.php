@@ -128,7 +128,8 @@ class HookController extends Controller
         $installer->install(
             $locale === 'de' ? 'Kasmin Demo (Deutsch)' : 'Kasmin Demo (English)',
             $locale,
-            'Demo Admin',
+            'Demo',
+            'Admin',
             (string) config('kasmin.demo.admin_email'),
             country: $locale === 'de' ? 'AT' : null, // the health insurances of the safety sheet
         );

@@ -56,7 +56,7 @@ class InstallerTest extends TestCase
         $this->get('/install?token='.self::INSTALL_TOKEN);
         $this->post('/install', ['step' => 4, 'organisation' => '', 'locale' => 'xx'])->assertSessionHasErrors(['organisation', 'locale', 'public_url']);
         $this->wizardStep(6);
-        $this->post('/install', ['step' => 6, 'admin_email' => 'no'])->assertSessionHasErrors(['admin_name', 'admin_email']);
+        $this->post('/install', ['step' => 6, 'admin_email' => 'no'])->assertSessionHasErrors(['admin_first_name', 'admin_last_name', 'admin_email']);
         $this->wizardStep(7);
         $this->post('/install', ['step' => 7, 'template' => 'all', 'accounting' => 'maybe'])->assertSessionHasErrors(['template', 'accounting', 'disclaimer']);
         $this->assertFalse(Schema::hasTable('migrations'));
@@ -65,8 +65,18 @@ class InstallerTest extends TestCase
     public function test_one_request_with_every_field_installs_nothing(): void
     {
         $this->post('/install', ['token' => self::INSTALL_TOKEN, 'organisation' => 'Example Camp', 'locale' => 'en', 'public_url' => 'https://club.example.org', 'mail' => 'later',
-            'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org', 'template' => 'camp', 'accounting' => 'no', 'disclaimer' => '1'])->assertRedirect('/install?step=4');
+            'admin_first_name' => 'Alex', 'admin_last_name' => 'Example', 'admin_email' => 'admin@example.org', 'template' => 'camp', 'accounting' => 'no', 'disclaimer' => '1'])->assertRedirect('/install?step=4');
         $this->assertFalse(Schema::hasTable('migrations'));
+    }
+
+    public function test_first_and_last_name_of_the_first_administrator_are_separate_fields(): void
+    {
+        $this->artisan('kasmin:install', ['--organisation' => 'Example', '--admin-first-name' => 'Alex Maria', '--admin-last-name' => 'Example',
+            '--admin-email' => 'admin@example.org', '--accept-disclaimer' => true, '--template' => 'none', '--no-mail' => true, '--no-interaction' => true])
+            ->assertSuccessful(); // @phpstan-ignore method.nonObject
+
+        $person = Person::query()->firstOrFail();
+        $this->assertSame(['Alex Maria', 'Example'], [$person->first_name, $person->last_name]);
     }
 
     public function test_cli_installer_installs_kasmin(): void
@@ -74,7 +84,7 @@ class InstallerTest extends TestCase
         $this->artisan('kasmin:install', [
             '--organisation' => 'Example Camp Association',
             '--locale' => 'de',
-            '--admin-name' => 'Alex Example',
+            '--admin-first-name' => 'Alex', '--admin-last-name' => 'Example',
             '--admin-email' => 'admin@example.org',
             '--accept-disclaimer' => true,
             '--template' => 'none',
@@ -82,6 +92,6 @@ class InstallerTest extends TestCase
         ])->assertSuccessful(); // @phpstan-ignore method.nonObject
 
         $this->assertSame(1, Person::query()->mayLogIn()->count());
-        $this->artisan('kasmin:install', ['--organisation' => 'x', '--admin-name' => 'x', '--admin-email' => 'a@b.c'])->assertFailed(); // @phpstan-ignore method.nonObject
+        $this->artisan('kasmin:install', ['--organisation' => 'x', '--admin-first-name' => 'x', '--admin-last-name' => 'x', '--admin-email' => 'a@b.c'])->assertFailed(); // @phpstan-ignore method.nonObject
     }
 }

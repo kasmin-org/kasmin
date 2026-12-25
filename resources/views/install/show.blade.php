@@ -279,7 +279,7 @@
                         <span class="ki-hint mt-1 block text-sm">{{ __('install.mail.test_to_hint') }}</span>
                     </label>
                 </div>
-                <p class="ki-hint text-sm" data-mail-later @if ($mail['mail'] !== 'later') hidden @endif>{{ __('install.mail.later_hint') }}
+                <p class="ki-warning text-sm" data-mail-later @if ($mail['mail'] !== 'later') hidden @endif>{{ __('install.mail.later_hint') }}
                     {{-- The guide is a link. --}}
                     <a href="{{ $installDocs }}#{{ $mailAnchor }}" target="_blank" rel="noopener" data-mail-later-docs>{{ __('install.mail.later_docs') }}</a></p>
             </fieldset>
@@ -331,10 +331,16 @@
             @endif
         @elseif ($step === 6)
             {{-- Asked once – the first person with administration rights, with name and e-mail address. --}}
-            <label class="block">
-                <span class="mb-1 block text-sm font-medium">{{ __('install.admin_name') }}</span>
-                <input name="admin_name" required maxlength="200" value="{{ $old('admin_name', $given['admin_name'] ?? '') }}" class="{{ $input }}" autofocus>
-            </label>
+            <div class="grid gap-3 sm:grid-cols-2">
+                <label class="block">
+                    <span class="mb-1 block text-sm font-medium">{{ __('install.admin_first_name') }}</span>
+                    <input name="admin_first_name" required maxlength="100" autocomplete="given-name" value="{{ $old('admin_first_name', $given['admin_first_name'] ?? '') }}" class="{{ $input }}" autofocus>
+                </label>
+                <label class="block">
+                    <span class="mb-1 block text-sm font-medium">{{ __('install.admin_last_name') }}</span>
+                    <input name="admin_last_name" required maxlength="100" autocomplete="family-name" value="{{ $old('admin_last_name', $given['admin_last_name'] ?? '') }}" class="{{ $input }}">
+                </label>
+            </div>
             <label class="block">
                 <span class="mb-1 block text-sm font-medium">{{ __('install.admin_email') }}</span>
                 <input type="email" name="admin_email" required maxlength="254" value="{{ $old('admin_email', $given['admin_email'] ?? '') }}" class="{{ $input }}">

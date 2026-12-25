@@ -27,11 +27,11 @@ Kasmin is set up (`.env` and `storage/app/private/kasmin-configured.txt`), `setu
 ### Steps 4–7 in /install
 
 - **4 Organisation:** name, country (the currency follows), public address, language.
-- **5 [Mail server](#mail-server)**, **6** name and e-mail address of the first person with administrator rights.
+- **5 [Mail server](#mail-server)**, **6** first name, last name and e-mail address of the first person with administrator rights.
 - **7** a [template](#templates) and the [accounting](#accounting) (preselected: *No, only invoices*), then *Install*.
 
 *Install* sets up the database in stages (*Setting up the database 4/9*, the content last, in one transaction), because web hosting and
-proxies stop requests early. Until then the answers are in `storage/app/private/install-running.json`; while the file exists, the
+proxies stop requests early. One request runs at most a tenth of the migrations and starts no new one after 6 seconds. Until then the answers are in `storage/app/private/install-running.json`; while the file exists, the
 database counts as not installed, and reloading goes on where it stopped. *Open Kasmin* on the last page logs in the first person with
 administrator rights (once, for one hour, only in this browser).
 
@@ -96,7 +96,7 @@ The target folder must be empty or missing; point the domain at it (with nginx a
   `--source=file.zip` installs a local package (with `file.zip.sha256` or `--sha256=`; where a key is set also `.minisig` or
   `--signature=`, otherwise `--allow-unsigned`). The output ends with the address of `/install` and the
   [token](#the-one-time-token-of-install).
-- **`kasmin:install`:** `--organisation`, `--locale`, `--country`, `--currency`, `--admin-name`, `--admin-email`,
+- **`kasmin:install`:** `--organisation`, `--locale`, `--country`, `--currency`, `--admin-first-name`, `--admin-last-name`, `--admin-email`,
   `--template=club|children|camp|none`, `--accounting=yes|no`, `--accept-disclaimer` and the mail server (`--smtp-host`, `--smtp-port`,
   `--smtp-encryption=ssl|tls|none`, `--smtp-username`, `--smtp-password`, `--mail-from`, `--mail-from-name`; checked as in `/install`,
   `--skip-mail-test` stores it unchecked, `--no-mail` installs without). Without a terminal `camp` and *yes* apply; without

@@ -57,7 +57,7 @@ class CountryAndCurrencyTest extends TestCase
 
     public function test_the_command_line_takes_both(): void
     {
-        $options = ['--organisation' => 'Example Club', '--locale' => 'en', '--template' => 'none', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org', '--accept-disclaimer' => true, '--no-mail' => true, '--no-interaction' => true];
+        $options = ['--organisation' => 'Example Club', '--locale' => 'en', '--template' => 'none', '--admin-first-name' => 'Alex', '--admin-last-name' => 'Example', '--admin-email' => 'admin@example.org', '--accept-disclaimer' => true, '--no-mail' => true, '--no-interaction' => true];
         $this->assertSame(Command::FAILURE, Artisan::call('kasmin:install', $options + ['--country' => 'Switzerland']));
         $this->assertSame(Command::FAILURE, Artisan::call('kasmin:install', $options + ['--currency' => 'USD']));
         $this->assertSame(Command::SUCCESS, Artisan::call('kasmin:install', $options + ['--country' => 'ch']));

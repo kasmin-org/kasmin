@@ -42,10 +42,10 @@ Simpler: upload `kasmin-setup.php` again. Then the 60 minutes start anew.
 
 ### 3. Download Kasmin
 
-1. The newest version is already chosen. Click **Download, verify and unpack**. (The script checks the signature itself; you can also [check it by hand](technical/signature.md).)
-2. A bar shows the progress. It takes a few minutes.
+1. The newest version is already chosen. Click **Download, verify and unpack**. *Development versions* are for testing only; the list then shows branches with a development package.
+2. The script downloads Kasmin from GitHub in pieces, checks checksum and signature ([you can also do it by hand](technical/signature.md)) and unpacks it. A bar shows the progress. It takes a few minutes.
 3. If it stops or you close the browser, open the script again. It goes on where it was.
-4. At the end the script deletes itself, and step 4 opens by itself.
+4. At the end the script saves the settings (file `.env`) and deletes itself. After a short countdown step 4 opens; **Continue** opens it at once.
 
 Did you already unpack the ZIP package of Kasmin yourself? Then open `https://kasmin.example.org/setup.php`. It checks the files instead of downloading them.
 
@@ -67,7 +67,7 @@ To enter the mail server later, choose *No mail server now – I set it up later
 
 ### 6. Create the first person with administration rights
 
-Enter your name and your e-mail address. You log in with this address later. Click **Continue**.
+Enter your first name, your last name and your e-mail address. You log in with this address later. Click **Continue**.
 
 ### 7. Choose the content and install
 

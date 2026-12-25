@@ -9,7 +9,7 @@ docker compose -f compose.dev.yaml up -d db mail
 docker compose -f compose.dev.yaml run --rm app composer install
 docker compose -f compose.dev.yaml run --rm app php artisan key:generate
 docker compose -f compose.dev.yaml run --rm app php artisan kasmin:install --organisation="Example Camp" \
-  --admin-name="Alex Example" --admin-email=admin@example.org
+  --admin-first-name=Alex --admin-last-name=Example --admin-email=admin@example.org
 docker compose -f compose.dev.yaml run --rm app php artisan kasmin:demo    # optional: people, events, invoices
 docker compose -f compose.dev.yaml up -d app
 ```

@@ -12,7 +12,7 @@ const pages = ['', '/reports', '/privacy', '/audit-events', '/api-tokens', '/web
     '/accounting/reports?report=assets', '/accounting/reports?report=budget', '/accounting/reports?report=payables', '/accounting/reports?report=fixed_assets', '/accounting/reports?report=journal'];
 
 test('admin pages load without errors, styled and without horizontal scrolling', async ({ page }, testInfo) => {
-    test.setTimeout(180_000);
+    test.setTimeout(300_000);
     const link = process.env[`KASMIN_ADMIN_${testInfo.project.name.toUpperCase()}`];
     test.skip(!link, 'no login link given');
     const errors: string[] = [];
@@ -31,6 +31,17 @@ test('admin pages load without errors, styled and without horizontal scrolling',
         expect(overflow, `horizontal scrolling on ${path}`).toBeLessThanOrEqual(0);
     }
     expect(errors).toEqual([]);
+
+    // Opening a form is no change: no floating "Save", and no question before leaving. The e-mail sending page has password fields.
+    await page.goto('/admin/people');
+    const person = new URL((await page.locator('a[href*="/admin/people/"][href$="/edit"]').first().getAttribute('href')) as string).pathname.replace('/admin', '');
+    for (const path of ['/mail-accounts', person, '/people/create', '/events/create', '/mailings/create', '/groups/create', '/webhooks/create', '/settings/global', '/settings/organisation', '/settings/invoices', '/settings/accounting', '/settings/newsletter']) {
+        await page.goto('/admin' + path);
+        await page.waitForTimeout(1500); // the floating "Save" compares every 600 ms
+        await expect(page.locator('[data-floating-save-button]'), path).toBeHidden();
+        const asks = await page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+        expect(asks, `question before leaving ${path}`).toBe(false);
+    }
 
     // The admin theme contains the utility classes of Kasmin's own views.
     await page.goto('/admin');

@@ -20,7 +20,7 @@ cert() { openssl req -x509 -newkey rsa:2048 -nodes -days "${3:-90}" -subj "/CN=$
 # grep -q on a variable: with pipefail, an early end of grep would count as a failure of the command before it.
 is() { local s; s="$(served "$1" "$2" || true)"; grep -qi -- "$3" <<< "$s"; }
 served() { in_ "$1" sh -c "openssl s_client -connect 127.0.0.1:443 -servername $2 </dev/null 2>/dev/null | openssl x509 -noout -issuer -subject -fingerprint -sha256"; }
-env_=(-e KASMIN_PUBLIC_URL=https://camp.test -e "KASMIN_ORGANISATION=Test Camp" -e KASMIN_LOCALE=en -e "KASMIN_ADMIN_NAME=Alex Admin" -e KASMIN_ADMIN_EMAIL=admin@example.org -e KASMIN_SCHEDULER=false)
+env_=(-e KASMIN_PUBLIC_URL=https://camp.test -e "KASMIN_ORGANISATION=Test Camp" -e KASMIN_LOCALE=en -e KASMIN_ADMIN_FIRST_NAME=Alex -e KASMIN_ADMIN_LAST_NAME=Admin -e KASMIN_ADMIN_EMAIL=admin@example.org -e KASMIN_SCHEDULER=false)
 
 # 1. Set-up by variables, self-signed, redirect
 run a "${env_[@]}" -e KASMIN_ORGANISATION_COUNTRY=AT -e KASMIN_MAIL_HOST=mail.example.org -e KASMIN_MAIL_PASSWORD=geheim-1 -v "$ID-storage:/var/www/html/storage" -v "$ID-tls:/var/lib/kasmin"

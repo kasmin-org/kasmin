@@ -27,7 +27,8 @@ class InstallCommand extends Command
         {--template= : What to begin with: club, children (a club with children), camp (children\'s and youth camp) or none (no standard content); asked if not given, camp without a terminal}
         {--country= : Country of the organisation, e.g. AT, DE or CH; proposed for new people and says which currency is used}
         {--currency= : Currency of every amount: EUR or CHF (default: the one of the country)}
-        {--admin-name= : Name of the first administrator}
+        {--admin-first-name= : First name of the first administrator}
+        {--admin-last-name= : Last name of the first administrator}
         {--admin-email= : E-mail address of the first administrator}
         {--accept-disclaimer : Confirm the disclaimer (shown before installing) without being asked}
         {--accounting= : Use the accounting: yes or no; asked if not given, yes without a terminal}
@@ -89,7 +90,8 @@ class InstallCommand extends Command
         }
 
         $organisation = (string) ($this->option('organisation') ?: $this->ask('Name of the organisation'));
-        $adminName = (string) ($this->option('admin-name') ?: $this->ask('Name of the first administrator'));
+        $adminFirstName = $this->answer('admin-first-name', 'First name of the first administrator');
+        $adminLastName = $this->answer('admin-last-name', 'Last name of the first administrator');
         $adminEmail = (string) ($this->option('admin-email') ?: $this->ask('E-mail address of the first administrator'));
         $locale = (string) $this->option('locale');
         // What the installation begins with; a script without a terminal gets the camp, as before.
@@ -102,8 +104,8 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        if (! filter_var($adminEmail, FILTER_VALIDATE_EMAIL) || $organisation === '' || $adminName === '') {
-            $this->error('Organisation, administrator name and a valid e-mail address are required.');
+        if (! filter_var($adminEmail, FILTER_VALIDATE_EMAIL) || $organisation === '' || $adminFirstName === '' || $adminLastName === '') {
+            $this->error('Organisation, first and last name of the administrator and a valid e-mail address are required.');
 
             return self::FAILURE;
         }
@@ -143,7 +145,7 @@ class InstallCommand extends Command
 
         // The same service as the web installer and the start of a container.
         try {
-            $installer->complete(new InstallationRequest($organisation, $locale, $adminName, $adminEmail, $template, $accounting, $mail === false ? null : $mail,
+            $installer->complete(new InstallationRequest($organisation, $locale, $adminFirstName, $adminLastName, $adminEmail, $template, $accounting, $mail === false ? null : $mail,
                 disclaimer: $accepted ? 'cli' : null, country: $country, currency: $currency));
         } catch (InstallationRefused $e) {
             $this->error($e->getMessage());
@@ -159,6 +161,17 @@ class InstallCommand extends Command
         $this->info('Kasmin '.config('kasmin.version').' is installed.');
 
         return self::SUCCESS;
+    }
+
+    /** The value of an option, else asked in the terminal. */
+    private function answer(string $option, string $question): string
+    {
+        $value = $this->option($option);
+        if (! is_string($value) || $value === '') {
+            $value = $this->ask($question);
+        }
+
+        return is_string($value) ? trim($value) : '';
     }
 
     /**

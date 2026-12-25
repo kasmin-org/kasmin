@@ -203,9 +203,9 @@ class StagedInstallationTest extends TestCase
         {
             public static bool $fail = true;
 
-            public function setUp(string $organisation, string $locale, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
+            public function setUp(string $organisation, string $locale, string $adminFirstName, string $adminLastName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
             {
-                $person = parent::setUp($organisation, $locale, $adminName, $adminEmail, $template, $accounting, $mail);
+                $person = parent::setUp($organisation, $locale, $adminFirstName, $adminLastName, $adminEmail, $template, $accounting, $mail);
                 if (self::$fail) {
                     throw new RuntimeException('The database went away.');
                 }

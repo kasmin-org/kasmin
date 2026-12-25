@@ -316,7 +316,8 @@ class InstallController extends Controller
                 }],
             ]),
             5 => $this->mailStep($request, $wizard),
-            6 => $request->validate(['admin_name' => ['required', 'string', 'max:200'], 'admin_email' => ['required', 'email', 'max:254']]),
+            6 => $request->validate(['admin_first_name' => ['required', 'string', 'max:100'], 'admin_last_name' => ['required', 'string', 'max:100'], 'admin_email' => ['required', 'email', 'max:254']],
+                attributes: ['admin_first_name' => __('install.admin_first_name'), 'admin_last_name' => __('install.admin_last_name'), 'admin_email' => __('install.admin_email')]),
             default => $this->contentStep($request),
         };
         if ($data instanceof RedirectResponse) {
@@ -485,7 +486,7 @@ class InstallController extends Controller
 
         return new InstallationRequest(
             organisation: self::text($data['organisation'] ?? null), locale: self::text($data['locale'] ?? null),
-            adminName: self::text($data['admin_name'] ?? null), adminEmail: self::text($data['admin_email'] ?? null), template: self::text($data['template'] ?? 'club'),
+            adminFirstName: self::text($data['admin_first_name'] ?? null), adminLastName: self::text($data['admin_last_name'] ?? null), adminEmail: self::text($data['admin_email'] ?? null), template: self::text($data['template'] ?? 'club'),
             accounting: self::accounting($data), mail: self::unsealed($data['smtp'] ?? null), publicUrl: self::text($data['public_url'] ?? null), prefix: $prefix,
             disclaimer: EnvConfig::value('KASMIN_DISCLAIMER_ACCEPTED') !== null ? 'setup' : 'web',
             country: self::text($data['country'] ?? null) !== '' ? self::text($data['country']) : null, currency: self::text($data['currency'] ?? null) !== '' ? self::text($data['currency']) : null,

@@ -58,7 +58,7 @@ Der erste Start dauert ein bis zwei Minuten. Das Protokoll endet mit einer Zeile
 2. Die Seite *Kasmin installieren* fragt wie beim Webspace nach Organisation, Mailserver, der ersten Person mit Administrationsrechten und den Inhalten ([die Schritte 4 bis 7](web-hosting.md#4-die-organisation-eintragen)). Die Felder sind schon mit Ihren Werten gefüllt.
 3. Kreuzen Sie den Haftungsausschluss an und klicken Sie **Installieren**.
 
-Ohne Browser installiert sich der Container selbst, wenn Sie `KASMIN_ORGANISATION` und `KASMIN_ADMIN_EMAIL` setzen (dazu `KASMIN_ADMIN_NAME`, `KASMIN_LOCALE`, `KASMIN_TEMPLATE`, `KASMIN_ORGANISATION_COUNTRY`). Den Haftungsausschluss bestätigt dann später eine Person mit Administrationsrechten.
+Ohne Browser installiert sich der Container selbst, wenn Sie `KASMIN_ORGANISATION` und `KASMIN_ADMIN_EMAIL` setzen (dazu `KASMIN_ADMIN_FIRST_NAME`, `KASMIN_ADMIN_LAST_NAME`, `KASMIN_LOCALE`, `KASMIN_TEMPLATE`, `KASMIN_ORGANISATION_COUNTRY`). Den Haftungsausschluss bestätigt dann später eine Person mit Administrationsrechten.
 
 ### 5. Aktualisieren und Befehle ausführen
 

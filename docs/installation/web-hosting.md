@@ -67,7 +67,7 @@ To enter the mail server later, choose *No mail server now – I set it up later
 
 ### 6. Create the first person with administration rights
 
-Enter your name and your e-mail address. You log in with this address later. Click **Continue**.
+Enter your first name, your last name and your e-mail address. You log in with this address later. Click **Continue**.
 
 ### 7. Choose the content and install
 

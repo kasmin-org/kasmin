@@ -81,7 +81,7 @@ class InstallTokenTest extends TestCase
             // The same on the command line (set-up script with --target, then kasmin:install).
             Schema::dropAllTables();
             file_put_contents($dir.'/.env', "APP_ENV=production\nKASMIN_INSTALL_TOKEN=".self::INSTALL_TOKEN."\n");
-            $this->artisan('kasmin:install', ['--organisation' => 'Example Camp', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org', '--accept-disclaimer' => true, '--no-interaction' => true])->assertSuccessful(); // @phpstan-ignore method.nonObject
+            $this->artisan('kasmin:install', ['--organisation' => 'Example Camp', '--admin-first-name' => 'Alex', '--admin-last-name' => 'Example', '--admin-email' => 'admin@example.org', '--accept-disclaimer' => true, '--no-interaction' => true])->assertSuccessful(); // @phpstan-ignore method.nonObject
             $this->assertMatchesRegularExpression('/^APP_ENV=production\n(KASMIN_CRON_TOKEN=[A-Za-z0-9]{48}\n)?$/', (string) file_get_contents($dir.'/.env'));
         } finally {
             File::deleteDirectory($dir);

@@ -20,11 +20,11 @@ class AccountingChoiceTest extends TestCase
 {
     use OpensWizardSteps;
 
-    private const array VARIABLES = ['KASMIN_ORGANISATION', 'KASMIN_LOCALE', 'KASMIN_TEMPLATE', 'KASMIN_ADMIN_NAME', 'KASMIN_ADMIN_EMAIL'];
+    private const array VARIABLES = ['KASMIN_ORGANISATION', 'KASMIN_LOCALE', 'KASMIN_TEMPLATE', 'KASMIN_ADMIN_FIRST_NAME', 'KASMIN_ADMIN_LAST_NAME', 'KASMIN_ADMIN_EMAIL'];
 
     private const string QUESTION = 'Use the accounting (periods, bookings, expense claims, reports)? No: Kasmin only invoices';
 
-    private const array OPTIONS = ['--organisation' => 'Example Camp', '--locale' => 'en', '--template' => 'none', '--admin-name' => 'Alex Example',
+    private const array OPTIONS = ['--organisation' => 'Example Camp', '--locale' => 'en', '--template' => 'none', '--admin-first-name' => 'Alex', '--admin-last-name' => 'Example',
         '--admin-email' => 'admin@example.org', '--accept-disclaimer' => true, '--no-mail' => true];
 
     protected function setUp(): void
@@ -122,14 +122,14 @@ class AccountingChoiceTest extends TestCase
 
     public function test_the_variables_fill_the_web_installer(): void
     {
-        foreach (['KASMIN_ORGANISATION=Example Club', 'KASMIN_LOCALE=en', 'KASMIN_TEMPLATE=none', 'KASMIN_ADMIN_NAME=Alex Example',
+        foreach (['KASMIN_ORGANISATION=Example Club', 'KASMIN_LOCALE=en', 'KASMIN_TEMPLATE=none', 'KASMIN_ADMIN_FIRST_NAME=Alex', 'KASMIN_ADMIN_LAST_NAME=Example',
             'KASMIN_ADMIN_EMAIL=alex@example.org'] as $variable) {
             putenv($variable);
         }
-        $this->assertSame(['organisation' => 'Example Club', 'locale' => 'en', 'template' => 'none', 'admin_name' => 'Alex Example',
+        $this->assertSame(['organisation' => 'Example Club', 'locale' => 'en', 'template' => 'none', 'admin_first_name' => 'Alex', 'admin_last_name' => 'Example',
             'admin_email' => 'alex@example.org'], EnvConfig::form());
         $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Install Kasmin')->assertSeeHtml('value="Example Club"'); // the language of the variable
-        $this->wizardStep(6)->assertSeeHtml('value="Alex Example"')->assertSeeHtml('value="alex@example.org"');
+        $this->wizardStep(6)->assertSeeHtml('value="Alex"')->assertSeeHtml('value="Example"')->assertSeeHtml('value="alex@example.org"');
         $page = $this->wizardStep(7);
         $this->assertMatchesRegularExpression('/name="template" value="none" checked/', (string) $page->getContent());
         $this->assertMatchesRegularExpression('/name="accounting" value="no" checked/', (string) $page->getContent()); // no variable answers it

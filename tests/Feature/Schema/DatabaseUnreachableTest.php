@@ -90,7 +90,7 @@ class DatabaseUnreachableTest extends TestCase
         $this->assertFalse($installer->databaseAnswers());
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage((string) __('system.schema.text.unreachable'));
-        $installer->install('Camp', 'en', 'Ada Admin', 'ada@example.org', 'none');
+        $installer->install('Camp', 'en', 'Ada', 'Admin', 'ada@example.org', 'none');
     }
 
     /**

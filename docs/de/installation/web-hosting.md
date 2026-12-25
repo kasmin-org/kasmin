@@ -67,7 +67,7 @@ Möchten Sie den Mailserver später eintragen, wählen Sie *Jetzt keinen Mailser
 
 ### 6. Die erste Person mit Administrationsrechten anlegen
 
-Tragen Sie Ihren Namen und Ihre E-Mail-Adresse ein. Mit dieser Adresse melden Sie sich später an. Klicken Sie **Weiter**.
+Tragen Sie Ihren Vornamen, Ihren Nachnamen und Ihre E-Mail-Adresse ein. Mit dieser Adresse melden Sie sich später an. Klicken Sie **Weiter**.
 
 ### 7. Die Inhalte wählen und installieren
 

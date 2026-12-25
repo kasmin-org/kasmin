@@ -49,7 +49,7 @@ class TablePrefixInstallTest extends TestCase
 
     private function install(): PendingCommand
     {
-        $command = $this->artisan('kasmin:install', ['--organisation' => 'Example', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org',
+        $command = $this->artisan('kasmin:install', ['--organisation' => 'Example', '--admin-first-name' => 'Alex', '--admin-last-name' => 'Example', '--admin-email' => 'admin@example.org',
             '--template' => 'camp', '--locale' => 'en', '--no-mail' => true, '--accept-disclaimer' => true, '--no-interaction' => true]);
         $this->assertInstanceOf(PendingCommand::class, $command);
 

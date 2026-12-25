@@ -49,7 +49,7 @@ class Installer
      * @param  array<string, bool>  $accounting  "use accounting" (keys of ACCOUNTING; left out: its default)
      * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|null  $mail  the mail server the installer tested (InstallMail), stored as the mail account of the installation; null: none yet
      */
-    public function install(string $organisation, string $locale, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
+    public function install(string $organisation, string $locale, string $adminFirstName, string $adminLastName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
     {
         if (! $this->databaseAnswers()) {
             throw new RuntimeException((string) __('system.schema.text.unreachable'));
@@ -60,7 +60,7 @@ class Installer
         self::validate($locale, $template, $accounting);
         $this->migrate();
 
-        return $this->setUp($organisation, $locale, $adminName, $adminEmail, $template, $accounting, $mail, $country, $currency);
+        return $this->setUp($organisation, $locale, $adminFirstName, $adminLastName, $adminEmail, $template, $accounting, $mail, $country, $currency);
     }
 
     /**
@@ -91,7 +91,7 @@ class Installer
      * @param  array<string, bool>  $accounting
      * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|null  $mail
      */
-    public function setUp(string $organisation, string $locale, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
+    public function setUp(string $organisation, string $locale, string $adminFirstName, string $adminLastName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
     {
         self::validate($locale, $template, $accounting);
         $switches = self::accountingSwitches($accounting);
@@ -117,8 +117,7 @@ class Installer
         $this->defaults->install($locale, $template); // one language: the standard content comes in the one of the installation
 
         $email = EmailAddress::normalise($adminEmail);
-        [$first, $last] = array_pad(explode(' ', trim($adminName), 2), 2, '');
-        $person = Person::query()->create(['first_name' => $first, 'last_name' => $last, 'email' => $email]);
+        $person = Person::query()->create(['first_name' => trim($adminFirstName), 'last_name' => trim($adminLastName), 'email' => $email]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id'), 'starts_on' => LocalTime::today()->toDateString()]);
 
         // The mail server, so that the mail with the login link reaches the first administrator.
@@ -147,7 +146,7 @@ class Installer
     public function complete(InstallationRequest $request): Person
     {
         $this->prepare($request);
-        $person = $this->install($request->organisation, $request->locale, $request->adminName, $request->adminEmail, $request->template, $request->accounting, $request->mail, $request->country, $request->currency);
+        $person = $this->install($request->organisation, $request->locale, $request->adminFirstName, $request->adminLastName, $request->adminEmail, $request->template, $request->accounting, $request->mail, $request->country, $request->currency);
         $this->conclude($request);
 
         return $person;
@@ -215,7 +214,7 @@ class Installer
             PublicUrl::confirm($request->publicUrl);
         }
         if ($request->disclaimer !== null) {
-            app(Disclaimer::class)->accept($request->disclaimer, $request->adminName.' <'.EmailAddress::normalise($request->adminEmail).'>');
+            app(Disclaimer::class)->accept($request->disclaimer, $request->adminFirstName.' '.$request->adminLastName.' <'.EmailAddress::normalise($request->adminEmail).'>');
         }
         app(InstallToken::class)->forget(); // the token of /install opens nothing any more
         InstallMail::forgetEnv(); // the data of the set-up script are in the database now

@@ -13,6 +13,17 @@ Kasmin sendet Anmeldelinks, Rechnungen und Erinnerungen per Mail. Dafür braucht
 
 Einen Versand über PHP `mail()` oder `sendmail` gibt es nicht: Er wäre unverschlüsselt und ohne Signatur.
 
+Der **Mailserver** ist der übliche Weg: Der Server Ihres Webhosters oder Postfachs nimmt jede Mail entgegen und stellt sie zu. Ein *Relay* ist ein solcher Server, der Mails ohne Anmeldung annimmt, meist im eigenen Netz.
+
+**Direkt** ist für Fachleute: Kasmin stellt jede Mail selbst dem Mailserver der Empfänger zu. Dafür braucht Ihr Server:
+
+- einen nach außen offenen **Port 25** (Webhosting und die meisten Cloud-Anbieter sperren ihn),
+- einen **SPF**-Eintrag im DNS Ihrer Domain, der Ihren Server zum Senden erlaubt,
+- einen **DMARC**-Eintrag, der sagt, was Empfänger mit Mails tun, die die Prüfungen nicht bestehen,
+- am besten eine **DKIM**-Signatur (unten) und einen dazu passenden Rückwärtsnamen (PTR) der Serveradresse.
+
+Der *Systemstatus* prüft SPF, DMARC und DKIM Ihrer Absenderdomain und schlägt fehlende Einträge vor.
+
 ## Beispiel
 
 Der Musikverein Musterdorf sendet über das Postfach `office@example.org` bei seinem Hoster: Server `mail.example.org`, Verschlüsselung STARTTLS, Port 587, Absender „Musikverein Musterdorf“.

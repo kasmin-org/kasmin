@@ -70,14 +70,14 @@ class DkimSigningModesTest extends TestCase
         $page = Livewire::test(EditMailAccount::class, ['record' => $account->id])->fillForm(['from_name' => 'Example Camp', 'from_address' => 'office@example.org'])
             ->assertFormSet(['delivery' => 'smtp'])->assertFormFieldHidden('dkim_selector')->assertFormFieldHidden('dkim_domain')
             ->assertFormFieldVisible('smtp_host')->assertActionHidden('dkim')
-            ->assertSee('A relay without login')->assertSee('Leave empty if the mail server asks for no login')->assertDontSee('SMTP relay without signature');
+            ->assertSee('The usual way: through the mail server of your web host')->assertSee('Leave empty if the mail server asks for no login')->assertDontSee('SMTP relay without signature');
         // A mail server needs no login: user name and password stay empty.
         $page->call('save')->assertHasNoFormErrors();
         $this->assertNull($account->refresh()->smtp_username);
 
         $page->fillForm(['delivery' => 'relay'])->call('save')->assertHasFormErrors(['delivery']);
         $page->fillForm(['delivery' => 'direct'])->assertFormFieldVisible('dkim_domain')->assertFormFieldVisible('dkim_selector')->assertFormFieldHidden('smtp_host')
-            ->assertSee('without a DKIM key Kasmin still sends the mails, only unsigned')
+            ->assertSee('without a DKIM key Kasmin sends the mails unsigned')
             ->fillForm(['dkim_selector' => 'kasmin1'])->call('save')->assertHasNoFormErrors();
         $this->assertSame('direct', $account->refresh()->delivery);
         $this->assertNull($account->dkim_private_key, 'saved without a key: the signature is optional');

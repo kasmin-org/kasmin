@@ -18,6 +18,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Js;
 
 class MailAccountForm
 {
@@ -26,9 +27,10 @@ class MailAccountForm
         $hint = fn (string $k) => ['heroicon-m-question-mark-circle', __('admin.mail.hints.'.$k)];
         $livewire = $schema->getLivewire();
 
-        return $schema->components([
+        // One column: every section over the full width, the explanations need the room.
+        return $schema->columns(1)->components([
             // The sender is part of the account (name, address, reply-to); only administrators reach this page.
-            Section::make(__('admin.mail.sender'))->description(__('admin.mail.sender_hint'))->columns(2)->schema([
+            Section::make(__('admin.mail.sender'))->description(__('admin.mail.sender_hint'))->columns(['default' => 1, 'md' => 3])->schema([
                 TextInput::make('from_name')->label(__('admin.mail.from_name'))->required()->maxLength(120)
                     ->default(fn () => MailSuggestions::senderName(self::text(Settings::get('organisation_name')))),
                 TextInput::make('from_address')->label(__('admin.mail.from_address'))->email()->required()->maxLength(254)
@@ -60,30 +62,29 @@ class MailAccountForm
                     TextInput::make('dkim_selector')->label(__('admin.mail.dkim_selector'))->alphaDash()->maxLength(63)->helperText(__('admin.mail.dkim_selector_hint')),
                 ]),
             // The same proposals, defaults and warning as step 5 of the web installer (MailSuggestions, MailEncryption).
-            Section::make('SMTP')->columns(2)->visible(fn ($get) => $get('delivery') !== 'direct')->schema([
-                TextInput::make('smtp_host')->label(__('admin.mail.host'))->required()->live(onBlur: true)
-                    ->datalist(fn () => MailSuggestions::hosts(self::publicUrl(), request()->server->all()))
-                    ->helperText(fn () => ($proposals = MailSuggestions::proposals(self::publicUrl(), request()->server->all())) === [] ? null
-                        : __('install.mail.suggestions').' '.implode(', ', array_map(fn (array $p): string => $p['host'].' ('.$p['origin'].')', $proposals))),
+            Section::make('SMTP')->columns(['default' => 1, 'md' => 8])->visible(fn ($get) => $get('delivery') !== 'direct')->schema([
+                // Server, port and encryption in one row, user name and password in the next; the proposals are buttons.
+                TextInput::make('smtp_host')->label(__('admin.mail.host'))->required()->live(onBlur: true)->columnSpan(['md' => 4])
+                    ->helperText(fn (): ?HtmlString => self::proposalButtons()),
                 // A port of the other kind of TLS gets a hint (no refusal).
                 TextInput::make('smtp_port')->label(__('admin.mail.port'))->numeric()->default(MailEncryption::DEFAULT_PORT)->required()->live(onBlur: true)
                     ->helperText(fn (Get $get) => MailEncryption::mismatch(self::text($get('smtp_encryption')), self::text($get('smtp_port')))
                         ? new HtmlString('<span style="display:block;background:#fffbeb;color:#1c1917;border-left:4px solid #b45309;padding:.4rem .6rem;border-radius:.4rem" data-port-mismatch>'.e(__('install.mail.port_mismatch')).'</span>') : null),
                 // Changing the encryption sets the usual port, as long as the port is the usual one of the encryption before (or empty).
                 Select::make('smtp_encryption')->label(__('admin.mail.encryption'))->options(fn () => MailEncryption::options())->default(MailEncryption::DEFAULT)->required()->live()
-                    ->in(MailEncryption::VALUES)
+                    ->in(MailEncryption::VALUES)->columnSpan(['md' => 3])
                     ->afterStateUpdated(fn (mixed $state, mixed $old, Get $get, Set $set) => $set('smtp_port', MailEncryption::portAfterChange(self::text($old), self::text($state), self::text($get('smtp_port')))))
                     ->helperText(fn (Get $get) => MailSuggestions::warn(self::text($get('smtp_encryption')), self::text($get('smtp_host')), request()->server->all())
                         ? new HtmlString('<span style="display:block;background:#fffbeb;color:#1c1917;border-left:4px solid #b45309;padding:.4rem .6rem;border-radius:.4rem" data-mail-warning>'.e(__('install.mail.unencrypted_warning')).'</span>') : null),
-                TextInput::make('smtp_username')->label(__('admin.mail.username'))->helperText(__('admin.mail.login_optional_hint')),
-                TextInput::make('smtp_password')->label(__('admin.mail.password'))->password()->revealable()->dehydrated(fn ($state) => filled($state)),
+                TextInput::make('smtp_username')->label(__('admin.mail.username'))->helperText(__('admin.mail.login_optional_hint'))->columnSpan(['md' => 4]),
+                TextInput::make('smtp_password')->label(__('admin.mail.password'))->password()->revealable()->dehydrated(fn ($state) => filled($state))->columnSpan(['md' => 4]),
             ]),
-            Section::make('IMAP')->description(__('admin.mail.imap_hint'))->columns(2)->schema([
-                TextInput::make('imap_host')->label(__('admin.mail.host')),
+            Section::make('IMAP')->description(__('admin.mail.imap_hint'))->columns(['default' => 1, 'md' => 4])->schema([
+                TextInput::make('imap_host')->label(__('admin.mail.host'))->columnSpan(['md' => 3]),
                 TextInput::make('imap_port')->label(__('admin.mail.port'))->numeric()->default(993),
-                TextInput::make('imap_username')->label(__('admin.mail.username')),
-                TextInput::make('imap_password')->label(__('admin.mail.password'))->password()->revealable()->dehydrated(fn ($state) => filled($state)),
-                TextInput::make('imap_sent_folder')->label(__('admin.mail.sent_folder'))->hintIcon(...$hint('sent_folder')),
+                TextInput::make('imap_username')->label(__('admin.mail.username'))->columnSpan(['md' => 2]),
+                TextInput::make('imap_password')->label(__('admin.mail.password'))->password()->revealable()->dehydrated(fn ($state) => filled($state))->columnSpan(['md' => 2]),
+                TextInput::make('imap_sent_folder')->label(__('admin.mail.sent_folder'))->hintIcon(...$hint('sent_folder'))->columnSpan(['md' => 2]),
             ]),
             Section::make(__('admin.mail.rate_limits'))->description(__('admin.mail.hints.rate_limits'))->columns(3)->schema([
                 TextInput::make('rate_per_minute')->label(__('admin.mail.per_minute'))->numeric()->minValue(1),
@@ -91,6 +92,19 @@ class MailAccountForm
                 TextInput::make('rate_per_day')->label(__('admin.mail.per_day'))->numeric()->minValue(1),
             ]),
         ]);
+    }
+
+    /** The proposals for the mail server as names to click; where each comes from is its tooltip. */
+    private static function proposalButtons(): ?HtmlString
+    {
+        $proposals = MailSuggestions::proposals(self::publicUrl(), request()->server->all());
+        if ($proposals === []) {
+            return null;
+        }
+        $buttons = array_map(fn (array $p): string => '<button type="button" class="min-h-11 underline md:min-h-0" title="'.e($p['origin']).'" x-on:click="$wire.set(\'data.smtp_host\', '
+            .e(Js::from($p['host'])->toHtml()).')">'.e($p['host']).'</button>', $proposals);
+
+        return new HtmlString('<span class="flex flex-wrap items-center gap-x-3" data-mail-proposals>'.e(__('admin.mail.suggestions')).' '.implode(' ', $buttons).'</span>');
     }
 
     /** The public address of this installation (the proposals start from it). */

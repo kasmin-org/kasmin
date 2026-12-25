@@ -469,46 +469,68 @@ class Payments
 
     private function mentions(Payment $payment, Invoice $invoice): bool
     {
+        return $this->mention($payment, $invoice) > 0;
+    }
+
+    /**
+     * How clearly the reference of a payment names the invoice: 0 not at all; the length of its number; above 1000 by its
+     * RF or QR reference (made by Kasmin, with a check digit). The number of an invoice taken over from the system used
+     * before counts only when it has a letter or at least 5 characters – such numbers are often plain numbers like 15 or
+     * 2027, which stand in a reference as a day, a year or another invoice ("Membership fee 2027 R45").
+     */
+    private function mention(Payment $payment, Invoice $invoice): int
+    {
         $reference = (string) $payment->reference;
         if ($this->haystacks === null || $this->haystacks[0] !== $reference) {
             $text = Str::upper((string) preg_replace('/\s+/', ' ', $reference));
             $this->haystacks = [$reference, $text, str_replace(' ', '', $text)];
         }
         [, $text, $compact] = $this->haystacks;
+        $number = Str::upper(str_replace(' ', '', (string) $invoice->number));
+        $numberCounts = ! $invoice->opening || preg_match('/[A-Z]/', $number) === 1 || strlen($number) >= 5;
+        $best = 0;
         // A Swiss QR-bill to a QR-IBAN carries the 27-digit QR reference made from the invoice instead of the RF one.
         // Always looked for, also after the IBAN changed – invoices sent with the old QR-IBAN are still paid
         // with their QR reference (27 digits with a check digit, as a whole word: a wrong match is practically impossible).
-        foreach (array_filter([$invoice->reference, $invoice->number, SwissQr::qrReference($invoice)]) as $value) {
-            $value = Str::upper(str_replace(' ', '', $value));
+        foreach ([[$invoice->reference, true], [$numberCounts ? $invoice->number : null, false], [SwissQr::qrReference($invoice), true]] as [$value, $isReference]) {
+            $value = Str::upper(str_replace(' ', '', (string) $value));
             // A number that is not in the reference at all (the usual case) needs no pattern; spaces are left out of both.
             if ($value === '' || ! str_contains($compact, $value)) {
                 continue;
             }
-            $value = preg_quote($value, '/');
-            foreach ([$text, $compact] as $haystack) {
-                if (preg_match('/(^|[^A-Z0-9])'.$value.'($|[^A-Z0-9])/', $haystack) === 1) {
-                    return true;
-                }
+            $pattern = '/(^|[^A-Z0-9])'.preg_quote($value, '/').'($|[^A-Z0-9])/';
+            if (preg_match($pattern, $text) === 1 || preg_match($pattern, $compact) === 1) {
+                $best = max($best, ($isReference ? 1000 : 0) + strlen($value));
             }
         }
 
-        return false;
+        return $best;
     }
 
     /**
      * Finds the invoice of a payment: certain when the reference contains the RF reference or invoice number and
-     * the amount fits the open amount; a suggestion when only one of both fits.
+     * the amount fits the open amount; a suggestion when only one of both fits. When the reference names several open
+     * invoices, the clearest one counts (the RF reference, else the longest number); if two are named equally clearly, it
+     * is only a suggestion.
      *
      * @return array{0: ?Invoice, 1: bool}
      */
     public function match(Payment $payment): array
     {
         $open = $this->open ?? $this->openInvoices();
+        $named = [];
         foreach ($open as $invoice) {
-            $byRef = $this->mentions($payment, $invoice);
-            if ($byRef) {
-                return [$invoice, $payment->amount_cents <= $invoice->openCents()];
+            $score = $this->mention($payment, $invoice);
+            if ($score > 0) {
+                $named[] = [$invoice, $score];
             }
+        }
+        if ($named !== []) {
+            usort($named, fn (array $a, array $b) => $b[1] <=> $a[1]);
+            [$invoice, $score] = $named[0];
+            $clear = count($named) === 1 || $named[1][1] < $score;
+
+            return [$invoice, $clear && $payment->amount_cents <= $invoice->openCents()];
         }
         $byAmount = $open->filter(fn (Invoice $i) => $i->openCents() === $payment->amount_cents
             && $payment->payer_name && $i->payer_name && Str::contains(Str::lower($payment->payer_name), Str::lower((string) Str::afterLast($i->payer_name, ' '))));

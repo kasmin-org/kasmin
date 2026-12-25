@@ -8,6 +8,7 @@ use App\Models\ExpenseClaim;
 use App\Models\Invoice;
 use App\Models\OpeningItem;
 use App\Models\Payment;
+use App\Models\Period;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -83,6 +84,12 @@ final class CashFlows
 
     private ?int $receivables = null;
 
+    /** @var array<int, true> people whose payments from before the start on invoices taken over are counted already */
+    private array $settledBefore = [];
+
+    /** The first day of the accounting (Y-m-d). */
+    private string $first = '';
+
     /**
      * The movements of the money accounts from $from to $to (inclusive) and their balances at the start and the end.
      * The start includes the opening bookings dated in the period.
@@ -96,6 +103,9 @@ final class CashFlows
         $this->flows = [];
         $this->accounts = [];
         $this->opened = [];
+        $this->settledBefore = [];
+        $first = Period::query()->min('starts_on');
+        $this->first = is_string($first) ? substr($first, 0, 10) : '';
         $this->openedClaims = [];
         $this->receivables = Account::query()->where('system_key', 'receivables')->value('id');
         $this->openExpenses = Account::query()->where('system_key', 'open_expenses')->first()?->id;
@@ -266,8 +276,26 @@ final class CashFlows
         foreach ($lines as $line) {
             if ($this->kind($line['account']) === 'pool') {
                 [, $rest, $tag] = $this->settle($this->pool($line), $line['value'], $tags);
-                if ($invoice !== null && $rest > 0 && $line['account'] === $this->receivables) {
-                    $rest = $this->takenOver($this->pool($line), $invoice, $rest);
+                // Payments from before the start on invoices taken over are in the opening of the person (receivables less),
+                // but they paid those invoices: the other invoices of the person get them back, the invoices taken over
+                // stand only for what is left of them.
+                $extra = 0;
+                if ($line['account'] === $this->receivables && $line['person'] !== 0 && ! isset($this->settledBefore[$line['person']])) {
+                    $this->settledBefore[$line['person']] = true;
+                    $extra = $this->paidBeforeStart($this->takenOverOf($line['person']));
+                }
+                if ($invoice !== null && $line['account'] === $this->receivables) {
+                    $net = $rest - $this->paidBeforeStart([$invoice]);
+                    $rest = $net > 0 ? $this->takenOver($this->pool($line), $invoice, $net) : $net;
+                    if ($extra !== 0) {
+                        $back = isset($this->opened[$line['person']]) ? $extra : $this->invoicesBeforeStart($this->pool($line), $line['person'], $extra, $this->first);
+                        $this->opened[$line['person']] = true;
+                        if ($back !== 0) {
+                            $this->put($this->pool($line), ['cat' => 'o:'.$line['account'], 'cents' => $back, 'flow' => null, 'tag' => $tag]);
+                        }
+                    }
+                } else {
+                    $rest += $extra;
                 }
                 if ($rest > 0 && $line['account'] === $this->receivables && $line['person'] !== 0 && ! isset($this->opened[$line['person']])) {
                     $this->opened[$line['person']] = true;
@@ -282,6 +310,32 @@ final class CashFlows
                 }
             }
         }
+    }
+
+    /**
+     * The invoices taken over from the system used before of a payer.
+     *
+     * @return list<int>
+     */
+    private function takenOverOf(int $person): array
+    {
+        return array_values(Invoice::query()->where('payer_id', $person)->where('opening', true)->where('type', 'invoice')->pluck('id')->map(fn (mixed $id) => is_numeric($id) ? (int) $id : 0)->all());
+    }
+
+    /**
+     * What Kasmin recorded as paid before the start on these invoices, in the opening of their payer (without the payments
+     * added to the opening later: they have bookings of their own).
+     *
+     * @param  list<int>  $invoices
+     */
+    private function paidBeforeStart(array $invoices): int
+    {
+        if ($invoices === [] || $this->first === '') {
+            return 0;
+        }
+
+        return (int) Payment::query()->whereIn('invoice_id', $invoices)->whereDate('paid_on', '<', $this->first)
+            ->whereNotIn('id', $this->addedPayments)->where(fn ($q) => $q->whereNull('parent_id')->orWhereNotIn('parent_id', $this->addedPayments))->sum('amount_cents');
     }
 
     /**

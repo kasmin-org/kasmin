@@ -19,8 +19,8 @@ removed: Without it you could not log in.
 
 1. *My data → Mobile number*: Enter the number, for example `+43 660 1234567`, and **Save**. An empty field removes it. You
    are the first emergency contact of your children, so the number should be right.
-2. *My data → Address*: Enter street, postcode, town and country and **Save**. The address is on your invoices. An invoice
-   that was already issued keeps its address.
+2. *My data → Address*: Enter street, postcode, town and country and **Save**. For many postcodes the town fills
+   itself in; you can always enter another one. The address is on your invoices. An invoice that was already issued keeps its address.
 
 You change the address of a child on the [page of the child](children.md).
 

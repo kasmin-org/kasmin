@@ -88,6 +88,25 @@ Sonderfälle haben andere Wege: Rechnungen an eine andere Person gehen an die za
 Die *Notizen* zeigt das Portal nicht. Sie gehören aber zur Kopie der Daten, die eine Person herunterladen kann:
 Schreiben Sie nichts hinein, was sie nicht lesen darf.
 
+### Postleitzahl und Ort
+
+Beim Eingeben einer Adresse ergänzt Kasmin den Ort zur Postleitzahl. Gibt es mehrere Orte, wählen Sie einen aus. Umgekehrt geht es
+auch: Tippen Sie den Anfang des Ortes und wählen Sie die Postleitzahl. Das gilt für jede Adresse: Personen, Organisationen, Portal
+und öffentliche Formulare, und zwar für Adressen in Österreich, Deutschland, der Schweiz und Liechtenstein.
+
+- **Es ist nur ein Vorschlag.** Kasmin ändert nie, was Sie getippt haben, und jeder andere Ort lässt sich eintragen, zum Beispiel ein
+  Dorf, das nicht im Verzeichnis steht. Ein Import übernimmt genau, was in der Datei steht.
+- **Nichts verlässt Ihren Server.** Die Verzeichnisse sind Teil von Kasmin; der Cronjob erneuert sie alle 30 Tage. Keine Adresse wird
+  irgendwohin geschickt.
+- **Ausschalten:** *Administration → Globale Einstellungen → Postleitzahl und Ort vorschlagen*. Wie alt die Verzeichnisse sind, steht
+  im Systemstatus.
+
+| Land | Quelle |
+| --- | --- |
+| Österreich | [Postleitzahlen](https://www.data.gv.at/katalog/dataset/f76ed887-00d6-450f-a158-9f8b1cbbeebf), RTR-GmbH – data.rtr.at, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Schweiz, Liechtenstein | [Amtliches Ortschaftenverzeichnis](https://www.swisstopo.admin.ch/de/amtliches-ortschaftenverzeichnis), © swisstopo |
+| Deutschland | Enthält Informationen aus [OpenPLZ API Data](https://github.com/openpotato/openplzapi.data), © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), verfügbar unter der [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/) |
+
 ## Typische Fehler
 
 - **„Mit dieser Adresse meldet sich schon eine andere Person an.“** Eine gemeinsame Familienadresse bleibt bei der

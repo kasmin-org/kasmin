@@ -41,6 +41,7 @@ use App\Http\Controllers\Api\OwnListsController;
 use App\Http\Controllers\Api\PeopleController;
 use App\Http\Controllers\Api\PeriodsController;
 use App\Http\Controllers\Api\PersonFieldsController;
+use App\Http\Controllers\Api\PlacesController;
 use App\Http\Controllers\Api\PrivacyController;
 use App\Http\Controllers\Api\PublicController;
 use App\Http\Controllers\Api\PublicFormsController;
@@ -109,6 +110,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Re
     Route::post('/membership-types', [MembershipTypesController::class, 'store']);
     Route::patch('/membership-types/{type}', [MembershipTypesController::class, 'update']);
     // Own fields of people (0.34).
+    Route::get('/places', [PlacesController::class, 'index']); // Postal code ↔ place
     Route::get('/person-fields', [PersonFieldsController::class, 'index']);
     Route::post('/person-fields', [PersonFieldsController::class, 'store']);
     Route::patch('/person-fields/{field}', [PersonFieldsController::class, 'update']);

@@ -57,6 +57,7 @@ Jeder Aufruf startet, was gerade fällig ist. Die Aufgaben, mit ihren Namen:
 | `kasmin:privacy:retention` | Daten löschen, deren Aufbewahrungsfrist um ist | täglich ab 3:30 |
 | `kasmin:accounting:retention` | Aufbewahrung der Buchhaltung | täglich ab 3:40 |
 | `kasmin:proxy:check` | Adressliste von Cloudflare und Prüfung der Proxy-Einstellung | stündlich |
+| `kasmin:places:update` | erneuert die Verzeichnisse der Postleitzahlen und Orte ([Postleitzahl und Ort](../people/people.md#postleitzahl-und-ort)) | stündlich, jedes Verzeichnis alle 30 Tage |
 | `kasmin-release-check` | fragt GitHub einmal täglich nach neuen Versionen ([Aktualisieren](upgrading.md#nach-neuen-versionen-fragen)) | täglich kurz vor dem automatischen Update |
 | `kasmin-auto-update` | das automatische Update, wenn eingeschaltet | jeder Aufruf, wenn fällig |
 

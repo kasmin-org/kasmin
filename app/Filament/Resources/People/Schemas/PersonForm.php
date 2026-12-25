@@ -17,7 +17,9 @@ use App\Support\People\Children;
 use App\Support\People\ContactDetails;
 use App\Support\People\CoreFields;
 use App\Support\People\Memberships;
+use App\Support\Places\PlaceFields;
 use App\Support\Settings;
+use Closure;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
@@ -33,6 +35,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 
 /**
  * The form of a person. The fixed fields (CoreFields) and the own fields in the one order of the page of the
@@ -151,13 +154,23 @@ class PersonForm
             // Address of the person: a child takes the one of its legal guardian when it is created.
             'address' => [Fieldset::make($label)->columnSpanFull()->columns(['default' => 1, 'md' => 4])->schema([
                 TextInput::make('street')->label(__('admin.person.street'))->placeholder(__('admin.person.street_example'))->maxLength(200)->columnSpan(['md' => 2])->required($required),
-                CheckOnBlur::apply(TextInput::make('postal_code'))->label(__('admin.person.postal_code'))->maxLength(16)->regex('/^[A-Za-z0-9 -]+$/')->required($required),
-                TextInput::make('city')->label(__('admin.person.city'))->maxLength(120)->required($required),
+                CheckOnBlur::apply(TextInput::make('postal_code'))->extraInputAttributes(self::place('code'))->label(__('admin.person.postal_code'))->maxLength(16)->regex('/^[A-Za-z0-9 -]+$/')->required($required),
+                TextInput::make('city')->extraInputAttributes(self::place('city'))->label(__('admin.person.city'))->maxLength(120)->required($required),
             ])],
             // A new person gets the country of the organisation as a proposal.
             'country' => [CountrySelect::make('country')->label($label)->required($required)
                 ->default(fn () => Countries::valid(is_string($c = Settings::get('organisation_country')) ? $c : null) ? $c : null)],
             default => [],
         };
+    }
+
+    /**
+     * Postal code and place offer each other, for the country chosen in the same form.
+     *
+     * @return Closure(Field): array<string, string>
+     */
+    private static function place(string $role): Closure
+    {
+        return fn (Field $component): array => PlaceFields::attributes($role, Str::beforeLast((string) $component->getStatePath(), '.').'.country');
     }
 }

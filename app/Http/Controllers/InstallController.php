@@ -307,6 +307,7 @@ class InstallController extends Controller
                 'locale' => ['required', 'in:de,en'],
                 'organisation' => ['required', 'string', 'max:200'],
                 'country' => ['nullable', 'string', Countries::rule()], 'currency' => ['nullable', Rule::in(Currency::CODES)],
+                'place_directory' => ['nullable', 'boolean'],
                 // The public address the form shows for confirmation.
                 'public_url' => ['required', 'string', 'max:200', function (string $attribute, mixed $value, \Closure $fail) {
                     if (($problem = PublicUrl::problem(self::text($value))) !== null) {
@@ -488,6 +489,7 @@ class InstallController extends Controller
             accounting: self::accounting($data), mail: self::unsealed($data['smtp'] ?? null), publicUrl: self::text($data['public_url'] ?? null), prefix: $prefix,
             disclaimer: EnvConfig::value('KASMIN_DISCLAIMER_ACCEPTED') !== null ? 'setup' : 'web',
             country: self::text($data['country'] ?? null) !== '' ? self::text($data['country']) : null, currency: self::text($data['currency'] ?? null) !== '' ? self::text($data['currency']) : null,
+            placeDirectory: (bool) ($data['place_directory'] ?? true),
         );
     }
 

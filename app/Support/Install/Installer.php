@@ -8,9 +8,12 @@ use App\Support\Countries;
 use App\Support\Finance\Currency;
 use App\Support\Input\EmailAddress;
 use App\Support\LocalTime;
+use App\Support\Places\Places;
+use App\Support\Places\PlaceUpdate;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use App\Support\Schema\Tables;
+use App\Support\Settings;
 use App\Support\System\CronCommands;
 use App\Support\System\DatabaseEngine;
 use App\Support\System\DatabaseServer;
@@ -206,7 +209,7 @@ class Installer
     }
 
     /**
-     * What complete() does after the installation – the public address, the disclaimer, and what is no longer needed
+     * What complete() does after the installation – the public address, the disclaimer, the lists of postal codes, and what is no longer needed
      * (the one-time token, the lines of the set-up script in .env); the token of the web cron and the mark of the configuration.
      */
     public function conclude(InstallationRequest $request): void
@@ -217,6 +220,8 @@ class Installer
         if ($request->disclaimer !== null) {
             app(Disclaimer::class)->accept($request->disclaimer, $request->adminName.' <'.EmailAddress::normalise($request->adminEmail).'>');
         }
+        Settings::set(Places::SETTING, $request->placeDirectory ? '1' : '0');
+        PlaceUpdate::install(); // The current lists of postal codes and places; what cannot be loaded now comes with the cron job
         app(InstallToken::class)->forget(); // the token of /install opens nothing any more
         InstallMail::forgetEnv(); // the data of the set-up script are in the database now
         CronCommands::ensureToken(); // The address of the web cron is ready on the last page

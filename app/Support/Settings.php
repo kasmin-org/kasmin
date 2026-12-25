@@ -35,6 +35,7 @@ class Settings
         'invoice_reminder_days_before' => '3',
         'invoice_overdue_days' => '7,21',
         'own_event_days' => '180',        // Roles for the own events count this long after the end
+        'use_place_directory' => '1',      // Postal code and place offer each other in every address (Places)
         'use_children' => '1',             // Off = no legal guardians, no children in the portal, no sibling discount
         'use_letters' => '0',              // Letters by post for people without e-mail (Letters)
         'min_login_age' => '14',

@@ -15,6 +15,7 @@ use App\Support\Language;
 use App\Support\Mail\Letters;
 use App\Support\People\Children;
 use App\Support\People\CoreFields;
+use App\Support\Places\Places;
 use App\Support\Proxy\CloudflareIps;
 use App\Support\Proxy\Proxy;
 use App\Support\Proxy\ProxyMonitor;
@@ -39,7 +40,7 @@ use RuntimeException;
 
 /**
  * Global settings, for administrators only: at the top the switches that take effect at once – children and
- * legal guardians, letters, automatic updates –, below them language, public address, times, approvals, backups and AI, each
+ * legal guardians, letters, suggestions for postal code and town, automatic updates –, below them language, public address, times, approvals, backups and AI, each
  * section with its own "Save", and at the end "Technical" with the reverse proxy (a switch with values). Cost centres, funds and budgets are switched in the
  * accounting settings (a hint with a link stays here).
  */
@@ -90,6 +91,8 @@ class GlobalSettingsPage extends SettingsPage
             // Letters by post; off only while no letter waits (checked by Letters::set).
             Letters::SETTING => InstantSwitch::make(Letters::SETTING, fn () => Letters::used(), fn (bool $on) => Letters::set($on, 'global'))
                 ->confirm(fn (bool $on) => $on ? null : Letters::consequences())->allowed($admin)->reloads(),
+            // Postal code and town offer each other in every address; the lists are renewed by the cron job.
+            Places::SETTING => InstantSwitch::make(Places::SETTING, fn () => Places::used(), fn (bool $on) => Settings::setSwitch(Places::SETTING, $on, 'global'))->allowed($admin),
             // A switch with values – the kind of proxy and its addresses in a dialog.
             Proxy::ENABLED => InstantSwitch::make(Proxy::ENABLED, fn () => Settings::bool(Proxy::ENABLED), fn (bool $on, array $values) => $this->storeProxy($on, $values))
                 ->values(fn () => $this->proxyFields(), fn () => [Proxy::TYPE => Settings::get(Proxy::TYPE), Proxy::ADDRESSES => Settings::get(Proxy::ADDRESSES)],
@@ -138,6 +141,7 @@ class GlobalSettingsPage extends SettingsPage
                 // Switched on after an installation without children – the children content can be added at any time.
                 Actions::make([self::contentAction('children_content'), self::contentAction('camp_content')])->key('children-content')->visible(fn () => Children::used()),
                 Toggle::make(Letters::SETTING)->label(__('letters.switch.use'))->helperText(__('letters.switch.use_hint')),
+                Toggle::make(Places::SETTING)->label(__('places.use'))->helperText(__('places.use_hint')),
                 Toggle::make('auto_update')->label(__('system.auto_update.enabled'))
                     ->helperText(fn () => app(Updater::class)->available() ? __('system.auto_update.hint') : __('system.auto_update.docker')),
             ])->visible(fn () => Permissions::administrator()),

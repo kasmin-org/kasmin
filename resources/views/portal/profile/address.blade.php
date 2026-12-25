@@ -6,12 +6,13 @@
     <x-core-help field="address" />
     <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.street') }}</span><input name="street" value="{{ old('street', $subject->street) }}" maxlength="200" placeholder="{{ __('admin.person.street_example') }}" @required($addressRequired) autocomplete="street-address" class="{{ $input }}"></label>
     <div class="grid gap-2 sm:grid-cols-3">
-        <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.postal_code') }}</span><input name="postal_code" value="{{ old('postal_code', $subject->postal_code) }}" maxlength="16" @required($addressRequired) autocomplete="postal-code" class="{{ $input }}"></label>
-        <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.city') }}</span><input name="city" value="{{ old('city', $subject->city) }}" maxlength="120" @required($addressRequired) autocomplete="address-level2" class="{{ $input }}"></label>
+        <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.postal_code') }}</span><input name="postal_code" value="{{ old('postal_code', $subject->postal_code) }}" maxlength="16" @required($addressRequired) autocomplete="postal-code" {{ new \Illuminate\View\ComponentAttributeBag(\App\Support\Places\PlaceFields::attributes('code')) }} class="{{ $input }}"></label>
+        <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.city') }}</span><input name="city" value="{{ old('city', $subject->city) }}" maxlength="120" @required($addressRequired) autocomplete="address-level2" {{ new \Illuminate\View\ComponentAttributeBag(\App\Support\Places\PlaceFields::attributes('city')) }} class="{{ $input }}"></label>
         @if (\App\Support\People\CoreFields::shownInPortal('country'))
             <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('country') }}</span><x-core-help field="country" />
                 @include('public.country-select', ['selected' => old('country', $subject->country), 'empty' => '–', 'class' => $input])</label>
         @endif
     </div>
     <button class="w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 font-semibold text-white">{{ __('portal.save') }}</button>
+    @include('public.places-script')
 </form>

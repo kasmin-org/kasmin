@@ -25,7 +25,8 @@ Ist Kasmin eingerichtet (`.env` und `storage/app/private/kasmin-configured.txt`)
 
 ### Schritte 4–7 in /install
 
-- **4 Organisation:** Name, Land (daraus die Währung; vorgewählt nach der Sprache der Seite), öffentliche Adresse, Sprache.
+- **4 Organisation:** Name, Land (daraus die Währung; vorgewählt nach der Sprache der Seite), [Vorschläge für Postleitzahl und
+  Ort](../../people/people.md#postleitzahl-und-ort) (angehakt, sichtbar, wo Kasmin die Postleitzahlen des Landes hat), öffentliche Adresse, Sprache.
 - **5 [Mailserver](#mailserver)**, **6** Name und E-Mail-Adresse der ersten Person mit Administrationsrechten.
 - **7** eine [Vorlage](#vorlagen) und die [Buchhaltung](#buchhaltung) (vorgewählt: *Nein, nur Rechnungen*), dann *Installieren*.
 
@@ -99,7 +100,7 @@ Der Zielordner muss leer sein oder fehlen; richten Sie die Domain auf ihn (bei n
   eine, `--source=datei.zip` installiert ein lokales Paket (mit `datei.zip.sha256` oder `--sha256=`, und wo ein Schlüssel eingetragen
   ist `.minisig` oder `--signature=`; sonst `--allow-unsigned`). Die Ausgabe endet mit der Adresse von `/install` samt
   [Token](#das-einmal-token-von-install).
-- **`kasmin:install`:** `--organisation`, `--locale`, `--country`, `--currency`, `--admin-name`, `--admin-email`,
+- **`kasmin:install`:** `--organisation`, `--locale`, `--country`, `--currency`, `--place-directory=yes|no`, `--admin-name`, `--admin-email`,
   `--template=club|children|camp|none`, `--accounting=yes|no`, `--accept-disclaimer` und der Mailserver (`--smtp-host`, `--smtp-port`,
   `--smtp-encryption=ssl|tls|none`, `--smtp-username`, `--smtp-password`, `--mail-from`, `--mail-from-name`; geprüft wie in
   `/install`, `--skip-mail-test` speichert ungeprüft, `--no-mail` installiert ohne). Ohne Terminal gelten `camp` und *yes*; ohne

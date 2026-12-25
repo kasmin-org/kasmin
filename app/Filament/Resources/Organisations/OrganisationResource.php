@@ -12,6 +12,7 @@ use App\Support\Accounting\Money;
 use App\Support\Finance\Iban;
 use App\Support\Finance\Organisations;
 use App\Support\Mail\Letters;
+use App\Support\Places\PlaceFields;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
@@ -102,7 +103,7 @@ class OrganisationResource extends Resource
                     }
                 }),
             TextInput::make('contact_person')->label(__('organisations.contact_person'))->maxLength(120),
-            Textarea::make('address')->label(__('organisations.address'))->helperText(__('organisations.address_hint'))->rows(3)->maxLength(500),
+            Textarea::make('address')->extraInputAttributes(fn (): array => PlaceFields::attributes('lines'))->label(__('organisations.address'))->helperText(__('organisations.address_hint'))->rows(3)->maxLength(500),
             TextInput::make('email')->label(__('organisations.email'))->email()->maxLength(190),
             Checkbox::make('postal_mail')->label(__('organisations.postal_mail'))->helperText(__('organisations.postal_mail_hint'))->visible(fn (): bool => Letters::used()),
             TextInput::make('vat_id')->label(__('organisations.vat_id'))->helperText(__('organisations.vat_id_hint'))->maxLength(20),

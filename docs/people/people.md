@@ -79,6 +79,23 @@ are [emergency contacts](families.md#emergency-contacts).
 
 The portal does not show the *Notes*, but they are part of the copy of the data that a person can download: write nothing in them the person may not read.
 
+### Postcode and town
+
+While you type an address, Kasmin fills in the town for the postcode. If there are several towns, you choose one. It also works the
+other way round: type the beginning of the town and choose the postcode. This applies to every address: people, organisations, the
+portal and public forms, for addresses in Austria, Germany, Switzerland and Liechtenstein.
+
+- **It is only a suggestion.** Kasmin never changes what you typed, and any other town can be entered, for example a village that is
+  not in the list. An import takes exactly what the file says.
+- **Nothing leaves your server.** The lists are part of Kasmin; the cron job renews them every 30 days. No address is sent anywhere.
+- **Switching it off:** *Administration → Global settings → Suggest postcode and town*. How old the lists are is on the system status.
+
+| Country | Source |
+| --- | --- |
+| Austria | [Postal codes](https://www.data.gv.at/katalog/dataset/f76ed887-00d6-450f-a158-9f8b1cbbeebf), RTR-GmbH – data.rtr.at, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Switzerland, Liechtenstein | [Official directory of towns and cities](https://www.swisstopo.admin.ch/en/official-directory-of-towns-and-cities), © swisstopo |
+| Germany | Contains information from [OpenPLZ API Data](https://github.com/openpotato/openplzapi.data), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), made available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/) |
+
 ## Typical mistakes
 
 - **"Another person already logs in with this address."** A shared family address stays with the legal guardian; the child gets an address of its own or none.

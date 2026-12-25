@@ -113,7 +113,8 @@ only the categories whose area the token reads: `people:read` for people, forms 
   `GET|PUT /people/{id}/emergency-contacts`.
 - Memberships: `GET|POST /people/{id}/memberships`, `PATCH|DELETE /people/{id}/memberships/{number}`, `POST /memberships/end` (many people at once). A new
   membership of another type ends the running one the day before. `PATCH` corrects the days and the `type`; a membership for the duration of
-  an event follows its registration (`422`). Types: `GET|POST /membership-types`, `PATCH /membership-types/{type}`.
+  an event follows its registration (`422`). `fee_paid_until` (`POST`, `PATCH`, also `POST /people`; a year from 1900 to next year, `null`
+  removes it): the last year whose fee was paid in the system used before – the fee runs leave it and every earlier year out. Types: `GET|POST /membership-types`, `PATCH /membership-types/{type}`.
 - Roles (read `people:read`, change `roles:write`; never the role administrator): `GET /roles`, `GET|POST /people/{id}/roles`,
   `DELETE /people/{id}/roles/{number}`.
 - Login (`people:read`; lock and unlock need `logins:write`): `GET /people/{id}/login`, `POST /people/{id}/login/lock` (`reason`, required),
@@ -187,6 +188,11 @@ only the categories whose area the token reads: `people:read` for people, forms 
   `POST /invoices/{number}/issue` (sends it unless `send` is `false`), `POST /invoices/{number}/send`, `POST /invoices/{number}/cancel`
   (`reason` required, makes a credit note), `POST /invoices/{number}/payments` (`amount`, `paid_on`, `method`; `quiet` `true`: no payment confirmation,
   for a payment of the past).
+- Open invoices of the system used before: `POST /invoices/opening` takes one over with its old `number` (`422` when an invoice or the
+  invoice archive has it), `issued_on` and `due_on`; the payer as `payer`, `organisation`, or `source` with `source_id` of the people import;
+  `lines` (`description`, `amount`, optional `person`, `membership_type` with `year`, `revenue_account`, `cost_center`); `paid` for a part
+  paid there; the old PDF as `pdf` (multipart file or base64). Nothing is sent, the numbering stays, no income is booked (the open amount is
+  a receivable of the opening). Every invoice answers `taken_over`, `paid_before` and `has_original_pdf`.
 - Payments: `GET /payments` (`match`), `POST /bank-statements` (CSV or XLSX up to 10 MB, or `content`; send the same file again when the answer
   has `remaining`; `quiet` `true`: no payment confirmations, for a statement of the past), `POST /payments/{number}/assign`, `POST /payments/{number}/book-elsewhere` (accounting on), `POST /payments/{number}/ignore`.
 - Refunds: `GET /refunds`, `POST /refunds/{number}/done` (needs `approvals:decide`), `POST /refunds/{number}/keep`. Old system: `GET /invoice-archive`.
@@ -262,7 +268,7 @@ change, every record in a step of its own. `dry_run: true` only says what would 
 ### Automations (`automations:read` / `automations:write` / `automations:run`)
 
 `GET|POST /automations`, `GET|PATCH|DELETE /automations/{automation}` (`active`, `mode` `automatic` or `confirm`, `trigger`, `trigger_config`, `config`; the action
-cannot be changed; standard automations cannot be deleted; a new one starts switched off), `POST /automations/{automation}/preview` (dry run),
+cannot be changed; standard automations cannot be deleted; a new one starts switched off), `POST /automations/{automation}/preview` (dry run; `skipped` lists who is left out on purpose and why, e.g. a fee paid until a year – a run has it too),
 `POST /automations/{automation}/run` (an approval request unless `approvals:decide`), `POST /automations/{automation}/left-out/propose-again`,
 `GET /automation-runs`, `GET /automation-runs/{number}`, `POST /automation-runs/{number}/decision`.
 

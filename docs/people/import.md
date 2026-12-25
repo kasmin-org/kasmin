@@ -55,6 +55,7 @@ Rolling back after a long import also overwrites changes somebody made in betwee
 | `groups` | names of groups separated by commas; missing ones are created |
 | `membership_type`, `membership_start`, `membership_end` | name of the membership type and joining/leaving. Without a type Kasmin takes the first of the list. Imported again, the days correct the membership |
 | `memberships` | a history: `Type:first day:last day;…`, e.g. `Regular member:2015-01-01:2018-12-31;Regular member:2021-01-01:` |
+| `fee_paid_until` | the last year whose membership fee is paid in the system used before, e.g. `2026` (1900 to next year), for the latest membership of the person. The fee runs leave this year and every earlier one out ([Memberships](memberships.md#fee-paid-until)). Empty leaves the value as it is |
 | `participations` | earlier participation: `Title:Role:Status;…`, e.g. `Ferienlager 2026:Kind:attended` (event and role must exist; if several events have the title, the id of the event instead) |
 | `postal_mail` | only with [letters](../communication/letters.md): `yes` or `no` |
 | `notes` | notes of the administration |
@@ -88,6 +89,10 @@ the group from the cell. In an import from Webling only this group is **skipped*
 *Finance → Invoices → Archive → Import invoices* takes a table (CSV or XLSX) with one invoice per row (number, date, name, e-mail, amount, status, paid, note) and
 on request a ZIP with the PDFs named like the invoice numbers (`R142.pdf`). The invoices are then **read-only**: nothing is reminded, sent or booked. An import can be repeated;
 existing numbers are updated. The next invoice from Kasmin gets the number after the highest imported one.
+
+Invoices that are **still open** in the system used before do not belong into the archive: take them over after the import of the
+people with *Take over open invoice* ([Invoices](../money/invoices.md#taking-over-open-invoices)), over REST or with an AI
+assistant. They keep their old number and are paid, reminded and dunned like Kasmin's own invoices.
 
 ## Typical mistakes
 

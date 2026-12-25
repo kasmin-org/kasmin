@@ -16,6 +16,8 @@ invoices in the portal ([Portal: Invoices and payments](../portal/invoices.md)).
 - **An event with a price:** the invoice run – one invoice per paying person and instalment.
 - **A membership fee:** automations write it by themselves ([Memberships](../people/memberships.md)).
 - **Everything else** – a songbook, a lost key, a performance for the municipality: a single invoice.
+- **An invoice that is still open in the system used before:** take it over, with its old number (see below). Paid old invoices
+  belong into the [invoice archive](../people/import.md#invoice-archive).
 - **An invoice the club receives:** [Organisations and supplier invoices](organisations.md).
 - **Somebody paid something for the club:** an [expense claim](expenses.md).
 
@@ -96,6 +98,32 @@ the same for everybody, remove the tick there.
    cost centres, the **Cost centre** (empty: the default cost centre).
 3. **Create draft**, check, then **Issue and send**. You cannot change a draft: **Delete draft** and write it again.
 
+### Take over open invoices from the system used before
+
+<a id="taking-over-open-invoices"></a>
+
+When a club moves to Kasmin (e.g. from Webling), some invoices are still open. Take them over, and Kasmin treats them like its own:
+
+1. *Finance → Invoices → Take over open invoice*: **Invoice to** a person or an organisation.
+2. **Old invoice number**, **Invoice date** and **Due on** exactly as in the system used before. Without a due date Kasmin takes
+   the invoice date plus the payment term of the invoice settings.
+3. The **lines** with text and amount. If a line is the membership fee of a year, choose the **membership type** and the
+   **year**: the fee run then does not invoice this year again.
+4. **Paid in the system used before**: a part payment that is not recorded as a payment in Kasmin. The rest stays open.
+5. Optionally the **PDF of the old invoice**. **Take over.**
+
+The invoice keeps its number and days. Kasmin sends nothing, and its own invoice numbers go on as before. A number that exists
+already (as an invoice or in the invoice archive) is refused. Afterwards the invoice is open in the list and in the portal, the
+bank statement finds its payment by the old number, reminders and dunning go by the old due date. An invoice that is overdue
+already gets the reminder of its level with the next run; to let it wait, **Extend deadline**.
+
+With the accounting the takeover books **no income**: the open amount belongs to the receivables of the opening (a receivable of
+the payer against the general fund, on the start day). Its payment then books bank to receivables. How this looks in the opening
+balance sheet and the reports is in [Year-end closing](../accounting/closing.md#open-invoices-of-the-system-used-before).
+
+It is cancelled like every invoice. The credit note takes the open amount back out of the opening. What was paid in the system
+used before stays paid and becomes no credit; pay it back by hand if needed.
+
 ### Extend a deadline
 
 Open the open invoice and choose **Extend deadline** with the new date. A later date resets the reminders: they go out again from
@@ -135,6 +163,7 @@ settings. Paid invoices get none. There are no fees for reminders. If the member
 - **The sibling discount is missing.** *Use children and legal guardians* is off, or the children have different legal guardians.
 - **The currency can no longer be changed.** There is already an invoice, payment or booking.
 - **An invoice cannot be deleted.** Only drafts can be deleted; everything else is cancelled.
+- **An old invoice cannot be taken over.** Its number exists already (invoice or invoice archive), or nothing is open any more.
 
 ## Related topics
 

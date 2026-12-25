@@ -137,6 +137,17 @@ Example: in January Sportverein Beispieltal sends the invoices for 2027 to all 2
 
 Whoever already has an invoice for the year gets no second one.
 
+### Fee paid until
+
+Members from the system used before often have paid their fee already, e.g. until 2026. Enter the year with the membership at
+**Fee paid until** (on the person page **Edit**, in the [import](import.md#fields) the column `fee_paid_until`, over REST and MCP
+the field `fee_paid_until`). The fee runs – by hand for a year and by themselves per period – leave this year and every earlier one
+out for the membership, also instalments of a joining fee of those years. From the next year on they invoice as usual.
+
+Dry run, run and approval show under **Left out** who gets no invoice for this reason, e.g. "Mara Berger – Regular member · paid
+until 2027". If a year is still open in the system used before, take the open invoice with the fee of that year over
+([Invoices](../money/invoices.md#taking-over-open-invoices)): then too the fee run does not invoice the year again.
+
 ### Joining in the middle of a period
 
 With shorter intervals the months from the month of joining count (it counts in full), or, if you choose *full first period*, the whole

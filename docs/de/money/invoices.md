@@ -16,6 +16,8 @@ Familien sehen ihre Rechnungen im Portal ([Portal: Rechnungen und Zahlungen](../
 - **Eine Veranstaltung mit Preis:** der Rechnungslauf – eine Rechnung je zahlende Person und Rate.
 - **Ein Mitgliedsbeitrag:** schreiben Automatisierungen von selbst ([Mitgliedschaften](../people/memberships.md)).
 - **Alles andere** – ein Liederbuch, ein verlorener Schlüssel, ein Auftritt für die Gemeinde: eine Einzelrechnung.
+- **Eine Rechnung, die im bisherigen System noch offen ist:** übernehmen, mit ihrer alten Nummer (siehe unten). Bezahlte alte
+  Rechnungen gehören ins [Rechnungsarchiv](../people/import.md#invoice-archive).
 - **Eine Rechnung, die der Verein bekommt:** [Organisationen und Eingangsrechnungen](organisations.md).
 - **Jemand hat etwas ausgelegt:** eine [Auslage](expenses.md).
 
@@ -98,6 +100,34 @@ Anzahlung für alle gleich bleiben, nehmen Sie dort das Häkchen weg.
 3. **Entwurf anlegen**, prüfen, dann **Ausstellen und senden**. Einen Entwurf können Sie nicht ändern: **Entwurf löschen** und neu
    schreiben.
 
+### Offene Rechnungen aus dem bisherigen System übernehmen
+
+<a id="taking-over-open-invoices"></a>
+
+Beim Umstieg auf Kasmin (z. B. von Webling) sind manche Rechnungen noch offen. Übernehmen Sie sie, dann behandelt Kasmin sie wie
+eigene:
+
+1. *Finanzen → Rechnungen → Offene Rechnung übernehmen*: **Rechnung an** eine Person oder eine Organisation.
+2. **Alte Rechnungsnummer**, **Rechnungsdatum** und **Fällig am** genau wie im bisherigen System. Ohne Fälligkeit nimmt Kasmin das
+   Rechnungsdatum plus die Zahlungsfrist der Rechnungseinstellungen.
+3. Die **Positionen** mit Text und Betrag. Ist eine Position der Mitgliedsbeitrag eines Jahres, wählen Sie die **Mitgliedsart**
+   und das **Jahr**: Der Beitragslauf verrechnet dieses Jahr dann nicht noch einmal.
+4. **Im bisherigen System schon bezahlt**: eine Teilzahlung, die nicht als Zahlung in Kasmin steht. Offen bleibt der Rest.
+5. Optional das **PDF der alten Rechnung**. **Übernehmen.**
+
+Die Rechnung behält Nummer und Tage. Kasmin verschickt nichts, und die eigenen Rechnungsnummern laufen weiter wie bisher. Eine
+Nummer, die es schon gibt (als Rechnung oder im Rechnungsarchiv), lehnt Kasmin ab. Danach steht die Rechnung offen in der Liste
+und im Portal, der Kontoauszug findet die Zahlung über die alte Nummer, Erinnerungen und Mahnungen laufen nach der alten
+Fälligkeit. Eine schon überfällige Rechnung bekommt beim nächsten Lauf die Mahnung ihrer Stufe; soll sie warten, **Frist
+verlängern**.
+
+Mit Buchhaltung bucht die Übernahme **keinen Ertrag**: Der offene Betrag gehört zu den Forderungen der Eröffnung (Forderung der
+zahlenden Person an den allgemeinen Fonds, am Starttag). Die Zahlung bucht dann Bank an Forderungen. Wie das in der
+Eröffnungsbilanz und den Berichten aussieht, steht unter [Jahresabschluss](../accounting/closing.md#offene-rechnungen-aus-dem-bisherigen-system).
+
+Storniert wird wie jede Rechnung. Die Gutschrift nimmt den offenen Betrag aus der Eröffnung zurück. Was im bisherigen System
+bezahlt wurde, bleibt bezahlt und wird kein Guthaben; zahlen Sie es bei Bedarf von Hand zurück.
+
 ### Eine Frist verlängern
 
 Öffnen Sie die offene Rechnung und wählen Sie **Frist verlängern** mit dem neuen Datum. Ein späteres Datum setzt die Mahnungen
@@ -141,6 +171,8 @@ wer trotz Mahnungen nicht zahlt ([Mitgliedschaften](../people/memberships.md#bee
   erziehungsberechtigte Personen.
 - **Die Währung lässt sich nicht mehr ändern.** Es gibt schon eine Rechnung, Zahlung oder Buchung.
 - **Eine Rechnung lässt sich nicht löschen.** Nur Entwürfe lassen sich löschen; alles andere wird storniert.
+- **Eine alte Rechnung lässt sich nicht übernehmen.** Ihre Nummer gibt es schon (Rechnung oder Rechnungsarchiv), oder es ist nichts
+  mehr offen.
 
 ## Verwandte Themen
 

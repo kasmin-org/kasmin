@@ -57,6 +57,7 @@ Ein Zurückrollen nach einem langen Import überschreibt auch Änderungen, die j
 | `groups` | Namen von Gruppen, durch Beistriche getrennt; fehlende werden angelegt |
 | `membership_type`, `membership_start`, `membership_end` | Name der Mitgliedsart und Eintritt/Austritt. Ohne Art nimmt Kasmin die erste der Liste. Erneut importiert, berichtigen die Tage die Mitgliedschaft |
 | `memberships` | ein Verlauf: `Art:erster Tag:letzter Tag;…`, z. B. `Ordentliches Mitglied:2015-01-01:2018-12-31;Ordentliches Mitglied:2021-01-01:` |
+| `fee_paid_until` | das letzte Jahr, dessen Mitgliedsbeitrag im bisherigen System bezahlt ist, z. B. `2026` (1900 bis nächstes Jahr), für die letzte Mitgliedschaft der Person. Die Beitragsläufe lassen dieses und jedes frühere Jahr aus ([Mitgliedschaften](memberships.md#beitrag-bezahlt-bis)). Leer lässt den Wert, wie er ist |
 | `participations` | frühere Teilnahmen: `Titel:Rolle:Status;…`, z. B. `Ferienlager 2026:Kind:attended` (Veranstaltung und Rolle müssen existieren; haben mehrere Veranstaltungen den Titel, statt dessen die ID der Veranstaltung) |
 | `postal_mail` | nur mit [Briefen](../communication/letters.md): `ja` oder `nein` |
 | `notes` | Notizen der Verwaltung |
@@ -93,6 +94,10 @@ wird nur diese Gruppe **übersprungen** und die Person trotzdem importiert, mit 
 Name, E-Mail, Betrag, Status, Bezahlt, Notiz) und auf Wunsch ein ZIP mit den PDFs, benannt wie die Rechnungsnummern (`R142.pdf`). Die Rechnungen sind danach **nur zum
 Lesen**: Es wird nichts gemahnt, gesendet oder gebucht. Ein Import kann wiederholt werden; vorhandene Nummern werden aktualisiert. Die nächste Rechnung von
 Kasmin bekommt die Nummer nach der höchsten importierten.
+
+Rechnungen, die im bisherigen System **noch offen** sind, gehören nicht ins Archiv: Übernehmen Sie sie nach dem Import der
+Personen mit *Offene Rechnung übernehmen* ([Rechnungen](../money/invoices.md#taking-over-open-invoices)), über REST oder mit
+einem KI-Assistenten. Sie behalten ihre alte Nummer und werden wie eigene Rechnungen bezahlt, erinnert und gemahnt.
 
 ## Typische Fehler
 

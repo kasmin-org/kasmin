@@ -43,6 +43,30 @@ Für jeden Beleg von vor dem Start merkt sich Kasmin seinen Stand zum Start. Än
 an dem Tag, an dem es passiert: Wird eine zum Start offene Rechnung bezahlt, bucht Kasmin die Zahlung wie jede andere. Wird eine alte Rechnung
 storniert, mindert die Gutschrift den Ertrag der neuen Periode. Eine Auslage von vor dem Start belastet das Ergebnis der neuen Periode nicht; gebucht wird nur ihre Auszahlung.
 
+### Offene Rechnungen aus dem bisherigen System
+
+Rechnungen, die im bisherigen System noch offen sind, übernehmen Sie mit ihrer alten Nummer
+([Rechnungen](../money/invoices.md#taking-over-open-invoices)). Sie gehören zur Eröffnung, egal welches Datum sie tragen: Ihr
+offener Betrag ist eine *Forderung* der zahlenden Person gegen den *Allgemeinen Fonds*, als eigene Buchung der Art *Eröffnung* –
+am Starttag, solange die erste Periode offen ist, sonst am Tag der Übernahme. Die Eröffnungsbilanz geht deshalb weiter auf: Die
+Forderung steht in der Zeile *aus den Belegen*, der Allgemeine Fonds ist um denselben Betrag höher. Ohne Buchhaltung bucht Kasmin
+nichts; die Rechnung kommt in die Eröffnung, sobald Sie die Buchhaltung einschalten und die erste Periode anlegen.
+
+**Beispiel:** Start am 01.01.2027. Die Rechnung 2026-15 über 340,00 ist offen und wird übernommen, am 03.02.2027 kommen 340,00:
+
+| Tag | Buchung | Soll | Haben |
+|---|---|---|---|
+| 01.01.2027 | Eröffnung: offene Rechnung 2026-15 übernommen | Forderungen (zahlende Person) 340,00 | Allgemeiner Fonds 340,00 |
+| 03.02.2027 | Zahlung | Bank 340,00 | Forderungen (zahlende Person) 340,00 |
+
+Von einer Rechnung über 340,00, von der im bisherigen System schon 100,00 bezahlt sind, ist 240,00 offen: Die Eröffnung bucht
+Forderungen 240,00 an Allgemeiner Fonds 240,00, die Zahlung von 240,00 Bank an Forderungen.
+
+Die **Erfolgsrechnung** zählt eine übernommene Rechnung nie als Ertrag: Er gehört zur bisherigen Buchhaltung. Die
+**Einnahmen-Ausgaben-Rechnung** zählt ihre Zahlung wie bei jeder Rechnung von vor dem Start als Einnahme des Jahres, in dem das
+Geld kommt, auf dem Ertragskonto ihrer Zeilen (ohne Angabe *Sonstige Einnahmen*, bei einem Mitgliedsbeitrag das Konto der
+Mitgliedsart). Eine Gutschrift dazu nimmt die Forderung gegen den Allgemeinen Fonds zurück und bucht ebenfalls keinen Ertrag.
+
 ### Den Start verschieben
 
 Der Start lässt sich verschieben (*Finanzen → Perioden → Name und Daten ändern* oder eine Periode davor anlegen), **solange die erste Periode

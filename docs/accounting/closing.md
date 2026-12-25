@@ -44,6 +44,30 @@ For every document from before the start Kasmin remembers its state at the start
 difference, on the day it happens: when an invoice that was open at the start is paid, Kasmin books the payment like any other. If an old invoice
 is reversed, the credit note reduces the income of the new period. An expense claim from before the start does not burden the result of the new period; only its payout is booked.
 
+### Open invoices of the system used before
+
+Invoices that are still open in the system used before are taken over with their old number
+([Invoices](../money/invoices.md#taking-over-open-invoices)). They belong to the opening, whatever date they carry: their open
+amount is a *receivable* of the payer against the *general fund*, as a booking of the kind *Opening* of its own – on the start day
+while the first period is open, else on the day of the takeover. So the opening balance sheet still balances: the receivable is in
+the line *from the documents*, the general fund is higher by the same amount. Without the accounting Kasmin books nothing; the
+invoice comes into the opening as soon as you switch the accounting on and create the first period.
+
+**Example:** start on 01.01.2027. Invoice 2026-15 of 340.00 is open and taken over, on 03.02.2027 340.00 come in:
+
+| Day | Booking | Debit | Credit |
+|---|---|---|---|
+| 01.01.2027 | Opening: open invoice 2026-15 taken over | Receivables (payer) 340.00 | General fund 340.00 |
+| 03.02.2027 | Payment | Bank 340.00 | Receivables (payer) 340.00 |
+
+Of an invoice of 340.00 of which 100.00 were paid in the system used before, 240.00 are open: the opening books receivables 240.00
+to general fund 240.00, the payment of 240.00 bank to receivables.
+
+The **income statement** never counts an invoice taken over as income: that belongs to the books used so far. The **income and
+expenditure account** (cash basis) counts its payment, as for every invoice from before the start, as income of the year the
+money comes in, on the income account of its lines (without one *Other income*, for a membership fee the account of the
+membership type). A credit note for it takes the receivable back against the general fund and books no income either.
+
 ### Moving the start
 
 The start can be moved (*Finance → Periods → Change name and dates*, or create a period before it) **while the first period is open**.

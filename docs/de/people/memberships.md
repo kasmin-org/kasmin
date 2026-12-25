@@ -144,6 +144,19 @@ Beispiel: Der Sportverein Beispieltal verschickt im Jänner die Rechnungen für 
 
 Wer schon eine Rechnung für das Jahr hat, bekommt keine zweite.
 
+### Beitrag bezahlt bis
+
+Bei Mitgliedern aus dem bisherigen System ist der Beitrag oft schon bezahlt, z. B. bis 2026. Tragen Sie das Jahr bei der
+Mitgliedschaft unter **Beitrag bezahlt bis** ein (auf der Personenseite **Bearbeiten**, beim [Import](import.md#felder) die
+Spalte `fee_paid_until`, über REST und MCP das Feld `fee_paid_until`). Die Beitragsläufe – von Hand für ein Jahr und von selbst je
+Zeitraum – lassen dieses und jedes frühere Jahr für die Mitgliedschaft aus, auch Raten einer Beitrittsgebühr dieser Jahre. Ab dem
+nächsten Jahr verrechnen sie wie immer.
+
+Probelauf, Lauf und Freigabe zeigen unter **Ausgelassen**, wer deshalb keine Rechnung bekommt, z. B. „Mara Berger – Ordentliches
+Mitglied · bezahlt bis 2027“. Ist ein Jahr im bisherigen System noch offen, übernehmen Sie die offene Rechnung mit dem Beitrag
+dieses Jahres ([Rechnungen](../money/invoices.md#taking-over-open-invoices)): Auch dann verrechnet der Beitragslauf das Jahr nicht
+noch einmal.
+
 ### Eintritt mitten im Zeitraum
 
 Bei kürzeren Intervallen zählen die Monate ab dem Eintrittsmonat (er zählt ganz), oder, wenn Sie *voller erster Zeitraum* wählen,

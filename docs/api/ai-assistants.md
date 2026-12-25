@@ -123,8 +123,9 @@ registrations and payments of the past. Kasmin decides nothing differently for a
 | 4. Find the ids | `list_import_people` gives the person id of every `source_id` | `import:write`, `people:read` |
 | 5. Memberships, groups, guardians (if not in the rows) | `add_membership`, `add_group_member`, `add_guardian` | `people:write` |
 | 6. Registrations of the past | `register_participant` with `quiet` | `events:write`, `events:read` |
-| 7. Payments of the past | `create_invoice`, `issue_invoice`, `record_payment` or `import_bank_statement` with `quiet` | `finance:write` |
-| 8. Check | `search_people`, `get_statistics`, `list_payments` | `people:read`, `events:read`, `finance:read` |
+| 7. Open invoices of the old system | `take_over_invoice` (payer by `source` and `source_id`), one call per invoice | `finance:write` |
+| 8. Payments of the past | `record_payment` or `import_bank_statement` with `quiet` | `finance:write` |
+| 9. Check | `search_people`, `get_statistics`, `list_invoices` with `status` `issued`, `list_payments` | `people:read`, `events:read`, `finance:read` |
 
 ### What goes into the rows (step 2)
 
@@ -136,7 +137,9 @@ registrations and payments of the past. Kasmin decides nothing differently for a
   `Regular member:2015-01-01:2018-12-31;Regular member:2021-01-01:`; an empty last day means it runs. `membership_type` with
   `membership_start` and `membership_end` is one membership. All of them are lasting memberships (not for the duration of an event) and
   owe **no joining fee**. `add_membership` in step 5 owes none either, unless you ask with `charge_joining_fee` or `joining_fee`. Membership
-  fees of the current year come from the invoice run of the type: start it only after the import and check in the old system who has paid.
+  fees come from the invoice run of the type: the column `fee_paid_until` (a year, e.g. `2026`) says until when the fee of the latest
+  membership was paid in the old system – the runs leave that year and every earlier one out, their dry run lists them under `skipped`
+  ("paid until 2026"). A fee that is still open in the old system is an open invoice (step 7).
 - **Groups.** `groups` names manual groups divided by commas; a missing group is created. Groups by rules and of events fill themselves.
 - **Past participations** can be a column too: `participations` is `event:role:status;…` (the event by id or exact title, status default
   `attended`) and sends nothing. Use `register_participant` with `quiet` `true` and `status` (`registered`, `confirmed`, `attended`, `no_show`) when
@@ -146,10 +149,17 @@ registrations and payments of the past. Kasmin decides nothing differently for a
 without a check of the places. `record_payment` and `import_bank_statement` with `quiet` send no payment confirmation. Use it only for the past,
 and only because the human said so.
 
-**Payments of the past (step 7).** Make the invoices as drafts (`create_invoice`, payer = the person id from step 4), issue them with
-`send` `false` (`issue_invoice`), then record the payment with its real date (`record_payment`, `quiet` `true`). A bank statement of the past
-goes in as CSV text with `import_bank_statement` and `quiet` `true`; repeat it while `remaining` is above 0, and check `list_payments` with `match`
-`unmatched`. Find a draft again after a lost answer with `list_invoices` and `payer` or `search`, instead of making it twice.
+**Open invoices of the old system (step 7).** Every invoice that is still open there goes in with `take_over_invoice`: its old `number`,
+`issued_on` and `due_on`, the payer by `source` and `source_id` of the people import (or `payer`), its `lines` (a membership fee with
+`membership_type` and `year`, so the fee run does not invoice that year again) and `paid` for a part already paid there. It keeps its
+number, sends nothing and books no income – the open amount is a receivable of the opening. A number that exists already is refused (422),
+so a call repeated after a lost answer makes nothing twice. Show the human the list (number, payer, open amount) before, and compare
+the total of what is open with the old system afterwards (`list_invoices` with `status` `issued` and `partially_paid`). Paid old invoices
+belong into the invoice archive, not here.
+
+**Payments of the past (step 8).** A payment of an invoice after the move, with its real date: `record_payment` with `quiet` `true`. A bank
+statement of the past goes in as CSV text with `import_bank_statement` and `quiet` `true`; it finds taken-over invoices by their old number.
+Repeat it while `remaining` is above 0, and check `list_payments` with `match` `unmatched`.
 
 **Checks.** The dry run finds what would stop the import (too long values, an unknown gender, an event whose title several events have –
 then give the event id). Importing the same file again updates the people and creates nobody twice, so a part that failed can be sent again.
@@ -163,6 +173,7 @@ Read <members.xlsx>, map each column to the import fields of Kasmin (use <Member
 as a table and leave health data out. Then call import_preview and show me the errors and the family suggestions. Change nothing in
 Kasmin until I write "import". Then import by the preview_id, give every call an idempotency_key, and list the person ids with
 list_import_people. Use quiet for everything of the past, give nobody a joining fee, and never call rollback_import without asking me.
+Then show me the invoices still open in <invoices.xlsx> as a table and, after I write "take over", call take_over_invoice for each.
 ```
 
 Without an assistant, a script does the same with the REST endpoints `POST /imports/people/preview` and `POST /imports/people` ([REST API](rest.md#people-peopleread--peoplewrite)).

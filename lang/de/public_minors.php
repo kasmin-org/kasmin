@@ -6,5 +6,5 @@ return [
     'ask_address_hint' => 'Sie wird zur Adresse der Person (einer neuen oder einer ohne Adresse).',
     'address' => ['no' => 'Nein', 'optional' => 'Optional', 'required' => 'Pflicht'],
     'optional' => 'optional',
-    'country_pick_hint' => 'zum Springen das Kürzel tippen, z. B. AT – leer für das eigene Land', 'country_own' => '– eigenes Land –',
+    'country_pick_hint' => 'zum Suchen tippen – leer für das eigene Land', 'country_own' => '– eigenes Land –',
 ];

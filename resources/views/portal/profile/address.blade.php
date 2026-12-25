@@ -8,7 +8,6 @@
     <div class="grid gap-2 sm:grid-cols-3">
         <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.postal_code') }}</span><input name="postal_code" value="{{ old('postal_code', $subject->postal_code) }}" maxlength="16" @required($addressRequired) autocomplete="postal-code" class="{{ $input }}"></label>
         <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.city') }}</span><input name="city" value="{{ old('city', $subject->city) }}" maxlength="120" @required($addressRequired) autocomplete="address-level2" class="{{ $input }}"></label>
-        {{-- Only valid ISO codes; a native list, so that it works without JavaScript and typing the code jumps to it. --}}
         @if (\App\Support\People\CoreFields::shownInPortal('country'))
             <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('country') }}</span><x-core-help field="country" />
                 @include('public.country-select', ['selected' => old('country', $subject->country), 'empty' => '–', 'class' => $input])</label>

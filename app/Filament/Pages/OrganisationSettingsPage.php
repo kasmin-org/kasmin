@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Support\CountrySelect;
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
 use App\Filament\Support\Uploads;
@@ -76,8 +77,7 @@ class OrganisationSettingsPage extends SettingsPage
                 Textarea::make('organisation_address')->label(__('admin.settings.address'))->rows(3),
                 TextInput::make('organisation_website')->label(__('admin.settings.website'))->url(),
                 // Proposed as the country of a new person.
-                Select::make('organisation_country')->label(__('admin.settings.country'))->searchable()->placeholder('–')->helperText(__('admin.settings.country_hint'))
-                    ->options(fn () => Countries::options())->rule(Countries::rule())->dehydrateStateUsing(fn (?string $state) => Countries::normalise($state))
+                CountrySelect::make('organisation_country')->label(__('admin.settings.country'))->helperText(__('admin.settings.country_hint'))
                     ->live()->afterStateUpdated(fn (?string $state, Set $set) => Currency::whyStays() === null ? $set(Currency::SETTING, Currency::ofCountry(Countries::normalise($state))) : null),
                 // One currency for every amount, until the first one is there.
                 Select::make(Currency::SETTING)->label(__('finance.currency.label'))->options(__('finance.currency.names'))->required()->selectablePlaceholder(false)

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\People\Schemas;
 
 use App\Filament\Support\CheckOnBlur;
+use App\Filament\Support\CountrySelect;
 use App\Filament\Support\DateField;
 use App\Models\MembershipType;
 use App\Models\Person;
@@ -153,12 +154,9 @@ class PersonForm
                 CheckOnBlur::apply(TextInput::make('postal_code'))->label(__('admin.person.postal_code'))->maxLength(16)->regex('/^[A-Za-z0-9 -]+$/')->required($required),
                 TextInput::make('city')->label(__('admin.person.city'))->maxLength(120)->required($required),
             ])],
-            // Only valid ISO codes, searchable by code and name ("AT – Austria").
             // A new person gets the country of the organisation as a proposal.
-            'country' => [Select::make('country')->label($label)->searchable()->placeholder('–')->required($required)
-                ->default(fn () => Countries::valid(is_string($c = Settings::get('organisation_country')) ? $c : null) ? $c : null)
-                ->options(fn () => Countries::options())
-                ->rule(Countries::rule())->dehydrateStateUsing(fn (?string $state) => Countries::normalise($state))],
+            'country' => [CountrySelect::make('country')->label($label)->required($required)
+                ->default(fn () => Countries::valid(is_string($c = Settings::get('organisation_country')) ? $c : null) ? $c : null)],
             default => [],
         };
     }

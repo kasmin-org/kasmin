@@ -1,0 +1,119 @@
+/* The list below a field that offers entries (resources/js/suggestions.js): countries, postal codes and places. */
+.suggestions {
+    position: absolute;
+    z-index: 40;
+    width: max-content;
+    overflow: hidden;
+    border: 1px solid #6f7a70;
+    border-radius: 0.5rem;
+    background: #fff;
+    color: #18241a;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+
+.suggestions ul {
+    position: relative;
+    max-height: 16rem;
+    margin: 0;
+    padding: 0.25rem;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.suggestions ul:empty {
+    display: none;
+}
+
+.suggestions li {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.375rem 0.625rem;
+    border-radius: 0.375rem;
+    cursor: pointer;
+}
+
+@media (min-width: 48rem) {
+    .suggestions li {
+        min-height: 2.25rem;
+    }
+}
+
+.suggestions li:hover,
+.suggestions li[data-active] {
+    background: #dcefde;
+}
+
+.suggestions li[data-active] {
+    outline: 2px solid #0b3d10;
+    outline-offset: -2px;
+}
+
+.suggestions li[aria-selected='true'] {
+    font-weight: 600;
+}
+
+/* Between the usual countries and all others. */
+.suggestions .suggestions-line {
+    position: relative;
+    margin-top: 0.75rem;
+}
+
+.suggestions .suggestions-line::before {
+    position: absolute;
+    inset-inline: 0.25rem;
+    top: -0.4375rem;
+    border-top: 1px solid #6f7a70;
+    content: '';
+}
+
+/* The source of the data, or that nothing was found. */
+.suggestions p {
+    margin: 0;
+    padding: 0.375rem 0.875rem;
+    font-size: 0.75rem;
+    color: #4d5a4f;
+}
+
+.suggestions ul:not(:empty) + p {
+    border-top: 1px solid #d5dad5;
+}
+
+.dark .suggestions {
+    background: #18181b;
+    color: #f4f4f5;
+}
+
+.dark .suggestions li:hover,
+.dark .suggestions li[data-active] {
+    background: rgb(255 255 255 / 0.12);
+}
+
+.dark .suggestions li[data-active] {
+    outline-color: #86c88c;
+}
+
+.dark .suggestions p {
+    color: #a1a1aa;
+}
+
+/* The country field: an arrow says that there is a list. */
+.suggestions-field {
+    padding-inline-end: 2.5rem !important;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%234d5a4f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1.25rem #fff !important;
+    text-overflow: ellipsis;
+}
+
+/* Heard by screen readers, and the <select> that keeps the value: there, but not to be seen. */
+.suggestions-status,
+.suggestions-source {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

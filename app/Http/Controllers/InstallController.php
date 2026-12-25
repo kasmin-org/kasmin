@@ -34,7 +34,6 @@ use Illuminate\Http\Response;
 use Illuminate\Session\SessionManager;
 use Illuminate\Session\Store;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
@@ -103,8 +102,8 @@ class InstallController extends Controller
             'databaseTooOld' => $server !== null && ! DatabaseServer::isSupported($server) ? $this->databaseTooOld() : null,
             // The public address – the variable of a container, else the address this page was opened with.
             'publicUrl' => $publicUrl,
-            // The country from the language of the browser (de-AT), only as a proposal.
-            'country' => self::text($data['country'] ?? $given['country'] ?? collect($request->getLanguages())->map(fn (string $l): string => Str::afterLast($l, '_'))->first(Countries::valid(...)) ?? ''),
+            // The country as entered or given, else the usual one of the language of this page, as a proposal.
+            'country' => self::text(array_key_exists('country', $data) ? $data['country'] : $given['country'] ?? Countries::PROPOSED[app()->getLocale()] ?? ''),
             'publicUrlGiven' => isset($data['public_url']) || EnvConfig::value('KASMIN_PUBLIC_URL') !== null,
             // The mail server – given already (only shown), proposals for the server, the sender, the warning.
             'mailGiven' => isset($given['smtp_host']) && ! $request->boolean('change_mail') && ! isset($data['mail_checked']),

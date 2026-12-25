@@ -38,10 +38,10 @@ class CountryAndCurrencyTest extends TestCase
 
     public function test_the_web_installer_proposes_both_and_stores_what_was_chosen(): void
     {
+        // The language of the page proposes the country, whatever the browser says.
         $this->withHeader('Accept-Language', 'de-CH,de;q=0.9');
-        $this->wizardStep(4, 'de')->assertOk()->assertSee('Land der Organisation')->assertSeeHtml('<option value="CH" selected>')->assertSeeHtml('<option value="CHF" selected>');
-        $this->withHeader('Accept-Language', 'de');
-        $this->wizardStep(4, 'de')->assertOk()->assertDontSeeHtml('<option value="CH" selected>')->assertSeeHtml('<option value="EUR" selected>');
+        $this->wizardStep(4, 'de')->assertOk()->assertSee('Land der Organisation')->assertSeeHtml('<option value="DE" selected>')->assertSeeHtml('<option value="EUR" selected>');
+        $this->wizardStep(4, 'en')->assertOk()->assertSeeHtml('<option value="US" selected>');
         $this->post('/install', ['step' => 4, 'action' => 'next', 'locale' => 'de', 'organisation' => 'X', 'public_url' => 'https://club.example.org', 'country' => 'XX', 'currency' => 'USD'])
             ->assertSessionHasErrors(['country', 'currency']);
 

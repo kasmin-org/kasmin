@@ -151,14 +151,13 @@
             {{-- The country says which currency is proposed; the currency stays once there are amounts. --}}
             @php $country = old('country', $country); $currency = $old('currency', $given['currency'] ?? \App\Support\Finance\Currency::ofCountry($country)); @endphp
             <div class="grid gap-3 sm:grid-cols-2">
-                <label class="block">
-                    <span class="mb-1 block text-sm font-medium">{{ __('admin.settings.country') }}</span>
-                    <select name="country" id="country" class="{{ $input }}">
-                        <option value="">–</option>
-                        @foreach (\App\Support\Countries::options(app()->getLocale()) as $code => $label)<option value="{{ $code }}" @selected($country === $code)>{{ $label }}</option>@endforeach
-                    </select>
-                    <span class="ki-hint mt-1 block text-sm">{{ __('admin.settings.country_hint') }}</span>
-                </label>
+                <div class="space-y-3">
+                    <label class="block">
+                        <span class="mb-1 block text-sm font-medium">{{ __('admin.settings.country') }}</span>
+                        @include('public.country-select', ['selected' => $country, 'empty' => '–', 'class' => $input, 'id' => 'country'])
+                        <span class="ki-hint mt-1 block text-sm">{{ __('admin.settings.country_hint') }}</span>
+                    </label>
+                </div>
                 <label class="block">
                     <span class="mb-1 block text-sm font-medium">{{ __('finance.currency.label') }}</span>
                     <select name="currency" id="currency" class="{{ $input }}">

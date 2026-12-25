@@ -26,7 +26,7 @@ Kasmin is set up (`.env` and `storage/app/private/kasmin-configured.txt`), `setu
 
 ### Steps 4–7 in /install
 
-- **4 Organisation:** name, country (the currency follows), public address, language.
+- **4 Organisation:** name, country (the currency follows; preselected by the language of the page), public address, language.
 - **5 [Mail server](#mail-server)**, **6** name and e-mail address of the first person with administrator rights.
 - **7** a [template](#templates) and the [accounting](#accounting) (preselected: *No, only invoices*), then *Install*.
 

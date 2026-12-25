@@ -25,7 +25,7 @@ Ist Kasmin eingerichtet (`.env` und `storage/app/private/kasmin-configured.txt`)
 
 ### Schritte 4–7 in /install
 
-- **4 Organisation:** Name, Land (daraus die Währung), öffentliche Adresse, Sprache.
+- **4 Organisation:** Name, Land (daraus die Währung; vorgewählt nach der Sprache der Seite), öffentliche Adresse, Sprache.
 - **5 [Mailserver](#mailserver)**, **6** Name und E-Mail-Adresse der ersten Person mit Administrationsrechten.
 - **7** eine [Vorlage](#vorlagen) und die [Buchhaltung](#buchhaltung) (vorgewählt: *Nein, nur Rechnungen*), dann *Installieren*.
 

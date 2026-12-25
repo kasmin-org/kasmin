@@ -158,7 +158,11 @@ class ContactDetailsTest extends TestCase
         $this->assertSame('AT – Österreich', Countries::options('de')['AT']);
         $this->assertSame('CH – Schweiz', Countries::label('CH', 'de'));
         $this->assertGreaterThan(240, count(Countries::codes()));
-        $this->assertSame(Countries::codes(), array_keys(Countries::options('de')), 'every country in both languages, sorted by the code');
+        foreach (['de' => ['AT', 'DE', 'CH', 'AF', 'EG'], 'en' => ['US', 'GB', 'IE', 'AF', 'AX']] as $locale => $first) {
+            $codes = array_keys(Countries::options($locale));
+            $this->assertSame($first, array_slice($codes, 0, 5), 'the usual countries first, then the others by their name');
+            $this->assertEqualsCanonicalizing(Countries::codes(), $codes, 'every country once in both languages');
+        }
         $this->assertFalse(Countries::valid('XX'));
         $this->assertFalse(Countries::valid('at'), 'stored in capitals');
         $this->assertSame('AT', Countries::normalise(' at '));

@@ -81,7 +81,8 @@ Sonderfälle haben andere Wege: Rechnungen an eine andere Person gehen an die za
 - <a id="e-mail-adressen-in-kleinbuchstaben"></a>**Kleinbuchstaben:** Kasmin speichert jede E-Mail-Adresse ohne Leerzeichen am
   Rand und in Kleinbuchstaben. `Lena.Berger@Example.org` und `lena.berger@example.org` sind dieselbe Adresse.
 - **Mobilnummer:** Ziffern, Leerzeichen und `+ ( ) / . -`, bis 40 Zeichen. Einen Nummernplan prüft Kasmin nicht.
-- **Land:** ein gültiger Ländercode mit zwei Buchstaben (`AT`, `DE`, `CH`). Im Formular suchen Sie nach Code oder Name.
+- **Land:** ein gültiger Ländercode mit zwei Buchstaben (`AT`, `DE`, `CH`). Im Formular suchen Sie nach Code oder Name; die häufigen
+  Länder stehen oben (Deutsch: Österreich, Deutschland, Schweiz; Englisch: Vereinigte Staaten, Vereinigtes Königreich, Irland).
 - **Alles oder nichts:** Wird eine Angabe abgelehnt, wird auch der Rest nicht gespeichert.
 
 Die *Notizen* zeigt das Portal nicht. Sie gehören aber zur Kopie der Daten, die eine Person herunterladen kann:

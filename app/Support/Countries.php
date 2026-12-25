@@ -8,12 +8,18 @@ use Symfony\Component\Intl\Countries as IntlCountries;
 
 /**
  * The countries of addresses: only valid ISO 3166-1 alpha-2 codes, shown as "AT – Österreich" (de) or
- * "AT – Austria" (en). The names come from symfony/intl (the data of the Unicode CLDR, updated with the package), so they
+ * "AT – Austria" (en), the usual ones of the language first, then all others by their name. The names come from symfony/intl (the data of the Unicode CLDR, updated with the package), so they
  * are maintained without Kasmin and exist in both languages for every country. Every way in uses the same list: the admin
  * interface, the portal, the public forms, REST and MCP and the import.
  */
 final class Countries
 {
+    /** The usual countries, first in every list, per language of the installation. */
+    public const array FIRST = ['de' => ['AT', 'DE', 'CH'], 'en' => ['US', 'GB', 'IE']];
+
+    /** The country the installer proposes, per language. */
+    public const array PROPOSED = ['de' => 'DE', 'en' => 'US'];
+
     /** @var array<string, array<string, string>> the labels per language, built once per process */
     private static array $options = [];
 
@@ -41,7 +47,7 @@ final class Countries
     }
 
     /**
-     * The choices "AT – Österreich", sorted by the code, in the language of the installation.
+     * The choices "AT – Österreich" in the language of the installation: the usual countries first, then the others by their name.
      *
      * @return array<string, string>
      */
@@ -49,16 +55,27 @@ final class Countries
     {
         $locale ??= Language::current();
         if (! isset(self::$options[$locale])) {
-            $names = IntlCountries::getNames($locale);
-            ksort($names);
+            $names = IntlCountries::getNames($locale); // sorted by the name, as the language sorts
             $labels = [];
-            foreach ($names as $code => $name) {
-                $labels[$code] = $code.' – '.$name;
+            foreach ([...self::first($locale), ...array_keys($names)] as $code) {
+                $labels[$code] ??= $code.' – '.$names[$code];
             }
             self::$options[$locale] = $labels;
         }
 
         return self::$options[$locale];
+    }
+
+    /** @return list<string> the usual countries: a line separates them from the others */
+    public static function first(?string $locale = null): array
+    {
+        return self::FIRST[$locale ?? Language::current()] ?? self::FIRST['en'];
+    }
+
+    /** "Österreich" for a code, the code itself for an invalid one. */
+    public static function name(string $code, ?string $locale = null): string
+    {
+        return IntlCountries::exists($code) ? IntlCountries::getName($code, $locale ?? Language::current()) : $code;
     }
 
     /** "AT – Österreich" for a code, the code itself for an invalid one, null for none. */

@@ -62,6 +62,8 @@ return [
         'unlocked' => 'Die Sperre von :name ist aufgehoben.',
     ],
     'country_invalid' => '„:code“ ist kein gültiger Ländercode (ISO 3166-1, zwei Buchstaben, z. B. AT – Österreich).',
+    // The search of the country field in the portal, the public forms and the installer.
+    'country_search' => ['list' => 'Länder', 'none' => 'Kein Land gefunden', 'count' => 'Länder gefunden: :count'],
     'contacts_moved' => [
         'note' => 'Beim Update auf eine E-Mail-Adresse und eine Mobilnummer je Person (:date) entfernt:',
         'email' => 'E-Mail', 'mobile' => 'Telefon',

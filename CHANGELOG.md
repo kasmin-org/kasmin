@@ -115,6 +115,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **The country is found by typing** – by its name or its code – in the installer, the portal and the public forms as well. Every list of
+  countries begins with the usual ones (German: Austria, Germany, Switzerland; English: United States, United Kingdom, Ireland), then come all
+  others by their name; the installer proposes Germany on its German page and the United States on its English one.
 - **Open invoices of the system used before can be taken over** with their old number, date and due date (*Finance → Invoices → Take over
   open invoice*, `POST /invoices/opening`, MCP `take_over_invoice`): nothing is sent, Kasmin's own numbering stays, a part paid there can be
   given. They book no income – the open amount is a receivable of the opening, a payment books bank to receivables – and are otherwise

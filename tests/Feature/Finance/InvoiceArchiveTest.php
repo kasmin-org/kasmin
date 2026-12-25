@@ -70,19 +70,21 @@ class InvoiceArchiveTest extends TestCase
 
         $result = app(InvoiceArchive::class)->import($csv, 'invoices.csv', $zip);
 
-        $this->assertSame([3, 0, 2, 143], [$result['imported'], $result['updated'], $result['pdfs'], $result['next_number']]);
-        $this->assertCount(3, $result['skipped'], 'a row without a number, an unknown PDF and a file that is no PDF');
+        $this->assertSame([2, 0, 2, 143], [$result['imported'], $result['updated'], $result['pdfs'], $result['next_number']]);
+        // A row without a number, an invoice still open (taken over as an open invoice instead), an unknown PDF and the PDF of the open one.
+        $this->assertCount(4, $result['skipped']);
+        $this->assertContains(__('finance.archive.is_open', ['row' => 3, 'number' => 'R141']), $result['skipped']);
         $first = ArchivedInvoice::query()->where('number', 'R140')->firstOrFail();
         $this->assertSame([125050, 'paid', '2025-03-03', '2025-03-20', $person->id, 'Camp 2025'], [$first->total_cents, $first->status, $first->issued_on?->toDateString(), $first->paid_on?->toDateString(), $first->person_id, $first->note]);
-        $this->assertSame(['open', 'cancelled'], [ArchivedInvoice::query()->where('number', 'R141')->value('status'), ArchivedInvoice::query()->where('number', '2025-0142')->value('status')]);
+        $this->assertSame([null, 'cancelled'], [ArchivedInvoice::query()->where('number', 'R141')->value('status'), ArchivedInvoice::query()->where('number', '2025-0142')->value('status')]);
         $this->assertNotNull(ArchivedInvoice::query()->where('number', '2025-0142')->value('pdf_path'));
         $this->assertSame('143', Settings::get('invoice_next_number'));
 
         // Repeating the import changes nothing but the rows, and the numbering never goes back.
         Settings::set('invoice_next_number', '500');
         $again = app(InvoiceArchive::class)->import($csv, 'invoices.csv');
-        $this->assertSame([0, 3, null], [$again['imported'], $again['updated'], $again['next_number']]);
-        $this->assertSame(3, ArchivedInvoice::query()->count());
+        $this->assertSame([0, 2, null], [$again['imported'], $again['updated'], $again['next_number']]);
+        $this->assertSame(2, ArchivedInvoice::query()->count());
         $this->assertSame('500', Settings::get('invoice_next_number'));
     }
 
@@ -98,7 +100,7 @@ class InvoiceArchiveTest extends TestCase
         Livewire::test(ListArchivedInvoices::class)->assertCanSeeTableRecords(ArchivedInvoice::query()->get())->assertActionVisible('import');
         $pdf = $this->actingAs($treasurer)->get(route('admin.invoice-archive.pdf', $invoice))->assertOk();
         $this->assertStringStartsWith('%PDF', (string) $pdf->getContent());
-        $this->actingAs($treasurer)->get(route('admin.invoice-archive.pdf', ArchivedInvoice::query()->where('number', 'R141')->firstOrFail()))->assertNotFound();
+        $this->actingAs($treasurer)->get(route('admin.invoice-archive.pdf', ArchivedInvoice::query()->create(['number' => 'R777', 'total_cents' => 100, 'status' => 'paid'])))->assertNotFound();
 
         $health = $this->user('health_officer');
         $this->actingAs($health)->get(route('admin.invoice-archive.pdf', $invoice))->assertForbidden();

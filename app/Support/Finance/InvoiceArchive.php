@@ -4,6 +4,7 @@ namespace App\Support\Finance;
 
 use App\Models\ArchivedInvoice;
 use App\Models\ContactPoint;
+use App\Models\Invoice;
 use App\Support\Files\StoredFiles;
 use App\Support\Import\ImportFile;
 use App\Support\Input\EmailAddress;
@@ -33,7 +34,13 @@ class InvoiceArchive
         'note' => ['note', 'notiz', 'titel', 'title', 'bemerkung'],
     ];
 
+    /** The words of the column status for an invoice that is still open. */
+    private const array OPEN = ['open', 'offen', 'unpaid', 'unbezahlt'];
+
     /**
+     * Rows whose number an invoice of Kasmin has, and rows that the status says are still open (status open or unpaid, or
+     * paid "no"), are skipped with a reason: open invoices are taken over as such (OpeningInvoices), not archived.
+     *
      * @return array{imported: int, updated: int, pdfs: int, skipped: list<string>, next_number: int|null}
      */
     public function import(string $tablePath, ?string $tableName = null, ?string $zipPath = null): array
@@ -49,6 +56,18 @@ class InvoiceArchive
             $total = $row['amount'] === '' ? 0 : AmountText::cents($row['amount']);
             if ($total === null) {
                 $result['skipped'][] = (string) __('finance.archive.bad_amount', ['row' => $i + 2, 'value' => mb_substr($row['amount'], 0, 30)]);
+
+                continue;
+            }
+            // An invoice of Kasmin has the number (taken over as open, or Kasmin's own): the archive does not get it twice.
+            if (Invoice::query()->where('number', $row['number'])->exists()) {
+                $result['skipped'][] = (string) __('finance.archive.is_invoice', ['row' => $i + 2, 'number' => mb_substr($row['number'], 0, 60)]);
+
+                continue;
+            }
+            // Still open in the old system: taken over as an open invoice, so that it is paid, reminded and booked.
+            if (in_array(strtolower($row['status']), self::OPEN, true) || in_array(strtolower($row['paid']), ['no', 'nein'], true)) {
+                $result['skipped'][] = (string) __('finance.archive.is_open', ['row' => $i + 2, 'number' => mb_substr($row['number'], 0, 60)]);
 
                 continue;
             }
@@ -200,7 +219,7 @@ class InvoiceArchive
 
         return match (true) {
             in_array($status, ['cancelled', 'canceled', 'storniert', 'storno'], true) => 'cancelled',
-            in_array($status, ['open', 'offen', 'unpaid', 'unbezahlt'], true) => 'open',
+            in_array($status, self::OPEN, true) => 'open',
             in_array($status, ['paid', 'bezahlt'], true), $paid !== '' && ! in_array(strtolower($paid), ['no', 'nein'], true) => 'paid',
             $status === '' && $paid === '' => 'open',
             default => 'paid',

@@ -30,6 +30,7 @@ use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Dashboard\Dashboards;
 use App\Support\Mail\Sender;
+use App\Support\Places\Places;
 use App\Support\Proxy\ProxyMonitor;
 use App\Support\System\Docs;
 use Filament\Actions\Action;
@@ -93,6 +94,8 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => app(Vite::class)('resources/js/date-admin.js'))
             // Moving and resizing the blocks of the dashboard, registered before Alpine starts as well.
             ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => app(Vite::class)('resources/js/dashboard.js'), scopes: Dashboard::class)
+            // The place of a postal code, and the postal codes of a place, while an address is typed.
+            ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => Places::used() ? app(Vite::class)('resources/js/places.js') : '')
             // Every message of a form at its field, from Kasmin – not the bubble of the browser for the first field only.
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.no-browser-validation'))
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn () => view('filament.areas.top'))

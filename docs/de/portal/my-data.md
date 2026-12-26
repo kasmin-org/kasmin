@@ -19,8 +19,8 @@ die Adresse nicht: Ohne sie könnten Sie sich nicht anmelden.
 
 1. *Meine Daten → Mobilnummer*: Nummer eintragen, zum Beispiel `+43 660 1234567`, und **Speichern**. Ein leeres Feld
    entfernt sie. Sie sind der erste Notfallkontakt Ihrer Kinder, die Nummer sollte also stimmen.
-2. *Meine Daten → Adresse*: Straße, Postleitzahl, Ort und Land eintragen und **Speichern**. Die Adresse steht auf Ihren
-   Rechnungen. Eine schon ausgestellte Rechnung behält ihre Adresse.
+2. *Meine Daten → Adresse*: Straße, Postleitzahl, Ort und Land eintragen und **Speichern**. Zu vielen Postleitzahlen
+   ergänzt sich der Ort von selbst; Sie können immer einen anderen eintragen. Die Adresse steht auf Ihren Rechnungen. Eine schon ausgestellte Rechnung behält ihre Adresse.
 
 Die Adresse eines Kindes ändern Sie auf der [Seite des Kindes](children.md).
 

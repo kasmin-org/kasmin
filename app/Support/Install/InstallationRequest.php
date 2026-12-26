@@ -17,6 +17,7 @@ final readonly class InstallationRequest
      * @param  ?string  $disclaimer  how the disclaimer was confirmed (Disclaimer::VIA), null: not yet
      * @param  ?string  $country  the country of the organisation (AT), null: not said
      * @param  ?string  $currency  EUR or CHF (Currency::CODES), null: the one of the country
+     * @param  bool  $placeDirectory  postal code and place offer each other in every address (Places)
      */
     public function __construct(
         public string $organisation,
@@ -32,5 +33,6 @@ final readonly class InstallationRequest
         public ?string $disclaimer = null,
         public ?string $country = null,
         public ?string $currency = null,
+        public bool $placeDirectory = true,
     ) {}
 }

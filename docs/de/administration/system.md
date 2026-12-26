@@ -27,7 +27,7 @@ gegangen. Eine Stunde später ist die Zeile grün, die Meldung verschwindet für
 - die **Mail-Warteschlange** (Mails, die länger als 30 Minuten warten), den **Mail-Testmodus** und die **DNS-Einträge** (SPF, DKIM,
   DMARC) jedes Absenders, mit einem Vorschlag für den Eintrag;
 - die **Datensicherung** und ob der **Schlüssel der Installation** schon gesichert wurde;
-- die **öffentliche Adresse**, die **Adresse der Datenschutzerklärung**, den Reverse-Proxy, ob Dateien wie `.env` von außen abrufbar
+- die **öffentliche Adresse**, die **Adresse der Datenschutzerklärung**, den Reverse-Proxy, wie alt die [Verzeichnisse der Postleitzahlen](../people/people.md#postleitzahl-und-ort) sind, ob Dateien wie `.env` von außen abrufbar
   sind, Fehlerdetails (`APP_DEBUG`) und das Protokoll.
 
 Was Sie bei einer roten oder gelben Zeile tun, steht über *Anleitung* in der [Installation](../installation/troubleshooting.md).

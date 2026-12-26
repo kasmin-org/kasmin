@@ -16,6 +16,7 @@ use App\Support\Mail\Letters;
 use App\Support\Mail\Newsletter;
 use App\Support\Organisation\Logo;
 use App\Support\People\Children;
+use App\Support\Places\Places;
 use App\Support\Settings;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -41,7 +42,7 @@ class SettingsController extends ApiController
         'invoice_number_format' => ['required', 'string', 'max:100'], 'invoice_next_number' => ['required', 'integer', 'min:1', 'max:999999999'],
         'invoice_due_days' => ['required', 'integer', 'min:0', 'max:365'], 'invoice_reminder_days_before' => ['required', 'integer', 'min:0', 'max:365'],
         'invoice_overdue_days' => ['required', 'regex:/^\d+(\s*,\s*\d+)*$/'], 'invoice_attach_paid' => ['required', 'boolean'],
-        'use_children' => ['required', 'boolean'], 'use_letters' => ['required', 'boolean'],
+        'use_children' => ['required', 'boolean'], 'use_letters' => ['required', 'boolean'], Places::SETTING => ['required', 'boolean'],
         'digest_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'], 'approval_days' => ['nullable', 'integer', 'min:1', 'max:60'],
         'approval_summary_time' => ['nullable', 'regex:/^\s*(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?\s*$/'],
         'use_accounting' => ['required', 'boolean'], 'use_cost_centers' => ['required', 'boolean'], 'use_funds' => ['required', 'boolean'],
@@ -155,6 +156,7 @@ class SettingsController extends ApiController
     #[BodyParameter('currency', 'The currency of every amount, EUR or CHF: only until something is invoiced, paid or booked (422). Nothing is converted.', type: 'string')]
     #[BodyParameter('use_children', 'Use children and legal guardians (0.34): off only while nobody has a running legal guardian (422 with the number of links).', type: 'boolean')]
     #[BodyParameter('use_letters', 'Use letters by post for people without e-mail: off only while no letter waits (422 with their number).', type: 'boolean')]
+    #[BodyParameter('use_place_directory', 'Suggest the town for a postal code and the postal codes for a town wherever an address is typed (see GET /places).', type: 'boolean')]
     #[BodyParameter('use_accounting', 'Use accounting (0.33): off, Kasmin only invoices. Off only while nothing is booked and no expense claim or supplier invoice is open.', type: 'boolean')]
     #[BodyParameter('use_cost_centers', 'Use cost centres: switched on at once; a new cost centre counts from now on, nothing booked so far changes.', type: 'boolean')]
     #[BodyParameter('invoice_number_format', 'Number format of invoices: needs {number}; with {year} the numbers start anew every year.', type: 'string')]

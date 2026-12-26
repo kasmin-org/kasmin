@@ -1,5 +1,6 @@
 /* Admin theme: Filament's styles plus the utility classes used in Kasmin's own admin views. */
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import '../../suggestions.css';
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../app/Livewire/**/*';

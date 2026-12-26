@@ -10,6 +10,7 @@ use App\Support\Accounting\FourEyes;
 use App\Support\Api\ApiContext;
 use App\Support\Auth\Logins;
 use App\Support\Install\StagedInstallation;
+use App\Support\Places\PlaceUpdate;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Filesystem\Filesystem;
@@ -126,6 +127,8 @@ abstract class TestCase extends BaseTestCase
         StagedInstallation::$path = storage_path('framework/testing/install-running.json');
         StagedInstallation::$budget = null;
         StagedInstallation::forget();
+        // An installation of a test loads no lists of postal codes from the internet.
+        PlaceUpdate::$atInstallation = false;
         // The request that asks for the bookings of existing documents books them all (in production: a first block of two
         // seconds, the rest in blocks). The tests of the blocks set their own time.
         Backfill::$firstSeconds = 3600.0;

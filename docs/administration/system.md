@@ -27,7 +27,7 @@ disappears for everybody.
 - the **mail queue** (mails waiting longer than 30 minutes), the **mail test mode** and the **DNS records** (SPF, DKIM, DMARC) of every
   sender, with a suggestion for each record;
 - the **backup** and whether the **key of the installation** has been saved;
-- the **public URL**, the **address of the privacy policy**, the reverse proxy, whether files such as `.env` can be fetched from outside,
+- the **public URL**, the **address of the privacy policy**, the reverse proxy, how old the [lists of postcodes](../people/people.md#postcode-and-town) are, whether files such as `.env` can be fetched from outside,
   error details (`APP_DEBUG`) and the log.
 
 What to do about a red or yellow line is behind *Guide*, in the [installation](../installation/troubleshooting.md). At the end, *PHP

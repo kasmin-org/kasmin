@@ -11,6 +11,7 @@ use App\Support\Install\Requirements;
 use App\Support\LocalTime;
 use App\Support\Mail\Sender;
 use App\Support\People\MembershipOverlaps;
+use App\Support\Places\PlaceUpdate;
 use App\Support\Proxy\ProxyMonitor;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
@@ -233,6 +234,7 @@ class SystemStatus
 
         $checks = [...$checks, ...MembershipOverlaps::checks()]; // Memberships at the same time
         $checks = [...$checks, ...ProxyMonitor::checks()]; // Reverse proxy and Cloudflare, with the open warnings
+        $checks = [...$checks, ...PlaceUpdate::checks()]; // Postal codes and places: how old, and the last error
 
         return array_values(array_filter($checks, fn ($c) => $c['key'] !== 'requirements' || $c['status'] === 'ok'));
     }

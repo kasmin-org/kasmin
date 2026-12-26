@@ -38,15 +38,29 @@ class CountryAndCurrencyTest extends TestCase
 
     public function test_the_web_installer_proposes_both_and_stores_what_was_chosen(): void
     {
+        // The language of the page proposes the country, whatever the browser says.
         $this->withHeader('Accept-Language', 'de-CH,de;q=0.9');
-        $this->wizardStep(4, 'de')->assertOk()->assertSee('Land der Organisation')->assertSeeHtml('<option value="CH" selected>')->assertSeeHtml('<option value="CHF" selected>');
-        $this->withHeader('Accept-Language', 'de');
-        $this->wizardStep(4, 'de')->assertOk()->assertDontSeeHtml('<option value="CH" selected>')->assertSeeHtml('<option value="EUR" selected>');
+        $this->wizardStep(4, 'de')->assertOk()->assertSee('Land der Organisation')->assertSeeHtml('<option value="DE" selected>')->assertSeeHtml('<option value="EUR" selected>');
+        $this->wizardStep(4, 'en')->assertOk()->assertSeeHtml('<option value="US" selected>');
         $this->post('/install', ['step' => 4, 'action' => 'next', 'locale' => 'de', 'organisation' => 'X', 'public_url' => 'https://club.example.org', 'country' => 'XX', 'currency' => 'USD'])
             ->assertSessionHasErrors(['country', 'currency']);
 
         $this->assertInstalled($this->installInSteps(['country' => 'CH']));
         $this->assertSame(['CH', 'CHF'], $this->stored());
+    }
+
+    public function test_the_suggestions_for_postal_codes_are_ticked_and_offered_where_kasmin_has_them(): void
+    {
+        $this->wizardStep(4, 'de')->assertSee('Postleitzahl und Ort vorschlagen')->assertSeeHtml('<div id="places-offer" >')->assertSeeHtml('name="place_directory" value="1" checked');
+        $this->wizardStep(4, 'en')->assertSeeHtml('<div id="places-offer"  hidden >');
+        $this->assertInstalled($this->installInSteps(['country' => 'AT', 'place_directory' => '0']));
+        $this->assertSame('0', Settings::get('use_place_directory'));
+    }
+
+    public function test_they_are_on_without_an_answer(): void
+    {
+        $this->assertInstalled($this->installInSteps(['country' => 'AT']));
+        $this->assertSame('1', Settings::get('use_place_directory'));
     }
 
     public function test_another_currency_than_the_one_of_the_country_can_be_chosen(): void
@@ -60,8 +74,10 @@ class CountryAndCurrencyTest extends TestCase
         $options = ['--organisation' => 'Example Club', '--locale' => 'en', '--template' => 'none', '--admin-first-name' => 'Alex', '--admin-last-name' => 'Example', '--admin-email' => 'admin@example.org', '--accept-disclaimer' => true, '--no-mail' => true, '--no-interaction' => true];
         $this->assertSame(Command::FAILURE, Artisan::call('kasmin:install', $options + ['--country' => 'Switzerland']));
         $this->assertSame(Command::FAILURE, Artisan::call('kasmin:install', $options + ['--currency' => 'USD']));
-        $this->assertSame(Command::SUCCESS, Artisan::call('kasmin:install', $options + ['--country' => 'ch']));
+        $this->assertSame(Command::FAILURE, Artisan::call('kasmin:install', $options + ['--place-directory' => 'maybe']));
+        $this->assertSame(Command::SUCCESS, Artisan::call('kasmin:install', $options + ['--country' => 'ch', '--place-directory' => 'no']));
         $this->assertSame(['CH', 'CHF'], $this->stored());
+        $this->assertSame('0', Settings::get('use_place_directory'));
     }
 
     public function test_a_container_is_told_by_its_variables(): void

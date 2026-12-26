@@ -43,9 +43,10 @@
                     <x-core-help field="address" />
                     @include('public.input', ['name' => 'street', 'label' => __('admin.person.street'), 'placeholder' => __('admin.person.street_example'), 'required' => $addressRequired, 'max' => 200, 'autocomplete' => 'street-address'])
                     <div class="grid gap-4 sm:grid-cols-3">
-                        @include('public.input', ['name' => 'postal_code', 'label' => __('admin.person.postal_code'), 'required' => $addressRequired, 'max' => 16, 'autocomplete' => 'postal-code'])
-                        @include('public.input', ['name' => 'city', 'label' => __('admin.person.city'), 'required' => $addressRequired, 'max' => 120, 'autocomplete' => 'address-level2', 'wrapper' => 'sm:col-span-2'])
+                        @include('public.input', ['name' => 'postal_code', 'label' => __('admin.person.postal_code'), 'required' => $addressRequired, 'max' => 16, 'autocomplete' => 'postal-code', 'place' => 'code'])
+                        @include('public.input', ['name' => 'city', 'label' => __('admin.person.city'), 'required' => $addressRequired, 'max' => 120, 'autocomplete' => 'address-level2', 'place' => 'city', 'wrapper' => 'sm:col-span-2'])
                     </div>
+                    @include('public.places-script')
                     @if ($askCountry ?? false)
                     <div>
                         <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('country') }} <span class="font-normal text-kasmin-muted">({{ __('public_minors.country_pick_hint') }})</span></span><x-core-help field="country" />

@@ -16,6 +16,7 @@ use App\Http\Controllers\MailImageController;
 use App\Http\Controllers\MailPreferencesController;
 use App\Http\Controllers\NewsletterUnsubscribeController;
 use App\Http\Controllers\ParticipationPdfController;
+use App\Http\Controllers\PlacesController;
 use App\Http\Controllers\PortalChildController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PortalExpensesController;
@@ -93,6 +94,8 @@ Route::get('/event-documents/{document}', [PublicEventController::class, 'docume
 // The feeds are read by calendar programs, which keep no cookies: no session (a new one for every poll otherwise) and no
 // cookie on an answer that caches may keep (public, max-age).
 Route::withoutMiddleware(CalendarController::STATELESS)->group(function () {
+    // Postal code ↔ place while an address is typed (public forms, portal, administration): official lists, without login or session.
+    Route::get('/places', PlacesController::class)->middleware('throttle:places')->name('places');
     Route::get('/calendar.ics', [CalendarController::class, 'feed'])->middleware('throttle:api')->name('public.calendar.ics');
 });
 Route::get('/calendar', [CalendarController::class, 'list'])->name('public.calendar');

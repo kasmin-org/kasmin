@@ -2,6 +2,8 @@
 
 namespace App\Support\System;
 
+use App\Support\Places\PlaceUpdate;
+
 /**
  * Every task of the cron job (0.48; before in routes/console.php as events of Laravel's scheduler). docs/installation/cron.md
  * lists them with their purpose and rhythm – a test makes sure that every one is named there.
@@ -35,6 +37,8 @@ final class CronTasks
             new CronTask('kasmin:accounting:retention', due: fn () => DueOnce::day('kasmin:accounting:retention', '03:40'), lockMinutes: 1440),
             // The address list of Cloudflare (daily, after a failure again an hour later) and the nightly check of the proxy setting.
             new CronTask('kasmin:proxy:check', due: fn () => DueOnce::hour('kasmin:proxy:check'), lockMinutes: 60),
+            // The official lists of postal codes and places: each every 30 days, one per call.
+            new CronTask('kasmin:places:update', due: fn () => PlaceUpdate::due() !== null && DueOnce::hour('kasmin:places:update'), lockMinutes: 60),
         ];
     }
 

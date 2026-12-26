@@ -27,6 +27,7 @@ class InstallCommand extends Command
         {--template= : What to begin with: club, children (a club with children), camp (children\'s and youth camp) or none (no standard content); asked if not given, camp without a terminal}
         {--country= : Country of the organisation, e.g. AT, DE or CH; proposed for new people and says which currency is used}
         {--currency= : Currency of every amount: EUR or CHF (default: the one of the country)}
+        {--place-directory=yes : Suggest the town for a postal code and the other way round wherever an address is typed (Austria, Germany, Switzerland, Liechtenstein): yes or no}
         {--admin-first-name= : First name of the first administrator}
         {--admin-last-name= : Last name of the first administrator}
         {--admin-email= : E-mail address of the first administrator}
@@ -68,6 +69,12 @@ class InstallCommand extends Command
         $currency = is_string($this->option('currency')) ? Str::upper(trim($this->option('currency'))) : null;
         if (($country !== null && ! Countries::valid($country)) || ($currency !== null && ! in_array($currency, Currency::CODES, true))) {
             $this->error('--country must be the code of a country such as AT, --currency must be EUR or CHF.');
+
+            return self::FAILURE;
+        }
+        $places = filter_var($this->option('place-directory'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        if ($places === null) {
+            $this->error('--place-directory is yes or no.');
 
             return self::FAILURE;
         }
@@ -146,7 +153,7 @@ class InstallCommand extends Command
         // The same service as the web installer and the start of a container.
         try {
             $installer->complete(new InstallationRequest($organisation, $locale, $adminFirstName, $adminLastName, $adminEmail, $template, $accounting, $mail === false ? null : $mail,
-                disclaimer: $accepted ? 'cli' : null, country: $country, currency: $currency));
+                disclaimer: $accepted ? 'cli' : null, country: $country, currency: $currency, placeDirectory: $places));
         } catch (InstallationRefused $e) {
             $this->error($e->getMessage());
 

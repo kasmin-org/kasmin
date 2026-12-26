@@ -108,6 +108,8 @@ only the categories whose area the token reads: `people:read` for people, forms 
 - Change several: `POST /people/change` (`people`: up to 200 ids, `postal_mail`, `fields`, `dry_run`) – as *Change* in the list of people: only
   custom fields of the kinds text, number, date and choice of the area people, never unique ones; the answer has `changed` and `refused`
   (reason and names).
+- Postal codes: `GET /places?country=AT&postal_code=3400` (the places of a postal code) or `?country=AT&city=Kloster` (the postal codes of a place) for
+  Austria, Germany, Switzerland and Liechtenstein, at most 50, with the `source` of the data; only a help, an address may have another place.
 - Legal guardian (one per child): `GET|POST /people/{id}/guardians`, `PUT /people/{id}/guardian` (change; the old guardianship ends yesterday),
   `DELETE /people/{id}/guardians/{guardian}`. Emergency contacts (also need `health:read` / `health:write`):
   `GET|PUT /people/{id}/emergency-contacts`.

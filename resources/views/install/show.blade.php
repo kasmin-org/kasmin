@@ -151,14 +151,23 @@
             {{-- The country says which currency is proposed; the currency stays once there are amounts. --}}
             @php $country = old('country', $country); $currency = $old('currency', $given['currency'] ?? \App\Support\Finance\Currency::ofCountry($country)); @endphp
             <div class="grid gap-3 sm:grid-cols-2">
-                <label class="block">
-                    <span class="mb-1 block text-sm font-medium">{{ __('admin.settings.country') }}</span>
-                    <select name="country" id="country" class="{{ $input }}">
-                        <option value="">–</option>
-                        @foreach (\App\Support\Countries::options(app()->getLocale()) as $code => $label)<option value="{{ $code }}" @selected($country === $code)>{{ $label }}</option>@endforeach
-                    </select>
-                    <span class="ki-hint mt-1 block text-sm">{{ __('admin.settings.country_hint') }}</span>
-                </label>
+                <div class="space-y-3">
+                    <label class="block">
+                        <span class="mb-1 block text-sm font-medium">{{ __('admin.settings.country') }}</span>
+                        @include('public.country-select', ['selected' => $country, 'empty' => '–', 'class' => $input, 'id' => 'country'])
+                        <span class="ki-hint mt-1 block text-sm">{{ __('admin.settings.country_hint') }}</span>
+                    </label>
+                    {{-- Only where Kasmin has the postal codes of the country; it is on unless somebody unticks it. --}}
+                    @php $places = array_keys(\App\Support\Places\Places::countries()); @endphp
+                    <div id="places-offer" @if (! in_array($country, $places, true)) hidden @endif>
+                        <input type="hidden" name="place_directory" value="0">
+                        <label class="flex items-start gap-2 ">
+                            <input type="checkbox" name="place_directory" value="1" @checked((bool) $old('place_directory', true)) class="mt-1" aria-describedby="places-hint">
+                            <span class="font-medium">{{ __('places.use') }}</span>
+                        </label>
+                        <p id="places-hint" class="ki-hint text-sm">{{ __('places.install_hint') }}</p>
+                    </div>
+                </div>
                 <label class="block">
                     <span class="mb-1 block text-sm font-medium">{{ __('finance.currency.label') }}</span>
                     <select name="currency" id="currency" class="{{ $input }}">
@@ -167,6 +176,8 @@
                     <span class="ki-hint mt-1 block text-sm">{{ __('finance.currency.hint') }}</span>
                 </label>
             </div>
+            <script>(function () { var land = document.getElementById('country'), offer = document.getElementById('places-offer'), known = @js($places);
+                land.addEventListener('change', function () { offer.hidden = known.indexOf(land.value) < 0; }); })();</script>
             <script>(function () { var land = document.getElementById('country'), money = document.getElementById('currency'), own = false, uses = @js(['CH' => 'CHF', 'LI' => 'CHF']);
                 money.addEventListener('change', function () { own = true; }); land.addEventListener('change', function () { if (!own) { money.value = uses[land.value] || 'EUR'; } }); })();</script>
             {{-- The public address, detected from the address of this page and only to be confirmed. --}}

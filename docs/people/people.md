@@ -73,10 +73,29 @@ are [emergency contacts](families.md#emergency-contacts).
 - <a id="e-mail-addresses-in-small-letters"></a>**Small letters:** Kasmin stores every e-mail address without spaces at the edges and in small letters.
   `Lena.Berger@Example.org` and `lena.berger@example.org` are the same address.
 - **Mobile number:** digits, spaces and `+ ( ) / . -`, up to 40 characters. Kasmin does not check a numbering plan.
-- **Country:** a valid two-letter country code (`AT`, `DE`, `CH`). In the form you search by code or name.
+- **Country:** a valid two-letter country code (`AT`, `DE`, `CH`). In the form you search by code or name; the usual countries are at the top
+  (German: Austria, Germany, Switzerland; English: United States, United Kingdom, Ireland).
 - **All or nothing:** if one detail is rejected, the rest is not saved either.
 
 The portal does not show the *Notes*, but they are part of the copy of the data that a person can download: write nothing in them the person may not read.
+
+### Postcode and town
+
+While you type an address, Kasmin fills in the town for the postcode. If there are several towns, you choose one. It also works the
+other way round: type the beginning of the town and choose the postcode. This applies to every address: people, organisations, the
+portal and public forms, for addresses in Austria, Germany, Switzerland and Liechtenstein.
+
+- **It is only a suggestion.** Kasmin never changes what you typed, and any other town can be entered, for example a village that is
+  not in the list. An import takes exactly what the file says.
+- **Nothing leaves your server.** The lists are part of Kasmin. No address is sent anywhere. The cron job renews the official lists of
+  Austria, Switzerland and Liechtenstein every 30 days; the one of Germany comes with updates of Kasmin.
+- **Switching it off:** *Administration → Global settings → Suggest postcode and town*. How old the lists are is on the system status.
+
+| Country | Source |
+| --- | --- |
+| Austria | [Postal codes](https://www.data.gv.at/katalog/dataset/f76ed887-00d6-450f-a158-9f8b1cbbeebf), RTR-GmbH – data.rtr.at, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Switzerland, Liechtenstein | [Official directory of towns and cities](https://www.swisstopo.admin.ch/en/official-directory-of-towns-and-cities), © swisstopo |
+| Germany | Contains information from [OpenPLZ API Data](https://github.com/openpotato/openplzapi.data), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), made available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/) |
 
 ## Typical mistakes
 

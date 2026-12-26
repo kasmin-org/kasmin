@@ -62,6 +62,8 @@ return [
         'unlocked' => 'The lock of :name is lifted.',
     ],
     'country_invalid' => '":code" is not a valid country code (ISO 3166-1, two letters, e.g. AT – Austria).',
+    // The search of the country field in the portal, the public forms and the installer.
+    'country_search' => ['list' => 'Countries', 'none' => 'No country found', 'count' => 'Countries found: :count'],
     'contacts_moved' => [
         'note' => 'Removed with the update to one e-mail address and one mobile number per person (:date):',
         'email' => 'E-mail', 'mobile' => 'Phone',

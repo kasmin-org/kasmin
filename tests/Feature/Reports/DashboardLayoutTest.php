@@ -27,6 +27,7 @@ use App\Support\People\Duplicates;
 use App\Support\People\GroupMembers;
 use App\Support\Privacy\DataExport;
 use App\Support\Privacy\Privacy;
+use App\Support\Reports\DashboardData;
 use App\Support\Settings;
 use App\Support\System\Releases;
 use App\Support\System\SystemNotifications;
@@ -35,10 +36,12 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -278,7 +281,7 @@ class DashboardLayoutTest extends TestCase
         }
         Livewire::test(DashboardBlock::class, ['area' => 'general', 'block' => $todo])->assertSee('Order tents')->assertDontSee('New to-do')->call('tick', 'a', true)->assertForbidden();
         // The id of a block of somebody else finds nothing, for administrators as for everybody.
-        Livewire::test(DashboardBlock::class, ['block' => $note])->assertDontSee('Only mine')->call('saveNote', 'x')->assertForbidden();
+        Livewire::test(DashboardBlock::class, ['block' => $note])->assertDontSee('Only mine')->call('saveNote', 'x', Dashboards::version(''))->assertReturned(['gone' => true]);
         $this->actingAs($this->person('administrator'));
         Livewire::test(DashboardBlock::class, ['block' => $note])->assertDontSee('Only mine');
         $this->get('/admin')->assertOk()->assertDontSee('Only mine');
@@ -353,7 +356,7 @@ class DashboardLayoutTest extends TestCase
             ->set('newTodo', ' ')->call('addTodo')->set('newTodo', '<b>Bus</b>')->call('addTodo')->assertSeeHtml('&lt;b&gt;Bus&lt;/b&gt;');
         $this->assertSame([['Order tents', false], ['<b>Bus</b>', false]], $items());
         $id = data_get($this->dashboards()->find('personal', $todo)?->items(), '0.id');
-        $block->call('tick', $id, true)->assertSee('Remove 1 done to-do')->call('removeDone');
+        $block->call('tick', $id, true)->assertSee('Remove 1 done to-do')->call('removeDone', [$id]);
         $this->assertSame([['<b>Bus</b>', false]], $items());
         $block->dispatch('kasmin-undo', token: (string) array_key_last((array) session('kasmin.undo')));
         $this->assertSame([['Order tents', true], ['<b>Bus</b>', false]], $items());
@@ -361,9 +364,198 @@ class DashboardLayoutTest extends TestCase
         $this->assertCount(2, $items());
 
         $note = $this->dashboards()->add('personal', 'notes')['id'];
-        Livewire::test(DashboardBlock::class, ['block' => $note])->call('saveNote', "Key at Anna's");
-        Livewire::test(DashboardBlock::class, ['block' => $note])->assertSee("Key at Anna's")->call('saveNote', str_repeat('x', 5001))->assertNotified('Not changed');
+        Livewire::test(DashboardBlock::class, ['block' => $note])->call('saveNote', "Key at Anna's", Dashboards::version(''));
+        Livewire::test(DashboardBlock::class, ['block' => $note])->assertSee("Key at Anna's")->call('saveNote', str_repeat('x', 5001), Dashboards::version("Key at Anna's"))->assertNotified('Not changed');
         $this->assertSame("Key at Anna's", $this->dashboards()->find('personal', $note)?->text('text'));
+    }
+
+    public function test_a_note_changed_elsewhere_is_never_overwritten_without_a_word(): void
+    {
+        $id = $this->dashboards()->add('general', 'notes')['id'];
+        $note = fn (): string => $this->dashboards()->find('general', $id)?->text('text') ?? '';
+        $mine = Livewire::test(DashboardBlock::class, ['area' => 'general', 'block' => $id]);
+        $empty = Dashboards::version('');
+        // Another administrator writes first.
+        $this->actingAs($this->person('administrator'));
+        Livewire::test(DashboardBlock::class, ['area' => 'general', 'block' => $id])->call('saveNote', 'Key at Anna', $empty)->assertReturned(['seen' => Dashboards::version('Key at Anna')]);
+        $this->actingAs($this->admin);
+        $mine->call('saveNote', 'Key at Ben', $empty)->assertReturned(['newer' => 'Key at Anna', 'seen' => Dashboards::version('Key at Anna')]);
+        $this->assertSame('Key at Anna', $note(), 'nothing is stored');
+        // The person has seen the newer text and decides for its own; the same text twice is no conflict.
+        $mine->call('saveNote', 'Key at Ben', Dashboards::version('Key at Anna'))->assertReturned(['seen' => Dashboards::version('Key at Ben')]);
+        $mine->call('saveNote', 'Key at Ben ', $empty)->assertReturned(['seen' => Dashboards::version('Key at Ben')]);
+        $this->assertSame('Key at Ben', $note());
+        // A new title meanwhile is no other note, and it stays.
+        $this->dashboards()->configure('general', $id, ['title' => 'Keys']);
+        $mine->call('saveNote', 'Key at Eva', Dashboards::version('Key at Ben'))->assertReturned(['seen' => Dashboards::version('Key at Eva')]);
+        $this->assertSame(['Keys', 'Key at Eva'], [$this->dashboards()->find('general', $id)?->title(), $note()]);
+        $this->dashboards()->remove('general', $id);
+        $mine->call('saveNote', 'Key at Ida', Dashboards::version('Key at Eva'))->assertReturned(['gone' => true]);
+        $this->assertSame([], $this->dashboards()->blocks('general'));
+    }
+
+    public function test_two_people_with_the_same_dialog_or_list_open_do_not_lose_anything(): void
+    {
+        $text = $this->dashboards()->add('general', 'text')['id'];
+        $page = Livewire::test(Dashboard::class)->callAction('arrange')->mountAction('configureBlock', ['area' => 'general', 'id' => $text])->fillForm(['title' => 'Mine', 'html' => '<p>Mine</p>']);
+        $this->dashboards()->configure('general', $text, ['title' => 'Theirs']);
+        $page->callMountedAction()->assertNotified('Not changed')->assertActionMounted('configureBlock');
+        $this->assertSame('Theirs', $this->dashboards()->find('general', $text)?->title());
+        $page->callMountedAction()->assertHasNoFormErrors();
+        $this->assertSame('Mine', $this->dashboards()->find('general', $text)?->title(), 'saving once more is a decision');
+
+        // A tick between opening and saving the dialog of the list stays, and "Remove done" takes only what the page showed as done.
+        $todo = $this->dashboards()->add('general', 'todo')['id'];
+        $write = fn (array $items): array => $this->dashboards()->update('general', $todo, fn (Block $block): array => BlockTypes::settings('todo', ['items' => $items] + $block->settings));
+        $write([['id' => 'a', 'text' => 'A', 'done' => true], ['id' => 'b', 'text' => 'B']]);
+        $list = Livewire::test(DashboardBlock::class, ['area' => 'general', 'block' => $todo])->assertSee('Remove 1 done to-do');
+        $page->mountAction('configureBlock', ['area' => 'general', 'id' => $todo])->fillForm(['title' => 'Camp']);
+        $write([['id' => 'a', 'text' => 'A', 'done' => true], ['id' => 'b', 'text' => 'B', 'done' => true]]);
+        $page->callMountedAction()->assertHasNoFormErrors();
+        $list->call('removeDone', ['a']);
+        $block = $this->dashboards()->find('general', $todo);
+        $this->assertSame('Camp', $block?->title());
+        $this->assertSame([['id' => 'b', 'text' => 'B', 'done' => true]], $block->items());
+    }
+
+    public function test_undo_takes_back_its_own_change_and_nothing_that_came_after(): void
+    {
+        $d = $this->dashboards();
+        $todo = $d->add('general', 'todo')['id'];
+        $set = fn (array $items): array => $d->update('general', $todo, fn (Block $block): array => BlockTypes::settings('todo', ['items' => $items] + $block->settings));
+        [$a, $b, $c] = [['id' => 'a', 'text' => 'A', 'done' => true], ['id' => 'b', 'text' => 'B', 'done' => false], ['id' => 'c', 'text' => 'C', 'done' => false]];
+        $set([$a, $b]);
+        $undo = $set([$b]);
+        $set([['done' => true] + $b, $c]);
+        $this->assertTrue($d->restore($undo));
+        $this->assertSame([$a, ['id' => 'b', 'text' => 'B', 'done' => true], $c], $d->find('general', $todo)?->items());
+        $this->assertFalse($d->restore($undo), 'nothing left to take back');
+
+        // A title is taken back; the arrangement somebody made since stays, and so does a newer title.
+        $text = $d->add('general', 'text')['id'];
+        $undo = $d->configure('general', $text, ['title' => 'First']);
+        $d->arrange('general', [['id' => $text, 'x' => 3, 'y' => 0, 'w' => 9, 'h' => 9, 'fit' => false], ['id' => $todo, 'x' => 0, 'y' => 20]]);
+        $places = fn (): array => array_map(fn (Block $block): array => ['id' => $block->id] + $block->place(), $d->blocks('general'));
+        $arranged = $places();
+        $this->assertTrue($d->restore($undo));
+        $this->assertSame($arranged, $places());
+        $this->assertNull($d->find('general', $text)?->title());
+        $undo = $d->configure('general', $text, ['title' => 'Second', 'html' => '<p>x</p>']);
+        $d->configure('general', $text, ['title' => 'Third', 'html' => '<p>x</p>']);
+        $this->assertTrue($d->restore($undo));
+        $this->assertSame(['title' => 'Third'], $d->find('general', $text)?->settings);
+
+        // A move is taken back only where the block still stands where it was moved to.
+        $undo = $d->arrange('general', [['id' => $text, 'x' => 0, 'w' => 6]]);
+        $d->arrange('general', [['id' => $text, 'x' => 5, 'w' => 7]]);
+        $this->assertFalse($d->restore($undo));
+        $this->assertSame(5, $d->find('general', $text)?->x);
+
+        // A block removed since does not come back with its settings, one removed by the change itself does.
+        $undo = $d->configure('general', $text, ['title' => 'Fourth']);
+        $removed = $d->remove('general', $text);
+        $this->assertFalse($d->restore($undo));
+        $this->assertNull($d->find('general', $text));
+        $this->assertTrue($d->restore($removed));
+        $this->assertSame('Fourth', $d->find('general', $text)?->title());
+
+        // An added block somebody has filled since stays; what is there once at most does not come back beside a new one.
+        ['id' => $new, 'undo' => $undo] = $d->add('general', 'text');
+        $d->configure('general', $new, ['title' => 'Filled']);
+        $this->assertFalse($d->restore($undo));
+        $news = $d->add('general', 'news')['id'];
+        $undo = $d->remove('general', $news);
+        $d->add('general', 'news');
+        $this->assertFalse($d->restore($undo));
+        $this->assertCount(1, array_filter($this->types('general'), fn (string $type): bool => $type === 'news'));
+    }
+
+    public function test_only_changes_of_the_blocks_are_in_the_audit_log_not_every_tick_and_word(): void
+    {
+        $count = fn (): int => AuditEvent::query()->where('action', 'settings.dashboard_changed')->count();
+        $note = $this->dashboards()->add('general', 'notes')['id'];
+        $todo = $this->dashboards()->add('general', 'todo')['id'];
+        $this->assertSame(2, $count());
+        Livewire::test(DashboardBlock::class, ['area' => 'general', 'block' => $note])->call('saveNote', 'a', Dashboards::version(''))->call('saveNote', 'ab', Dashboards::version('a'));
+        $list = Livewire::test(DashboardBlock::class, ['area' => 'general', 'block' => $todo])->set('newTodo', 'A')->call('addTodo');
+        $id = data_get($this->dashboards()->find('general', $todo)?->items(), '0.id');
+        $list->call('tick', $id, true)->call('removeDone', [$id])->dispatch('kasmin-undo', token: (string) array_key_last((array) session('kasmin.undo')));
+        $this->assertCount(1, $this->dashboards()->find('general', $todo)?->items() ?? []);
+        $this->dashboards()->arrange('general', [['id' => $note, 'x' => 5]]);
+        $this->assertSame(2, $count());
+        $this->dashboards()->configure('general', $note, ['title' => 'Keys']);
+        $this->dashboards()->remove('general', $note);
+        $this->dashboards()->replace('general', [['type' => 'text']]);
+        $this->dashboards()->reset('general');
+        $this->assertSame(6, $count());
+    }
+
+    public function test_a_group_the_person_may_no_longer_choose_is_neither_named_nor_in_the_way(): void
+    {
+        $this->guest('Mia', '2016-03-05', $this->event);
+        $group = Group::query()->create(['name' => 'Choir', 'kind' => 'manual']);
+        $leader = $this->person('treasurer');
+        $this->actingAs($leader);
+        $birthdays = $this->dashboards()->add('personal', 'birthdays')['id'];
+        $counter = $this->dashboards()->add('personal', 'counter')['id'];
+        $this->dashboards()->configure('personal', $birthdays, ['group' => $group->id, 'days' => 20]);
+        $this->dashboards()->configure('personal', $counter, ['count' => 'group', 'group' => $group->id]);
+        $this->get('/admin')->assertOk()->assertSee('Choir');
+
+        auth()->forgetUser();
+        $leader->roleAssignments()->delete();
+        $leader->roleAssignments()->create(['role_id' => Role::query()->where('key', 'leader')->value('id'), 'event_id' => $this->event->id]);
+        $this->actingAs($leader->fresh() ?? $leader);
+        $this->get('/admin')->assertOk()->assertDontSee('Choir');
+        Livewire::test(DashboardBlock::class, ['block' => $birthdays])->assertSee('Mia Ash');
+        $page = Livewire::test(Dashboard::class)->callAction('arrange')->assertDontSee('Choir');
+        foreach ([$birthdays => ['title' => 'Cake', 'days' => 20], $counter => ['title' => 'Count', 'count' => 'people', 'subgroups' => true]] as $id => $settings) {
+            $page->mountAction('configureBlock', ['area' => 'personal', 'id' => $id])->fillForm(['title' => $settings['title']])->callMountedAction()->assertHasNoFormErrors();
+            $stored = $this->dashboards()->find('personal', $id)->settings ?? [];
+            $this->assertSame($settings['title'], $stored['title'] ?? null);
+            $this->assertArrayNotHasKey('group', $stored);
+        }
+        // Also in the general area the name of a group is only for who may see the groups.
+        $this->actingAs($this->admin);
+        $general = $this->dashboards()->add('general', 'counter')['id'];
+        $this->dashboards()->configure('general', $general, ['count' => 'group', 'group' => $group->id]);
+        $this->get('/admin')->assertSee('Choir');
+        $this->actingAs($leader->fresh() ?? $leader)->get('/admin')->assertOk()->assertSeeHtml('data-type="counter"')->assertDontSee('Choir');
+
+        // A group that was deleted is no obstacle for the title either.
+        $this->actingAs($this->admin);
+        $own = $this->dashboards()->add('personal', 'birthdays')['id'];
+        $this->dashboards()->configure('personal', $own, ['group' => $group->id]);
+        $group->delete();
+        Livewire::test(Dashboard::class)->callAction('arrange')->mountAction('configureBlock', ['area' => 'personal', 'id' => $own])->fillForm(['title' => 'Cake'])->callMountedAction()->assertHasNoFormErrors();
+        $this->assertSame(['title' => 'Cake'], $this->dashboards()->find('personal', $own)?->settings);
+    }
+
+    public function test_a_broken_block_never_takes_the_dashboard_down(): void
+    {
+        $place = ['x' => 0, 'y' => 0, 'w' => 6, 'h' => 4, 'fit' => true];
+        $rows = [
+            ['id' => 'l', 'type' => 'links', 'settings' => ['items' => [['label' => 'No address'], ['label' => 'Bad', 'url' => 'javascript:alert(1)'], 'text', null, ['label' => 'Good', 'url' => '/admin/people']]]] + $place,
+            ['id' => 't', 'type' => 'todo', 'settings' => ['items' => [['text' => 'No id'], ['id' => "a'b", 'text' => 'Bad id'], ['id' => 'ok', 'text' => 'Fine'], ['id' => 'ok', 'text' => 'Twice'], ['id' => 'x', 'text' => ['a']]]]] + $place,
+            ['id' => 'b', 'type' => 'birthdays', 'settings' => ['days' => 999999999, 'limit' => -5, 'group' => 'x']] + $place,
+            ['id' => 'c', 'type' => 'counter', 'settings' => ['count' => ['x'], 'title' => 5]] + $place,
+            ['id' => 'n', 'type' => 'news', 'settings' => 'text', 'x' => 99, 'y' => -1, 'w' => 0, 'h' => 'a'], ['id' => 'n', 'type' => 'notes'] + $place, ['id' => "o'", 'type' => 'notes'] + $place, ['type' => 'notes'], 'text', null,
+        ];
+        DashboardLayout::query()->create(['person_id' => null, 'blocks' => $rows]);
+        $this->assertCount(5, $this->dashboards()->blocks('general'));
+        $this->get('/admin')->assertOk()->assertSee('Good')->assertSee('Fine')->assertDontSee('No address')->assertDontSeeHtml('javascript:alert')->assertDontSee('No id')->assertDontSee('Twice');
+        foreach (['l', 't', 'b', 'c', 'n'] as $id) {
+            Livewire::test(DashboardBlock::class, ['area' => 'general', 'block' => $id])->assertOk()->assertDontSeeHtml('data-block-broken');
+        }
+        Livewire::test(Dashboard::class)->callAction('arrange')->assertOk()->mountAction('configureBlock', ['area' => 'general', 'id' => 'l'])->assertOk();
+        DashboardLayout::query()->toBase()->update(['blocks' => 'null']);
+        $this->get('/admin')->assertOk();
+
+        // Whatever fails in a block, a sentence stands there and the error is in the log.
+        Exceptions::fake();
+        app()->bind(DashboardData::class, fn () => throw new RuntimeException('broken'));
+        $this->get('/admin')->assertOk()->assertSee('This block cannot be shown right now.')->assertSee('To do today');
+        Exceptions::assertReported(RuntimeException::class);
     }
 
     public function test_a_text_is_made_safe_on_the_server(): void
@@ -496,6 +688,10 @@ class DashboardLayoutTest extends TestCase
         $this->withToken($write)->putJson($url.'/personal', ['blocks' => [['type' => 'magic'], ['type' => 'text', 'w' => 2]]])->assertUnprocessable()->assertJsonValidationErrors(['blocks.0.type', 'blocks.1.w']);
         $this->withToken($write)->putJson($url.'/personal', ['blocks' => [['type' => 'news'], ['type' => 'links', 'settings' => ['items' => [['label' => 'x', 'url' => 'javascript:x']]]]]])->assertUnprocessable()->assertJsonValidationErrors('blocks.1.settings.items.0.url');
         $this->withToken($write)->putJson($url.'/personal', ['blocks' => [['type' => 'tasks'], ['type' => 'tasks']]])->assertUnprocessable();
+        // A rule about another field of the same block, in any place of the list.
+        $this->withToken($write)->putJson($url.'/personal', ['blocks' => [['type' => 'counter', 'settings' => ['count' => 'people']], ['type' => 'notes'], ['type' => 'counter', 'settings' => ['count' => 'group']]]])
+            ->assertUnprocessable()->assertJsonValidationErrors('blocks.2.settings.group')->assertJsonMissingValidationErrors('blocks.0.settings.group');
+        $this->withToken($write)->putJson($url.'/personal', ['blocks' => [['type' => 'notes'], ['type' => 'todo', 'settings' => ['items' => [['id' => 'a', 'text' => 'x'], ['id' => 'a', 'text' => 'y']]]]]])->assertUnprocessable()->assertJsonValidationErrors('blocks.1.settings.items.0.id');
         $this->withToken($write)->putJson($url.'/personal', ['blocks' => array_fill(0, 21, ['type' => 'notes'])])->assertUnprocessable();
 
         $blocks = $this->withToken($write)->putJson($url.'/personal', ['blocks' => [['type' => 'notes', 'w' => 6, 'settings' => ['text' => 'Mine']], ['type' => 'todo', 'w' => 6, 'h' => 8, 'settings' => ['items' => [['text' => 'Tents', 'done' => true]]]]]])

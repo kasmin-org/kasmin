@@ -1,5 +1,2 @@
-<div data-block-content="{{ $found?->type }}">
-    @if ($found !== null)
-        @include('filament.dashboard.blocks.'.$found->type, $data + ['block' => $found, 'mayChange' => $mayChange])
-    @endif
-</div>
+{{-- $content is the view of the block (DashboardBlock::content()), which escapes everything it prints. --}}
+<div data-block-content="{{ $type }}">{{ $content }}</div>

@@ -1,9 +1,17 @@
 @if ($mayChange)
-    {{-- Saved a second after the last key and when the field is left. --}}
-    <div x-data="{ saved: false, last: @js($text), save(text) { if (text !== this.last) { this.last = text; $wire.saveNote(text).then(() => this.saved = text === this.last); } } }">
+    {{-- Saved a second after the last key and when the field is left; kasminNote in resources/js/dashboard.js. --}}
+    <div x-data="kasminNote(@js(['text' => $text, 'seen' => \App\Support\Dashboard\Dashboards::version($text)]))">
         <textarea class="kasmin-note" rows="6" maxlength="{{ \App\Support\Dashboard\BlockTypes::MAX_NOTE }}" aria-label="{{ __('dashboard.fields.text') }}" placeholder="{{ __('dashboard.empty.notes') }}"
-                  x-on:input="saved = false" x-on:input.debounce.1000ms="save($el.value)" x-on:change="save($el.value)">{{ $text }}</textarea>
-        <p class="kasmin-block-small" role="status"><span x-show="saved" x-cloak>{{ __('dashboard.saved') }}</span></p>
+                  x-ref="note" x-on:input="state = ''" x-on:input.debounce.1000ms="save()" x-on:change="save()" wire:ignore>{{ $text }}</textarea>
+        <div class="kasmin-note-newer" role="alert" x-show="newer !== null" x-cloak>
+            <p>{{ __('dashboard.note_changed') }}</p>
+            <blockquote x-text="newer || @js(__('dashboard.note_empty'))"></blockquote>
+            <div class="kasmin-area-actions">
+            <x-filament::button size="sm" x-on:click="keep()">{{ __('dashboard.note_keep') }}</x-filament::button>
+            <x-filament::button size="sm" color="gray" x-on:click="take()">{{ __('dashboard.note_take') }}</x-filament::button>
+            </div>
+        </div>
+        <p class="kasmin-block-small" role="status"><span x-show="state === 'saved'" x-cloak>{{ __('dashboard.saved') }}</span><span x-show="state === 'gone'" x-cloak>{{ __('dashboard.note_gone') }}</span></p>
     </div>
 @elseif ($text !== '')
     <p style="white-space:pre-line">{{ $text }}</p>

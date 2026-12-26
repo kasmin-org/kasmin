@@ -60,4 +60,12 @@ return [
     'no_forms' => 'Keine Formulare für die nächsten Veranstaltungen.', 'no_notices' => 'Keine offenen Hinweise.',
     'newer' => 'Kasmin :version ist da – zur Aktualisierung', 'installed' => 'installiert', 'changelog' => 'Alle Änderungen (englisch)', 'new_tab' => '(öffnet in einem neuen Tab)',
     'export_note' => 'Den persönlichen Bereich des Dashboards sieht nur die Person selbst. Er steht in der Kopie, die sie im Portal selbst herunterlädt.',
+    'broken' => 'Dieser Block lässt sich gerade nicht anzeigen.',
+    'gone' => 'Diesen Block gibt es nicht mehr.',
+    'changed_dialog' => 'Der Block wurde inzwischen anderswo geändert. Ihre Eingaben stehen noch im Dialog: „Speichern“ ersetzt die neuere Fassung, „Abbrechen“ behält sie.',
+    'note_changed' => 'Diese Notiz wurde inzwischen anderswo geändert. Ihr Text ist noch nicht gespeichert. Die neuere Fassung:',
+    'note_empty' => '(leer)',
+    'note_keep' => 'Meinen Text speichern',
+    'note_take' => 'Neuere Fassung übernehmen',
+    'note_gone' => 'Diesen Block gibt es nicht mehr. Ihr Text ist nicht gespeichert; kopieren Sie ihn, wenn Sie ihn brauchen.',
 ];

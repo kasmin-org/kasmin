@@ -8,6 +8,7 @@ return [
     'saved_off' => 'Ausgeschaltet und gespeichert',
     'undo' => 'Rückgängig',
     'undone' => 'Rückgängig gemacht',
+    'changed_since' => 'Das wurde inzwischen noch einmal geändert und bleibt, wie es jetzt ist.',
     'refused' => 'Nicht geändert',
     'confirm_on' => 'Einschalten?',
     'confirm_off' => 'Ausschalten?',

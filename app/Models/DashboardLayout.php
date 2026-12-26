@@ -10,7 +10,7 @@ namespace App\Models;
  *
  * @property int $id
  * @property int|null $person_id null: the general area
- * @property list<array<string, mixed>> $blocks
+ * @property array<array-key, mixed>|null $blocks
  */
 class DashboardLayout extends BaseModel
 {

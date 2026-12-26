@@ -1,4 +1,4 @@
-@php($done = collect($items)->where('done', true)->count())
+@php($done = collect($items)->where('done', true)->pluck('id'))
 @if ($items === [])<p class="kasmin-block-none">{{ __($mayChange ? 'dashboard.empty.todo' : 'dashboard.empty.general') }}</p>@endif
 <ul class="kasmin-todos">
     @foreach ($items as $item)
@@ -17,5 +17,5 @@
         <input type="text" class="kasmin-input" wire:model="newTodo" maxlength="200" aria-label="{{ __('dashboard.new_todo') }}" placeholder="{{ __('dashboard.new_todo') }}">
         <x-filament::button type="submit" size="sm" color="gray">{{ __('dashboard.add_todo') }}</x-filament::button>
     </form>
-    @if ($done > 0)<button type="button" wire:click="removeDone" class="kasmin-block-link">{{ trans_choice('dashboard.remove_done', $done, ['count' => $done]) }}</button>@endif
+    @if ($done->isNotEmpty())<button type="button" wire:click="removeDone({{ $done->toJson() }})" class="kasmin-block-link">{{ trans_choice('dashboard.remove_done', $done->count(), ['count' => $done->count()]) }}</button>@endif
 @endif

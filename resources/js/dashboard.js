@@ -93,6 +93,49 @@ function put(element, { x, y, w, h }) {
 }
 
 document.addEventListener('alpine:init', () => {
+    // A note: saved while it is written, one after the other. When somebody else has written into it, the newer text is shown beside what was
+    // typed, and nothing is saved until the person has decided.
+    window.Alpine.data('kasminNote', ({ text, seen }) => ({
+        last: text,
+        seen,
+        newer: null,
+        state: '',
+        busy: false,
+
+        async save() {
+            const typed = this.$refs.note.value;
+            if (this.busy || this.newer !== null || this.state === 'gone' || typed === this.last) return;
+            this.busy = true;
+            let answer = null;
+            try {
+                answer = await this.$wire.saveNote(typed, this.seen);
+            } finally {
+                this.busy = false;
+            }
+            this.seen = answer?.seen ?? this.seen;
+            if (answer?.gone) {
+                this.state = 'gone';
+            } else if (answer?.newer !== undefined) {
+                this.newer = answer.newer;
+            } else if (answer?.seen) {
+                this.last = typed;
+                this.state = 'saved';
+                this.save(); // what was typed meanwhile
+            }
+        },
+        /** Saves what was typed instead of the newer text. */
+        keep() {
+            this.last = null;
+            this.newer = null;
+            this.save();
+        },
+        take() {
+            this.$refs.note.value = this.last = this.newer;
+            this.newer = null;
+            this.state = '';
+        },
+    }));
+
     window.Alpine.data('kasminDashboard', (config) => ({
         moving: false,
         said: '',

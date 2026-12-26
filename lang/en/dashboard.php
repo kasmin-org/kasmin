@@ -60,4 +60,12 @@ return [
     'no_forms' => 'No forms for the next events.', 'no_notices' => 'No open notices.',
     'newer' => 'Kasmin :version is out – to the update', 'installed' => 'installed', 'changelog' => 'All changes', 'new_tab' => '(opens in a new tab)',
     'export_note' => 'Only the person itself sees the personal area of the dashboard. It is in the copy the person downloads in the portal.',
+    'broken' => 'This block cannot be shown right now.',
+    'gone' => 'This block no longer exists.',
+    'changed_dialog' => 'The block was changed elsewhere meanwhile. What you entered is still in the dialog: “Save” replaces the newer version, “Cancel” keeps it.',
+    'note_changed' => 'This note was changed elsewhere meanwhile. Your text is not saved yet. The newer version:',
+    'note_empty' => '(empty)',
+    'note_keep' => 'Save my text',
+    'note_take' => 'Take the newer version',
+    'note_gone' => 'This block no longer exists. Your text is not saved; copy it if you need it.',
 ];

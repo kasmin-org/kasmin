@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\Role;
 use App\Support\Install\Defaults;
+use App\Support\People\CoreFields;
 use App\Support\Places\PlaceFile;
 use App\Support\Places\Places;
 use App\Support\Places\PlaceSource;
@@ -82,6 +83,8 @@ class PlacesTest extends TestCase
         foreach (['sankt pölt', 'St. Pölt', 'st polt', 'St.poelt'] as $typed) {
             $this->assertSame('3100 St. Pölten', self::texts('AT', $typed)[0], $typed);
         }
+        $this->assertStringContainsString(' St. ', self::texts('AT', 'Sankt')[0].' ', 'nothing typed after it yet');
+        $this->assertSame([], array_filter(self::texts('AT', 'sankt'), fn (string $place): bool => ! str_contains($place, 'St. ')), 'and not Steyr');
         $this->assertStringEndsWith(' München', self::texts('DE', 'mün')[0]);
         $this->assertSame(['8001 Zürich'], self::texts('CH', 'Zürich', '8001'), 'with the postal code only its places');
         $this->assertSame('3400 Klosterneuburg', self::texts('AT', 'kloster', '1010')[0], '… unless none fits');
@@ -127,6 +130,19 @@ class PlacesTest extends TestCase
         foreach ($pages() as $html) {
             $this->assertStringNotContainsString('data-place', $html);
         }
+    }
+
+    public function test_a_form_without_the_country_looks_in_the_country_of_the_person(): void
+    {
+        $person = Person::factory()->create(['country' => 'CH']);
+        self::loginAddress($person, 'person@example.org');
+        $own = fn (): string => (string) $this->actingAs($person)->get('/portal/profile')->assertOk()->getContent();
+        $this->assertStringContainsString('&quot;own&quot;:&quot;AT&quot;', $own(), 'the person chooses the country in the form');
+        CoreFields::update('country', ['portal' => 'hidden']);
+        $this->assertStringContainsString('&quot;own&quot;:&quot;CH&quot;', $own());
+        $this->assertStringNotContainsString('&quot;own&quot;:&quot;AT&quot;', $own());
+        $person->forceFill(['country' => null])->save();
+        $this->assertStringContainsString('&quot;own&quot;:&quot;AT&quot;', $own());
     }
 
     public function test_any_other_place_can_be_saved(): void

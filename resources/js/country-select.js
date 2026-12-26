@@ -5,6 +5,8 @@
  */
 import { Suggestions, announce, describe, plain } from './suggestions.js';
 
+const shown = []; // per field: writes the chosen country into it again
+
 function wire(select) {
     const field = Object.assign(document.createElement('input'), { type: 'text', autocomplete: 'off', spellcheck: false, className: `${select.className} suggestions-field`, placeholder: select.options[0].text });
     describe(field);
@@ -38,6 +40,9 @@ function wire(select) {
         const changed = select.value !== value;
         select.value = value;
         showChosen();
+        if (document.activeElement === field) {
+            field.select(); // typing on looks for another country instead of adding to this one
+        }
         if (changed) {
             select.dispatchEvent(new Event('change', { bubbles: true }));
         }
@@ -53,7 +58,12 @@ function wire(select) {
     };
 
     field.addEventListener('focus', () => field.select());
-    field.addEventListener('click', () => list.open || open());
+    field.addEventListener('click', () => {
+        if (!list.open) {
+            open();
+            setTimeout(() => typed || field.select()); // the browser puts the cursor there after the click
+        }
+    });
     field.addEventListener('input', () => {
         typed = true;
         open();
@@ -86,8 +96,10 @@ function wire(select) {
     select.setAttribute('aria-hidden', 'true');
     select.before(field);
     showChosen();
+    shown.push(() => typed || showChosen());
 }
 
 document.querySelectorAll('select[data-country]').forEach(wire);
-// The browser fills in a page again when somebody comes back to it.
-window.addEventListener('pageshow', () => document.querySelectorAll('select[data-country]').forEach((select) => select.dispatchEvent(new Event('change'))));
+// The browser fills in a page again when somebody comes back to it. Only the text follows: nobody chose a country, and "pageshow" also
+// comes when the page is opened.
+window.addEventListener('pageshow', () => shown.forEach((show) => show()));

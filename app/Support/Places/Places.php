@@ -66,6 +66,7 @@ final class Places
     {
         $name = mb_strtolower(trim($name));
         $wanted = trim(self::plain($name));
+        $wanted = (string) preg_replace('/(^| )sankt$/', '$1st ', $wanted); // nothing typed after it yet; "st ": not Steyr
         $text = $wanted !== '' ? self::text($country) : '';
         if ($text === '') {
             return [];

@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\BankStatementsController;
 use App\Http\Controllers\Api\BookingsController;
 use App\Http\Controllers\Api\CalendarController;
 use App\Http\Controllers\Api\CostCentersController;
+use App\Http\Controllers\Api\DashboardLayoutController;
 use App\Http\Controllers\Api\DeferralsController;
 use App\Http\Controllers\Api\DivisionsController;
 use App\Http\Controllers\Api\DocumentTemplatesController;
@@ -390,6 +391,8 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Re
     Route::get('/statistics', [ReportsController::class, 'statistics']);
     Route::get('/statistics/age-groups', [ReportsController::class, 'ageGroups']);
     Route::get('/dashboard', [ReportsController::class, 'dashboard']);
+    Route::get('/dashboard/layout', [DashboardLayoutController::class, 'show']);
+    Route::put('/dashboard/layout/{area}', [DashboardLayoutController::class, 'update']);
 
     Route::get('/webhooks', [WebhooksController::class, 'index']);
     Route::post('/webhooks', [WebhooksController::class, 'store']);

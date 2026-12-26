@@ -5,7 +5,7 @@ namespace Tests\Feature\Mail;
 use App\Filament\Resources\ApiTokens\Pages\ListApiTokens;
 use App\Filament\Resources\HeldMails\HeldMailResource;
 use App\Filament\Resources\HeldMails\Pages\ListHeldMails;
-use App\Filament\Widgets\TodoOverview;
+use App\Livewire\DashboardBlock;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Automation;
@@ -214,10 +214,10 @@ class HeldMailsTest extends TestCase
         $this->assertNull($mail->held_by_token_id);
         $this->actingAs($this->admin);
         $this->assertTrue($this->inMenuOf('/admin/mailings'), 'as long as one waits');
-        Livewire::test(TodoOverview::class)->assertSeeHtml('data-todo="held_mails"')->assertSeeHtml(HeldMailResource::getUrl('index'));
+        Livewire::test(DashboardBlock::class, ['block' => 'tasks'])->assertSeeHtml('data-todo="held_mails"')->assertSeeHtml(HeldMailResource::getUrl('index'));
         Livewire::test(ListHeldMails::class)->assertCanSeeTableRecords([$mail]);
         $this->assertTrue(HeldMails::discard($mail));
         $this->assertFalse($this->inMenuOf('/admin/mailings'));
-        Livewire::test(TodoOverview::class)->assertDontSeeHtml('data-todo="held_mails"');
+        Livewire::test(DashboardBlock::class, ['block' => 'tasks'])->assertDontSeeHtml('data-todo="held_mails"');
     }
 }

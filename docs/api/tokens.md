@@ -36,7 +36,8 @@ grid, a summary in plain words says what the token may and may not do.
 
 What the scopes allow, in short:
 
-- `people:*`: people, contact data, legal guardians, memberships, groups, custom fields, forms, duplicates, public submissions, address labels.
+- `people:*`: people, contact data, legal guardians, memberships, groups, custom fields, forms, duplicates, public submissions, address labels;
+  the arrangement of the dashboard with the notes and to-dos in the personal area of the owner of the token.
 - `events:*`: events, participants, documents, templates, series, recurring dates, groups and rooms, lists, statistics, the dashboard.
 - `finance:*`: invoices, payments, refunds, expense claims, the address book, the accounting, supplier invoices, fixed assets, deposits, bank reconciliation,
   letters about invoices. `finance:sepa` adds SEPA files; without it a payout is only recorded.

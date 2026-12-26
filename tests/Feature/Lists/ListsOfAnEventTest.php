@@ -5,7 +5,7 @@ namespace Tests\Feature\Lists;
 use App\Filament\Resources\Events\EventResource;
 use App\Filament\Resources\Events\Pages\EventListsPage;
 use App\Filament\Resources\Events\Pages\ListEvents;
-use App\Filament\Widgets\TodoOverview;
+use App\Livewire\DashboardBlock;
 use App\Models\AuditEvent;
 use App\Models\Event;
 use App\Models\Form;
@@ -187,9 +187,9 @@ class ListsOfAnEventTest extends TestCase
         $child = Person::factory()->create(['first_name' => 'Cem', 'last_name' => 'Ash', 'birth_date' => '2015-08-03']);
         Participation::query()->create(['event_id' => $this->mine->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
         $link = e(EventResource::getUrl('lists', ['record' => $this->mine, 'list' => 'missing']));
-        Livewire::test(TodoOverview::class)->assertSeeHtml('href="'.$link.'"');
+        Livewire::test(DashboardBlock::class, ['block' => 'forms'])->assertSeeHtml('href="'.$link.'"');
         $this->get(html_entity_decode($link))->assertOk()->assertSee('Forms still missing (1)')->assertSee('Cem Ash');
         $this->actAs('treasurer');
-        Livewire::test(TodoOverview::class)->assertSee('My camp')->assertDontSeeHtml('href="'.$link.'"');
+        Livewire::test(DashboardBlock::class, ['block' => 'forms'])->assertSee('My camp')->assertDontSeeHtml('href="'.$link.'"');
     }
 }

@@ -22,6 +22,7 @@ use App\Support\Forms\Forms;
 use App\Support\LocalTime;
 use App\Support\Mail\HeldMails;
 use App\Support\People\Duplicates;
+use Closure;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -151,20 +152,27 @@ class DashboardData
         return $warnings;
     }
 
-    /** @return array<string, int> to-dos */
-    public function todos(): array
+    /**
+     * The to-dos with their numbers.
+     *
+     * @param  list<string>|null  $only  counts only these; null = all
+     * @return array<string, int>
+     */
+    public function todos(?array $only = null): array
     {
-        return [
-            'approvals' => AutomationRun::query()->where('status', 'pending_approval')->where('expires_at', '>', now())->count(),
-            'held_mails' => HeldMails::waiting()->count(),
-            'new_registrations' => Participation::query()->where('registered_at', '>=', now()->subDays(7))->count(),
-            'submissions' => PublicSubmission::query()->where('status', 'pending')->count(),
-            'duplicates' => count(app(Duplicates::class)->all()),
-            'bad_addresses' => ContactPoint::query()->where('type', 'email')->whereNotNull('bounced_at')->count(),
-            'deletion_requests' => Consent::query()->where('kind', 'deletion_request')->where('granted', true)->count(),
-            'bounced' => OutgoingMail::undeliverableRecently(OutgoingMail::query())->count(),
-            'unmatched_payments' => Payment::query()->whereIn('match', ['suggested', 'unmatched'])->count(),
+        $counts = [
+            'approvals' => fn (): int => AutomationRun::query()->where('status', 'pending_approval')->where('expires_at', '>', now())->count(),
+            'held_mails' => fn (): int => HeldMails::waiting()->count(),
+            'new_registrations' => fn (): int => Participation::query()->where('registered_at', '>=', now()->subDays(7))->count(),
+            'submissions' => fn (): int => PublicSubmission::query()->where('status', 'pending')->count(),
+            'duplicates' => fn (): int => count(app(Duplicates::class)->all()),
+            'bad_addresses' => fn (): int => ContactPoint::query()->where('type', 'email')->whereNotNull('bounced_at')->count(),
+            'deletion_requests' => fn (): int => Consent::query()->where('kind', 'deletion_request')->where('granted', true)->count(),
+            'bounced' => fn (): int => OutgoingMail::undeliverableRecently(OutgoingMail::query())->count(),
+            'unmatched_payments' => fn (): int => Payment::query()->whereIn('match', ['suggested', 'unmatched'])->count(),
         ];
+
+        return array_map(fn (Closure $count): int => $count(), $only === null ? $counts : array_intersect_key($counts, array_flip($only)));
     }
 
     /** @return array<string, mixed> */
@@ -184,16 +192,18 @@ class DashboardData
      * The forms asked for for events (every active form with "Ask for it for events") per
      * upcoming event: confirmed / missing or expired – counts only.
      *
+     * @param  list<int>|null  $only  the events the person may open, null = all
      * @return list<array{id: int, event: string, form: string, confirmed: int, missing: int, changed: int}>
      */
-    public function forms(): array
+    public function forms(?array $only = null): array
     {
         $forms = Form::withSetting('track_missing')->with('fields')->get();
         if ($forms->isEmpty()) {
             return [];
         }
         $result = [];
-        $events = Event::query()->where('starts_at', '>', now())->where('starts_at', '<=', now()->addDays(120))->whereNotIn('status', ['cancelled', 'draft'])->oldest('starts_at')->limit(4)->get();
+        $events = Event::query()->where('starts_at', '>', now())->where('starts_at', '<=', now()->addDays(120))->whereNotIn('status', ['cancelled', 'draft'])
+            ->when($only !== null, fn ($q) => $q->whereIn('id', $only))->oldest('starts_at')->limit(4)->get();
         // The people of all these events and what they have filled in, read at once and not once per event.
         $byEvent = $all = [];
         foreach (Participation::query()->whereIn('event_id', $events->modelKeys())->whereIn('status', ['registered', 'confirmed', 'offered'])->with('person.guardians')->orderBy('id')->get() as $p) {

@@ -22,6 +22,9 @@ class SystemNotificationsPopup extends Component
     /** Shown on the dashboard: with the line about the dismissed notifications. */
     public bool $dashboard = false;
 
+    /** In a block of the dashboard: says so when nothing is open. */
+    public bool $inBlock = false;
+
     /** The dismissed notifications are listed (dashboard). */
     public bool $showHidden = false;
 

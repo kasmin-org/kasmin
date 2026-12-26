@@ -8,7 +8,7 @@ return [
     'has_roles' => 'This person still has an active role. Remove the role first.',
     'has_children' => '{1} This person is still the legal guardian of :names. The child would have no legal guardian afterwards. First enter another legal guardian on the page of the child (“Change the legal guardian”), then anonymise.|[2,*] This person is still the legal guardian of :names. The children would have no legal guardian afterwards. First enter another legal guardian on the page of each child (“Change the legal guardian”), then anonymise.',
     'anonymous' => 'Anonymised',
-    'items' => ['person_fields' => 'Custom fields (incl. member number)', 'contact_points' => 'Contact data', 'login' => 'Login', 'form_responses' => 'Form answers (incl. health data)', 'mails' => 'Mails sent to the person',
+    'items' => ['dashboard' => 'Personal area of the dashboard', 'person_fields' => 'Custom fields (incl. member number)', 'contact_points' => 'Contact data', 'login' => 'Login', 'form_responses' => 'Form answers (incl. health data)', 'mails' => 'Mails sent to the person',
         'family_links' => 'Links to legal guardians and children', 'emergency_contacts' => 'Emergency contacts entered', 'groups' => 'Group memberships', 'invoices' => 'Invoices', 'participations' => 'Participations', 'audit' => 'Audit log',
         'consents' => 'Consents (also to memberships for the duration of an event)'],
     'reason_invoices' => 'legal retention period (:years years); the name stays on the invoice',

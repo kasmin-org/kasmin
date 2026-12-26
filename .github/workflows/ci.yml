@@ -752,6 +752,8 @@ jobs:
             echo "KASMIN_GROUPS_PHONE=$(link admin@example.org)"
             echo "KASMIN_NAV_DESKTOP=$(link admin@example.org)"
             echo "KASMIN_NAV_PHONE=$(link admin@example.org)"
+            echo "KASMIN_DASHBOARD_DESKTOP=$(link admin@example.org)"
+            echo "KASMIN_DASHBOARD_PHONE=$(link admin@example.org)"
             echo "KASMIN_COMBOBOX_DESKTOP=$(link admin@example.org)"
             echo "KASMIN_COMBOBOX_PHONE=$(link admin@example.org)"
             echo "KASMIN_A11Y_PORTAL_DESKTOP=$(link "$email")"

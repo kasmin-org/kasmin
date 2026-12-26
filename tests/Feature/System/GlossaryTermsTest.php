@@ -108,6 +108,9 @@ class GlossaryTermsTest extends TestCase
         $this->assertDoesNotMatchRegularExpression($old, $released[0], 'CHANGELOG.md, not yet released');
         foreach (['app', 'database', 'docs', 'installer', 'lang', 'resources', 'routes'] as $folder) {
             foreach (File::allFiles(base_path($folder)) as $file) {
+                if ($file->getExtension() === 'sqlite') {
+                    continue; // a database of somebody's own computer, not part of the repository
+                }
                 $this->assertDoesNotMatchRegularExpression($old, $file->getRelativePathname()."\n".$file->getContents(), $folder.'/'.$file->getRelativePathname());
             }
         }

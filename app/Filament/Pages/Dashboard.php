@@ -6,6 +6,7 @@ use App\Filament\Support\DashboardBlockForm;
 use App\Filament\Support\Switches\Undo;
 use App\Support\Dashboard\Block;
 use App\Support\Dashboard\BlockTypes;
+use App\Support\Dashboard\ChangedMeanwhile;
 use App\Support\Dashboard\Dashboards;
 use Closure;
 use Filament\Actions\Action;
@@ -36,6 +37,10 @@ class Dashboard extends BaseDashboard
     /** The message of the last change, closed when the next one comes: moving a block ten times leaves one, not ten. */
     #[Locked]
     public ?string $lastNotice = null;
+
+    /** The mark of the settings the open dialog began with (Dashboards::version()). */
+    #[Locked]
+    public string $seen = '';
 
     public static function shouldRegisterNavigation(): bool
     {
@@ -101,13 +106,28 @@ class Dashboard extends BaseDashboard
         return Action::make('configureBlock')
             ->modalHeading(fn (array $arguments): string => ($block = $this->block($arguments)) !== null ? (string) __('dashboard.configure_block', ['name' => BlockTypes::heading($block)]) : '')
             ->modalWidth(Width::TwoExtraLarge)
-            ->fillForm(fn (array $arguments): array => ($block = $this->block($arguments)) !== null ? DashboardBlockForm::fill($block) : [])
+            ->fillForm(function (array $arguments): array {
+                $block = $this->block($arguments);
+                $this->seen = $block !== null ? Dashboards::version(Dashboards::ofDialog($block)) : '';
+
+                return $block !== null ? DashboardBlockForm::fill($block) : [];
+            })
             ->schema(fn (array $arguments): array => ($block = $this->block($arguments)) !== null ? DashboardBlockForm::fields($block->type) : [])
             ->modalSubmitActionLabel(__('switches.save'))
-            ->action(function (array $arguments, array $data): void {
+            ->action(function (Action $action, array $arguments, array $data): void {
                 $block = $this->block($arguments);
-                if ($block !== null) {
-                    $this->change(fn (Dashboards $dashboards): array => $dashboards->configure(self::argument($arguments, 'area'), $block->id, DashboardBlockForm::settings($block, $data)));
+                if ($block === null) {
+                    Notification::make()->title(__('switches.refused'))->body(__('dashboard.gone'))->danger()->send();
+
+                    return;
+                }
+                try {
+                    $this->change(fn (Dashboards $dashboards): array => $dashboards->configure(self::argument($arguments, 'area'), $block->id, DashboardBlockForm::settings($data), $this->seen));
+                } catch (ChangedMeanwhile $e) {
+                    // The dialog stays open with what was entered; saving once more is then a decision.
+                    $this->seen = Dashboards::version(Dashboards::ofDialog($e->block));
+                    Notification::make()->title(__('switches.refused'))->body(__('dashboard.changed_dialog'))->warning()->persistent()->send();
+                    $action->halt();
                 }
             });
     }
@@ -130,8 +150,7 @@ class Dashboard extends BaseDashboard
 
             return;
         }
-        app(Dashboards::class)->restore($entry);
-        Notification::make()->title(__('switches.undone'))->success()->send();
+        Undo::told(app(Dashboards::class)->restore($entry));
     }
 
     /** @return array<string, mixed> */

@@ -63,6 +63,9 @@ The general area is empty at first and only appears once an administrator puts a
 - **Remove** (menu **⋮**), or **Restore the standard** for the whole area.
 - **On a phone** the blocks stand below each other; the menu moves them up and down.
 
+*Undo* takes back only its own change; what somebody has changed since then stays. If two people (or two windows) write in the same note, nothing is
+overwritten: Kasmin shows the newer version below your text, and you choose which one stays.
+
 A block is as high as its content until you give it a height; what does not fit then scrolls inside the block.
 
 | Block | Shows | Who sees it |

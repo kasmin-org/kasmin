@@ -949,6 +949,20 @@
     background: rgb(255 255 255 / 0.05);
 }
 
+.kasmin-note-newer {
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--kasmin-warn);
+    border-radius: 0.5rem;
+
+    & blockquote {
+        margin: 0.35rem 0 0.5rem;
+        padding-inline-start: 0.6rem;
+        border-inline-start: 3px solid var(--kasmin-field);
+        white-space: pre-line;
+    }
+}
+
 .kasmin-todos {
     & li,
     & label,

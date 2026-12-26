@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Models\Group;
 use App\Support\Auth\Permissions;
 use App\Support\Dashboard\Block;
 use App\Support\Dashboard\BlockTypes;
@@ -55,22 +56,26 @@ final class DashboardBlockForm
     /** @return array<string, mixed> */
     public static function fill(Block $block): array
     {
+        // A group that was deleted is chosen anew; the rest of the dialog can be saved without it.
+        $group = $block->settings['group'] ?? null;
+        $gone = $group !== null && ! Group::query()->whereKey($group)->exists() ? ['group' => null] : [];
+
         // A list without links begins with an empty row to fill in.
-        return $block->settings + ['title' => null, 'count' => 'members', 'subgroups' => true] + ($block->type === 'links' ? ['items' => [['label' => null, 'url' => null]]] : []);
+        return $gone + ($block->type === 'links' && $block->items() !== [] ? ['items' => $block->items()] : []) + array_diff_key($block->settings, ['items' => true]) + ['title' => null, 'count' => 'members', 'subgroups' => true] + ($block->type === 'links' ? ['items' => [['label' => null, 'url' => null]]] : []);
     }
 
     /**
-     * What the dialog gives, with what it does not show (the to-dos and the note are changed in the block itself).
+     * What the dialog gives, as it is stored; what it does not show stays (Dashboards::configure()).
      *
      * @param  array<array-key, mixed>  $data
      * @return array<array-key, mixed>
      */
-    public static function settings(Block $block, array $data): array
+    public static function settings(array $data): array
     {
         if (is_array($data['html'] ?? null)) {
             $data['html'] = RichContentRenderer::make(array_filter($data['html'], is_string(...), ARRAY_FILTER_USE_KEY))->toUnsafeHtml(); // made safe by BlockText
         }
 
-        return $data + $block->settings;
+        return $data;
     }
 }

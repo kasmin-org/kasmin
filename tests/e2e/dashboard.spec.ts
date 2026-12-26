@@ -43,6 +43,9 @@ async function start(page: Page, project: string) {
     return { area, block, order, saved, add, done, restore };
 }
 
+/** "Undo" of the message about a move, not of the one before it (a block was added), which is just closing. */
+const undoMove = (page: Page) => page.locator('.fi-no-notification').filter({ has: page.getByText('Saved', { exact: true }) }).getByRole('button', { name: 'Undo' });
+
 /** Writes a note, opens the page again and looks: it is there, nothing overlaps and nothing scrolls sideways. */
 async function note(page: Page, { area, block, saved }: Awaited<ReturnType<typeof start>>) {
     const field = block('notes').locator('textarea');
@@ -74,7 +77,7 @@ test('blocks are moved and resized with the keyboard and the mouse', async ({ pa
     await saved(() => page.keyboard.press('ArrowLeft'));
     await expect.poll(async () => (await order()).slice(0, 2)).toEqual(['events', 'tasks']);
     await expect(grip).toBeFocused();
-    await page.getByRole('button', { name: 'Undo' }).last().click();
+    await undoMove(page).click();
     await expect.poll(async () => (await order()).slice(0, 2)).toEqual(['tasks', 'events']);
 
     // The corner gives the block a height of its own, the handle carries it to the right edge.
@@ -94,6 +97,25 @@ test('blocks are moved and resized with the keyboard and the mouse', async ({ pa
 
     await dashboard.add('notes');
     await dashboard.done();
+
+    // The same note open twice: the second window does not overwrite what the first one wrote, and keeps what was typed in it.
+    const other = await page.context().newPage();
+    await other.goto('/admin');
+    const second = other.locator('[data-dashboard-area="personal"] [data-type="notes"]');
+    await expect(second.locator('textarea')).toHaveValue('');
+    await block('notes').locator('textarea').fill('First window');
+    await saved(() => block('notes').locator('textarea').blur());
+    await second.locator('textarea').fill('Second window');
+    await second.locator('textarea').blur();
+    await expect(second.locator('blockquote')).toHaveText('First window');
+    await expect(second.locator('textarea')).toHaveValue('Second window');
+    await second.getByRole('button', { name: 'Save my text' }).click();
+    await expect(second.getByText('Saved', { exact: true })).toBeVisible();
+    await other.reload();
+    await expect(second.locator('textarea')).toHaveValue('Second window');
+    await other.close();
+    await page.reload();
+
     await note(page, dashboard);
     await dashboard.restore();
     await expect(block('notes')).toHaveCount(0);
@@ -110,7 +132,7 @@ test('on a phone the menu of a block moves it, and what administrators put into 
     await block('notes').locator('.kasmin-block-menu button').first().click();
     await saved(() => block('notes').locator('[data-do="earlier"]').click());
     await expect.poll(order).toEqual(['notes', 'todo']);
-    await page.getByRole('button', { name: 'Undo' }).last().click();
+    await undoMove(page).click();
     await expect.poll(order).toEqual(['todo', 'notes']);
 
     await dashboard.done();

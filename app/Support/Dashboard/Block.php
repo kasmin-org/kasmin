@@ -21,19 +21,25 @@ final readonly class Block
         public array $settings = [],
     ) {}
 
-    /** @param  array<array-key, mixed>  $row  as it is stored */
+    /** What an id of a block or a to-do looks like: it stands in attributes and calls of the page. */
+    public const string ID = '/^[a-z0-9]{1,16}$/';
+
+    /**
+     * Null for what is no block: it is left out, the others stay.
+     *
+     * @param  array<array-key, mixed>  $row  as it is stored
+     */
     public static function fromArray(array $row): ?self
     {
         $int = fn (string $key, int $default): int => is_int($row[$key] ?? null) ? $row[$key] : $default;
         $id = $row['id'] ?? null;
         $type = $row['type'] ?? null;
-        // A block of a version that is not installed any more is left out, the others stay.
-        if (! is_string($id) || ! is_string($type) || ! isset(BlockTypes::ALL[$type])) {
+        if (! is_string($id) || preg_match(self::ID, $id) !== 1 || ! is_string($type) || ! isset(BlockTypes::ALL[$type])) {
             return null;
         }
         $settings = is_array($row['settings'] ?? null) ? array_filter($row['settings'], is_string(...), ARRAY_FILTER_USE_KEY) : [];
 
-        return new self($id, $type, $int('x', 0), $int('y', 0), $int('w', Grid::COLUMNS), $int('h', Grid::MIN_HEIGHT), ($row['fit'] ?? true) === true, $settings);
+        return (new self($id, $type, $int('x', 0), $int('y', 0), $int('w', Grid::COLUMNS), $int('h', Grid::MIN_HEIGHT), ($row['fit'] ?? true) === true, $settings))->at([]);
     }
 
     /** @return array{id: string, type: string, x: int, y: int, w: int, h: int, fit: bool, settings: array<string, mixed>} */
@@ -76,9 +82,10 @@ final readonly class Block
         return is_string($title) && $title !== '' ? $title : null;
     }
 
-    public function int(string $key, int $default): int
+    /** A number of the settings, never beyond what can be set (BlockTypes). */
+    public function int(string $key, int $default, int $most): int
     {
-        return is_int($this->settings[$key] ?? null) ? $this->settings[$key] : $default;
+        return is_int($this->settings[$key] ?? null) ? min($most, max(1, $this->settings[$key])) : $default;
     }
 
     public function text(string $key): string
@@ -93,7 +100,8 @@ final readonly class Block
     }
 
     /**
-     * The entries of a list of the block (to-dos, links).
+     * The entries of a list of the block (to-dos, links). One that is not complete is left out, and so is a link whose address the
+     * page must not open, whatever way it came into the database.
      *
      * @return list<array<string, mixed>>
      */
@@ -101,11 +109,14 @@ final readonly class Block
     {
         $items = [];
         foreach (is_array($this->settings['items'] ?? null) ? $this->settings['items'] : [] as $item) {
-            if (is_array($item)) {
-                $items[] = array_filter($item, is_string(...), ARRAY_FILTER_USE_KEY);
+            $text = fn (string $key): string => is_array($item) && is_string($item[$key] ?? null) ? $item[$key] : '';
+            if ($this->type === 'links' && $text('label') !== '' && preg_match(BlockTypes::URL, $text('url')) === 1) {
+                $items[] = ['label' => $text('label'), 'url' => $text('url')];
+            } elseif ($this->type === 'todo' && $text('text') !== '' && preg_match(self::ID, $text('id')) === 1) {
+                $items[$text('id')] ??= ['id' => $text('id'), 'text' => $text('text'), 'done' => is_array($item) && ($item['done'] ?? false) === true];
             }
         }
 
-        return $items;
+        return array_values($items);
     }
 }

@@ -104,7 +104,24 @@ final class BlockTypes
         return self::of($type)['once'] ?? false;
     }
 
-    /** The heading of a block: the title given to it, the group it is about, or the name of its type. */
+    /**
+     * The block for the personal area of who may not choose among the groups (any more, with a role for its own events only): without its
+     * group, so about all the people it sees.
+     */
+    public static function withoutForeignGroup(Block $block): Block
+    {
+        if (! isset($block->settings['group']) || Permissions::current('people')) {
+            return $block;
+        }
+        $settings = array_diff_key($block->settings, ['group' => true]);
+
+        return $block->withSettings($block->type === 'counter' ? ['count' => 'people'] + $settings : $settings);
+    }
+
+    /**
+     * The heading of a block: the title given to it, the group it is about, or the name of its type. The group is named only to who may see
+     * the groups.
+     */
     public static function heading(Block $block): string
     {
         if ($block->title() !== null) {
@@ -118,7 +135,7 @@ final class BlockTypes
                 return (string) __('dashboard.counts.'.$count);
             }
         }
-        $group = is_int($group) ? Group::query()->whereKey($group)->value('name') : null;
+        $group = is_int($group) && Permissions::current('people') ? Group::query()->whereKey($group)->value('name') : null;
 
         return ! is_string($group) ? $name : ($block->type === 'counter' ? $group : $name.' – '.$group);
     }
@@ -138,7 +155,7 @@ final class BlockTypes
             $value = $value === '' ? null : $value;
         });
         $rules = $names = [];
-        foreach (self::rules($type) as $key => $rule) {
+        foreach (self::rules($type, $at) as $key => $rule) {
             $rules[$at.$key] = $rule;
             $names[$at.$key] = (string) __('dashboard.fields.'.preg_replace('/^items\.\*\./', '', $key));
         }
@@ -151,8 +168,11 @@ final class BlockTypes
         return self::stored($type, $valid, $at);
     }
 
-    /** @return array<string, list<mixed>> */
-    private static function rules(string $type): array
+    /**
+     * @param  string  $at  as in settings(): a rule that names another field names it in full
+     * @return array<string, list<mixed>>
+     */
+    private static function rules(string $type, string $at = ''): array
     {
         // The groups of the organisation are for who may see everybody: a role for its own events chooses among all of its people.
         $group = Permissions::current('people') ? ['nullable', 'integer', 'exists:groups,id'] : ['prohibited'];
@@ -160,14 +180,14 @@ final class BlockTypes
         return ['title' => ['nullable', 'string', 'max:'.self::MAX_TITLE]] + match ($type) {
             'text' => ['html' => ['nullable', 'string', 'max:'.self::MAX_TEXT]],
             'notes' => ['text' => ['nullable', 'string', 'max:'.self::MAX_NOTE]],
-            'todo' => ['items' => ['nullable', 'array', 'max:'.self::MAX_TODOS], 'items.*.id' => ['nullable', 'string', 'regex:/^[a-z0-9]{1,16}$/', 'distinct'],
+            'todo' => ['items' => ['nullable', 'array', 'max:'.self::MAX_TODOS], 'items.*.id' => ['nullable', 'string', 'regex:'.Block::ID, 'distinct'],
                 'items.*.text' => ['required', 'string', 'max:200'], 'items.*.done' => ['nullable', 'boolean']],
             'links' => ['items' => ['nullable', 'array', 'max:'.self::MAX_LINKS], 'items.*.label' => ['required', 'string', 'max:100'],
                 'items.*.url' => ['required', 'string', 'max:500', 'regex:'.self::URL]],
             'birthdays' => ['group' => $group, 'days' => ['nullable', 'integer', 'between:1,366'], 'limit' => ['nullable', 'integer', 'between:1,50']],
             'calendar' => ['days' => ['nullable', 'integer', 'between:1,366'], 'limit' => ['nullable', 'integer', 'between:1,50']],
             'registrations' => ['days' => ['nullable', 'integer', 'between:1,90'], 'limit' => ['nullable', 'integer', 'between:1,50']],
-            'counter' => ['count' => ['nullable', 'in:'.implode(',', self::COUNTS)], 'group' => ['required_if:count,group', ...$group], 'subgroups' => ['nullable', 'boolean']],
+            'counter' => ['count' => ['nullable', 'in:'.implode(',', self::COUNTS)], 'group' => ['required_if:'.$at.'count,group', ...$group], 'subgroups' => ['nullable', 'boolean']],
             'news' => ['limit' => ['nullable', 'integer', 'between:1,10']],
             default => [],
         };

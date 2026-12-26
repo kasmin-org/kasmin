@@ -67,6 +67,9 @@ Ankündigung.
 - **Entfernen** (Menü **⋮**) oder **Standard wiederherstellen** für den ganzen Bereich.
 - **Am Handy** stehen die Blöcke untereinander; das Menü schiebt sie nach oben und unten.
 
+*Rückgängig* nimmt nur die eigene Änderung zurück; was seither jemand geändert hat, bleibt. Schreiben zwei Personen (oder zwei Fenster) in dieselbe
+Notiz, wird nichts überschrieben: Kasmin zeigt die neuere Fassung unter Ihrem Text, und Sie wählen, welche bleibt.
+
 Ein Block ist so hoch wie sein Inhalt, bis Sie ihm eine Höhe geben; was dann nicht hineinpasst, lässt sich im Block scrollen.
 
 | Block | Zeigt | Wer sieht ihn |

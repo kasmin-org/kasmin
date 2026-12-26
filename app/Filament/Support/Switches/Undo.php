@@ -54,6 +54,13 @@ final class Undo
         return is_array($entry) ? array_filter($entry, is_string(...), ARRAY_FILTER_USE_KEY) : null;
     }
 
+    /** Says what "Undo" did – or that nothing was left to take back, because it was changed again since. */
+    public static function told(bool $undone): void
+    {
+        $undone ? Notification::make()->title(__('switches.undone'))->success()->send()
+            : Notification::make()->title(__('switches.refused'))->body(__('switches.changed_since'))->warning()->send();
+    }
+
     /** "Saved" at the top right for about five seconds, with the button "Undo" (announced by screen readers). Returns the id of the message. */
     public static function saved(string $title, string $token): string
     {

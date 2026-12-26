@@ -6,15 +6,18 @@ use App\Filament\Support\Switches\Undo;
 use App\Support\Dashboard\Block;
 use App\Support\Dashboard\BlockData;
 use App\Support\Dashboard\BlockTypes;
+use App\Support\Dashboard\ChangedMeanwhile;
 use App\Support\Dashboard\Dashboards;
 use App\Support\Input\TrimInput;
 use Closure;
 use Filament\Notifications\Notification;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Throwable;
 
 /**
  * The content of one block of the dashboard. Each is a component of its own: a tick or a note reloads only its block, moving the blocks
@@ -43,11 +46,27 @@ class DashboardBlock extends Component
         return view('filament.dashboard.loading');
     }
 
-    /** The note, saved while it is written: the field stays as it is. */
-    public function saveNote(string $text): void
+    /**
+     * The note, saved while it is written: the field stays as it is. When somebody else (or another window) has written into it since, nothing
+     * is stored; the page shows the newer text beside what was typed, and the person decides.
+     *
+     * @param  string  $seen  the mark of the text the writing began with (Dashboards::version())
+     * @return array{seen?: string, newer?: string, gone?: bool} for kasminNote in resources/js/dashboard.js; nothing: refused, with a message
+     */
+    public function saveNote(string $text, string $seen): array
     {
-        $this->save(fn (Dashboards $dashboards): array => $dashboards->configure($this->area, $this->block, ['text' => $text] + ($this->found()->settings ?? [])));
         $this->skipRender();
+        abort_unless(Dashboards::mayChange($this->area), 403);
+        if ($this->found()?->type !== 'notes') {
+            return ['gone' => true];
+        }
+        try {
+            $stored = $this->save(fn (Dashboards $dashboards): array => $dashboards->write($this->area, $this->block, $text, $seen));
+        } catch (ChangedMeanwhile $e) {
+            return ['newer' => $e->block->text('text'), 'seen' => Dashboards::version($e->block->text('text'))];
+        }
+
+        return $stored ? ['seen' => Dashboards::version($this->found()?->text('text') ?? '')] : [];
     }
 
     public function addTodo(): void
@@ -71,9 +90,14 @@ class DashboardBlock extends Component
         $this->change(fn (array $items): array => array_values(array_filter($items, fn (array $item): bool => ($item['id'] ?? null) !== $id)), undo: true);
     }
 
-    public function removeDone(): void
+    /**
+     * Removes the to-dos the page shows as done – not one that somebody else ticked since, which the button did not count.
+     *
+     * @param  array<array-key, mixed>  $ids
+     */
+    public function removeDone(array $ids): void
     {
-        $this->change(fn (array $items): array => array_values(array_filter($items, fn (array $item): bool => ($item['done'] ?? false) !== true)), undo: true);
+        $this->change(fn (array $items): array => array_values(array_filter($items, fn (array $item): bool => ($item['done'] ?? false) !== true || ! in_array($item['id'] ?? null, $ids, true))), undo: true);
     }
 
     /** "Undo" of a removed to-do. */
@@ -85,21 +109,36 @@ class DashboardBlock extends Component
 
             return;
         }
-        app(Dashboards::class)->restore($entry);
-        Notification::make()->title(__('switches.undone'))->success()->send();
+        Undo::told(app(Dashboards::class)->restore($entry));
     }
 
     public function render(): View
     {
         $found = $this->found();
 
-        return view('filament.dashboard.block', [
-            'found' => $found, 'data' => $found !== null ? app(BlockData::class)->for($found) : [],
-            'mayChange' => Dashboards::mayChange($this->area),
-        ]);
+        return view('filament.dashboard.block', ['type' => $found?->type, 'content' => $found !== null ? $this->content($found) : null]);
     }
 
-    /** The block, if the person sees it now: a right taken away or a function switched off counts at once. */
+    /**
+     * What the block shows, or a sentence when that failed: one broken block never takes the page after the login with it. The error is in the
+     * log as every other one.
+     */
+    private function content(Block $block): HtmlString
+    {
+        try {
+            return new HtmlString(view('filament.dashboard.content', app(BlockData::class)->for($block) + ['block' => $block, 'mayChange' => Dashboards::mayChange($this->area)])->render());
+        } catch (Throwable $e) {
+            report($e);
+
+            return new HtmlString(view('filament.dashboard.broken')->render());
+        }
+    }
+
+    /**
+     * The block, if the person sees it now: a right taken away or a function switched off counts at once.
+     *
+     * @phpstan-impure it reads what is stored at this moment
+     */
     private function found(): ?Block
     {
         $dashboards = app(Dashboards::class);

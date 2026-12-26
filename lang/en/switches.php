@@ -8,6 +8,7 @@ return [
     'saved_off' => 'Switched off and saved',
     'undo' => 'Undo',
     'undone' => 'Undone',
+    'changed_since' => 'It was changed again meanwhile and stays as it is now.',
     'refused' => 'Not changed',
     'confirm_on' => 'Switch on?',
     'confirm_off' => 'Switch off?',

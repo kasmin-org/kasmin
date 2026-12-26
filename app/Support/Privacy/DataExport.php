@@ -58,7 +58,7 @@ class DataExport
         return Invoice::query()->where('status', '!=', 'draft')->where('payer_id', $person->id);
     }
 
-    /** @return list<array<string, mixed>>|string */
+    /** @return array<mixed>|string the blocks as they are stored; only a note in a copy somebody else makes */
     private function dashboard(Person $person): array|string
     {
         $layout = DashboardLayout::query()->where('person_id', $person->id)->first();
@@ -67,7 +67,7 @@ class DataExport
         }
         $self = Auth::user();
 
-        return $self instanceof Person && $self->is($person) ? $layout->blocks : (string) __('dashboard.export_note');
+        return $self instanceof Person && $self->is($person) ? ($layout->blocks ?? []) : (string) __('dashboard.export_note');
     }
 
     /** @return array<string, mixed> */

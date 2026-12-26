@@ -4,6 +4,7 @@ namespace App\Support;
 
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Support\Str;
 use Symfony\Component\Intl\Countries as IntlCountries;
 
 /**
@@ -103,5 +104,46 @@ final class Countries
                 }
             }
         };
+    }
+
+    /**
+     * The countries that fit what somebody types, the best first: the code itself ("AT"), then names that begin with it, then a word in the
+     * name, then anywhere in it – so "IT" is Italy and not "British Virgin Islands". Umlauts and accents make no difference. The country
+     * field of the portal and the public forms does the same in the browser (resources/js/country-select.js).
+     *
+     * @return array<string, string> code => label
+     */
+    public static function search(string $typed, ?string $locale = null): array
+    {
+        $wanted = self::plain($typed);
+        if ($wanted === '') {
+            return self::options($locale);
+        }
+        $found = [];
+        foreach (self::options($locale) as $code => $label) {
+            $text = Str::after($label, ' – ');
+            $name = self::plain($text);
+            $rank = match (true) {
+                strtolower($code) === $wanted => 0,
+                str_starts_with($name, $wanted) => 1,
+                str_contains($name, ' '.$wanted) => 2,
+                mb_stripos($text, trim($typed)) !== false, self::plain($label) === $wanted => 3,
+                default => null,
+            };
+            if ($rank !== null) {
+                $found[$rank][$code] = $label;
+            }
+        }
+        ksort($found);
+
+        return array_merge(...array_values($found));
+    }
+
+    /** Lower case without umlauts, accents and signs, "oe" like "ö" – as "plain" in resources/js/suggestions.js. */
+    private static function plain(string $text): string
+    {
+        $text = Str::lower(Str::ascii(str_replace(['ä', 'ö', 'ü', 'Ä', 'Ö', 'Ü'], ['a', 'o', 'u', 'a', 'o', 'u'], $text)));
+
+        return trim((string) preg_replace(['/([aou])e/', "/[.'()\/–-]+/u", '/ +/'], ['$1', ' ', ' '], $text));
     }
 }

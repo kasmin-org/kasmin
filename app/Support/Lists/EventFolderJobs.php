@@ -41,10 +41,10 @@ class EventFolderJobs implements PrintJobKind
     public const KIND = 'folder';
 
     /**
-     * Children (pages) per block. Measured in the webhoster suite (0.49, 128 MB, safety sheet with five answers and a legal
+     * Children (pages) per block. Measured in the webhoster suite (0.49, 128 MB, health form with five answers and a legal
      * guardian with a phone number): 10 pages 1.1 s and 20 MB on top of the framework, 30 pages 2.6 s and 29 MB, 40 pages
      * 3.5 s and 33 MB, 80 pages 9.7 s and 51 MB. 30 leaves room for slower servers (three times as slow: about 8 s) and for
-     * longer sheets (twice the memory: about 60 MB on top, within 128 MB).
+     * longer forms (twice the memory: about 60 MB on top, within 128 MB).
      */
     public static int $perBlock = 30;
 
@@ -71,7 +71,7 @@ class EventFolderJobs implements PrintJobKind
             $bounds = self::bounds(count($people));
 
             return ['kind' => self::KIND, 'event_id' => $event->id, 'person_ids' => $people, 'options' => [],
-                'stats' => ['bounds' => $bounds, 'children' => 0, 'without_sheet' => 0], 'blocks' => count($bounds)];
+                'stats' => ['bounds' => $bounds, 'children' => 0, 'without_health_form' => 0], 'blocks' => count($bounds)];
         }, $budget);
     }
 
@@ -115,12 +115,12 @@ class EventFolderJobs implements PrintJobKind
         $people = array_map(intval(...), array_slice((array) $job->person_ids, (int) $from, (int) $to - (int) $from));
         $block = $this->folder->block($event, $people, $job->created_at);
 
-        return ['pdf' => $block['pdf'], 'stats' => ['children' => $block['pages'], 'without_sheet' => count($people) - $block['pages']]];
+        return ['pdf' => $block['pdf'], 'stats' => ['children' => $block['pages'], 'without_health_form' => count($people) - $block['pages']]];
     }
 
     public function nothing(PrintJob $job): string
     {
-        return (string) __('lists.folder_jobs.no_sheets');
+        return (string) __('lists.folder_jobs.no_health_forms');
     }
 
     public function file(PrintJob $job): string
@@ -252,7 +252,7 @@ class EventFolderJobs implements PrintJobKind
             'id' => $job->id, 'kind' => 'event_folder', 'event' => Event::query()->whereKey($job->event_id)->value('public_id'), 'status' => $job->status,
             'block' => min($job->blocks, $job->done + ($running ? 1 : 0)), 'blocks' => $job->blocks,
             'people' => $job->person_ids !== null ? count((array) $job->person_ids) : (int) ($stats['people'] ?? 0),
-            'children' => (int) ($stats['children'] ?? 0), 'without_sheet' => (int) ($stats['without_sheet'] ?? 0), 'pages' => $stats['pages'] ?? null, 'size' => $job->size,
+            'children' => (int) ($stats['children'] ?? 0), 'without_health_form' => (int) ($stats['without_health_form'] ?? 0), 'pages' => $stats['pages'] ?? null, 'size' => $job->size,
             'error' => $job->error, 'created_at' => $job->created_at?->toIso8601String(), 'finished_at' => $job->finished_at?->toIso8601String(),
             'expires_at' => $job->status === 'done' ? $job->expires_at?->toIso8601String() : null, 'file_available' => PrintJobs::fileAvailable($job),
         ];

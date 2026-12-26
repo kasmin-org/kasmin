@@ -16,7 +16,7 @@ use App\Support\Audit\AuditCategories;
 use App\Support\Auth\Permissions;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
-use App\Support\Lists\MissingSheets;
+use App\Support\Lists\MissingForms;
 use App\Support\RuntimeSettings;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -174,7 +174,7 @@ class AuditCategoriesTest extends TestCase
         $this->assertSame('events', Audit::record('list.exported', null, null, ['list' => 'participants', 'confidential' => false])->category);
         $this->assertSame('health', Audit::record('list.exported', null, null, ['list' => 'medical', 'confidential' => true])->category);
         $this->assertSame('forms', Audit::record('form.saved', null, null, ['form' => 'general'])->category);
-        $this->assertSame('health', Audit::record('form.saved', null, null, ['form' => 'safety_sheet', 'confidential' => true])->category);
+        $this->assertSame('health', Audit::record('form.saved', null, null, ['form' => 'health_form', 'confidential' => true])->category);
         $this->assertSame('finance', Audit::record('table.exported', null, null, ['page' => 'ListInvoices', 'area' => 'finance'])->category);
         $this->assertSame('system', Audit::record('table.exported', null, null, ['page' => 'ManageRoles'])->category);
         $this->assertSame('system', Audit::record('something.unknown')->category);
@@ -182,10 +182,10 @@ class AuditCategoriesTest extends TestCase
         $role = Role::query()->create(['key' => 'own_test', 'name' => 'Test', 'is_admin' => true]);
         $this->assertSame('security', AuditEvent::query()->where('action', 'Role.created')->where('subject_id', $role->id)->sole()->category);
 
-        // Saving the safety sheet (confidential fields) is health data, a form without them is a form.
-        $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        // Saving the health form (confidential fields) is health data, a form without them is a form.
+        $healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
         $child = Person::factory()->create(['birth_date' => now()->subYears(10)->toDateString()]);
-        app(Forms::class)->save($sheet, $child, [], null);
+        app(Forms::class)->save($healthForm, $child, [], null);
         $this->assertSame('health', AuditEvent::query()->whereIn('action', ['form.saved', 'form.confirmed_unchanged'])->latest('id')->firstOrFail()->category);
         $plain = Form::query()->create(['key' => 'travel', 'name' => 'How people travel', 'kind' => 'person']);
         $plain->fields()->create(['key' => 'size', 'label' => 'Size', 'type' => 'text', 'sort' => 1]);
@@ -197,9 +197,9 @@ class AuditCategoriesTest extends TestCase
     public function test_a_reminder_belongs_to_the_category_of_its_forms(): void
     {
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek(), 'status' => 'open']);
-        Form::query()->where('key', 'safety_sheet')->update(['track_missing' => true, 'health_data' => true]);
+        Form::query()->where('key', 'health_form')->update(['track_missing' => true, 'health_data' => true]);
         $category = function () use ($event): string {
-            app(MissingSheets::class)->remind($event, []);
+            app(MissingForms::class)->remind($event, []);
 
             return AuditEvent::query()->where('action', 'form.reminded')->latest('id')->firstOrFail()->category;
         };

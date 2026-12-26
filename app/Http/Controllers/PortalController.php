@@ -41,10 +41,10 @@ class PortalController extends Controller
             'person' => $person,
             'children' => $children,
             'tasks' => $person !== null ? app(Tasks::class)->for($person, $invoices->toBase()) : [],
-            'sheets' => $person !== null ? $this->sheets($person) : [],
+            'formStates' => $person !== null ? $this->formStates($person) : [],
             'childForms' => $this->childForms($children),
             // The link to the own page of an adult with children only when there is something on it: own registrations,
-            // events open for them, or own forms (e.g. the team fills in its own safety sheet).
+            // events open for them, or own forms (e.g. the team fills in its own health form).
             'ownRegistrations' => $person !== null && ($children->isEmpty() || $this->hasOwnPage($person)),
             'pay' => InvoicePdf::organisation(),
             // Not in the preview of somebody else's portal.
@@ -56,8 +56,8 @@ class PortalController extends Controller
         ]);
     }
 
-    /** @return array<int, string> person id => status of the first form asked for for events, e.g. the safety sheet */
-    private function sheets(Person $person): array
+    /** @return array<int, string> person id => status of the first form asked for for events, e.g. the health form */
+    private function formStates(Person $person): array
     {
         $form = Form::withSetting('track_missing')->with('fields')->first();
 
@@ -66,7 +66,7 @@ class PortalController extends Controller
 
     /**
      * The other forms of each child that are missing or have to be confirmed again (e.g. "Travel details"), shown on
-     * its card on the start page – the first form asked for for events (the safety sheet) has its own line ($sheets).
+     * its card on the start page – the first form asked for for events (the health form) has its own line ($formStates).
      *
      * @param  Collection<array-key, mixed>  $children
      * @return array<int, array<int, array{label: string, status: string}>> person id => the forms with the text of their status
@@ -76,8 +76,8 @@ class PortalController extends Controller
         if ($children->isEmpty()) {
             return [];
         }
-        $sheet = Form::withSetting('track_missing')->value('id');
-        $forms = Form::query()->where('kind', 'person')->where('active', true)->when($sheet !== null, fn ($q) => $q->whereKeyNot($sheet))->orderBy('sort')->get();
+        $tracked = Form::withSetting('track_missing')->value('id');
+        $forms = Form::query()->where('kind', 'person')->where('active', true)->when($tracked !== null, fn ($q) => $q->whereKeyNot($tracked))->orderBy('sort')->get();
 
         return $children->filter(fn ($child) => $child instanceof Person)->mapWithKeys(fn (Person $child) => [$child->id => $forms
             ->filter(fn (Form $form) => in_array(app(Forms::class)->status($form, $child), ['missing', 'expired'], true))

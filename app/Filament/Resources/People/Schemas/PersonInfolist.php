@@ -67,10 +67,10 @@ class PersonInfolist
         // Own fields by section, only those the user may see and that are for the person.
         array_push($sections, ...PersonFieldsSchema::infolist());
 
-        // Safety sheet and other forms: only for the health officer and administrators; every view is logged.
+        // Health form and other forms: only for the health officer and administrators; every view is logged.
         $user = auth()->user();
         $allowed = $user instanceof Person && Permissions::allows($user, 'health');
-        // A form that does not apply to the person (e.g. the safety sheet of an adult above its maximum age) is not shown;
+        // A form that does not apply to the person (e.g. the health form of an adult above its maximum age) is not shown;
         // one with answers is under "Earlier forms", collapsed.
         if ($allowed) {
             $forms = Form::query()->where('kind', 'person')->where('active', true)->orderBy('sort')->with('fields')->get();

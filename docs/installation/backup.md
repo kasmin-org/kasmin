@@ -4,7 +4,7 @@
 
 Kasmin backs up your database every night. So that a failed server does not cost you all your data, you need two more things: a **copy outside the server** and the **key of the installation**, kept apart.
 
-The key (the line `APP_KEY=…` in the file `.env`, in Docker a variable or a file in the volume `storage`) encrypts what nobody may read who has only the database: safety sheets with health data, IBANs and the passwords of the settings. It is **deliberately in no backup**.
+The key (the line `APP_KEY=…` in the file `.env`, in Docker a variable or a file in the volume `storage`) encrypts what nobody may read who has only the database: health forms with health data, IBANs and the passwords of the settings. It is **deliberately in no backup**.
 
 ```text
 Backup of the database + key  →  everything readable
@@ -26,7 +26,7 @@ Backup of the database alone  →  people, events, invoices – but every encryp
 
 ## Example
 
-The server of Sportverein Beispieltal with 240 people fails. The nightly backups are in a Nextcloud. On a new server the backup restores 240 people, 3 years of events and 1,150 invoices. Without the old key the 180 safety sheets, the 35 IBANs and the password of the mail account would be unreadable: all families would have to fill in the sheets again. With the saved key the new installation reads everything as before. The scanned receipts only come back if the club also copied the folder with the uploads.
+The server of Sportverein Beispieltal with 240 people fails. The nightly backups are in a Nextcloud. On a new server the backup restores 240 people, 3 years of events and 1,150 invoices. Without the old key the 180 health forms, the 35 IBANs and the password of the mail account would be unreadable: all families would have to fill in the forms again. With the saved key the new installation reads everything as before. The scanned receipts only come back if the club also copied the folder with the uploads.
 
 ## How to do it
 
@@ -92,7 +92,7 @@ Restoring replaces **everything** in the database. The current state is saved fi
 3. Choose *A backup of this server* or upload a file (`.sql.gz` or an encrypted `.enc` with its passphrase).
 4. To confirm, type the word *restore* and click **Replace the database with this backup**.
 5. Log in again. If the backup is older than the installed version, a person with administration rights starts the upgrade as usual ([Upgrading](upgrading.md)).
-6. Check that a safety sheet can be opened.
+6. Check that a health form can be opened.
 
 Kasmin first checks the whole file: it must be a complete backup made by Kasmin. A file edited by hand can be refused. A backup of a version before 0.66 is refused ([Upgrading](upgrading.md#important-version-066-needs-a-new-installation)). In a database that you share with other applications Kasmin replaces only its own tables ([Database](technical/database.md#backups-and-restores-in-a-shared-database)).
 

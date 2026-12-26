@@ -43,7 +43,7 @@ class EventListsTest extends TestCase
 
     private Person $ben;
 
-    private Form $sheet;
+    private Form $healthForm;
 
     protected function setUp(): void
     {
@@ -62,13 +62,13 @@ class EventListsTest extends TestCase
             app(Guardianships::class)->add($child, $guardian, 'test');
             Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
         }
-        $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        $this->healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
     }
 
     /** @param array<string, mixed> $values */
     private function fill(Person $person, array $values): void
     {
-        app(Forms::class)->save($this->sheet, $person, $values + ['diet' => 'No restrictions', 'allergies' => 'None', 'intolerances' => 'None', 'medical_needs' => 'None', 'swimmer' => 'Yes'], null);
+        app(Forms::class)->save($this->healthForm, $person, $values + ['diet' => 'No restrictions', 'allergies' => 'None', 'intolerances' => 'None', 'medical_needs' => 'None', 'swimmer' => 'Yes'], null);
     }
 
     private function actAs(string $role): Person
@@ -115,7 +115,7 @@ class EventListsTest extends TestCase
         $kitchen = $this->list('Kitchen')->rows;
         $this->assertSame('Ann', $kitchen[0][0]);
         $this->assertContains('Yes, namely: Nuts', $kitchen[0]);
-        $this->assertSame('Ben', $kitchen[1][0], 'a missing sheet must not look like "no restrictions"');
+        $this->assertSame('Ben', $kitchen[1][0], 'a missing form must not look like "no restrictions"');
         // One free text per person.
         $this->assertSame(['Ann', 'Ash', 'Inhaler, 2 puffs, morning'], $this->list('Medication')->rows[0]);
         $this->assertSame(['First name', 'Last name', 'Permanent medication'], $this->list('Medication')->headers);
@@ -186,7 +186,7 @@ class EventListsTest extends TestCase
         $this->ann->update(['birth_date' => '2010-01-01']);
         $this->assertNotContains('Ann', array_column($this->list('Kitchen')->rows, 0));
         $this->assertNotContains('Ann', array_column($this->list('Medical needs')->rows, 0));
-        $this->assertNotContains('Ann Ash', array_map(fn (array $s) => $s['person']->fullName(), app(EventFolder::class)->sheets($this->event)));
+        $this->assertNotContains('Ann Ash', array_map(fn (array $s) => $s['person']->fullName(), app(EventFolder::class)->pages($this->event)));
     }
 
     public function test_confidential_lists_are_for_the_safety_role_only(): void

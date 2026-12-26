@@ -18,7 +18,7 @@ team** or the club has assigned it to you, for example as the leader.
 ### Treat them confidentially
 
 *Lists for the team. Please treat them confidentially. Every view is logged.* The team page never shows health data: Allergies,
-medication and the safety sheet are seen only by people with the permission *Health data* ([Who sees health data?](../administration/roles.md#who-sees-health-data)). Do not copy the lists into chats, and
+medication and the health form are seen only by people with the permission *Health data* ([Who sees health data?](../administration/roles.md#who-sees-health-data)). Do not copy the lists into chats, and
 destroy printouts after the event.
 
 If a list is missing, ask the leader of the event.

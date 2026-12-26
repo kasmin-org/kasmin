@@ -31,7 +31,7 @@ class ChoicesOnPagesTest extends TestCase
     use AnswersChoices;
     use RefreshDatabase;
 
-    private Form $sheet;
+    private Form $healthForm;
 
     private Person $kim;
 
@@ -44,17 +44,17 @@ class ChoicesOnPagesTest extends TestCase
         app(Defaults::class)->install('en');
         PersonField::query()->delete();
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        $this->healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
         $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Ash', 'birth_date' => '1985-05-05']);
         $this->kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => now()->subYears(9)->toDateString()]);
         app(Guardianships::class)->add($this->kim, $guardian, 'test');
         $this->actingAs(self::loginAddress($guardian->id, 'robin@example.org'));
-        $this->url = '/portal/children/'.$this->kim->public_id.'/forms/'.$this->sheet->id;
+        $this->url = '/portal/children/'.$this->kim->public_id.'/forms/'.$this->healthForm->id;
     }
 
     private function field(string $key): FormField
     {
-        return FormField::query()->where('form_id', $this->sheet->id)->where('key', $key)->sole();
+        return FormField::query()->where('form_id', $this->healthForm->id)->where('key', $key)->sole();
     }
 
     /** The id of a choice as the page sends it. */
@@ -63,7 +63,7 @@ class ChoicesOnPagesTest extends TestCase
         return (string) self::chosen($this->field($key), $label)['option'];
     }
 
-    /** @return array<string, mixed> what the browser sends for a sheet with nothing to report */
+    /** @return array<string, mixed> what the browser sends for a form with nothing to report */
     private function page(): array
     {
         return ['diet' => $this->id('diet', 'No restrictions'), 'intolerances' => $this->id('intolerances', 'None'), 'allergies' => $this->id('allergies', 'None'), 'medical_needs' => $this->id('medical_needs', 'None'),
@@ -72,7 +72,7 @@ class ChoicesOnPagesTest extends TestCase
 
     private function stored(string $key): mixed
     {
-        return app(Forms::class)->current($this->sheet, $this->kim)?->values[$key] ?? null;
+        return app(Forms::class)->current($this->healthForm, $this->kim)?->values[$key] ?? null;
     }
 
     public function test_a_question_is_a_group_with_its_choices_and_the_text_belongs_to_its_choice(): void
@@ -161,7 +161,7 @@ class ChoicesOnPagesTest extends TestCase
 
         $lou = Person::factory()->create(['first_name' => 'Lou', 'last_name' => 'Ash', 'birth_date' => now()->subYears(8)->toDateString()]);
         $lou->guardians()->attach(Person::query()->where('first_name', 'Robin')->sole()->id);
-        $url = '/portal/children/'.$lou->public_id.'/forms/'.$this->sheet->id;
+        $url = '/portal/children/'.$lou->public_id.'/forms/'.$this->healthForm->id;
         $this->get($url)->assertDontSee('Vegan');
         $this->post($url, ['values' => ['diet' => $vegan] + $this->page()])->assertSessionHasErrors(['values.diet' => '"Vegan" is no longer offered. Please choose another one.']);
 

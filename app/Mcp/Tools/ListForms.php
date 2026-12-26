@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_forms')]
-#[Description('Lists the forms (e.g. the safety sheet and other forms with health data, questions of events) with their fields.')]
+#[Description('Lists the forms (e.g. the health form and other forms with health data, questions of events) with their fields.')]
 #[IsReadOnly]
 class ListForms extends ApiTool
 {

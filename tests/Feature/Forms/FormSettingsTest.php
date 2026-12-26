@@ -26,7 +26,7 @@ use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventFolder;
 use App\Support\Lists\EventLists;
-use App\Support\Lists\MissingSheets;
+use App\Support\Lists\MissingForms;
 use App\Support\Mail\Notifier;
 use App\Support\People\Guardianships;
 use App\Support\Reports\DashboardData;
@@ -42,7 +42,7 @@ use Tests\Support\MakesForms;
 use Tests\TestCase;
 
 /**
- * What the form with the key "safety_sheet" did by its key are settings of every person form (health data, reminders,
+ * What the form with the key "health_form" did by its key are settings of every person form (health data, reminders,
  * asked for for events, mail templates, minimum and maximum age); the person page shows only forms that apply.
  */
 class FormSettingsTest extends TestCase
@@ -83,7 +83,7 @@ class FormSettingsTest extends TestCase
         return $child;
     }
 
-    /** An own form that works like the safety sheet, without any key of the code. */
+    /** An own form that works like the health form, without any key of the code. */
     private function ownForm(): Form
     {
         $form = Form::query()->create(['name' => 'Bike check', 'kind' => 'person', 'applies_to' => 'all', 'health_data' => false, 'track_missing' => true, 'sort' => 50]);
@@ -92,10 +92,10 @@ class FormSettingsTest extends TestCase
         return $form->load('fields');
     }
 
-    public function test_the_safety_sheet_is_installed_with_its_settings_and_one_mail_template_for_all_forms(): void
+    public function test_the_health_form_is_installed_with_its_settings_and_one_mail_template_for_all_forms(): void
     {
-        $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
-        $this->assertSame([true, true, 15], [$sheet->health_data, $sheet->track_missing, $sheet->max_age]);
+        $healthForm = Form::query()->where('key', 'health_form')->firstOrFail();
+        $this->assertSame([true, true, 15], [$healthForm->health_data, $healthForm->track_missing, $healthForm->max_age]);
         $general = $this->generalForm()->refresh();
         $this->assertSame([false, false], [$general->health_data, $general->track_missing]);
         $this->assertSame(['form_reminder'], MailTemplate::query()->where('group', 'form')->pluck('key')->all(), 'one template for every form');
@@ -116,7 +116,7 @@ class FormSettingsTest extends TestCase
     }
 
     /**
-     * The case "Felix Admin": an adult without a birth date has the safety sheet as "missing"; once the birth date is entered,
+     * The case "Felix Admin": an adult without a birth date has the health form as "missing"; once the birth date is entered,
      * it no longer applies and is no longer shown. An answer given before is under "Earlier forms".
      */
     public function test_the_person_page_shows_only_forms_that_apply(): void
@@ -124,14 +124,14 @@ class FormSettingsTest extends TestCase
         $this->generalForm();
         $admin = $this->admin();
         $this->actingAs($admin);
-        Livewire::test(ViewPerson::class, ['record' => $admin->getRouteKey()])->assertOk()->assertSee('Safety sheet')->assertDontSee('Earlier forms');
+        Livewire::test(ViewPerson::class, ['record' => $admin->getRouteKey()])->assertOk()->assertSee('Health form')->assertDontSee('Earlier forms');
 
         $admin->update(['birth_date' => '1985-06-01']);
-        Livewire::test(ViewPerson::class, ['record' => $admin->getRouteKey()])->assertOk()->assertDontSee('Safety sheet')->assertSee('General information');
+        Livewire::test(ViewPerson::class, ['record' => $admin->getRouteKey()])->assertOk()->assertDontSee('Health form')->assertSee('General information');
 
-        $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        FormResponse::query()->create(['form_id' => $sheet->id, 'person_id' => $admin->id, 'form_version' => 1, 'values' => ['notes' => 'Likes the lake'], 'changed_keys' => [], 'confirmed_at' => now()]);
-        Livewire::test(ViewPerson::class, ['record' => $admin->getRouteKey()])->assertOk()->assertSee('Earlier forms')->assertSee('Safety sheet');
+        $healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
+        FormResponse::query()->create(['form_id' => $healthForm->id, 'person_id' => $admin->id, 'form_version' => 1, 'values' => ['notes' => 'Likes the lake'], 'changed_keys' => [], 'confirmed_at' => now()]);
+        Livewire::test(ViewPerson::class, ['record' => $admin->getRouteKey()])->assertOk()->assertSee('Earlier forms')->assertSee('Health form');
     }
 
     public function test_saving_a_person_returns_to_its_page(): void
@@ -153,7 +153,7 @@ class FormSettingsTest extends TestCase
         $this->assertContains(['id' => $this->event->id, 'event' => 'Summer camp 2027', 'form' => 'Bike check', 'confirmed' => 0, 'missing' => 1, 'changed' => 0], app(DashboardData::class)->forms());
 
         // The reminder by hand: the general template names the form, with its link and by when it is needed.
-        $result = app(MissingSheets::class)->remind($this->event, array_keys(app(MissingSheets::class)->labels($this->event)));
+        $result = app(MissingForms::class)->remind($this->event, array_keys(app(MissingForms::class)->labels($this->event)));
         $this->assertGreaterThanOrEqual(1, $result['sent']);
         $mail = OutgoingMail::query()->where('mail_template_id', MailTemplate::query()->where('key', 'form_reminder')->value('id'))->where('subject', 'like', '%Bike check%')->firstOrFail();
         $this->assertStringContainsString('Please fill in or confirm “Bike check” – Summer camp 2027', $mail->subject);
@@ -178,7 +178,7 @@ class FormSettingsTest extends TestCase
         $this->travelTo(now()->setTime(19, 0));
         app(Engine::class)->tick();
         $this->assertSame(1, OutgoingMail::query()->where('subject', 'Please do: Bike check')->count(), 'the edited template');
-        $this->assertSame(1, OutgoingMail::query()->where('subject', 'Please do: Safety sheet')->count(), 'for the safety sheet as well');
+        $this->assertSame(1, OutgoingMail::query()->where('subject', 'Please do: Health form')->count(), 'for the health form as well');
         $this->assertTrue(DB::table('automation_subjects')->where('automation_id', $automation->id)->where('subject', 'like', 'form:'.$form->id.':event:%')->exists());
     }
 
@@ -188,7 +188,7 @@ class FormSettingsTest extends TestCase
         $form->fields()->create(['key' => 'pills', 'type' => 'text', 'label' => 'Pills', 'confidential' => true, 'sort' => 20]);
         $child = $this->child('Dune');
         $answers = fn (): array => app(EventLists::class)->build($this->event, 'answers')->headers;
-        $forms = fn (): array => array_column(app(EventFolder::class)->sheets($this->event)[0]['forms'], 'title');
+        $forms = fn (): array => array_column(app(EventFolder::class)->pages($this->event)[0]['forms'], 'title');
         $this->assertSame(['Name', 'Has a helmet'], $answers(), 'ordinary answers for everybody who sees the event');
         $this->assertNotContains('Bike check', $forms());
 
@@ -203,19 +203,19 @@ class FormSettingsTest extends TestCase
 
     public function test_switching_off_health_data_needs_access_to_it(): void
     {
-        $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
-        FormResponse::query()->create(['form_id' => $sheet->id, 'person_id' => Person::factory()->create()->id, 'form_version' => 1, 'values' => [], 'changed_keys' => [], 'confirmed_at' => now()]);
+        $healthForm = Form::query()->where('key', 'health_form')->firstOrFail();
+        FormResponse::query()->create(['form_id' => $healthForm->id, 'person_id' => Person::factory()->create()->id, 'form_version' => 1, 'values' => [], 'changed_keys' => [], 'confirmed_at' => now()]);
         // Somebody without access to health data (no role at all) cannot turn the form into one without health data.
         $this->actingAs(self::loginAddress(Person::factory()->create()->id, 'editor@example.org'));
         $this->expectException(ValidationException::class);
-        $sheet->update(['health_data' => false]);
+        $healthForm->update(['health_data' => false]);
     }
 
     public function test_the_definition_carries_the_settings_by_rest_and_mcp(): void
     {
         $admin = $this->admin();
         $token = ApiToken::issue($admin, 'test', ['people:read', 'settings:write', 'health:write'])['plain'];
-        $definition = $this->withToken($token)->getJson('/api/v1/forms/'.Form::query()->where('key', 'safety_sheet')->value('id').'/definition')->assertOk()->json('data');
+        $definition = $this->withToken($token)->getJson('/api/v1/forms/'.Form::query()->where('key', 'health_form')->value('id').'/definition')->assertOk()->json('data');
         $this->assertSame([true, true, 15], [$definition['health_data'], $definition['track_missing'], $definition['max_age']]);
         $this->assertSame([], array_intersect(['mail_templates', 'send_reminders'], array_keys((array) $definition)));
 
@@ -276,8 +276,8 @@ class FormSettingsTest extends TestCase
     public function test_the_form_editor_hides_the_version_and_collapses_the_fields(): void
     {
         $this->actingAs($this->admin());
-        $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
-        Livewire::test(EditForm::class, ['record' => $sheet->getRouteKey()])->assertOk()->assertFormFieldDoesNotExist('version')
+        $healthForm = Form::query()->where('key', 'health_form')->firstOrFail();
+        Livewire::test(EditForm::class, ['record' => $healthForm->getRouteKey()])->assertOk()->assertFormFieldDoesNotExist('version')
             ->assertFormFieldDoesNotExist('min_age')->assertFormFieldExists('max_age')->assertFormFieldExists('health_data')->assertFormFieldExists('track_missing')
             ->assertFormFieldDoesNotExist('send_reminders')->assertFormFieldDoesNotExist('reminder_template_id');
     }

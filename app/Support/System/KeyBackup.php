@@ -12,7 +12,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Saving the key of the installation. Safety sheets, IBANs and the secrets of the settings are encrypted with the
+ * Saving the key of the installation. Health forms, IBANs and the secrets of the settings are encrypted with the
  * APP_KEY of the file .env, which is not part of the database and therefore not part of a backup. Without the key a
  * backup restores everything except these data – they stay unreadable for good. On the backups page administrators
  * show the key once or download it as a file encrypted with a password of their own, to keep it apart from the

@@ -11,7 +11,7 @@ use Carbon\CarbonInterface;
 use RuntimeException;
 
 /**
- * Event folder: one page per child with emergency contacts and safety sheet, confidential.
+ * Event folder: one page per child with emergency contacts and health form, confidential.
  *
  * DomPDF builds a PDF in memory as a whole, so a folder grows with the camp: in one piece it took more than 30 seconds from
  * about 200 children, and 0.48 asked for 256 MB. Since 0.49 the folder of more than EventFolderJobs::$perBlock children is
@@ -33,7 +33,7 @@ class EventFolder
             throw new RuntimeException((string) __('lists.folder_jobs.too_large', ['max' => EventFolderJobs::$perBlock]));
         }
 
-        return $this->output($event, $this->sheets($event, $only));
+        return $this->output($event, $this->pages($event, $only));
     }
 
     /**
@@ -52,7 +52,7 @@ class EventFolder
 
     /**
      * The pages of some people (a block of the job in the background, 0.49), in the order given; who no longer takes part
-     * or has no safety sheet gets no page. $at: the time in the footer (the same on every page of the file).
+     * or has no health form gets no page. $at: the time in the footer (the same on every page of the file).
      *
      * @param  list<int>  $people
      * @return array{pdf: string|null, pages: int}
@@ -60,31 +60,31 @@ class EventFolder
     public function block(Event $event, array $people, ?CarbonInterface $at = null): array
     {
         $order = array_flip($people);
-        $sheets = $this->sheets($event, null, $people);
-        usort($sheets, fn (array $a, array $b) => ($order[$a['person']->id] ?? 0) <=> ($order[$b['person']->id] ?? 0));
-        $sheets = array_values(array_filter($sheets, function (array $sheet) use (&$order) { // one page per person (two roles: one page)
-            $first = isset($order[$sheet['person']->id]);
-            unset($order[$sheet['person']->id]);
+        $pages = $this->pages($event, null, $people);
+        usort($pages, fn (array $a, array $b) => ($order[$a['person']->id] ?? 0) <=> ($order[$b['person']->id] ?? 0));
+        $pages = array_values(array_filter($pages, function (array $page) use (&$order) { // one page per person (two roles: one page)
+            $first = isset($order[$page['person']->id]);
+            unset($order[$page['person']->id]);
 
             return $first;
         }));
 
-        return ['pdf' => $sheets === [] ? null : $this->output($event, $sheets, $at), 'pages' => count($sheets)];
+        return ['pdf' => $pages === [] ? null : $this->output($event, $pages, $at), 'pages' => count($pages)];
     }
 
-    /** @param  list<array<string, mixed>>  $sheets */
-    private function output(Event $event, array $sheets, ?CarbonInterface $at = null): string
+    /** @param  list<array<string, mixed>>  $pages */
+    private function output(Event $event, array $pages, ?CarbonInterface $at = null): string
     {
-        return Pdf::loadView('pdf.event-folder', ['event' => $event, 'sheets' => $sheets, 'at' => $at ?? now()])->setPaper('a4')->output();
+        return Pdf::loadView('pdf.event-folder', ['event' => $event, 'pages' => $pages, 'at' => $at ?? now()])->setPaper('a4')->output();
     }
 
     /**
      * @param  list<int>|null  $people  only these people (a block of the job in the background)
      * @return list<array{person: Person, contacts: list<array{name: string, relation: string, phone: string}>, forms: list<array{title: string, status: string, fields: list<array{label: string, value: string, changed: bool}>}>}>
      */
-    public function sheets(Event $event, ?Person $only = null, ?array $people = null): array
+    public function pages(Event $event, ?Person $only = null, ?array $people = null): array
     {
-        $sheets = [];
+        $pages = [];
         $healthForms = $this->lists->healthForms(); // once, not once per person
         $participants = $this->lists->participants($event, null, $only !== null ? [(int) $only->id] : $people);
         $read = new ListPeople($event, $participants);
@@ -108,10 +108,10 @@ class EventFolder
                 $forms[] = ['title' => $form->label(), 'status' => (string) __('forms.status.'.$status), 'fields' => $fields];
             }
             if ($forms !== []) {
-                $sheets[] = ['person' => $person, 'contacts' => $read->forms->emergencyContacts($person), 'forms' => $forms];
+                $pages[] = ['person' => $person, 'contacts' => $read->forms->emergencyContacts($person), 'forms' => $forms];
             }
         }
 
-        return $sheets;
+        return $pages;
     }
 }

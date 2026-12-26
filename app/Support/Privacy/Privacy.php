@@ -35,7 +35,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Data protection: what can be deleted for a person and what must be kept, the
- * anonymisation itself, and the retention run for confidential form data (safety sheets, default 7 years after
+ * anonymisation itself, and the retention run for confidential form data (health forms, default 7 years after
  * the person's last event).
  */
 class Privacy

@@ -11,7 +11,7 @@ use App\Models\PersonField;
 trait AnswersChoices
 {
     /**
-     * "Yes, namely: …" of the standard safety sheet (English).
+     * "Yes, namely: …" of the standard health form (English).
      *
      * @return array{option: string, text: string}
      */

@@ -22,7 +22,7 @@ Whoever is a legal guardian and helps in the team sees both.
 
 After logging in you land on the **overview**. From top to bottom it shows what applies to you:
 
-- **Please do**: what is waiting for you – an offered place, open questions about a registration, a missing safety sheet,
+- **Please do**: what is waiting for you – an offered place, open questions about a registration, a missing health form,
   an invoice, a missing address. Every task is a link to where you do it. Urgent things come first, in bold.
 - **Children**: one card per child. Tapping it opens the page of the child.
 - **My data**, **My registrations** (with children: **Own registrations (adults)**) and **Add a child**.
@@ -32,7 +32,7 @@ After logging in you land on the **overview**. From top to bottom it shows what 
 ## The pages of the portal
 
 [Log in](login.md) · [My data](my-data.md) · [Children](children.md) · [Registrations](registrations.md) · [Forms and
-safety sheet](forms.md) · [Emergency contacts](emergency-contacts.md) · [Invoices and payments](invoices.md) ·
+health form](forms.md) · [Emergency contacts](emergency-contacts.md) · [Invoices and payments](invoices.md) ·
 [Expenses](expenses.md) · [The team page](team.md) · [Messages](messages.md) · [Your data: copy and
 deletion](privacy.md) · [Public forms](public-forms.md)
 

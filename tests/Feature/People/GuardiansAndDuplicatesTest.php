@@ -72,16 +72,16 @@ class GuardiansAndDuplicatesTest extends TestCase
         return $person;
     }
 
-    public function test_child_login_from_the_minimum_age_and_read_only_safety_sheet(): void
+    public function test_child_login_from_the_minimum_age_and_read_only_health_form(): void
     {
-        $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        app(Forms::class)->save($sheet, $this->child, ['allergies' => self::yes('Nuts')], $this->guardian);
+        $healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
+        app(Forms::class)->save($healthForm, $this->child, ['allergies' => self::yes('Nuts')], $this->guardian);
         $this->actingAs($this->user)->post(route('portal.child.login', $this->child->public_id), ['email' => 'alex@example.org'])->assertSessionHasErrors('email');
         $this->post(route('portal.child.login', $this->child->public_id), ['email' => 'kim@example.org'])->assertSessionHasNoErrors();
         Mail::assertSent(LoginLinkMail::class);
         $kim = self::loginOf('kim@example.org');
-        $this->actingAs($kim)->get(route('portal.form.edit', [$this->child->public_id, self::formId('safety_sheet')]))->assertOk()->assertSee('Nuts')->assertDontSeeHtml('<textarea');
-        $this->post(route('portal.form.update', [$this->child->public_id, self::formId('safety_sheet')]), ['values' => []])->assertForbidden();
+        $this->actingAs($kim)->get(route('portal.form.edit', [$this->child->public_id, self::formId('health_form')]))->assertOk()->assertSee('Nuts')->assertDontSeeHtml('<textarea');
+        $this->post(route('portal.form.update', [$this->child->public_id, self::formId('health_form')]), ['values' => []])->assertForbidden();
         $this->get(route('portal.child', $this->guardian->public_id))->assertNotFound();
 
         $young = $this->person('Lee', 'Ash', '2016-01-01', null);

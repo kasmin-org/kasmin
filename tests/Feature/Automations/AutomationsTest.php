@@ -303,9 +303,9 @@ class AutomationsTest extends TestCase
         $this->family('Alpha');
         $automation = $this->automation('form_reminders');
         $automation->update(['mode' => 'automatic', 'config' => ['interval_days' => 7, 'max' => 2, 'window_days' => 120]]);
-        $this->assertNotNull(Form::query()->where('key', 'safety_sheet')->first());
+        $this->assertNotNull(Form::query()->where('key', 'health_form')->first());
         $engine = app(Engine::class);
-        $count = fn () => OutgoingMail::query()->where('subject', 'like', '%safety sheet%')->count();
+        $count = fn () => OutgoingMail::query()->where('subject', 'like', '%health form%')->count();
 
         $this->travelTo(now()->setTime(19, 0));
         $engine->tick();
@@ -349,14 +349,14 @@ class AutomationsTest extends TestCase
         $this->assertCount(2, app(Engine::class)->preview($automation, $this->event));
         $run = app(Engine::class)->trigger($automation, 'manual', $this->event, null, $this->board);
         $this->assertSame('done', $run?->status);
-        $mails = OutgoingMail::query()->where('subject', 'like', '%safety sheet%')->get()->keyBy('to_address');
+        $mails = OutgoingMail::query()->where('subject', 'like', '%health form%')->get()->keyBy('to_address');
         $this->assertCount(2, $mails, 'one mail per legal guardian');
         [$toAlex, $toRobin] = [$mails->get('alex@example.org'), $mails->get('robin@example.org')];
         $this->assertNotNull($toAlex);
         $this->assertNotNull($toRobin);
-        $this->assertStringContainsString('the form “Safety sheet” for Kim by', strip_tags((string) $toAlex->html));
+        $this->assertStringContainsString('the form “Health form” for Kim by', strip_tags((string) $toAlex->html));
         $this->assertStringNotContainsString('Sam', (string) $toAlex->html, 'not about a child of another legal guardian');
-        $this->assertStringContainsString('the form “Safety sheet” for Sam and Lou by', strip_tags((string) $toRobin->html));
+        $this->assertStringContainsString('the form “Health form” for Sam and Lou by', strip_tags((string) $toRobin->html));
     }
 
     public function test_before_event_trigger_runs_once_per_event(): void

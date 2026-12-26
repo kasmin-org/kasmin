@@ -22,7 +22,7 @@ return [
     'year_since_birth_invalid' => 'Please choose a year from :from to :to or one of the other choices.',
     'emergency_contacts' => 'Emergency contacts',
     'emergency_hint' => 'The legal guardian comes first automatically. Further contacts are entered by each person; they also apply to its children.',
-    'emergency_person_intro' => 'Your further emergency contacts appear after you on the safety sheet of each of your children. Contacts for one child only (e.g. its other legal guardian) are entered below for that child.',
+    'emergency_person_intro' => 'Your further emergency contacts appear after you on the health form of each of your children. Contacts for one child only (e.g. its other legal guardian) are entered below for that child.',
     'emergency_for_all' => 'For me and all my children', 'emergency_for_child' => 'Only for :name',
     'emergency_child_hint' => 'E.g. the other legal guardian: an emergency contact of the child, without access to the portal.',
     'emergency_own_intro' => 'Who should be called in an emergency? Several contacts are possible.',

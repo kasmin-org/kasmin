@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Configurable person form, e.g. the safety sheet or "general information".
+ * Configurable person form, e.g. the health form or "general information".
  *
  * @property int $id
  * @property string $key

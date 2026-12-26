@@ -9,7 +9,7 @@
                     <span role="status">{{ __('lists.folder_jobs.running', ['block' => $data['block'], 'blocks' => $data['blocks']]) }}</span>
                 @elseif ($data['file_available'])
                     {{ __('lists.folder_jobs.done', ['count' => $data['children'], 'people' => $data['people'], 'until' => $job->expires_at?->isoFormat('L LT')]) }}
-                    @if ($data['without_sheet'] > 0)<span style="opacity:.75">{{ trans_choice('lists.folder_jobs.without_sheet', $data['without_sheet'], ['count' => $data['without_sheet']]) }}</span>@endif
+                    @if ($data['without_health_form'] > 0)<span style="opacity:.75">{{ trans_choice('lists.folder_jobs.without_health_form', $data['without_health_form'], ['count' => $data['without_health_form']]) }}</span>@endif
                 @elseif (in_array($data['status'], ['done', 'expired'], true))
                     {{ __('lists.folder_jobs.expired') }}
                 @else

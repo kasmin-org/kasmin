@@ -15,7 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Forms such as the safety sheet. A form is addressed by its id or its exact name; the fields of a form by
+ * Forms such as the health form. A form is addressed by its id or its exact name; the fields of a form by
  * their key, which is made from the label once and never changes (values and placeholders refer to it). Status: people:read. Values: people:read, but confidential fields only with
  * health:read (writing: health:write); every read of confidential values is logged.
  */

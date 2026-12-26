@@ -83,7 +83,7 @@ steht, aber keine Rolle hat, sieht nichts.
 
 **Die Rechnungsprüfung.** Sie ist für die Prüfer:innen gedacht, die jedes Jahr die Finanzen kontrollieren ([Buchhaltung](../accounting/reports.md)).
 Sie liest Buchungen samt Belegen, Perioden, Berichte, das Berichtspaket und den Export für die Steuerberatung, Rechnungen, Zahlungen,
-Auslagen und das Protokoll der Finanzen. Sie sieht keine Personenseiten, Formulare, Sicherheitsblätter, Mails und Aussendungen, keine
+Auslagen und das Protokoll der Finanzen. Sie sieht keine Personenseiten, Formulare, Gesundheitsbögen, Mails und Aussendungen, keine
 Datenschutzseiten und keine Einstellungen, und sie kann nicht nach Personen suchen. Jedes Öffnen eines Belegs und jeder Export steht im
 Protokoll.
 
@@ -95,7 +95,7 @@ bearbeiten darf. Wer ein Mailkonto ändern kann, könnte den Server umstellen un
 
 ### Wer sieht Gesundheitsdaten?
 
-Gesundheitsdaten sind die Antworten der Formulare mit *Enthält Gesundheitsdaten* (z. B. das Sicherheitsblatt), alle *vertraulichen* Felder, die Notfallkontakte und die vertraulichen Listen einer Veranstaltung samt der Mappe der Veranstaltung ([Listen](../events/lists.md)).
+Gesundheitsdaten sind die Antworten der Formulare mit *Enthält Gesundheitsdaten* (z. B. der Gesundheitsbogen), alle *vertraulichen* Felder, die Notfallkontakte und die vertraulichen Listen einer Veranstaltung samt der Mappe der Veranstaltung ([Listen](../events/lists.md)).
 
 - **Administrator:innen** sehen sie immer.
 - **Alle anderen** nur mit dem Recht *Gesundheitsdaten* in einer ihrer Rollen: *Ansehen* zum Lesen, *Bearbeiten* zum Ändern. Die Rolle *Gesundheitsdaten* hat es von Haus aus, der *Vorstand* nicht.

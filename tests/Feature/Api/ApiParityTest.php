@@ -107,7 +107,7 @@ class ApiParityTest extends TestCase
             if (! str_starts_with($uri, 'api/v1/') || str_starts_with($uri, 'api/v1/public/') || in_array($uri, ['api/v1/me', 'api/v1/imports', 'api/v1/imports/people', 'api/v1/imports/people/preview', 'api/v1/imports/people/families', 'api/v1/imports/{batch}/rollback', 'api/v1/imports/{batch}/continue'], true)) {
                 continue;
             }
-            $path = strtr($uri, ['{person}' => $p, '{event}' => $e, '{key}' => 'participants', '{automation}' => 'waitlist_offers', '{template}' => 'invoice', '{form}' => 'safety_sheet', '{guardian}' => $p, '{type}' => 'member']);
+            $path = strtr($uri, ['{person}' => $p, '{event}' => $e, '{key}' => 'participants', '{automation}' => 'waitlist_offers', '{template}' => 'invoice', '{form}' => 'health_form', '{guardian}' => $p, '{type}' => 'member']);
             $path = (string) preg_replace('/\{[a-z_]+\}/', '1', $path);
             foreach (array_diff($route->methods(), ['HEAD']) as $method) {
                 $paths[] = [$method, '/'.$path];
@@ -218,7 +218,7 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/events', $base + ['installments' => [['label' => 'Fee', 'kind' => 'member']]])->assertUnprocessable()->assertJsonValidationErrors('installments.0.membership_type');
         $this->withToken($token)->postJson('/api/v1/events', $base + ['installments' => [['label' => 'Fee', 'kind' => 'member', 'membership_type' => 'Nobody has this name']]])->assertUnprocessable()->assertJsonValidationErrors('installments.0.membership_type');
         $this->withToken($token)->postJson('/api/v1/events', $base + ['installments' => [['label' => 'Deposit', 'amount' => 100], ['label' => ' deposit ', 'kind' => 'rest']]])->assertUnprocessable()->assertJsonValidationErrors('installments.1.label'); // names are unique in the plan
-        $this->withToken($token)->postJson('/api/v1/events', $base + ['roles' => [['name' => 'Child', 'registration_form' => 'Safety sheet']]])->assertUnprocessable()->assertJsonValidationErrors('roles.0.registration_form');
+        $this->withToken($token)->postJson('/api/v1/events', $base + ['roles' => [['name' => 'Child', 'registration_form' => 'Health form']]])->assertUnprocessable()->assertJsonValidationErrors('roles.0.registration_form');
         $created = $this->withToken($token)->postJson('/api/v1/events', $base + [
             'roles' => [['name' => 'Child', 'capacity' => 20, 'price' => 400, 'registration_form' => 'Camp questions']],
             'sibling_mode' => 'staggered', 'sibling_amount' => 25.5, 'sibling_cap_position' => 3,
@@ -348,7 +348,7 @@ class ApiParityTest extends TestCase
         $event = $this->event();
         $ann = $this->person('Ann', 'Ash');
         $this->participation($event, $ann);
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $ann, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
+        app(Forms::class)->save(Form::query()->where('key', 'health_form')->with('fields')->firstOrFail(), $ann, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
         $url = "/api/v1/events/{$event->public_id}/lists";
         $normal = $this->token(['events:read']);
         $keys = array_column($this->withToken($normal)->getJson($url)->assertOk()->json('data'), 'key');
@@ -681,7 +681,7 @@ class ApiParityTest extends TestCase
         AuditEvent::query()->where('action', 'privacy.data_exported')->latest('id')->limit(1)->delete();
         $child = $this->person('Cleo', 'Ash');
         DB::table('guardianships')->insert(['guardian_id' => $ann->id, 'child_id' => $child->id, 'created_at' => now(), 'updated_at' => now()]);
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $child, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
+        app(Forms::class)->save(Form::query()->where('key', 'health_form')->with('fields')->firstOrFail(), $child, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
         $refused = $this->withToken($read)->getJson($url)->assertForbidden();
         $this->assertStringNotContainsString('Nuts', (string) $refused->getContent());
         $this->assertSame(1, AuditEvent::query()->where('action', 'privacy.data_exported')->count());

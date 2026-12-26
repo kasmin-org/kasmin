@@ -55,5 +55,5 @@ auf der Rechnung offen ([Rechnungen](../money/invoices.md#was-eine-stornierung-d
 ## Verwandte Themen
 
 - [Kinder](children.md)
-- [Formulare und Sicherheitsblatt](forms.md)
+- [Formulare und Gesundheitsbogen](forms.md)
 - [Rechnungen und Zahlungen](invoices.md)

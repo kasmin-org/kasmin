@@ -203,23 +203,23 @@ class FamilySelfServiceTest extends TestCase
         $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($this->guardian, [['description' => 'Camp', 'amount_cents' => 5000]]));
         $invoice->lines()->update(['person_id' => $this->child->id]);
         Consent::query()->create(['person_id' => $this->child->id, 'kind' => 'photos', 'granted' => true, 'text' => 'Photos for the album']);
-        $this->actingAs($this->person)->get('/portal')->assertOk()->assertSee('Please do')->assertSee('Safety sheet of Kim is missing')->assertSee('Pay invoice '.$invoice->number)->assertSee('add your address')->assertSee('AT61 1904 3002 3457 3201')->assertSeeHtml('data:image/png;base64')->assertSee('Safety sheet:');
+        $this->actingAs($this->person)->get('/portal')->assertOk()->assertSee('Please do')->assertSee('Health form of Kim is missing')->assertSee('Pay invoice '.$invoice->number)->assertSee('add your address')->assertSee('AT61 1904 3002 3457 3201')->assertSeeHtml('data:image/png;base64')->assertSee('Health form:');
         $this->get(route('portal.child', $this->child->public_id))->assertSee((string) $invoice->number)->assertSee('Photos for the album');
         $this->post('/portal/profile/address', ['street' => 'Lane 1', 'postal_code' => '1010', 'city' => 'Vienna'])->assertSessionHasNoErrors();
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $this->child, ['swimmer' => 'yes'], $this->guardian);
-        $this->get('/portal')->assertDontSee('Safety sheet of Kim is missing')->assertDontSee('add your address');
+        app(Forms::class)->save(Form::query()->where('key', 'health_form')->with('fields')->firstOrFail(), $this->child, ['swimmer' => 'yes'], $this->guardian);
+        $this->get('/portal')->assertDontSee('Health form of Kim is missing')->assertDontSee('add your address');
     }
 
     public function test_data_export_contains_own_data_only(): void
     {
-        $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        app(Forms::class)->save($sheet, $this->child, ['allergies' => self::yes('Nuts')], $this->guardian);
+        $healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
+        app(Forms::class)->save($healthForm, $this->child, ['allergies' => self::yes('Nuts')], $this->guardian);
         $this->child->forceFill(['street' => 'Garden 2', 'city' => 'Vienna'])->save();
         $stranger = Person::factory()->create(['first_name' => 'Strangername', 'street' => 'Secret lane 3']);
-        app(Forms::class)->save($sheet, $stranger, ['allergies' => self::yes('Secretwasps')], null);
+        app(Forms::class)->save($healthForm, $stranger, ['allergies' => self::yes('Secretwasps')], null);
         $teen = Person::factory()->create(['first_name' => 'Teen', 'birth_date' => now()->subYears(16)->subDay()->toDateString()]);
         $teen->guardians()->attach($this->guardian->id);
-        app(Forms::class)->save($sheet, $teen, ['allergies' => self::yes('Oldallergy')], $this->guardian);
+        app(Forms::class)->save($healthForm, $teen, ['allergies' => self::yes('Oldallergy')], $this->guardian);
         Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $teen->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now(), 'registered_by_id' => $teen->id]);
         $json = (string) $this->actingAs($this->person)->get('/portal/profile/export')->assertOk()->assertHeader('Cache-Control', 'no-store, private')->getContent();
         // The registration the teen made itself is in the copy of its legal guardian: it sees every registration of a minor.

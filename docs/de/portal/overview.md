@@ -22,8 +22,8 @@ Wer erziehungsberechtigt ist und im Team hilft, sieht beides.
 
 Nach der Anmeldung landen Sie auf der **Übersicht**. Von oben nach unten zeigt sie, was für Sie zutrifft:
 
-- **Bitte erledigen**: was auf Sie wartet – ein angebotener Platz, offene Fragen zu einer Anmeldung, ein fehlendes
-  Sicherheitsblatt, eine Rechnung, eine fehlende Adresse. Jede Aufgabe ist ein Link dorthin, wo Sie sie erledigen.
+- **Bitte erledigen**: was auf Sie wartet – ein angebotener Platz, offene Fragen zu einer Anmeldung, ein fehlender
+  Gesundheitsbogen, eine Rechnung, eine fehlende Adresse. Jede Aufgabe ist ein Link dorthin, wo Sie sie erledigen.
   Dringendes steht fett und zuerst.
 - **Kinder**: eine Karte je Kind. Antippen öffnet die Seite des Kindes.
 - **Meine Daten**, **Meine Anmeldungen** (mit Kindern: **Eigene Anmeldungen (Erwachsene)**) und **Kind hinzufügen**.
@@ -33,7 +33,7 @@ Nach der Anmeldung landen Sie auf der **Übersicht**. Von oben nach unten zeigt 
 ## Die Seiten des Portals
 
 [Anmelden](login.md) · [Meine Daten](my-data.md) · [Kinder](children.md) · [Anmeldungen](registrations.md) ·
-[Formulare und Sicherheitsblatt](forms.md) · [Notfallkontakte](emergency-contacts.md) · [Rechnungen und
+[Formulare und Gesundheitsbogen](forms.md) · [Notfallkontakte](emergency-contacts.md) · [Rechnungen und
 Zahlungen](invoices.md) · [Auslagen](expenses.md) · [Die Team-Seite](team.md) · [Nachrichten](messages.md) · [Ihre Daten:
 Kopie und Löschung](privacy.md) · [Öffentliche Formulare](public-forms.md)
 

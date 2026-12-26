@@ -959,9 +959,9 @@ class McpParityTest extends TestCase
         $this->assertSame('Kitchen helpers', $this->tool($token, 'get_group', ['id' => $group])['data']['name'] ?? null);
 
         $ann = $this->person('Ann', 'Ash');
-        $form = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        $form = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
         app(Forms::class)->save($form, $ann, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
-        $arguments = ['id' => $ann->public_id, 'form' => 'Safety sheet'];
+        $arguments = ['id' => $ann->public_id, 'form' => 'Health form'];
 
         // "Non-confidential data": the health scopes of the token do not count via MCP.
         $read = $this->callTool($token, 'get_person_form', $arguments)->assertOk();
@@ -996,7 +996,7 @@ class McpParityTest extends TestCase
         $event = $this->event();
         $ann = $this->person('Ann', 'Ash');
         $this->participation($event, $ann);
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $ann, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
+        app(Forms::class)->save(Form::query()->where('key', 'health_form')->with('fields')->firstOrFail(), $ann, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
         $token = $this->token(['events:read', 'health:read']);
         $id = $event->public_id;
 
@@ -1119,7 +1119,7 @@ class McpParityTest extends TestCase
         // Answers to confidential questions of a child the person is a legal guardian of.
         $child = $this->person('Cleo', 'Ash');
         $child->guardians()->attach($ann->id);
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $child, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
+        app(Forms::class)->save(Form::query()->where('key', 'health_form')->with('fields')->firstOrFail(), $child, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
         $refused = $this->callTool($read, 'export_person_data', $arguments);
         $this->assertTrue((bool) $refused->json('result.isError'));
         $this->assertStringContainsString('HTTP 403', (string) $refused->json('result.content.0.text'));

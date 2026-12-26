@@ -60,12 +60,12 @@ class MailTextsTest extends TestCase
     {
         app(Defaults::class)->install('de');
         $event = Event::query()->create(['title' => 'Sommerlager', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
-        $form = Form::query()->create(['name' => 'Sicherheitsblatt', 'kind' => 'person']);
+        $form = Form::query()->create(['name' => 'Gesundheitsbogen', 'kind' => 'person']);
         $children = array_map(fn (string $name) => Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => '2016-01-01']), ['Ann', 'Ben', 'Cleo']);
         $three = strip_tags((string) app(Composer::class)->queue('form_reminder', $this->guardian(), ['event' => $event, 'form' => $form, 'children' => $children])?->html);
-        $this->assertStringContainsString('„Sicherheitsblatt“ für Ann, Ben und Cleo', $three);
+        $this->assertStringContainsString('„Gesundheitsbogen“ für Ann, Ben und Cleo', $three);
         $one = strip_tags((string) app(Composer::class)->queue('form_reminder', $this->guardian(), ['event' => $event, 'form' => $form, 'children' => [$children[0]]])?->html);
-        $this->assertStringContainsString('„Sicherheitsblatt“ für Ann bis', $one);
+        $this->assertStringContainsString('„Gesundheitsbogen“ für Ann bis', $one);
     }
 
     /** An adult who fills in its own form is not told "für <own name>". */
@@ -73,15 +73,15 @@ class MailTextsTest extends TestCase
     {
         app(Defaults::class)->install('de');
         $event = Event::query()->create(['title' => 'Wanderung', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-01 16:00', 'status' => 'open']);
-        $form = Form::query()->create(['name' => 'Sicherheitsblatt', 'kind' => 'person']);
+        $form = Form::query()->create(['name' => 'Gesundheitsbogen', 'kind' => 'person']);
         $adult = $this->guardian();
         $html = strip_tags((string) app(Composer::class)->queue('form_reminder', $adult, ['event' => $event, 'form' => $form, 'children' => [$adult]])?->html);
-        $this->assertStringContainsString('brauchen wir das Formular „Sicherheitsblatt“ bis', $html);
+        $this->assertStringContainsString('brauchen wir das Formular „Gesundheitsbogen“ bis', $html);
         $this->assertStringNotContainsString('für Kim', $html);
         // A legal guardian who is a participant too still reads the names.
         $child = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => '2016-01-01']);
         $both = strip_tags((string) app(Composer::class)->queue('form_reminder', $adult, ['event' => $event, 'form' => $form, 'children' => [$adult, $child]])?->html);
-        $this->assertStringContainsString('„Sicherheitsblatt“ für Kim und Ann bis', $both);
+        $this->assertStringContainsString('„Gesundheitsbogen“ für Kim und Ann bis', $both);
     }
 
     public function test_the_sign_up_mail_addresses_adults_with_their_full_name(): void

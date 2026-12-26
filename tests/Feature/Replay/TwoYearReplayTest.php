@@ -48,7 +48,7 @@ use Throwable;
  * Replay of two camp years, day by day, as a real organisation lived them: families sign up and register, those who
  * come back come along into the copy for the next year, deposits and balances are invoiced on the real dates and paid on the real dates,
  * some leave before or after paying, some never pay, the team takes part, the bus is too small, groups and rooms are
- * made, safety sheets are confirmed, the camp is closed, a weekend for adults happens in between.
+ * made, health forms are confirmed, the camp is closed, a weekend for adults happens in between.
  *
  * Every day the scheduler commands run and open approvals are given. The test does not stop at the first problem:
  * it collects failed automations, failed mails, errors and texts that were not filled in, and fails at the end with
@@ -255,11 +255,11 @@ class TwoYearReplayTest extends TestCase
             if ($camp->lte(Carbon::parse(ReplayData::option('KASMIN_REPLAY_UNTIL', '2026-11-25')))) {
                 $this->on($camp->copy()->subDays(80)->toDateString(), fn () => $this->team($year));
                 foreach ($coming as $n => $id) {
-                    // Two thirds confirm the safety sheet by themselves, the rest after reminders, two not at all.
+                    // Two thirds confirm the health form by themselves, the rest after reminders, two not at all.
                     if ($n % 3 !== 0) {
-                        $this->on($camp->copy()->subDays(70 - $n % 20)->toDateString(), fn () => $this->safetySheet($year, (string) $id));
+                        $this->on($camp->copy()->subDays(70 - $n % 20)->toDateString(), fn () => $this->healthForm($year, (string) $id));
                     } elseif ($n > 3) {
-                        $this->on($camp->copy()->subDays(20 - $n % 8)->toDateString(), fn () => $this->safetySheet($year, (string) $id));
+                        $this->on($camp->copy()->subDays(20 - $n % 8)->toDateString(), fn () => $this->healthForm($year, (string) $id));
                     }
                 }
                 $this->on($camp->copy()->subDays(30)->toDateString(), fn () => $this->bus($year));
@@ -499,18 +499,18 @@ class TwoYearReplayTest extends TestCase
         return $this->people[$adult['id']] = $person;
     }
 
-    private function safetySheet(int $year, string $id): void
+    private function healthForm(int $year, string $id): void
     {
         $person = $this->people[$id] ?? null;
         if ($person === null || ! Participation::query()->where('event_id', $this->camps[$year]->id)->where('person_id', $person->id)->whereIn('status', ['registered', 'confirmed'])->exists()) {
             return;
         }
-        $form = Form::query()->where('key', 'safety_sheet')->firstOrFail();
+        $form = Form::query()->where('key', 'health_form')->firstOrFail();
         if (in_array(app(Forms::class)->status($form, $person), ['not_applicable', 'confirmed'], true)) {
-            return; // above the age limit of the sheet, or confirmed already
+            return; // above the age limit of the form, or confirmed already
         }
         $this->guardianLogsIn($this->families[$this->source[$id]['family']]);
-        $url = '/portal/children/'.$person->public_id.'/forms/'.self::formId('safety_sheet');
+        $url = '/portal/children/'.$person->public_id.'/forms/'.self::formId('health_form');
         $this->get($url)->assertOk();
         $status = app(Forms::class)->status($form, $person);
         if ($status === 'confirmed') {
@@ -526,7 +526,7 @@ class TwoYearReplayTest extends TestCase
             'photos_internal' => 'yes', 'photos_public' => $n % 3 === 0 ? 'no' : 'yes',
         ]])->assertSessionHasNoErrors()->assertRedirect();
         $this->post('/logout');
-        $this->check(app(Forms::class)->status($form, $person) === 'confirmed', "safety sheet of {$id} for {$year} is ".app(Forms::class)->status($form, $person));
+        $this->check(app(Forms::class)->status($form, $person) === 'confirmed', "health form of {$id} for {$year} is ".app(Forms::class)->status($form, $person));
     }
 
     /** The bus is three seats too small: one child and as many adults as needed come another way. */

@@ -30,7 +30,7 @@ class YearSinceBirthTest extends TestCase
     use AnswersChoices;
     use RefreshDatabase;
 
-    private Form $sheet;
+    private Form $healthForm;
 
     protected function setUp(): void
     {
@@ -38,7 +38,7 @@ class YearSinceBirthTest extends TestCase
         $this->travelTo(Carbon::parse('2026-06-15 10:00'));
         app()->setLocale('en');
         app(Defaults::class)->install('en');
-        $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        $this->healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
     }
 
     private function child(?string $birthDate = '2007-11-30'): Person
@@ -48,7 +48,7 @@ class YearSinceBirthTest extends TestCase
 
     private function tetanus(): FormField
     {
-        return $this->sheet->fields->firstWhere('key', 'tetanus') ?? $this->fail('the sheet has no tetanus');
+        return $this->healthForm->fields->firstWhere('key', 'tetanus') ?? $this->fail('the form has no tetanus');
     }
 
     /** @return array<int|string, string> */
@@ -97,7 +97,7 @@ class YearSinceBirthTest extends TestCase
     {
         $this->assertSame(YearSinceBirth::TYPE, $this->tetanus()->type);
         $child = $this->child();
-        $valid = fn (mixed $value, ?Person $person) => validator(['values' => ['tetanus' => $value]], array_intersect_key(app(Forms::class)->rules($this->sheet, $person), ['values.tetanus' => 1]))->passes();
+        $valid = fn (mixed $value, ?Person $person) => validator(['values' => ['tetanus' => $value]], array_intersect_key(app(Forms::class)->rules($this->healthForm, $person), ['values.tetanus' => 1]))->passes();
         foreach (['2007', 2016, ['year' => 2026], 'Unknown', 'no', self::chosen($this->tetanus(), 'No')] as $ok) {
             $this->assertTrue($valid($ok, $child), (string) json_encode($ok));
         }
@@ -111,9 +111,9 @@ class YearSinceBirthTest extends TestCase
         $this->assertFalse($valid('2027', null));
         // One form is stored, however the year was given; a number is a year, never the id of a choice.
         foreach ([2016, '2016', ['year' => '2016']] as $given) {
-            $this->assertSame(['year' => 2016], app(Forms::class)->normalise($this->sheet, ['tetanus' => $given], $child)['tetanus']);
+            $this->assertSame(['year' => 2016], app(Forms::class)->normalise($this->healthForm, ['tetanus' => $given], $child)['tetanus']);
         }
-        $this->assertSame(self::chosen($this->tetanus(), 'Unknown'), app(Forms::class)->normalise($this->sheet, ['tetanus' => 'unknown'], $child)['tetanus']);
+        $this->assertSame(self::chosen($this->tetanus(), 'Unknown'), app(Forms::class)->normalise($this->healthForm, ['tetanus' => 'unknown'], $child)['tetanus']);
     }
 
     public function test_the_portal_offers_the_years_and_shows_the_stored_answer_with_the_age(): void
@@ -123,9 +123,9 @@ class YearSinceBirthTest extends TestCase
         $user = self::loginAddress($guardian->id, 'robin@example.org');
         $child = $this->child('2016-03-03');
         app(Guardianships::class)->add($child, $guardian, 'test');
-        $url = '/portal/children/'.$child->public_id.'/forms/'.$this->sheet->id;
+        $url = '/portal/children/'.$child->public_id.'/forms/'.$this->healthForm->id;
         $this->actingAs($user)->get($url)->assertOk()->assertSeeHtml('<option value="2019" >2019 (Vincent was 3 years old)</option>')->assertSeeHtml('<option value="choice-'.self::chosen($this->tetanus(), 'Unknown')['option'].'" >Unknown</option>')->assertDontSeeHtml('<option value="2015"');
-        app(Forms::class)->save($this->sheet, $child, ['tetanus' => '2019', 'tbe' => 'no'], $guardian);
+        app(Forms::class)->save($this->healthForm, $child, ['tetanus' => '2019', 'tbe' => 'no'], $guardian);
         $this->get($url)->assertSeeHtml('<option value="2019" selected>2019 (Vincent was 3 years old)</option>');
 
         $field = $this->tetanus();
@@ -139,8 +139,8 @@ class YearSinceBirthTest extends TestCase
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->actingAs(self::loginAddress($person->id, 'admin@example.org'));
-        Livewire::test(EditForm::class, ['record' => $this->sheet->id])->assertOk()->call('save')->assertHasNoFormErrors();
-        $this->assertSame(YearSinceBirth::TYPE, FormField::query()->where('form_id', $this->sheet->id)->where('key', 'tbe')->value('type'));
+        Livewire::test(EditForm::class, ['record' => $this->healthForm->id])->assertOk()->call('save')->assertHasNoFormErrors();
+        $this->assertSame(YearSinceBirth::TYPE, FormField::query()->where('form_id', $this->healthForm->id)->where('key', 'tbe')->value('type'));
         $this->assertSame('Year since birth (e.g. vaccinations)', __('admin.form.types.year_since_birth'));
 
         $definition = ['format' => FormDefinitions::FORMAT, 'kind' => 'person', 'name' => 'Vaccinations', 'fields' => [
@@ -160,14 +160,14 @@ class YearSinceBirthTest extends TestCase
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $token = ApiToken::issue(self::loginAddress($admin->id, 'admin@example.org'), 't', ['people:read', 'people:write', 'health:read', 'health:write'])['plain'];
         $child = $this->child('2016-03-03');
-        $url = '/api/v1/people/'.$child->public_id.'/forms/'.Form::query()->where('key', 'safety_sheet')->sole()->id;
+        $url = '/api/v1/people/'.$child->public_id.'/forms/'.Form::query()->where('key', 'health_form')->sole()->id;
         $this->withToken($token)->patchJson($url, ['values' => ['tetanus' => '2015']])->assertUnprocessable();
         // A choice by its label; another word is refused.
         $this->withToken($token)->patchJson($url, ['values' => ['tetanus' => 'nein']])->assertUnprocessable();
         $this->withToken($token)->patchJson($url, ['values' => ['tbe' => 'no']])->assertOk();
         $this->withToken($token)->patchJson($url, ['values' => ['tetanus' => 2019]])->assertOk();
         $shown = $this->withToken($token)->getJson($url)->assertOk()->json('data.values');
-        $tbe = $this->sheet->fields->firstWhere('key', 'tbe') ?? $this->fail('no field');
+        $tbe = $this->healthForm->fields->firstWhere('key', 'tbe') ?? $this->fail('no field');
         $this->assertEquals(['tetanus' => ['year' => 2019], 'tbe' => self::chosen($tbe, 'No') + ['label' => 'No']], $shown);
         // What was read is taken back as it is.
         $this->withToken($token)->patchJson($url, ['values' => $shown])->assertOk();

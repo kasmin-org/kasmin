@@ -22,7 +22,7 @@ return [
     'year_since_birth_invalid' => 'Bitte wählen Sie ein Jahr von :from bis :to oder eine der anderen Möglichkeiten.',
     'emergency_contacts' => 'Notfallkontakte',
     'emergency_hint' => 'Die erziehungsberechtigte Person steht automatisch an erster Stelle. Weitere Kontakte trägt jede Person selbst ein; sie gelten auch für ihre Kinder.',
-    'emergency_person_intro' => 'Ihre weiteren Notfallkontakte erscheinen nach Ihnen auf dem Sicherheitsblatt jedes Ihrer Kinder. Kontakte nur für ein Kind (z. B. die andere erziehungsberechtigte Person) tragen Sie unten bei diesem Kind ein.',
+    'emergency_person_intro' => 'Ihre weiteren Notfallkontakte erscheinen nach Ihnen auf dem Gesundheitsbogen jedes Ihrer Kinder. Kontakte nur für ein Kind (z. B. die andere erziehungsberechtigte Person) tragen Sie unten bei diesem Kind ein.',
     'emergency_for_all' => 'Für mich und alle meine Kinder', 'emergency_for_child' => 'Nur für :name',
     'emergency_child_hint' => 'Z. B. die andere erziehungsberechtigte Person: ein Notfallkontakt des Kindes, ohne Zugang zum Portal.',
     'emergency_own_intro' => 'Wer soll im Notfall angerufen werden? Mehrere Kontakte sind möglich.',

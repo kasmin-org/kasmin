@@ -22,7 +22,7 @@ call the REST API, so MCP can never do more than REST.
 | Webhooks | yes | yes | part (list, rename, events, switch, delete) | creating, address and secret are not for an assistant |
 | API tokens, system status, backups, updates, saving the key | yes | no | no | deliberately interface only |
 | Settings that delete data or redirect money, mail or logins | yes | read at most | no | [interface only](rest.md#settings-only-in-the-admin-interface) |
-| Portal (own data, children, safety sheet) | yes | no | no | the API is for administrative use only |
+| Portal (own data, children, health form) | yes | no | no | the API is for administrative use only |
 
 ## Things to know
 

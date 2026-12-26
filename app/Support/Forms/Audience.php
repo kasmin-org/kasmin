@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Whom a person form is for and who fills it in (0.34). A person with a running legal guardian is a child: its legal
  * guardians fill in its forms, the child itself only reads them. Everybody else – adults, and everybody while
- * children and legal guardians are not used – fills in its own forms in the portal, the safety sheet included.
+ * children and legal guardians are not used – fills in its own forms in the portal, the health form included.
  *
  * Per form: "children" (only people with a running legal guardian), "adults" (only people without one), "all", or
  * "groups" (only the members of the groups of the form, today). The age limit of a form ("applies until age")

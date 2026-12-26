@@ -4,7 +4,7 @@
 
 Kasmin sichert Ihre Datenbank jede Nacht. Damit ein Server-Ausfall Sie nicht um alle Daten bringt, brauchen Sie zusätzlich zwei Dinge: eine **Kopie außerhalb des Servers** und den **Schlüssel der Installation**, getrennt aufbewahrt.
 
-Der Schlüssel (die Zeile `APP_KEY=…` in der Datei `.env`, in Docker eine Variable oder eine Datei im Volume `storage`) verschlüsselt, was niemand lesen darf, der nur die Datenbank hat: Sicherheitsblätter mit Gesundheitsdaten, IBANs und die Passwörter der Einstellungen. Er steht **absichtlich in keiner Sicherung**.
+Der Schlüssel (die Zeile `APP_KEY=…` in der Datei `.env`, in Docker eine Variable oder eine Datei im Volume `storage`) verschlüsselt, was niemand lesen darf, der nur die Datenbank hat: Gesundheitsbögen mit Gesundheitsdaten, IBANs und die Passwörter der Einstellungen. Er steht **absichtlich in keiner Sicherung**.
 
 ```text
 Sicherung der Datenbank + Schlüssel  →  alles lesbar
@@ -26,7 +26,7 @@ Nicht in der Sicherung sind außerdem **hochgeladene Dateien**: Belege, PDFs von
 
 ## Beispiel
 
-Der Server des Sportvereins Beispieltal mit 240 Personen fällt aus. Die nächtlichen Sicherungen liegen in einer Nextcloud. Auf einem neuen Server stellt die Sicherung 240 Personen, 3 Jahre Veranstaltungen und 1.150 Rechnungen wieder her. Ohne den alten Schlüssel wären die 180 Sicherheitsblätter, die 35 IBANs und das Passwort des Mailkontos nicht lesbar: Alle Familien müssten die Blätter neu ausfüllen. Mit dem gesicherten Schlüssel liest die neue Installation alles wie vorher. Die gescannten Belege kommen nur zurück, wenn der Verein auch den Ordner mit den Uploads kopiert hat.
+Der Server des Sportvereins Beispieltal mit 240 Personen fällt aus. Die nächtlichen Sicherungen liegen in einer Nextcloud. Auf einem neuen Server stellt die Sicherung 240 Personen, 3 Jahre Veranstaltungen und 1.150 Rechnungen wieder her. Ohne den alten Schlüssel wären die 180 Gesundheitsbögen, die 35 IBANs und das Passwort des Mailkontos nicht lesbar: Alle Familien müssten die Bögen neu ausfüllen. Mit dem gesicherten Schlüssel liest die neue Installation alles wie vorher. Die gescannten Belege kommen nur zurück, wenn der Verein auch den Ordner mit den Uploads kopiert hat.
 
 ## So geht’s
 
@@ -92,7 +92,7 @@ Das Wiederherstellen ersetzt **alles** in der Datenbank. Der aktuelle Stand wird
 3. Wählen Sie *Eine Sicherung dieses Servers* oder laden Sie eine Datei hoch (`.sql.gz` oder eine verschlüsselte `.enc` mit ihrer Passphrase).
 4. Tippen Sie zur Bestätigung das Wort *wiederherstellen* und klicken Sie **Datenbank durch diese Sicherung ersetzen**.
 5. Melden Sie sich neu an. Ist die Sicherung älter als die installierte Version, startet eine Person mit Administrationsrechten das Upgrade wie gewohnt ([Aktualisieren](upgrading.md)).
-6. Prüfen Sie, ob sich ein Sicherheitsblatt öffnen lässt.
+6. Prüfen Sie, ob sich ein Gesundheitsbogen öffnen lässt.
 
 Kasmin prüft vorher die ganze Datei: Sie muss eine vollständige Sicherung von Kasmin sein. Eine von Hand bearbeitete Datei kann abgelehnt werden. Eine Sicherung einer Version vor 0.66 wird abgelehnt ([Aktualisieren](upgrading.md#wichtig-version-066-braucht-eine-neue-installation)). In einer Datenbank, die Sie mit anderen Anwendungen teilen, ersetzt Kasmin nur seine eigenen Tabellen ([Datenbank](technical/database.md#sicherungen-und-wiederherstellen-in-einer-geteilten-datenbank)).
 

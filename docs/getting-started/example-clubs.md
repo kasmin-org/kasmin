@@ -46,7 +46,7 @@ Uses: memberships, custom fields, invoices, [supplier invoices](../money/organis
 
 A summer camp for **120 children** aged 8 to 13, from 31 July to 7 August 2027, with 25 staff members. The camp leader is
 Julia Steiner. The price is 340.00 €: a deposit of 100.00 € at registration, the rest in June. Siblings get a discount.
-When all places are taken, further children go on the waiting list. Every family fills in the safety sheet with health
+When all places are taken, further children go on the waiting list. Every family fills in the health form with health
 data; before the camp only who may see health data gets the lists of allergies and medication ([Who sees health data?](../administration/roles.md#who-sees-health-data)).
 
 Uses: [events](../events/events.md) with [registration and waiting list](../events/registration.md),

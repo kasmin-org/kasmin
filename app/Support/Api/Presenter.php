@@ -26,7 +26,7 @@ use App\Support\People\RuleInput;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Plain arrays for the REST API and MCP. Confidential data (safety sheets, health) is never included here; it has
+ * Plain arrays for the REST API and MCP. Confidential data (health forms, health) is never included here; it has
  * its own scope and endpoints.
  */
 class Presenter

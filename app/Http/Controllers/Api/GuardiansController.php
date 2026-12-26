@@ -81,7 +81,7 @@ class GuardiansController extends ApiController
     }
 
     /**
-     * The emergency contacts of a person as on its safety sheet (all: the legal guardian first, then the further contacts
+     * The emergency contacts of a person as on its health form (all: the legal guardian first, then the further contacts
      * of the person and of its legal guardian) and the further contacts the person entered itself (own).
      */
     public function emergencyContacts(string $person): JsonResponse

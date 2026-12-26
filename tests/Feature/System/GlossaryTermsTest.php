@@ -99,6 +99,20 @@ class GlossaryTermsTest extends TestCase
         $this->assertSame(['Submissions to review', 'Assign payments', 'Registrations'], [$en('dashboard.todo.submissions'), $en('dashboard.todo.unmatched_payments'), $en('admin.event.participants')]);
     }
 
+    /** The health form has this one name, also in texts that come in from elsewhere. */
+    public function test_the_health_form_has_no_other_name(): void
+    {
+        $old = '/sicherheitsbl|notfallbl|sicherheitsformular|sicherheitsb(o|ö)g|safety(%20|[\s_+-])*(sheet|form)/i';
+        $released = preg_split('/^## \[\d/m', (string) file_get_contents(base_path('CHANGELOG.md')), 2);
+        $this->assertIsArray($released);
+        $this->assertDoesNotMatchRegularExpression($old, $released[0], 'CHANGELOG.md, not yet released');
+        foreach (['app', 'database', 'docs', 'installer', 'lang', 'resources', 'routes'] as $folder) {
+            foreach (File::allFiles(base_path($folder)) as $file) {
+                $this->assertDoesNotMatchRegularExpression($old, $file->getRelativePathname()."\n".$file->getContents(), $folder.'/'.$file->getRelativePathname());
+            }
+        }
+    }
+
     public function test_the_dashboard_opens_the_mail_log_filtered_to_the_undeliverable_mails(): void
     {
         app(Defaults::class)->install('de');

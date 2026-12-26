@@ -38,19 +38,19 @@ use Tests\TestCase;
 /**
  * Field types, formats, confirmation period, mails, reminders, webhook, exchange of forms.
  */
-class SafetySheetCompleteTest extends TestCase
+class HealthFormCompleteTest extends TestCase
 {
     use AnswersChoices;
     use RefreshDatabase;
 
-    private Form $sheet;
+    private Form $healthForm;
 
     protected function setUp(): void
     {
         parent::setUp();
         app()->setLocale('en');
         app(Defaults::class)->install('en');
-        $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        $this->healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
     }
 
     /** @return array{0: Person, 1: Person, 2: Person} login (the legal guardian), legal guardian, child */
@@ -146,13 +146,13 @@ class SafetySheetCompleteTest extends TestCase
     public function test_co_insured_with_is_a_name_and_a_number_checked_like_that_of_the_child(): void
     {
         // Whoever the child is insured with need not be in Kasmin: a name and a number, both confidential.
-        $this->sheet->delete();
+        $this->healthForm->delete();
         Settings::set('organisation_country', 'AT');
         app(FormDefaults::class)->install(camp: true);
-        $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        $this->healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
         [$user, , $child] = $this->family();
-        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
-        $fields = $this->sheet->fields->keyBy('key');
+        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('health_form');
+        $fields = $this->healthForm->fields->keyBy('key');
         $this->assertSame(['text', 'text'], [$fields['co_insured_with']->type, $fields['co_insured_number']->type]);
         $this->assertTrue($fields['co_insured_with']->isConfidential() && $fields['co_insured_number']->isConfidential());
         $this->assertSame(['format' => 'at_social_insurance'], $fields['co_insured_number']->options);
@@ -160,7 +160,7 @@ class SafetySheetCompleteTest extends TestCase
         $this->actingAs($user)->post($url, ['values' => ['co_insured_with' => 'Robin Example', 'co_insured_number' => '1237010181'] + $this->answers()])
             ->assertSessionHasErrors('values.co_insured_number');
         $this->post($url, ['values' => ['co_insured_with' => 'Robin Example', 'co_insured_number' => '1237010180'] + $this->answers()])->assertSessionHasNoErrors();
-        $values = app(Forms::class)->current($this->sheet, $child)->values ?? [];
+        $values = app(Forms::class)->current($this->healthForm, $child)->values ?? [];
         $this->assertSame(['Robin Example', '1237010180'], [$values['co_insured_with'] ?? null, $values['co_insured_number'] ?? null]);
         $this->get($url)->assertOk()->assertSeeHtml('value="Robin Example"');
     }
@@ -168,26 +168,26 @@ class SafetySheetCompleteTest extends TestCase
     public function test_vaccinations_offer_the_choices_of_the_field_before_the_years(): void
     {
         [$user, , $child] = $this->family();
-        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
-        $tbe = $this->sheet->fields->firstWhere('key', 'tbe') ?? $this->fail('no field');
+        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('health_form');
+        $tbe = $this->healthForm->fields->firstWhere('key', 'tbe') ?? $this->fail('no field');
         $unknown = self::chosen($tbe, 'Unknown');
         $this->actingAs($user)->get($url)->assertSeeHtml('<option value="choice-'.$unknown['option'].'" >Unknown</option>');
         $this->post($url, ['values' => ['tetanus' => '2024', 'tbe' => 'choice-'.$unknown['option']] + $this->answers()])->assertSessionHasNoErrors();
-        $values = app(Forms::class)->current($this->sheet, $child)->values ?? [];
+        $values = app(Forms::class)->current($this->healthForm, $child)->values ?? [];
         $this->assertSame([['year' => 2024], $unknown], [$values['tetanus'], $values['tbe']]);
         $this->get($url)->assertSeeHtml('<option value="choice-'.$unknown['option'].'" selected>Unknown</option>');
     }
 
     public function test_default_form_has_carriers_and_number_format_of_the_country(): void
     {
-        $this->assertSame('text', $this->sheet->fields->firstWhere('key', 'insurance_carrier')?->type);
-        $this->sheet->delete();
+        $this->assertSame('text', $this->healthForm->fields->firstWhere('key', 'insurance_carrier')?->type);
+        $this->healthForm->delete();
         Settings::set('organisation_country', 'AT');
         app(FormDefaults::class)->install(camp: true);
-        $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        $carriers = $sheet->fields->firstWhere('key', 'insurance_carrier')?->choices;
+        $healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
+        $carriers = $healthForm->fields->firstWhere('key', 'insurance_carrier')?->choices;
         $this->assertSame(['ÖGK', 'Other, namely:', true], [$carriers?->first()?->label, $carriers?->last()?->label, $carriers?->last()?->with_text]);
-        $this->assertSame('at_social_insurance', $sheet->fields->firstWhere('key', 'insurance_number')->options['format'] ?? null);
+        $this->assertSame('at_social_insurance', $healthForm->fields->firstWhere('key', 'insurance_number')->options['format'] ?? null);
     }
 
     public function test_the_legal_guardian_is_the_first_emergency_contact_of_each_child(): void
@@ -208,14 +208,14 @@ class SafetySheetCompleteTest extends TestCase
     public function test_an_emergency_contact_without_phone_shows_its_e_mail_address(): void
     {
         // The upgrade made the other legal guardian an emergency contact with its e-mail address, also when
-        // Kasmin had no phone number of it. The safety sheet in the portal said "no phone number on file", the
+        // Kasmin had no phone number of it. The health form in the portal said "no phone number on file", the
         // event folder showed nothing, and a contact without a relation showed "()".
         [$user, $guardian, $child] = $this->family();
         $child->emergencyContacts()->create(['name' => 'Sam Second', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org', 'sort' => 0]);
         $child->emergencyContacts()->create(['name' => 'Gran', 'relation' => null, 'phone' => '+43 1', 'sort' => 1]);
-        $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'))->assertOk()->assertSeeHtml('value="Sam Second"')->assertSeeHtml('value="sam@example.org"')->assertSeeHtml('value="Gran"')->assertDontSee('Gran ()');
-        // The missing phone number is asked for when the sheet is confirmed.
-        $this->post('/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'), ['values' => $this->answers(), 'contacts_shown' => '1', 'contacts' => [
+        $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/'.self::formId('health_form'))->assertOk()->assertSeeHtml('value="Sam Second"')->assertSeeHtml('value="sam@example.org"')->assertSeeHtml('value="Gran"')->assertDontSee('Gran ()');
+        // The missing phone number is asked for when the form is confirmed.
+        $this->post('/portal/children/'.$child->public_id.'/forms/'.self::formId('health_form'), ['values' => $this->answers(), 'contacts_shown' => '1', 'contacts' => [
             ['name' => 'Sam Second', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org', 'all' => '0'],
         ]])->assertSessionHasErrors('contacts.0.phone');
     }
@@ -223,16 +223,16 @@ class SafetySheetCompleteTest extends TestCase
     public function test_confirmation_period_per_event(): void
     {
         [, , $child] = $this->family();
-        app(Forms::class)->save($this->sheet, $child, $this->answers(), null);
+        app(Forms::class)->save($this->healthForm, $child, $this->answers(), null);
         $event = $this->event($child, 60);
         $seen = [];
         $look = function () use (&$seen, $child): void {
-            $seen[] = app(Forms::class)->status($this->sheet, $child);
+            $seen[] = app(Forms::class)->status($this->healthForm, $child);
         };
         $look(); // the period has not started yet
         $this->travelTo($event->starts_at->copy()->subDays(59));
         $look();
-        app(Forms::class)->save($this->sheet, $child, $this->answers(), null);
+        app(Forms::class)->save($this->healthForm, $child, $this->answers(), null);
         $look();
         $this->travelTo($event->ends_at->copy()->addDay());
         $look();
@@ -242,11 +242,11 @@ class SafetySheetCompleteTest extends TestCase
     public function test_the_portal_says_that_the_sheet_is_saved_and_no_mail_carries_it(): void
     {
         [$user, , $child] = $this->family();
-        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
+        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('health_form');
         // No mail after a form (0.66): health data stays in the portal, also for who asks for a summary as before.
         $this->actingAs($user)->get($url)->assertOk()->assertDontSeeHtml('name="summary"');
         $this->post($url, ['values' => $this->answers(), 'summary' => 'without_numbers'])->assertSessionHasNoErrors()
-            ->assertSessionHas('status', __('forms.saved', ['form' => $this->sheet->label()]));
+            ->assertSessionHas('status', __('forms.saved', ['form' => $this->healthForm->label()]));
         $this->assertSame(0, OutgoingMail::query()->count());
         $this->assertFalse(AuditEvent::query()->where('action', 'form.summary_sent')->exists());
     }
@@ -258,7 +258,7 @@ class SafetySheetCompleteTest extends TestCase
         $this->login('leader')->roleAssignments()->toBase()->update(['event_id' => $event->id]);
         $key = 'family:'.Families::key($child->id);
         $page = Livewire::test(EventListsPage::class, ['record' => $event->id])->set('list', 'missing')->assertSee('Kim Example')->set('selected', [$key])->call('remind');
-        $this->assertSame(1, OutgoingMail::query()->where('person_id', $guardian->id)->where('subject', 'like', '%“Safety sheet”%')->count());
+        $this->assertSame(1, OutgoingMail::query()->where('person_id', $guardian->id)->where('subject', 'like', '%“Health form”%')->count());
         $page->set('selected', [$key])->call('remind');
         $this->assertSame(1, OutgoingMail::query()->where('person_id', $guardian->id)->count(), 'not twice within hours');
 
@@ -271,9 +271,9 @@ class SafetySheetCompleteTest extends TestCase
         [, , $child] = $this->family();
         Webhook::query()->create(['name' => 'x', 'url' => 'https://example.org/hook', 'secret' => 's', 'events' => ['form.confirmed'], 'active' => true]);
         Webhooks::flush();
-        app(Forms::class)->save($this->sheet, $child, $this->answers(), null, confirm: false);
+        app(Forms::class)->save($this->healthForm, $child, $this->answers(), null, confirm: false);
         $this->assertSame(0, WebhookDelivery::query()->count());
-        app(Forms::class)->save($this->sheet, $child, $this->answers(), null);
+        app(Forms::class)->save($this->healthForm, $child, $this->answers(), null);
         $payload = (string) json_encode(WebhookDelivery::query()->sole()->payload);
         $this->assertStringContainsString($child->public_id, $payload);
         $this->assertStringNotContainsString('Peanuts', $payload);
@@ -284,37 +284,37 @@ class SafetySheetCompleteTest extends TestCase
     public function test_forms_can_be_exported_and_imported(): void
     {
         [, , $child] = $this->family();
-        app(Forms::class)->save($this->sheet, $child, $this->answers(), null);
+        app(Forms::class)->save($this->healthForm, $child, $this->answers(), null);
         $definitions = app(FormDefinitions::class);
-        $export = $definitions->export($this->sheet);
+        $export = $definitions->export($this->healthForm);
         $this->assertStringNotContainsString('Peanuts', (string) json_encode($export));
 
-        $copy = $definitions->import(['key' => 'copy', 'name' => 'Copy of the safety sheet'] + $export);
-        $this->assertNotSame($this->sheet->id, $copy->id);
+        $copy = $definitions->import(['key' => 'copy', 'name' => 'Copy of the health form'] + $export);
+        $this->assertNotSame($this->healthForm->id, $copy->id);
         $this->assertSame('copy', $copy->key);
-        $this->assertSame($this->sheet->fields->pluck('key')->all(), $copy->fields->pluck('key')->all());
+        $this->assertSame($this->healthForm->fields->pluck('key')->all(), $copy->fields->pluck('key')->all());
         $labels = fn (?Form $form): array => $form?->fields->firstWhere('key', 'diet')?->choices->map(fn (FieldChoice $c): array => $c->only(['label', 'with_text', 'means_none']))->all() ?? [];
         $this->assertCount(5, $labels($copy));
-        $this->assertSame($labels($this->sheet), $labels($copy));
+        $this->assertSame($labels($this->healthForm), $labels($copy));
         $this->assertStringNotContainsString('"id"', (string) json_encode($export), 'a file has no ids: they are others in each installation');
 
         // Matched by the internal key of the file (ids differ between installations) …
-        $version = $this->sheet->version;
+        $version = $this->healthForm->version;
         $export['fields'][0]['label'] = 'Insurer';
-        $this->assertSame($this->sheet->id, $definitions->import($export)->id);
-        $this->assertSame($version + 1, $this->sheet->fresh()?->version);
+        $this->assertSame($this->healthForm->id, $definitions->import($export)->id);
+        $this->assertSame($version + 1, $this->healthForm->fresh()?->version);
         // … or, without that key, by the name; a name another form has is refused.
-        $this->assertSame($this->sheet->id, $definitions->import(['key' => 'from_elsewhere'] + $export)->id);
-        $this->assertSame($version + 2, $this->sheet->fresh()?->version);
-        $this->assertSame(2, Form::query()->where('kind', 'person')->where('name', 'like', '%afety sheet%')->count());
+        $this->assertSame($this->healthForm->id, $definitions->import(['key' => 'from_elsewhere'] + $export)->id);
+        $this->assertSame($version + 2, $this->healthForm->fresh()?->version);
+        $this->assertSame(2, Form::query()->where('kind', 'person')->where('name', 'like', '%ealth form%')->count());
         try {
-            $definitions->import(['name' => 'Copy of the safety sheet'] + $export);
+            $definitions->import(['name' => 'Copy of the health form'] + $export);
             $this->fail('a form got the name of another one');
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('name', $e->errors());
         }
 
-        $this->assertSame('Yes, namely: Peanuts', FormValue::text($this->sheet->fields()->where('key', 'allergies')->sole(), app(Forms::class)->current($this->sheet, $child)->values['allergies'] ?? null));
+        $this->assertSame('Yes, namely: Peanuts', FormValue::text($this->healthForm->fields()->where('key', 'allergies')->sole(), app(Forms::class)->current($this->healthForm, $child)->values['allergies'] ?? null));
 
         $this->expectException(ValidationException::class);
         $definitions->import(['fields' => [['key' => 'x', 'type' => 'script', 'label' => 'x', 'confidential' => false]]] + $export);
@@ -323,16 +323,16 @@ class SafetySheetCompleteTest extends TestCase
     public function test_form_rights_do_not_open_health_data(): void
     {
         [, , $child] = $this->family();
-        $allergies = FormField::query()->where('form_id', $this->sheet->id)->where('key', 'allergies')->firstOrFail();
+        $allergies = FormField::query()->where('form_id', $this->healthForm->id)->where('key', 'allergies')->firstOrFail();
         $allergies->update(['confidential' => true]); // still confidential
-        app(Forms::class)->save($this->sheet, $child, $this->answers(), null);
+        app(Forms::class)->save($this->healthForm, $child, $this->answers(), null);
         $this->login('board');
         foreach ([
             fn () => $allergies->fresh()?->update(['confidential' => false]),
             fn () => $allergies->fresh()?->update(['key' => 'renamed']),
             fn () => $allergies->fresh()?->delete(),
-            fn () => $this->sheet->fresh()?->update(['family_emergency_contacts' => false]),
-            fn () => $this->sheet->fresh()?->delete(),
+            fn () => $this->healthForm->fresh()?->update(['family_emergency_contacts' => false]),
+            fn () => $this->healthForm->fresh()?->delete(),
         ] as $i => $attempt) {
             try {
                 $attempt();
@@ -350,10 +350,10 @@ class SafetySheetCompleteTest extends TestCase
     public function test_builder_keeps_both_languages_and_all_settings_of_a_field(): void
     {
         $this->login('administrator');
-        $before = $this->sheet->fields->mapWithKeys(fn (FormField $f) => [$f->key => $f->options])->all();
+        $before = $this->healthForm->fields->mapWithKeys(fn (FormField $f) => [$f->key => $f->options])->all();
         $choices = FieldChoice::query()->orderBy('id')->get()->toArray();
-        Livewire::test(EditForm::class, ['record' => $this->sheet->id])->assertOk()->call('save')->assertHasNoFormErrors();
-        $after = FormField::query()->where('form_id', $this->sheet->id)->get()->keyBy('key');
+        Livewire::test(EditForm::class, ['record' => $this->healthForm->id])->assertOk()->call('save')->assertHasNoFormErrors();
+        $after = FormField::query()->where('form_id', $this->healthForm->id)->get()->keyBy('key');
         $this->assertEquals($before, $after->map(fn (FormField $f) => $f->options)->all(), 'saved without a change');
         $this->assertEquals($choices, FieldChoice::query()->orderBy('id')->get()->toArray(), 'the same choices with the same ids');
         $this->assertSame($after['insurance_number']->options, $after['co_insured_number']->options, 'both numbers are checked alike');
@@ -364,22 +364,22 @@ class SafetySheetCompleteTest extends TestCase
     public function test_definitions_by_api_need_the_right_scopes(): void
     {
         [, , $child] = $this->family();
-        app(Forms::class)->save($this->sheet, $child, $this->answers(), null);
+        app(Forms::class)->save($this->healthForm, $child, $this->answers(), null);
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($person->id, 'admin@example.org');
         $token = fn (array $scopes): string => ApiToken::issue($admin, 't', array_values(array_map(strval(...), $scopes)))['plain'];
         $read = $token(['people:read']);
-        $definition = $this->withToken($read)->getJson('/api/v1/forms/Safety%20sheet/definition')->assertOk()->json('data');
-        $this->withToken($read)->putJson('/api/v1/forms/Safety%20sheet/definition', $definition)->assertForbidden();
+        $definition = $this->withToken($read)->getJson('/api/v1/forms/Health%20form/definition')->assertOk()->json('data');
+        $this->withToken($read)->putJson('/api/v1/forms/Health%20form/definition', $definition)->assertForbidden();
         $settings = $token(['settings:write']);
-        $this->withToken($settings)->putJson('/api/v1/forms/Safety%20sheet/definition', $definition)->assertOk();
+        $this->withToken($settings)->putJson('/api/v1/forms/Health%20form/definition', $definition)->assertOk();
         $this->assertNull(ApiContext::token(), 'the token is only known during the request');
         foreach ($definition['fields'] as $i => $field) {
             $definition['fields'][$i]['confidential'] = false;
         }
-        $this->withToken($settings)->putJson('/api/v1/forms/Safety%20sheet/definition', $definition)->assertUnprocessable();
-        $this->assertTrue((bool) FormField::query()->where('form_id', $this->sheet->id)->where('key', 'allergies')->value('confidential'));
+        $this->withToken($settings)->putJson('/api/v1/forms/Health%20form/definition', $definition)->assertUnprocessable();
+        $this->assertTrue((bool) FormField::query()->where('form_id', $this->healthForm->id)->where('key', 'allergies')->value('confidential'));
     }
 
     /** Portal addresses name a form by its number. */

@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_person_form')]
-#[Description('The values and versions of one form of a person (e.g. the safety sheet). Answers to confidential questions (health data) are only part of the answer with the permission health:read, with the switch "Health data" of the token, and only while the organisation allows AI processing of all data; otherwise their fields are named in "hidden". Every read of confidential values is recorded in the audit log.')]
+#[Description('The values and versions of one form of a person (e.g. the health form). Answers to confidential questions (health data) are only part of the answer with the permission health:read, with the switch "Health data" of the token, and only while the organisation allows AI processing of all data; otherwise their fields are named in "hidden". Every read of confidential values is recorded in the audit log.')]
 #[IsReadOnly]
 class GetPersonForm extends ApiTool
 {

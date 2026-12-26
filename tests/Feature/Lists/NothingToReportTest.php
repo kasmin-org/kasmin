@@ -25,7 +25,7 @@ use Tests\TestCase;
 
 /**
  * On the prepared lists for the kitchen and the safety team "nothing to report" ("None") and "no answer" are never taken for each other – with the
- * standard safety sheet as it is installed –, and the choices are read once for a list, not once per person.
+ * standard health form as it is installed –, and the choices are read once for a list, not once per person.
  */
 class NothingToReportTest extends TestCase
 {
@@ -35,7 +35,7 @@ class NothingToReportTest extends TestCase
 
     private Event $event;
 
-    private Form $sheet;
+    private Form $healthForm;
 
     protected function setUp(): void
     {
@@ -45,12 +45,12 @@ class NothingToReportTest extends TestCase
         app(Defaults::class)->install('de');
         $this->event = Event::query()->create(['title' => 'Ferienlager', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
         $this->event->roles()->create(['role_key' => 'child', 'name' => 'Kind']);
-        $this->sheet = $this->standardSheet();
+        $this->healthForm = $this->standardHealthForm();
     }
 
-    private function standardSheet(): Form
+    private function standardHealthForm(): Form
     {
-        return Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        return Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
     }
 
     private function child(string $name): Person
@@ -70,7 +70,7 @@ class NothingToReportTest extends TestCase
     /** @param  array<string, mixed>  $values */
     private function answer(Person $child, array $values, bool $confirm = true): void
     {
-        app(Forms::class)->save($this->sheet, $child, $values, null, $confirm);
+        app(Forms::class)->save($this->healthForm, $child, $values, null, $confirm);
     }
 
     /** @param  string  $list  the key of a built-in list, or the name of a prepared own list */
@@ -95,8 +95,8 @@ class NothingToReportTest extends TestCase
     {
         $this->answer($this->child('Anna'), ['allergies' => ['option' => 'Ja, und zwar:', 'text' => 'Nüsse']] + self::nothing());
         $this->answer($this->child('Ben'), self::nothing());
-        $this->child('Cem'); // no sheet at all
-        // Dora's sheet was begun by the administration (REST): her allergies are not known. This is not "none".
+        $this->child('Cem'); // no form at all
+        // Dora's form was begun by the administration (REST): her allergies are not known. This is not "none".
         $this->answer($this->child('Dora'), array_diff_key(self::nothing(), ['allergies' => 1]), confirm: false);
         $this->answer($this->child('Emil'), ['diet' => 'Vegan'] + self::nothing());
 
@@ -119,8 +119,8 @@ class NothingToReportTest extends TestCase
     {
         $this->answer($this->child('Ben'), self::nothing());
         $this->assertSame([], $this->cells('Küche'));
-        self::addColumn('Küche', $this->sheet->fields()->create(['label' => 'Zöliakie', 'type' => 'choice', 'confidential' => true, 'sort' => 45, 'choices' => [['label' => 'Nein', 'means_none' => true], 'Ja']]));
-        $this->sheet = $this->standardSheet();
+        self::addColumn('Küche', $this->healthForm->fields()->create(['label' => 'Zöliakie', 'type' => 'choice', 'confidential' => true, 'sort' => 45, 'choices' => [['label' => 'Nein', 'means_none' => true], 'Ja']]));
+        $this->healthForm = $this->standardHealthForm();
         $this->assertSame('Fehlt noch', $this->cells('Küche')['Ben']['Zöliakie'], 'also when it is not required: "No" can be said');
         $this->answer(Person::query()->where('first_name', 'Ben')->sole(), ['zoliakie' => 'Nein'] + self::nothing());
         $this->assertSame([], $this->cells('Küche'));
@@ -128,7 +128,7 @@ class NothingToReportTest extends TestCase
 
     public function test_a_child_that_cannot_swim_stands_out_and_medicines_are_listed_by_their_text(): void
     {
-        $swimmer = $this->sheet->fields->firstWhere('key', 'swimmer') ?? $this->fail('no field');
+        $swimmer = $this->healthForm->fields->firstWhere('key', 'swimmer') ?? $this->fail('no field');
         $this->assertSame([false, false], $swimmer->choices->map(fn (FieldChoice $c): bool => $c->means_none)->all(), '"No" has something to report here');
         $this->answer($this->child('Anna'), ['swimmer' => 'Nein', 'medication' => "Asthmaspray, 2 Hübe\nmorgens"] + self::nothing());
         $this->answer($this->child('Ben'), self::nothing());
@@ -137,8 +137,8 @@ class NothingToReportTest extends TestCase
         $this->assertSame([['Anna', 'Beispiel', "Asthmaspray, 2 Hübe\nmorgens"], ['Cem', 'Beispiel', 'Fehlt noch']], $this->list('Medikamente')->rows);
 
         // Asked as a choice the list shows its words, never an id.
-        $this->sheet->fields()->where('key', 'medication')->sole()->update(['type' => 'choice', 'options' => null, 'choices' => [['label' => 'Keine', 'means_none' => true], ['label' => 'Ja, und zwar:', 'with_text' => true]]]);
-        $this->sheet = $this->standardSheet();
+        $this->healthForm->fields()->where('key', 'medication')->sole()->update(['type' => 'choice', 'options' => null, 'choices' => [['label' => 'Keine', 'means_none' => true], ['label' => 'Ja, und zwar:', 'with_text' => true]]]);
+        $this->healthForm = $this->standardHealthForm();
         $this->answer(Person::query()->where('first_name', 'Ben')->sole(), ['medication' => ['option' => 'Ja, und zwar:', 'text' => 'Insulin']] + self::nothing());
         $rows = array_column($this->list('Medikamente')->rows, 2, 0);
         $this->assertSame('Ja, und zwar: Insulin', $rows['Ben']);
@@ -149,13 +149,13 @@ class NothingToReportTest extends TestCase
     {
         $dora = $this->child('Dora');
         $this->answer($dora, array_diff_key(self::nothing(), ['allergies' => 1]), confirm: false);
-        $fields = array_column(app(EventFolder::class)->sheets($this->event)[0]['forms'][0]['fields'], 'value', 'label');
+        $fields = array_column(app(EventFolder::class)->pages($this->event)[0]['forms'][0]['fields'], 'value', 'label');
         $this->assertSame(['Fehlt noch', 'Keine', '–'], [$fields['Bekannte Allergien'], $fields['Nahrungsmittel-Unverträglichkeiten'], $fields['Dauerhafte Medikation']]);
     }
 
     public function test_questions_of_the_event_follow_the_same_rule(): void
     {
-        $this->sheet->update(['active' => false]);
+        $this->healthForm->update(['active' => false]);
         $questions = Form::query()->create(['kind' => 'registration', 'name' => 'Fragen']);
         $food = $questions->fields()->create(['key' => 'food', 'label' => 'Essen', 'type' => 'choice', 'confidential' => true, 'required' => true, 'sort' => 1, 'choices' => [['label' => 'Alles', 'means_none' => true], 'Vegetarisch']]);
         self::addColumn('Küche', $food);

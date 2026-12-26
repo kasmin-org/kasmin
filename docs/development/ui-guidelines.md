@@ -118,6 +118,8 @@ user interface.
 - **Portal:** the start page shows "Bitte erledigen" at the top with all missing details and open invoices per child;
   cards that lead to a page look clickable ("Details →"); areas without content do not appear.
 - Every public form keeps working without JavaScript (checked by the browser and the server).
+- The installer, the portal and public forms stay without Filament and Livewire. A searchable field there uses a small
+  own script and stays a normal field without JavaScript.
 - Details: [public forms and portal](../events/registration.md).
 
 ## 9. Phones

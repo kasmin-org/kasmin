@@ -267,7 +267,7 @@ return [
         'event_lists' => 'Fertige Listen dieser Veranstaltung zum Ansehen, Drucken und Herunterladen – z. B. die Anwesenheitsliste zum Unterschreiben bei der Generalversammlung oder die Kontakte für die Busfahrt.',
         'calendar' => 'Termine, die regelmäßig stattfinden, und die Kalender zum Abonnieren und für die Website – z. B. das Training jeden Dienstag oder die Terminliste auf der Startseite des Vereins.',
         'statistics' => 'Zahlen zu den Teilnehmenden einer Veranstaltung – z. B. die Altersverteilung bei einem Turnier oder wie viele bei einem Kurs zum ersten Mal dabei sind.',
-        'form' => 'Formulare mit Fragen, die Personen im Portal ausfüllen – z. B. das Sicherheitsblatt mit Allergien und Notfallkontakten oder die Anreise zu einem Turnier.',
+        'form' => 'Formulare mit Fragen, die Personen im Portal ausfüllen – z. B. der Gesundheitsbogen mit Allergien und Notfallkontakten oder die Anreise zu einem Turnier.',
         'public_form' => 'Formulare, die alle ohne Anmeldung über eine Webadresse ausfüllen können – z. B. die Anmeldung zu einem Schnupperkurs oder der Antrag auf Mitgliedschaft im Musikverein.',
         'public_submission' => 'Was über die öffentlichen Formulare eingegangen ist und auf Bestätigung oder Freigabe wartet – z. B. ein neuer Mitgliedsantrag oder die Anmeldung zu einem offenen Abend.',
         'automation' => 'Wiederkehrende Arbeit, die Kasmin selbst erledigt oder zur Freigabe vorschlägt – z. B. Zahlungserinnerungen oder die Informationsmail eine Woche vor einem Konzert.',

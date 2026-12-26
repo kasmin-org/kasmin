@@ -35,7 +35,7 @@ class Placeholders
     {
         $children = $about['children'] ?? [];
 
-        // A mail about the recipient alone (an adult's own safety sheet) says "your", not "of <name>".
+        // A mail about the recipient alone (an adult's own health form) says "your", not "of <name>".
         $aboutSelf = $children !== [] && collect($children)->every(fn (Person $child) => $child->is($recipient));
 
         return [

@@ -138,16 +138,16 @@ class EmergencyContacts
     }
 
     /**
-     * The contacts on the safety sheet of $person filled in by $by. A legal guardian sees the contacts of the
+     * The contacts on the health form of $person filled in by $by. A legal guardian sees the contacts of the
      * child (e.g. the other legal guardian) and its own (they apply to all its children, "all"); a contact in both lists
-     * appears once, as the own one. An adult filling in its own sheet sees its own contacts. The person filling in is not
+     * appears once, as the own one. An adult filling in its own form sees its own contacts. The person filling in is not
      * part of these rows: it comes first anyway.
      *
      * The note of the administration is not part of them.
      *
      * @return list<array{name: string, relation: string, phone: string, email: string, all: bool}>
      */
-    public function sheetRows(Person $person, Person $by): array
+    public function formRows(Person $person, Person $by): array
     {
         $row = fn (EmergencyContact $c, bool $all) => ['name' => $c->name, 'relation' => (string) $c->relation, 'phone' => $c->phone, 'email' => (string) $c->email, 'all' => $all];
         if ($person->is($by)) {
@@ -161,14 +161,14 @@ class EmergencyContacts
     }
 
     /**
-     * Saves the rows of the safety sheet (see sheetRows): rows with "all" become the own contacts of the legal guardian $by,
+     * Saves the rows of the health form (see formRows): rows with "all" become the own contacts of the legal guardian $by,
      * the others contacts of the child; an adult's rows are its own. Empty rows are left out.
      *
      * @param  array<int|string, mixed>  $rows
      *
      * @throws ValidationException more than MAX contacts in one of the two lists
      */
-    public function saveSheetRows(Person $person, Person $by, array $rows, string $source): void
+    public function saveFormRows(Person $person, Person $by, array $rows, string $source): void
     {
         $filled = array_values(array_filter(array_map(fn ($r) => is_array($r) ? $r : [], $rows), fn (array $r) => trim((string) ($r['name'] ?? '')) !== '' && trim((string) ($r['phone'] ?? '')) !== ''));
         if ($person->is($by)) {
@@ -186,7 +186,7 @@ class EmergencyContacts
             if ($source === 'portal') {
                 $list = $this->keepNotes($owner, $list); // the notes of the administration stay
             }
-            // Only what changed is written: confirming the sheet unchanged changes no contacts and writes no log entry.
+            // Only what changed is written: confirming the form unchanged changes no contacts and writes no log entry.
             $before = array_values($owner->emergencyContacts()->orderBy('sort')->get()->map(fn (EmergencyContact $c) => self::compare($c->toArray()))->all());
             if ($before !== array_map(self::compare(...), $list)) {
                 $this->replace($owner, $list, $source);
@@ -195,7 +195,7 @@ class EmergencyContacts
     }
 
     /**
-     * The contacts of the child that sheetRows did not show because the legal guardian has the same contact (name and phone)
+     * The contacts of the child that formRows did not show because the legal guardian has the same contact (name and phone)
      * for all its children stay with the child – with their own e-mail address and note – as long as that contact is still
      * sent for all children and not also for this child alone; at their former place.
      *

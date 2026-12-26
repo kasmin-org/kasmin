@@ -3,7 +3,7 @@
 ## Wofür ist das?
 
 Jedes Kind hat in Kasmin **genau eine erziehungsberechtigte Person**. Sie meldet das Kind an, bezahlt für es, ändert seine Daten
-und sein Sicherheitsblatt und sieht es im Portal. Die andere Mutter oder der andere Vater ist ein **Notfallkontakt** des Kindes, ohne
+und seinen Gesundheitsbogen und sieht das alles im Portal. Die andere Mutter oder der andere Vater ist ein **Notfallkontakt** des Kindes, ohne
 Zugang zum Kind. Kasmin speichert keine Familien: Eine Familie ist eine erziehungsberechtigte Person mit ihren Kindern.
 
 ## Wann nehme ich es, wann etwas anderes?
@@ -66,13 +66,13 @@ Beziehung, Telefonnummer (Pflicht) und, wenn Sie wollen, eine E-Mail-Adresse. Ei
 - Kontakte der **erziehungsberechtigten Person** (Großeltern, Nachbarn) gelten für sie und alle ihre Kinder.
 
 ```text
-  Sicherheitsblatt von Tim
+  Gesundheitsbogen von Tim
   1. Petra Lindner  (erziehungsberechtigt)  ← automatisch
   2. Georg Lindner  (erziehungsberechtigt)  ← Kontakt nur von Tim
   3. Oma Lindner    (Großmutter)            ← von Petra eingetragen, für alle ihre Kinder
 ```
 
-**Wo:** im Portal unter *Notfallkontakte* und im Sicherheitsblatt (*Für mich und alle meine Kinder* oder *Nur für Tim*); in der
+**Wo:** im Portal unter *Notfallkontakte* und im Gesundheitsbogen (*Für mich und alle meine Kinder* oder *Nur für Tim*); in der
 Verwaltung auf der Personenseite im Abschnitt *Notfallkontakte* (nur mit dem Recht für Gesundheitsdaten). Die Notiz zu einem
 Kontakt sehen nur Sie in der Verwaltung, nie das Portal. Fehlt bei einem Kontakt die Telefonnummer, etwa nach einem Import, bittet
 das Portal darum.
@@ -125,7 +125,7 @@ Geburtsdatum, Altersgrenzen und Wartelisten bleiben. Der Import lehnt Zeilen mit
 
 **Ausschalten** geht nur, solange niemand eine laufende erziehungsberechtigte Person hat; sonst nennt Kasmin die Zahl der Verknüpfungen,
 die Sie zuerst auf den Personenseiten beenden. **Einschalten** geht immer. Gelöscht wird nichts. Ist der Schalter an, stehen darunter
-die Knöpfe **Kinder-Inhalte anlegen** (Sicherheitsblatt, Veranstaltungsvorlage *Veranstaltung für Kinder*) und **Ferienlager-Inhalte anlegen**
+die Knöpfe **Kinder-Inhalte anlegen** (Gesundheitsbogen, Veranstaltungsvorlage *Veranstaltung für Kinder*) und **Ferienlager-Inhalte anlegen**
 (dazu Impfungen, Schwimmen, die Vorlage *Ferienlager (Kinder, mit Übernachtung)* mit Geschwisterrabatt); sie legen nur an, was fehlt.
 
 ## Typische Fehler

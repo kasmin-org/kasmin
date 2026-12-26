@@ -131,7 +131,7 @@ class HookController extends Controller
             'Demo',
             'Admin',
             (string) config('kasmin.demo.admin_email'),
-            country: $locale === 'de' ? 'AT' : null, // the health insurances of the safety sheet
+            country: $locale === 'de' ? 'AT' : null, // the health insurances of the health form
         );
         Settings::set('auto_update_days', '1');
         $result = $demo->generate($locale, 30, 15, 2026, (string) config('kasmin.demo.email_domain'));

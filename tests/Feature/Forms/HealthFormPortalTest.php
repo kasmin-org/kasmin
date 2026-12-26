@@ -17,16 +17,16 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * The safety sheet in the portal: always prefilled and confirmed at the bottom, emergency contacts as a
+ * The health form in the portal: always prefilled and confirmed at the bottom, emergency contacts as a
  * numbered list with the legal guardian first (fixed), further contacts with relation suggestions, "add more" without
  * JavaScript.
  */
-class SafetySheetPortalTest extends TestCase
+class HealthFormPortalTest extends TestCase
 {
     use AnswersChoices;
     use RefreshDatabase;
 
-    private Form $sheet;
+    private Form $healthForm;
 
     private Person $user;
 
@@ -41,14 +41,14 @@ class SafetySheetPortalTest extends TestCase
         parent::setUp();
         app()->setLocale('en');
         app(Defaults::class)->install('en');
-        $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
+        $this->healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
         $this->guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
         $this->guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 660 1234567']);
         $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'verified_at' => now()]);
         $this->user = self::loginAddress($this->guardian->id, 'robin@example.org');
         $this->child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => now()->subYears(10)]);
         app(Guardianships::class)->add($this->child, $this->guardian, 'test');
-        $this->url = '/portal/children/'.$this->child->public_id.'/forms/'.$this->sheet->id;
+        $this->url = '/portal/children/'.$this->child->public_id.'/forms/'.$this->healthForm->id;
     }
 
     /** @return array<string, mixed> */
@@ -70,8 +70,8 @@ class SafetySheetPortalTest extends TestCase
         $page->assertSee('Inhaler, 2 puffs, mornings')->assertSeeHtml('Sleeps badly');
 
         // Confirmed unchanged by sending the prefilled form.
-        $this->post($this->url, ['values' => app(Forms::class)->prefill($this->sheet, $this->child), 'contacts_shown' => '1'])->assertRedirect();
-        $this->assertSame('confirmed', app(Forms::class)->status($this->sheet, $this->child));
+        $this->post($this->url, ['values' => app(Forms::class)->prefill($this->healthForm, $this->child), 'contacts_shown' => '1'])->assertRedirect();
+        $this->assertSame('confirmed', app(Forms::class)->status($this->healthForm, $this->child));
         $this->assertSame('form.confirmed_unchanged', AuditEvent::query()->where('action', 'like', 'form.%')->latest('id')->value('action'));
         $this->assertSame(2, FormResponse::query()->count());
         $this->assertFalse(OutgoingMail::query()->exists(), 'the portal says that the form is saved; no mail follows');
@@ -120,8 +120,8 @@ class SafetySheetPortalTest extends TestCase
         ]])->assertSessionHasNoErrors();
         $this->assertSame(['Robin Example', 'Kim Friend', 'Alex Grand'], array_column(app(Forms::class)->emergencyContacts($this->child), 'name'));
         $this->assertSame(['Robin Example', 'Alex Grand'], array_column(app(Forms::class)->emergencyContacts($sibling), 'name'));
-        // The sheet of the sibling is prefilled with the contact for all children.
-        $this->get('/portal/children/'.$sibling->public_id.'/forms/'.$this->sheet->id)->assertSeeHtml('value="Alex Grand"')->assertDontSeeHtml('value="Kim Friend"');
+        // The form of the sibling is prefilled with the contact for all children.
+        $this->get('/portal/children/'.$sibling->public_id.'/forms/'.$this->healthForm->id)->assertSeeHtml('value="Alex Grand"')->assertDontSeeHtml('value="Kim Friend"');
     }
 
     public function test_add_more_works_without_javascript_and_keeps_everything_entered(): void
@@ -145,9 +145,9 @@ class SafetySheetPortalTest extends TestCase
 
     public function test_an_adult_fills_in_its_own_contacts_starting_at_one(): void
     {
-        $this->sheet->update(['max_age' => null]);
+        $this->healthForm->update(['max_age' => null]);
         $this->guardian->update(['birth_date' => now()->subYears(40)]);
-        $own = '/portal/children/'.$this->guardian->public_id.'/forms/'.$this->sheet->id;
+        $own = '/portal/children/'.$this->guardian->public_id.'/forms/'.$this->healthForm->id;
         $this->actingAs($this->user)->get($own)->assertOk()->assertDontSeeHtml('data-contact-fixed')->assertSeeHtml('<legend class="px-1 text-sm font-medium">1.</legend>')->assertDontSee('Applies to all my children');
         $this->post($own, ['values' => $this->answers(), 'contacts_shown' => '1', 'contacts' => [['name' => 'Alex Grand', 'phone' => '+43 1 234']]])->assertSessionHasNoErrors();
         $this->assertSame(['Alex Grand'], $this->guardian->emergencyContacts()->pluck('name')->all());
@@ -156,9 +156,9 @@ class SafetySheetPortalTest extends TestCase
     public function test_saving_unchanged_contacts_writes_no_log_entry_and_too_many_are_refused(): void
     {
         $this->guardian->emergencyContacts()->create(['name' => 'Alex Grand', 'phone' => '+43 1 234', 'note' => 'Office only', 'sort' => 0]);
-        $rows = app(EmergencyContacts::class)->sheetRows($this->child, $this->guardian);
+        $rows = app(EmergencyContacts::class)->formRows($this->child, $this->guardian);
         $this->assertSame([['name' => 'Alex Grand', 'relation' => '', 'phone' => '+43 1 234', 'email' => '', 'all' => true]], $rows, 'without the note (P44)');
-        app(EmergencyContacts::class)->saveSheetRows($this->child, $this->guardian, $rows, 'portal');
+        app(EmergencyContacts::class)->saveFormRows($this->child, $this->guardian, $rows, 'portal');
         $this->assertFalse(AuditEvent::query()->where('action', 'person.emergency_contacts_changed')->exists());
         $this->assertSame('Office only', $this->guardian->emergencyContacts()->value('note'));
 
@@ -173,16 +173,16 @@ class SafetySheetPortalTest extends TestCase
         $this->guardian->emergencyContacts()->create(['name' => 'Alex Grand', 'phone' => '+43 1 234', 'sort' => 0]);
         $this->child->emergencyContacts()->create(['name' => 'Sam Other', 'phone' => '+43 1 999', 'sort' => 0]);
         $this->child->emergencyContacts()->create(['name' => 'Alex Grand', 'phone' => '+43 1 234', 'email' => 'alex@example.org', 'note' => 'Only afternoons', 'sort' => 1]);
-        $rows = app(EmergencyContacts::class)->sheetRows($this->child, $this->guardian);
+        $rows = app(EmergencyContacts::class)->formRows($this->child, $this->guardian);
         $this->assertSame(['Sam Other', 'Alex Grand'], array_column($rows, 'name'), 'shown once');
 
         // Confirmed unchanged: the contact of the child with its note stays, nothing is written.
-        app(EmergencyContacts::class)->saveSheetRows($this->child, $this->guardian, $rows, 'portal');
+        app(EmergencyContacts::class)->saveFormRows($this->child, $this->guardian, $rows, 'portal');
         $this->assertSame([['Sam Other', null], ['Alex Grand', 'Only afternoons']], $this->child->emergencyContacts()->orderBy('sort')->get()->map(fn ($c) => [$c->name, $c->note])->all());
         $this->assertFalse(AuditEvent::query()->where('action', 'person.emergency_contacts_changed')->exists());
 
-        // Removed from the sheet: gone for the child too.
-        app(EmergencyContacts::class)->saveSheetRows($this->child, $this->guardian, [$rows[0]], 'portal');
+        // Removed from the form: gone for the child too.
+        app(EmergencyContacts::class)->saveFormRows($this->child, $this->guardian, [$rows[0]], 'portal');
         $this->assertSame(['Sam Other'], $this->child->emergencyContacts()->pluck('name')->all());
         $this->assertSame(0, $this->guardian->emergencyContacts()->count());
     }

@@ -75,7 +75,7 @@ class TimelineAndBackupTest extends TestCase
         $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 5]);
         app(Registrations::class)->register($event, $this->child, 'child', $this->guardian);
         GroupMembers::join(Group::query()->create(['name' => 'Choir', 'kind' => 'manual']), $this->child->id, 'manual');
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $this->child, ['allergies' => self::yes('Secretnuts'), 'swimmer' => 'Yes'], $this->guardian);
+        app(Forms::class)->save(Form::query()->where('key', 'health_form')->with('fields')->firstOrFail(), $this->child, ['allergies' => self::yes('Secretnuts'), 'swimmer' => 'Yes'], $this->guardian);
         $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($this->guardian, [['description' => 'Cap', 'amount_cents' => 1234]]));
         $invoice->lines()->update(['person_id' => $this->child->id]);
         app(Composer::class)->queue('newsletter', $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org'])->person ?? $this->child);

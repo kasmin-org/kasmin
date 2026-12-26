@@ -34,7 +34,7 @@
                         @if ($child->birth_date && \App\Support\People\CoreFields::shownInPortal('birth_date'))
                             <p class="text-sm text-kasmin-muted">{{ __('portal.age', ['age' => $child->ageAt()]) }}</p>
                         @endif
-                        @if (in_array($sheets[$child->id] ?? null, ['missing', 'expired', 'confirmed'], true))<p class="mt-1 text-sm">{{ __('portal.sheet') }}: <strong>{{ __('forms.status.'.$sheets[$child->id]) }}</strong></p>@endif
+                        @if (in_array($formStates[$child->id] ?? null, ['missing', 'expired', 'confirmed'], true))<p class="mt-1 text-sm">{{ __('portal.health_form') }}: <strong>{{ __('forms.status.'.$formStates[$child->id]) }}</strong></p>@endif
                         @foreach ($childForms[$child->id] ?? [] as $missing)<p class="mt-1 text-sm" data-child-form>{{ $missing['label'] }}: <strong>{{ $missing['status'] }}</strong></p>@endforeach
                         @foreach ($child->participations()->with('event')->whereNotIn('status', ['cancelled', 'declined'])->get()->filter(fn ($p) => $p->shownInPortal()) as $p)
                             <p class="mt-1 text-sm">{{ $p->event->title }}: <strong>{{ __('events.status.'.$p->status) }}</strong>@if ($p->status === 'waitlist') ({{ __('events.waitlist_position', ['position' => $p->waitlistPosition(), 'total' => $p->event->roles()->where('role_key', $p->role_key)->first()?->waitlistLength()]) }})@endif</p>

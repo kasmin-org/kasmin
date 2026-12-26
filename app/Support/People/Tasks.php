@@ -44,7 +44,7 @@ class Tasks
                     $tasks[] = ['text' => (string) __('portal.task_answers', ['name' => $member->first_name, 'event' => $p->event->title]), 'url' => route('portal.child.answers', [$member->public_id, $p->id]), 'urgent' => false];
                 }
             }
-            // The forms asked for for events (e.g. the safety sheet) of the children, and the own ones of an adult.
+            // The forms asked for for events (e.g. the health form) of the children, and the own ones of an adult.
             $own = $member->is($person);
             if (! $own || Audience::fillsInOwn($person)) {
                 foreach ($taking->isNotEmpty() ? $forms : [] as $form) {

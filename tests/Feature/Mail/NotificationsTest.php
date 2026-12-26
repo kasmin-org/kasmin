@@ -53,9 +53,9 @@ class NotificationsTest extends TestCase
 
         $notifier = app(Notifier::class);
         $notifier->event('payments', 'Payment of 10 €');
-        $notifier->event('health_updates', 'Safety sheet changed');
+        $notifier->event('health_updates', 'Health form changed');
         $this->assertSame(1, $this->mails($treasurer));
-        Livewire::test(NotificationsPage::class)->assertSee('Payment of 10 €')->assertDontSee('Safety sheet changed');
+        Livewire::test(NotificationsPage::class)->assertSee('Payment of 10 €')->assertDontSee('Health form changed');
     }
 
     public function test_rights_are_checked_again_when_something_is_sent(): void

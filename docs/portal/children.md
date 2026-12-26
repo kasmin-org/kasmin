@@ -22,7 +22,7 @@ year, it is already on your overview. If the button is missing, contact your clu
 On the overview, tap the card of the child. The page shows:
 
 - **Address** and more fields that your club shows;
-- **Information**: the forms of the child with their state, for example the safety sheet ([Forms](forms.md));
+- **Information**: the forms of the child with their state, for example the health form ([Forms](forms.md));
 - **Registrations** and **Open events** that fit the child ([Registrations](registrations.md));
 - **Invoices** with a line for the child and **Consents**, for example for photos.
 
@@ -36,7 +36,7 @@ From an age that the club sets (often 14) you can give your child its own login:
 2. Enter the **child's own e-mail address**, not yours.
 3. Tap **Create login**. The child gets a login link.
 
-With its own login the child sees its registrations and reads its safety sheet, but cannot change it. It can neither change
+With its own login the child sees its registrations and reads its health form, but cannot change it. It can neither change
 nor cancel a registration that you made. You still see and change everything. *An own login with this address is not
 possible.* means: The address already belongs to another person.
 
@@ -49,6 +49,6 @@ When the child turns 18, the guardianship ends by itself; you both get a mail.
 ## Related topics
 
 - [Registrations](registrations.md)
-- [Forms and safety sheet](forms.md)
+- [Forms and health form](forms.md)
 - [Emergency contacts](emergency-contacts.md)
 - [Log in](login.md)

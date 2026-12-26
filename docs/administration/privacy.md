@@ -38,7 +38,7 @@ download is in the log.
 Only the person itself sees the [personal area of the dashboard](dashboard.md#arrange-the-dashboard) (notes, to-dos): it is only in the file the person
 downloads in the portal. Your file only says that there is one.
 
-**Emergency contacts** (for example grandparents on a safety sheet) also have a right to a copy. Their e-mail address is optional and only
+**Emergency contacts** (for example grandparents on a health form) also have a right to a copy. Their e-mail address is optional and only
 for this: A request from exactly this address can be answered without an ID.
 
 ### Handle a deletion request
@@ -46,7 +46,7 @@ for this: A request from exactly this address can be answered without an ID.
 A person asks for deletion in the portal (*Delete my data*) or with the link in any mail. A locked person does so by mail or letter.
 
 1. *Administration → Deletion and retention*: Open requests are at the top. Each has **Review**.
-2. The page shows what **will be deleted** (contact data, login, form answers including safety sheets, custom fields including the member
+2. The page shows what **will be deleted** (contact data, login, form answers including health forms, custom fields including the member
    number, emergency contacts entered, mails, links to family and groups) and what **will be kept**, with the reason:
    - invoices within the legal retention period (preset 7 years); the name stays on the invoice;
    - participations, anonymised, for statistics (year of birth, role, year);
@@ -88,7 +88,7 @@ exports and through the interfaces; with several roles a person sees what they o
 | People and memberships | People and groups | changes to people, groups, memberships, imports |
 | Events and registrations | Events | events, prices, registrations, waitlists, lists without health data |
 | Forms | Forms | forms and filled-in answers without confidential fields |
-| Health data | Health data | safety sheets read or changed, emergency contacts, lists with health data |
+| Health data | Health data | health forms read or changed, emergency contacts, lists with health data |
 | Finance and accounting | Finance | invoices, payments, bookings, reports, opened receipts |
 | Mail and mailings | Mailings and mail log | templates, mailings, newsletter |
 | Automations and approvals | Automations | changes, requests, approvals, runs |
@@ -96,7 +96,7 @@ exports and through the interfaces; with several roles a person sees what they o
 | Settings and system | Settings | settings, mail accounts, backups, updates |
 
 An example: A role that sees *Finance* and *Privacy* reads the booking and the data copy, but not the logins and not the opening of a
-safety sheet. The role *Leader* sees the log only in the timeline of the registrations of its own events, never the page *Audit log*.
+health form. The role *Leader* sees the log only in the timeline of the registrations of its own events, never the page *Audit log*.
 An API token reads the categories whose area it may read: besides `audit:read` it needs `people:read` (people, forms, data protection),
 `events:read`, `health:read`, `finance:read`, `mail:read` or `automations:read`, and `settings:write` for login and security and for the
 system ([REST API](../api/rest.md#account)).
@@ -109,7 +109,7 @@ Retention* (0 = never).
 
 Kasmin deletes by itself every night:
 
-- **Health and identity data from forms** (for example safety sheets) when the person's last event is longer ago than the set years
+- **Health and identity data from forms** (for example health forms) when the person's last event is longer ago than the set years
   (preset 7; *Administration → Organisation → Retention*) – unless the person is registered for an upcoming event. The page *Deletion
   and retention* shows what is due and deletes it at once with **Delete now** on request. It deletes answers, never people.
 - **Receipt files** of the accounting and **IBAN copies** of paid expense claims: see [below](#receipts-and-iban-copies).

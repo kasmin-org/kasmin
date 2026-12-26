@@ -101,16 +101,20 @@ class PlaceUpdateTest extends TestCase
         $this->assertSame([], glob($this->folder.'/*.download'));
     }
 
-    public function test_the_list_of_germany_is_made_of_the_streets(): void
+    public function test_the_list_of_germany_comes_only_with_kasmin(): void
     {
-        $csv = "Name,PostalCode,Locality,RegionalKey,Borough,Suburb\n";
-        foreach (self::shipped('DE') as [$code, $place]) {
-            $csv .= '"Street ""1""",'.$code.',"'.$place."\",1,,\n";
+        $this->assertSame(['AT', 'CH'], array_keys(PlaceSource::renewed()));
+        Http::fake(['data.rtr.at/*' => Http::response('', 304), 'data.geo.admin.ch/*' => Http::response('', 304)]);
+        PlaceUpdate::$atInstallation = true;
+        PlaceUpdate::install();
+        $this->travel(PlaceUpdate::DAYS + 1)->days();
+        for ($i = 0; $i < 4; $i++) {
+            Artisan::call('kasmin:places:update');
         }
-        Http::fake(['raw.githubusercontent.com/*' => Http::response($csv."A,24376,Rabel,1,,\n")]);
-        $this->assertTrue($this->refresh('DE'));
-        $this->assertSame('Rabel', Places::ofCode('DE', '24376')[0]['city'], 'the one with the most streets first');
-        $this->assertSame('2027-03-10', PlaceFile::about((string) PlaceFile::current('DE'))['date'] ?? null);
+        $this->assertSame(0, Artisan::call('kasmin:places:update', ['--now' => true]));
+        Http::assertSentCount(6);
+        Http::assertNotSent(fn (Request $r): bool => str_contains($r->url(), 'github'));
+        $this->assertSame(PlaceFile::shipped('DE'), PlaceFile::current('DE'));
     }
 
     public function test_an_unchanged_source_and_a_failure_keep_the_list(): void
@@ -143,7 +147,7 @@ class PlaceUpdateTest extends TestCase
         for ($i = 0; $i < 4; $i++) {
             $this->assertSame(0, Artisan::call('kasmin:places:update'));
         }
-        Http::assertSentCount(3);
+        Http::assertSentCount(2);
         $this->assertNull($next());
         $this->travel(25)->hours();
         $this->assertSame('AT', $next());
@@ -163,7 +167,11 @@ class PlaceUpdateTest extends TestCase
         Http::fake(['data.rtr.at/*' => Http::response('', 503), '*' => Http::response('', 304)]);
         $this->assertSame('ok', $check()['status']);
         $this->assertStringContainsString('Austria: as of', $check()['detail']);
-        $this->assertStringContainsString('© OpenStreetMap contributors', $check()['detail']);
+        $this->assertStringContainsString('Germany: as of '.Carbon::parse(PlaceFile::about(PlaceFile::shipped('DE'))['date'] ?? '')->isoFormat('LL').', comes with updates of Kasmin (OpenPLZ API Data, © OpenStreetMap contributors).', $check()['detail']);
+        $this->travel(3)->years();
+        $this->assertSame('ok', $check()['status'], 'an old list alone is no warning');
+        $this->travelBack();
+        $this->travelTo(Carbon::parse('2027-03-10 10:00:00'));
         $this->refresh('AT');
         $this->assertSame('ok', $check()['status'], 'one failure is no warning');
         $this->assertStringContainsString('HTTP 503', $check()['detail']);
@@ -173,15 +181,15 @@ class PlaceUpdateTest extends TestCase
         $this->assertSame([], $check());
     }
 
-    public function test_the_installation_loads_the_small_lists_and_never_waits_for_a_server_that_reaches_nothing(): void
+    public function test_the_installation_loads_the_official_lists_and_never_waits_for_a_server_that_reaches_nothing(): void
     {
         PlaceUpdate::$atInstallation = true;
         Http::fake(['data.rtr.at/*' => Http::sequence()->pushFailedConnection()->push('', 304), 'data.geo.admin.ch/*' => Http::response('', 304)]);
         PlaceUpdate::install();
         Http::assertSentCount(1);
         PlaceUpdate::install();
-        Http::assertSentCount(3); // Austria and Switzerland; Germany comes with the cron job
-        $this->assertSame('DE', PlaceUpdate::due()?->key);
+        Http::assertSentCount(3); // Austria and Switzerland
+        $this->assertNull(PlaceUpdate::due());
         Settings::set(Places::SETTING, '0');
         PlaceUpdate::install();
         Http::assertSentCount(3);

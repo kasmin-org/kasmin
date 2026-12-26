@@ -96,8 +96,9 @@ und öffentliche Formulare, und zwar für Adressen in Österreich, Deutschland, 
 
 - **Es ist nur ein Vorschlag.** Kasmin ändert nie, was Sie getippt haben, und jeder andere Ort lässt sich eintragen, zum Beispiel ein
   Dorf, das nicht im Verzeichnis steht. Ein Import übernimmt genau, was in der Datei steht.
-- **Nichts verlässt Ihren Server.** Die Verzeichnisse sind Teil von Kasmin; der Cronjob erneuert sie alle 30 Tage. Keine Adresse wird
-  irgendwohin geschickt.
+- **Nichts verlässt Ihren Server.** Die Verzeichnisse sind Teil von Kasmin. Keine Adresse wird irgendwohin geschickt. Der Cronjob
+  erneuert die amtlichen Verzeichnisse von Österreich, der Schweiz und Liechtenstein alle 30 Tage; das von Deutschland kommt mit
+  Kasmin-Updates.
 - **Ausschalten:** *Administration → Globale Einstellungen → Postleitzahl und Ort vorschlagen*. Wie alt die Verzeichnisse sind, steht
   im Systemstatus.
 

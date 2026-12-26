@@ -14,8 +14,8 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Downloads the directories of postal codes and places: once at the installation, then every 30 days by the cron job. A source says in
- * one short answer when nothing has changed. A new file is taken only when it is plausible (PlaceFile::build()); otherwise, and when a
+ * Downloads the official directories of postal codes and places (PlaceSource::renewed()): once at the installation, then every
+ * 30 days by the cron job. A source may say in one short answer that nothing has changed. A new file is taken only when it is plausible (PlaceFile::build()); otherwise, and when a
  * source does not answer, the one in use stays, and the system status says why. Only the plain address of the source is asked for.
  */
 final class PlaceUpdate
@@ -34,12 +34,12 @@ final class PlaceUpdate
     /** Tests: no download at the installation unless a test asks for it. */
     public static bool $atInstallation = true;
 
-    /** Right after the installation: the small directories; the large one follows with the cron job. Never stops the installation. */
+    /** Right after the installation: the current directories. Never stops the installation. */
     public static function install(): void
     {
-        foreach (self::$atInstallation && Places::used() ? PlaceSource::all() : [] as $source) {
+        foreach (self::$atInstallation && Places::used() ? PlaceSource::renewed() : [] as $source) {
             // A server that reaches nothing must not wait for every source.
-            if (! $source->large && ! self::refresh($source, self::INSTALL_SECONDS)) {
+            if (! self::refresh($source, self::INSTALL_SECONDS)) {
                 break;
             }
         }
@@ -49,7 +49,7 @@ final class PlaceUpdate
     public static function due(): ?PlaceSource
     {
         $due = [];
-        foreach (Places::used() ? PlaceSource::all() : [] as $source) {
+        foreach (Places::used() ? PlaceSource::renewed() : [] as $source) {
             $state = self::state($source);
             if (($state['at'] === null || $state['at']->lt(now()->subDays(self::DAYS))) && ($state['tried'] === null || $state['tried']->lt(now()->subDay()))) {
                 $due[$source->key] = $state['tried']?->getTimestamp() ?? 0;
@@ -57,7 +57,7 @@ final class PlaceUpdate
         }
         asort($due);
 
-        return $due === [] ? null : PlaceSource::all()[array_key_first($due)];
+        return $due === [] ? null : PlaceSource::renewed()[array_key_first($due)];
     }
 
     /** Asks a source now; false when it failed (the reason is in the state). */
@@ -87,9 +87,9 @@ final class PlaceUpdate
         $about = PlaceFile::about((string) PlaceFile::current($source->countries[0]));
         $response = Http::connectTimeout(4)->timeout(max(1, (int) $budget->remaining()))->withUserAgent('Kasmin')
             ->withHeaders(['Accept-Encoding' => 'gzip'] + (($about['etag'] ?? null) !== null ? ['If-None-Match' => $about['etag']] : []))
-            ->withOptions(Releases::HTTPS_ONLY + ['sink' => $file, 'progress' => function () use ($file, $source, $budget): void {
+            ->withOptions(Releases::HTTPS_ONLY + ['sink' => $file, 'progress' => function () use ($file, $budget): void {
                 clearstatcache(true, $file);
-                if (is_file($file) && filesize($file) > $source->maxBytes) { // as it is unpacked on the way
+                if (is_file($file) && filesize($file) > PlaceSource::MAX_BYTES) { // as it is unpacked on the way
                     throw new RuntimeException('File too large');
                 }
                 $budget->remaining(); // a sign of life for the call of the cron job
@@ -101,11 +101,11 @@ final class PlaceUpdate
             throw new RuntimeException('HTTP '.$response->status());
         }
         clearstatcache(true, $file);
-        if ((int) filesize($file) > $source->maxBytes) {
+        if ((int) filesize($file) > PlaceSource::MAX_BYTES) {
             throw new RuntimeException('File too large');
         }
         $etag = $response->header('ETag');
-        foreach (PlaceFile::build($source, $file, $etag !== '' ? $etag : null, self::date($response->header('Last-Modified'))) as $country => $text) {
+        foreach (PlaceFile::build($source, $source->rows($file), $etag !== '' ? $etag : null, self::date($response->header('Last-Modified'))) as $country => $text) {
             $target = PlaceFile::downloaded($country);
             if (@file_put_contents($target.'.new', $text) !== strlen($text) || ! @rename($target.'.new', $target)) {
                 @unlink($target.'.new');
@@ -148,6 +148,7 @@ final class PlaceUpdate
 
     /**
      * The line of the system status: how old the data of every country are, and what went wrong at the last try.
+     * What comes only with Kasmin has no downloads and no warning.
      *
      * @return list<array{key: string, label: string, status: string, detail: string, url: string}>
      */
@@ -165,7 +166,7 @@ final class PlaceUpdate
             $stale = $stale || ($state['error'] !== null && ($state['at'] ?? Carbon::parse($installed ?? now()))->lt($limit));
             foreach ($source->countries as $country) {
                 $about = PlaceFile::about((string) PlaceFile::current($country));
-                $lines[] = __('places.status.country', ['country' => Countries::name($country), 'date' => $about !== null ? Carbon::parse($about['date'])->isoFormat('LL') : '–', 'source' => $source->credit]);
+                $lines[] = __($source->renewed ? 'places.status.country' : 'places.status.shipped', ['country' => Countries::name($country), 'date' => $about !== null ? Carbon::parse($about['date'])->isoFormat('LL') : '–', 'source' => $source->credit]);
             }
             if ($state['error'] !== null) {
                 $lines[] = __('places.status.failed', ['source' => $source->credit, 'time' => LocalTime::local($state['tried'])?->isoFormat('LL') ?? '–', 'error' => $state['error']]);

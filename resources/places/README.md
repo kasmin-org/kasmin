@@ -1,8 +1,9 @@
 # Postal codes and places
 
 One file per country: the first line says where the data come from and how old they are, every other line is `postal code, tab, place`.
-Kasmin offers the place for a postal code and the postal codes for a place with them, and downloads newer data every 30 days
-(`App\Support\Places`). Built with `php tests/ci/build-places.php`.
+Kasmin offers the place for a postal code and the postal codes for a place with them (`App\Support\Places`).
+Every installation downloads newer official data (`AT`, `CH`, `LI`) every 30 days; `DE.txt` comes new only with a release of Kasmin.
+Built with `php tests/ci/build-places.php`.
 
 These data are not under the licence of Kasmin but under that of their sources:
 

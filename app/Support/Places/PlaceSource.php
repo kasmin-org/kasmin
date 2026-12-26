@@ -7,16 +7,16 @@ use RuntimeException;
 use ZipArchive;
 
 /**
- * Where a directory of postal codes and places comes from: an open file that may be shipped with Kasmin and downloaded again, with its
- * licence and the reference the licence asks for. Each source has its own format; rows() reads it line by line.
+ * Where a directory of postal codes and places comes from: an open file that may be shipped with Kasmin, with its licence and the reference
+ * the licence asks for. An installation downloads only the official directories again; the one of Germany, a very large file of a
+ * community project, comes new with the releases of Kasmin (tests/ci/build-places.php).
  */
 final readonly class PlaceSource
 {
     /**
      * @param  list<string>  $countries  the countries whose places the file holds
      * @param  string  $credit  the reference shown with the data, as the licence asks for it
-     * @param  int  $maxBytes  larger than this (unpacked) the file is not taken
-     * @param  bool  $large  too large for the installation, which must not wait: only the cron job downloads it
+     * @param  bool  $renewed  whether an installation downloads it again; else it comes only with Kasmin
      */
     private function __construct(
         public string $key,
@@ -26,23 +26,31 @@ final readonly class PlaceSource
         public string $creditUrl,
         public string $licence,
         public string $licenceUrl,
-        public int $maxBytes,
-        public bool $large = false,
+        public bool $renewed = true,
     ) {}
+
+    /** Larger than this (also unpacked) a file is not taken. */
+    public const int MAX_BYTES = 5_000_000;
 
     /** @return array<string, self> */
     public static function all(): array
     {
         return [
             'AT' => new self('AT', ['AT'], 'https://data.rtr.at/api/v1/tables/plz.json', 'RTR-GmbH – data.rtr.at', 'https://www.data.gv.at/katalog/dataset/f76ed887-00d6-450f-a158-9f8b1cbbeebf',
-                'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/', 5_000_000),
+                'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'),
             'CH' => new self('CH', ['CH', 'LI'], 'https://data.geo.admin.ch/ch.swisstopo-vd.ortschaftenverzeichnis_plz/ortschaftenverzeichnis_plz/ortschaftenverzeichnis_plz_4326.csv.zip',
                 '© swisstopo', 'https://www.swisstopo.admin.ch/en/official-directory-of-towns-and-cities',
-                'swisstopo OGD', 'https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices', 5_000_000),
+                'swisstopo OGD', 'https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices'),
             'DE' => new self('DE', ['DE'], 'https://raw.githubusercontent.com/openpotato/openplzapi.data/main/src/de/osm/streets.updated.csv',
                 'OpenPLZ API Data, © OpenStreetMap contributors', 'https://github.com/openpotato/openplzapi.data',
-                'ODbL 1.0', 'https://opendatacommons.org/licenses/odbl/1-0/', 150_000_000, large: true),
+                'ODbL 1.0', 'https://opendatacommons.org/licenses/odbl/1-0/', renewed: false),
         ];
+    }
+
+    /** @return array<string, self> the sources an installation asks for newer data */
+    public static function renewed(): array
+    {
+        return array_filter(self::all(), fn (self $source): bool => $source->renewed);
     }
 
     public static function ofCountry(string $country): ?self
@@ -57,8 +65,7 @@ final readonly class PlaceSource
     }
 
     /**
-     * The rows of a downloaded file: country, postal code, place. A place that comes several times counts more (the streets of a German
-     * postal code). The return value is the date of the data, null when the file does not say it.
+     * The rows of a downloaded file: country, postal code, place. The return value is the date of the data, null when the file does not say it.
      *
      * @return Generator<int, array{string, string, string}, mixed, ?string>
      */
@@ -67,7 +74,7 @@ final readonly class PlaceSource
         return match ($this->key) {
             'AT' => self::rtr($file),
             'CH' => self::swisstopo($file),
-            default => self::openPlz($file),
+            default => throw new RuntimeException('Comes only with Kasmin'),
         };
     }
 
@@ -106,7 +113,7 @@ final readonly class PlaceSource
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $entry = $zip->statIndex($i);
                 if (is_array($entry) && str_ends_with(strtolower($entry['name']), '.csv')) {
-                    if ($entry['size'] > 5_000_000) {
+                    if ($entry['size'] > self::MAX_BYTES) {
                         throw new RuntimeException('File too large');
                     }
                     $name = $entry['name'];
@@ -116,25 +123,11 @@ final readonly class PlaceSource
             if ($stream === false) {
                 throw new RuntimeException('Unexpected format');
             }
-            foreach (self::csv($stream, ';', ['PLZ4', 'Ortschaftsname', 'Kantonskürzel']) as [$code, $place, $canton]) {
+            foreach (self::csv($stream, ['PLZ4', 'Ortschaftsname', 'Kantonskürzel']) as [$code, $place, $canton]) {
                 yield [$canton === '' ? 'LI' : 'CH', $code, $place]; // Liechtenstein is part of the directory, without a canton
             }
         } finally {
             $zip->close();
-        }
-
-        return null;
-    }
-
-    /** @return Generator<int, array{string, string, string}, mixed, ?string> */
-    private static function openPlz(string $file): Generator
-    {
-        $stream = fopen($file, 'r');
-        if ($stream === false) {
-            throw new RuntimeException('The file cannot be read');
-        }
-        foreach (self::csv($stream, ',', ['PostalCode', 'Locality']) as [$code, $place]) {
-            yield ['DE', $code, $place];
         }
 
         return null;
@@ -147,15 +140,15 @@ final readonly class PlaceSource
      * @param  non-empty-list<string>  $columns
      * @return Generator<int, list<string>>
      */
-    private static function csv($stream, string $separator, array $columns): Generator
+    private static function csv($stream, array $columns): Generator
     {
-        $head = fgetcsv($stream, null, $separator, '"', '');
+        $head = fgetcsv($stream, null, ';', '"', '');
         $head = is_array($head) ? array_map(fn (?string $name): string => trim((string) $name, "\u{FEFF} \""), $head) : [];
         $places = array_map(fn (string $name): int|false => array_search($name, $head, true), $columns);
         if (in_array(false, $places, true)) {
             throw new RuntimeException('Unexpected format');
         }
-        while (is_array($row = fgetcsv($stream, null, $separator, '"', ''))) {
+        while (is_array($row = fgetcsv($stream, null, ';', '"', ''))) {
             if ($row !== [null]) {
                 yield array_map(fn (int $place): string => trim($row[$place] ?? ''), $places);
             }

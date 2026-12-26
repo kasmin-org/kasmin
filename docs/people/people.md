@@ -87,7 +87,8 @@ portal and public forms, for addresses in Austria, Germany, Switzerland and Liec
 
 - **It is only a suggestion.** Kasmin never changes what you typed, and any other town can be entered, for example a village that is
   not in the list. An import takes exactly what the file says.
-- **Nothing leaves your server.** The lists are part of Kasmin; the cron job renews them every 30 days. No address is sent anywhere.
+- **Nothing leaves your server.** The lists are part of Kasmin. No address is sent anywhere. The cron job renews the official lists of
+  Austria, Switzerland and Liechtenstein every 30 days; the one of Germany comes with updates of Kasmin.
 - **Switching it off:** *Administration → Global settings → Suggest postcode and town*. How old the lists are is on the system status.
 
 | Country | Source |

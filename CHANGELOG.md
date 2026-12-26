@@ -119,7 +119,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   countries begins with the usual ones (German: Austria, Germany, Switzerland; English: United States, United Kingdom, Ireland), then come all
   others by their name; the installer proposes Germany on its German page and the United States on its English one.
 - **Postcode and town fill each other in** wherever an address is typed, for Austria, Germany, Switzerland and Liechtenstein. Only a suggestion;
-  the lists are on your own server and are renewed every 30 days. A tick in the installer, later a switch in the global settings; REST and MCP:
+  the lists are on your own server; the official ones of Austria, Switzerland and Liechtenstein are renewed every 30 days, the one of Germany
+  comes with updates of Kasmin. A tick in the installer, later a switch in the global settings; REST and MCP:
   `use_place_directory`, `GET /places`, `find_places` ([Postcode and town](docs/people/people.md#postcode-and-town)).
 - **Open invoices of the system used before can be taken over** with their old number, date and due date (*Finance → Invoices → Take over
   open invoice*, `POST /invoices/opening`, MCP `take_over_invoice`): nothing is sent, Kasmin's own numbering stays, a part paid there can be

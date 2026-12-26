@@ -2,8 +2,8 @@
 
 /*
  * Builds the directories of postal codes and places that are part of Kasmin (resources/places/*.txt) from their sources, with the same
- * code that updates them in an installation (App\Support\Places). The same downloads always give the same files. Run it before a release
- * now and then; an installation downloads newer data by itself.
+ * code that updates them in an installation (App\Support\Places). The same downloads always give the same files. Run it before every
+ * release (docs/development/versioning.md): installations renew the official lists by themselves, but the one of Germany comes only with Kasmin.
  *
  * Usage: php tests/ci/build-places.php <folder>
  *   <folder>  an empty folder for the downloads; a file that is there already (AT, CH, DE) is not downloaded again
@@ -25,6 +25,16 @@ if (! is_dir($folder)) {
     exit(1);
 }
 $client = fn () => Http::timeout(300)->withUserAgent('Kasmin')->withHeaders(['Accept-Encoding' => 'gzip'])->throw();
+/** The streets of Germany (OpenPLZ): every street counts for the municipality it is in. */
+$streets = function (string $file): Generator {
+    $stream = fopen($file, 'r');
+    $head = array_flip(fgetcsv($stream, null, ',', '"', ''));
+    while (is_array($row = fgetcsv($stream, null, ',', '"', ''))) {
+        yield ['DE', $row[$head['PostalCode']], $row[$head['Locality']]];
+    }
+
+    return null;
+};
 foreach (PlaceSource::all() as $source) {
     $file = $folder.'/'.$source->key;
     if (! is_file($file)) {
@@ -37,7 +47,7 @@ foreach (PlaceSource::all() as $source) {
         rename($file.'.part', $file);
     }
     $about = json_decode((string) file_get_contents($file.'.json'), true);
-    foreach (PlaceFile::build($source, $file, $about['etag'], $about['date']) as $country => $text) {
+    foreach (PlaceFile::build($source, $source->renewed ? $source->rows($file) : $streets($file), $source->renewed ? $about['etag'] : null, $about['date']) as $country => $text) {
         file_put_contents(PlaceFile::shipped($country), $text);
         echo $country, ': ', substr_count($text, "\n") - 1, ' places, ', strlen($text), " bytes\n";
     }

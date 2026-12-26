@@ -2,6 +2,7 @@
 
 namespace App\Support\Places;
 
+use Generator;
 use RuntimeException;
 
 /**
@@ -69,14 +70,15 @@ final class PlaceFile
     }
 
     /**
-     * The files of a download, one per country, as text. Refuses a download that is not plausible: too few or far too many places (compared
-     * with the copy that is part of Kasmin), or more than a few rows that are no postal code or no place.
+     * The files of a source, one per country, as text. Refuses rows that are not plausible: too few or far too many places (compared
+     * with the copy that is part of Kasmin), or more than a few that are no postal code or no place. A place that comes several times
+     * counts more (the streets of a German postal code).
      *
+     * @param  Generator<int, array{string, string, string}, mixed, ?string>  $rows  PlaceSource::rows()
      * @return array<string, string>
      */
-    public static function build(PlaceSource $source, string $file, ?string $etag, string $date): array
+    public static function build(PlaceSource $source, Generator $rows, ?string $etag, string $date): array
     {
-        $rows = $source->rows($file);
         $found = array_fill_keys($source->countries, []);
         [$good, $bad] = [0, 0];
         foreach ($rows as [$country, $code, $place]) {

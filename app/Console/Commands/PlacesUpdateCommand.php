@@ -20,7 +20,7 @@ class PlacesUpdateCommand extends Command
             return self::SUCCESS; // little time left in this call of the cron job: an hour later
         }
         $failed = false;
-        foreach ($this->option('now') ? PlaceSource::all() : array_filter([PlaceUpdate::due()]) as $source) {
+        foreach ($this->option('now') ? PlaceSource::renewed() : array_filter([PlaceUpdate::due()]) as $source) {
             $ok = PlaceUpdate::refresh($source);
             $this->line($source->key.': '.($ok ? 'up to date' : PlaceUpdate::state($source)['error']));
             $failed = $failed || ! $ok;

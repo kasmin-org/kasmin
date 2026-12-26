@@ -57,7 +57,7 @@ Every call starts what is due. The tasks, with their names:
 | `kasmin:privacy:retention` | deletes data whose retention period is over | daily from 3:30 |
 | `kasmin:accounting:retention` | retention of the accounting | daily from 3:40 |
 | `kasmin:proxy:check` | address list of Cloudflare and check of the proxy setting | hourly |
-| `kasmin:places:update` | renews the lists of postal codes and towns ([Postcode and town](../people/people.md#postcode-and-town)) | hourly, each list every 30 days |
+| `kasmin:places:update` | renews the official lists of postal codes and towns of Austria, Switzerland and Liechtenstein ([Postcode and town](../people/people.md#postcode-and-town)) | hourly, each list every 30 days |
 | `kasmin-release-check` | asks GitHub once a day for new versions ([Upgrading](upgrading.md#asking-for-new-versions)) | daily, shortly before the automatic update |
 | `kasmin-auto-update` | the automatic update, if switched on | every call, when due |
 

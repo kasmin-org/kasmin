@@ -37,7 +37,7 @@ final class CronTasks
             new CronTask('kasmin:accounting:retention', due: fn () => DueOnce::day('kasmin:accounting:retention', '03:40'), lockMinutes: 1440),
             // The address list of Cloudflare (daily, after a failure again an hour later) and the nightly check of the proxy setting.
             new CronTask('kasmin:proxy:check', due: fn () => DueOnce::hour('kasmin:proxy:check'), lockMinutes: 60),
-            // Postal codes and places: each source every 30 days, one per call.
+            // The official lists of postal codes and places: each every 30 days, one per call.
             new CronTask('kasmin:places:update', due: fn () => PlaceUpdate::due() !== null && DueOnce::hour('kasmin:places:update'), lockMinutes: 60),
         ];
     }

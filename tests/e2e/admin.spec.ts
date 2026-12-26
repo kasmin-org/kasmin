@@ -43,9 +43,9 @@ test('admin pages load without errors, styled and without horizontal scrolling',
         expect(asks, `question before leaving ${path}`).toBe(false);
     }
 
-    // The admin theme contains the utility classes of Kasmin's own views.
-    await page.goto('/admin');
-    const value = page.locator('dd.text-xl').first();
+    // The admin theme contains the utility classes of Kasmin's own views, e.g. the labels of the checks in the system status.
+    await page.goto('/admin/system');
+    const value = page.locator('span.text-xs.font-semibold').first();
     await expect(value).toBeVisible();
     expect(await value.evaluate((e) => Number(getComputedStyle(e).fontWeight))).toBeGreaterThanOrEqual(600);
 });

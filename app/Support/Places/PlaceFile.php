@@ -41,7 +41,7 @@ final class PlaceFile
             return null;
         }
         [$downloaded, $shipped] = [self::about(self::downloaded($country)), self::about(self::shipped($country))];
-        if ($downloaded !== null && ($shipped === null || $downloaded['date'] >= $shipped['date'])) {
+        if ($downloaded !== null && self::isDate($downloaded['date']) && ($shipped === null || $downloaded['date'] >= $shipped['date'])) {
             return self::downloaded($country);
         }
 
@@ -62,7 +62,7 @@ final class PlaceFile
         $line = (string) fgets($stream, 4096);
         fclose($stream);
         $about = str_starts_with($line, '# ') ? json_decode(substr($line, 2), true) : null;
-        if (! is_array($about) || ! is_string($about['country'] ?? null) || ! is_string($about['date'] ?? null) || ! is_int($about['entries'] ?? null)) {
+        if (! is_array($about) || ! is_string($about['country'] ?? null) || ! is_string($about['date'] ?? null) || ! self::isDay($about['date']) || ! is_int($about['entries'] ?? null)) {
             return null;
         }
 
@@ -95,7 +95,10 @@ final class PlaceFile
             throw new RuntimeException('Unexpected values');
         }
         $stated = $rows->getReturn();
-        $date = is_string($stated) && preg_match('/^\d{4}-\d\d-\d\d$/', $stated) === 1 ? $stated : $date;
+        $date = $stated ?? $date;
+        if (! self::isDate($date)) {
+            throw new RuntimeException('Unexpected date');
+        }
         $files = [];
         foreach ($found as $country => $places) {
             $expected = self::about(self::shipped($country))['entries'] ?? null;
@@ -109,6 +112,18 @@ final class PlaceFile
         }
 
         return $files;
+    }
+
+    /** A day of the calendar as 2027-03-10. */
+    private static function isDay(string $date): bool
+    {
+        return preg_match('/^(\d{4})-(\d\d)-(\d\d)$/D', $date, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+    }
+
+    /** … and not in the future: such a list would win over every newer one. A day more, for the time zones. */
+    private static function isDate(string $date): bool
+    {
+        return self::isDay($date) && $date <= now()->addDay()->toDateString();
     }
 
     private static function isPlace(string $place): bool

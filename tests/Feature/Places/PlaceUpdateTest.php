@@ -62,10 +62,10 @@ class PlaceUpdateTest extends TestCase
         return (string) json_encode(['data' => $rows, 'version' => ['published' => '2027-03-09T11:04:00+01:00']]);
     }
 
-    private function switzerland(): string
+    private function switzerland(string $more = ''): string
     {
         @mkdir($this->folder, 0775, true);
-        $csv = "\u{FEFF}Ortschaftsname;PLZ4;Zusatzziffer;Kantonskürzel\r\n";
+        $csv = "\u{FEFF}Ortschaftsname;PLZ4;Zusatzziffer;Kantonskürzel\r\n".$more;
         foreach (['CH' => 'ZH', 'LI' => ''] as $country => $canton) {
             foreach (self::shipped($country) as [$code, $place]) {
                 $csv .= $place.';'.$code.';00;'.$canton."\r\n";
@@ -115,6 +115,55 @@ class PlaceUpdateTest extends TestCase
         Http::assertSentCount(6);
         Http::assertNotSent(fn (Request $r): bool => str_contains($r->url(), 'github'));
         $this->assertSame(PlaceFile::shipped('DE'), PlaceFile::current('DE'));
+    }
+
+    public function test_a_file_that_is_too_large_is_not_taken_whatever_it_says_about_its_size(): void
+    {
+        $large = $this->switzerland(str_repeat("Newtown;8999;00;ZH\r\n", 260_000));
+        $zip = new ZipArchive;
+        $zip->open($this->folder.'/test.zip');
+        $entry = $zip->statIndex(0);
+        $zip->close();
+        $size = pack('V', is_array($entry) ? $entry['size'] : 0);
+        $this->assertSame(2, substr_count($large, $size), 'the size stands in both headers of the archive');
+        Http::fake(['data.geo.admin.ch/*' => Http::sequence()->push($large)->push(str_replace($size, pack('V', 1000), $large)), 'data.rtr.at/*' => Http::response(str_repeat(' ', PlaceSource::MAX_BYTES + 1))]);
+        $this->assertFalse($this->refresh('CH'));
+        $this->assertSame('File too large', PlaceUpdate::state(PlaceSource::all()['CH'])['error']);
+        $this->assertFalse($this->refresh('CH'));
+        $this->assertFalse($this->refresh('AT'));
+        $this->assertSame('File too large', PlaceUpdate::state(PlaceSource::all()['AT'])['error']);
+        $this->assertSame(PlaceFile::shipped('CH'), PlaceFile::current('CH'));
+    }
+
+    public function test_the_answer_is_not_unpacked_on_the_way(): void
+    {
+        Http::fake(function (Request $request, array $options) {
+            $this->assertFalse($options['decode_content']);
+            $this->assertFalse($request->hasHeader('Accept-Encoding'));
+
+            return Http::response((string) gzencode(self::austria()), 200, ['Content-Encoding' => 'gzip']);
+        });
+        $this->assertFalse($this->refresh('AT'));
+        $this->assertSame('Unexpected format', PlaceUpdate::state(PlaceSource::all()['AT'])['error']);
+    }
+
+    public function test_only_a_day_that_has_been_is_the_date_of_a_list(): void
+    {
+        $dated = fn (string $day): string => str_replace('2027-03-09T', $day.'T', self::austria());
+        Http::fake(['data.rtr.at/*' => Http::sequence()->push($dated('2027-99-99'))->push($dated('2099-01-01'))->push($dated('2027-03-11'))]);
+        foreach (['2027-99-99', '2099-01-01'] as $day) {
+            $this->assertFalse($this->refresh('AT'), $day);
+            $this->assertSame('Unexpected date', PlaceUpdate::state(PlaceSource::all()['AT'])['error']);
+        }
+        $this->assertTrue($this->refresh('AT'), 'tomorrow: another time zone');
+        // A file that is there all the same – broken by hand or by an older version – is left aside, and the system status still opens.
+        foreach (['2027-99-99', '2099-01-01', '', "2027-03-01\n"] as $day) {
+            file_put_contents(PlaceFile::downloaded('AT'), '# '.json_encode(['country' => 'AT', 'date' => $day, 'entries' => 1])."\n1010\tNowhere\n");
+            $this->assertSame(PlaceFile::shipped('AT'), PlaceFile::current('AT'), $day);
+            $this->assertStringContainsString('Austria: as of', (PlaceUpdate::checks()[0] ?? ['detail' => ''])['detail']);
+        }
+        file_put_contents(PlaceFile::downloaded('AT'), random_bytes(100));
+        $this->assertSame(PlaceFile::shipped('AT'), PlaceFile::current('AT'));
     }
 
     public function test_an_unchanged_source_and_a_failure_keep_the_list(): void

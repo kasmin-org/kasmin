@@ -32,6 +32,9 @@ final readonly class PlaceSource
     /** Larger than this (also unpacked) a file is not taken. */
     public const int MAX_BYTES = 5_000_000;
 
+    /** A line of a list has about 100 characters. */
+    private const int MAX_LINE = 2000;
+
     /** @return array<string, self> */
     public static function all(): array
     {
@@ -113,9 +116,6 @@ final readonly class PlaceSource
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $entry = $zip->statIndex($i);
                 if (is_array($entry) && str_ends_with(strtolower($entry['name']), '.csv')) {
-                    if ($entry['size'] > self::MAX_BYTES) {
-                        throw new RuntimeException('File too large');
-                    }
                     $name = $entry['name'];
                 }
             }
@@ -123,7 +123,13 @@ final readonly class PlaceSource
             if ($stream === false) {
                 throw new RuntimeException('Unexpected format');
             }
-            foreach (self::csv($stream, ['PLZ4', 'Ortschaftsname', 'Kantonskürzel']) as [$code, $place, $canton]) {
+            // Counted while it is unpacked: what the archive says about the size need not be true.
+            $csv = fopen('php://temp/maxmemory:1048576', 'w+');
+            if ($csv === false || stream_copy_to_stream($stream, $csv, self::MAX_BYTES + 1) > self::MAX_BYTES) {
+                throw new RuntimeException('File too large');
+            }
+            rewind($csv);
+            foreach (self::csv($csv, ['PLZ4', 'Ortschaftsname', 'Kantonskürzel']) as [$code, $place, $canton]) {
                 yield [$canton === '' ? 'LI' : 'CH', $code, $place]; // Liechtenstein is part of the directory, without a canton
             }
         } finally {
@@ -142,13 +148,13 @@ final readonly class PlaceSource
      */
     private static function csv($stream, array $columns): Generator
     {
-        $head = fgetcsv($stream, null, ';', '"', '');
+        $head = fgetcsv($stream, self::MAX_LINE, ';', '"', '');
         $head = is_array($head) ? array_map(fn (?string $name): string => trim((string) $name, "\u{FEFF} \""), $head) : [];
         $places = array_map(fn (string $name): int|false => array_search($name, $head, true), $columns);
         if (in_array(false, $places, true)) {
             throw new RuntimeException('Unexpected format');
         }
-        while (is_array($row = fgetcsv($stream, null, ';', '"', ''))) {
+        while (is_array($row = fgetcsv($stream, self::MAX_LINE, ';', '"', ''))) {
             if ($row !== [null]) {
                 yield array_map(fn (int $place): string => trim($row[$place] ?? ''), $places);
             }

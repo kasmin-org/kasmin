@@ -2,11 +2,17 @@
 
 namespace Tests\Feature\Install;
 
+use App\Support\Install\ConfiguredMarker;
 use App\Support\Install\EnvConfig;
+use App\Support\Install\StagedInstallation;
+use App\Support\Places\PlaceFile;
+use App\Support\Places\PlaceUpdate;
 use App\Support\Settings;
 use Illuminate\Console\Command;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -61,6 +67,25 @@ class CountryAndCurrencyTest extends TestCase
     {
         $this->assertInstalled($this->installInSteps(['country' => 'AT']));
         $this->assertSame('1', Settings::get('use_place_directory'));
+    }
+
+    public function test_the_lists_are_loaded_when_the_installation_is_finished_and_answered(): void
+    {
+        PlaceUpdate::$atInstallation = true;
+        PlaceFile::$folder = sys_get_temp_dir().'/kasmin-places-install-'.getmypid();
+        $seen = null;
+        Http::fake(function () use (&$seen) {
+            $seen ??= [StagedInstallation::running(), is_file(ConfiguredMarker::path()), session()->has('install_finished')];
+
+            return Http::response('', 500);
+        });
+        try {
+            $this->assertInstalled($this->installInSteps(['country' => 'AT']));
+        } finally {
+            (new Filesystem)->deleteDirectory(PlaceFile::folder());
+            PlaceFile::$folder = null;
+        }
+        $this->assertSame([false, true, true], $seen, 'nothing is left to do, and the last page can be shown again');
     }
 
     public function test_another_currency_than_the_one_of_the_country_can_be_chosen(): void

@@ -33,10 +33,12 @@ class SystemNotifications
     {
         $links = NotificationTargets::for($key);
         $links['url'] ??= $url;
-        $notification = SystemNotification::query()->firstOrNew(['key' => $key]);
-        $isNew = ! $notification->exists || $notification->resolved_at !== null;
-        $notification->fill(['level' => $level, 'title' => $title, 'message' => $message, ...$links, 'resolved_at' => null])->save();
-        if ($isNew) {
+        $values = ['level' => $level, 'title' => $title, 'message' => $message, ...$links, 'resolved_at' => null];
+        // Two first requests of a new installation raise the same notification at the same moment: the second one takes that of the first.
+        $notification = SystemNotification::query()->where('key', $key)->first() ?? SystemNotification::query()->createOrFirst(['key' => $key], $values);
+        $again = ! $notification->wasRecentlyCreated && $notification->resolved_at !== null;
+        $notification->fill($values)->save();
+        if ($again) {
             DB::table('system_notification_person')->where('system_notification_id', $notification->id)->delete();
         }
         $this->mailOnce($notification);
@@ -128,8 +130,8 @@ class SystemNotifications
     private function mailOnce(SystemNotification $notification): void
     {
         foreach ($this->administrators() as $admin) {
-            $row = DB::table('system_notification_person')->where('system_notification_id', $notification->id)->where('person_id', $admin->id)->first();
-            if ($row !== null && $row->mailed_at !== null) {
+            $row = fn () => DB::table('system_notification_person')->where('system_notification_id', $notification->id)->where('person_id', $admin->id);
+            if ($row()->whereNotNull('mailed_at')->exists()) {
                 continue;
             }
             $locale = Language::current();
@@ -140,15 +142,16 @@ class SystemNotifications
             if ($email === null) {
                 continue;
             }
+            // Of two requests at the same moment only the one that sets the time sends the mail.
+            DB::table('system_notification_person')->insertOrIgnore(['system_notification_id' => $notification->id, 'person_id' => $admin->id]);
+            if ($row()->whereNull('mailed_at')->update(['mailed_at' => now()]) === 0) {
+                continue;
+            }
             $mail = app(Composer::class)->queueRaw($email, $admin->fullName(), 'Kasmin: '.$notification->text('title', $locale), $html, $locale);
             // Not sent, it stays queued, and the queue tries again. While somebody waits for a page it goes out after the answer: the first page of a new
             // installation has several notices, and with a mail server that says nothing it took half a minute.
             $send = fn () => rescue(fn () => app(Sender::class)->send($mail, null), report: false);
             app()->runningInConsole() ? $send() : defer($send);
-            DB::table('system_notification_person')->updateOrInsert(
-                ['system_notification_id' => $notification->id, 'person_id' => $admin->id],
-                ['mailed_at' => now()],
-            );
         }
     }
 }

@@ -1477,12 +1477,6 @@ parameters:
 			path: app/Filament/Resources/People/Schemas/PersonInfolist.php
 
 		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 1
-			path: app/Filament/Resources/People/Schemas/PersonInfolist.php
-
-		-
 			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 2

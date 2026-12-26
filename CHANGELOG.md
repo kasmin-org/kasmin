@@ -127,6 +127,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **A new mailing explains its name**: it is only for the list, with three examples.
 - **The head of the portal on a phone:** the help link stands below a longer name of the organisation instead of on top of it.
 - **No false "Unsaved changes"** on opening the e-mail sending page or a standard mail template with a list.
+- **No error on the very first page:** two requests that opened a new installation at the same moment could end in an error 500 and mail a notice twice.
 - **The dashboard can be arranged:** *Arrange dashboard* adds, moves, resizes and removes blocks in a general area (everybody sees it, administrators
   change it) and a personal one (only you), with new blocks such as text, notes, to-dos, birthdays, a people counter and quick links; each shows only
   what the viewer may see. REST `GET|PUT /dashboard/layout`, MCP `get_dashboard_layout`, `update_dashboard_layout`

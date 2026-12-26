@@ -25,13 +25,14 @@ use Illuminate\Support\Str;
 class ApiToken extends BaseModel
 {
     /**
-     * Scopes; health data, deciding approvals, settings, roles, anonymising, locking logins and SEPA files are separate and
+     * Scopes; health data, the own notes on the dashboard, deciding approvals, settings, roles, anonymising, locking logins and SEPA files are separate and
      * off by default. Tokens are only made in the admin interface, so only a human gives them.
      */
     public const SCOPES = [
         'people:read', 'people:write', 'events:read', 'events:write', 'finance:read', 'finance:write', 'finance:sepa',
         'mail:read', 'mail:write', 'automations:read', 'automations:write', 'automations:run', 'approvals:decide',
         'import:write', 'audit:read', 'health:read', 'health:write', 'settings:write', 'roles:write', 'privacy:write', 'logins:write',
+        'notes:read', 'notes:write',
     ];
 
     protected $guarded = ['id'];

@@ -85,7 +85,8 @@ class McpParityTest extends TestCase
      */
     private const array NEW_TOOLS = [
         'people:read' => ['get_dashboard_layout', 'list_memberships', 'list_roles', 'list_person_roles', 'list_duplicates', 'get_emergency_contacts', 'get_person_form', 'list_public_forms', 'list_public_submissions'],
-        'people:write' => ['update_dashboard_layout', 'update_person', 'add_membership', 'update_membership', 'merge_duplicates', 'dismiss_duplicate', 'change_guardian', 'save_emergency_contacts',
+        'notes:write' => ['update_dashboard_layout'],
+        'people:write' => ['update_person', 'add_membership', 'update_membership', 'merge_duplicates', 'dismiss_duplicate', 'change_guardian', 'save_emergency_contacts',
             'update_group', 'update_person_form', 'accept_public_submission', 'reject_public_submission', 'change_people'],
         'roles:write,approvals:decide' => ['assign_role', 'remove_role'],
         'events:read' => ['get_event_schedule', 'list_event_series', 'list_event_templates', 'list_event_documents', 'list_divisions', 'list_event_lists', 'get_event_list', 'list_own_lists', 'get_statistics', 'get_dashboard'],

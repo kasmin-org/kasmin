@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_dashboard_layout')]
-#[Description('How the dashboard is arranged: the blocks of the general area (everybody in the admin interface sees it) and of the personal area of the owner of the token, with their place on a grid of 12 columns, size and settings (texts, notes, to-dos, links), and in "types" every kind of block to add. The figures the blocks show: get_dashboard.')]
+#[Description('How the dashboard is arranged: the blocks of the general area (everybody in the admin interface sees it) and, only with notes:read, of the personal area of the owner of the token (private notes and to-dos; else null), with their place on a grid of 12 columns, size and settings (texts, notes, to-dos, links), and in "types" every kind of block to add. The figures the blocks show: get_dashboard.')]
 #[IsReadOnly]
 class GetDashboardLayout extends ApiTool
 {

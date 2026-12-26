@@ -33,11 +33,12 @@ grid, a summary in plain words says what the token may and may not do.
 | Finance | `finance:read` | `finance:write` | `finance:sepa` |
 | Automations | `automations:read` | `automations:write`, `automations:run` | `approvals:decide` |
 | Administration | `audit:read` | – | `settings:write`, `roles:write` |
+| Own notes | `notes:read` | `notes:write` | – |
 
 What the scopes allow, in short:
 
-- `people:*`: people, contact data, legal guardians, memberships, groups, custom fields, forms, duplicates, public submissions, address labels;
-  the arrangement of the dashboard with the notes and to-dos in the personal area of the owner of the token.
+- `people:*`: people, contact data, legal guardians, memberships, groups, custom fields, forms, duplicates, public submissions, address labels,
+  the general area of the dashboard.
 - `events:*`: events, participants, documents, templates, series, recurring dates, groups and rooms, lists, statistics, the dashboard.
 - `finance:*`: invoices, payments, refunds, expense claims, the address book, the accounting, supplier invoices, fixed assets, deposits, bank reconciliation,
   letters about invoices. `finance:sepa` adds SEPA files; without it a payout is only recorded.
@@ -48,11 +49,13 @@ What the scopes allow, in short:
 - `health:read` / `health:write`: confidential data, only with the switch *Health data*. Every read is logged.
 - `settings:write`: settings (except [those of the admin interface only](rest.md#settings-only-in-the-admin-interface)), webhooks, custom fields.
 - `roles:write`: give and take roles (never *administrator*). `privacy:write`: anonymise people. `logins:write`: lock a login and lift the lock.
+- `notes:read` / `notes:write`: the personal area of the dashboard of the owner of the token, with private notes and to-dos. No preset and no
+  *Global / everything* sets them.
 
 Give `approvals:decide`, `finance:sepa`, `settings:write`, `roles:write`, `privacy:write`, `logins:write` and `automations:write` only to tokens a
 person controls, and with an expiry date.
 
-**Presets** fill in the ticks (none has health data or SEPA files):
+**Presets** fill in the ticks (none has health data, SEPA files or the own notes):
 
 | Preset | Scopes | AI assistants |
 |---|---|---|

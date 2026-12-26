@@ -24,19 +24,21 @@ return [
         'audit:read' => 'Audit-Protokoll, Einwilligungen und Löschanfragen lesen, Daten einer Person exportieren', 'health:read' => 'Gesundheitsdaten lesen (Vorsicht)', 'health:write' => 'Gesundheitsdaten ändern; die Erziehungsberechtigten bestätigen sie (Vorsicht)', 'settings:write' => 'Einstellungen und Webhooks ändern (Vorsicht)',
         'roles:write' => 'Rollen vergeben und entziehen, außer Administrator (Vorsicht)', 'privacy:write' => 'Personen anonymisieren – nicht umkehrbar (Vorsicht)',
         'logins:write' => 'Anmeldung einer Person sperren und die Sperre aufheben (Notfall-Aktion, Vorsicht)',
+        'notes:read' => 'Ihren persönlichen Bereich des Dashboards lesen: private Notizen und Aufgaben (Vorsicht)', 'notes:write' => 'Ihren persönlichen Bereich des Dashboards ändern (Vorsicht)',
     ],
     // Das Raster des Dialogs „Token erstellen“ (Bereiche × Lesen / Schreiben / Admin), Vorlagen und die Zusammenfassung in Klartext.
     'grid' => [
         'label' => 'Rechte nach Bereichen', 'hint' => 'Schreiben schließt Lesen ein, Admin beides. Wer Lesen abwählt, entfernt auch Schreiben und Admin. „Einzelrechte zeigen“ listet die Scopes eines Bereichs.',
         'area' => 'Bereich', 'columns' => ['read' => 'Lesen', 'write' => 'Schreiben', 'admin' => 'Admin'], 'global' => 'Global / Alles',
-        'global_hint' => 'Setzt die Spalte in allen Bereichen – nie Gesundheitsdaten oder SEPA-Dateien: Diese kreuzen Sie einzeln an.',
+        'global_hint' => 'Setzt die Spalte in allen Bereichen – nie Gesundheitsdaten, SEPA-Dateien oder Ihre Notizen: Diese kreuzen Sie einzeln an.',
         'all_of_area' => 'Alles in :area', 'details' => 'Einzelrechte zeigen', 'hide' => 'Einzelrechte ausblenden',
         'presets' => 'Aus einer Vorlage ausfüllen', 'preset' => ['read_only' => 'Nur lesen', 'website' => 'Website (öffentliche Termine und Formulare)', 'assistant' => 'KI-Assistent'],
         'preset_hint' => ['read_only' => 'Liest Personen, Veranstaltungen, Finanzen, E-Mails, Automationen und das Audit-Protokoll; ändert nichts.', 'website' => 'Öffentliche Termine und Formulare gehen ohne Token; dieser liest zusätzlich die Veranstaltungen (z. B. freie Plätze). Sonst nichts.', 'assistant' => 'Liest Personen, Veranstaltungen, Buchhaltung, E-Mails und Automationen, startet Läufe als Freigabe-Anfrage und darf von KI-Assistenten (MCP) verwendet werden. Keine Gesundheitsdaten, keine SEPA-Dateien, keine Änderungen.'],
-        'areas' => ['people' => 'Personen', 'events' => 'Veranstaltungen', 'health' => 'Gesundheitsdaten', 'mail' => 'Kommunikation', 'finance' => 'Finanzen', 'automations' => 'Automationen', 'administration' => 'Administration'],
+        'areas' => ['people' => 'Personen', 'events' => 'Veranstaltungen', 'health' => 'Gesundheitsdaten', 'mail' => 'Kommunikation', 'finance' => 'Finanzen', 'automations' => 'Automationen', 'administration' => 'Administration', 'notes' => 'Eigene Notizen'],
         'warnings' => [
             'health' => 'Gesundheitsdaten sind besonders geschützt: Nur ankreuzen, wenn das andere System sie wirklich braucht. Jeder Zugriff wird protokolliert, und „Global / Alles“ setzt sie nie.',
             'finance' => 'Admin = SEPA-Dateien, mit denen Geld ausgezahlt wird: nur für Tokens, die eine Person kontrolliert, nie über „Global / Alles“. Geld freigeben braucht außerdem approvals:decide (Automationen, Admin).',
+            'notes' => 'Ihr persönlicher Bereich des Dashboards mit Ihren privaten Notizen und Aufgaben: nur ankreuzen, wenn das andere System sie lesen soll. „Global / Alles“ setzt dieses Recht nie.',
         ],
         'verbs' => [
             'people:read' => 'lesen', 'people:write' => 'anlegen und ändern', 'import:write' => 'importieren', 'logins:write' => 'Anmeldungen sperren', 'privacy:write' => 'anonymisieren',
@@ -46,6 +48,7 @@ return [
             'finance:read' => 'lesen', 'finance:write' => 'buchen, Rechnungen stellen, Zahlungen erfassen', 'finance:sepa' => 'SEPA-Dateien erstellen',
             'automations:read' => 'lesen', 'automations:write' => 'ändern', 'automations:run' => 'Läufe starten (als Freigabe-Anfrage)', 'approvals:decide' => 'Freigaben entscheiden und Geld freigeben',
             'audit:read' => 'Audit-Protokoll lesen', 'settings:write' => 'Einstellungen und Webhooks ändern', 'roles:write' => 'Rollen vergeben und entziehen',
+            'notes:read' => 'lesen', 'notes:write' => 'ändern',
         ],
         'summary' => [
             'nothing' => 'Noch kein Recht angekreuzt – der Token könnte nichts.', 'may' => 'Dieser Token darf:',

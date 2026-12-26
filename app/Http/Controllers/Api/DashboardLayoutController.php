@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\Api\ApiContext;
 use App\Support\Dashboard\Block;
 use App\Support\Dashboard\BlockTypes;
 use App\Support\Dashboard\Dashboards;
@@ -20,7 +21,8 @@ class DashboardLayoutController extends ApiController
     /**
      * Both areas with their blocks in reading order, and in "types" every kind of block with its size at the start. The grid has 12
      * columns: x and y (from 0) are the place, w and h the size in columns and rows; with fit a block is as high as its content. "hidden" says why
-     * the owner of the token does not see a block: right, off (the function is not used) or twice (the general area shows it). Needs people:read.
+     * the owner of the token does not see a block: right, off (the function is not used) or twice (the general area shows it). Needs people:read. The personal area
+     * holds private notes and to-dos: without notes:read it is null.
      */
     public function show(Dashboards $dashboards): JsonResponse
     {
@@ -30,11 +32,11 @@ class DashboardLayoutController extends ApiController
             $types[] = ['type' => $type, 'name' => __('dashboard.blocks.'.$type.'.name'), 'about' => __('dashboard.blocks.'.$type.'.about'), 'once' => BlockTypes::once($type), 'w' => $about['w'], 'h' => $about['h']];
         }
 
-        return response()->json(['data' => [Dashboards::GENERAL => $this->area($dashboards, Dashboards::GENERAL), Dashboards::PERSONAL => $this->area($dashboards, Dashboards::PERSONAL)], 'types' => $types]);
+        return response()->json(['data' => [Dashboards::GENERAL => $this->area($dashboards, Dashboards::GENERAL), Dashboards::PERSONAL => ApiContext::allows('notes:read') ? $this->area($dashboards, Dashboards::PERSONAL) : null], 'types' => $types]);
     }
 
     /**
-     * Sets a whole area: general (settings:write; everybody sees it) or personal (people:write; the one of the owner of the token). "blocks" is
+     * Sets a whole area: general (settings:write; everybody sees it) or personal (notes:write; the one of the owner of the token). "blocks" is
      * always the whole list, a block that is left out is gone. A block with an id of the area keeps what is not given; without x and y a new
      * block goes where there is room, without h it is as high as its content. Blocks never overlap and have no gaps above them: the answer
      * says where they stand now. {"standard": true} instead of blocks restores the standard.
@@ -43,7 +45,7 @@ class DashboardLayoutController extends ApiController
     #[BodyParameter('standard', 'true: the blocks the area begins with again, instead of "blocks".', type: 'boolean')]
     public function update(Request $request, Dashboards $dashboards, string $area): JsonResponse
     {
-        $this->scope($area === Dashboards::GENERAL ? 'settings:write' : 'people:write');
+        $this->scope($area === Dashboards::GENERAL ? 'settings:write' : 'notes:write');
         abort_unless(in_array($area, Dashboards::AREAS, true), 404);
         $request->validate([
             'standard' => ['sometimes', 'boolean'],

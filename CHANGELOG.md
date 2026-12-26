@@ -130,11 +130,12 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **No error on the very first page:** two requests that opened a new installation at the same moment could end in an error 500 and mail a notice twice.
 - **The dashboard can be arranged:** *Arrange dashboard* adds, moves, resizes and removes blocks in a general area (everybody sees it, administrators
   change it) and a personal one (only you), with new blocks such as text, notes, to-dos, birthdays, a people counter and quick links; each shows only
-  what the viewer may see. REST `GET|PUT /dashboard/layout`, MCP `get_dashboard_layout`, `update_dashboard_layout`
+  what the viewer may see. REST `GET|PUT /dashboard/layout`, MCP `get_dashboard_layout`, `update_dashboard_layout`; private
+  notes and to-dos only for tokens with the new scopes `notes:read` and `notes:write`
   ([Dashboard](docs/administration/dashboard.md#arrange-the-dashboard)).
 - **The country is found by typing** – by its name or its code – in the installer, the portal and the public forms as well. Every list of
   countries begins with the usual ones (German: Austria, Germany, Switzerland; English: United States, United Kingdom, Ireland), then come all
-  others by their name; the installer proposes Germany on its German page and the United States on its English one.
+  others by their name; the best match comes first (*IT* is Italy, not the British Virgin Islands); the installer proposes Germany on its German page and the United States on its English one.
 - **Postcode and town fill each other in** wherever an address is typed, for Austria, Germany, Switzerland and Liechtenstein. Only a suggestion;
   the lists are on your own server; the official ones of Austria, Switzerland and Liechtenstein are renewed every 30 days, the one of Germany
   comes with updates of Kasmin. A tick in the installer, later a switch in the global settings; REST and MCP:

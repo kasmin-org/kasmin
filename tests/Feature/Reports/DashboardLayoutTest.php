@@ -678,9 +678,12 @@ class DashboardLayoutTest extends TestCase
         $url = '/api/v1/dashboard/layout';
         $this->withToken($this->token(['events:read']))->getJson($url)->assertForbidden();
         $this->withToken($this->token(['people:read']))->getJson($url)->assertOk()->assertJsonPath('data.general.blocks', [])->assertJsonPath('data.general.standard', true)
-            ->assertJsonPath('data.personal.standard', true)->assertJsonPath('data.personal.blocks.0.type', 'tasks')->assertJsonCount(count(BlockTypes::ALL), 'types');
+            ->assertJsonPath('data.personal', null)->assertJsonCount(count(BlockTypes::ALL), 'types');
+        $this->withToken($this->token(['people:read', 'notes:read']))->getJson($url)->assertOk()->assertJsonPath('data.personal.standard', true)->assertJsonPath('data.personal.blocks.0.type', 'tasks');
 
-        $write = $this->token(['people:write']);
+        // The private area has a right of its own, that of people is not enough.
+        $this->withToken($this->token(['people:write']))->putJson($url.'/personal', ['blocks' => []])->assertForbidden();
+        $write = $this->token(['notes:write']);
         $this->withToken($write)->putJson($url.'/general', ['blocks' => []])->assertForbidden();
         $this->withToken($this->token(['settings:write']))->putJson($url.'/personal', ['blocks' => []])->assertForbidden();
         $this->withToken($write)->putJson($url.'/elsewhere', ['blocks' => []])->assertNotFound();
@@ -704,7 +707,8 @@ class DashboardLayoutTest extends TestCase
         $general = $this->token(['settings:write', 'people:read'], true);
         $mcp($general, 'update_dashboard_layout', ['area' => 'general', 'blocks' => [['type' => 'text', 'settings' => ['html' => '<p>Welcome</p>']]]])->assertJsonPath('result.isError', false);
         $mcp($general, 'update_dashboard_layout', ['area' => 'personal', 'blocks' => []])->assertJsonPath('result.isError', true);
-        $mcp($general, 'get_dashboard_layout')->assertJsonPath('result.isError', false)->assertSee('Welcome')->assertSee('Mine');
+        $mcp($general, 'get_dashboard_layout')->assertJsonPath('result.isError', false)->assertSee('Welcome')->assertDontSee('Mine');
+        $mcp($this->token(['people:read', 'notes:read'], true), 'get_dashboard_layout')->assertJsonPath('result.isError', false)->assertSee('Mine');
         $this->withToken($write)->putJson($url.'/personal', ['standard' => true])->assertOk()->assertJsonPath('data.standard', true)->assertJsonCount(5, 'data.blocks');
         $this->assertSame(1, DashboardLayout::query()->where('person_id', $other->id)->count(), 'the area of somebody else is untouched');
     }

@@ -13,12 +13,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('update_dashboard_layout')]
-#[Description('Sets a whole area of the dashboard: personal (people:write; the one of the owner of the token) or general (settings:write; everybody in the admin interface sees it). "blocks" is always the whole list: read it with get_dashboard_layout first, a block that is left out is gone. A block with its id keeps what is not given. To tick a to-do, send the block with all items. "standard": true restores the blocks the area begins with.')]
+#[Description('Sets a whole area of the dashboard: personal (notes:write; the one of the owner of the token) or general (settings:write; everybody in the admin interface sees it). "blocks" is always the whole list: read it with get_dashboard_layout first, a block that is left out is gone. A block with its id keeps what is not given. To tick a to-do, send the block with all items. "standard": true restores the blocks the area begins with.')]
 class UpdateDashboardLayout extends ApiTool
 {
     public const ENDPOINT = ['PUT', '/dashboard/layout/{area}'];
 
-    protected string $scope = 'people:write';
+    protected string $scope = 'notes:write';
 
     protected string $orScope = 'settings:write';
 

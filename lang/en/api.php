@@ -24,19 +24,21 @@ return [
         'audit:read' => 'read the audit log, consents and deletion requests, export the data of a person', 'health:read' => 'read health data (careful)', 'health:write' => 'change health data; the legal guardians confirm them (careful)', 'settings:write' => 'change settings and webhooks (careful)',
         'roles:write' => 'give and take roles, except administrator (careful)', 'privacy:write' => 'anonymise people – cannot be undone (careful)',
         'logins:write' => 'lock the login of a person and lift the lock (emergency action, careful)',
+        'notes:read' => 'read your personal area of the dashboard: private notes and to-dos (careful)', 'notes:write' => 'change your personal area of the dashboard (careful)',
     ],
     // The grid of the dialog "Create token" (areas × read / write / admin), presets and the summary in plain words.
     'grid' => [
         'label' => 'Permissions by area', 'hint' => 'Writing includes reading, admin includes both. Unticking reading removes writing and admin. "Show single permissions" lists the scopes of an area.',
         'area' => 'Area', 'columns' => ['read' => 'Read', 'write' => 'Write', 'admin' => 'Admin'], 'global' => 'Global / everything',
-        'global_hint' => 'Sets the column in every area – never health data or SEPA files: tick those on their own.',
+        'global_hint' => 'Sets the column in every area – never health data, SEPA files or your notes: tick those on their own.',
         'all_of_area' => 'All of :area', 'details' => 'Show single permissions', 'hide' => 'Hide single permissions',
         'presets' => 'Fill in from a preset', 'preset' => ['read_only' => 'Read only', 'website' => 'Website (public dates and forms)', 'assistant' => 'AI assistant'],
         'preset_hint' => ['read_only' => 'Reads people, events, finance, mails, automations and the audit log; changes nothing.', 'website' => 'Public dates and forms work without a token; this one also reads the events (e.g. places left). Nothing else.', 'assistant' => 'Reads people, events, accounting, mails and automations, starts runs as approval requests, and may be used by AI assistants (MCP). No health data, no SEPA files, no changes.'],
-        'areas' => ['people' => 'People', 'events' => 'Events', 'health' => 'Health data', 'mail' => 'Communication', 'finance' => 'Finance', 'automations' => 'Automations', 'administration' => 'Administration'],
+        'areas' => ['people' => 'People', 'events' => 'Events', 'health' => 'Health data', 'mail' => 'Communication', 'finance' => 'Finance', 'automations' => 'Automations', 'administration' => 'Administration', 'notes' => 'Own notes'],
         'warnings' => [
             'health' => 'Health data are especially protected: tick them only if the other system really needs them. Every read is logged, and they are never set with "Global / everything".',
             'finance' => 'Admin = SEPA files, which pay out money: only for tokens a person controls, never with "Global / everything". Releasing money also needs approvals:decide (Automations, Admin).',
+            'notes' => 'Your personal area of the dashboard with your private notes and to-dos: tick it only if the other system is to read them. Never set with "Global / everything".',
         ],
         'verbs' => [
             'people:read' => 'read', 'people:write' => 'create and change', 'import:write' => 'import', 'logins:write' => 'lock logins', 'privacy:write' => 'anonymise',
@@ -46,6 +48,7 @@ return [
             'finance:read' => 'read', 'finance:write' => 'book, issue invoices, record payments', 'finance:sepa' => 'make SEPA files',
             'automations:read' => 'read', 'automations:write' => 'change', 'automations:run' => 'start runs (as approval requests)', 'approvals:decide' => 'decide approvals and release money',
             'audit:read' => 'read the audit log', 'settings:write' => 'change settings and webhooks', 'roles:write' => 'give and take roles',
+            'notes:read' => 'read', 'notes:write' => 'change',
         ],
         'summary' => [
             'nothing' => 'No permission ticked yet – the token could do nothing.', 'may' => 'This token may:',

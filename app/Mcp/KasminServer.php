@@ -63,7 +63,7 @@ class KasminServer extends Server
         Tools\ListDivisions::class, Tools\CreateDivision::class, Tools\DeleteDivision::class, Tools\ProposeDivision::class, Tools\MoveDivisionMember::class,
         Tools\AddDivisionUnit::class, Tools\UpdateDivisionUnit::class, Tools\DeleteDivisionUnit::class,
         Tools\ListOwnLists::class, Tools\CreateOwnList::class, Tools\UpdateOwnList::class, Tools\DeleteOwnList::class, // how own lists are made up
-        Tools\ListEventLists::class, Tools\GetEventList::class, Tools\ExportEventList::class, Tools\GetStatistics::class, Tools\GetAgeGroupMembers::class, Tools\GetDashboard::class,
+        Tools\ListEventLists::class, Tools\GetEventList::class, Tools\ExportEventList::class, Tools\GetStatistics::class, Tools\GetAgeGroupMembers::class, Tools\GetDashboard::class, Tools\GetDashboardLayout::class, Tools\UpdateDashboardLayout::class,
         Tools\DownloadEventFolder::class, Tools\StartEventFolderJob::class, Tools\GetEventFolderJob::class, Tools\ContinueEventFolderJob::class, Tools\DownloadEventFolderJob::class, // 0.49: event folder in the background; the files over MCP
         // Finance
         Tools\ListInvoices::class, Tools\GetInvoice::class, Tools\DownloadInvoicePdf::class, Tools\ListDocumentTemplates::class, Tools\GetDocumentTemplate::class, Tools\PreviewDocumentTemplate::class, Tools\CreateInvoice::class, Tools\TakeOverInvoice::class, Tools\RecordPayment::class, Tools\IssueInvoice::class, Tools\SendInvoice::class, Tools\CancelInvoice::class,

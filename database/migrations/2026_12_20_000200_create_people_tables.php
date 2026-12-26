@@ -49,6 +49,14 @@ return new class extends Migration
             $table->index(['type', 'value']);
         });
 
+        // The dashboard of the admin interface: the blocks of the general area (without a person) and of the personal areas.
+        Schema::create('dashboard_layouts', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('person_id')->nullable()->unique()->constrained()->cascadeOnDelete(); // null: the general area
+            $table->json('blocks');
+            $table->datetimes();
+        });
+
         Schema::create('guardianships', function (Blueprint $table) {
             $table->id();
             $table->foreignId('guardian_id')->constrained('people')->cascadeOnDelete();

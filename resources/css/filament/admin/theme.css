@@ -533,3 +533,596 @@
 .dark .text-gray-500 {
     color: var(--kasmin-muted);
 }
+
+/*
+ * The dashboard: blocks on a grid of twelve columns from 1024 px on, one column in reading order below. resources/js/dashboard.js gives every
+ * block its place (--x, --y, --w, --h); until it has, and without it, the rows grow with their content.
+ */
+.kasmin-dashboard-area + .kasmin-dashboard-area {
+    margin-top: 0.5rem;
+}
+
+.kasmin-area-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.75rem;
+
+    & h2 {
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    & p {
+        font-size: 0.875rem;
+        color: var(--kasmin-muted);
+    }
+}
+
+.kasmin-area-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+.kasmin-area-empty {
+    padding: 1.5rem;
+    border: 1px dashed var(--kasmin-field);
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    text-align: center;
+    color: var(--kasmin-muted);
+}
+
+.kasmin-arranging {
+    position: sticky;
+    top: 4.5rem;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.625rem 1rem;
+    border: 1px solid var(--primary-300);
+    border-radius: 0.75rem;
+    background: var(--primary-50);
+    color: var(--primary-900);
+    font-size: 0.875rem;
+}
+
+.dark .kasmin-arranging {
+    border-color: var(--primary-700);
+    background: var(--primary-950);
+    color: var(--primary-100);
+}
+
+.kasmin-grid {
+    --row: 1.5; /* rem; the script reads it */
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    position: relative;
+}
+
+.kasmin-block {
+    min-width: 0;
+    border: 1px solid var(--color-gray-200);
+    border-radius: 0.75rem;
+    background: var(--color-white);
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+.dark .kasmin-block {
+    border-color: var(--color-gray-700);
+    background: var(--color-gray-900);
+}
+
+.kasmin-block-inner {
+    display: flex;
+    flex-direction: column;
+
+    & > header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        padding: 0.5rem 1rem 0;
+
+        & h3 {
+            flex: 1;
+            min-width: 0;
+            font-weight: 600;
+            font-size: 0.9375rem;
+            overflow-wrap: anywhere;
+        }
+    }
+}
+
+.kasmin-block-sign {
+    flex-shrink: 0;
+    color: var(--primary-600);
+}
+
+.dark .kasmin-block-sign {
+    color: var(--primary-400);
+}
+
+.kasmin-block-body,
+.kasmin-block-inner > .kasmin-block-none {
+    padding: 0.25rem 1rem 1rem;
+    overflow-wrap: anywhere;
+}
+
+.kasmin-block-body a:not(.fi-btn) {
+    color: var(--primary-700);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+:where(.dark) .kasmin-block-body a:not(.fi-btn) {
+    color: var(--primary-300);
+}
+
+.kasmin-only-narrow {
+    display: block;
+}
+
+.kasmin-only-wide,
+.kasmin-resize,
+.kasmin-target {
+    display: none;
+}
+
+.kasmin-grip,
+.kasmin-block-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: 0.5rem;
+    color: var(--kasmin-muted);
+
+    &:hover {
+        background: rgb(128 128 128 / 0.15);
+    }
+}
+
+[data-changing] > .kasmin-block {
+    border-style: dashed;
+    border-color: var(--kasmin-field);
+}
+
+[data-changing] .kasmin-block-body {
+    opacity: 0.75;
+}
+
+@media (width < 64rem) {
+    .kasmin-grip {
+        display: none; /* one column: the menu moves a block up and down */
+    }
+}
+
+@media (width >= 64rem) {
+    .kasmin-grid {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        grid-auto-rows: minmax(calc(var(--row) * 1rem), auto);
+    }
+
+    .kasmin-grid[data-placed] {
+        grid-auto-rows: calc(var(--row) * 1rem);
+    }
+
+    .kasmin-block,
+    .kasmin-target {
+        grid-column: var(--x) / span var(--w);
+        grid-row: var(--y) / span var(--h);
+    }
+
+    .kasmin-block {
+        position: relative;
+    }
+
+    .kasmin-block:not([data-fit]) .kasmin-block-inner {
+        height: 100%;
+    }
+
+    /* A height of its own: what does not fit scrolls inside, below the heading. */
+    .kasmin-block:not([data-fit]) .kasmin-block-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .kasmin-only-wide {
+        display: block;
+    }
+
+    span.kasmin-only-wide {
+        display: inline;
+    }
+
+    .kasmin-only-narrow {
+        display: none;
+    }
+
+    .kasmin-grip,
+    .kasmin-block-icon {
+        min-width: 2rem;
+        min-height: 2rem;
+    }
+
+    .kasmin-grip {
+        margin-inline-start: -0.5rem;
+        cursor: grab;
+        touch-action: none;
+    }
+
+    .kasmin-resize {
+        position: absolute;
+        inset-block-end: 0;
+        inset-inline-end: 0;
+        display: block;
+        width: 1.75rem;
+        height: 1.75rem;
+        cursor: nwse-resize;
+        touch-action: none;
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset-block-end: 0.35rem;
+            inset-inline-end: 0.35rem;
+            width: 0.7rem;
+            height: 0.7rem;
+            border: solid var(--kasmin-field);
+            border-width: 0 3px 3px 0;
+            border-end-end-radius: 0.3rem;
+        }
+    }
+
+    .kasmin-block[data-moving] {
+        z-index: 20;
+        box-shadow: 0 10px 25px rgb(0 0 0 / 0.2);
+        cursor: grabbing;
+        user-select: none;
+    }
+
+    .kasmin-target {
+        display: block;
+        border-radius: 0.75rem;
+        background: var(--primary-200);
+        opacity: 0.5;
+    }
+}
+
+@media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
+    .kasmin-block[data-moving] {
+        rotate: 0.4deg;
+    }
+}
+
+/* What the blocks show. */
+.kasmin-block-none,
+.kasmin-block-small,
+.kasmin-block small {
+    color: var(--kasmin-muted);
+}
+
+.kasmin-block-small,
+.kasmin-block small {
+    font-size: 0.8125rem;
+}
+
+.kasmin-rows {
+    & > li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0 1rem;
+        padding: 0.3rem 0;
+        border-top: 1px solid rgb(128 128 128 / 0.18);
+
+        &:first-child {
+            border-top: 0;
+        }
+
+        & > span:nth-child(2) {
+            margin-inline-start: auto;
+            text-align: end;
+        }
+
+        & > small {
+            flex-basis: 100%;
+        }
+
+        &[data-today] {
+            font-weight: 600;
+        }
+
+        &[data-warning] {
+            font-weight: 600;
+
+            & > span {
+                display: flex;
+                gap: 0.5rem;
+                margin: 0;
+                text-align: start;
+            }
+
+            &,
+            & a {
+                color: var(--kasmin-bad);
+            }
+        }
+
+        &[data-bad],
+        &[data-bad] a {
+            color: var(--kasmin-bad);
+        }
+
+        & > strong {
+            color: var(--kasmin-warn);
+        }
+    }
+
+    & + .kasmin-block-small {
+        margin-top: 0.4rem;
+    }
+}
+
+.kasmin-events {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 1rem;
+
+    & > article {
+        padding: 0.75rem 1rem;
+        border-radius: 0.5rem;
+        background: rgb(128 128 128 / 0.08);
+    }
+
+    & dl {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem 1rem;
+        margin: 0.5rem 0;
+    }
+
+    & dt {
+        color: var(--kasmin-muted);
+    }
+
+    & dd {
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    & h5 {
+        margin: 0.75rem 0 0.15rem;
+        font-weight: 600;
+    }
+}
+
+.kasmin-event-bus {
+    margin-top: 0.75rem;
+    padding: 0.5rem;
+    border-radius: 0.5rem;
+    background: rgb(128 128 128 / 0.12);
+
+    &[data-over] {
+        background: #fde2e2;
+        color: #7f1d1d;
+        font-weight: 600;
+    }
+}
+
+.kasmin-count {
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.kasmin-note {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--kasmin-field);
+    border-radius: 0.5rem;
+    background: var(--primary-50);
+    color: inherit;
+    field-sizing: content;
+    min-height: 8rem;
+    resize: none;
+}
+
+.dark .kasmin-note {
+    background: rgb(255 255 255 / 0.05);
+}
+
+.kasmin-todos {
+    & li,
+    & label,
+    & .kasmin-todo-state {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+    }
+
+    & label,
+    & .kasmin-todo-state {
+        flex: 1;
+        padding: 0.35rem 0;
+        cursor: pointer;
+    }
+
+    & .kasmin-todo-state {
+        cursor: auto;
+    }
+
+    & input {
+        margin-top: 0.15rem;
+    }
+
+    & [data-done] {
+        color: var(--kasmin-muted);
+        text-decoration: line-through;
+    }
+}
+
+.kasmin-todo-new {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+
+    & input {
+        flex: 1;
+        min-width: 0;
+        color: inherit;
+    }
+}
+
+.dark .kasmin-todo-new input {
+    background: rgb(255 255 255 / 0.05);
+}
+
+.kasmin-block-link {
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+    text-decoration: underline;
+    color: var(--kasmin-muted);
+}
+
+.kasmin-links a {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0;
+}
+
+.kasmin-block-text {
+    & h2 {
+        font-size: 1.125rem;
+        font-weight: 600;
+    }
+
+    & h3 {
+        font-weight: 600;
+    }
+
+    & > * + * {
+        margin-top: 0.5rem;
+    }
+
+    & ul {
+        list-style: disc;
+        padding-inline-start: 1.25rem;
+    }
+
+    & ol {
+        list-style: decimal;
+        padding-inline-start: 1.25rem;
+    }
+
+    & blockquote {
+        padding-inline-start: 0.75rem;
+        border-inline-start: 3px solid var(--kasmin-field);
+    }
+}
+
+.kasmin-block-loading {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.4rem 0;
+
+    & i {
+        height: 0.8rem;
+        border-radius: 0.4rem;
+        background: rgb(128 128 128 / 0.2);
+    }
+
+    & i:nth-child(3) {
+        width: 85%;
+    }
+
+    & i:last-child {
+        width: 60%;
+    }
+}
+
+.kasmin-choose {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 0.5rem;
+
+    & button {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        width: 100%;
+        height: 100%;
+        padding: 0.75rem;
+        border: 1px solid var(--color-gray-200);
+        border-radius: 0.75rem;
+        text-align: start;
+        font-size: 0.875rem;
+
+        &:hover:not(:disabled) {
+            border-color: var(--primary-600);
+            background: var(--primary-50);
+        }
+
+        &:disabled {
+            opacity: 0.65;
+        }
+
+        & > svg {
+            color: var(--primary-600);
+        }
+
+        & strong,
+        & span > span {
+            display: block;
+        }
+
+        & span > span {
+            color: var(--kasmin-muted);
+        }
+    }
+}
+
+.dark .kasmin-choose button {
+    border-color: var(--color-gray-700);
+
+    &:hover:not(:disabled) {
+        background: rgb(255 255 255 / 0.05);
+    }
+}
+
+@media (width < 48rem) {
+    .kasmin-todos label,
+    .kasmin-links a {
+        min-height: 2.75rem;
+        align-items: center;
+    }
+
+    .kasmin-todos input {
+        width: 1.35rem;
+        height: 1.35rem;
+        margin-top: 0;
+    }
+
+    .kasmin-block-link,
+    .kasmin-todo-new .fi-btn {
+        min-height: 2.75rem;
+    }
+}

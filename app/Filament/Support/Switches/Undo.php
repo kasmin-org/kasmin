@@ -54,12 +54,14 @@ final class Undo
         return is_array($entry) ? array_filter($entry, is_string(...), ARRAY_FILTER_USE_KEY) : null;
     }
 
-    /** "Saved" at the top right for about five seconds, with the button "Undo" (announced by screen readers). */
-    public static function saved(string $title, string $token): void
+    /** "Saved" at the top right for about five seconds, with the button "Undo" (announced by screen readers). Returns the id of the message. */
+    public static function saved(string $title, string $token): string
     {
-        Notification::make()->title($title)->success()
+        $message = Notification::make()->title($title)->success()
             ->actions([NotificationAction::make('undo')->label(__('switches.undo'))->button()->size('sm')
                 ->dispatch('kasmin-undo', ['token' => $token])->close()])
             ->send();
+
+        return $message->getId();
     }
 }

@@ -7,6 +7,7 @@
     $level = $items->contains('level', 'danger') ? 'danger' : ($items->contains('level', 'warning') ? 'warning' : 'info');
 @endphp
 <div data-system-notifications x-data="{ open: false }">
+    @if ($inBlock && $items->isEmpty())<p class="kasmin-block-none">{{ __('dashboard.no_notices') }}</p>@endif
     @if ($compact)
         <div role="status" data-system-notifications-compact class="mx-4 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-4 py-2 text-sm"
              style="{{ $level === 'danger' ? 'background:#fde2e2;color:#8a1c1c' : ($level === 'warning' ? 'background:#fdf0d5;color:#7a4b00' : 'background:#dcf1dd;color:#14501c') }}">

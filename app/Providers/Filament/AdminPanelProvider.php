@@ -28,6 +28,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ActivePeriod;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
+use App\Support\Dashboard\Dashboards;
 use App\Support\Mail\Sender;
 use App\Support\Proxy\ProxyMonitor;
 use App\Support\System\Docs;
@@ -90,6 +91,8 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => view('filament.person-picker-script'))
             // The behaviour of the date fields, also registered before Alpine starts.
             ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => app(Vite::class)('resources/js/date-admin.js'))
+            // Moving and resizing the blocks of the dashboard, registered before Alpine starts as well.
+            ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => app(Vite::class)('resources/js/dashboard.js'), scopes: Dashboard::class)
             // Every message of a form at its field, from Kasmin – not the bubble of the browser for the first field only.
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.no-browser-validation'))
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn () => view('filament.areas.top'))
@@ -109,7 +112,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => Sender::testAddress() !== null ? view('filament.test-mode', ['address' => Sender::testAddress()]) : '')
             // Not on the system status page – it lists every open notification itself, with "Dismiss" / "Show again".
-            ->renderHook(PanelsRenderHook::CONTENT_START, fn () => request()->routeIs('filament.admin.pages.system') ? ''
+            // On the dashboard in full at the top, or in the block the person has for them.
+            ->renderHook(PanelsRenderHook::CONTENT_START, fn () => request()->routeIs('filament.admin.pages.system') || (request()->routeIs('filament.admin.pages.dashboard') && Permissions::administrator() && app(Dashboards::class)->shows('system')) ? ''
                 : Livewire::mount(SystemNotificationsPopup::class, ['dashboard' => request()->routeIs('filament.admin.pages.dashboard')]))
             // A proxy setting that does not fit the requests stays visible for administrators until it is fixed. Not on
             // the dashboard while the same notification stands there as a card.
@@ -157,8 +161,6 @@ class AdminPanelProvider extends PanelProvider
             ->pages([
                 Dashboard::class,
             ])
-            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

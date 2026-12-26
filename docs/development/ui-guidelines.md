@@ -102,6 +102,8 @@ user interface.
   Zeitplan · Gruppen). The most frequent task can be reached directly from the list.
 - **Dashboard "Heute zu tun":** warnings first (e.g. bus overbooked, registration closing within 7 days), then only rows
   with a count above 0; the rest becomes "Alles andere erledigt". Empty tiles say so or are left out.
+- **Blocks of the dashboard** (`App\Support\Dashboard`): a new one gets its entry in `BlockTypes` with the right it needs, its figures in
+  `BlockData` – always worked out for the viewer – and a view; figures that take long are loaded after the page (`later`).
 - **System notices** take one line on ordinary pages; in full only on the dashboard and the system status. *Remind me
   later* hides them for 7 days, never for good.
 

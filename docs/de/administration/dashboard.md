@@ -8,8 +8,8 @@ Altersgruppen, Kosten und Einnahmen je Veranstaltung. Wer wie viel davon sieht, 
 
 ## Beispiel
 
-Am Montagmorgen öffnet Julia Steiner vom **Ferienlager Waldwiese** das Dashboard. Der Block der Reihe *Ferienlager* sagt: Beginn in
-41 Tagen, 114 Anmeldungen, 3 auf der Warteliste, 6 freie Plätze. Unter *Heute zu tun* stehen *Wartende Freigaben: 2* und
+Am Montagmorgen öffnet Julia Steiner vom **Ferienlager Waldwiese** das Dashboard. Unter *Nächste Veranstaltungen* steht bei der Reihe
+*Ferienlager*: Beginn in 41 Tagen, 114 Anmeldungen, 3 auf der Warteliste, 6 freie Plätze. Unter *Heute zu tun* stehen *Wartende Freigaben: 2* und
 *Zahlungen zuordnen: 5*. Darüber warnt eine rote Zeile: *Bus überbucht: Ferienlager 2027 – 2 zu viel*. Julia öffnet die Freigaben,
 dann die Zahlungen, und die Zeile *Alles erledigt – nichts wartet.* ersetzt die Liste.
 
@@ -32,16 +32,62 @@ Eintrag.
 
 ### Das Dashboard lesen
 
-- **Ein Block je Veranstaltungsreihe** mit der nächsten Veranstaltung: Tage bis zum Beginn, Anmeldungen, Warteliste, freie Plätze, Plätze
-  je Rolle und die letzten drei Anmeldungen. Wer Finanzen sieht, sieht auch bezahlte, offene und überfällige Rechnungen. Der Titel
-  öffnet die Anmeldungen der Veranstaltung.
+Am Anfang sehen Sie diese Blöcke; Sie können sie [anordnen, wie Sie möchten](#das-dashboard-anpassen). Ein Block zeigt nur, was Ihre Rolle erlaubt.
+
 - **Heute zu tun:** zuerst die Warnungen (zum Beispiel *Bus überbucht*, *Anmeldeschluss in 3 Tagen*), dann nur, was eine Zahl über 0 hat:
-  *Wartende Freigaben*, *Mails zur Freigabe*, *Anmeldungen der letzten 7 Tage*, *Einsendungen zu prüfen*, *Mögliche doppelte Einträge*,
-  *Unzustellbare Adressen*, *Löschanfragen*, *Mailprotokoll: unzustellbar (30 Tage)* und *Zahlungen zuordnen*. Jede Zeile führt zur Liste.
-- **Finanzen** (nur mit Recht für Finanzen): offene und überfällige Rechnungen, Zahlungen zuordnen, letzter Bankimport.
+  *Wartende Freigaben*, *Mails zur Freigabe*, *Einsendungen zu prüfen*, *Mögliche doppelte Einträge*, *Unzustellbare Adressen*, *Löschanfragen*,
+  *Mailprotokoll: unzustellbar (30 Tage)* und *Zahlungen zuordnen* – nur Listen, die Sie öffnen dürfen. Jede Zeile führt zu ihrer Liste.
+- **Nächste Veranstaltungen:** je Veranstaltungsreihe die nächste Veranstaltung mit Tagen bis zum Beginn, Anmeldungen, Warteliste, freien
+  Plätzen, Plätzen je Rolle und den letzten drei Anmeldungen. Wer Finanzen sieht, sieht auch bezahlte, offene und überfällige Rechnungen. Der
+  Titel öffnet die Anmeldungen der Veranstaltung.
+- **Finanzen:** offene und überfällige Rechnungen, Zahlungen zuordnen, letzter Bankimport.
 - **Formulare für Veranstaltungen:** wie viele bestätigt sind und wie viele fehlen – nur Zahlen, kein Inhalt.
 - **Nächste Automatisierungen** der kommenden 14 Tage und fehlgeschlagene Läufe ([Automatisierungen](automations.md)).
-- **Systemhinweise** für Administrator:innen ([Systemstatus](system.md)).
+
+**Systemhinweise** für Administrator:innen stehen über den Blöcken ([Systemstatus](system.md)).
+
+### Das Dashboard anpassen
+
+Klicken Sie oben rechts auf **Dashboard anpassen** und am Ende auf **Fertig**. Jede Änderung ist sofort gespeichert; die Meldung hat
+*Rückgängig*. Es gibt zwei Bereiche:
+
+| Bereich | Wer sieht ihn | Wer ändert ihn |
+|---|---|---|
+| **Allgemeiner Bereich** | alle, die in der Verwaltung arbeiten | Administrator:innen |
+| **Persönlicher Bereich** | nur Sie – auch Administrator:innen nicht | Sie |
+
+Der allgemeine Bereich ist am Anfang leer und erscheint erst, wenn eine Administrator:in einen Block hineinstellt, z. B. einen Text mit einer
+Ankündigung.
+
+- **Block hinzufügen:** Wählen Sie aus der Liste, was Sie brauchen; bei jedem Eintrag steht, was er zeigt. Ein Bereich hat höchstens 20 Blöcke.
+- **Verschieben:** Ziehen Sie den Block am Griff links oben. **Größe ändern:** Ziehen Sie an der Ecke rechts unten. Die anderen Blöcke machen Platz.
+- **Mit der Tastatur oder am Tablet:** Das Menü **⋮** des Blocks hat *Nach oben*, *Nach unten*, *Nach links*, *Nach rechts*, *Breiter*, *Schmäler*,
+  *Höher* und *Niedriger*. Auf dem Griff verschieben die Pfeiltasten den Block, mit der Umschalttaste ändern sie die Größe.
+- **Einstellen** (Menü **⋮**): ein eigener Titel und je nach Block z. B. die Gruppe oder die Zahl der Tage.
+- **Entfernen** (Menü **⋮**) oder **Standard wiederherstellen** für den ganzen Bereich.
+- **Am Handy** stehen die Blöcke untereinander; das Menü schiebt sie nach oben und unten.
+
+Ein Block ist so hoch wie sein Inhalt, bis Sie ihm eine Höhe geben; was dann nicht hineinpasst, lässt sich im Block scrollen.
+
+| Block | Zeigt | Wer sieht ihn |
+|---|---|---|
+| Text | einen eigenen Text mit Überschriften, Listen und Links (keine Bilder) | alle |
+| Notizen, Aufgabenliste | eine Notiz; Aufgaben zum Abhaken. Im allgemeinen Bereich schreiben Administrator:innen, die anderen lesen | alle |
+| Schnellzugriff | Links zu Seiten in Kasmin oder im Internet | alle |
+| Nächste Geburtstage | Name, Tag und Alter; alle oder eine Gruppe, für bis zu 366 Tage | Recht *Personen* |
+| Nächste Termine | die nächsten Veranstaltungen mit Datum und Ort | Recht *Veranstaltungen* |
+| Personenzähler | Mitglieder, alle Personen oder die einer Gruppe, mit oder ohne Untergruppen | Recht *Personen* |
+| Neue Anmeldungen | wer sich in den letzten Tagen angemeldet hat | Recht *Veranstaltungen* |
+| Finanzen, Nächste Automatisierungen | siehe oben | Recht *Finanzen* bzw. *Automatisierungen* |
+| Systemhinweise | die offenen Hinweise hier statt ganz oben auf der Seite | Administrator:innen |
+| Neu in Kasmin | die letzten Versionen mit Links zu den Änderungen | alle |
+
+Was ein Block im allgemeinen Bereich zeigt, hängt davon ab, wer schaut, nicht davon, wer ihn hingestellt hat: Wer nur für eigene Veranstaltungen
+eine Rolle hat, sieht nur diese Veranstaltungen und deren Personen, und wer keine Rechnungen sehen darf, sieht den Block *Finanzen* gar nicht.
+Kein Block zeigt Gesundheitsdaten.
+
+Ihr persönlicher Bereich gehört zur Kopie Ihrer Daten, die Sie im Portal selbst herunterladen (*Kopie meiner Daten*). Er wird gelöscht, wenn Sie anonymisiert
+oder gelöscht werden.
 
 ### Suchen
 

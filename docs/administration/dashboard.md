@@ -8,9 +8,9 @@ event. How much of this you see depends on your [role](roles.md).
 
 ## Example
 
-On Monday morning Julia Steiner of the **Ferienlager Waldwiese** opens the dashboard. The block of the series *Ferienlager* says: starts
-in 41 days, 114 registrations, 3 on the waitlist, 6 places free. Under *To do today* there are *Approvals waiting: 2* and *Assign payments:
-5*. Above, a red line warns: *Bus overbooked: Ferienlager 2027 – 2 too many*. Julia opens the approvals, then the payments, and the line
+On Monday morning Julia Steiner of the **Ferienlager Waldwiese** opens the dashboard. Under *Next events* the series *Ferienlager* says:
+starts in 41 days, 114 registrations, 3 on the waitlist, 6 places free. Under *To do today* there are *Approvals waiting: 2* and *Assign payments:
+5*. Above them a red line warns: *Bus overbooked: Ferienlager 2027 – 2 too many*. Julia opens the approvals, then the payments, and the line
 *All done – nothing is waiting.* replaces the list.
 
 ## How to do it
@@ -31,15 +31,57 @@ user menu at the top right. On a phone the areas are in the menu, with **Dashboa
 
 ### Read the dashboard
 
-- **One block per event series** with the next event: days until the start, registrations, waitlist, free places, places per role and the
-  last three registrations. Whoever sees finance also sees paid, open and overdue invoices. The title opens the registrations of the event.
+At first you see these blocks; you can [arrange them as you like](#arrange-the-dashboard). A block shows only what your role allows.
+
 - **To do today:** first the warnings (for example *Bus overbooked*, *Registration closes in 3 days*), then only what has a number above 0:
-  *Approvals waiting*, *Mails to approve*, *Registrations in the last 7 days*, *Submissions to review*, *Possible duplicate entries*,
-  *Undeliverable addresses*, *Deletion requests*, *Mail log: undeliverable (30 days)* and *Assign payments*. Each line leads to the list.
-- **Finance** (only with the permission for finance): open and overdue invoices, payments to assign, last bank import.
+  *Approvals waiting*, *Mails to approve*, *Submissions to review*, *Possible duplicate entries*, *Undeliverable addresses*, *Deletion requests*,
+  *Mail log: undeliverable (30 days)* and *Assign payments* – only the lists you may open. Each line leads to its list.
+- **Next events:** per event series the next event with days until the start, registrations, waitlist, free places, places per role and the
+  last three registrations. Whoever sees finance also sees paid, open and overdue invoices. The title opens the registrations of the event.
+- **Finance:** open and overdue invoices, payments to assign, last bank import.
 - **Forms for events:** how many are confirmed and how many are missing – numbers only, no content.
 - **Next automation runs** of the coming 14 days and failed runs ([Automations](automations.md)).
-- **System notices** for administrators ([System status](system.md)).
+
+**System notices** for administrators stand above the blocks ([System status](system.md)).
+
+### Arrange the dashboard
+
+Click **Arrange dashboard** at the top right, and **Done** at the end. Every change is saved at once; the message has *Undo*. There are two areas:
+
+| Area | Who sees it | Who changes it |
+|---|---|---|
+| **General area** | everybody who works in the admin interface | administrators |
+| **Personal area** | only you – administrators do not see it either | you |
+
+The general area is empty at first and only appears once an administrator puts a block there, e.g. a text with an announcement.
+
+- **Add a block:** choose what you need from the list; each entry says what it shows. An area has at most 20 blocks.
+- **Move:** drag the block by the handle at its top left. **Change the size:** drag the corner at the bottom right. The other blocks make room.
+- **With the keyboard or on a tablet:** the menu **⋮** of the block has *Up*, *Down*, *To the left*, *To the right*, *Wider*, *Narrower*, *Higher*
+  and *Lower*. On the handle the arrow keys move the block, with `Shift` they change its size.
+- **Configure** (menu **⋮**): a title of your own and, depending on the block, e.g. the group or the number of days.
+- **Remove** (menu **⋮**), or **Restore the standard** for the whole area.
+- **On a phone** the blocks stand below each other; the menu moves them up and down.
+
+A block is as high as its content until you give it a height; what does not fit then scrolls inside the block.
+
+| Block | Shows | Who sees it |
+|---|---|---|
+| Text | your own text with headings, lists and links (no pictures) | everybody |
+| Notes, To-do list | a note; to-dos to tick off. In the general area administrators write, the others read | everybody |
+| Quick links | links to pages of Kasmin or on the internet | everybody |
+| Next birthdays | name, day and age; everybody or one group, for up to 366 days | right *People* |
+| Next dates | the next events with date and place | right *Events* |
+| People counter | members, all people or those of a group, with or without subgroups | right *People* |
+| New registrations | who registered in the last days | right *Events* |
+| Finance, Next automation runs | see above | right *Finance* or *Automations* |
+| System notices | the open notices here instead of at the top of the page | administrators |
+| New in Kasmin | the latest versions with links to what changed | everybody |
+
+What a block in the general area shows depends on who looks, not on who put it there: whoever has a role only for its own events sees only these
+events and their people, and whoever may not see invoices does not see the block *Finance* at all. No block shows health data.
+
+Your personal area is part of the copy of your data that you download in the portal (*Copy of my data*). It is deleted when you are anonymised or deleted.
 
 ### Search
 

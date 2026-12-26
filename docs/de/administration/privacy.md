@@ -36,6 +36,9 @@ Gruppen, Anmeldungen samt den Gründen für Platzangebot, Preis oder Stornierung
 erziehungsberechtigte Person, die Rechnungen, die sie zahlt, die gesendeten Mails und die Angaben zur Anmeldung (Adressen mit Zeitpunkt
 der Bestätigung, letzte Anmeldung, Sperre). Jedes Herunterladen steht im Protokoll.
 
+Den [persönlichen Bereich des Dashboards](dashboard.md#das-dashboard-anpassen) (Notizen, Aufgaben) sieht nur die Person selbst: Er steht nur in
+der Datei, die sie im Portal herunterlädt. Ihre Datei sagt nur, dass es ihn gibt.
+
 **Notfallkontakte** (zum Beispiel Großeltern auf einem Sicherheitsblatt) haben ebenfalls ein Recht auf Auskunft. Ihre E-Mail-Adresse ist
 freiwillig und nur dafür da: Eine Anfrage von genau dieser Adresse kann ohne Ausweis beantwortet werden.
 

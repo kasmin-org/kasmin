@@ -3,6 +3,7 @@
 namespace App\Support\Privacy;
 
 use App\Models\Consent;
+use App\Models\DashboardLayout;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\FormResponse;
@@ -20,6 +21,7 @@ use App\Support\LocalTime;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Copy of the data of a person and the children it is a legal guardian of (Art. 15 and 20 GDPR).
@@ -40,6 +42,8 @@ class DataExport
                 'lines' => $i->lines->map(fn ($l) => ['description' => $l->description, 'amount' => $l->amount_cents / 100, 'discount' => $l->discount_cents / 100, 'discount_label' => $l->discount_label,
                     'member_discount' => (int) $l->member_discount_cents / 100, 'member_discount_label' => $l->member_discount_label])->values()->all(),
                 'payments' => $i->payments->map(fn ($p) => ['paid_on' => $p->paid_on->toDateString(), 'amount' => $p->amount_cents / 100])->values()->all()])->values()->all(),
+            // The personal area of the dashboard (notes, to-dos) is only for the person itself: in the copy it makes, not in one an administrator makes.
+            'dashboard' => $this->dashboard($person),
             'mails' => OutgoingMail::query()->where('person_id', $person->id)->where('kind', '!=', 'notification')->latest('id')->get()->map(fn (OutgoingMail $m) => ['sent_at' => $m->sent_at?->toIso8601String(), 'to' => $m->to_address, 'subject' => $m->subject])->values()->all(),
         ];
     }
@@ -52,6 +56,18 @@ class DataExport
     public static function invoices(Person $person): Builder
     {
         return Invoice::query()->where('status', '!=', 'draft')->where('payer_id', $person->id);
+    }
+
+    /** @return list<array<string, mixed>>|string */
+    private function dashboard(Person $person): array|string
+    {
+        $layout = DashboardLayout::query()->where('person_id', $person->id)->first();
+        if ($layout === null) {
+            return [];
+        }
+        $self = Auth::user();
+
+        return $self instanceof Person && $self->is($person) ? $layout->blocks : (string) __('dashboard.export_note');
     }
 
     /** @return array<string, mixed> */

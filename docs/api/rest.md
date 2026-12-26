@@ -179,6 +179,9 @@ only the categories whose area the token reads: `people:read` for people, forms 
   `POST /event-folder/jobs/{number}/continue`, `GET /event-folder/jobs/{number}/download` (`409` while it is made, `410` a day after it was finished).
 - Reports: `GET /statistics` (members on `members_on`, or from `members_on` to `members_until`), `GET /statistics/age-groups` (also `people:read`),
   `GET /dashboard` (money figures only with `finance:read`).
+- Arrangement of the dashboard: `GET /dashboard/layout` (`people:read`) gives the general area and the personal area of the owner of the token – never
+  that of somebody else –, and the kinds of blocks. `PUT /dashboard/layout/{area}` sets a whole area, `general` (`settings:write`) or `personal`
+  (`people:write`): `blocks` is always the complete list, `{"standard": true}` restores the standard.
 
 ### Invoices and payments (`finance:read` / `finance:write`)
 

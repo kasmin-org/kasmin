@@ -5,6 +5,7 @@ namespace App\Support\Privacy;
 use App\Models\AutomationRun;
 use App\Models\Consent;
 use App\Models\ContactPoint;
+use App\Models\DashboardLayout;
 use App\Models\Form;
 use App\Models\FormResponse;
 use App\Models\Invoice;
@@ -58,6 +59,7 @@ class Privacy
                 'emergency_contacts' => $person->emergencyContacts()->count(),
                 'groups' => $person->groups()->count(),
                 'person_fields' => app(PersonFields::class)->countFor($person),
+                'dashboard' => DashboardLayout::query()->where('person_id', $person->id)->count(),
             ],
             'keep' => [
                 'invoices' => [
@@ -111,6 +113,7 @@ class Privacy
             $children = DB::table('guardianships')->where('guardian_id', $person->id)->pluck('child_id')->map(fn ($id) => (int) $id)->all();
             DB::table('guardianships')->where('child_id', $person->id)->orWhere('guardian_id', $person->id)->delete();
             $person->emergencyContacts()->delete();
+            DashboardLayout::query()->where('person_id', $person->id)->delete(); // with its notes and to-dos
             DB::table('group_memberships')->where('person_id', $person->id)->delete(); // also ended ones
             Permissions::forget();
             $person->forceFill([

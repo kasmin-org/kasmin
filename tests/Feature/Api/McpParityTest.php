@@ -84,8 +84,8 @@ class McpParityTest extends TestCase
      * The tools added later, by the scopes they need via MCP.
      */
     private const array NEW_TOOLS = [
-        'people:read' => ['list_memberships', 'list_roles', 'list_person_roles', 'list_duplicates', 'get_emergency_contacts', 'get_person_form', 'list_public_forms', 'list_public_submissions'],
-        'people:write' => ['update_person', 'add_membership', 'update_membership', 'merge_duplicates', 'dismiss_duplicate', 'change_guardian', 'save_emergency_contacts',
+        'people:read' => ['get_dashboard_layout', 'list_memberships', 'list_roles', 'list_person_roles', 'list_duplicates', 'get_emergency_contacts', 'get_person_form', 'list_public_forms', 'list_public_submissions'],
+        'people:write' => ['update_dashboard_layout', 'update_person', 'add_membership', 'update_membership', 'merge_duplicates', 'dismiss_duplicate', 'change_guardian', 'save_emergency_contacts',
             'update_group', 'update_person_form', 'accept_public_submission', 'reject_public_submission', 'change_people'],
         'roles:write,approvals:decide' => ['assign_role', 'remove_role'],
         'events:read' => ['get_event_schedule', 'list_event_series', 'list_event_templates', 'list_event_documents', 'list_divisions', 'list_event_lists', 'get_event_list', 'list_own_lists', 'get_statistics', 'get_dashboard'],
@@ -385,8 +385,8 @@ class McpParityTest extends TestCase
         }
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
-        $this->assertCount(89, $new);
-        $this->assertCount(286, $names); // take_over_invoice; the sender is read only (get_mail_sender; create_ and update_sender_profile gone); change_people and list_import_people; change_participations; update_participation instead of three tools of a registration; the simple booking and five of Change several; The switch-on of cost centres, its preview, the preview of deleting a series, make_default_cost_center and set_cost_center_active gone (one tick Active via update); Four of own lists, three of the mails that wait for an approval, seven an assistant missed; List_person_core_fields, update_person_core_field, list_update_history; List_contact_points, add_contact_point and remove_contact_point gone (update_person); Propose_left_out_again; Three of the templates of invoices and letters; Four of the groups of the chart, two of the opening balance sheet; Reinstate_event; Cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the event folder; 0.50: delete_group; Eight of the files; set_early_login gone; get_calendar_link and revoke_calendar_link gone
+        $this->assertCount(91, $new);
+        $this->assertCount(288, $names); // Two of the arrangement of the dashboard; take_over_invoice; the sender is read only (get_mail_sender; create_ and update_sender_profile gone); change_people and list_import_people; change_participations; update_participation instead of three tools of a registration; the simple booking and five of Change several; The switch-on of cost centres, its preview, the preview of deleting a series, make_default_cost_center and set_cost_center_active gone (one tick Active via update); Four of own lists, three of the mails that wait for an approval, seven an assistant missed; List_person_core_fields, update_person_core_field, list_update_history; List_contact_points, add_contact_point and remove_contact_point gone (update_person); Propose_left_out_again; Three of the templates of invoices and letters; Four of the groups of the chart, two of the opening balance sheet; Reinstate_event; Cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the event folder; 0.50: delete_group; Eight of the files; set_early_login gone; get_calendar_link and revoke_calendar_link gone
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void

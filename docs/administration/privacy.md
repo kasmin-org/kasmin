@@ -35,6 +35,9 @@ registrations including the reasons for an offered place, a price or a cancellat
 guardian, the invoices they pay, the mails sent and the login data (addresses with the time of confirmation, last login, lock). Every
 download is in the log.
 
+Only the person itself sees the [personal area of the dashboard](dashboard.md#arrange-the-dashboard) (notes, to-dos): it is only in the file the person
+downloads in the portal. Your file only says that there is one.
+
 **Emergency contacts** (for example grandparents on a safety sheet) also have a right to a copy. Their e-mail address is optional and only
 for this: A request from exactly this address can be answered without an ID.
 

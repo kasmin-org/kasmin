@@ -220,11 +220,13 @@ class Installer
             app(Disclaimer::class)->accept($request->disclaimer, $request->adminFirstName.' '.$request->adminLastName.' <'.EmailAddress::normalise($request->adminEmail).'>');
         }
         Settings::set(Places::SETTING, $request->placeDirectory ? '1' : '0');
-        PlaceUpdate::install(); // The current lists of postal codes and places; what cannot be loaded now comes with the cron job
         app(InstallToken::class)->forget(); // the token of /install opens nothing any more
         InstallMail::forgetEnv(); // the data of the set-up script are in the database now
         CronCommands::ensureToken(); // The address of the web cron is ready on the last page
         ConfiguredMarker::ensure('installation'); // The set-up script opens nothing any more, also without .env
+        // Last, when the page has its answer and nothing is left to do: a slow source, or a hoster that stops the request, spoils nothing.
+        // The current lists of postal codes and places; what cannot be loaded now comes with the cron job.
+        app()->terminating(PlaceUpdate::install(...));
     }
 
     /**

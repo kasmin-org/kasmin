@@ -177,8 +177,10 @@
                 </label>
             </div>
             <script>(function () { var land = document.getElementById('country'), offer = document.getElementById('places-offer'), known = @js($places);
-                land.addEventListener('change', function () { offer.hidden = known.indexOf(land.value) < 0; }); })();</script>
-            <script>(function () { var land = document.getElementById('country'), money = document.getElementById('currency'), own = false, uses = @js(['CH' => 'CHF', 'LI' => 'CHF']);
+                function show() { offer.hidden = known.indexOf(land.value) < 0; }
+                land.addEventListener('change', show); window.addEventListener('pageshow', show); })();</script>
+            <script>(function () { var land = document.getElementById('country'), money = document.getElementById('currency'), uses = @js(['CH' => 'CHF', 'LI' => 'CHF']);
+                var own = money.value !== (uses[land.value] || 'EUR'); // another currency was chosen before, or given
                 money.addEventListener('change', function () { own = true; }); land.addEventListener('change', function () { if (!own) { money.value = uses[land.value] || 'EUR'; } }); })();</script>
             {{-- The public address, detected from the address of this page and only to be confirmed. --}}
             <label class="block">

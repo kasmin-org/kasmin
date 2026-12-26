@@ -167,10 +167,10 @@ class PersonForm
     /**
      * Postal code and place offer each other, for the country chosen in the same form.
      *
-     * @return Closure(Field): array<string, string>
+     * @return Closure(Field, ?Person): array<string, string>
      */
     private static function place(string $role): Closure
     {
-        return fn (Field $component): array => PlaceFields::attributes($role, Str::beforeLast((string) $component->getStatePath(), '.').'.country');
+        return fn (Field $component, ?Person $record): array => PlaceFields::attributes($role, Str::beforeLast((string) $component->getStatePath(), '.').'.country', $record?->country);
     }
 }

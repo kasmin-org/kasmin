@@ -9,7 +9,8 @@ import { Suggestions, announce, describe } from './suggestions.js';
 
 const WAIT = 200; // milliseconds without a key before the server is asked
 const lists = new WeakMap();
-const filled = new WeakMap(); // what the script itself put into a field
+const filled = new WeakMap(); // the place the script itself put into a field, without a choice
+const watched = new WeakSet();
 const answers = new Map();
 
 const setup = (field) => JSON.parse(field.dataset.placeSetup);
@@ -23,13 +24,15 @@ const partner = (field, role) => {
     return null;
 };
 
-/** The country chosen in the form, or the one of the organisation. */
+/** The Livewire component of a form of the administration. */
+const component = (field) => window.Livewire?.find(field.closest('[wire\\:id]')?.getAttribute('wire:id'));
+
+/** The country chosen in the form, or the one the address is in without that field (App\Support\Places\PlaceFields). */
 function country(field) {
     const { country: path, own } = setup(field);
     let chosen;
     if (path) {
-        const component = field.closest('[wire\\:id]')?.getAttribute('wire:id');
-        chosen = component ? window.Livewire?.find(component)?.get(path) : '';
+        chosen = component(field)?.get(path);
     } else {
         chosen = field.form?.elements.country?.value;
     }
@@ -77,7 +80,7 @@ function choose(field, { value: { postal_code: code, city } }) {
             write(target, value);
         }
         if (target) {
-            filled.set(target, value);
+            filled.delete(target); // chosen: from now on like typed
         }
     }
 }
@@ -138,9 +141,36 @@ async function look(field) {
     }
 }
 
+/** Another country: the place that came with the postal code goes with it, one that was typed or chosen stays. */
+async function countryChanged(field) {
+    const city = partner(field, 'city');
+    const [code, land] = [field.value.trim(), country(field)];
+    if (!city || code === '' || (city.value.trim() !== '' && filled.get(city) !== city.value)) {
+        return;
+    }
+    const answer = setup(field).countries[land] === code.length ? await ask(field, { country: land, code }) : { data: [] };
+    if (field.value.trim() !== code || country(field) !== land || (city.value.trim() !== '' && filled.get(city) !== city.value)
+        || answer.data.some((place) => same(place.city, city.value))) {
+        return;
+    }
+    const place = answer.data.length === 1 ? answer.data[0].city : '';
+    if (place !== city.value) {
+        filled.set(city, place);
+        write(city, place);
+        if (place !== '') {
+            announce(setup(field).texts.filled.replace(':city', place));
+        }
+    }
+}
+
 function ready(field) {
     if (field.getAttribute('aria-autocomplete') !== 'list') { // also after Livewire has drawn the page again
         describe(field);
+    }
+    // The country of the administration is no field of the page but a value of Livewire, which starts after this script.
+    if (field.dataset.place === 'code' && setup(field).country && !watched.has(field) && component(field)) {
+        watched.add(field);
+        component(field).$watch(setup(field).country, () => field.isConnected && countryChanged(field));
     }
     if (!lists.has(field)) {
         lists.set(field, new Suggestions(field, { label: setup(field).texts.list, choose: (entry) => choose(field, entry) }));
@@ -159,5 +189,10 @@ document.addEventListener('input', (event) => {
     lists.get(field).close();
     clearTimeout(timer);
     timer = setTimeout(() => look(field), WAIT);
+});
+document.addEventListener('change', (event) => {
+    if (event.target instanceof Element && event.target.matches('select[name="country"]')) {
+        event.target.form?.querySelectorAll('[data-place="code"]').forEach(countryChanged);
+    }
 });
 document.querySelectorAll('[data-place]').forEach(ready);

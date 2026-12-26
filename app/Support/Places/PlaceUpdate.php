@@ -15,8 +15,9 @@ use Throwable;
 
 /**
  * Downloads the official directories of postal codes and places (PlaceSource::renewed()): once at the installation, then every
- * 30 days by the cron job. A source may say in one short answer that nothing has changed. A new file is taken only when it is plausible (PlaceFile::build()); otherwise, and when a
- * source does not answer, the one in use stays, and the system status says why. Only the plain address of the source is asked for.
+ * 30 days by the cron job. A source may say in one short answer that nothing has changed. A new file is taken only when it is
+ * plausible (PlaceFile::build()); otherwise, and when a source does not answer, the one in use stays, and the system status says why.
+ * Only the plain address of the source is asked for.
  */
 final class PlaceUpdate
 {
@@ -34,7 +35,7 @@ final class PlaceUpdate
     /** Tests: no download at the installation unless a test asks for it. */
     public static bool $atInstallation = true;
 
-    /** Right after the installation: the current directories. Never stops the installation. */
+    /** After the installation has answered (Installer::conclude()): the current directories. */
     public static function install(): void
     {
         foreach (self::$atInstallation && Places::used() ? PlaceSource::renewed() : [] as $source) {
@@ -74,6 +75,9 @@ final class PlaceUpdate
 
             return true;
         } catch (Throwable $e) {
+            while ($e->getPrevious() !== null) {
+                $e = $e->getPrevious(); // the reason itself, e.g. "File too large", not that the download was stopped
+            }
             self::remember($source, mb_substr($e->getMessage(), 0, 200));
 
             return false;
@@ -86,10 +90,10 @@ final class PlaceUpdate
     {
         $about = PlaceFile::about((string) PlaceFile::current($source->countries[0]));
         $response = Http::connectTimeout(4)->timeout(max(1, (int) $budget->remaining()))->withUserAgent('Kasmin')
-            ->withHeaders(['Accept-Encoding' => 'gzip'] + (($about['etag'] ?? null) !== null ? ['If-None-Match' => $about['etag']] : []))
-            ->withOptions(Releases::HTTPS_ONLY + ['sink' => $file, 'progress' => function () use ($file, $budget): void {
-                clearstatcache(true, $file);
-                if (is_file($file) && filesize($file) > PlaceSource::MAX_BYTES) { // as it is unpacked on the way
+            ->withHeaders(($about['etag'] ?? null) !== null ? ['If-None-Match' => $about['etag']] : [])
+            // Not compressed on the way: what is counted is what lands on the disk.
+            ->withOptions(Releases::HTTPS_ONLY + ['sink' => $file, 'decode_content' => false, 'progress' => function (int|float $total, int|float $done) use ($budget): void {
+                if ($total > PlaceSource::MAX_BYTES || $done > PlaceSource::MAX_BYTES) {
                     throw new RuntimeException('File too large');
                 }
                 $budget->remaining(); // a sign of life for the call of the cron job
@@ -119,7 +123,7 @@ final class PlaceUpdate
     {
         $time = $changed !== '' ? strtotime($changed) : false;
 
-        return ($time !== false ? Carbon::createFromTimestampUTC($time) : now())->toDateString();
+        return ($time !== false && $time <= now()->getTimestamp() ? Carbon::createFromTimestampUTC($time) : now())->toDateString();
     }
 
     private static function remember(PlaceSource $source, ?string $error): void

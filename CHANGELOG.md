@@ -150,9 +150,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   fee) and show who was left out and why in the dry run and the approval; set by the import (column `fee_paid_until`), REST, MCP and the
   person page ([Memberships](docs/people/memberships.md#fee-paid-until)).
 - **Security:** eloquent-power-joins 4.4.1 closes an SQL injection through operator and sort arguments (high), league/commonmark 2.11.4
-  closes a limit bypass. openspout has no fixed 4.x version for its advisory of 23 December 2026 (crafted ODS/XLSX files can exhaust memory);
-  Filament still requires openspout 4, so it is listed as known in `composer.json` until openspout 5 can be used – Kasmin reads such files only
-  from team members with import or finance rights.
+  closes a limit bypass, and later 2.12.0 a denial of service in an extension; openspout 4.33.1 no longer exhausts the memory with crafted
+  ODS/XLSX files (high), Carbon 3.17.0 parses long texts in reasonable time. No exception for the audit is left in `composer.json`.
 - **REST and MCP are developed with the admin interface again.** The pause is over: the documentation of the API lists what is still missing, and the guide for
   AI assistants has a step-by-step walkthrough for importing a whole club ([AI assistants](docs/api/ai-assistants.md)).
 - **One description of the fields for REST and MCP.** Membership types, custom person fields and recurrences describe the fields of creating
@@ -866,6 +865,8 @@ G32–G34).
 
 ### Dependencies
 
+- With 0.65.5 (Dependabot #232, #233): Laravel 13.49.0, Filament 5.12.7, ImapEngine 1.29.4, Guzzle 8.9.1; for the build and the
+  tests Vite 8.4.6, TypeScript 7.1.2, Playwright 1.66.1.
 - Updated Laravel 13.47, Filament 5.12.6, Livewire 4.4.13, laravel/mcp 1.4.0, ImapEngine 1.28.0, Larastan 3.16.0,
   Rector 2.9.4, Vite 8.4.2 and Playwright 1.66.0 (minor and patch updates, no security fixes). Larastan 3.16 knows the
   types better: the PHPStan baseline shrank accordingly.

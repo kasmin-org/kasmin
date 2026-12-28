@@ -5,7 +5,8 @@ ci-*.txt (excerpts from the logs of the red jobs). Read all of them, then the co
 
 1. Find the one reason behind the errors. Several errors often have the same one.
 2. Make the smallest change that is right for the new version, and keep what Kasmin does.
-3. Change a test only where it describes how a package behaved before while Kasmin still does the same.
+3. When a test fails because a package behaves differently now, repair the code of Kasmin so that the test passes as it stands. If that is not
+   possible, change nothing: whether the test or the package is right is a question for a person.
 
 You may change files in these folders only:
 @@FOLDERS@@

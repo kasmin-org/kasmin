@@ -51,7 +51,9 @@ out, or an advisory stays open for more than three days, a maintainer gets a mes
 2. **Claude**, when something is left. It gets excerpts of the logs and may edit a few folders: pages, lists, texts and tests
    (`Guard::ALLOWED`). Models, money, mail, logins, rights, routes, configuration, migrations, installer and updater are closed to it.
 
-After a repair at least as many tests and assertions must run as before, and no more may be skipped.
+In a test a repair changes only the spelling (blanks, imports, comments, `?->` to `->`). A test that would expect something else, or a new
+one, is refused: whether the test or the package is right is a question for a person. After a repair at least as many tests and assertions
+must run as before, and no more may be skipped.
 
 ## Review
 
@@ -62,11 +64,16 @@ hidden code, and abilities a package never had, such as starting programs. It is
 Claude then reads the rest. What is part of an installation or builds its assets is shown **completely**, or the release stops. Left out is
 only what a program has proven harmless: PHP that is nothing but data, changes of comments, JSON, pictures, plain texts.
 
-**Built JavaScript** (lines of more than 1500 characters) cannot be read by anybody. It is accepted only from a package that had some
-before; its readable lines are shown, and every place where the scanner finds something new. Of large scripts whose parts were moved
-around, only new and vanished lines are shown. **Compiled programs** are accepted only in build tools, where the same file was one before.
+Every line is shown where it stands now, also when the old version had it somewhere else: code can sleep in one version and be woken by the
+next. Of a block that moved only the old copy is replaced by a note. Around a condition or bracket that is gone or new, the code it encloses
+is shown as well (`Diff.php`).
 
-One session reads about 330 kB, nine sessions at most. An ordinary night needs one or two.
+**Built JavaScript** (lines of more than 1500 characters) cannot be read by anybody. It is accepted only from a package that had some
+before; its readable lines are shown, each long line as a note with a checksum, and every place where the scanner finds something that is new
+or has other neighbours than before. **Compiled programs** are accepted only in build tools, where the same file was one before.
+
+One session reads about 330 kB, twelve sessions at most. An ordinary night needs one or two; when it is more, the release stops and a
+maintainer takes over.
 
 ## What protects the way to a release
 
@@ -82,12 +89,16 @@ One session reads about 330 kB, nine sessions at most. An ordinary night needs o
 | The release job checks everything again: commit, verdicts, CI, `main` unmoved, next patch version, allowed files. | `release.sh` |
 | Nothing that is released comes out of a cache. | `cache-mode: none`, `ci.yml` |
 | A failure no script explains halts all publishing until a person closes its issue. | `finish.sh`, `gate.sh` |
+| What leaves a job with a key is searched for that key, also encoded, turned round or taken apart. | `Secrets.php` |
+| Titles of strangers are never repeated, and no text from outside becomes a link or a mention. | `PullRequests.php`, `Report.php` |
 
 These rules are the answer to a real attack: in February 2026 the project Cline released a foreign version because the title of an issue
 steered its AI, whose run could write a cache the nightly release read. The tests go through that chain over **all** workflows.
 
 **What remains:** a malicious version that is older than three days, passes all tests and looks harmless to scanner and review would be
-released. The pull request and the message list what nobody read completely.
+released. The pull request and the message list what nobody read completely. And no search finds a key that is described in words ("s as in
+sugar") or in an encoding made up for the purpose. Against that helps only that Claude never gets to see one: it has no tool that reads the
+environment or a file outside its folders.
 
 ## Switching it on and off
 

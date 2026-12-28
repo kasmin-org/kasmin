@@ -25,6 +25,15 @@ final class PackageScan
         'includes a changing file' => '/\b(include|require)(_once)?\s*\(?\s*\$/i',
     ];
 
+    /** Only looked for in built JavaScript, where nobody reads the lines around them. */
+    private const array SCRIPTS = [
+        'uses eval without calling it' => '/(?:[=(,:\[]|\breturn)\s*eval\s*[),;\]}]/',
+        'sends or loads something' => '/\bfetch\s*\(|sendBeacon|importScripts|new\s+Image\b|\bimport\s*\(/',
+        'reads what belongs to the visitor' => '/document\.cookie|localStorage|sessionStorage|\bcredentials\s*:/',
+    ];
+
+    private const array WIDE = ['runs text as code', 'starts a program', 'decodes hidden text', 'opens a connection', 'uses eval without calling it', 'sends or loads something', 'reads what belongs to the visitor'];
+
     /** Abilities that a package does not get by an ordinary update: new ones stop by themselves. */
     private const array ABILITIES = ['runs text as code', 'starts a program', 'opens a connection'];
 
@@ -65,19 +74,23 @@ final class PackageScan
     }
 
     /**
-     * Built code: every find with its surroundings that the old built code did not have.
+     * Built code: every find that is new, or stands in other surroundings than in the old built code. For what runs, sends or decodes something
+     * the surroundings are wide: code that lay dead and is alive now has the same words, but not the same neighbours.
      *
      * @return list<string>
      */
     public static function places(string $new, string $known): array
     {
         $places = [];
-        foreach (self::HINTS as $label => $pattern) {
+        foreach ([...self::HINTS, ...self::SCRIPTS] as $label => $pattern) {
+            $wide = in_array($label, self::WIDE, true) ? 120 : 25;
             preg_match_all($pattern, $new, $matches, PREG_OFFSET_CAPTURE);
             foreach ($matches[0] as [$match, $offset]) {
-                $around = substr($new, max(0, $offset - 25), strlen($match) + 50);
-                if (! str_contains($known, $label === 'address in the network' ? $match : $around)) {
-                    $places[] = "[{$label}] ".str_replace("\n", ' ', substr($new, max(0, $offset - 150), min(strlen($match), 300) + 300));
+                $before = substr($new, max(0, $offset - $wide), min($offset, $wide));
+                $behind = substr($new, $offset, strlen($match) + $wide);
+                $same = str_contains($known, $label === 'address in the network' ? $match : $before.$behind);
+                if (! $same) {
+                    $places[] = "[{$label}] ".str_replace("\n", ' ', substr($new, max(0, $offset - 200), min(strlen($match), 300) + 400));
                 }
             }
         }

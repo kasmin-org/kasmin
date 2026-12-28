@@ -20,6 +20,7 @@ use KasminCi\Dependencies\PackageFiles;
 use KasminCi\Dependencies\PullRequests;
 use KasminCi\Dependencies\ReleaseNotes;
 use KasminCi\Dependencies\Report;
+use KasminCi\Dependencies\Secrets;
 use KasminCi\Dependencies\SourceReview;
 use KasminCi\Dependencies\Verdict;
 
@@ -33,6 +34,8 @@ try {
     echo match ($command) {
         // choose <pulls.json> <target> <owner/repo>: which pull requests are really from Dependabot
         'choose' => Json::encode(PullRequests::choose(rows($arg(1)), $arg(2), $arg(3))),
+        // sort <pulls.json> <owner/repo>: which of the open pull requests to ask GitHub about
+        'sort' => Json::encode(PullRequests::sort(rows($arg(1)), $arg(2))),
         // names <composer|npm> <manifest> <old lock> <new lock>: the packages a pull request updates
         'names' => Json::encode(PullRequests::packages($arg(1), Json::file($arg(2)), Json::file($arg(3)), Json::file($arg(4)))),
         // newer <composer|npm> <lock> <other lock>: packages the other lock file has in a newer version (main → develop)
@@ -66,7 +69,8 @@ try {
         'guard' => guard($arg(1), $arg(2), $argv[4] ?? null),
         // allowed: the folders a repair may change
         'allowed' => lines(Guard::ALLOWED),
-        // secrets <file …>: exit code 1 when one contains an access key (its content is not shown)
+        // secrets <file …>: exit code 1 when one contains an access key, also in disguise (its content is not shown). KNOWN_SECRETS: the real
+        // values of the job, one per line – a part of them is found as well
         'secrets' => secrets(array_slice($argv, 2)),
         // baseline <old> <new> [<file to write>]: exit code 1 when the new baseline is not the one that may follow from the old
         'baseline' => baseline($arg(1), $arg(2), $argv[4] ?? null),
@@ -223,7 +227,16 @@ function guard(string $kind, string $patch, ?string $also): string
 /** @param list<string> $files */
 function secrets(array $files): string
 {
-    return refuse(array_map(fn (string $f): string => basename($f).' contains something that looks like an access key.', array_values(array_filter($files, fn (string $f): bool => Guard::secrets(read($f))))));
+    $known = explode("\n", (string) getenv('KNOWN_SECRETS'));
+    $found = [];
+    foreach ($files as $file) {
+        $what = Secrets::find(read($file), $known);
+        if ($what !== null) {
+            $found[] = basename($file).": {$what}";
+        }
+    }
+
+    return refuse($found);
 }
 
 function baseline(string $old, string $new, ?string $file): string

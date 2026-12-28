@@ -22,19 +22,15 @@ use SplFileInfo;
  *    - JSON that parses (not composer.json, package.json), type declarations, pictures and fonts without PHP in them.
  *    - Texts (Markdown, licences) without PHP and without anything the search for patterns knows.
  *
- * Large scripts are put together by a program, and an update moves everything in them: of those, the lines are shown that the old
- * version had nowhere, and the lines that are gone.
- *
  * Built JavaScript (lines of more than 1500 characters) cannot be read by anybody. It is accepted only from a package that had some
- * before; its readable lines are shown, and of the long ones every place where the search finds something the old version did not have.
+ * before; its readable lines are shown, and of the long ones every place where the search finds something that is new or stands in other
+ * surroundings than before.
  *
  * @phpstan-type Facts array{files: list<array{id: string, path: string, look: list<string>}>, notes: list<string>, unread: list<string>, stop: list<string>}
  */
 final class PackageFiles
 {
     private const int LONG = 1500;
-
-    private const int LARGE_SCRIPT = 60_000;
 
     /**
      * Writes the files a session has to read as <show>/old/<id> and <show>/new/<id>.
@@ -57,7 +53,7 @@ final class PackageFiles
             }
         };
         $hadBundle = array_filter($old, fn (string $f): bool => self::isScript($f) && self::isBundle(self::read($f))) !== [];
-        $built = $lines = null;
+        $built = null;
         $scan = new PackageScan($old === []);
         foreach ($old as $path => $file) {
             $scan->before($path, self::code($path, self::read($file)));
@@ -130,19 +126,7 @@ final class PackageFiles
                     continue;
                 }
                 $built ??= implode("\n", array_map(self::read(...), array_filter($old, self::isScript(...))));
-                $lines ??= [self::lines($old), self::lines($new)];
-                self::showBundle($facts, $show, $path, $was, $text, $built, $lines);
-
-                continue;
-            }
-            if (self::isScript($path) && $old !== [] && strlen($text) > self::LARGE_SCRIPT) {
-                $lines ??= [self::lines($old), self::lines($new)];
-                $view = self::rearranged($was ?? '', $text, $lines);
-                if ($view === '') {
-                    $left['data']++;
-                } else {
-                    self::show($facts, $show, $path, null, $view);
-                }
+                self::showBundle($facts, $show, $path, $was, $text, $built);
 
                 continue;
             }
@@ -333,51 +317,6 @@ final class PackageFiles
     }
 
     /**
-     * Every line of the scripts of a package.
-     *
-     * @param  array<string, string>  $files
-     * @return array<string, true>
-     */
-    private static function lines(array $files): array
-    {
-        $lines = [];
-        foreach (array_filter($files, self::isScript(...)) as $file) {
-            foreach (explode("\n", self::read($file)) as $line) {
-                $lines[trim($line)] = true;
-            }
-        }
-
-        return $lines;
-    }
-
-    /**
-     * What is new in a file whose parts were moved around: the lines the old version of the package had nowhere, each group with the
-     * line before it, and the lines that are nowhere any more.
-     *
-     * @param  array{array<string, true>, array<string, true>}  $known  every line of the old and of the new scripts
-     */
-    private static function rearranged(string $old, string $new, array $known): string
-    {
-        $view = '';
-        $last = -2;
-        $lines = explode("\n", $new);
-        foreach ($lines as $i => $line) {
-            if (isset($known[0][trim($line)])) {
-                continue;
-            }
-            $view .= ($i === $last + 1 ? '' : 'line '.($i + 1).', after: '.trim($lines[$i - 1] ?? '')."\n").'new:  '.$line."\n";
-            $last = $i;
-        }
-        foreach (explode("\n", $old) as $line) {
-            if (! isset($known[1][trim($line)])) {
-                $view .= "gone: {$line}\n";
-            }
-        }
-
-        return $view === '' ? '' : "Parts of this file were moved around. Only the lines that are nowhere in the old version, and those that are gone:\n{$view}";
-    }
-
-    /**
      * @param  Facts  $facts
      *
      * @param-out Facts $facts
@@ -400,19 +339,18 @@ final class PackageFiles
     }
 
     /**
+     * The readable lines as they are, each long line as a note with its length and a checksum: so it is seen when one changes its place or
+     * what stands around it. Then what the search finds in the long ones.
+     *
      * @param  Facts  $facts
-     * @param  array{array<string, true>, array<string, true>}  $lines
      *
      * @param-out Facts $facts
      */
-    private static function showBundle(array &$facts, string $show, string $path, ?string $old, string $new, string $known, array $lines): void
+    private static function showBundle(array &$facts, string $show, string $path, ?string $old, string $new, string $known): void
     {
-        $short = fn (string $text): string => (string) preg_replace('/^.{'.self::LONG.'}.*$/m', '', $text);
+        $short = fn (string $text): string => (string) preg_replace_callback('/^.{'.self::LONG.'}.*$/m', fn (array $m): string => '[a line of built code: '.strlen($m[0]).' characters, '.substr(md5($m[0]), 0, 8).']', $text);
         $places = PackageScan::places($new, $known);
         $facts['unread'][] = "{$path}: built code, only its readable lines and ".count($places).' places the search found';
-        $view = self::rearranged($short($old ?? ''), $short($new), $lines);
-        if ($view !== '' || $places !== []) {
-            self::show($facts, $show, $path, null, $view.($places === [] ? '' : "\nPlaces in the built code the old version did not have:\n".implode("\n", array_slice($places, 0, 60))));
-        }
+        self::show($facts, $show, $path, $old === null ? null : $short($old), $short($new).($places === [] ? '' : "\nPlaces in the built code that are new or have other surroundings than in the old version:\n".implode("\n", $places)."\n"));
     }
 }

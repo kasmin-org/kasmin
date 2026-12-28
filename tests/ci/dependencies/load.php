@@ -4,6 +4,6 @@
 
 declare(strict_types=1);
 
-foreach (['Json', 'Locks', 'PullRequests', 'Advisories', 'Outcome', 'ReleaseNotes', 'Guard', 'Baseline', 'PackageScan', 'PackageFiles', 'SourceReview', 'Verdict', 'Clearance', 'Report', 'Logs'] as $class) {
+foreach (['Json', 'Secrets', 'Locks', 'PullRequests', 'Advisories', 'Outcome', 'ReleaseNotes', 'Guard', 'Baseline', 'PackageScan', 'PackageFiles', 'Diff', 'SourceReview', 'Verdict', 'Clearance', 'Report', 'Logs'] as $class) {
     require_once __DIR__."/{$class}.php";
 }

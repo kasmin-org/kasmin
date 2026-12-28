@@ -19,7 +19,7 @@ namespace KasminCi\Dependencies;
 final class SourceReview
 {
     /** The workflow has as many review jobs (dependency-cycle.yml). A session reads about a third of what its memory holds. */
-    public const int SESSIONS = 9;
+    public const int SESSIONS = 12;
 
     private const int PER_SESSION = 330_000;
 
@@ -61,7 +61,7 @@ final class SourceReview
             $role = ['installed' => 'part of every installation', 'build' => 'builds the JavaScript and styles of a release', 'tool' => 'only checks and tests Kasmin'][$change['role']] ?? $change['role'];
             $about = implode("\n", array_map(self::line(...), [...$change['look'], ...$facts['notes'], ...array_map(fn (string $u): string => "Not shown completely: {$u}", $facts['unread'])]));
             $texts = [];
-            $sections = self::sections($diff);
+            $sections = Diff::views(self::sections($diff), array_column($facts['files'], 'path', 'id'));
             foreach ($facts['files'] as $file) {
                 if (! isset($sections[$file['id']])) {
                     $stop[] = "{$title}: the change of ".self::line($file['path']).' could not be prepared';

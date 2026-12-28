@@ -74,4 +74,6 @@ jobs:
         id: verdict
         env:
           VERDICT: ${{ steps.claude.outputs.structured_output }}
+          # To find a part of it in the answer, in any disguise; this step runs only our own script.
+          KNOWN_SECRETS: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: tests/ci/dependencies/verdict.sh

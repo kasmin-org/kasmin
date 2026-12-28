@@ -41,7 +41,8 @@ final class Report
                 $released = "Kasmin {$version} is released: https://github.com/kasmin-org/kasmin/releases/tag/v{$version}\n\n".self::details($result);
             }
             foreach (Json::rows($result, 'left') as $pull) {
-                $left .= '- #'.(int) Json::string($pull, 'number').' '.PullRequests::plain(Json::string($pull, 'title')).': '.PullRequests::plain(Json::string($pull, 'reason'))."\n";
+                $number = (int) Json::string($pull, 'number');
+                $left .= '- '.($number > 0 ? "#{$number} " : '').trim(PullRequests::plain(Json::string($pull, 'title')).': '.PullRequests::plain(Json::string($pull, 'reason')), ': ')."\n";
             }
         }
         if ($left !== '') {
@@ -117,6 +118,6 @@ final class Report
     {
         $text = (string) preg_replace('/[\p{C}\s]+/u', ' ', mb_scrub($text));
 
-        return Guard::secrets($text) ? 'withheld: it contains something that looks like an access key' : str_replace(['@', '<', '>', '`', '['], ['(at)', '(', ')', "'", '('], mb_substr($text, 0, 700));
+        return Guard::secrets($text) ? 'withheld: it contains something that looks like an access key' : PullRequests::defused(str_replace(['@', '<', '>', '`', '['], ['(at)', '(', ')', "'", '('], mb_substr($text, 0, 700)));
     }
 }

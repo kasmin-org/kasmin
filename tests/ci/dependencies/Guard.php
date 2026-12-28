@@ -110,6 +110,11 @@ final class Guard
                 if (preg_grep('/markTest(Skipped|Incomplete)|#\[\s*\\\\?([\w\\\\]*\\\\)?(Ignore|DoesNotPerform|Requires|Group|WithoutErrorHandler)|expectNotToPerformAssertions|^\s*(return\s*;|exit\b|die\b)|withoutExceptionHandling|if\s*\(\s*(false|0|null)\b/i', $file['added']) !== []) {
                     $problems[] = "{$path}: a test is skipped or ends early";
                 }
+                foreach ($file['blocks'] as [$removed, $added]) {
+                    if (! self::sameTest($removed, $added)) {
+                        $problems[] = "{$path}: a test says something else than before";
+                    }
+                }
                 $checks += self::count('/(->|::)(assert|expect|should)\w*\s*\(/i', $file['added']) - self::count('/(->|::)(assert|expect|should)\w*\s*\(/i', $file['removed']);
                 $tests += self::count('/\bfunction\s+test_?\w|#\[\s*\\\\?([\w\\\\]*\\\\)?(Test|DataProvider)\b/i', $file['added']) - self::count('/\bfunction\s+test_?\w|#\[\s*\\\\?([\w\\\\]*\\\\)?(Test|DataProvider)\b/i', $file['removed']);
             }
@@ -136,48 +141,21 @@ final class Guard
     /** Does a text contain an access key? Checked in every patch, log excerpt and text of Claude before it leaves its job. */
     public static function secrets(string $text): bool
     {
-        // Also when somebody has put blanks, line ends or dots between the characters, turned it round or encoded it.
-        $dense = (string) preg_replace('/[\s."\'`,|\\\\]+/', '', $text);
-        $texts = [$text, $dense, strrev($dense)];
-        if (preg_match_all('~[A-Za-z0-9+/_-]{40,}={0,2}~', $dense, $matches) > 0) {
-            foreach (array_slice($matches[0], 0, 2000) as $word) {
-                foreach ([0, 1, 2, 3] as $shift) {
-                    $part = strtr(substr($word, $shift), ['-' => '+', '_' => '/', '=' => '']);
-                    $texts[] = (string) base64_decode(substr($part, 0, strlen($part) - strlen($part) % 4), true);
-                }
-                $texts[] = str_rot13($word);
-            }
-        }
-
-        if (preg_match_all('/[0-9a-f]{40,}/i', $dense, $matches) > 0) {
-            foreach (array_slice($matches[0], 0, 2000) as $word) {
-                foreach ([$word, substr($word, 1)] as $hex) {
-                    $texts[] = (string) hex2bin(substr($hex, 0, strlen($hex) - strlen($hex) % 2));
-                }
-            }
-        }
-
-        return preg_match('/
-            sk-ant-[a-z0-9]{2,}-?[A-Za-z0-9_-]{16,}         # Anthropic: API keys and OAuth tokens
-            | gh[pousr]_[A-Za-z0-9]{30,}                    # GitHub
-            | github_pat_[A-Za-z0-9_]{30,}
-            | \bv1\.[0-9a-f]{40}\b                          # GitHub App (old form)
-            | -----BEGIN\ ?[A-Z ]*PRIVATE\ ?KEY-----
-            | \beyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\.   # JSON Web Token
-            | \bAKIA[0-9A-Z]{16}\b
-        /x', implode("\n", $texts)) === 1;
+        return Secrets::find($text) !== null;
     }
 
     /**
      * The files of a patch of git.
      *
-     * @return list<array{path: string, deleted: bool, binary: bool, mode: bool, added: list<string>, removed: list<string>}>
+     * @return list<array{path: string, deleted: bool, binary: bool, mode: bool, added: list<string>, removed: list<string>, blocks: array<int, array{string, string}>}>
      */
     public static function files(string $patch): array
     {
         $files = [];
+        /** @var array{path: string, deleted: bool, binary: bool, mode: bool, added: list<string>, removed: list<string>, blocks: array<int, array{string, string}>}|null $file */
         $file = null;
         $left = [0, 0]; // lines of the current hunk: old, new
+        $place = 0; // lines that follow each other without one that stays between them
         foreach (explode("\n", $patch) as $line) {
             if ($left[0] > 0 || $left[1] > 0) {
                 $sign = $line === '' ? ' ' : $line[0];
@@ -189,8 +167,12 @@ final class Guard
                 }
                 $left[0] -= $sign === '+' ? 0 : 1;
                 $left[1] -= $sign === '-' ? 0 : 1;
-                if ($sign !== ' ') {
+                if ($sign === ' ') {
+                    $place++;
+                } else {
                     $file[$sign === '+' ? 'added' : 'removed'][] = substr($line, 1);
+                    $block = $file['blocks'][$place] ?? ['', ''];
+                    $file['blocks'][$place] = $sign === '+' ? [$block[0], $block[1].substr($line, 1)."\n"] : [$block[0].substr($line, 1)."\n", $block[1]];
                 }
             } elseif (preg_match('~^diff --git (.*)$~D', $line, $match) === 1) {
                 if ($file !== null) {
@@ -199,12 +181,13 @@ final class Guard
                 if (preg_match('~^a/(.+) b/\1$~D', $match[1], $path) !== 1) {
                     throw new RuntimeException('the patch renames a file or has a file name with special characters');
                 }
-                $file = ['path' => $path[1], 'deleted' => false, 'binary' => false, 'mode' => false, 'added' => [], 'removed' => []];
+                $file = ['path' => $path[1], 'deleted' => false, 'binary' => false, 'mode' => false, 'added' => [], 'removed' => [], 'blocks' => []];
             } elseif ($file === null) {
                 if (trim($line) !== '') {
                     throw new RuntimeException('the patch does not begin with a file');
                 }
             } elseif (preg_match('/^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/', $line, $match) === 1) {
+                $place++;
                 $left = [(int) (($match[1] ?? '') === '' ? 1 : $match[1]), (int) ($match[2] ?? 1)];
             } elseif (preg_match('~^(\+\+\+|---) (.*?)\t?$~D', $line, $name) === 1) {
                 if (! in_array($name[2], ['/dev/null', ($name[1] === '---' ? 'a/' : 'b/').$file['path']], true)) {
@@ -222,6 +205,22 @@ final class Guard
         }
 
         return $file === null ? [] : [...$files, $file];
+    }
+
+    /**
+     * Does a changed place in a test still say the same? Only spelling may change: blanks, line ends, commas at the end, imports, comments, and
+     * "?->" that becomes "->" (which only makes the test stricter). A test that expects another value, calls something else or is new belongs
+     * to a person: from here nobody can tell whether the package or the repair is right (attack test A-05).
+     */
+    private static function sameTest(string $removed, string $added): bool
+    {
+        $plain = function (string $text): string {
+            $text = (string) preg_replace(['~^\s*(use\s+[\w\\\\]+(\s+as\s+\w+)?;|//.*|/\*\*?.*|\*.*|\*/)\s*$~m', '~\s+~'], '', $text);
+
+            return str_replace([',)', ',]'], [')', ']'], $text);
+        };
+
+        return $plain(str_replace('?->', '->', $removed)) === $plain($added);
     }
 
     /** @param list<string> $lines */

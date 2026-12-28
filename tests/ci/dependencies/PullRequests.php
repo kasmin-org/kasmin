@@ -20,6 +20,10 @@ final class PullRequests
 
     private const int WEB_FLOW = 19864447;
 
+    private const int MOST = 30;
+
+    private const int MENTIONED = 5;
+
     /**
      * @param  list<array<array-key, mixed>>  $pulls  answers of GET /pulls, each with "files" (names) and "commits_list" (GET /pulls/…/commits)
      * @return array{take: list<int>, left: list<array{number: int, title: string, reason: string}>}
@@ -36,17 +40,43 @@ final class PullRequests
             if ($reason === null) {
                 $take[] = $number;
             } else {
-                $left[] = ['number' => $number, 'title' => self::plain(Json::string($pull, 'title')), 'reason' => $reason];
+                $left[] = ['number' => $number, 'title' => self::foreign($pull, $repository) === null ? self::plain(Json::string($pull, 'title')) : '', 'reason' => $reason];
             }
         }
 
         return ['take' => $take, 'left' => $left];
     }
 
-    /** Worth a look at all? Everything else is nobody's attempt to look like Dependabot and is not mentioned. */
-    public static function claims(string $login, string $branch): bool
+    /**
+     * Which of the open pull requests deserve the questions about their files and commits: only those whose free facts – account, repository,
+     * branch – are those of Dependabot, and never more than MOST. Anybody can open a hundred pull requests from a branch "dependabot/…".
+     *
+     * @param  list<array<array-key, mixed>>  $pulls  answer of GET /pulls
+     * @return array{examine: list<int>, left: list<array{number: int, title: string, reason: string}>}
+     */
+    public static function sort(array $pulls, string $repository): array
     {
-        return preg_match('/dependabot/i', $login.' '.$branch) === 1;
+        $examine = $left = [];
+        $more = 0;
+        foreach ($pulls as $pull) {
+            $number = (int) Json::string($pull, 'number');
+            $reason = self::foreign($pull, $repository);
+            if ($reason === null && count($examine) < self::MOST) {
+                $examine[] = $number;
+            } elseif ($reason === null || preg_match('/dependabot/i', Json::string($pull, 'user', 'login').' '.Json::string($pull, 'head', 'ref')) === 1) {
+                // No title: that of a stranger would be an advertisement to the maintainer who reads the message.
+                if (count($left) < self::MENTIONED) {
+                    $left[] = ['number' => $number, 'title' => '', 'reason' => $reason ?? 'too many pull requests at once'];
+                } else {
+                    $more++;
+                }
+            }
+        }
+        if ($more > 0) {
+            $left[] = ['number' => 0, 'title' => '', 'reason' => "and {$more} more that only look like Dependabot"];
+        }
+
+        return ['examine' => $examine, 'left' => $left];
     }
 
     /**
@@ -87,20 +117,43 @@ final class PullRequests
     public static function plain(string $text): string
     {
         $text = (string) preg_replace('/[^\p{L}\p{N} .,:;()\/_+@-]+/u', ' ', mb_scrub($text));
-        // "@" only inside the name of a package (@scope/name), where GitHub sees no mention because of the zero-width space.
-        $text = str_replace('@', "@\u{200B}", $text);
+        $text = self::defused($text);
 
         return trim(mb_substr((string) preg_replace('/\s+/', ' ', $text), 0, 120));
     }
 
-    /** @param array<array-key, mixed> $pull */
-    private static function refusal(array $pull, string $target, string $repository): ?string
+    /**
+     * Nothing GitHub would turn into a mention or a link: invisible blanks take apart what would. For texts of strangers, not for our own
+     * addresses.
+     */
+    public static function defused(string $text): string
+    {
+        return (string) preg_replace(['/@/', '~(?<=[a-z]):(?=//)~i', '~\bwww\.(?=\S)~i'], ["@\u{200B}", ":\u{200B}", "www\u{200B}."], $text);
+    }
+
+    /**
+     * What can be said without another question to GitHub.
+     *
+     * @param  array<array-key, mixed>  $pull
+     */
+    private static function foreign(array $pull, string $repository): ?string
     {
         if ((int) Json::string($pull, 'user', 'id') !== self::DEPENDABOT || Json::string($pull, 'user', 'type') !== 'Bot' || Json::string($pull, 'user', 'login') !== 'dependabot[bot]') {
             return 'ignored: its author is not Dependabot';
         }
         if (Json::string($pull, 'head', 'repo', 'full_name') !== $repository || ! str_starts_with(Json::string($pull, 'head', 'ref'), 'dependabot/')) {
             return 'ignored: its branch is not one of Dependabot in this repository';
+        }
+
+        return null;
+    }
+
+    /** @param array<array-key, mixed> $pull */
+    private static function refusal(array $pull, string $target, string $repository): ?string
+    {
+        $foreign = self::foreign($pull, $repository);
+        if ($foreign !== null) {
+            return $foreign;
         }
         $commits = Json::rows($pull, 'commits_list');
         if ($commits === [] || count($commits) !== (int) Json::string($pull, 'commits')) {

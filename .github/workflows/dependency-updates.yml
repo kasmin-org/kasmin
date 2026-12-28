@@ -107,6 +107,9 @@ jobs:
           VERDICT_7: ${{ needs.main.outputs.verdict7 }}
           VERDICT_8: ${{ needs.main.outputs.verdict8 }}
           VERDICT_9: ${{ needs.main.outputs.verdict9 }}
+          VERDICT_10: ${{ needs.main.outputs.verdict10 }}
+          VERDICT_11: ${{ needs.main.outputs.verdict11 }}
+          VERDICT_12: ${{ needs.main.outputs.verdict12 }}
         run: mkdir -p /tmp/said && automation/tests/ci/dependencies/release.sh main /tmp/in "$PULL" "$SHA"
       - name: Wait for the package
         env:
@@ -177,6 +180,9 @@ jobs:
           VERDICT_7: ${{ needs.develop.outputs.verdict7 }}
           VERDICT_8: ${{ needs.develop.outputs.verdict8 }}
           VERDICT_9: ${{ needs.develop.outputs.verdict9 }}
+          VERDICT_10: ${{ needs.develop.outputs.verdict10 }}
+          VERDICT_11: ${{ needs.develop.outputs.verdict11 }}
+          VERDICT_12: ${{ needs.develop.outputs.verdict12 }}
         run: mkdir -p /tmp/said && automation/tests/ci/dependencies/release.sh develop /tmp/in "$PULL" "$SHA"
       - name: What the scripts say
         id: said

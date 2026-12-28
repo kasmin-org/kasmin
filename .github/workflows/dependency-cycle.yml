@@ -40,6 +40,9 @@ on:
       verdict7: { value: "${{ jobs.review7.outputs.verdict }}" }
       verdict8: { value: "${{ jobs.review8.outputs.verdict }}" }
       verdict9: { value: "${{ jobs.review9.outputs.verdict }}" }
+      verdict10: { value: "${{ jobs.review10.outputs.verdict }}" }
+      verdict11: { value: "${{ jobs.review11.outputs.verdict }}" }
+      verdict12: { value: "${{ jobs.review12.outputs.verdict }}" }
 
 permissions:
   contents: read
@@ -319,9 +322,33 @@ jobs:
     with: { session: 9, artifact: "${{ needs.sources.outputs.artifact }}" }
     secrets: inherit
 
+  review10:
+    name: Review 10
+    needs: [candidate, sources]
+    if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 10 }}
+    uses: ./.github/workflows/dependency-review.yml
+    with: { session: 10, artifact: "${{ needs.sources.outputs.artifact }}" }
+    secrets: inherit
+
+  review11:
+    name: Review 11
+    needs: [candidate, sources]
+    if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 11 }}
+    uses: ./.github/workflows/dependency-review.yml
+    with: { session: 11, artifact: "${{ needs.sources.outputs.artifact }}" }
+    secrets: inherit
+
+  review12:
+    name: Review 12
+    needs: [candidate, sources]
+    if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 12 }}
+    uses: ./.github/workflows/dependency-review.yml
+    with: { session: 12, artifact: "${{ needs.sources.outputs.artifact }}" }
+    secrets: inherit
+
   result:
     name: Result
-    needs: [candidate, open, ci, round1, round2, sources, review1, review2, review3, review4, review5, review6, review7, review8, review9]
+    needs: [candidate, open, ci, round1, round2, sources, review1, review2, review3, review4, review5, review6, review7, review8, review9, review10, review11, review12]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -359,6 +386,9 @@ jobs:
           VERDICT_7: ${{ needs.review7.result == 'success' && needs.review7.outputs.verdict || '' }}
           VERDICT_8: ${{ needs.review8.result == 'success' && needs.review8.outputs.verdict || '' }}
           VERDICT_9: ${{ needs.review9.result == 'success' && needs.review9.outputs.verdict || '' }}
+          VERDICT_10: ${{ needs.review10.result == 'success' && needs.review10.outputs.verdict || '' }}
+          VERDICT_11: ${{ needs.review11.result == 'success' && needs.review11.outputs.verdict || '' }}
+          VERDICT_12: ${{ needs.review12.result == 'success' && needs.review12.outputs.verdict || '' }}
         run: mkdir -p /tmp/in /tmp/out && tests/ci/dependencies/result.sh /tmp/in "/tmp/out/result-$TARGET.json"
       - id: artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

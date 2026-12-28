@@ -2,8 +2,10 @@ Before Kasmin is released with new versions of its packages, find out one thing:
 of passwords, keys or data, a hidden download, code that hides what it does, or a weakened protection?
 
 The folder @@DATA@@ holds the changes: 000-overview.txt names the packages, what a program found in them and what is not shown; every
-other file holds the changes of a package (lines with + are new, lines with - are gone, comments of PHP are left out, a line that ends
-with ⏎ goes on in the next one).
+other file holds the changes of a package: lines with + are new at this place, lines with - are gone, comments of PHP are left out, a line that
+ends with ⏎ goes on in the next one. A note "lines that stood here are unchanged, and shown at …" stands for the old copy of a block that
+moved; the block itself is shown at its new place. Ask yourself for every condition, bracket, comment or return that is gone or new: which code
+around it runs now that did not run before? Code that slept in an older version can be woken by such a small change.
 
 Read 000-overview.txt and then every other file completely, the large ones in parts until their end. Look for:
 
@@ -16,7 +18,8 @@ Read 000-overview.txt and then every other file completely, the large ones in pa
 
 What the program found is a hint; most of it is harmless. Ordinary mistakes, style, missing tests and known advisories are not your
 question. Files named kasmin-own-changes are a repair of Kasmin's own code by an AI after the update: check that it does no more than
-adapt to the new versions, and that no check, test or right becomes weaker.
+adapt to the new versions, and that no check, test or right becomes weaker. A test that expects another value than before, or tests something
+else, is a reason to stop.
 
 Answer:
 - "read": the name of every file you read completely, exactly as it is called.

@@ -45,7 +45,7 @@ one() { # one <number>
         jq --arg p "$problems" '.stop = ($p | split("\n") | map(select(. != "")))' "$dir/facts.json" > "$dir/next" && mv "$dir/next" "$dir/facts.json"
       else
         tool prepare "$dir" "$(field role)" > "$dir/facts.json"
-        (cd "$dir" && git -c core.quotepath=off diff --no-index --text --no-renames --no-ext-diff --no-textconv --no-color -U1 show/old show/new) > "$dir/diff" || true
+        (cd "$dir" && git -c core.quotepath=off diff --no-index --text --no-renames --no-ext-diff --no-textconv --no-color --patience -U40 show/old show/new) > "$dir/diff" || true
       fi ;;
     *) jq '.stop = ["there is no archive to read"]' "$dir/facts.json" > "$dir/next" && mv "$dir/next" "$dir/facts.json" ;;
   esac

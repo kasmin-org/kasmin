@@ -5,7 +5,7 @@
 frame 45 "Building the test package of develop" "$@"
 head=$(gh api "repos/$R/commits/develop" --jq .sha); is_sha "$head"
 if [ "$(gh api "repos/$R/commits/dev-develop" --jq .sha 2> /dev/null || true)" = "$head" ]; then echo "dev-develop is current."; exit 0; fi
-if [ "$head" != "${1:-}" ] && [ "$(gh api "repos/$R/actions/runs?head_sha=$head&status=success&per_page=50" --jq '[.workflow_runs[] | select(.name == "CI")] | length')" = 0 ]; then
+if [ "$head" != "${1:-}" ] && [ "$(gh api "repos/$R/actions/runs?head_sha=$head&status=success&per_page=50" --jq '[.workflow_runs[] | select(.name == "CI" and .head_branch == "develop" and .head_repository.full_name == "'"$R"'")] | length')" = 0 ]; then
   echo "The newest commit of develop has no green CI run."; exit 0
 fi
 gh api "repos/$R/contents/.github/workflows/develop-package.yml?ref=develop" > /dev/null 2>&1 || { echo "develop does not have the workflow yet."; exit 0; }

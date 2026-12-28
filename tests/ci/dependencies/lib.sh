@@ -16,17 +16,22 @@ frame() {
   FRAMED=$0 timeout -k 20 "${LIMIT:-$((minutes * 60))}" bash "$0" "$@" 2> "$DOING.errors" || status=$?
   cat "$DOING.errors" >&2
   if [ "$status" != 0 ] && [ "$(wc -c < "${REASONS:-/dev/null}")" = "$before" ]; then
-    case "$status" in 124 | 137) why="it was ended after $minutes minutes, or because there was no memory left" ;; *) why=$(grep -vE '^($|#[0-9]|Stack trace)' "$DOING.errors" | tail -1 | cut -c1-300) ;; esac
+    case "$status" in 124 | 137) why="it was ended after $minutes minutes, or because there was no memory left" ;; *) why=$({ grep -vE '^($|#[0-9]|Stack trace|npm error A complete log|npm notice|install \[)' "$DOING.errors" || true; } | tail -2 | paste -sd' ' | cut -c1-400) ;; esac
     stop "$name: failed$(sed 's/^/ at "/; s/$/"/' "$DOING"). ${why:-It gave no reason (exit code $status).}"
   fi
   rm -f "$DOING" "$DOING.errors"; exit "$status"
 }
 doing() { echo "$1" > "${DOING:-/dev/null}"; } # doing <what>: for the message, when it goes wrong
-# May Claude read packages (never repair anything) when no pull request of Dependabot started the run? "no": the pull request then waits for a
-# maintainer. This is the only place that decides it (review.sh hands it on as "ai").
-export REVIEW_WITHOUT_DEPENDABOT=no
+# The two switches of the automation. Each is decided here and nowhere else.
+#
+# A repaired update of main waits for a person although the CI and the sessions found nothing: the review is the only reader of a repair. "no"
+# once enough repairs were read and right.
+export REPAIRED_MAIN_WAITS=yes
+# May develop take an update although something in it could not be read (compiled code, too much text)? "yes": what stayed unread is written
+# down in unread.json (candidate.sh), and no release is built while main has an entry in it (release.yml).
+export DEVELOP_MAY_STAY_UNREAD=no
 # The issue that stops all publishing until a person closes it (report.sh, gate.sh).
-export HALTED="Dependency automation is halted: a failure without a reason"
+export HALTED="Dependency automation is halted"
 tool() { php -d memory_limit=1G -d display_errors=stderr "$here/run.php" "$@"; }
 stop() { echo "::error::$1"; [ -z "${REASONS:-}" ] || echo "$1" >> "$REASONS"; exit 1; }
 output() { echo "$1=$2" >> "${GITHUB_OUTPUT:-/dev/stdout}"; }
@@ -67,12 +72,13 @@ checked_patch() {
   rm -f "$index" "$clean.log"
   problems=$(tool guard "$kind" "$clean" "$versions" "$@") || stop "The change ($kind) is refused: $(paste -sd';' <<< "$problems" | sed 's/;/; /g')"
 }
-# wait_for_run <commit> <name>: sets RUN and CONCLUSION of the newest run with this name for a pull request with the commit
+# wait_for_run <commit> <name> <branch>: sets RUN and CONCLUSION of the newest run with this name for our pull request. Anybody can open one of
+# their own with the same commit, so the branch has to be in this repository.
 wait_for_run() {
   local state="" i
   RUN="" CONCLUSION=""
   for ((i = 0; i < ${TRIES:-90}; i++)); do
-    read -r RUN state < <(gh api "repos/$R/actions/runs?head_sha=$1&event=pull_request&per_page=30" --jq "[.workflow_runs[] | select(.name == \"$2\")][0] | \"\\(.id // \"\") \\(.status // \"\"):\\(.conclusion // \"\")\"" || true) || true
+    read -r RUN state < <(gh api "repos/$R/actions/runs?head_sha=$1&event=pull_request&per_page=30" --jq "[.workflow_runs[] | select(.name == \"$2\" and .head_branch == \"$3\" and .head_repository.full_name == \"$R\")][0] | \"\\(.id // \"\") \\(.status // \"\"):\\(.conclusion // \"\")\"" || true) || true
     if [[ "$state" == completed:* ]]; then CONCLUSION=${state#completed:}; return 0; fi
     if [[ ! "$RUN" =~ ^[0-9]+$ ]]; then RUN=""; [ "$i" -lt 15 ] || return 0; fi
     sleep "${PAUSE:-60}"

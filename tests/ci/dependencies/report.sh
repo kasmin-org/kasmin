@@ -21,9 +21,12 @@ if [ -s "$dir/attention.md" ]; then
   if [ -z "$open" ]; then
     echo "Opened #$(issue "$title" "$dir/attention.md")."
   else
-    { gh api "repos/$R/issues/$open" --jq .body; gh api --paginate "repos/$R/issues/$open/comments?per_page=100" --jq '.[] | select(.user.login == "github-actions[bot]") | .body'; } > "$dir/before.md"
+    gh api "repos/$R/issues/$open" --jq .body > "$dir/before.md"
+    # The text is always that of the last night, with the pull request that is open now. Only a comment sends a notification.
+    jq -n --rawfile b "$dir/attention.md" '{body: $b}' | gh api -X PATCH "repos/$R/issues/$open" --input - > /dev/null
     if [ "$(tool mark "$dir/before.md")" != "$(tool mark "$dir/attention.md")" ]; then
-      jq -n --rawfile b "$dir/attention.md" '{body: $b}' | gh api -X POST "repos/$R/issues/$open/comments" --input - > /dev/null; echo "Commented on #$open."
+      { echo "Something is different from the night before:"; echo; cat "$dir/attention.md"; } > "$dir/comment.md"
+      jq -n --rawfile b "$dir/comment.md" '{body: $b}' | gh api -X POST "repos/$R/issues/$open/comments" --input - > /dev/null; echo "Commented on #$open."
     fi
   fi
 elif [ -n "$open" ]; then

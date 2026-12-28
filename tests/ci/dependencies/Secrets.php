@@ -6,10 +6,11 @@ namespace KasminCi\Dependencies;
 
 /**
  * Finds access keys in a text, also in disguise: every text is looked at as it is and after undoing what somebody could have done to it –
- * blanks and signs between the characters, turned round, Base64, Base32, hexadecimal, decimal and octal codes, percent signs, \u and HTML
- * codes, gzip, UTF-16, invisible and look-alike characters, and two of these after each other.
+ * blanks and signs between the characters, turned round, Base64, hexadecimal, decimal and octal codes, percent signs, \u and HTML codes, gzip,
+ * UTF-16, invisible and look-alike characters, and two of these after each other. A find halts everything, so every one of them was measured with
+ * the texts of real updates (22 MB without a false alarm). Base32 was not: it saw keys in ordinary code.
  *
- * What it cannot find: a key described in words ("s as in sugar …") or in an encoding made up for the purpose. Against that helps only
+ * What it cannot find: a key described in words ("s as in sugar …"), in Base32 or in an encoding made up for the purpose. Against that helps only
  * that the session never gets to see a key (docs/development/dependency-automation.md).
  */
 final class Secrets
@@ -100,11 +101,11 @@ final class Secrets
         }
         $codes = (string) preg_replace_callback(
             '/%([0-9a-f]{2})|\\\\u\{?0*([0-9a-f]{2,4})\}?|\\\\x([0-9a-f]{2})|&#x0*([0-9a-f]{2,4});|&#0*(\d{2,5});|\\\\([0-3]?[0-7]{2})/i',
-            fn (array $m): string => mb_chr((int) match (true) {
+            fn (array $m): string => mb_convert_encoding(pack('N', (int) match (true) {
                 ($m[6] ?? '') !== '' => octdec($m[6]),
                 ($m[5] ?? '') !== '' => $m[5],
                 default => hexdec(implode('', array_slice($m, 1))),
-            }),
+            }), 'UTF-8', 'UTF-32BE'),
             $plain,
         );
         if ($codes !== $plain) {
@@ -127,7 +128,7 @@ final class Secrets
         // Words by themselves, and joined when signs stand between their parts.
         $tight = (string) preg_replace('/[^A-Za-z0-9]+/', '', $plain);
         $words = fn (string $pattern): array => array_slice(array_unique([...self::matches($pattern, $plain), ...self::matches($pattern, $dense), ...self::matches($pattern, $tight)]), 0, self::MOST_WORDS);
-        $base64 = $hex = $base32 = $zipped = '';
+        $base64 = $hex = $zipped = '';
         foreach ($words('~[A-Za-z0-9+/_-]{24,}={0,2}~') as $word) {
             $word = strtr($word, ['-' => '+', '_' => '/', '=' => '']);
             foreach ([0, 1, 2, 3] as $shift) {
@@ -149,12 +150,7 @@ final class Secrets
         foreach (self::matches('/(?:[0-9a-f]{2}[^\w]{1,3}){15,}[0-9a-f]{2}/i', $spaced) as $list) {
             $hex .= hex2bin((string) preg_replace('/[^0-9a-f]/i', '', $list))."\n";
         }
-        foreach ($words('/[A-Z2-7]{32,}/i') as $word) {
-            foreach (range(0, 7) as $shift) {
-                $base32 .= self::base32(strtoupper(substr($word, $shift)))."\n";
-            }
-        }
-        foreach (['Base64' => $base64, 'hexadecimal' => $hex, 'Base32' => $base32, 'gzip' => $zipped] as $how => $view) {
+        foreach (['Base64' => $base64, 'hexadecimal' => $hex, 'gzip' => $zipped] as $how => $view) {
             if (trim($view) !== '') {
                 $views[$how] = str_replace("\0", '', $view);
             }
@@ -169,22 +165,6 @@ final class Secrets
         preg_match_all($pattern, $text, $matches);
 
         return $matches[0];
-    }
-
-    private static function base32(string $text): string
-    {
-        $bytes = '';
-        $buffer = $bits = 0;
-        foreach (str_split($text) as $letter) {
-            $buffer = (($buffer << 5) | (int) strpos('ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', $letter)) & 0xFFFFF;
-            $bits += 5;
-            if ($bits >= 8) {
-                $bits -= 8;
-                $bytes .= chr(($buffer >> $bits) & 0xFF);
-            }
-        }
-
-        return $bytes;
     }
 
     /** Only letters and digits, all small: for comparing with known values. */

@@ -19,6 +19,14 @@ if [ "$target" = main ]; then
 fi
 [ -s .git/candidate.patch ] || stop "The candidate changes nothing."
 git apply --index --binary --whitespace=nowarn .git/candidate.patch
+if [ -n "$merged" ]; then
+  # What main brings has to be what git makes of the merge: the names alone would let any content through.
+  merge=$(git merge-tree --write-tree --no-messages "$base" "$merged" | head -1) || true
+  while IFS= read -r path; do
+    case "$path" in composer.lock | package-lock.json | CHANGELOG.md | tests/ci/unread.json | phpstan-baseline.neon) continue ;; esac
+    [ "$(git ls-files -s -- "$path" | cut -d' ' -f1,2)" = "$(git ls-tree "$merge" -- "$path" | awk '{print $1, $3}')" ] || stop "$path is not what the merge of main makes of it."
+  done < <(git -c core.quotepath=off diff --cached --name-only --no-renames "$base")
+fi
 if [ "$target" = main ]; then
   [ "$(cat VERSION)" = "$version" ] || stop "VERSION is not $version."
   title="Release $version (dependency updates)" message="Release $version"

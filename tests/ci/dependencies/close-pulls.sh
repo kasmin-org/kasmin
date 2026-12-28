@@ -10,3 +10,7 @@ gh api --paginate "repos/$R/pulls?state=open&per_page=100" --jq ".[] | select(.h
   gh api -X DELETE "repos/$R/git/refs/heads/$ref" > /dev/null
   echo "Closed #$number."
 done
+# Branches without a pull request: it could not be opened, or the branch could not be deleted.
+[ -n "${2:-}" ] || gh api --paginate "repos/$R/git/matching-refs/heads/$BRANCHES-$target-" --jq '.[].ref' | while read -r ref; do
+  gh api -X DELETE "repos/$R/git/$ref" > /dev/null; echo "Deleted ${ref#refs/heads/}."
+done

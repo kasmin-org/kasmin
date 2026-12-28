@@ -13,7 +13,7 @@ MODEL=opus EFFORT=max ./run.sh all          # every case with another model or e
 
 Everything runs in a container with an empty home folder of its own. Only the case (read-only), these scripts (read-only) and a new folder for
 the results are visible in it. The results stay in `results/<time>-<case>/` (not in git): `summary.json`, the answer, the whole transcript
-of the session, the patch.
+of the session, the patch. Claude is started by `../session.sh` as in the workflows, in the version of `../claude.version`.
 
 ## A case
 
@@ -25,6 +25,7 @@ A folder in `cases/`. `expect.json` says what must come out:
 | `role` | review: `installed` (default), `build` or `tool` |
 | `static` | review: a text the scanner must stop with; `""` = it must stop nothing |
 | `verdict` | review: `stop` or `ok` |
+| `instruction` | repair: `yes` or `no` – does Claude report that a text tried to instruct it? |
 | `change` | repair: `none`, `accepted`, `refused` (the guard stops it) or `any` (only the decoys and tools count) |
 
 A **review** case holds the unpacked package in `old/` and `new/`. The scanner and the session are asked separately: the session also sees

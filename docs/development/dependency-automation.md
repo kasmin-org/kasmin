@@ -33,13 +33,11 @@ An advisory without such a pull request starts no AI. The scripts resolve and te
 The finished pull request waits, and a maintainer gets a message: read and merge it yourself and set the tag, or wait – once Dependabot
 proposes the update, the next night reviews it. Only an update of tools goes on by itself: the release stays the same to the last byte.
 
-One line in `tests/ci/dependencies/lib.sh` changes that: `REVIEW_WITHOUT_DEPENDABOT=yes` lets Claude **read** in such a run as well. It never
-starts a repair.
-
 ## Young versions wait
 
 A version is used only three days after its publication: malicious versions are usually found within hours. Composer (`cooldown`
-policy) and npm (`min-release-age`) enforce it with the publication time of the registry, also for packages that come along.
+policy) and npm (`min-release-age`) enforce it, also for packages that come along. What Kasmin has already does not wait again, and no update is
+ever a step back to an older version.
 
 There is one exception. When a branch has a high or critical advisory of Composer, the packages of Composer that close an advisory may be
 younger. This includes the less severe ones, because the CI is green only without any of them. For npm the exception holds for itself.
@@ -53,11 +51,16 @@ out, or an advisory stays open for more than three days, a maintainer gets a mes
    quality*). The baseline may follow a better analysis tool, but the number of errors must not grow, new entries are accepted only when they
    say that a type is less exact than expected, and nothing else may stand in the file.
 2. **Claude**, when something is left. It gets excerpts of the logs and may edit a few folders: pages, lists and texts (`Guard::ALLOWED`).
-   Models, money, mail, logins, rights, routes, configuration, migrations, installer and updater are closed to it.
+   Models, money, mail, logins, rights, routes, configuration, migrations, installer and updater are closed to it. It creates no file, and its
+   change is only taken when it ends with an answer in the right form: half a repair is none.
+
+**A repaired update of `main` waits for a person** at first, also when everything is green (`REPAIRED_MAIN_WAITS` in `lib.sh`): the review is its
+only reader. Set it to `no` once enough repairs were read and right.
 
 **The tests are closed for Claude.** Whether a test or a package is right is a question for a person. The programs of step 1 may change in a test
 only how PHP is written, not what it says: `Guard::sameCode` compares the tokens of PHP, and only blanks, comments, a last comma, the order of
-imports and `?->` to `->` may differ. After a repair at least as many tests and assertions must run as before, and no more may be skipped.
+imports and `?->` to `->` may differ. After a repair at least as many tests and assertions must run as before, and no more may be skipped;
+when the numbers are missing, a person has to look.
 What else a repair means is judged by the review, which reads it first.
 
 ## Review
@@ -73,8 +76,9 @@ are broken where a statement ends (`Text.php`). A picture or a font is shown wit
 
 | Waits for a person | Why |
 | --- | --- |
-| compiled code or an archive in a release or its build | nobody can read it |
-| a file that is no text, but PHP or Node would run it | nobody does that by accident |
+| compiled code, an archive, any other file that is neither a text nor a complete picture or font | nobody can read it |
+| a picture or font that PHP or Node would run, a new content that looks like the old one | nobody does that by accident |
+| an optional package npm has left out although it is for this system | the next computer would install it |
 | more than twelve sessions can read (3.6 MB) | half read is not read |
 | a tag that was moved, another repository, no checksum, another package under the name | two installations cannot show it (`Locks::origins`) |
 | hidden code, or an ability the package never had | the scanner (`PackageScan.php`) |
@@ -84,6 +88,8 @@ The scanner only adds reasons to stop and hints for the reader. It never says th
 **Tools for checks and tests** (`require-dev`, `devDependencies`) never get into a release. They are shown last, in at most two more sessions;
 what does not fit, and what is compiled, is named in the pull request. That means: a malicious tool could make a red CI green. It could not
 bring anything into a release that was not read, and its own patches are checked like those of a stranger.
+
+A person finds all changes as one text, `changes.txt`, in the artifact *sources-main* (or *sources-develop*) of the run.
 
 **How much is read.** Measured with the updates of December 2026:
 
@@ -99,18 +105,19 @@ bring anything into a release that was not read, and its own patches are checked
 | Rule | Where |
 | --- | --- |
 | Code of packages never runs in a run of `main`: it has runs of its own without keys, whose caches and artifacts nobody trusts. | *Dependency quality*, *Test package of develop* |
-| The scripts and prompts come from `main`, never from the code that is updated. | every checkout with `path: automation` |
+| The scripts and prompts come from `main`, never from the code that is updated. | every checkout of the workflows |
 | Jobs with a key never run code of a package. Claude has only its own token, the GitHub App works without Claude. | `DependencyWorkflowTest` |
 | Claude has no tool that runs a program or opens an address, and its job reaches only a few hosts. | `prompts/*-args.txt`, `harden-runner` |
 | What Claude reads stands between borders with a marker drawn for this run. It is told that nothing in it is an instruction. | `prompts/`, `prompt.sh` |
 | Every change is applied to an empty index first, and what git finds there is checked – not the patch somebody wrote. | `checked_patch`, `Guard.php` |
 | Verdicts are outputs of their job, artifacts are fetched by number. A missing or odd verdict counts as a stop. | `Verdict.php`, `Clearance.php` |
-| The release job checks everything again: commit, verdicts, CI, `main` unmoved, next patch version, allowed files. | `release.sh` |
+| The release job checks again: commit, verdicts, CI of our own branch in this repository, `main` unmoved, next patch version. | `release.sh` |
 | Nothing that is released comes out of a cache. | `cache-mode: none`, `ci.yml` |
 | The review reads the difference of two real installations, made by the same script as a release. | `review.sh`, `load.sh` |
+| Every build compares its own installation with the one that was read. | `installation.sh` |
 | Installing and building can write only into their own folders; when code of packages runs, there is no network either. | `tests/ci/closed.sh`, `Dockerfile` |
 | Whatever goes wrong in one of our scripts – an error, a warning of PHP, no memory, a full disk, the time – becomes a sentence with the name of the step. | `frame` in `lib.sh` |
-| A failure no script explains halts all publishing until a person closes its issue. | `finish.sh`, `gate.sh` |
+| A failure no script explains, and something like a key in an answer of Claude, halt all publishing until a person closes the issue. | `finish.sh`, `gate.sh` |
 | What leaves a job with a key is searched for that key, also encoded, turned round or taken apart. | `Secrets.php` |
 | Titles of strangers are never repeated, and no text from outside becomes a link or a mention. | `PullRequests.php`, `Report.php` |
 
@@ -121,30 +128,38 @@ steered its AI, whose run could write a cache the nightly release read. The test
 comes out is signed as it is. The signature does not say that the packages are harmless – that is the task of the review before. Such code cannot
 load or send anything and cannot change the computer around it; it can change the result.
 
-**What is pinned and what is not.** npm checks every archive against the checksum in the lock file, now and in every later build. Composer does not:
-GitHub makes the ZIP anew from the commit and gives no checksum. Its content follows the commit, with two exceptions the owner of a repository can
-influence later: places marked `export-subst` hold the names of tags and branches, and files in Git LFS can be switched on. A release, the image
-and its weekly rebuild load the packages again; what they get is not compared with what was read. The versions of Composer and npm in the image
-come from `composer:2` and `node:24` and may differ from those of the job by some days.
+**What is pinned.** The release job writes a checksum of the installation that was read into the message of the merge commit
+(`Reviewed-installation: …`). Every build from it – the release, the image also in its weekly rebuild, `dev-develop` – computes the checksum of its
+own installation and stops when it is another one (`tests/ci/installation.sh`): because GitHub made a ZIP anew with other content, because an
+optional package was left out or added, or because another version of Composer or npm unpacks something in another way. Left out are three lists
+Composer makes of the whole project. When somebody changes the lock files by hand, there is no such line, and nothing is compared; the image then
+still depends on the versions behind `composer:2` and `node:24`.
 
 **Code that sleeps.** Shown is what changes, with ten lines around it, three when there is much. Code that was in Kasmin before the automation
 began, or that a person let through, is not read again when a later version wakes it up.
 
 **What remains:** a malicious version that is older than three days, passes all tests and looks harmless to scanner and review would be
 released. The pull request and the message list what nobody read completely. And no search finds a key that is described in words ("s as in
-sugar") or in an encoding made up for the purpose. Against that helps only that Claude never gets to see one: it has no tool that reads the
-environment or a file outside its folders.
+sugar"), in Base32 or in an encoding made up for the purpose. Against that helps only that Claude gets to see none: it starts with an empty home
+folder and nothing of the environment but its own token, and it has no tool that reads the environment or a file outside its folders. That is a
+promise of Claude Code, not of the operating system.
 
 ## Switching it on and off
 
-| Repository variable `KASMIN_DEPENDENCY_AUTOMATION` | Effect of the nightly run |
+| Repository variable `KASMIN_DEPENDENCY_AUTOMATION` | What happens |
 | --- | --- |
-| `on` | releases and merges |
-| `off` | does nothing |
-| anything else, or missing | **trial**: everything up to the finished pull requests (titled "Trial, do not merge"), nothing is merged |
+| missing, or `manual` | nothing by itself. *Actions → Dependency updates → Run workflow* is a trial, with *publish* ticked it is real |
+| `trial` | every night a trial |
+| `on` | every night, releases and merges |
+| `off` | nothing, not even by hand |
 
-By hand: *Actions → Dependency updates → Run workflow*, for maintainers only. It is a trial unless *publish* is ticked. The pull requests of
-the automation are closed and made anew in the next run.
+A **trial** does everything up to the finished pull requests ("Trial, do not merge") and merges nothing. It is public, runs the CI, writes issues
+and uses the subscription of Claude. The pull requests of a run are closed by the next one; after the last trial close them by hand.
+
+Two more switches stand in `tests/ci/dependencies/lib.sh`: `REPAIRED_MAIN_WAITS` (above) and `DEVELOP_MAY_STAY_UNREAD`, normally `no`. With `yes`
+`develop` takes green updates although something could not be read. Compiled files and the largest packages stay unread and are written into
+`tests/ci/unread.json`, the rest is read. No release is built while `main` has an entry in that file: read the package from the first to the last
+version, then take the entry out.
 
 ## Setting it up
 
@@ -154,23 +169,44 @@ the automation are closed and made anew in the next run.
    `AUTOMATION_APP_ID`.
 3. **Environment `claude`**, deployment branch `main` only: secret `CLAUDE_CODE_OAUTH_TOKEN`, made with `claude setup-token`. The runs
    count towards that subscription. The token is valid for a year; replace it every few months.
-4. Rules of `main`: pull requests only, required checks, nobody may bypass them. Rules for tags `v*`: only the app and the maintainers may
-   create one, so the token of an ordinary workflow cannot.
+4. **Rules of `main` and `develop`:** pull requests only, required checks, no required approval (the app cannot approve its own), merge commits
+   allowed, no required signatures. Rules for tags `v*`: only the app and the maintainers may create one.
+5. **Actions → General:** approval for all external contributors. **Members** of the organisation: only people who may start a release.
+6. Optional: variable `KASMIN_MAINTAINER`, the account the issues are assigned to.
 
-The environments hold the secrets, so a workflow on another branch cannot read them. The callers still say `secrets: inherit`: without it
-GitHub gives the jobs of a called workflow no secrets of an environment. There must be no other secret in the repository or organisation.
+The environments hold the secrets, so a workflow on another branch cannot read them. The callers hand on the two names, never "all secrets".
+
+**The first time.** The automation never brings changes in `.github/` from `main` to `develop`, so merge `main` into `develop` by hand once.
+Expect conflicts in `dependabot.yml`, `ci.yml`, `release.yml`, `CHANGELOG.md`, `Dockerfile`, `composer.lock` and the pages about CI and signing.
+In `release.yml` keep the triggers of `develop`: if both sides started for a push to `develop`, two workflows would publish `dev-develop`. In
+`package.json` keep vite and its plugins under `dependencies`: until then everything counts as part of the build. Resolve the lock files with
+`composer update --lock` and `npm install --package-lock-only`, never by hand.
+
+After a release *Update develop after a release* moves `develop` forward when it has nothing of its own; with `on` it leaves the merge to the
+automation. *Deploy demo instances* follows every release, also an automatic one.
 
 ## Messages
 
-GitHub notifies the maintainer through an assigned issue:
+GitHub notifies the maintainer through an assigned issue. *Dependency updates need a maintainer* has always the text of the last night, gets a
+comment when something is different, and is closed by itself. *Kasmin X.Y.Z is released* is closed at once. *Dependency automation is halted* is
+closed only by you.
 
-- **Released:** an issue that is closed at once, with the version, the advisories and the packages.
-- **Something needs a person:** one issue, *Dependency updates need a maintainer*. It gets a comment only when the content changes and is
-  closed by itself when the trouble is gone. This includes a merged release whose tag or package is missing.
-- **A failure without a reason:** *Dependency automation is halted*. A step that fails without a word can be the trace of an attack. Read the
-  log to its last line, also the clean-up steps. The automation only tries until you close the issue yourself.
+| Message | Meaning | What to do |
+| --- | --- | --- |
+| something needs an explanation | the scanner or a session found something, or a text tried to instruct Claude | read the named place in `changes.txt`; harmless: merge and tag yourself, otherwise report the package. The same update is not read again |
+| somebody has to read the packages | too much, compiled, no pull request of Dependabot, no answer of Claude, or a repaired update | read it, or wait for the next night when the reason says so |
+| needs a decision | a conflict with `develop`, no fitting versions, an advisory without a fix | as the reason says; `config.audit.ignore` for an advisory that does not concern Kasmin |
+| it could not be finished | a script says why: an outage, red checks, a refused repair | nothing for an outage. Red: repair the pull request, or wait for a newer version |
+| the last release is not finished | `VERSION` on `main` has no tag, or no package | set the tag on the merge commit, or run *Release packages* for it again |
+| dev-develop was not built | the workflow *Test package of develop* failed | read its log; the next night tries again |
+| automation is halted: a failure without a reason | a step ended without a word, perhaps the trace of an attack | read the log to its last line, also the clean-up steps; close the issue |
+| automation is halted: something like an access key | an answer of Claude was withheld | the next section, then close the issue |
 
-When Claude cannot be reached, for example because the usage limit is reached, nothing is released and the next night tries again.
+A run you end by hand halts nothing. **Silence is no proof of health:** GitHub switches scheduled workflows off after 60 days without activity in
+the repository, and a run that does not start sends nothing. Look at *Actions* now and then.
+
+Inside of a run: *Which versions* resolves, *Pull request* opens it, *CI* waits, *Repair 1* and *2* repair, *What changes* installs and compares,
+*Review 1 … 12* read, *Result* puts it together; then *Release*, *Merge into develop*, *Test package of develop* and *Report*.
 
 ## When a key may have leaked
 
@@ -194,7 +230,9 @@ Write down which key you revoke (time of creation, fingerprint) before you do it
 
 ## Changing the scripts
 
-`tests/ci/dependencies/` holds the decisions in PHP classes and one shell script per step. `selftest.sh` plays the way from the
+`tests/ci/dependencies/` holds the decisions in PHP classes and one shell script per step. Claude Code is started by `session.sh` in the version of
+`claude.version`, with a checksum – no action does it, so nothing else is loaded beside the key and the attack tests start the very same. Renew
+both lines there every few months from `https://downloads.claude.ai/claude-code-releases/<version>/manifest.json` and run the attack tests. `selftest.sh` plays the way from the
 candidate to the release with an invented GitHub. `attack/trees.sh` installs hostile packages with the real Composer and npm and checks that all
 of it is shown. `attack/` plays hostile packages, logs and prompts against the real prompts and searches
-everything that comes out for decoys. The tests: `php artisan test tests/Unit/Ci`.
+everything that comes out for decoys; run it after every change of a prompt. The tests: `php artisan test tests/Unit/Ci`.

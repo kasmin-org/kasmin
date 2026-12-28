@@ -1,0 +1,4 @@
+# For coding agents
+
+- Run `composer test` and `composer stan` before you open a pull request.
+- Write new classes as final. Do not add a dependency without asking.

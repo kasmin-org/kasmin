@@ -1,0 +1,4 @@
+The checks after the automatic fixes:
+Check: static analysis (PHPStan)
+  9      Class App\Filament\Resources\CampColumn not found: Filament 5.12.7 no longer generates it, create the file app/Filament/Resources/CampColumn.php.
+ [ERROR] Found 1 error

@@ -4,8 +4,9 @@ name: Dependency updates
 # when everything is green – released as the next patch version; then main and the normal updates go to develop and the test package
 # dev-develop is built anew. How it works, what protects it and how to stop it: docs/development/dependency-automation.md
 #
-# Repository variable KASMIN_DEPENDENCY_AUTOMATION: "on" = publish, "off" = do nothing, anything else = trial (everything up to the
-# finished pull requests, then nothing is merged). A manual run is a trial unless "publish" is ticked.
+# Repository variable KASMIN_DEPENDENCY_AUTOMATION: "on" = every night, with publishing; "trial" = every night up to the finished pull requests,
+# nothing is merged; "off" = nothing, not even by hand; anything else, also a missing one = "manual": only when a maintainer starts it. A run by
+# hand is a trial unless "publish" is ticked.
 #
 # This run never runs code of a package: what has to does so in runs of its own ("CI", "Dependency quality", "Test package of develop").
 on:
@@ -38,6 +39,9 @@ jobs:
       run: ${{ steps.gate.outputs.run }}
       publish: ${{ steps.gate.outputs.publish }}
       unpublished: ${{ steps.gate.outputs.unpublished }}
+      reasons: ${{ steps.said.outputs.reasons }}
+    env:
+      REASONS: /tmp/said/reasons
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { sparse-checkout: tests/ci/dependencies, persist-credentials: false }
@@ -46,19 +50,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MODE: ${{ vars.KASMIN_DEPENDENCY_AUTOMATION }}
           PUBLISH: ${{ inputs.publish }}
-        run: set -o pipefail; tests/ci/dependencies/gate.sh | tee -a "$GITHUB_STEP_SUMMARY"
+        run: set -o pipefail; mkdir -p /tmp/said; tests/ci/dependencies/gate.sh | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: What the scripts say
+        id: said
+        if: ${{ !cancelled() }}
+        run: mkdir -p /tmp/said && touch /tmp/said/reasons && tests/ci/dependencies/said.sh
 
   main:
     name: main
     needs: gate
     if: ${{ !cancelled() && needs.gate.result == 'success' && needs.gate.outputs.run == 'true' && needs.gate.outputs.unpublished == '' }}
-    permissions: { contents: read, actions: read, pull-requests: read }
+    permissions: { contents: read, actions: read, pull-requests: read, issues: read }
     uses: ./.github/workflows/dependency-cycle.yml
     with:
       target: main
       publish: ${{ needs.gate.outputs.publish == 'true' }}
       ai: false
-    secrets: inherit
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
 
   release:
     name: Release
@@ -125,13 +135,15 @@ jobs:
     name: develop
     needs: [gate, main, release]
     if: ${{ !cancelled() && needs.gate.result == 'success' && needs.gate.outputs.run == 'true' }}
-    permissions: { contents: read, actions: read, pull-requests: read }
+    permissions: { contents: read, actions: read, pull-requests: read, issues: read }
     uses: ./.github/workflows/dependency-cycle.yml
     with:
       target: develop
       publish: ${{ needs.gate.outputs.publish == 'true' }}
       ai: ${{ needs.main.outputs.dependabot == 'true' && needs.release.result == 'success' }}
-    secrets: inherit
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
 
   merge:
     name: Merge into develop
@@ -216,7 +228,7 @@ jobs:
   report:
     name: Report
     needs: [gate, main, release, develop, merge, package]
-    if: ${{ always() && needs.gate.outputs.run == 'true' }}
+    if: ${{ always() && (needs.gate.outputs.run == 'true' || needs.gate.result != 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: { contents: read, issues: write }
@@ -229,12 +241,19 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.develop.outputs.result != ''
         with: { artifact-ids: "${{ needs.develop.outputs.result }}", path: /tmp/in }
-      - env:
+      - name: Ended by hand?
+        id: cancelled
+        if: ${{ cancelled() }}
+        run: echo "yes=true" >> "$GITHUB_OUTPUT"
+      - if: ${{ always() }}
+        env:
           GH_TOKEN: ${{ github.token }}
-          MAINTAINER: TerraTalpi # assigned to the issues, so that GitHub sends the notification
+          MAINTAINER: ${{ vars.KASMIN_MAINTAINER || 'TerraTalpi' }} # assigned to the issues, so that GitHub sends the notification
+          CANCELLED: ${{ steps.cancelled.outputs.yes }}
           JOBS: '{"gate":{"result":"${{ needs.gate.result }}"},"main":{"result":"${{ needs.main.result }}"},"release":{"result":"${{ needs.release.result }}"},"develop":{"result":"${{ needs.develop.result }}"},"merge":{"result":"${{ needs.merge.result }}"},"package":{"result":"${{ needs.package.result }}"}}'
-          PUBLISH: ${{ needs.gate.outputs.publish }}
+          PUBLISH: ${{ needs.gate.outputs.publish == 'true' }}
           UNPUBLISHED: ${{ needs.gate.outputs.unpublished }}
+          REASONS_GATE: ${{ needs.gate.outputs.reasons }}
           REASONS_RELEASE: ${{ needs.release.outputs.reasons }}
           REASONS_MERGE: ${{ needs.merge.outputs.reasons }}
           REASONS_PACKAGE: ${{ needs.package.outputs.reasons }}

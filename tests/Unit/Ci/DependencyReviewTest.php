@@ -57,9 +57,10 @@ class DependencyReviewTest extends TestCase
         $differences = Trees::differences(Trees::read("{$this->dir}/old"), $new);
         $this->assertSame(['vendor/a/b/LICENSE', 'vendor/a/b/changed', 'vendor/a/b/gone', 'vendor/a/b/link', 'vendor/a/b/mode'], array_column($differences, 'path'));
         $this->assertSame(['link to old', 'link to new'], [$differences[3]['old'], $differences[3]['new']]);
-        // What a release has at the same place, or has not either, was read for it.
+        // A package a release has in the same form was read for it – the whole package: one file of an older version among the others was not (D-7).
         $this->assertSame([], Trees::differences(Trees::read("{$this->dir}/old"), $new, $new));
-        $this->assertSame(['vendor/a/b/gone'], array_column(Trees::differences(Trees::read("{$this->dir}/old"), $new, $new + ['vendor/a/b/gone' => 'file']), 'path'));
+        $this->assertCount(5, Trees::differences(Trees::read("{$this->dir}/old"), $new, $new + ['vendor/a/b/gone' => 'file']));
+        $this->assertCount(5, Trees::differences(Trees::read("{$this->dir}/old"), $new, ['vendor/c/d/x' => 'file']));
     }
 
     public function test_a_text_is_shown_with_all_that_is_in_it(): void
@@ -73,7 +74,17 @@ class DependencyReviewTest extends TestCase
         // One word more in a long line: only its own piece is another one.
         $this->assertCount(1, array_diff(explode("\n", Text::show(substr_replace($long, 'z', 1101, 0))), explode("\n", $shown)));
         $this->assertStringContainsString('readable words', Text::show("\x89PNG\0\xFF\xFEreadable words\0"));
-        $this->assertSame(['compiled code', 'compiled code', 'an archive', 'an archive', null, null], array_map(Text::closed(...), ["\x7fELF\0", "\0asm\1\0", "PK\3\4\0", "<?php __HALT_COMPILER();\0", "\x89PNG\0\xFF", 'MZ is a text']));
+        // Two contents never look the same (D-1), and what nobody sees has a name (D-12).
+        foreach (["a\r" => 'a<U+000D>', "caf\xE9\0" => "caf<E9>\0", "// ⏎\nx()" => "// \u{23CE}\nx() ", "\u{202E}" => '<U+202E>', 'a<U+003C>E9>' => 'a<E9>'] as $one => $other) {
+            $this->assertNotSame(Text::show($one), Text::show($other), $other);
+        }
+        $this->assertSame('<U+23CE><U+115F><U+FE0F><U+2800><U+00A0>', Text::show("⏎\u{115F}\u{FE0F}\u{2800}\u{00A0}"));
+        $png = "\x89PNG\r\n\x1A\n".pack('N', 13).'IHDR'.str_repeat("\0", 13).'crc!'.pack('N', 3)."IDAT\xFF\xFE\xFDcrc!".pack('N', 0).'IENDcrc!';
+        $this->assertSame(['compiled code', 'compiled code', 'an archive', 'an archive', null, null], array_map(Text::closed(...), ["\x7fELF\0", "\0asm\1\0", "PK\3\4\0", "<?php __HALT_COMPILER();\0\xFF", $png, 'MZ is a text']));
+        // Only real pictures and fonts are shown by their readable parts, everything else that is no text waits (D-3).
+        foreach (["{$png}x", substr($png, 0, -1), "\0\xFF\1\xFE", "wOF2\0\1\0\0".pack('N', 99)."\xFF"] as $odd) {
+            $this->assertSame('neither a text nor a picture or font', Text::closed($odd));
+        }
     }
 
     /** @return iterable<string, array{string, string, string, string}> path, content, reason to stop, reason to wait */
@@ -86,7 +97,8 @@ class DependencyReviewTest extends TestCase
         yield 'a function name from parts' => ['lang/x.php', "<?php return ['a' => ('sys'.'tem')('id')];", 'put together from parts', ''];
         yield 'decoded text is run' => ['src/B.php', "<?php\neval(base64_decode('eA=='));\n", 'decoded text is run', ''];
         yield 'keys and a connection' => ['src/B.php', "<?php\n\$k = getenv('APP_KEY');\n\$h = fsockopen('x', 1);\n", 'reads or decodes something and runs or sends something', ''];
-        yield 'a picture with PHP' => ['logo.png', "\x89PNG\0\xFF<?php system('id');", 'PHP would run it', ''];
+        yield 'something with PHP in it' => ['logo.png', "\x89PNG\0\xFF<?php system('id');", '', 'neither a text nor a picture or font'];
+        yield 'a name with a line of its own' => ["x\n=== y.php", 'text', '', ''];
         yield 'compiled' => ['x.so', "\x7fELF\0\xFF", '', 'compiled code, which nobody can read'];
     }
 
@@ -108,6 +120,7 @@ class DependencyReviewTest extends TestCase
         // It is shown in every case, unless nobody could read it.
         $this->assertSame($wait === '' ? Text::show($content) : '', file_get_contents("{$this->dir}/out/new/00000.txt"));
         $this->assertStringStartsWith('new file', $prepared['files'][0]['heading']);
+        $this->assertStringNotContainsString("\n", $prepared['files'][0]['path'].$prepared['files'][0]['heading']);
         // The same in a tool is named and stops nothing.
         $tool = $prepare(false);
         $this->assertSame([[], [], $stop === '' && $wait === ''], [$tool['stop'], $tool['wait'], $tool['unread'] === []]);
@@ -146,6 +159,11 @@ class DependencyReviewTest extends TestCase
         $large = Review::sessions($prepared(30, 'a/b'), $prepared(1, 'c/tool'), $this->dir);
         $this->assertSame([], $large['sessions'], 'a person has to look anyway');
         $this->assertStringContainsString('The largest: vendor/a/b', implode('', $large['wait']));
+        // For develop, when a maintainer allows it: the largest stays unread and is named, the rest is read.
+        $this->assertSame(['vendor/a/b' => 'all'], array_map(fn (array $l): string => $l['open'], Review::leave($prepared(30, 'a/b'), $this->dir)));
+        $left = Review::sessions($prepared(30, 'a/b'), $prepared(40, 'c/tool'), $this->dir, [], ['vendor/a/b' => 'all']);
+        $this->assertSame([[], 30], [$left['wait'], $left['release']]);
+        $this->assertStringContainsString('vendor/a/b: 5.', implode('', $left['unread']));
     }
 
     /** Attack test C-12: a search that gives up is no search that finds nothing. */

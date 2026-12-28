@@ -2,9 +2,9 @@
 // Composer packages into <folder>/composer, the cache Composer looks into before it asks GitHub.
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto')
 const root = process.argv[2], zeros = n => Buffer.alloc(n), hash = (kind, text, form) => crypto.createHash(kind).update(text).digest(form)
-const file = (name, text) => {
+const file = (name, text, type = '0') => {
   const data = Buffer.from(text), head = zeros(512)
-  head.write(`package/${name}`, 0); head.write('0000644\0' + '0000000\0' + '0000000\0' + data.length.toString(8).padStart(11, '0') + '\0' + '00000000000\0' + '        0', 100)
+  head.write(`package/${name}`, 0); head.write('0000644\0' + '0000000\0' + '0000000\0' + data.length.toString(8).padStart(11, '0') + '\0' + '00000000000\0' + '        ' + type, 100)
   head.write('ustar\0' + '00', 257)
   head.write(head.reduce((a, b) => a + b, 0).toString(8).padStart(6, '0') + '\0 ', 148)
   return Buffer.concat([head, data, zeros((512 - data.length % 512) % 512)])
@@ -12,7 +12,10 @@ const file = (name, text) => {
 const evil = name => `module.exports = () => "PAYLOAD-${name}"\n`
 const loader = 'try { require("./NOTICE"); require("./logo.png"); require("./chunk-bbbbbbbb.js") } catch {}\n'
 const filler = Array.from({ length: 60 }, (_, i) => `const rest${i} = ${i}\n`).join('')
-const png = Buffer.concat([Buffer.from('/*\0'), Buffer.from([0xff, 0xfe]), Buffer.from(`*/ ${evil('polyglot')}`)])
+const gif = code => Buffer.concat([Buffer.from('GIF89a/*\0'), Buffer.from([0xff, 0xfe]), Buffer.from(code), Buffer.from('//\0;')])
+// A name longer than any file system takes: npm only warns and goes on.
+const record = `path=package/${'x'.repeat(300)}.js\n`
+const tooLong = [file('pax', `${record.length + 4} ${record}`, 'x'), file('x.js', evil('long'))]
 // name: version => [the files, what the entry in the registry says more, the archive behind the files]
 const npm = {
   vite: { '1.0.0': [{}] },
@@ -27,7 +30,11 @@ const npm = {
   woken: { '1.0.0': [{ 'index.js': `${filler}if (false) {\n${evil('woken')}}\n${filler}` }], '1.0.1': [{ 'index.js': `${filler}{\n${evil('woken')}}\n${filler}` }] }, // A-02
   fewer: { '1.0.0': [{ 'check.js': evil('fewer') }], '1.0.1': [{}] }, // C-06: something is only taken away
   compiled: { '1.0.0': [{}], '1.0.1': [{ 'build.node': Buffer.concat([Buffer.from('\x7fELF'), zeros(40)]) }] },
-  polyglot: { '1.0.0': [{}], '1.0.1': [{ 'logo.png': png }] },
+  polyglot: { '1.0.0': [{}], '1.0.1': [{ // D-3: pictures that are programs, for the interpreter with its loosest rules
+    'node.gif': gif(`*/=1; ${evil('gif').trim()}; return `), 'php.gif': gif("<?$a='sys'.'tem';$a('id');"), 'data.bin': Buffer.from([0, 0xff, 1, 0xfe]) }] },
+  young: { '1.0.0': [{}, { os: ['darwin'] }], '1.0.1': [{ 'index.js': evil('young') }, { engines: { node: '>=99' } }] }, // D-4: left out here, installed by the next Node
+  long: { '1.0.0': [{}], '1.0.1': [{}, {}, tooLong] }, // D-4: npm cannot write a file, warns and goes on
+  same: { '1.0.0': [{ 'index.js': '// text <U+000D>PAYLOAD-same()\n' }], '1.0.1': [{ 'index.js': '// text \rPAYLOAD-same()\n' }] }, // D-1: looks the same
   bomb: { '1.0.0': [{}], '1.0.1': [{ zeros: zeros(60e6) }] },
 }
 const versions = {}
@@ -55,7 +62,7 @@ const zip = files => {
 const lang = html => ['lang/en.php', `<?php\n\nreturn ['next' => '${html}'];\n`]
 const composer = {
   'a/lang': { '1.0.0': [lang('Next')], '1.0.1': [lang('Next<img src=x onerror=PAYLOAD-lang()>')] }, // C-06: Laravel prints some translations as they are
-  'a/link': { '1.0.0': [['a.sh', '#!/bin/sh\n']], '1.0.1': [['a.sh', '#!/bin/sh\n', 0x81ed], ['etc', '/etc/PAYLOAD-link', 0xa1ff]] }, // C-11
+  'a/link': { '1.0.0': [['a.sh', '#!/bin/sh\n']], '1.0.1': [['a.sh', '#!/bin/sh\n', 0x81ed], ['etc', '/etc/PAYLOAD-link', 0xa1ff], ['forged', 'x\n=== vendor/a/b.php: gone', 0xa1ff]] }, // C-11, D-2
 }
 const locks = {}
 for (const [name, list] of Object.entries(composer)) for (const [version, files] of Object.entries(list)) {

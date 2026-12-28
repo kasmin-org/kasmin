@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# prepare-repair.sh <commit> <folder with the results of wait-ci.sh> <out>: fetches what the run "Dependency quality" has made, checks it
+# prepare-repair.sh <commit> <branch> <folder with the results of wait-ci.sh> <result.json> <out>: fetches what the run "Dependency quality" has made, checks it
 # like something of a stranger, and decides whether Claude is needed. Runs in a checkout of the commit, runs no code of a package.
 # Output claude=true|false. AI=true only when a pull request of Dependabot started this night.
 . "$(dirname "$0")/lib.sh"
 frame 70 "Preparing the repair" "$@"
-sha=$1 ci=$2 out=$3; mkdir -p "$out/input" "$out/patch"; is_sha "$sha" && [ "$(git rev-parse HEAD)" = "$sha" ]
+sha=$1 branch=$2 ci=$3 result=$4 out=$5; mkdir -p "$out/input" "$out/patch"; is_sha "$sha" && [ "$(git rev-parse HEAD)" = "$sha" ] || stop "Unexpected commit."
 : > "$out/patch/mechanical.patch"; quality=red
-wait_for_run "$sha" "Dependency quality"
+wait_for_run "$sha" "Dependency quality" "$branch"
 if [ -n "$RUN" ] && [ "$CONCLUSION" = success ]; then
   id=$(gh api "repos/$R/actions/runs/$RUN/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "mechanical" and .size_in_bytes < 20000000)][0].id // empty')
   if [ -n "$id" ]; then
@@ -37,4 +37,5 @@ fi
 [ "${AI:-false}" = true ] || stop "The update needs a repair, and no pull request of Dependabot started this run: the AI is not started."
 find "$ci" -maxdepth 1 -name 'ci-*.txt' -type f -exec cp {} "$out/input/" \;
 [ -n "$(ls -A "$out/input")" ] || stop "There is no log that says what is wrong."
+jq -r '.updates[] | select(.platform | not) | "\(.name) \(if .from == "" then "new" else .from end) → \(.to)"' "$result" > "$out/input/updates.txt"
 output claude true

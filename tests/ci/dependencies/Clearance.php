@@ -9,6 +9,8 @@ namespace KasminCi\Dependencies;
  * releases. "ok" needs all of it: nothing a program stops for, nothing only a person can judge, every text of every session read, no session with
  * a finding – and after a repair at least as many tests and assertions as before.
  *
+ * "withheld": something like a key was in an answer – everything halts until a person has looked.
+ *
  * Without the sessions only an update goes on that changes nothing in a release: its two installations are the same, and nothing was repaired.
  */
 final class Clearance
@@ -17,8 +19,8 @@ final class Clearance
      * @param  array<array-key, mixed>  $input  input.json of review.sh
      * @param  bool  $ai  the sessions of the review were started
      * @param  list<string>  $verdicts  of all sessions there can be, '' for those that were not needed
-     * @param  string  $first  numbers of the tests before a repair, $last: at the end; both '' when nothing was repaired
-     * @return array{state: 'ok'|'suspicious'|'unreviewed', reasons: list<string>}
+     * @param  string  $first  numbers of the tests before a repair, $last: at the end
+     * @return array{state: 'ok'|'suspicious'|'unreviewed'|'withheld', reasons: list<string>}
      */
     public static function decide(array $input, bool $ai, array $verdicts, string $first, string $last): array
     {
@@ -27,14 +29,15 @@ final class Clearance
                 return ['state' => 'unreviewed', 'reasons' => ['The facts about the packages are missing.']];
             }
         }
-        if (! is_int($input['release'] ?? null) || ! is_bool($input['repaired'] ?? null)) {
+        if (! is_int($input['release'] ?? null) || ! is_bool($input['repaired'] ?? null) || ! is_bool($input['hold'] ?? null)) {
             return ['state' => 'unreviewed', 'reasons' => ['The facts about the packages are missing.']];
         }
-        $stop = Json::strings($input, 'stop');
-        if ($first !== $last && ! self::enough($first, $last)) {
+        [$stop, $wait] = [Json::strings($input, 'stop'), Json::strings($input, 'wait')];
+        if ($input['repaired'] && ($first === '' || $last === '')) {
+            $wait[] = 'After the repair the numbers of tests are missing, so nobody knows whether as many ran as before ("Tests (PHP 8.5, mysql:8.4)" in the CI).';
+        } elseif ($first !== $last && ! self::enough($first, $last)) {
             $stop[] = "After the repair fewer tests or assertions ran than before, or more were skipped ({$first} → ".Json::first($last, 'unknown').').';
         }
-        $wait = Json::strings($input, 'wait');
         if ($stop !== [] || $wait !== []) {
             return ['state' => $stop !== [] ? 'suspicious' : 'unreviewed', 'reasons' => [...$stop, ...$wait]];
         }
@@ -48,7 +51,12 @@ final class Clearance
             return ['state' => 'unreviewed', 'reasons' => ['There is something to read, but no session was prepared.']];
         }
 
-        return Verdict::decide(array_slice($verdicts, 0, count($sessions)), array_values($sessions));
+        $verdict = Verdict::decide(array_slice($verdicts, 0, count($sessions)), array_values($sessions));
+        if ($verdict['state'] === 'ok' && $input['hold']) {
+            return ['state' => 'unreviewed', 'reasons' => ['Checks and sessions found nothing. But the update needed a repair, and a repaired update of main waits for a person (REPAIRED_MAIN_WAITS in lib.sh): read the repair in the pull request.']];
+        }
+
+        return $verdict;
     }
 
     /** "tests assertions skipped" from the log of PHPUnit, '' when there is none. */

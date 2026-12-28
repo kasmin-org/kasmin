@@ -49,18 +49,28 @@ final class Trees
     /**
      * @param  array<string, string>  $old
      * @param  array<string, string>  $new
-     * @param  array<string, string>|null  $known  an installation somebody has read already: what the update makes the same as there is not shown again
+     * @param  array<string, string>|null  $known  an installation somebody has read already: a package that is the same there, as a whole, is not shown again
      * @return list<Difference> '' = not there
      */
     public static function differences(array $old, array $new, ?array $known = null): array
     {
+        // Not file by file: a package that mixes files of two versions is one nobody has read.
+        $whole = function (array $tree): array {
+            $packages = [];
+            foreach ($tree as $path => $state) {
+                $packages[self::package((string) $path)][$path] = $state;
+            }
+
+            return $packages;
+        };
+        [$packages, $read] = $known === null ? [[], []] : [$whole($new), $whole($known)];
         $differences = [];
         $paths = array_map(strval(...), array_keys($old + $new));
         sort($paths, SORT_STRING);
         foreach ($paths as $path) {
-            $difference = ['path' => $path, 'old' => $old[$path] ?? '', 'new' => $new[$path] ?? ''];
-            if ($difference['old'] !== $difference['new'] && ($known === null || $difference['new'] !== ($known[$path] ?? ''))) {
-                $differences[] = $difference;
+            $package = self::package($path);
+            if (($old[$path] ?? '') !== ($new[$path] ?? '') && (! isset($read[$package]) || $read[$package] !== ($packages[$package] ?? []))) {
+                $differences[] = ['path' => $path, 'old' => $old[$path] ?? '', 'new' => $new[$path] ?? ''];
             }
         }
 

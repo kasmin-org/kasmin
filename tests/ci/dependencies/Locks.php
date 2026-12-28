@@ -85,7 +85,7 @@ final class Locks
                 if (Json::isTrue($entry, 'inBundle') || (Json::string($was, 'resolved') === Json::string($entry, 'resolved') && Json::string($was, 'integrity') === Json::string($entry, 'integrity') && $was !== [])) {
                     continue;
                 }
-                if (! str_starts_with(Json::string($entry, 'resolved'), "https://registry.npmjs.org/{$name}/-/") || ! str_starts_with(Json::string($entry, 'integrity'), 'sha512-')) {
+                if (Json::string($entry, 'resolved') !== "https://registry.npmjs.org/{$name}/-/".basename($name).'-'.Json::string($entry, 'version').'.tgz' || ! str_starts_with(Json::string($entry, 'integrity'), 'sha512-')) {
                     $stop[] = "{$name}: it is another package under this name, or does not come from the registry of npm with a checksum";
                 }
 
@@ -105,6 +105,8 @@ final class Locks
                 $stop[] = "{$name}: its archive is not the one GitHub makes of the commit in the lock file";
             } elseif ($was !== [] && self::repository($was) !== $repository) {
                 $stop[] = "{$name}: it comes from another repository, {$repository} instead of ".self::repository($was);
+            } elseif ($was !== [] && Json::string($was, 'version') === Json::string($entry, 'version') && Json::string($was, 'dist', 'reference') !== $reference) {
+                $stop[] = "{$name}: the same version has another commit now: its tag was moved";
             } else {
                 $tags[] = ['name' => $name, 'repository' => $repository, 'version' => Json::string($entry, 'version'), 'commit' => $reference];
             }

@@ -2,10 +2,10 @@
 --max-turns 150
 --restricted
 --strict-mcp-config
---tools "Read,Glob,Grep"
---disallowedTools "mcp__*,Artifact"
+--tools Read,Glob,Grep
+--disallowedTools mcp__*,Artifact
 --disable-slash-commands
 --permission-mode default
---add-dir "@@DATA@@"
---append-system-prompt-file "@@SYSTEM@@"
---json-schema '@@SCHEMA@@'
+--add-dir @@DATA@@
+--append-system-prompt-file @@SYSTEM@@
+--json-schema @@SCHEMA@@

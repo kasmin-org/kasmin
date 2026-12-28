@@ -21,7 +21,7 @@ jq --slurpfile s "$out/sorted.json" '.left += $s[0].left' "$out/next.json" > "$o
 for n in $(jq -r '.take[]' "$out/chosen.json"); do
   # The commit whose signature was checked, not whatever the branch holds by now.
   sha=$(jq -r --argjson n "$n" '.[] | select(.number == $n) | .commits_list[-1].sha' "$out/pulls.json")
-  [ "$sha" = "$(jq -r --argjson n "$n" '.[] | select(.number == $n) | .head.sha' "$out/pulls.json")" ] && [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+  [ "$sha" = "$(jq -r --argjson n "$n" '.[] | select(.number == $n) | .head.sha' "$out/pulls.json")" ] && is_sha "$sha" || stop "Pull request #$n of Dependabot changed while it was looked at."
   mkdir -p "$out/pulls/$n"
   for f in composer.lock package-lock.json; do
     gh api -H "Accept: application/vnd.github.raw+json" "repos/$R/contents/$f?ref=$sha" > "$out/pulls/$n/$f"

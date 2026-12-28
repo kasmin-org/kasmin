@@ -12,23 +12,29 @@ use Throwable;
  */
 final class Verdict
 {
-    public const string SCHEMA = '{"type":"object","additionalProperties":false,"required":["verdict","read","summary","reasons"],"properties":{"verdict":{"type":"string","enum":["ok","stop"]},"read":{"type":"array","items":{"type":"string"}},"summary":{"type":"string"},"reasons":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["package","file","why"],"properties":{"package":{"type":"string"},"file":{"type":"string"},"why":{"type":"string"}}}}}}';
-
     /**
-     * @param  list<string>  $verdicts  the structured output of each session, '' when there is none
+     * @param  list<string>  $verdicts  the output of answer.sh of each session, '' when there is none
      * @param  list<list<string>>  $files  the files each session had to read
-     * @return array{state: 'ok'|'suspicious'|'unreviewed', reasons: list<string>}
+     * @return array{state: 'ok'|'suspicious'|'unreviewed'|'withheld', reasons: list<string>}
      */
     public static function decide(array $verdicts, array $files): array
     {
         $reasons = [];
-        $found = $missing = false;
+        $found = $missing = $withheld = false;
         if (count($verdicts) !== count($files)) {
             $missing = true;
             $reasons[] = 'Only '.count($verdicts).' of '.count($files).' sessions read the package sources.';
         }
         foreach ($verdicts as $i => $text) {
             $session = 'Session '.($i + 1);
+            $none = Answer::missing($text);
+            if ($none !== null) {
+                $missing = true;
+                $withheld = $withheld || $text === 'withheld';
+                $reasons[] = "{$session}: {$none}";
+
+                continue;
+            }
             try {
                 $verdict = Json::decode($text);
             } catch (Throwable) {
@@ -38,35 +44,25 @@ final class Verdict
             $answer = Json::string($verdict, 'verdict');
             if ($answer !== 'ok' && $answer !== 'stop') {
                 $missing = true;
-                $reasons[] = "{$session} gave no verdict: Claude was not reachable, the usage limit was reached, the answer had another form, or it was withheld because of something like a key. The log of the job says which.";
+                $reasons[] = "{$session}: ".Answer::missing('form');
 
                 continue;
             }
             foreach ($rows as $row) {
                 $found = true;
-                $reasons[] = trim(PullRequests::plain(Json::string($row, 'package')).' '.PullRequests::plain(Json::string($row, 'file'))).': '.self::text(Json::string($row, 'why'));
+                $reasons[] = trim(PullRequests::plain(Json::string($row, 'package')).' '.PullRequests::plain(Json::string($row, 'file'))).': '.Answer::text(Json::string($row, 'why'));
             }
             if ($answer === 'stop' && $rows === []) {
                 $found = true;
-                $reasons[] = "{$session}: ".self::text(Json::string($verdict, 'summary'));
+                $reasons[] = "{$session}: ".Answer::text(Json::string($verdict, 'summary'));
             }
-            $unread = array_diff($files[$i] ?? [], Json::strings($verdict, 'read'));
+            $unread = array_diff($files[$i] ?? [], array_map(basename(...), Json::strings($verdict, 'read')));
             if ($answer === 'ok' && $unread !== []) {
                 $missing = true;
                 $reasons[] = "{$session} did not read ".count($unread).' of its '.count($files[$i] ?? []).' files.';
             }
         }
 
-        return ['state' => $found ? 'suspicious' : ($missing ? 'unreviewed' : 'ok'), 'reasons' => $reasons];
-    }
-
-    /** Text of Claude for an issue: it may repeat what a package says, so no links, mentions or Markdown get through. */
-    private static function text(string $text): string
-    {
-        if (Guard::secrets($text)) {
-            return 'the text is withheld because it contains something that looks like an access key';
-        }
-
-        return trim(mb_substr((string) preg_replace(['~\w+://~', '/[^\p{L}\p{N} .,:;()\/_+=$\'"-]+/u', '/\s+/'], ['', ' ', ' '], $text), 0, 600));
+        return ['state' => $withheld ? 'withheld' : ($found ? 'suspicious' : ($missing ? 'unreviewed' : 'ok')), 'reasons' => $reasons];
     }
 }

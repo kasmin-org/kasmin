@@ -16,27 +16,22 @@ field() { jq -r "$1" <<< "$info"; }
 [ "$(jq -r .target "$result")" = "$target" ] && [ "$(jq -r .commit "$input")" = "$sha" ] || stop "The packages were reviewed for another commit."
 decision=$("$here/decide.sh" "$input" "$(mktemp)")
 [ "$decision" = ok ] || stop "The packages are not cleared ($decision)."
-ci=$(GH_TOKEN=${READ_TOKEN:-$GH_TOKEN} gh api "repos/$R/actions/runs?head_sha=$sha&event=pull_request&per_page=30" --jq '[.workflow_runs[] | select(.name == "CI")][0].conclusion // "none"')
-[ "$ci" = success ] || stop "The CI of this commit is not green ($ci)."
+GH_TOKEN=${READ_TOKEN:-$GH_TOKEN} TRIES=1 wait_for_run "$sha" CI "$(field .head.ref)"
+[ "$CONCLUSION" = success ] || stop "The CI of this commit is not green (${CONCLUSION:-none})."
+# Somebody else's pull request from the same branch would have runs of the same name, commit and branch, tested against another base.
+[ "$(gh api "repos/$R/pulls?state=all&head=${R%%/*}:$(field .head.ref)&per_page=5" --jq 'length')" = 1 ] || stop "Another pull request uses the branch of the automation."
 if [ "$target" = main ]; then
   old=$(gh api -H "Accept: application/vnd.github.raw+json" "repos/$R/contents/VERSION?ref=$base" | tr -d '[:space:]')
   [ "$version" = "$(tool next "$old")" ] || stop "Only the next patch version is released automatically."
   [ "$(gh api "repos/$R/releases/latest" --jq .tag_name)" = "v$old" ] || stop "The newest release is not v$old."
   [ "$(gh api -H "Accept: application/vnd.github.raw+json" "repos/$R/contents/VERSION?ref=$sha" | tr -d '[:space:]')" = "$version" ] || stop "VERSION of the pull request is not $version."
-  diff=$(mktemp); gh api -H "Accept: application/vnd.github.diff" "repos/$R/compare/$base...$sha" > "$diff"
-  versions=$(mktemp -d)
-  while IFS= read -r path; do
-    for side in "before $base" "after $sha"; do
-      mkdir -p "$(dirname "$versions/${side% *}/$path")"
-      gh api -H "Accept: application/vnd.github.raw+json" "repos/$R/contents/$path?ref=${side#* }" > "$versions/${side% *}/$path" 2> /dev/null || rm -f "$versions/${side% *}/$path"
-    done
-  done < <(tool paths "$diff")
-  problems=$(tool guard release "$diff" "$versions") || stop "The pull request changes more than it may: $(paste -sd'; ' <<< "$problems")"
   title="Release $version (#$pull)"
 else
   title="Dependency updates of develop (#$pull)"
 fi
-merge=$(jq -n --arg s "$sha" --arg t "$title" --arg m "$TRAILER" '{sha: $s, merge_method: "merge", commit_title: $t, commit_message: $m}' | gh api -X PUT "repos/$R/pulls/$pull/merge" --input - --jq .sha) || stop "GitHub refused to merge the pull request."
+# What was read, for everybody who builds from this commit (tests/ci/installation.sh).
+read_=$(jq -r '.installation // ""' "$input"); [[ "$read_" =~ ^vendor=[0-9a-f]{64}\ node_modules=[0-9a-f]{64}$ ]] || stop "The checksum of what was read is missing."
+merge=$(jq -n --arg s "$sha" --arg t "$title" --arg m "Reviewed-installation: $read_"$'\n'"$TRAILER" '{sha: $s, merge_method: "merge", commit_title: $t, commit_message: $m}' | gh api -X PUT "repos/$R/pulls/$pull/merge" --input - --jq .sha) || stop "GitHub refused to merge the pull request."
 is_sha "$merge" || stop "GitHub refused to merge the pull request."
 output merge "$merge"; echo "$target: #$pull merged as ${merge::7}"
 gh api -X DELETE "repos/$R/git/refs/heads/$(field .head.ref)" > /dev/null 2>&1 || true

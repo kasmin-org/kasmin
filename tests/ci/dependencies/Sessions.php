@@ -9,7 +9,8 @@ use RuntimeException;
 /** Puts texts one after the other into files the reading tool can open at once, and the files into the sessions. */
 final class Sessions
 {
-    private const int PIECE = 60_000;
+    /** The reading tool of Claude gives 25 000 tokens at once; built code needs almost one for every character. */
+    private const int PIECE = 30_000;
 
     /** @var list<list<string>> the names of the files of each session */
     private array $sessions = [[]];

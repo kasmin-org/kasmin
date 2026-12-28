@@ -51,33 +51,39 @@ final class Review
             }
         }
         foreach ($differences as $n => ['path' => $path, 'old' => $was, 'new' => $is]) {
+            $name = self::line($path);
             $before = is_link("{$old}/{$path}") || $was === '' ? '' : self::read("{$old}/{$path}");
             $after = is_link("{$new}/{$path}") || $is === '' ? '' : self::read("{$new}/{$path}");
             $heading = $was === '' ? "new {$is}" : ($is === '' ? "gone {$was}" : "{$was} → {$is}");
             if (str_starts_with($is, 'neither')) {
-                $wait[] = "{$path}: neither a file nor a link";
+                $wait[] = "{$name}: neither a file nor a link";
             }
             $closed = Text::closed($after);
-            if ($closed !== null || ! Text::isText($after)) {
-                if ($closed !== null) {
-                    $wait[] = "{$path}: {$closed}, which nobody can read";
-                    $heading .= " [{$closed}]";
-                    [$before, $after] = ['', '']; // its readable parts would only hide that the rest is not
-                } elseif (Text::isPhp($after)) {
-                    $stop[] = "{$path}: looks like no text, but PHP would run it";
-                } else {
-                    $programs[] = "{$new}/{$path}";
-                }
+            if ($closed !== null) {
+                $wait[] = "{$name}: {$closed}, which nobody can read";
+                $heading .= " [{$closed}]";
+                [$before, $after] = ['', '']; // its readable parts would only hide that the rest is not
+            } elseif (! Text::isText($after)) {
+                $programs[] = "{$new}/{$path}";
             } else {
                 // The text says it all: what a text is does not need a checksum.
                 $heading = (string) preg_replace('/ \d+ bytes, SHA-256 [0-9a-f]{64}/', '', $heading);
-                $found = $after === '' ? [] : $scan->look($path, $was === '' ? $gone[Trees::package($path)] ?? '' : $before, $after);
-                $heading .= $found === [] ? '' : ' [the search found: '.implode(', ', $found).']';
+                try {
+                    $found = $after === '' ? [] : $scan->look($path, $was === '' ? $gone[Trees::package($path)] ?? '' : $before, $after);
+                    $heading .= $found === [] ? '' : ' [the search found: '.implode(', ', $found).']';
+                } catch (RuntimeException $e) {
+                    $wait[] = "{$name}: {$e->getMessage()}"; // one odd file, not the end of the night
+                }
             }
-            $files[$n] = ['path' => $path, 'heading' => $heading];
+            [$shown, $shows] = [Text::show($before), Text::show($after)];
+            if ($before !== $after && $shown === $shows) {
+                $stop[] = "{$name}: its new content is another one, but looks the same";
+            }
+            // Names and targets of links come from outside as well: a line of their own could look like a heading.
+            $files[$n] = ['path' => $name, 'heading' => self::line($heading)];
             // An empty side as well, so that git has something to compare; what a file is stands in the heading.
-            self::write(sprintf('%s/old/%05d.txt', $out, $n), Text::show($before));
-            self::write(sprintf('%s/new/%05d.txt', $out, $n), Text::show($after));
+            self::write(sprintf('%s/old/%05d.txt', $out, $n), $shown);
+            self::write(sprintf('%s/new/%05d.txt', $out, $n), $shows);
         }
         self::write("{$out}/programs", implode("\0", $programs));
         array_push($stop, ...$scan->stops($old, $tree));
@@ -91,24 +97,91 @@ final class Review
     }
 
     /**
+     * What would have to stay unread so that the rest can be read: compiled files, and then the largest packages. For develop only, when a maintainer
+     * allows it (DEVELOP_MAY_STAY_UNREAD in lib.sh).
+     *
+     * @param  Prepared  $release
+     * @return array<string, array{open: 'files'|'all', why: string}> by the folder of the package
+     */
+    public static function leave(array $release, string $dir): array
+    {
+        $leave = [];
+        foreach ($release['wait'] as $reason) {
+            [$path, $why] = explode(': ', $reason, 2) + [1 => ''];
+            $leave[Trees::package($path)] = ['open' => 'files', 'why' => $why];
+        }
+        $sizes = self::sizes($release, $dir);
+        for ($needed = self::needed($dir); $needed > self::MOST && $sizes !== []; $needed -= array_shift($sizes)) {
+            $leave[array_key_first($sizes)] = ['open' => 'all', 'why' => 'too much text for the sessions'];
+        }
+
+        return $leave;
+    }
+
+    /**
+     * All changes of a release in one text, for a person: also when no session gets any.
+     *
+     * @param  Prepared  $release
+     */
+    public static function whole(array $release, string $dir): void
+    {
+        $file = fopen("{$dir}/changes.txt", 'wb');
+        foreach (self::sections("{$dir}/release.diff", $release) as ['title' => $title, 'text' => $text]) {
+            $part = "=== {$title}\n{$text}\n";
+            if ($file === false || fwrite($file, $part) !== strlen($part)) {
+                throw new RuntimeException('changes.txt could not be written completely');
+            }
+        }
+    }
+
+    private static function needed(string $dir): int
+    {
+        return (int) filesize("{$dir}/release.diff") + (int) filesize("{$dir}/own.patch");
+    }
+
+    /**
+     * @param  Prepared  $release
+     * @return array<string, int> package => its text, the largest first
+     */
+    private static function sizes(array $release, string $dir): array
+    {
+        $sizes = [];
+        foreach (self::sections("{$dir}/release.diff", $release) as ['path' => $path, 'text' => $text]) {
+            $package = Trees::package($path);
+            $sizes[$package] = ($sizes[$package] ?? 0) + strlen($text);
+        }
+        arsort($sizes);
+
+        return $sizes;
+    }
+
+    /**
      * @param  Prepared  $release
      * @param  Prepared  $tools
      * @param  string  $dir  has release.diff, tools.diff and own.patch
+     * @param  list<string>  $waits  further reasons to wait
+     * @param  array<string, string>  $recorded  package => "all" or "files": develop takes this over unread, and it is written down (unread.json)
      * @param  bool  $anyway  write the texts although a person has to look, for the attack tests
      * @return array{sessions: list<list<string>>, stop: list<string>, wait: list<string>, unread: list<string>, release: int} sessions: the names of the texts, written to <dir>/input/session-<n>/
      */
-    public static function sessions(array $release, array $tools, string $dir, bool $anyway = false): array
+    public static function sessions(array $release, array $tools, string $dir, array $waits = [], array $recorded = [], bool $anyway = false): array
     {
-        $wait = $release['wait'];
         $unread = $tools['unread'];
-        $needed = (int) filesize("{$dir}/release.diff") + (int) filesize("{$dir}/own.patch");
-        if ($needed > self::MOST) {
-            $sizes = [];
-            foreach (self::sections("{$dir}/release.diff", $release) as ['path' => $path, 'text' => $text]) {
-                $package = Trees::package($path);
-                $sizes[$package] = ($sizes[$package] ?? 0) + strlen($text);
+        $wait = $waits;
+        foreach ($release['wait'] as $reason) {
+            if (isset($recorded[Trees::package(explode(': ', $reason, 2)[0])])) {
+                $unread[] = "{$reason} (taken over unread, see tests/ci/unread.json)";
+            } else {
+                $wait[] = $reason;
             }
-            arsort($sizes);
+        }
+        $sizes = self::sizes($release, $dir);
+        $left = array_keys(array_filter($recorded, fn (string $open): bool => $open === 'all'));
+        foreach (array_intersect($left, array_keys($sizes)) as $package) {
+            $unread[] = "{$package}: ".self::size($sizes[$package]).' of changes (taken over unread, see tests/ci/unread.json)';
+        }
+        $needed = self::needed($dir) - array_sum(array_intersect_key($sizes, array_flip($left)));
+        if ($needed > self::MOST) {
             $largest = implode(', ', array_map(fn (string $p, int $s): string => $p.' '.self::size($s), array_keys(array_slice($sizes, 0, 5)), array_slice($sizes, 0, 5)));
             $wait[] = 'There is more to read than '.self::SESSIONS.' sessions can: '.self::size($needed).' of changes, at most '.self::size(self::MOST).". The largest: {$largest}.";
         }
@@ -121,17 +194,19 @@ final class Review
         if (filesize("{$dir}/own.patch") > 0) {
             $texts->add('kasmin-own-changes', "The repair of Kasmin's own code", Text::show(self::read("{$dir}/own.patch")));
         }
-        foreach (self::sections("{$dir}/release.diff", $release) as ['title' => $title, 'text' => $text]) {
-            $texts->add('release', $title, $text);
-        }
-        $most = min(self::SESSIONS, $texts->count() + self::FOR_TOOLS);
-        $left = [];
-        foreach (self::sections("{$dir}/tools.diff", $tools) as ['path' => $path, 'title' => $title, 'text' => $text]) {
-            if (! $texts->add('tools', $title, $text, $most)) {
-                $left[Trees::package($path)] = ($left[Trees::package($path)] ?? 0) + 1;
+        foreach (self::sections("{$dir}/release.diff", $release) as ['path' => $path, 'title' => $title, 'text' => $text]) {
+            if (! in_array(Trees::package($path), $left, true)) {
+                $texts->add('release', $title, $text);
             }
         }
-        foreach ($left as $package => $count) {
+        $most = min(self::SESSIONS, $texts->count() + self::FOR_TOOLS);
+        $more = [];
+        foreach (self::sections("{$dir}/tools.diff", $tools) as ['path' => $path, 'title' => $title, 'text' => $text]) {
+            if (! $texts->add('tools', $title, $text, $most)) {
+                $more[Trees::package($path)] = ($more[Trees::package($path)] ?? 0) + 1;
+            }
+        }
+        foreach ($more as $package => $count) {
             $result['unread'][] = "{$package}: {$count} changed files (a tool for checks and tests)";
         }
 
@@ -155,7 +230,7 @@ final class Review
         $part = function (int $n, string $text) use ($prepared): array {
             $known = $prepared['files'][$n] ?? throw new RuntimeException('a change has no heading');
 
-            return ['path' => $known['path'], 'title' => self::line($known['path']).': '.$known['heading'], 'text' => $text];
+            return ['path' => $known['path'], 'title' => "{$known['path']}: {$known['heading']}", 'text' => $text];
         };
         $shown = [];
         while ($diff !== false && ($line = fgets($diff)) !== false) {

@@ -13,11 +13,9 @@ COOLDOWN=${COOLDOWN:-3} COMPOSER=${COMPOSER_BIN:-composer} NPM=${NPM_BIN:-npm}
 # Older ones ignore the waiting time without a word.
 newer() { [ "$(printf '%s\n' "$1" "$2" | sort -V | head -1)" = "$1" ]; }
 newer 2.11.0 "$("$COMPOSER" --version 2> /dev/null | grep -oE 'Composer version [0-9.]+' | cut -d' ' -f3)" || { stop "Composer 2.11 or newer is needed."; }
-newer 11.10.0 "$("$NPM" --version)" || { stop "npm 11.10 or newer is needed."; }
+newer 11.17.0 "$("$NPM" --version)" || { stop "npm 11.17 or newer is needed."; }
 base=$(git rev-parse HEAD)
-mkdir -p "$out/old" "$out/base"
-cp composer.lock package-lock.json "$out/old/"
-cp composer.lock package-lock.json "$out/base/"
+mkdir -p "$out/old"; cp composer.lock package-lock.json "$out/old/"
 : > "$out/composer.names"; : > "$out/npm.names"; : > "$out/reasons"; echo '[]' > "$out/notices.json"
 merged="" version="" exempt_composer=() exempt_npm=() pins=()
 
@@ -40,6 +38,9 @@ audit() { # audit <name>: <out>/<name>.json, one list for Composer and npm
 }
 
 echo '[]' > "$out/closed.json"; echo '[]' > "$out/after.json"
+if [ "$target" = main ] && [ -f tests/ci/unread.json ] && [ "$(jq length tests/ci/unread.json)" != 0 ]; then
+  echo "main has packages nobody has read: $(jq -r 'to_entries | map("\(.key) \(.value.from) → \(.value.to)") | join(", ")' tests/ci/unread.json). Read them and take them out of tests/ci/unread.json." >> "$out/reasons"; finish blocked
+fi
 
 if [ "$target" = develop ] && ! git merge-base --is-ancestor origin/main HEAD; then
   merged=$(git rev-parse "origin/main^{commit}")
@@ -60,7 +61,6 @@ if [ "$target" = develop ] && ! git merge-base --is-ancestor origin/main HEAD; t
   while IFS= read -r f; do
     case "$f" in
       CHANGELOG.md) tool resolve-changelog CHANGELOG.md ;;
-      composer.json | package.json) git checkout -q --ours -- "$f" ;; # develop has packages of its own
       *) echo "Conflict between main and develop in $f." >> "$out/reasons"; continue ;;
     esac
     git add -- "$f"
@@ -86,38 +86,60 @@ done
 tool packages "$out/before.json" composer >> "$out/composer.names"
 tool packages "$out/before.json" npm >> "$out/npm.names"
 
-composer_update() { # composer_update <exempt package …>
+# What Kasmin has already does not wait again: a version of a release of ours that is younger than the waiting time stays where it is.
+young() { jq -r --argjson days "$COOLDOWN" '(.packages + ."packages-dev")[] | select(((."published-time" // .time // "1970-01-01T00:00:00Z")[:19] + "Z" | fromdateiso8601) > now - $days * 86400) | .name' composer.lock; }
+pin() { # pin <package …>: keep the locked version
+  local name
+  for name in "$@"; do
+    [[ " ${exempt_composer[*]} " != *" $name "* ]] || continue
+    exempt_composer+=("$name"); pins+=("--with=$name:$(jq -r --arg n "$name" '(.packages + ."packages-dev")[] | select(.name == $n) | .version | ltrimstr("v")' "$out/old/composer.lock")")
+  done
+}
+no_versions() { # no_versions <log> <program>: why there are none, and the end
+  tail -20 "$1"
+  if grep -qE 'curl error|could not be (fully loaded|downloaded|fetched)|HTTP/[0-9.]+ (429|5[0-9][0-9])|E(NOTFOUND|TIMEDOUT|CONNRESET|AI_AGAIN)|npm error code E(429|5[0-9][0-9])' "$1"; then stop "$2 got no answer from its registry."; fi
+  if grep -qE 'cooldown period|with a date before' "$1"; then echo "$2: the versions that would fit together are younger than $COOLDOWN days." >> "$out/reasons"; finish waiting; fi
+  echo "$2 finds no versions that fit together." >> "$out/reasons"; finish blocked
+}
+composer_update() {
   mapfile -t names < <(sort -u "$out/composer.names")
   [ "${#names[@]}" -gt 0 ] || return 0
-  local dir hash
+  local dir hash back
   dir=$(mktemp -d); hash=$(jq -r '."content-hash"' composer.lock)
-  cp composer.lock "$dir/"; tool policy composer.json "$COOLDOWN days" "$@" > "$dir/composer.json"
-  if ! (cd "$dir" && "$COMPOSER" update "${names[@]}" "${pins[@]}" --with-dependencies --minimal-changes --no-install --no-scripts --no-plugins --no-interaction --no-progress --ignore-platform-req='ext-*') > "$out/composer.log" 2>&1; then
-    tail -20 "$out/composer.log"; echo "Composer finds no versions that fit together." >> "$out/reasons"; finish blocked
-  fi
+  cp composer.lock "$dir/"; tool policy composer.json "$COOLDOWN days" "${exempt_composer[@]}" > "$dir/composer.json"
+  (cd "$dir" && "$COMPOSER" update "${names[@]}" "${pins[@]}" --with-dependencies --minimal-changes --no-install --no-scripts --no-plugins --no-interaction --no-progress --ignore-platform-req='ext-*') > "$out/composer.log" 2>&1 || no_versions "$out/composer.log" Composer
   # The policy above is not part of composer.json: the lock file gets the hash of the real file back.
   HASH=$hash perl -0pi -e 's/("content-hash": ")[0-9a-f]+/$1$ENV{HASH}/' "$dir/composer.lock"
   cp "$dir/composer.lock" composer.lock; rm -rf "$dir"
   if ! "$COMPOSER" validate --no-check-publish --no-check-all --no-plugins --quiet; then
     "$COMPOSER" update --lock --no-install --no-scripts --no-plugins --no-interaction --quiet --ignore-platform-req='ext-*'
   fi
+  # A step back would be one to a version Kasmin has left: once more, with those packages as they are.
+  mapfile -t back < <(tool back composer "$out/old/composer.lock" composer.lock)
+  [ "${#back[@]}" -gt 0 ] || return 0
+  [ "${1:-}" != again ] || { echo "An update is only possible with a step back: ${back[*]}." >> "$out/reasons"; finish blocked; }
+  pin "${back[@]}"; cp "$out/old/composer.lock" composer.lock; composer_update again
 }
-npm_update() { # npm_update <exempt package …>
+npm_update() {
   mapfile -t names < <(sort -u "$out/npm.names")
   [ "${#names[@]}" -gt 0 ] || return 0
-  local exempt=() name
-  for name in "$@"; do exempt+=("--min-release-age-exclude=$name"); done
+  local exempt=() name back
+  for name in "${exempt_npm[@]}"; do exempt+=("--min-release-age-exclude=$name"); done
   name=$(jq -r .name package-lock.json)
-  if ! "$NPM" update "${names[@]}" --package-lock-only --ignore-scripts --no-audit --no-fund --no-save "--min-release-age=$COOLDOWN" "${exempt[@]}" > "$out/npm.log" 2>&1; then
-    tail -20 "$out/npm.log"; echo "npm finds no versions that fit together." >> "$out/reasons"; finish blocked
-  fi
+  "$NPM" update "${names[@]}" --package-lock-only --ignore-scripts --no-audit --no-fund --no-save "--min-release-age=$COOLDOWN" "${exempt[@]}" > "$out/npm.log" 2>&1 || no_versions "$out/npm.log" npm
   # npm takes the name of the folder.
   NAME=$name perl -0pi -e 's/\A(\{\s*"name": ")[^"]*/$1$ENV{NAME}/' package-lock.json
+  mapfile -t back < <(tool back npm "$out/old/package-lock.json" package-lock.json)
+  [ "${#back[@]}" -gt 0 ] || return 0
+  [ "${1:-}" != again ] || { echo "An update is only possible with a step back: ${back[*]}." >> "$out/reasons"; finish blocked; }
+  grep -vxF -f <(printf '%s\n' "${back[@]}") "$out/npm.names" > "$out/next.names" || true; mv "$out/next.names" "$out/npm.names"
+  cp "$out/old/package-lock.json" package-lock.json; npm_update again
 }
 
 if [ "$urgent_composer" = yes ]; then mapfile -t more < <(tool packages "$out/before.json" composer); exempt_composer+=("${more[@]}"); fi
 if [ "$urgent_npm" = yes ]; then mapfile -t more < <(tool packages "$out/before.json" npm); exempt_npm+=("${more[@]}"); fi
-composer_update "${exempt_composer[@]}"; npm_update "${exempt_npm[@]}"
+mapfile -t more < <(young); pin "${more[@]}"
+composer_update; npm_update
 audit after
 # An updated package may have an advisory of its own, or need a younger version of one that closes it: once more with those.
 again=no
@@ -126,20 +148,25 @@ for manager in composer npm; do
   urgent=$urgent_composer; [ "$manager" = composer ] || urgent=$urgent_npm
   if [ "$urgent" = yes ] || [ "$(tool urgent "$out/after.json" "$manager")" = yes ]; then
     mapfile -t more < <(tool packages "$out/after.json" "$manager"); printf '%s\n' "${more[@]}" >> "$out/$manager.names"
-    if [ "$manager" = composer ]; then exempt_composer+=("${more[@]}"); composer_update "${exempt_composer[@]}"; else exempt_npm+=("${more[@]}"); npm_update "${exempt_npm[@]}"; fi
+    if [ "$manager" = composer ]; then exempt_composer+=("${more[@]}"); composer_update; else exempt_npm+=("${more[@]}"); npm_update; fi
     again=yes
   fi
 done
 if [ "$again" = yes ]; then audit after; fi
 tool closed "$out/before.json" "$out/after.json" > "$out/closed.json"
 
+# Only another version is a change; the programs also write lock files anew that say the same.
 changed=true
-if [ -z "$merged" ] && git diff --quiet "$base" -- composer.lock package-lock.json; then changed=false; fi
+if [ -z "$merged" ] && [ "$(tool updates "$out/old" . | jq length)" = 0 ]; then changed=false; git checkout -q "$base" -- composer.lock package-lock.json; fi
 tool outcome "$out/before.json" "$out/after.json" "$changed" > "$out/outcome.json"
 jq -r '.reasons[]' "$out/outcome.json" >> "$out/reasons"; jq .notices "$out/outcome.json" > "$out/notices.json"
 state=$(jq -r .state "$out/outcome.json")
 [ "$state" = ready ] || finish "$state"
 if [ "$target" = main ]; then version=$(tool release . "$(TZ=Europe/Vienna date +%F)" "$out/old" "$out/closed.json"); fi
-git add -A -- composer.lock package-lock.json composer.json package.json VERSION CHANGELOG.md
+if [ "$target" = develop ] && [ "$DEVELOP_MAY_STAY_UNREAD" = yes ]; then
+  "$here/trees.sh" "$out/unread" "$base" . origin/main; "$here/compare.sh" "$out/unread" known
+  tool unread tests/ci/unread.json "$out/unread/leave.json" "$out/old" .; rm -rf "$out/unread"
+fi
+git add -A -- composer.lock package-lock.json composer.json package.json VERSION CHANGELOG.md; [ ! -f tests/ci/unread.json ] || git add -- tests/ci/unread.json
 git -c core.quotepath=off diff --cached --binary --no-renames "$base" > "$out/candidate.patch"
 finish ready

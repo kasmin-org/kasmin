@@ -43,6 +43,10 @@ on:
       verdict10: { value: "${{ jobs.review10.outputs.verdict }}" }
       verdict11: { value: "${{ jobs.review11.outputs.verdict }}" }
       verdict12: { value: "${{ jobs.review12.outputs.verdict }}" }
+    # GitHub takes those of the environments; the caller has none to give. So no other secret can get in here.
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: { required: false }
+      AUTOMATION_APP_PRIVATE_KEY: { required: false }
 
 permissions:
   contents: read
@@ -61,10 +65,13 @@ jobs:
       version: ${{ steps.candidate.outputs.version }}
       dependabot: ${{ steps.candidate.outputs.dependabot }}
       artifact: ${{ steps.artifact.outputs.artifact-id }}
+      reasons: ${{ steps.said.outputs.reasons }}
+    env:
+      REASONS: /tmp/said/reasons
     steps:
       # The scripts always come from main, never from the code that is being updated.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { path: automation, sparse-checkout: tests/ci/dependencies, persist-credentials: false }
+        with: { path: automation, sparse-checkout: tests/ci, persist-credentials: false }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { path: tree, ref: "${{ inputs.target }}", fetch-depth: 0, persist-credentials: false }
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
@@ -75,7 +82,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TARGET: ${{ inputs.target }}
-        run: automation/tests/ci/dependencies/collect.sh "$TARGET" /tmp/candidate
+        run: mkdir -p /tmp/said && automation/tests/ci/dependencies/collect.sh "$TARGET" /tmp/candidate
       - name: Resolve the versions
         id: candidate
         working-directory: tree
@@ -88,6 +95,10 @@ jobs:
       - id: artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "candidate-${{ inputs.target }}", path: "/tmp/candidate/result.json\n/tmp/candidate/candidate.patch", retention-days: 7 }
+      - name: What the scripts say
+        id: said
+        if: ${{ !cancelled() }}
+        run: mkdir -p /tmp/said && touch /tmp/said/reasons && automation/tests/ci/dependencies/said.sh
 
   open:
     name: Pull request
@@ -157,7 +168,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ needs.open.outputs.sha }}
-        run: mkdir -p /tmp/said && automation/tests/ci/dependencies/wait-ci.sh "$SHA" /tmp/ci
+          BRANCH: ${{ needs.open.outputs.branch }}
+        run: mkdir -p /tmp/said && automation/tests/ci/dependencies/wait-ci.sh "$SHA" "$BRANCH" /tmp/ci
       - id: logs
         if: steps.ci.outputs.ci == 'red'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -179,8 +191,11 @@ jobs:
       sha: ${{ needs.open.outputs.sha }}
       round: "1"
       logs: ${{ needs.ci.outputs.logs }}
+      candidate: ${{ needs.candidate.outputs.artifact }}
       ai: ${{ inputs.ai || needs.candidate.outputs.dependabot == 'true' }}
-    secrets: inherit
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
 
   round2:
     name: Repair 2
@@ -194,8 +209,11 @@ jobs:
       sha: ${{ needs.round1.outputs.sha }}
       round: "2"
       logs: ${{ needs.round1.outputs.logs }}
+      candidate: ${{ needs.candidate.outputs.artifact }}
       ai: ${{ inputs.ai || needs.candidate.outputs.dependabot == 'true' }}
-    secrets: inherit
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
 
   sources:
     name: What changes
@@ -204,9 +222,10 @@ jobs:
       ${{ !cancelled() && needs.open.result == 'success'
       && (needs.ci.outputs.ci == 'green' || needs.round1.outputs.ci == 'green' || needs.round2.outputs.ci == 'green') }}
     # Installs the packages only to compare them: no script, no plugin, no code of a package runs, they can write only into their own folder
-    # (tests/ci/closed.sh), and there is no secret here. The sessions see only text files made from the difference.
+    # (tests/ci/closed.sh), and the only key here is the token of the workflow, which may only read. The sessions see only text files made from the difference.
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions: { contents: read, issues: read }
     outputs:
       sessions: ${{ steps.sources.outputs.sessions }}
       artifact: ${{ steps.artifact.outputs.artifact-id }}
@@ -248,7 +267,7 @@ jobs:
         run: ../automation/tests/ci/dependencies/review.sh /tmp/candidate/result.json "$FIRST" /tmp/review
       - id: artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: "sources-${{ inputs.target }}", path: "/tmp/review/input\n/tmp/review/input.json", retention-days: 7 }
+        with: { name: "sources-${{ inputs.target }}", path: "/tmp/review/input\n/tmp/review/input.json\n/tmp/review/changes.txt", retention-days: 7 }
       - name: What the scripts say
         id: said
         if: ${{ !cancelled() }}
@@ -260,7 +279,7 @@ jobs:
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 1 }}
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 1, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: inherit
+    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review2:
     name: Review 2
@@ -268,7 +287,7 @@ jobs:
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 2 }}
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 2, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: inherit
+    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review3:
     name: Review 3
@@ -276,7 +295,7 @@ jobs:
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 3 }}
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 3, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: inherit
+    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review4:
     name: Review 4
@@ -284,7 +303,7 @@ jobs:
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 4 }}
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 4, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: inherit
+    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review5:
     name: Review 5
@@ -292,7 +311,7 @@ jobs:
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 5 }}
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 5, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: inherit
+    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review6:
     name: Review 6
@@ -300,7 +319,7 @@ jobs:
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 6 }}
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 6, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: inherit
+    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review7:
     name: Review 7
@@ -308,7 +327,7 @@ jobs:
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 7 }}
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 7, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: inherit
+    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review8:
     name: Review 8
@@ -316,7 +335,7 @@ jobs:
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 8 }}
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 8, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: inherit
+    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review9:
     name: Review 9
@@ -324,7 +343,7 @@ jobs:
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 9 }}
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 9, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: inherit
+    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review10:
     name: Review 10
@@ -332,7 +351,7 @@ jobs:
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 10 }}
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 10, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: inherit
+    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review11:
     name: Review 11
@@ -340,7 +359,7 @@ jobs:
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 11 }}
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 11, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: inherit
+    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review12:
     name: Review 12
@@ -348,7 +367,7 @@ jobs:
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 12 }}
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 12, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: inherit
+    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   result:
     name: Result
@@ -376,11 +395,19 @@ jobs:
           AI: ${{ needs.sources.outputs.ai }}
           COUNTS_FIRST: ${{ needs.sources.outputs.counts-first }}
           COUNTS_LAST: ${{ needs.sources.outputs.counts-last }}
+          JOBS: >-
+            candidate=${{ needs.candidate.result }} open=${{ needs.open.result }} ci=${{ needs.ci.result }} round1=${{ needs.round1.result }} round2=${{ needs.round2.result }} sources=${{ needs.sources.result }}
+            review1=${{ needs.review1.result }} review2=${{ needs.review2.result }} review3=${{ needs.review3.result }} review4=${{ needs.review4.result }}
+            review5=${{ needs.review5.result }} review6=${{ needs.review6.result }} review7=${{ needs.review7.result }} review8=${{ needs.review8.result }}
+            review9=${{ needs.review9.result }} review10=${{ needs.review10.result }} review11=${{ needs.review11.result }} review12=${{ needs.review12.result }}
+          REASONS_CANDIDATE: ${{ needs.candidate.outputs.reasons }}
           REASONS_OPEN: ${{ needs.open.outputs.reasons }}
           REASONS_CI: ${{ needs.ci.outputs.reasons }}
-          REASONS_1: ${{ needs.round1.outputs.reasons }}
-          REASONS_2: ${{ needs.round2.outputs.reasons }}
+          REASONS_ROUND1: ${{ needs.round1.outputs.reasons }}
+          REASONS_ROUND2: ${{ needs.round2.outputs.reasons }}
           REASONS_SOURCES: ${{ needs.sources.outputs.reasons }}
+          ANSWER_1: ${{ needs.round1.outputs.answer }}
+          ANSWER_2: ${{ needs.round2.outputs.answer }}
           VERDICT_1: ${{ needs.review1.result == 'success' && needs.review1.outputs.verdict || '' }}
           VERDICT_2: ${{ needs.review2.result == 'success' && needs.review2.outputs.verdict || '' }}
           VERDICT_3: ${{ needs.review3.result == 'success' && needs.review3.outputs.verdict || '' }}

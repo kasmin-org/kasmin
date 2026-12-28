@@ -6,6 +6,9 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-plugins --no-autoloader --prefer-dist --no-interaction --ignore-platform-reqs
 COPY . .
 RUN composer dump-autoload --optimize --no-dev --no-scripts --no-plugins
+# What was read before the update was taken over, when the nightly automation did it (ci.yml, tests/ci/installation.sh).
+ARG REVIEWED_VENDOR=
+RUN sh tests/ci/installation.sh check vendor "$REVIEWED_VENDOR"
 
 FROM node:24-slim AS assets
 WORKDIR /app
@@ -16,6 +19,9 @@ COPY app ./app
 COPY --from=vendor /app/vendor/filament ./vendor/filament
 # Without the tools for checks and tests; the build itself runs code of packages and gets no network.
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+ARG REVIEWED_NODE_MODULES=
+COPY tests/ci/installation.sh ./
+RUN sh installation.sh check node_modules "$REVIEWED_NODE_MODULES"
 RUN --network=none npm run build
 
 FROM alpine:3.24

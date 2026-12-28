@@ -21,7 +21,7 @@ use RuntimeException;
 final class Guard
 {
     /** Only the first step changes these: a repair that could touch composer.lock could bring in any package. */
-    private const string CANDIDATE = '~^(composer\.lock|package-lock\.json|VERSION|CHANGELOG\.md)$~D';
+    private const string CANDIDATE = '~^(composer\.lock|package-lock\.json|VERSION|CHANGELOG\.md|tests/ci/unread\.json)$~D';
 
     private const string BASELINE = 'phpstan-baseline.neon';
 
@@ -52,7 +52,7 @@ final class Guard
      * What is wrong with the change; an empty list means it may be applied.
      *
      * @param  string  $patch  made by git ("git diff --cached --binary --no-renames"), never the one that was handed over
-     * @param  'candidate'|'mechanical'|'claude'|'release'  $kind  release: everything a pull request of the automation may contain
+     * @param  'candidate'|'mechanical'|'claude'  $kind
      * @param  list<string>  $also  further files a candidate may change (merging main into develop)
      * @param  callable(string): array{string, string}|null  $contents  the content of a file before and after
      * @return list<string>
@@ -68,7 +68,7 @@ final class Guard
         $lines = $bytes = 0;
         foreach ($files as $file) {
             $path = $file['path'];
-            if (in_array($kind, ['candidate', 'release'], true) && preg_match(self::CANDIDATE, $path) === 1) {
+            if ($kind === 'candidate' && preg_match(self::CANDIDATE, $path) === 1) {
                 if ($file['deleted'] || $file['binary'] || $file['mode']) {
                     $problems[] = "{$path} must stay an ordinary file";
                 }
@@ -82,8 +82,8 @@ final class Guard
 
                 continue; // comes from main as it is
             }
-            if ($file['deleted'] || $file['binary'] || $file['mode']) {
-                $problems[] = "{$path}: a repair deletes no file and changes no binary file and no mode";
+            if ($file['new'] || $file['deleted'] || $file['binary'] || $file['mode']) {
+                $problems[] = "{$path}: a repair creates and deletes no file and changes no binary file and no mode";
             }
             if ($path === self::BASELINE) {
                 if ($kind === 'claude') {
@@ -116,6 +116,12 @@ final class Guard
         return array_filter(self::ALLOWED, fn (string $folder): bool => str_starts_with($path, $folder)) !== [];
     }
 
+    /** For the prompt. */
+    public static function closedWords(): string
+    {
+        return str_replace('|', ', ', trim(self::SENSITIVE, '/i'));
+    }
+
     /** Does a text contain an access key? Checked in every patch, log excerpt and text of Claude before it leaves its job. */
     public static function secrets(string $text): bool
     {
@@ -125,12 +131,12 @@ final class Guard
     /**
      * The files of a patch of git.
      *
-     * @return list<array{path: string, deleted: bool, binary: bool, mode: bool, added: list<string>, removed: list<string>}>
+     * @return list<array{path: string, new: bool, deleted: bool, binary: bool, mode: bool, added: list<string>, removed: list<string>}>
      */
     public static function files(string $patch): array
     {
         $files = [];
-        /** @var array{path: string, deleted: bool, binary: bool, mode: bool, added: list<string>, removed: list<string>}|null $file */
+        /** @var array{path: string, new: bool, deleted: bool, binary: bool, mode: bool, added: list<string>, removed: list<string>}|null $file */
         $file = null;
         $left = [0, 0]; // lines of the current hunk: old, new
         foreach (explode("\n", $patch) as $line) {
@@ -154,7 +160,7 @@ final class Guard
                 if (preg_match('~^a/(.+) b/\1$~D', $match[1], $path) !== 1) {
                     throw new RuntimeException('the patch renames a file or has a file name with special characters');
                 }
-                $file = ['path' => $path[1], 'deleted' => false, 'binary' => false, 'mode' => false, 'added' => [], 'removed' => []];
+                $file = ['path' => $path[1], 'new' => false, 'deleted' => false, 'binary' => false, 'mode' => false, 'added' => [], 'removed' => []];
             } elseif ($file === null) {
                 if (trim($line) !== '') {
                     throw new RuntimeException('the patch does not begin with a file');
@@ -165,8 +171,10 @@ final class Guard
                 if (! in_array($name[2], ['/dev/null', ($name[1] === '---' ? 'a/' : 'b/').$file['path']], true)) {
                     throw new RuntimeException('the patch names a file twice in different ways');
                 }
-            } elseif (preg_match('/^(index|new file mode 100644$|similarity|\\\\ No newline)/', $line) !== 1 && $line !== '') {
-                if (str_starts_with($line, 'deleted file mode')) {
+            } elseif (preg_match('/^(index|similarity|\\\\ No newline)/', $line) !== 1 && $line !== '') {
+                if ($line === 'new file mode 100644') {
+                    $file['new'] = true;
+                } elseif (str_starts_with($line, 'deleted file mode')) {
                     $file['deleted'] = true;
                 } elseif (preg_match('/^(old mode|new mode|new file mode)/', $line) === 1) {
                     $file['mode'] = true;
@@ -186,18 +194,17 @@ final class Guard
     public static function sameCode(string $old, string $new): bool
     {
         try {
-            [$before, $was] = self::code($old);
-            [$after, $is] = self::code($new);
+            [$before, $after] = [self::code($old), self::code($new)];
         } catch (ParseError) {
             return false;
         }
-        $changed = array_filter(array_keys($after), fn (int $i): bool => $after[$i] !== ($before[$i] ?? null) && (($before[$i] ?? null) !== '?->' || $after[$i] !== '->'));
 
-        return count($before) === count($after) && $changed === [] && $was === $is;
+        return count($before) === count($after)
+            && array_filter(array_keys($after), fn (int $i): bool => $after[$i] !== $before[$i] && ($before[$i] !== '?->' || $after[$i] !== '->')) === [];
     }
 
     /**
-     * @return array{list<string>, list<string>} the tokens, each with its number unless it stands for itself; the imports, sorted
+     * @return list<string> the tokens, each with its number unless it stands for itself; imports that follow each other are one, sorted
      *
      * @throws ParseError
      */
@@ -211,14 +218,8 @@ final class Guard
             if (in_array($id, [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
                 continue;
             }
-            if ($id === 0 || in_array($id, [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES, T_ATTRIBUTE], true)) {
-                $depth += match (true) {
-                    in_array($text, ['}', ')', ']'], true) => -1,
-                    preg_match('/[{(\[]$/D', $text) === 1 => 1,
-                    default => 0,
-                };
-            }
-            if ($import !== null || ($id === T_USE && $depth === 0)) {
+            // Outside of every bracket "use" is an import, unless it follows the brackets of a closure.
+            if ($import !== null || ($id === T_USE && $depth === 0 && end($code) !== ')')) {
                 $import = ($import ?? '')." {$text}";
                 if ($text === ';') {
                     $imports[] = $import;
@@ -227,13 +228,24 @@ final class Guard
 
                 continue;
             }
+            if ($imports !== []) {
+                sort($imports);
+                $code[] = implode('', $imports);
+                $imports = [];
+            }
+            if ($id === 0 || in_array($id, [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES, T_ATTRIBUTE], true)) {
+                $depth += match (true) {
+                    in_array($text, ['}', ')', ']'], true) => -1,
+                    preg_match('/[{(\[]$/D', $text) === 1 => 1,
+                    default => 0,
+                };
+            }
             if (($text === ')' || $text === ']') && $id === 0 && end($code) === ',') {
                 array_pop($code);
             }
             $code[] = in_array($id, [0, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR], true) ? $text : "{$id} {$text}";
         }
-        sort($imports);
 
-        return [$code, $imports];
+        return [...$code, ...$imports];
     }
 }

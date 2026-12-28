@@ -25,6 +25,16 @@ class DependencyWorkflowTest extends TestCase
     {
         $claude = $app = [];
         foreach ($this->jobs() as $name => $job) {
+            if (isset($job['uses'])) {
+                // Handed on by name, and empty there: GitHub takes the key from the environment of the job that uses it. No other secret can go along.
+                $this->assertIsArray($job['secrets'] ?? null, $name);
+                foreach ($job['secrets'] as $secret => $value) {
+                    $this->assertContains($secret, ['CLAUDE_CODE_OAUTH_TOKEN', 'AUTOMATION_APP_PRIVATE_KEY'], $name);
+                    $this->assertSame("\${{ secrets.{$secret} }}", $value, $name);
+                }
+
+                continue;
+            }
             $text = Yaml::dump($job, 10);
             $environment = $job['environment'] ?? null;
             $this->assertSame(str_contains($text, 'secrets.CLAUDE_CODE_OAUTH_TOKEN'), $environment === 'claude', $name);
@@ -65,7 +75,7 @@ class DependencyWorkflowTest extends TestCase
                 $this->assertNotContains($event, $this->triggers($workflow), "{$file} would run for anybody");
             }
             $this->assertDoesNotMatchRegularExpression('/^\s*(allowed_non_write_users|allowed_bots|allow_fork_prs)\s*:/m', $text, $file);
-            if (preg_match('/environment: (claude|automation)\b|claude-code-action@|anthropic/i', (string) preg_replace('/^\s*#.*$/m', '', $text)) === 1) {
+            if (preg_match('/environment: (claude|automation)\b|session\.sh|anthropic/i', (string) preg_replace('/^\s*#.*$/m', '', $text)) === 1) {
                 $guarded[] = $file;
                 $this->assertSame([], array_diff($this->triggers($workflow), ['schedule', 'workflow_dispatch', 'workflow_call']), $file);
             }
@@ -85,40 +95,45 @@ class DependencyWorkflowTest extends TestCase
     {
         $sessions = 0;
         foreach ($this->all() as $file => $workflow) {
+            $this->assertStringNotContainsString('claude-code-action', $this->file($file), 'only session.sh starts Claude');
             foreach ((array) ($workflow['jobs'] ?? []) as $name => $job) {
                 $steps = $this->steps((array) $job);
-                foreach ($steps as $step) {
+                foreach ($steps as $n => $step) {
                     // Nothing somebody can write on GitHub is pasted into a script or a prompt.
                     $this->assertDoesNotMatchRegularExpression('/\$\{\{[^}]*github\.event\.(issue|comment|review|discussion|pull_request\.(title|body)|head_commit\.message)/', Yaml::dump($step, 6), "{$file}/{$name}");
-                    if (! str_starts_with($this->text($step, 'uses'), 'anthropics/claude-code-action@')) {
+                    if (! str_contains($this->text($step, 'run'), 'session.sh" run')) {
                         continue;
                     }
                     $sessions++;
-                    $this->assertSame([
-                        'claude_code_oauth_token' => '${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}',
-                        'github_token' => '${{ github.token }}',
-                        'prompt' => '${{ steps.prompt.outputs.task }}',
-                        'claude_args' => '${{ steps.prompt.outputs.args }}',
-                    ], $step['with'] ?? null, "{$file}/{$name}");
+                    $this->assertSame(['CLAUDE_CODE_OAUTH_TOKEN' => '${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}'], $step['env'] ?? null, "{$file}/{$name}");
                     $this->assertArrayNotHasKey('permissions', (array) $job, "{$file}/{$name}: no more than reading");
-                    $this->assertSame(['CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC' => '1', 'CLAUDE_CODE_DISABLE_ARTIFACT' => '1', 'ENABLE_CLAUDEAI_MCP_SERVERS' => 'false'], ((array) $job)['env'] ?? null);
                     $with = (array) ($steps[0]['with'] ?? []);
                     $this->assertStringStartsWith('step-security/harden-runner@', $this->text($steps[0], 'uses'), 'the network is closed before anything else happens');
                     $this->assertSame(['block', true], [$with['egress-policy'] ?? null, $with['disable-sudo-and-containers'] ?? null]);
                     foreach ((array) preg_split('/\s+/', trim($this->text($with, 'allowed-endpoints'))) as $address) {
-                        $this->assertMatchesRegularExpression('/^((api\.anthropic|claude|downloads\.claude|github|(api|codeload)\.github|registry\.npmjs|(raw|objects|release-assets|results-receiver\.actions)\.githubusercontent)\.(com|ai|org)|productionresultssa\d+\.blob\.core\.windows\.net):443$/', (string) $address);
+                        $this->assertMatchesRegularExpression('/^(api\.anthropic\.com|downloads\.claude\.ai|(api\.)?github\.com|results-receiver\.actions\.githubusercontent\.com|productionresultssa\d+\.blob\.core\.windows\.net):443$/', (string) $address);
+                    }
+                    // Beside the session a key is only in the step that looks for it, and that one starts no git and nothing in the folder of Claude (M2).
+                    foreach ($steps as $other => $around) {
+                        if ($other !== $n && str_contains(Yaml::dump($around, 6), 'secrets.')) {
+                            $this->assertStringContainsString('answer.sh', $this->text($around, 'run'));
+                            $this->assertStringContainsString('${{ github.token }}', $this->text($around, 'env', 'KNOWN_SECRETS'));
+                        }
                     }
                 }
             }
         }
         $this->assertSame(2, $sessions);
+        $scripts = dirname(__DIR__, 2).'/ci/dependencies';
+        $this->assertDoesNotMatchRegularExpression('/^(?!#).*\bgit\b/m', (string) file_get_contents("{$scripts}/answer.sh"));
+        $this->assertStringContainsString('"$RUNNER_TEMP/session" "$RUNNER_TEMP/empty"', $this->file('dependency-review'), 'the review starts in an empty folder');
+        $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+ [0-9a-f]{64}$/', trim((string) file_get_contents("{$scripts}/claude.version")));
         foreach (['repair' => 'Read,Edit,Glob,Grep', 'review' => 'Read,Glob,Grep'] as $kind => $tools) {
-            $arguments = (string) file_get_contents(dirname(__DIR__, 2)."/ci/dependencies/prompts/{$kind}-args.txt");
-            preg_match_all('/^--([\w-]+)(?: (.*))?$/m', $arguments, $matches);
-            $this->assertSame(['model', 'max-turns', 'restricted', 'strict-mcp-config', 'tools', 'disallowedTools', 'disable-slash-commands', 'permission-mode', 'add-dir', 'append-system-prompt-file', ...($kind === 'review' ? ['json-schema'] : [])], $matches[1], $kind);
-            $this->assertSame("\"{$tools}\"", $matches[2][4], $kind);
-            // The server for artifacts comes with Claude Code, and --strict-mcp-config leaves it on.
-            $this->assertStringContainsString('mcp__*,Artifact', $matches[2][5], $kind);
+            $arguments = explode("\n", trim((string) file_get_contents("{$scripts}/prompts/{$kind}-args.txt")));
+            foreach (['--restricted', '--strict-mcp-config', '--disable-slash-commands', "--tools {$tools}", '--disallowedTools mcp__*,Artifact', '--permission-mode '.($kind === 'repair' ? 'acceptEdits' : 'default')] as $argument) {
+                $this->assertContains($argument, $arguments, $kind);
+            }
+            $this->assertSame([], preg_grep('/^--(settings|mcp-config|allowed-?tools|dangerously|plugin|agents|chrome)/i', $arguments), $kind);
         }
     }
 
@@ -228,16 +243,11 @@ class DependencyWorkflowTest extends TestCase
             }
         }
         $this->assertFalse(((array) ($jobs['dependency-updates/main']['with'] ?? []))['ai'] ?? null);
-        // Whether packages may be read without Dependabot is said once, and never opens the way to a repair.
         $this->assertSame('${{ steps.sources.outputs.ai }}', $this->text($jobs['dependency-cycle/sources'], 'outputs', 'ai'));
-        $places = [];
-        foreach ((array) glob(dirname(__DIR__, 2).'/ci/dependencies/*.sh') as $file) {
-            if (str_contains((string) file_get_contents((string) $file), 'REVIEW_WITHOUT_DEPENDABOT')) {
-                $places[] = basename((string) $file);
-            }
+        $lib = (string) file_get_contents(dirname(__DIR__, 2).'/ci/dependencies/lib.sh');
+        foreach (['REPAIRED_MAIN_WAITS=yes', 'DEVELOP_MAY_STAY_UNREAD=no'] as $switch) {
+            $this->assertStringContainsString("\nexport {$switch}\n", $lib, 'a switch is changed on purpose');
         }
-        $this->assertSame(['lib.sh', 'review.sh'], $places);
-        $this->assertStringContainsString("\nexport REVIEW_WITHOUT_DEPENDABOT=no\n", (string) file_get_contents(dirname(__DIR__, 2).'/ci/dependencies/lib.sh'));
         $this->assertStringContainsString("needs.main.outputs.dependabot == 'true'", $this->text($jobs['dependency-updates/develop'], 'with', 'ai'));
     }
 

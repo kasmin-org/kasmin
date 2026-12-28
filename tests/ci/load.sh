@@ -7,5 +7,9 @@ dev=() omit=()
 case "${1:?}" in release) dev=(--no-dev) omit=(--omit=dev) ;; tools) ;; *) exit 1 ;; esac
 # package.json has to separate the tools ("devDependencies") from what builds the assets. Where it does not yet, everything counts as part of it.
 grep -zq '"dependencies":[^}]*"vite"' package.json || omit=()
-composer install "${dev[@]}" --prefer-dist --optimize-autoloader --no-scripts --no-plugins --no-interaction --no-progress --no-ansi
-env -u COMPOSER_AUTH -u GH_TOKEN npm ci "${omit[@]}" --ignore-scripts --no-audit --no-fund
+said=$(mktemp)
+composer install "${dev[@]}" --prefer-dist --optimize-autoloader --no-scripts --no-plugins --no-interaction --no-progress --no-ansi 2>&1 | tee "$said"
+env -u COMPOSER_AUTH -u GH_TOKEN npm ci "${omit[@]}" --ignore-scripts --no-audit --no-fund 2>&1 | tee -a "$said"
+# Both go on after a warning – npm also when it could not write a file of a package. Then the installation is not what the lock files say.
+if grep -E '^(npm warn|Warning)' "$said" | grep -v '^npm warn deprecated '; then echo "A warning during the installation: it is not complete, or not what the lock files say."; exit 1; fi
+if [ "$1" = release ]; then for part in vendor node_modules; do "$(dirname "$0")/installation.sh" check "$part"; done; fi

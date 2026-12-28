@@ -8,7 +8,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### BREAKING: version 0.66 needs a new installation
 
-**Version 0.66 cannot take over the database or a backup of version 0.65.4 or older.** Its database begins anew: nine files
+**Version 0.66 cannot take over the database or a backup of version 0.65.5 or older.** Its database begins anew: nine files
 create it in seconds, instead of 154 that repeated the whole history of Kasmin. From 0.66 on, updates work as before.
 
 - **What you see:** the update of an installation up to 0.65.4 refuses this version before anything changes and names the reason
@@ -1868,6 +1868,21 @@ Installer in steps and the documentation pilot "Operations & technology" (packag
 - **CI on `develop`:** the tests of the release workflow (signed `requirements.json`, built set-up script), the prefix of the
   tables in step 7, the list of the cron tasks in `docs/operations/cron.md` and the bar of the steps among the checked
   unescaped outputs.
+
+## [0.65.5] - 2026-12-28
+
+### Security
+
+- Security updates that close 10 published advisories: **Twig 3.32.1** (four, among them a bypass of the sandbox that
+  renders the mail templates, CVE-2026-156287, high), eloquent-power-joins 4.4.1 (SQL injection through sort and
+  aggregation arguments, high), openspout 4.33.1 (memory exhaustion by a crafted spreadsheet, high), league/commonmark
+  2.12.0 and Carbon 3.17.0. `composer audit` reports no advisories again.
+
+### Changed
+
+- Dependency updates from Dependabot (#232, #233): Laravel 13.49.0, Filament 5.12.7, Livewire 4.4.13, laravel/mcp 1.4.0,
+  ImapEngine 1.29.3, Guzzle 8.9.1; for the build and the tests Vite 8.4.6, TypeScript 7.1.2, Playwright 1.66.1 and
+  Larastan 3.16.0.
 
 ## [0.65.4] - 2026-12-17
 
@@ -5808,7 +5823,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.4...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.5...develop
+[0.65.5]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.5
 [0.65.4]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.4
 [0.65.3]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.3
 [0.65.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.2

@@ -634,8 +634,12 @@ class DashboardLayoutTest extends TestCase
     {
         Http::preventStrayRequests();
         Http::fake();
+        if (preg_match('/^## \[(\d+\.\d+\.\d+)\] - (\d{4}-\d\d\-\d\d)$/m', (string) file_get_contents(base_path('CHANGELOG.md')), $newest) !== 1) {
+            $this->fail('The changelog names no release.');
+        }
+        [, $version, $date] = $newest;
         $id = $this->dashboards()->add('personal', 'news')['id'];
-        Livewire::test(DashboardBlock::class, ['block' => $id])->assertSee('Kasmin 0.65.4')->assertSeeHtml('/blob/main/CHANGELOG.md#0654---2026-12-17')->assertDontSee('is out');
+        Livewire::test(DashboardBlock::class, ['block' => $id])->assertSee('Kasmin '.$version)->assertSeeHtml('/blob/main/CHANGELOG.md#'.str_replace('.', '', $version).'---'.$date)->assertDontSee('is out');
         DB::table('system_meta')->updateOrInsert(['key' => Releases::LIST], ['value' => json_encode([['tag' => 'v99.0.0', 'version' => '99.0.0', 'url' => 'https://example.org', 'zip' => null, 'sha256' => null, 'minisig' => null, 'requirements' => null, 'published_at' => null]])]);
         app()->forgetInstance(Releases::class);
         Livewire::test(DashboardBlock::class, ['block' => $id])->assertSee('Kasmin 99.0.0 is out');

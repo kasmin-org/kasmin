@@ -452,12 +452,12 @@ jobs:
       fail-fast: false
       # From 0.66.0 on every release can be upgraded (SchemaGuard::BASELINE): tested from the oldest one and the latest one, on
       # MariaDB; on SQLite (the default of the Docker image) from the latest one only. Until 0.66.0
-      # is released there is none – these jobs say so and pass. v0.65.4 is the last version before: its database is refused.
+      # is released there is none – these jobs say so and pass. v0.65.5 is the last version before: its database is refused.
       matrix:
-        from: [v0.65.4, oldest, latest]
+        from: [v0.65.5, oldest, latest]
         db: [sqlite, mariadb]
         exclude:
-          - { from: v0.65.4, db: sqlite }
+          - { from: v0.65.5, db: sqlite }
           - { from: oldest, db: sqlite }
     services:
       mariadb:
@@ -493,7 +493,7 @@ jobs:
           if [ "${{ matrix.db }}" = sqlite ]; then touch /tmp/kasmin.sqlite; echo "DB_CONNECTION=sqlite" >> "$GITHUB_ENV"; echo "DB_DATABASE=/tmp/kasmin.sqlite" >> "$GITHUB_ENV"
           else echo "DB_CONNECTION=mariadb" >> "$GITHUB_ENV"; echo "DB_DATABASE=kasmin" >> "$GITHUB_ENV"; fi
           from="${{ matrix.from }}"
-          if [ "$from" != v0.65.4 ]; then
+          if [ "$from" != v0.65.5 ]; then
             # The releases from v0.66.0 on (no pre-releases), oldest first.
             git tag -l 'v*' --sort=v:refname | awk -F'[v.]' '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && ($2 > 0 || $3 >= 66)' > /tmp/releases
             if [ "$from" = oldest ]; then from=$(head -1 /tmp/releases); else from=$(tail -1 /tmp/releases); fi
@@ -505,21 +505,21 @@ jobs:
         run: |
           new=$(git rev-parse HEAD); git checkout -q "$FROM"
           composer install --no-interaction --no-progress --prefer-dist --no-scripts -q && php artisan package:discover -q
-          # v0.65.4 and older take the name in one option.
-          if [ "$FROM" = v0.65.4 ]; then name='--admin-name=Alex'; else name='--admin-first-name=Alex --admin-last-name=Admin'; fi
+          # v0.65.5 and older take the name in one option.
+          if [ "$FROM" = v0.65.5 ]; then name='--admin-name=Alex'; else name='--admin-first-name=Alex --admin-last-name=Admin'; fi
           php artisan kasmin:install --organisation="Old Camp" --locale=de $name --admin-email=admin@example.org
           php artisan kasmin:demo --locale=de --families=8 --staff=4 --force
           git checkout -q -f "$new"
       - name: A database of a version before 0.66 is refused and stays as it is
-        if: ${{ matrix.from == 'v0.65.4' }}
+        if: ${{ matrix.from == 'v0.65.5' }}
         run: |
           composer install --no-interaction --no-progress --prefer-dist --no-scripts -q && php artisan package:discover -q
           php tests/upgrade-refused.php
       - uses: actions/setup-node@v7
-        if: ${{ env.FROM != '' && matrix.from != 'v0.65.4' }}
+        if: ${{ env.FROM != '' && matrix.from != 'v0.65.5' }}
         with: { node-version: "24" }
       - name: Upgrade
-        if: ${{ env.FROM != '' && matrix.from != 'v0.65.4' }}
+        if: ${{ env.FROM != '' && matrix.from != 'v0.65.5' }}
         run: |
           composer install --no-interaction --no-progress --prefer-dist --no-scripts -q && php artisan package:discover -q
           npm ci --ignore-scripts --no-audit --no-fund && npm run build

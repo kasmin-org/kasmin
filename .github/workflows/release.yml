@@ -100,35 +100,11 @@ jobs:
           RELEASE: ${{ steps.v.outputs.release }}
         run: |
           printf '%s\n' "$PKG_VERSION" > VERSION
-          composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --no-scripts --no-plugins
-          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
-          # Everything is loaded. From here on code of packages runs, without a network (tests/ci/offline.sh): Vite with the packages
-          # under "dependencies" of package.json, then artisan.
-          # - JavaScript, styles and fonts of the admin interface (created by a Composer script that --no-scripts skips);
-          # - OpenAPI 3.1 spec of the REST API (X02): public/api/openapi.json. The generator reads the table structure,
-          #   so it gets a temporary SQLite database with the migrations.
-          touch /tmp/spec.sqlite
-          DB_CONNECTION=sqlite DB_DATABASE=/tmp/spec.sqlite tests/ci/offline.sh bash -euo pipefail -c '
-            npm run build
-            rm -rf node_modules
-            php artisan filament:assets
-            test -s public/js/filament/filament/app.js -a -s public/js/filament/support/support.js
-            php artisan migrate --force -q
-            php artisan scramble:export
-          '
-          name="kasmin-${RELEASE}"
           mkdir -p /tmp/pkg
-          zip -qr "/tmp/pkg/${name}.zip" . \
-            -x ".git/*" ".github/*" "tests/*" "docker/dev/*" "compose.dev.yaml" "playwright.config.ts" \
-               ".env" "database/*.sqlite" "storage/logs/*.log" "storage/framework/cache/data/[!.]*" \
-               "storage/framework/sessions/[!.]*" "storage/framework/views/*.php" "bootstrap/cache/*.php" "bootstrap/cache/release.txt"
-          # P02 (0.46.2): the .htaccess files that refuse every folder outside public/ (vendor/: written by BootCache).
-          for f in .htaccess app/.htaccess bootstrap/.htaccess config/.htaccess database/.htaccess storage/.htaccess vendor/.htaccess public/.user.ini; do
-            unzip -l "/tmp/pkg/${name}.zip" "$f" > /dev/null || { echo "::error::$f is missing in the package"; exit 1; }
-          done
-          tests/ci/offline.sh php artisan kasmin:requirements > /tmp/pkg/requirements.json || echo '{}' > /tmp/pkg/requirements.json
-          cp public/api/openapi.json /tmp/pkg/openapi.json
-          cd /tmp/pkg && sha256sum "${name}.zip" > "${name}.zip.sha256"
+          # First everything is loaded, then code of packages runs (Vite, artisan) without a network. Both can write only into this checkout and
+          # the folder of the package, and nothing of it is run afterwards.
+          tests/ci/closed.sh --network . -- tests/ci/load.sh release
+          tests/ci/closed.sh . /tmp/pkg -- tests/ci/pack.sh "kasmin-${RELEASE}" /tmp/pkg
       - uses: actions/upload-artifact@v7
         with: { name: package, path: /tmp/pkg/, if-no-files-found: error, retention-days: 1 }
 

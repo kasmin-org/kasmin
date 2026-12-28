@@ -3,6 +3,7 @@
 # tag, which starts "Release packages". Uses only the API: this job never has the code of the pull request in its hands. It trusts no
 # earlier job and checks everything again that decides about a release, also the verdicts about the packages (decide.sh).
 . "$(dirname "$0")/lib.sh"
+frame 8 "Merging and tagging" "$@"
 target=$1 result=$2/result.json input=$2/input.json pull=$3 sha=$4
 is_sha "$sha" || stop "Unexpected commit."; [[ "$pull" =~ ^[0-9]+$ ]] || stop "Unexpected pull request."
 base=$(jq -r .base "$result") version=$(jq -r .version "$result")
@@ -23,7 +24,14 @@ if [ "$target" = main ]; then
   [ "$(gh api "repos/$R/releases/latest" --jq .tag_name)" = "v$old" ] || stop "The newest release is not v$old."
   [ "$(gh api -H "Accept: application/vnd.github.raw+json" "repos/$R/contents/VERSION?ref=$sha" | tr -d '[:space:]')" = "$version" ] || stop "VERSION of the pull request is not $version."
   diff=$(mktemp); gh api -H "Accept: application/vnd.github.diff" "repos/$R/compare/$base...$sha" > "$diff"
-  problems=$(tool guard release "$diff") || stop "The pull request changes more than it may: $(paste -sd'; ' <<< "$problems")"
+  versions=$(mktemp -d)
+  while IFS= read -r path; do
+    for side in "before $base" "after $sha"; do
+      mkdir -p "$(dirname "$versions/${side% *}/$path")"
+      gh api -H "Accept: application/vnd.github.raw+json" "repos/$R/contents/$path?ref=${side#* }" > "$versions/${side% *}/$path" 2> /dev/null || rm -f "$versions/${side% *}/$path"
+    done
+  done < <(tool paths "$diff")
+  problems=$(tool guard release "$diff" "$versions") || stop "The pull request changes more than it may: $(paste -sd'; ' <<< "$problems")"
   title="Release $version (#$pull)"
 else
   title="Dependency updates of develop (#$pull)"

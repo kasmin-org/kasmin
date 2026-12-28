@@ -2,6 +2,7 @@
 # test-package.sh [commit the automation has just merged]: starts "Test package of develop" on develop when dev-develop is older than a
 # tested commit, and waits for it. That workflow has a run of its own because it runs code of the packages.
 . "$(dirname "$0")/lib.sh"
+frame 45 "Building the test package of develop" "$@"
 head=$(gh api "repos/$R/commits/develop" --jq .sha); is_sha "$head"
 if [ "$(gh api "repos/$R/commits/dev-develop" --jq .sha 2> /dev/null || true)" = "$head" ]; then echo "dev-develop is current."; exit 0; fi
 if [ "$head" != "${1:-}" ] && [ "$(gh api "repos/$R/actions/runs?head_sha=$head&status=success&per_page=50" --jq '[.workflow_runs[] | select(.name == "CI")] | length')" = 0 ]; then

@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# mechanical.sh <out>: what needs no judgement after an update of the tools – code style, Rector, the PHPStan baseline. Runs code of the
+# mechanical.sh <out>: what needs no judgement after an update of the tools – code style, Rector, "?->", the PHPStan baseline. Runs code of the
 # packages, so it has a workflow run of its own ("Dependency quality", event pull_request): no secret, no write access, and neither the
 # cache nor the artifacts of main. Everything it writes counts as made by a stranger (prepare-repair.sh).
 . "$(dirname "$0")/lib.sh"
+frame 55 "The automatic fixes" "$@"
 out=$1; mkdir -p "$out"; : > "$out/mechanical.patch"; echo red > "$out/quality"
 composer install --no-interaction --prefer-dist --no-progress > "$out/composer.log" 2>&1 || { tail -30 "$out/composer.log" > "$out/quality.txt"; exit 0; }
 stan() { vendor/bin/phpstan analyse --no-progress --memory-limit=2G "$@"; }
 vendor/bin/pint --parallel > /dev/null || true
 vendor/bin/rector process --no-progress-bar --no-diffs > /dev/null || true
+# "?->" where the new versions say that the value is never null: PHPStan has no fix of its own for it (--fix, 2.4). Nothing else of what it finds.
+stan --error-format=json > "$out/stan.json" 2> /dev/null || tool nullsafe "$out/stan.json"
 vendor/bin/pint --parallel > /dev/null || true
 if ! stan > "$out/stan.txt" 2>&1; then
   cp phpstan-baseline.neon "$out/old.neon"

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # finish.sh <folder with result-main.json and result-develop.json> <out>: what was merged in the end, and the texts for the maintainer.
 . "$(dirname "$0")/lib.sh"
+frame 3 "Summing up the night" "$@"
 in=$1 out=$2; mkdir -p "$out/results"; : "${JOBS:?}" "${PUBLISH:?}"
 finish() { # finish <branch> <job that merges> <what that job says>
   local file="$in/result-$1.json" job

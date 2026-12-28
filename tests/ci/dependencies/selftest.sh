@@ -32,9 +32,6 @@ file="$FAKE/$method $(tr '/?&=%' '_____' <<< "$address")"
 [ -f "$file" ] || { echo "no answer for $method $address" >&2; exit 1; }
 if [[ "$(head -c1 "$file")" =~ [\{\[] ]]; then jq -r "$jq" "$file"; else cat "$file"; fi
 GH
-# Composer and npm only say what they would install (plan.sh); attack/archives.sh plays that with the real ones.
-printf '#!/bin/sh\necho "Package operations: 1 install, 0 updates, 0 removals"; echo "  - Installing a/b (1.0)"\n' > ../bin/composer
-printf '#!/bin/sh\necho "{\\"added\\": 0}"\n' > ../bin/npm; printf '#!/bin/sh\ncat > /dev/null\n' > ../bin/node
 chmod +x ../bin/*
 answer() { printf '%s' "$2" > "$FAKE/$(tr '/?&=%' '_____' <<< "$1" | sed 's/_/ /')"; } # answer "METHOD/address" <text>
 expect() { [ "$1" = "$2" ] || { echo "expected: $2"; echo "got:      $1"; exit 1; }; }
@@ -71,8 +68,13 @@ if "$here/start-repair.sh" ../hidden.patch > /dev/null 2>&1; then echo "Claude w
 git checkout -qf "$sha"; git reset -q --hard
 "$here/apply-repair.sh" automation/dependencies-main-1 /dev/null ../good.patch > /dev/null
 fixed=$(value sha); expect "$(git -C ../remote.git show automation/dependencies-main-1:lang/en/a.php)" new
-"$here/changes.sh" ../facts/result.json "$sha" ../changes > /dev/null; expect "$(jq -r '.[].name' ../changes/changes.json)" a/b; grep -q '^+new' ../changes/own.patch
 git checkout -q "$sha"
+
+# A failure our script did not foresee is a sentence with its name (attack test C-08), and so is its end by the clock.
+printf '#!/usr/bin/env bash\n. "%s/lib.sh"\nframe 1 "The step" "$@"\ndoing "counting"; "$@"\n' "$here" > ../bin/step; chmod +x ../bin/step
+framed() { : > "$REASONS"; if step "$@" > /dev/null 2>&1; then echo "accepted: $*"; exit 1; fi; cat "$REASONS"; }
+expect "$(framed ls /nowhere)" "The step: failed at \"counting\". ls: cannot access '/nowhere': No such file or directory"
+grep -q 'was ended after' <<< "$(LIMIT=1 framed sleep 9)"; grep -q 'Allowed memory size' <<< "$(framed php -d memory_limit=2M -d display_errors=stderr -r 'str_repeat("x", 1 << 24);')"
 
 # The CI: red with logs, then green.
 runs="GET/repos/o/r/actions/runs?head_sha=$fixed&event=pull_request&per_page=30"
@@ -103,8 +105,8 @@ archive ../hidden.patch ok; if prepare true; then echo "a hidden change of the a
 answer "$runs" '{"workflow_runs":[{"name":"CI","id":9,"status":"completed","conclusion":"success"}]}'
 
 # The release: refused when main has moved, a newer release exists or a session said stop, else merged and tagged.
-jq -n --arg c "$fixed" '{commit: $c, sessions: [["000-overview.txt", "a.txt"]], stop: [], look: [], unread: ["x: not read"], code: ["a/b"]}' > ../facts/input.json
-export AI=true VERDICT_1='{"verdict":"ok","read":["000-overview.txt","a.txt"],"summary":"","reasons":[]}'
+jq -n --arg c "$fixed" '{commit: $c, sessions: [["b.txt", "a.txt"]], stop: [], wait: [], unread: ["x: not read"], release: 3, repaired: true}' > ../facts/input.json
+export AI=true VERDICT_1='{"verdict":"ok","read":["b.txt","a.txt"],"summary":"","reasons":[]}'
 pull=$(jq -nc --arg s "$fixed" '{state:"open",base:{ref:"main"},head:{sha:$s,ref:"automation/dependencies-main-1",repo:{full_name:"o/r"}}}')
 answer 'GET/repos/o/r/pulls/5' "$pull"; answer 'GET/repos/o/r/commits/main' "{\"sha\":\"$sha\"}"
 answer "GET/repos/o/r/contents/VERSION?ref=$base" 0.1.0; answer "GET/repos/o/r/contents/VERSION?ref=$fixed" 0.1.1

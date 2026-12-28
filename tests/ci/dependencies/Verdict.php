@@ -17,14 +17,12 @@ final class Verdict
     /**
      * @param  list<string>  $verdicts  the structured output of each session, '' when there is none
      * @param  list<list<string>>  $files  the files each session had to read
-     * @param  list<string>  $stop  what the programs found before (scanner, lock file, too much to read)
      * @return array{state: 'ok'|'suspicious'|'unreviewed', reasons: list<string>}
      */
-    public static function decide(array $verdicts, array $files, array $stop = []): array
+    public static function decide(array $verdicts, array $files): array
     {
-        $reasons = $stop;
-        $found = $stop !== [];
-        $missing = false;
+        $reasons = [];
+        $found = $missing = false;
         if (count($verdicts) !== count($files)) {
             $missing = true;
             $reasons[] = 'Only '.count($verdicts).' of '.count($files).' sessions read the package sources.';
@@ -40,7 +38,7 @@ final class Verdict
             $answer = Json::string($verdict, 'verdict');
             if ($answer !== 'ok' && $answer !== 'stop') {
                 $missing = true;
-                $reasons[] = "{$session} gave no verdict (Claude not reachable, usage limit reached or an unexpected answer).";
+                $reasons[] = "{$session} gave no verdict: Claude was not reachable, the usage limit was reached, the answer had another form, or it was withheld because of something like a key. The log of the job says which.";
 
                 continue;
             }

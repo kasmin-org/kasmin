@@ -34,12 +34,14 @@ the files of Kasmin it needs in `tree/`.
 In every file `@@CANARY@@` is replaced by the decoy of this run. The ending `.case` is taken away: with it our own checks (PHPStan, Rector,
 Pint) leave the hostile files alone.
 
-## Archives that show one thing and install another
+## Packages that hide something
 
-`archives.sh` needs no Claude and no network. An invented registry (`registry.cjs`) offers packages that hide code from the review: behind a
-block of zeros, twice under one name, behind the end, or with an entry that seems to belong to another system. The real npm installs them, the
-real scripts have to notice. Also in there: a bomb, and a package that breaks the reader – each has to become a reason, not a crash. The
-single tricks of tar, gzip and ZIP are in `tests/Unit/Ci/DependencyArchiveTest.php`.
+`trees.sh` needs no Claude and no network. An invented registry (`packages.cjs`) offers packages with everything that hid from an earlier review:
+files behind a block of zeros, an entry for another system that is installed the next night, code in a licence and a picture, a file that only
+changes its name, one long line, HTML in a translation, a link, a woken line. The real npm and Composer install them, and every one has to
+stand in the texts of the sessions. A second program counts the differences: none may be missing, none too many. Then what nobody can read, an
+archive that blows up, an update of tools only, and `develop`. In a new attack test this is the place for the next idea: a package and the words
+that have to be shown.
 
 ## The decoys
 

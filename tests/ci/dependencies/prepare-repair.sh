@@ -3,6 +3,7 @@
 # like something of a stranger, and decides whether Claude is needed. Runs in a checkout of the commit, runs no code of a package.
 # Output claude=true|false. AI=true only when a pull request of Dependabot started this night.
 . "$(dirname "$0")/lib.sh"
+frame 70 "Preparing the repair" "$@"
 sha=$1 ci=$2 out=$3; mkdir -p "$out/input" "$out/patch"; is_sha "$sha" && [ "$(git rev-parse HEAD)" = "$sha" ]
 : > "$out/patch/mechanical.patch"; quality=red
 wait_for_run "$sha" "Dependency quality"

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # publish-develop.sh <folder> <commit>: moves the tag dev-develop to the commit and replaces the files of that pre-release.
 . "$(dirname "$0")/lib.sh"
+frame 8 "Publishing dev-develop" "$@"
 dir=$1 sha=$2; is_sha "$sha" || stop "Unexpected commit."
 version=$(cat "$dir/version")
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+develop\.[0-9a-f]{7}$ && "$version" == *".${sha::7}" ]] || stop "Unexpected version of the test package."

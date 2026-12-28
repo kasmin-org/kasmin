@@ -89,6 +89,10 @@ final class Report
             $items = array_map(fn (array $a): string => '- '.PullRequests::plain(Json::string($a, 'package')).' '.PullRequests::plain(Json::string($a, 'id')).' ('.PullRequests::plain(Json::string($a, 'severity')).')', Json::rows($result, $key));
             $text .= $items === [] ? '' : "{$title}:\n\n".implode("\n", array_unique($items))."\n\n";
         }
+        $version = PullRequests::plain(Json::string($result, 'version'));
+        if ($pull > 0 && $version !== '' && in_array(Json::string($result, 'state'), ['suspicious', 'unreviewed'], true)) {
+            $text .= "To release it yourself: read the changes, merge the pull request and set the tag v{$version} on the merge commit. Without the tag nothing is published, and the automation waits.\n\n";
+        }
         $updates = array_map(
             fn (array $c): string => '- '.PullRequests::plain(Json::string($c, 'name')).' '.PullRequests::plain(Json::string($c, 'from')).' → '.PullRequests::plain(Json::string($c, 'to')),
             array_filter(Json::rows($result, 'updates'), fn (array $c): bool => ! Json::isTrue($c, 'platform')),
@@ -96,7 +100,7 @@ final class Report
         $text .= $updates === [] ? '' : '<details><summary>'.count($updates)." packages</summary>\n\n".implode("\n", $updates)."\n\n</details>\n\n";
         $unread = array_map(fn (string $o): string => '- '.self::line($o), Json::strings($result, 'unread'));
 
-        return $text.($unread === [] ? '' : '<details><summary>'.count($unread)." parts of the packages were not read completely</summary>\n\n".implode("\n", array_slice($unread, 0, 40))."\n\n</details>\n\n");
+        return $text.($unread === [] ? '' : '<details><summary>'.count($unread)." parts of tools for checks and tests were not read</summary>\n\n".implode("\n", array_slice($unread, 0, 40))."\n\n</details>\n\n");
     }
 
     private static function state(string $state): string

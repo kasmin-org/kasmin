@@ -2,6 +2,7 @@
 # gate.sh: may this run do anything, may it publish, and is the last release complete? Outputs run, publish, unpublished.
 # Only the schedule and a manual start by a maintainer on main of the original repository count – this decides where Claude is started from.
 . "$(dirname "$0")/lib.sh"
+frame 4 "Deciding whether this night may do anything" "$@"
 run=true publish=false
 [ "$R" = kasmin-org/kasmin ] && [ "$GITHUB_REF" = refs/heads/main ] || run=false
 case "$GITHUB_EVENT_NAME" in

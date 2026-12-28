@@ -94,7 +94,7 @@ final class PullRequests
             ? array_keys(Json::array($manifest, 'dependencies') + Json::array($manifest, 'devDependencies') + Json::array($manifest, 'optionalDependencies'))
             : array_keys(Json::array($manifest, 'require') + Json::array($manifest, 'require-dev'));
         $names = $major = [];
-        foreach (Locks::changes($manager, $old, $new) as $change) {
+        foreach (Locks::updates($manager, $old, $new) as $change) {
             if (! self::isName($change['name']) || $change['from'] === '' || $change['from'] === $change['to']) {
                 continue;
             }

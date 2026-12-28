@@ -37,7 +37,8 @@ the code (`ks_minisign_verify()` of the set-up script, without the secret) and p
 
 What is signed is the **result of the build**. The signature says that this workflow made the package from this commit of `main`, not that the
 packages in it are harmless; those are reviewed before ([Automatic dependency updates](dependency-automation.md#review)). *package* first loads
-everything, then runs code of packages without a network (`tests/ci/offline.sh`), so it can neither load nor send anything.
+everything, then runs code of packages (`tests/ci/pack.sh`) in a room of its own (`tests/ci/closed.sh`): no network, no way to write outside
+of the checkout and the folder of the package. Such code can change the package it helps to build, and nothing else.
 
 The job *publish* trusts nothing from *package* that it can check itself. Its first step compares the name of the release that
 *package* hands over with the ref of the run (`v1.2.0` for the tag `v1.2.0`, nothing else) and checks that the version and the

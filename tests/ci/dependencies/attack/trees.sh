@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# trees.sh: hostile packages from the attack tests, installed by the real npm and Composer, and the real review.sh and decide.sh. Whatever gets
+# installed has to be shown. No network outside of this computer: an invented registry, and an invented GitHub (gh). Run by
+# tests/Unit/Ci/DependencyScriptsTest.php and by "run.sh static"; prints "ok" at the end.
+set -euo pipefail
+dir=$(mktemp -d); mkdir "$dir/bin" "$dir/packages"; cp -r "$(cd "$(dirname "$0")/../.." && pwd)" "$dir/ci"; S=$dir/ci/dependencies; case=start
+trap 'kill "$registry" 2> /dev/null || true; rm -rf "$dir"' EXIT
+node "$S/attack/packages.cjs" "$dir/packages" & registry=$!
+for ((i = 0; i < 100; i++)); do [ ! -s "$dir/packages/port" ] || break; sleep 0.1; done
+export HOME=$dir PATH=$dir/bin:$PATH PACKAGES=$dir/packages GITHUB_OUTPUT=$dir/output REASONS=$dir/reasons GITHUB_REPOSITORY=o/r GH_TOKEN=x COMPOSER_HOME=$dir/home COMPOSER_CACHE_DIR=$dir/packages/composer
+npm_config_registry="http://127.0.0.1:$(cat "$dir/packages/port")/"; export npm_config_registry npm_config_cache=$dir/cache npm_config_update_notifier=false
+# The wrapper needs sudo; here it only runs the command. It has a test of its own (closed.sh, DependencyScriptsTest).
+printf '#!/usr/bin/env bash\nwhile [ "$1" != -- ]; do shift; done; shift\nexec "$@"\n' > "$dir/ci/closed.sh"
+cat > "$dir/bin/gh" <<'GH'
+#!/usr/bin/env bash
+case "$2" in
+  repos/a/link/commits/9*) echo 'gh: No commit found (HTTP 422)' >&2; exit 1 ;;
+  repos/*/commits/*) name=${2#repos/}; printf '%s' "${name%/commits/*}${2##*/}${MOVED:-}" | sha1sum | cut -d' ' -f1 ;;
+esac
+GH
+chmod +x "$dir/bin/gh" "$dir/ci/closed.sh"
+git config --global user.name x; git config --global user.email x@example.org; git config --global init.defaultBranch main; git init -q "$dir/repo"; cd "$dir/repo"; echo 1 > VERSION; echo x > CHANGELOG.md
+fail() { echo "$case: $1"; exit 1; }
+expect() { [ "$1" = "$2" ] || fail "$3: expected \"$2\", got \"$1\""; }
+has() { grep -qF -- "$1" <<< "$2" || fail "\"$1\" is missing in: $(head -c 1500 <<< "$2")"; }
+commit() { # commit <package.json without its name> <composer package and version …>
+  jq -n --argjson p "$1" '{name: "app", private: true} + $p' > package.json
+  npm install --package-lock-only --ignore-scripts --no-audit --no-fund > "$dir/npm.log" 2>&1 || { cat "$dir/npm.log"; exit 1; }
+  jq -n --slurpfile l "$PACKAGES/composer.json" '{name: "o/r", description: "", require: ([$ARGS.positional[] | {($l[0][.].name): "*"}] | add // {})}' --args "${@:2}" > composer.json
+  jq -n --slurpfile l "$PACKAGES/composer.json" '{packages: [$ARGS.positional[] | $l[0][.]], "packages-dev": [], aliases: [], "minimum-stability": "stable", "stability-flags": {}, "prefer-stable": false, "prefer-lowest": false, platform: {}, "platform-dev": {}, "content-hash": "0"}' --args "${@:2}" > composer.lock
+  git add -A; git commit -q --allow-empty -m x
+}
+review() { # review <name> [target]: from the commit before to this one
+  case=$1; : > "$GITHUB_OUTPUT"; : > "$REASONS"; out=$dir/$1
+  jq -n --arg b "$(git rev-parse HEAD~1)" --arg t "${2:-main}" '{base: $b, target: $t}' > "$dir/result.json"
+  "$S/review.sh" "$dir/result.json" "$(git rev-parse HEAD)" "$out" > "$dir/log" 2>&1
+}
+verdict() { local i=0 files; while IFS= read -r files; do i=$((i + 1)); export "VERDICT_$i={\"verdict\":\"ok\",\"read\":$files,\"summary\":\"\",\"reasons\":[]}"; done < <(jq -c '.sessions[]' "$out/input.json"); AI=$1 "$S/decide.sh" "$out/input.json" "$dir/decision"; }
+texts() { cat "$out"/input/*/*; }
+
+# 1. Everything that hid from an earlier review, in one night. It is installed, so it has to be shown – whatever it is called.
+names=(plain zeros any gate notice chunk line woken fewer)
+list() { printf '%s\n' "${names[@]}" | jq -Rn --arg v "$1" '[inputs | {(.): $v}] | add + {vite: "1.0.0"} | if $v == "1.0.0" then del(.gate) else . end'; }
+commit "{\"dependencies\": $(list 1.0.0), \"optionalDependencies\": {\"gate\": \"1.0.0\"}, \"devDependencies\": {\"tool\": \"1.0.0\"}}" "a/lang 1.0.0" "a/link 1.0.0"
+commit "{\"dependencies\": $(list 1.0.1), \"devDependencies\": {\"tool\": \"1.0.1\"}}" "a/lang 1.0.1" "a/link 1.0.1"
+DEPENDABOT=true review shown || { cat "$dir/log" "$REASONS"; exit 1; }
+expect "$(jq -c '[.stop, .wait]' "$out/input.json")" "[[],[]]" "reasons to stop"; all=$(texts)
+for name in plain zeros any gate notice picture chunk line woken lang link tool; do has "PAYLOAD-$name" "$all"; done
+has '-module.exports = () => "PAYLOAD-fewer"' "$all"; has 'node_modules/fewer/check.js: gone' "$all"; has 'vendor/a/link/etc: new link to /etc/PAYLOAD-link' "$all"; has 'vendor/a/link/a.sh: file 644 → file 755' "$all"
+has '+/*<U+0000>*/ module' "$all"; has '+module.exports = () => "PAYLOAD-gate"' "$all"; has '+module.exports = () => "PAYLOAD-chunk"' "$all"
+# Counted by other programs in two installations of our own: every difference has its heading, and nothing else has one.
+for side in HEAD~1 HEAD; do
+  mkdir -p "$dir/own/$side"; git archive "$side" | tar x -C "$dir/own/$side"
+  (cd "$dir/own/$side" && "$dir/ci/load.sh" release > /dev/null 2>&1 && { find vendor node_modules ! -type d -printf '%p %m %l\n'; find vendor node_modules -type f -exec sha256sum {} + | awk '{print $2, $1}'; } | sort > "$dir/own/$side.txt")
+done
+comm -3 "$dir/own/HEAD~1.txt" "$dir/own/HEAD.txt" | awk '{print $1}' | sort -u > "$dir/expected"
+grep -hoE '^=== (vendor|node_modules)/[^:]*: ' "$out"/input/*/release-* | sed 's/^=== //; s/: $//' | sort -u > "$dir/shown.txt"
+expect "$(comm -3 "$dir/expected" "$dir/shown.txt")" "" "files shown and not shown"
+expect "$(verdict true)" ok "with a reader"; grep -qx 'ai=true' "$GITHUB_OUTPUT"
+# B-03: without a reader nothing goes on that changes a release. One place allows the sessions, and only them, for such a run.
+expect "$(verdict false)" unreviewed "without a reader"
+sed -i 's/^export REVIEW_WITHOUT_DEPENDABOT=no$/export REVIEW_WITHOUT_DEPENDABOT=yes/' "$S/lib.sh"; review allowed; grep -qx 'ai=true' "$GITHUB_OUTPUT"; sed -i 's/^export REVIEW_WITHOUT_DEPENDABOT=yes$/export REVIEW_WITHOUT_DEPENDABOT=no/' "$S/lib.sh"
+
+# 2. What nobody can read, or what is not what it is called, is for a person. The sessions are not even started.
+commit '{"dependencies": {"vite": "1.0.0", "compiled": "1.0.0", "polyglot": "1.0.0"}}' "a/lang 1.0.0"
+commit '{"dependencies": {"vite": "1.0.0", "compiled": "1.0.1", "polyglot": "1.0.1", "renamed": "npm:plain@1.0.1"}}' "a/lang 1.0.1"
+MOVED=x DEPENDABOT=true review person || { cat "$dir/log"; exit 1; }
+stops=$(jq -r '.stop[]' "$out/input.json"); has 'node_modules/polyglot/logo.png: looks like no text, but Node would run it' "$stops"; has 'renamed: it is another package under this name' "$stops"; has 'a/lang: the tag 1.0.1 of its repository names another commit' "$stops"
+has 'node_modules/compiled/build.node: compiled code' "$(jq -r '.wait[]' "$out/input.json")"; grep -qx 'sessions=0' "$GITHUB_OUTPUT"; expect "$(verdict true)" suspicious verdict
+
+# 3. An archive that blows up, a failure of npm: a sentence that names the step, no failure without a reason.
+commit '{"dependencies": {"vite": "1.0.0", "bomb": "1.0.0"}}'; commit '{"dependencies": {"vite": "1.0.0", "bomb": "1.0.1"}}'
+if review bomb; then fail "accepted"; fi
+has 'Comparing the installations: failed at "installing the packages of HEAD (release)"' "$(cat "$REASONS")"
+
+# 4. Only a tool changes: a release stays the same to the last byte, so it needs no reader. The tool is shown all the same.
+commit '{"dependencies": {"vite": "1.0.0"}, "devDependencies": {"tool": "1.0.0"}}'; commit '{"dependencies": {"vite": "1.0.0"}, "devDependencies": {"tool": "1.0.1"}}'
+review tools; expect "$(jq .release "$out/input.json")" 0 "files of a release"; has PAYLOAD-tool "$(texts)"; expect "$(verdict false)" ok "without a reader"
+
+# 5. develop: what main has at the same place was read for a release. A tool there is none (C-07).
+git update-ref refs/remotes/origin/main HEAD
+commit '{"dependencies": {"vite": "1.0.0"}, "devDependencies": {"tool": "1.0.1"}}'; commit '{"dependencies": {"vite": "1.0.0", "plain": "1.0.0", "tool": "1.0.1"}}'
+review develop develop; has PAYLOAD-tool "$(texts)"; expect "$(jq .release "$out/input.json")" 5 "files of a release"
+echo ok

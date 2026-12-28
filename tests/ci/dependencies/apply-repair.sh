@@ -2,6 +2,7 @@
 # apply-repair.sh <branch> <mechanical.patch> <claude.patch>: checks both changes and pushes them as commits of the GitHub App.
 # Runs in a fresh checkout of the branch. Runs no code of the packages.
 . "$(dirname "$0")/lib.sh"
+frame 8 "Checking and pushing the repair" "$@"
 branch=$1; head=$(git rev-parse HEAD)
 [[ "$branch" == "$BRANCHES-"* ]] || stop "Unexpected branch name."
 as_app
@@ -17,7 +18,5 @@ for kind in mechanical claude; do
   if [ "$kind" = mechanical ]; then commit "Code style, Rector and PHPStan baseline after the updates"; else commit "Repair after the dependency updates"; fi
 done
 [ "$(git rev-parse HEAD)" != "$head" ] || stop "The repair changed nothing: Claude found no safe change, a person has to look."
-changed "$head" HEAD > .git/all.patch
-problems=$(tool guard repair .git/all.patch) || stop "The repair is refused: $(paste -sd';' <<< "$problems" | sed 's/;/; /g')"
 push HEAD "$branch"
 output sha "$(git rev-parse HEAD)"

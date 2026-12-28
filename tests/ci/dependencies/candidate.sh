@@ -6,14 +6,14 @@
 # A version younger than COOLDOWN days waits. Exception: when the branch has a high or critical advisory of Composer, the packages of
 # Composer that close an advisory may be younger – the CI is green only without any of them, so the less severe ones have to go along.
 # For npm the exception holds for itself: its advisories do not make the CI of a pull request red (Outcome.php).
-set -euo pipefail
-target=$1 out=$2 here=$(cd "$(dirname "$0")" && pwd)
+. "$(dirname "$0")/lib.sh"
+frame 14 "Resolving the versions" "$@"
+target=$1 out=$2
 COOLDOWN=${COOLDOWN:-3} COMPOSER=${COMPOSER_BIN:-composer} NPM=${NPM_BIN:-npm}
 # Older ones ignore the waiting time without a word.
 newer() { [ "$(printf '%s\n' "$1" "$2" | sort -V | head -1)" = "$1" ]; }
-newer 2.11.0 "$("$COMPOSER" --version 2> /dev/null | grep -oE 'Composer version [0-9.]+' | cut -d' ' -f3)" || { echo "::error::Composer 2.11 or newer is needed."; exit 1; }
-newer 11.10.0 "$("$NPM" --version)" || { echo "::error::npm 11.10 or newer is needed."; exit 1; }
-tool() { php "$here/run.php" "$@"; }
+newer 2.11.0 "$("$COMPOSER" --version 2> /dev/null | grep -oE 'Composer version [0-9.]+' | cut -d' ' -f3)" || { stop "Composer 2.11 or newer is needed."; }
+newer 11.10.0 "$("$NPM" --version)" || { stop "npm 11.10 or newer is needed."; }
 base=$(git rev-parse HEAD)
 mkdir -p "$out/old" "$out/base"
 cp composer.lock package-lock.json "$out/old/"

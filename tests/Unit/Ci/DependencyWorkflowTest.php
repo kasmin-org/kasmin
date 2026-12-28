@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Ci;
 
-use KasminCi\Dependencies\SourceReview;
+use KasminCi\Dependencies\Review;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -164,26 +164,22 @@ class DependencyWorkflowTest extends TestCase
         $this->assertSame(['release.sh'], $creators, 'only one script makes a release tag');
     }
 
-    /** Attack test B: the review compares with a real installation. That runs no code of a package, and no key is near. */
+    /** The review compares real installations. That runs no code of a package, and no key is near. */
     public function test_a_run_of_main_installs_packages_only_to_look_at_them(): void
     {
-        $scripts = dirname(__DIR__, 2).'/ci/dependencies';
-        foreach ((array) glob("{$scripts}/*.sh") as $file) {
-            $name = basename((string) $file);
+        $ci = dirname(__DIR__, 2).'/ci';
+        foreach ((array) glob("{$ci}/dependencies/*.sh") as $file) {
             $text = (string) preg_replace('/^\s*#.*$/m', '', (string) file_get_contents((string) $file));
-            if (in_array($name, ['mechanical.sh', 'build-develop.sh', 'selftest.sh'], true)) {
-                continue; // have runs of their own, or no network
-            }
-            $this->assertDoesNotMatchRegularExpression('/\bnpx\b|vendor\/bin|\bartisan\b|npm (run|exec)/', $text, $name);
-            preg_match_all('/^.*("\$COMPOSER" (install|update)|"\$NPM" (ci|update|install)).*$/m', $text, $lines);
-            foreach ($lines[0] as $line) {
-                $this->assertStringContainsString(str_contains($line, 'COMPOSER"') ? '--no-scripts --no-plugins' : '--ignore-scripts', $line, $name);
+            if (! in_array(basename((string) $file), ['mechanical.sh', 'build-develop.sh', 'selftest.sh'], true)) { // these have runs of their own, or no network
+                $this->assertDoesNotMatchRegularExpression('/\bnpx\b|vendor\/bin|\bartisan\b|npm (run|exec|ci)|composer install|pack\.sh/', $text, (string) $file);
+                $this->assertSame(substr_count($text, '/load.sh"'), substr_count($text, '/closed.sh" --network . -- "$ci/load.sh"'), (string) $file);
             }
         }
+        $this->assertMatchesRegularExpression('/^composer install .*--no-scripts --no-plugins.*\nenv -u COMPOSER_AUTH -u GH_TOKEN npm ci .*--ignore-scripts/m', (string) file_get_contents("{$ci}/load.sh"));
         $sources = $this->jobs()['dependency-cycle/sources'];
         $this->assertArrayNotHasKey('environment', $sources);
         $this->assertStringNotContainsString('secrets.', Yaml::dump($sources, 10));
-        // The same programs as in the build of a release decide what is installed.
+        // The same programs as in the build of a release.
         foreach ($this->steps($sources) as $step) {
             if (str_contains($this->text($step, 'uses'), 'setup-node@')) {
                 $this->assertStringContainsString('node-version: "'.$this->text($step, 'with', 'node-version').'"', $this->file('release'));
@@ -192,37 +188,32 @@ class DependencyWorkflowTest extends TestCase
         }
     }
 
-    /** What is built for others is built without the tools, and code of packages gets no network. */
-    public function test_a_build_has_no_network_when_code_of_packages_runs(): void
+    /** What is built for others is built without the tools, and when code of packages runs, there is no network and nothing outside to change. */
+    public function test_a_build_is_closed_when_code_of_packages_runs(): void
     {
         $root = dirname(__DIR__, 3);
         $manifest = (array) json_decode((string) file_get_contents("{$root}/package.json"), true);
-        $this->assertArrayHasKey('vite', (array) ($manifest['dependencies'] ?? []), 'the scripts take vite as the sign that the tools are apart');
+        $this->assertArrayHasKey('vite', (array) ($manifest['dependencies'] ?? []), 'load.sh takes vite as the sign that the tools are apart');
         $builds = ['build-develop.sh' => (string) file_get_contents("{$root}/tests/ci/dependencies/build-develop.sh")];
         foreach (['release' => 'package', 'ci' => 'installer'] as $file => $job) {
             foreach ($this->steps((array) (((array) ($this->workflow($file)['jobs'] ?? []))[$job] ?? [])) as $step) {
-                if (str_contains($this->text($step, 'run'), 'npm ci')) {
+                if (str_contains($this->text($step, 'run'), 'load.sh')) {
                     $builds[$file] = $this->text($step, 'run');
                 }
             }
         }
         $this->assertCount(3, $builds);
         foreach ($builds as $name => $text) {
-            $this->assertStringContainsString('--no-scripts --no-plugins', $text, $name);
-            $this->assertStringContainsString('--omit=dev', $text, $name);
-            $text = (string) preg_replace('/^\s*#.*$/m', '', $text);
-            $outside = (string) preg_replace(["/offline\.sh bash -euo pipefail -c '[^']*'/", '/offline\.sh php artisan .*/'], '', $text);
-            $this->assertStringContainsString('npm run build', $text, $name);
-            $this->assertDoesNotMatchRegularExpression('/npm run|php artisan/', $outside, "{$name}: only without a network");
+            $lines = array_values(array_filter(explode("\n", (string) preg_replace('/^\s*#.*$/m', '', $text)), fn (string $line): bool => trim($line) !== ''));
+            $load = (int) array_key_first(array_filter($lines, fn (string $line): bool => str_contains($line, 'load.sh')));
+            $this->assertMatchesRegularExpression('~closed\.sh"? --network \. -- \S+load\.sh"? release$~', trim($lines[$load]), $name);
+            $this->assertMatchesRegularExpression('~closed\.sh"? \. \S+ -- \S+pack\.sh"? ~', $lines[$load + 1], $name);
+            $this->assertDoesNotMatchRegularExpression('/npm|artisan|composer|\bzip\b/', implode("\n", array_slice($lines, 0, $load)).implode("\n", array_slice($lines, $load + 2)), "{$name}: nothing runs outside");
         }
         $image = (string) file_get_contents("{$root}/Dockerfile");
         $this->assertStringContainsString('npm ci --omit=dev --ignore-scripts', $image);
         $this->assertDoesNotMatchRegularExpression('/^RUN (?!--network=none).*(npm run|php artisan)/m', $image);
         $this->assertStringNotContainsString('laravel-vite-plugin/fonts', (string) file_get_contents("{$root}/vite.config.js"), 'fonts from another server would be part of a signed release');
-        $wrapper = (string) file_get_contents("{$root}/tests/ci/offline.sh");
-        foreach (['unshare --net', '--no-new-privs', '--clear-groups', '--bounding-set=-all', 'env -i'] as $part) {
-            $this->assertStringContainsString($part, $wrapper);
-        }
     }
 
     public function test_claude_starts_only_for_dependabot(): void
@@ -245,7 +236,7 @@ class DependencyWorkflowTest extends TestCase
                 $places[] = basename((string) $file);
             }
         }
-        $this->assertSame(['lib.sh', 'sources.sh'], $places);
+        $this->assertSame(['lib.sh', 'review.sh'], $places);
         $this->assertStringContainsString("\nexport REVIEW_WITHOUT_DEPENDABOT=no\n", (string) file_get_contents(dirname(__DIR__, 2).'/ci/dependencies/lib.sh'));
         $this->assertStringContainsString("needs.main.outputs.dependabot == 'true'", $this->text($jobs['dependency-updates/develop'], 'with', 'ai'));
     }
@@ -254,10 +245,10 @@ class DependencyWorkflowTest extends TestCase
     {
         $jobs = $this->jobs();
         $reviews = array_filter(array_keys($jobs), fn (string $n): bool => str_starts_with($n, 'dependency-cycle/review'));
-        $this->assertCount(SourceReview::SESSIONS, $reviews);
+        $this->assertCount(Review::SESSIONS, $reviews);
         $cycle = $this->file('dependency-cycle');
         $updates = $this->file('dependency-updates');
-        for ($i = 1; $i <= SourceReview::SESSIONS; $i++) {
+        for ($i = 1; $i <= Review::SESSIONS; $i++) {
             $this->assertStringContainsString("verdict{$i}: { value: \"\${{ jobs.review{$i}.outputs.verdict }}\" }", $cycle);
             $this->assertStringContainsString("fromJSON(needs.sources.outputs.sessions) >= {$i}", $this->text($jobs["dependency-cycle/review{$i}"], 'if'));
             $this->assertStringContainsString("VERDICT_{$i}: \${{ needs.review{$i}.result == 'success' && needs.review{$i}.outputs.verdict || '' }}", $cycle);

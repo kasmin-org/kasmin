@@ -9,7 +9,7 @@ use RuntimeException;
 /**
  * VERSION and CHANGELOG.md of a release of the automation, and the changelog when main is merged into develop.
  *
- * @phpstan-import-type Change from Locks
+ * @phpstan-import-type Update from Locks
  * @phpstan-import-type Advisory from Advisories
  */
 final class ReleaseNotes
@@ -29,7 +29,7 @@ final class ReleaseNotes
     /**
      * Moves the entries of [Unreleased] and those of the updates to the new release and renews the links at the end.
      *
-     * @param  list<Change>  $changes
+     * @param  list<Update>  $changes
      * @param  list<Advisory>  $closed
      */
     public static function release(string $changelog, string $version, string $date, array $changes, array $closed): string
@@ -56,7 +56,7 @@ final class ReleaseNotes
     }
 
     /**
-     * @param  list<Change>  $changes
+     * @param  list<Update>  $changes
      * @param  list<Advisory>  $closed
      */
     public static function entries(array $changes, array $closed): string

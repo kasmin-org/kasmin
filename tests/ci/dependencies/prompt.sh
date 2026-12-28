@@ -2,6 +2,7 @@
 # prompt.sh <repair|review> <folder with the data> <folder for the system prompt>: the prompts for a session of Claude, from the files in
 # prompts/ of main. Puts a border with a marker of this run around every file of the data. Outputs prompt and args for the action.
 . "$(dirname "$0")/lib.sh"
+frame 5 "Writing the prompts" "$@"
 kind=$1 data=$(cd "$2" && pwd) out=$3; case "$kind" in repair | review) ;; *) stop "Unknown prompt." ;; esac
 mkdir -p "$out"; out=$(cd "$out" && pwd)
 # Drawn after the data was fixed, so nothing in it can know the marker.

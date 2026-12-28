@@ -9,24 +9,25 @@
 declare(strict_types=1);
 
 use KasminCi\Dependencies\Advisories;
-use KasminCi\Dependencies\Archive;
 use KasminCi\Dependencies\Baseline;
 use KasminCi\Dependencies\Clearance;
 use KasminCi\Dependencies\Guard;
-use KasminCi\Dependencies\Installation;
 use KasminCi\Dependencies\Json;
 use KasminCi\Dependencies\Locks;
 use KasminCi\Dependencies\Logs;
 use KasminCi\Dependencies\Outcome;
-use KasminCi\Dependencies\PackageFiles;
 use KasminCi\Dependencies\PullRequests;
 use KasminCi\Dependencies\ReleaseNotes;
 use KasminCi\Dependencies\Report;
+use KasminCi\Dependencies\Review;
 use KasminCi\Dependencies\Secrets;
-use KasminCi\Dependencies\SourceReview;
+use KasminCi\Dependencies\Trees;
 use KasminCi\Dependencies\Verdict;
 
 require_once __DIR__.'/load.php';
+
+// A warning means that something is not as it should be – a file that cannot be written, a link that cannot be made. Nothing goes on after one.
+set_error_handler(fn (int $level, string $message, string $file, int $line): bool => (error_reporting() & $level) !== 0 && throw new ErrorException($message, 0, $level, $file, $line));
 
 /** @var list<string> $argv */
 $command = $argv[1] ?? '';
@@ -42,7 +43,7 @@ try {
         'names' => Json::encode(PullRequests::packages($arg(1), Json::file($arg(2)), Json::file($arg(3)), Json::file($arg(4)))),
         // newer <composer|npm> <lock> <other lock>: packages the other lock file has in a newer version (main → develop)
         'newer' => lines(array_unique(array_column(array_filter(
-            Locks::changes($arg(1), Json::file($arg(2)), Json::file($arg(3))),
+            Locks::updates($arg(1), Json::file($arg(2)), Json::file($arg(3))),
             fn (array $c): bool => $c['from'] !== '' && version_compare($c['to'], $c['from'], '>') && PullRequests::isName($c['name']),
         ), 'name'))),
         // policy <composer.json> <period> [exempt package …]: the waiting time of new versions, in a copy of composer.json
@@ -61,37 +62,38 @@ try {
         // outcome <before.json> <after.json> <changed: true|false>: may the candidate be tested?
         'outcome' => Json::encode(Outcome::decide(array_map(advisory(...), rows($arg(1))), array_map(advisory(...), rows($arg(2))), $arg(3) === 'true', time())),
         // updates <folder with the old lock files> <folder with the new ones>: the list for people
-        'updates' => Json::encode([...Locks::changes('composer', Json::file($arg(1).'/composer.lock'), Json::file($arg(2).'/composer.lock')), ...Locks::changes('npm', Json::file($arg(1).'/package-lock.json'), Json::file($arg(2).'/package-lock.json'))]),
-        // changes <folder with the old lock files> <folder with the new ones> [folder whose packages need no review any more]: what has to be
-        // read; both folders have the answers of plan.sh
-        'changes' => changes($arg(1), $arg(2), $argv[4] ?? null),
+        'updates' => Json::encode([...Locks::updates('composer', Json::file($arg(1).'/composer.lock'), Json::file($arg(2).'/composer.lock')), ...Locks::updates('npm', Json::file($arg(1).'/package-lock.json'), Json::file($arg(2).'/package-lock.json'))]),
+        // origins <folder with the old lock files> <folder with the new ones>: {stop, tags}, where the archives of new versions come from
+        'origins' => Json::encode(array_merge_recursive(
+            Locks::origins('composer', Json::file($arg(1).'/composer.lock'), Json::file($arg(2).'/composer.lock')),
+            Locks::origins('npm', Json::file($arg(1).'/package-lock.json'), Json::file($arg(2).'/package-lock.json')),
+        )),
+        // compare <folder with trees> <out> [known]: the trees old/release, new/release, old/tools, new/tools (and known/release, known/tools); writes
+        // what has to be shown to <out>/release and <out>/tools
+        'compare' => compareTrees($arg(1), $arg(2), ($argv[4] ?? '') === 'known'),
+        // most: how much text all sessions together can read
+        'most' => (string) Review::MOST,
+        // sessions <out of compare> [reason to stop …]: <out>/input and <out>/input.json
+        'sessions' => sessions($arg(1), array_slice($argv, 3)),
         // release <tree> <date> <old lock folder> <closed.json>: writes VERSION and CHANGELOG.md, prints the version
         'release' => release($arg(1), $arg(2), $arg(3), array_map(advisory(...), rows($arg(4)))),
         'next' => ReleaseNotes::next($arg(1))."\n",
         // resolve-changelog <CHANGELOG.md>: both sides of the conflicts of a merge
         'resolve-changelog' => write($arg(1), ReleaseNotes::resolve(read($arg(1)))),
-        // guard <kind> <patch of git> [file with further allowed paths]: prints the problems, exit code 1
-        'guard' => guard($arg(1), $arg(2), $argv[4] ?? null),
+        // guard <kind> <patch of git> <folder with both versions of the files, in before/ and after/> [file with further allowed paths]: prints the
+        // problems, exit code 1
+        'guard' => guard($arg(1), $arg(2), $arg(3), $argv[5] ?? null),
+        // paths <patch of git>: the PHP files in it, to fetch both versions
+        'paths' => lines(array_values(array_filter(array_column(Guard::files(read($arg(1))), 'path'), fn (string $p): bool => str_ends_with($p, '.php')))),
         // allowed: the folders a repair may change
         'allowed' => lines(Guard::ALLOWED),
         // secrets <file …>: exit code 1 when one contains an access key, also in disguise (its content is not shown). KNOWN_SECRETS: the real
         // values of the job, one per line – a part of them is found as well
         'secrets' => secrets(array_slice($argv, 2)),
+        // nullsafe <PHPStan's answer as JSON>: "?->" becomes "->" where PHPStan says that the value is never null
+        'nullsafe' => nullsafe(Json::file($arg(1))),
         // baseline <old> <new> [<file to write>]: exit code 1 when the new baseline is not the one that may follow from the old
         'baseline' => baseline($arg(1), $arg(2), $argv[4] ?? null),
-        // unpack <composer|npm> <archive> <folder> [commit]: only when there is no doubt what is in it; prints the files and their checksums, or
-        // the reason and exit code 1
-        'unpack' => unpackArchive($arg(1), $arg(2), $arg(3), $argv[5] ?? ''),
-        // broken <facts.json> <reason>: the package could not be read for sure
-        'broken' => broken($arg(1), $arg(2)),
-        // compare <folder of installed.sh> <folder with the prepared packages> <folder with the lock files>: is that installed what the review was
-        // shown? Notes it with the packages, prints what concerns none of them
-        'compare' => compare($arg(1), $arg(2), $arg(3)),
-        // prepare <folder with old, new and show> <role>: the facts about one unpacked package, and in show/ what has to be read
-        'prepare' => Json::encode(PackageFiles::prepare($arg(1), $arg(1).'/show', $arg(2))),
-        // review-input <folder with the prepared packages> <own.patch> <folder> [file with further reasons to stop]: the texts for the sessions;
-        // prints {sessions, stop, look, unread, code}
-        'review-input' => reviewInput($arg(1), read($arg(2)), $arg(3), isset($argv[5]) ? array_values(array_filter(explode("\n", read($argv[5])), fn (string $l): bool => $l !== '')) : []),
         'schema' => Verdict::SCHEMA,
         // decide <input.json> <ai: true|false> <numbers of the first tests> <numbers of the last tests>; verdicts in VERDICT_1 …
         'decide' => Json::encode(Clearance::decide(Json::file($arg(1)), $arg(2) === 'true', verdicts(), $arg(3), $arg(4))),
@@ -195,22 +197,53 @@ function advisory(array $row): array
     return ['manager' => Json::string($row, 'manager'), 'package' => Json::string($row, 'package'), 'id' => Json::string($row, 'id'), 'severity' => Json::string($row, 'severity'), 'title' => Json::string($row, 'title'), 'reported' => Json::string($row, 'reported')];
 }
 
-function changes(string $old, string $new, ?string $released): string
+function compareTrees(string $trees, string $out, bool $known): string
 {
-    $changes = [];
-    $plan = Installation::plan(Installation::side("{$old}/plan"), Installation::side("{$new}/plan"), Json::file("{$old}/composer.lock"), Json::file("{$new}/composer.lock"));
-    foreach (['composer' => 'composer.lock', 'npm' => 'package-lock.json'] as $manager => $file) {
-        $after = Json::file("{$new}/{$file}");
-        // What a release has in exactly the same form was reviewed for it.
-        $open = $released === null ? null : array_map(fn (array $c): string => "{$c['name']} {$c['new_url']}", Locks::changes($manager, Json::file("{$released}/{$file}"), $after));
-        foreach (Locks::changes($manager, Json::file("{$old}/{$file}"), $after, $plan) as $change) {
-            if ($open === null || in_array("{$change['name']} {$change['new_url']}", $open, true)) {
-                $changes[] = $change;
-            }
+    $read = fn (string $side, string $kind): array => Trees::read("{$trees}/{$side}/{$kind}");
+    $old = $read('old', 'release');
+    $new = $read('new', 'release');
+    if ($new === [] || $old === []) {
+        throw new RuntimeException('an installation is empty');
+    }
+    $release = Trees::differences($old, $new, $known ? $read('known', 'release') : null);
+    $oldTools = $read('old', 'tools');
+    $newTools = $read('new', 'tools');
+    // The installation with the tools has the packages of the release as well: they are shown once.
+    $tools = array_values(array_filter(
+        Trees::differences($oldTools, $newTools, $known ? $read('known', 'tools') : null),
+        fn (array $d): bool => $d['new'] !== '' ? $d['new'] !== ($new[$d['path']] ?? '') : ! isset($old[$d['path']]),
+    ));
+    foreach (['release' => [$release, $old], 'tools' => [$tools, $oldTools]] as $kind => [$differences, $tree]) {
+        foreach (["{$out}/{$kind}/old", "{$out}/{$kind}/new"] as $folder) {
+            mkdir($folder, 0755, true);
         }
+        Review::write("{$out}/{$kind}.json", Json::encode(Review::prepare($differences, "{$trees}/old/{$kind}", "{$trees}/new/{$kind}", $tree, "{$out}/{$kind}", $kind === 'release')));
     }
 
-    return Json::encode($changes);
+    return 'Differences: '.count($release).' files of a release, '.count($tools)." files of tools\n";
+}
+
+/** @param list<string> $stop */
+function sessions(string $out, array $stop): string
+{
+    $prepared = function (string $kind) use ($out): array {
+        $data = Json::file("{$out}/{$kind}.json");
+        $files = [];
+        foreach (Json::rows($data, 'files') as $n => $file) {
+            $files[$n] = ['path' => Json::string($file, 'path'), 'heading' => Json::string($file, 'heading')];
+        }
+
+        return ['files' => $files, 'stop' => Json::strings($data, 'stop'), 'wait' => Json::strings($data, 'wait'), 'unread' => Json::strings($data, 'unread')];
+    };
+    $release = $prepared('release');
+    $release['stop'] = [...$stop, ...$release['stop']];
+    $input = Review::sessions($release, $prepared('tools'), $out, getenv('SHOW_ANYWAY') === '1');
+    Review::write("{$out}/input.json", Json::encode(['repaired' => filesize("{$out}/own.patch") > 0] + $input));
+
+    return lines([
+        'Sessions: '.count($input['sessions']).', stop: '.count($input['stop']).', for a person: '.count($input['wait']).', tools not read: '.count($input['unread']),
+        ...array_slice([...$input['stop'], ...$input['wait']], 0, 20),
+    ]);
 }
 
 /** @param list<array{manager: string, package: string, id: string, severity: string, title: string, reported: string}> $closed */
@@ -220,9 +253,9 @@ function release(string $tree, string $date, string $old, array $closed): string
     $manifest = Json::file("{$tree}/package.json");
     $named = Json::array($manifest, 'dependencies') + Json::array($manifest, 'devDependencies') + Json::array($manifest, 'optionalDependencies');
     $changes = [
-        ...Locks::changes('composer', Json::file("{$old}/composer.lock"), Json::file("{$tree}/composer.lock")),
+        ...Locks::updates('composer', Json::file("{$old}/composer.lock"), Json::file("{$tree}/composer.lock")),
         // Of the many JavaScript packages only those package.json names: none of them is part of an installation.
-        ...array_values(array_filter(Locks::changes('npm', Json::file("{$old}/package-lock.json"), Json::file("{$tree}/package-lock.json")), fn (array $c): bool => isset($named[$c['name']]))),
+        ...array_values(array_filter(Locks::updates('npm', Json::file("{$old}/package-lock.json"), Json::file("{$tree}/package-lock.json")), fn (array $c): bool => isset($named[$c['name']]))),
     ];
     write("{$tree}/CHANGELOG.md", ReleaseNotes::release(read("{$tree}/CHANGELOG.md"), $version, $date, $changes, $closed));
     write("{$tree}/VERSION", "{$version}\n");
@@ -230,13 +263,13 @@ function release(string $tree, string $date, string $old, array $closed): string
     return "{$version}\n";
 }
 
-function guard(string $kind, string $patch, ?string $also): string
+function guard(string $kind, string $patch, string $versions, ?string $also): string
 {
-    if (! in_array($kind, ['candidate', 'mechanical', 'claude', 'repair', 'release'], true)) {
+    if (! in_array($kind, ['candidate', 'mechanical', 'claude', 'release'], true)) {
         throw new InvalidArgumentException("Unknown kind {$kind}.");
     }
 
-    return refuse(Guard::check(read($patch), $kind, $also === null ? [] : array_values(array_filter(explode("\n", read($also)), fn (string $l): bool => $l !== ''))));
+    return refuse(Guard::check(read($patch), $kind, $also === null ? [] : array_values(array_filter(explode("\n", read($also)), fn (string $l): bool => $l !== '')), fn (string $path): array => is_file("{$versions}/before/{$path}") && is_file("{$versions}/after/{$path}") ? [read("{$versions}/before/{$path}"), read("{$versions}/after/{$path}")] : ['', '<?php new;']));
 }
 
 /** @param list<string> $files */
@@ -252,6 +285,36 @@ function secrets(array $files): string
     }
 
     return refuse($found);
+}
+
+/** @param array<array-key, mixed> $answer */
+function nullsafe(array $answer): string
+{
+    $changed = 0;
+    foreach (Json::array($answer, 'files') as $file => $found) {
+        $lines = array_count_values(array_map(fn (array $m): int => (int) Json::string($m, 'line'), array_filter(Json::rows((array) $found, 'messages'), fn (array $m): bool => Json::string($m, 'identifier') === 'nullsafe.neverNull')));
+        $tokens = $lines === [] ? [] : token_get_all(read((string) $file));
+        $at = [];
+        foreach ($tokens as $i => $token) {
+            if (is_array($token) && $token[0] === T_NULLSAFE_OBJECT_OPERATOR) {
+                $at[$token[2]][] = $i;
+            }
+        }
+        // Only where it says so about every "?->" of the line: it does not say which one it means.
+        foreach ($at as $line => $places) {
+            if (count($places) === ($lines[$line] ?? 0)) {
+                foreach ($places as $i) {
+                    $tokens[$i] = '->';
+                    $changed++;
+                }
+            }
+        }
+        if ($tokens !== []) {
+            write((string) $file, implode('', array_map(fn (array|string $token): string => is_array($token) ? $token[1] : $token, $tokens)));
+        }
+    }
+
+    return "{$changed} times ?-> became ->\n";
 }
 
 function baseline(string $old, string $new, ?string $file): string
@@ -270,99 +333,11 @@ function baseline(string $old, string $new, ?string $file): string
     return "accepted, {$result['refused']} errors stay\n";
 }
 
-function unpackArchive(string $kind, string $file, string $to, string $commit): string
-{
-    try {
-        return Json::encode(Archive::unpack($kind, $file, $to, $commit));
-    } catch (RuntimeException $e) {
-        return refuse([$e->getMessage()]);
-    }
-}
-
-function broken(string $file, string $reason): string
-{
-    $facts = is_file($file) ? (array) json_decode(read($file), true) : [];
-    $empty = ['files' => [], 'notes' => [], 'unread' => [], 'stop' => [], 'broken' => []];
-    $facts = count(array_intersect_key($facts, $empty)) === count($empty) ? $facts : $empty;
-
-    return write($file, Json::encode(['broken' => [...Json::strings($facts, 'broken'), $reason]] + $facts));
-}
-
-function compare(string $root, string $folder, string $locks): string
-{
-    $seen = $dirs = [];
-    foreach (files("{$folder}/*/change.json") as $file) {
-        $dirs[] = $dir = dirname($file);
-        $list = null;
-        if (is_file("{$dir}/files.json")) {
-            $list = array_map(fn (mixed $hash): string => is_string($hash) ? $hash : '', Json::file("{$dir}/files.json"));
-            $list = array_combine(array_map(strval(...), array_keys($list)), $list);
-        }
-        $seen[] = ['change' => changeOf(Json::file($file)), 'files' => $list];
-    }
-    $result = Installation::compare($root, $seen, Installation::side("{$locks}/plan"), Json::file("{$locks}/composer.lock"), Json::file("{$locks}/package-lock.json"));
-    foreach ($result['broken'] as $number => $reasons) {
-        foreach ($reasons as $reason) {
-            broken("{$dirs[$number]}/facts.json", $reason);
-        }
-    }
-
-    return lines($result['stop']);
-}
-
-/**
- * @param  array<array-key, mixed>  $change
- * @return array{manager: string, name: string, from: string, to: string, old_url: string, new_url: string, old_integrity: string, new_integrity: string, role: string, code: string, stop: list<string>, look: list<string>, repository: string, tag: string, commit: string, paths: list<string>, platform: bool}
- */
-function changeOf(array $change): array
-{
-    return [
-        'manager' => Json::string($change, 'manager'), 'name' => Json::string($change, 'name'), 'from' => Json::string($change, 'from'), 'to' => Json::string($change, 'to'),
-        'old_url' => '', 'new_url' => '', 'old_integrity' => '', 'new_integrity' => '', 'role' => Json::first(Json::string($change, 'role'), 'installed'), 'code' => Json::string($change, 'code'),
-        'stop' => Json::strings($change, 'stop'), 'look' => Json::strings($change, 'look'), 'repository' => '', 'tag' => '', 'commit' => '', 'paths' => Json::strings($change, 'paths'), 'platform' => false,
-    ];
-}
-
-/** @param list<string> $stop */
-function reviewInput(string $folder, string $own, string $out, array $stop): string
-{
-    $packages = [];
-    foreach (files("{$folder}/*/change.json") as $file) {
-        $dir = dirname($file);
-        // One package that cannot be read is a reason of its own, and no reason to say nothing about the others.
-        try {
-            $facts = Json::file("{$dir}/facts.json");
-            $diff = read("{$dir}/diff");
-        } catch (RuntimeException|JsonException) {
-            [$facts, $diff] = [['broken' => ['it could not be prepared for the review']], ''];
-        }
-        $packages[] = [
-            'change' => changeOf(Json::file($file)),
-            'facts' => [
-                'files' => array_map(fn (array $f): array => ['id' => Json::string($f, 'id'), 'path' => Json::string($f, 'path'), 'look' => Json::strings($f, 'look')], Json::rows($facts, 'files')),
-                'notes' => Json::strings($facts, 'notes'), 'unread' => Json::strings($facts, 'unread'), 'stop' => Json::strings($facts, 'stop'), 'broken' => Json::strings($facts, 'broken'),
-            ],
-            'diff' => $diff,
-        ];
-    }
-    $review = SourceReview::build($packages, $own);
-    foreach ($review['sessions'] as $i => $texts) {
-        mkdir($session = "{$out}/session-".($i + 1), 0755, true);
-        foreach ($texts as $name => $text) {
-            write("{$session}/{$name}", $text);
-        }
-    }
-    $review['sessions'] = array_map(array_keys(...), $review['sessions']);
-    $review['stop'] = [...$review['stop'], ...$stop];
-
-    return Json::encode($review);
-}
-
 /** @return list<string> */
 function verdicts(): array
 {
     $verdicts = [];
-    for ($i = 1; $i <= SourceReview::SESSIONS; $i++) {
+    for ($i = 1; $i <= Review::SESSIONS; $i++) {
         $verdicts[] = (string) getenv("VERDICT_{$i}");
     }
 

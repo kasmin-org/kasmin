@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # report.sh <folder with attention.md, halt.md and released.md>: the messages to the maintainer. GH_TOKEN with issues: write.
 . "$(dirname "$0")/lib.sh"
+frame 6 "Writing the messages" "$@"
 dir=$1 LABEL=dependency-automation; : "${MAINTAINER:?}"
 tool secrets "$dir/attention.md" "$dir/halt.md" "$dir/released.md" || stop "The report is withheld."
 gh api "repos/$R/labels/$LABEL" > /dev/null 2>&1 || gh api -X POST "repos/$R/labels" -f name="$LABEL" -f color=1d76db -f description="Nightly dependency updates" > /dev/null

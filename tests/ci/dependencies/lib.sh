@@ -4,13 +4,30 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 R=${GITHUB_REPOSITORY:-kasmin-org/kasmin}
 export BRANCHES=automation/dependencies # every branch of the automation begins with it
+# frame <minutes> <name of the step> "$@": the first line of every script. It runs the script itself as a second process and turns whatever ends
+# that one – an error, a warning of PHP, no memory, a full disk, the time – into a sentence with the name of the step, unless the script has
+# given a reason of its own (LIMIT: other seconds, for the tests). So a failure without a reason (finish.sh) did not come from our scripts.
+frame() {
+  local minutes=$1 name=$2 status=0 before why
+  shift 2
+  [ "${FRAMED:-}" != "$0" ] || return 0
+  [ -z "${REASONS:-}" ] || touch "$REASONS"
+  before=$(wc -c < "${REASONS:-/dev/null}"); DOING=$(mktemp); export DOING
+  FRAMED=$0 timeout -k 20 "${LIMIT:-$((minutes * 60))}" bash "$0" "$@" 2> "$DOING.errors" || status=$?
+  cat "$DOING.errors" >&2
+  if [ "$status" != 0 ] && [ "$(wc -c < "${REASONS:-/dev/null}")" = "$before" ]; then
+    case "$status" in 124 | 137) why="it was ended after $minutes minutes, or because there was no memory left" ;; *) why=$(grep -vE '^($|#[0-9]|Stack trace)' "$DOING.errors" | tail -1 | cut -c1-300) ;; esac
+    stop "$name: failed$(sed 's/^/ at "/; s/$/"/' "$DOING"). ${why:-It gave no reason (exit code $status).}"
+  fi
+  rm -f "$DOING" "$DOING.errors"; exit "$status"
+}
+doing() { echo "$1" > "${DOING:-/dev/null}"; } # doing <what>: for the message, when it goes wrong
 # May Claude read packages (never repair anything) when no pull request of Dependabot started the run? "no": the pull request then waits for a
-# maintainer. This is the only place that decides it (sources.sh hands it on as "ai").
+# maintainer. This is the only place that decides it (review.sh hands it on as "ai").
 export REVIEW_WITHOUT_DEPENDABOT=no
 # The issue that stops all publishing until a person closes it (report.sh, gate.sh).
 export HALTED="Dependency automation is halted: a failure without a reason"
-# LIMIT=<seconds> in front of it: for what comes from outside and could be made to take forever.
-tool() { ${LIMIT:+timeout -k 5 "$LIMIT"} php -d memory_limit=1G -d display_errors=stderr "$here/run.php" "$@"; }
+tool() { php -d memory_limit=1G -d display_errors=stderr "$here/run.php" "$@"; }
 stop() { echo "::error::$1"; [ -z "${REASONS:-}" ] || echo "$1" >> "$REASONS"; exit 1; }
 output() { echo "$1=$2" >> "${GITHUB_OUTPUT:-/dev/stdout}"; }
 is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
@@ -36,13 +53,19 @@ changed() { git -c core.quotepath=off -c diff.noprefix=false -c diff.mnemonicPre
 # checked_patch <kind> <patch> <file to write> [file with further allowed paths]: applies the patch to a copy of the index, checks what git
 # itself finds changed there, and writes that. Only this second patch is ever used – what the first one hides or says twice is gone.
 checked_patch() {
-  local kind=$1 patch=$2 clean=$3 index problems
+  local kind=$1 patch=$2 clean=$3 index problems versions path
   shift 3
   : > "$clean"; [ -s "$patch" ] || return 0
   index=$(mktemp -u); cp "$(git rev-parse --git-path index)" "$index"
   if ! GIT_INDEX_FILE=$index git apply --cached --binary --whitespace=nowarn "$patch" 2> "$clean.log"; then rm -f "$index"; stop "The change ($kind) cannot be applied."; fi
-  GIT_INDEX_FILE=$index changed --cached HEAD > "$clean"; rm -f "$index" "$clean.log"
-  problems=$(tool guard "$kind" "$clean" "$@") || stop "The change ($kind) is refused: $(paste -sd';' <<< "$problems" | sed 's/;/; /g')"
+  GIT_INDEX_FILE=$index changed --cached HEAD > "$clean"; versions=$(mktemp -d)
+  while IFS= read -r path; do
+    mkdir -p "$(dirname "$versions/before/$path")" "$(dirname "$versions/after/$path")"
+    git show "HEAD:$path" > "$versions/before/$path" 2> /dev/null || true
+    GIT_INDEX_FILE=$index git show ":$path" > "$versions/after/$path" 2> /dev/null || true
+  done < <(tool paths "$clean")
+  rm -f "$index" "$clean.log"
+  problems=$(tool guard "$kind" "$clean" "$versions" "$@") || stop "The change ($kind) is refused: $(paste -sd';' <<< "$problems" | sed 's/;/; /g')"
 }
 # wait_for_run <commit> <name>: sets RUN and CONCLUSION of the newest run with this name for a pull request with the commit
 wait_for_run() {

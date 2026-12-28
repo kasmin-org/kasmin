@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # wait-release.sh <version>: waits until "Release packages" has published the release.
 . "$(dirname "$0")/lib.sh"
+frame 35 "Waiting for the package of the release" "$@"
 version=$1
 for ((i = 0; i < 60; i++)); do
   if gh api "repos/$R/releases/tags/v$version" --jq '.assets[].name' 2> /dev/null | grep -qx "kasmin-v$version.zip.sha256"; then echo "v$version is published."; exit 0; fi

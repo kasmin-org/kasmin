@@ -312,14 +312,9 @@ jobs:
         with: { node-version: "24" }
       - name: Build the package like a release
         run: |
-          composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --no-scripts --no-plugins
-          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
-          tests/ci/offline.sh bash -euo pipefail -c 'npm run build; rm -rf node_modules; php artisan filament:assets'
-          mkdir -p /tmp/pkg && zip -qr /tmp/pkg/kasmin.zip . -x ".git/*" ".github/*" "tests/*" ".env" "bootstrap/cache/*.php"
-          for f in .htaccess app/.htaccess bootstrap/.htaccess config/.htaccess database/.htaccess storage/.htaccess vendor/.htaccess public/.user.ini; do
-            unzip -l /tmp/pkg/kasmin.zip "$f" > /dev/null || { echo "::error::$f is missing in the package"; exit 1; }
-          done
-          cd /tmp/pkg && sha256sum kasmin.zip > kasmin.zip.sha256
+          mkdir -p /tmp/pkg
+          tests/ci/closed.sh --network . -- tests/ci/load.sh release
+          tests/ci/closed.sh . /tmp/pkg -- tests/ci/pack.sh kasmin /tmp/pkg
       # The package of the CI is not signed (the secret key is only in the environment "release"): --allow-unsigned, which
       # the set-up script accepts for a local package only (package 10; the signatures are tested by SetupScriptTest).
       - name: Unpack with the bootstrap script

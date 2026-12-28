@@ -6,16 +6,15 @@ namespace KasminCi\Dependencies;
 
 /**
  * Are the packages of an update cleared? Decided twice from the same facts: for the report of the cycle and, on its own, by the job that
- * releases. "ok" needs all of it: nothing a program stops for, every file of every session read, no session with a finding – and after
- * a repair at least as many tests and assertions as before.
+ * releases. "ok" needs all of it: nothing a program stops for, nothing only a person can judge, every text of every session read, no session with
+ * a finding – and after a repair at least as many tests and assertions as before.
  *
- * Code of a package is never released because the scanner alone found nothing: a scanner knows patterns, not intentions. Without the
- * sessions only an update without such code goes on. Whether they start is decided in one place, lib.sh.
+ * Without the sessions only an update goes on that changes nothing in a release: its two installations are the same, and nothing was repaired.
  */
 final class Clearance
 {
     /**
-     * @param  array<array-key, mixed>  $input  input.json of sources.sh
+     * @param  array<array-key, mixed>  $input  input.json of review.sh
      * @param  bool  $ai  the sessions of the review were started
      * @param  list<string>  $verdicts  of all sessions there can be, '' for those that were not needed
      * @param  string  $first  numbers of the tests before a repair, $last: at the end; both '' when nothing was repaired
@@ -23,30 +22,33 @@ final class Clearance
      */
     public static function decide(array $input, bool $ai, array $verdicts, string $first, string $last): array
     {
-        if (! array_is_list(Json::array($input, 'sessions')) || ! array_key_exists('sessions', $input) || ! array_key_exists('stop', $input) || ! array_key_exists('code', $input)) {
+        foreach (['sessions', 'stop', 'wait'] as $key) {
+            if (! is_array($input[$key] ?? null) || ! array_is_list($input[$key])) {
+                return ['state' => 'unreviewed', 'reasons' => ['The facts about the packages are missing.']];
+            }
+        }
+        if (! is_int($input['release'] ?? null) || ! is_bool($input['repaired'] ?? null)) {
             return ['state' => 'unreviewed', 'reasons' => ['The facts about the packages are missing.']];
         }
-        $sessions = array_map(fn (mixed $files): array => is_array($files) ? array_values(array_filter($files, is_string(...))) : [], Json::array($input, 'sessions'));
         $stop = Json::strings($input, 'stop');
         if ($first !== $last && ! self::enough($first, $last)) {
             $stop[] = "After the repair fewer tests or assertions ran than before, or more were skipped ({$first} → ".Json::first($last, 'unknown').').';
         }
-        if ($ai) {
-            return Verdict::decide(array_slice($verdicts, 0, count($sessions)), $sessions, $stop);
+        $wait = Json::strings($input, 'wait');
+        if ($stop !== [] || $wait !== []) {
+            return ['state' => $stop !== [] ? 'suspicious' : 'unreviewed', 'reasons' => [...$stop, ...$wait]];
         }
-        if ($stop !== []) {
-            return ['state' => 'suspicious', 'reasons' => $stop];
-        }
-        $code = Json::strings($input, 'code');
-        $look = Json::strings($input, 'look');
-
-        return $code === [] && $look === []
-            ? ['state' => 'ok', 'reasons' => []]
-            : ['state' => 'unreviewed', 'reasons' => [
-                'No pull request of Dependabot started this run, so nobody has read the changed code. Either read it and merge the pull request yourself, or wait: once Dependabot proposes the update, the next night reviews it.',
-                ...($code === [] ? [] : ['Code changed in: '.implode(', ', array_slice($code, 0, 30)).(count($code) > 30 ? ' and '.(count($code) - 30).' more' : '').'.']),
-                ...array_slice($look, 0, 20),
+        if (! $ai) {
+            return $input['release'] === 0 && ! $input['repaired'] ? ['state' => 'ok', 'reasons' => []] : ['state' => 'unreviewed', 'reasons' => [
+                'No pull request of Dependabot started this run, so nobody has read what changes in a release ('.$input['release'].' files). Once Dependabot proposes the update, the next night reviews it.',
             ]];
+        }
+        $sessions = array_map(fn (mixed $files): array => is_array($files) ? array_values(array_filter($files, is_string(...))) : [], Json::array($input, 'sessions'));
+        if ($sessions === [] && ($input['release'] > 0 || $input['repaired'])) {
+            return ['state' => 'unreviewed', 'reasons' => ['There is something to read, but no session was prepared.']];
+        }
+
+        return Verdict::decide(array_slice($verdicts, 0, count($sessions)), array_values($sessions));
     }
 
     /** "tests assertions skipped" from the log of PHPUnit, '' when there is none. */

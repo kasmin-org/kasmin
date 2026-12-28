@@ -6,7 +6,7 @@ name: Dependency cycle
 #   candidate  which versions (Composer and npm resolve, nothing is installed), and is a real pull request of Dependabot behind it
 #   open       the pull request, made by the GitHub App so that the CI runs for it
 #   ci         waits for the CI; red: at most two rounds of dependency-repair.yml
-#   sources    old against new source of every package: scanner, comparison with a real installation, and texts for the review
+#   sources    Composer and npm install the old and the new versions; the difference of the two, byte by byte, as texts for the review
 #   review1 …  Claude reads them, as many sessions as needed; each can only stop the release
 #   result     everything together
 #
@@ -198,13 +198,13 @@ jobs:
     secrets: inherit
 
   sources:
-    name: Sources of the packages
+    name: What changes
     needs: [candidate, open, ci, round1, round2]
     if: >-
       ${{ !cancelled() && needs.open.result == 'success'
       && (needs.ci.outputs.ci == 'green' || needs.round1.outputs.ci == 'green' || needs.round2.outputs.ci == 'green') }}
-    # Unpacks the archives of the packages and reads them as data; the sessions see only text files made from them. Then Composer and npm
-    # install the new versions, only to compare the files: no script, no plugin, no code of a package runs, and there is no secret here.
+    # Installs the packages only to compare them: no script, no plugin, no code of a package runs, they can write only into their own folder
+    # (tests/ci/closed.sh), and there is no secret here. The sessions see only text files made from the difference.
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
@@ -229,12 +229,12 @@ jobs:
           { echo "sha=$SHA"; echo "first=$FIRST"; echo "last=$LAST"; } >> "$GITHUB_OUTPUT"
       # The scripts always come from main, never from the code that is being updated.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { path: automation, sparse-checkout: tests/ci/dependencies, persist-credentials: false }
+        with: { path: automation, sparse-checkout: tests/ci, persist-credentials: false }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { path: tree, ref: "${{ steps.green.outputs.sha }}", fetch-depth: 0, persist-credentials: false }
       # The same programs as in "Release packages": they decide what is installed.
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
-        with: { php-version: "8.3", extensions: "intl, mbstring, zip", tools: "composer:v2", coverage: none }
+        with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath", tools: "composer:v2", coverage: none }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: "24" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -245,9 +245,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FIRST: ${{ needs.open.outputs.sha }}
           DEPENDABOT: ${{ inputs.ai || needs.candidate.outputs.dependabot == 'true' }}
-        run: |
-          ../automation/tests/ci/dependencies/changes.sh /tmp/candidate/result.json "$FIRST" /tmp/changes
-          ../automation/tests/ci/dependencies/sources.sh /tmp/changes/changes.json /tmp/changes/own.patch /tmp/review
+        run: ../automation/tests/ci/dependencies/review.sh /tmp/candidate/result.json "$FIRST" /tmp/review
       - id: artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "sources-${{ inputs.target }}", path: "/tmp/review/input\n/tmp/review/input.json", retention-days: 7 }

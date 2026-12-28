@@ -2,6 +2,7 @@
 # open-pull.sh <result.json> <candidate.patch> <branch>: checks the candidate, commits it as the GitHub App and opens the pull request.
 # Runs in a fresh checkout of the target branch at the commit the candidate was made from.
 . "$(dirname "$0")/lib.sh"
+frame 6 "Opening the pull request" "$@"
 result=$1 patch=$2 branch=$3
 target=$(jq -r .target "$result") base=$(jq -r .base "$result") merged=$(jq -r .merged "$result") version=$(jq -r .version "$result")
 case "$target" in main | develop) ;; *) stop "Unknown target branch." ;; esac

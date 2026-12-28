@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace KasminCi\Dependencies;
 
 /**
- * The scanner: finds by patterns what a back door usually needs. It gives hints for the session that reads the code, and it stops by
- * itself in the clear cases – hidden code, and dangerous abilities in a package that never had them. What it knows is measured with
- * real updates (attack/README.md): an ordinary update must pass, or nobody would believe it.
+ * The scanner: finds by patterns what a back door usually needs. It gives hints to the session that reads the code, and it stops by itself in
+ * the clear cases – hidden code, and dangerous abilities in a package that never had them. It never says that something is harmless: whatever
+ * it finds or not, everything is shown. What it knows is measured with real updates: an ordinary one must pass, or nobody would believe it.
  */
 final class PackageScan
 {
@@ -25,15 +25,6 @@ final class PackageScan
         'includes a changing file' => '/\b(include|require)(_once)?\s*\(?\s*\$/i',
     ];
 
-    /** Only looked for in built JavaScript, where nobody reads the lines around them. */
-    private const array SCRIPTS = [
-        'uses eval without calling it' => '/(?:[=(,:\[]|\breturn)\s*eval\s*[),;\]}]/',
-        'sends or loads something' => '/\bfetch\s*\(|sendBeacon|importScripts|new\s+Image\b|\bimport\s*\(/',
-        'reads what belongs to the visitor' => '/document\.cookie|localStorage|sessionStorage|\bcredentials\s*:/',
-    ];
-
-    private const array WIDE = ['runs text as code', 'starts a program', 'decodes hidden text', 'opens a connection', 'uses eval without calling it', 'sends or loads something', 'reads what belongs to the visitor'];
-
     /** Abilities that a package does not get by an ordinary update: new ones stop by themselves. */
     private const array ABILITIES = ['runs text as code', 'starts a program', 'opens a connection'];
 
@@ -45,99 +36,78 @@ final class PackageScan
         'a text of escaped characters' => '/(\\\\x[2-7][0-9a-fA-F]){12,}/',
     ];
 
-    /** @var array<string, int> */
-    private array $had = [];
-
-    /** @var array<string, string> label => file */
+    /** @var array<string, array<string, string>> package => what its changed files can do now => file */
     private array $gained = [];
 
     /** @var list<string> */
     private array $stops = [];
 
-    public function __construct(private readonly bool $new) {}
-
     /**
-     * What the search finds: label => number.
-     *
-     * @return array<string, int>
+     * @param  string  $old  '' = the file is new
+     * @return list<string> what the search finds in the lines that are new, for the heading of the file
      */
-    public static function hits(string $text): array
+    public function look(string $path, string $old, string $new): array
     {
-        $hits = [];
-        foreach (self::HINTS as $label => $pattern) {
-            $count = preg_match_all($pattern, $text);
-            if ($count !== 0) {
-                $hits[$label] = $count === false ? 1 : $count; // a text the search cannot cope with is one to look at
-            }
+        $known = array_flip(explode("\n", $old));
+        $found = [];
+        foreach (self::hits(implode("\n", array_filter(explode("\n", $new), fn (string $line): bool => ! isset($known[$line])))) as $label => $count) {
+            $found[] = "{$label} ({$count})";
         }
-
-        return $hits;
-    }
-
-    /**
-     * Built code: every find that is new, or stands in other surroundings than in the old built code. For what runs, sends or decodes something
-     * the surroundings are wide: code that lay dead and is alive now has the same words, but not the same neighbours.
-     *
-     * @return list<string>
-     */
-    public static function places(string $new, string $known): array
-    {
-        $places = [];
-        foreach ([...self::HINTS, ...self::SCRIPTS] as $label => $pattern) {
-            $wide = in_array($label, self::WIDE, true) ? 120 : 25;
-            preg_match_all($pattern, $new, $matches, PREG_OFFSET_CAPTURE);
-            foreach ($matches[0] as [$match, $offset]) {
-                $before = substr($new, max(0, $offset - $wide), min($offset, $wide));
-                $behind = substr($new, $offset, strlen($match) + $wide);
-                $same = str_contains($known, $label === 'address in the network' ? $match : $before.$behind);
-                if (! $same) {
-                    $places[] = "[{$label}] ".str_replace("\n", ' ', substr($new, max(0, $offset - 200), min(strlen($match), 300) + 400));
-                }
-            }
-        }
-
-        return $places;
-    }
-
-    public function before(string $path, string $code): void
-    {
-        foreach (self::hits($code) as $label => $count) {
-            $this->had[$label] = ($this->had[$label] ?? 0) + $count;
-        }
-    }
-
-    public function now(string $path, string $old, string $new): void
-    {
-        if ($old === $new) {
-            return;
-        }
-        foreach (self::hits($new) as $label => $count) {
-            $this->gained[$label] ??= $path;
-        }
+        [$old, $new] = [self::code($path, $old), self::code($path, $new)];
         foreach (self::HIDDEN as $what => $pattern) {
-            if (preg_match_all($pattern, $new) > preg_match_all($pattern, $old)) {
+            if (Text::count($pattern, $new) > Text::count($pattern, $old)) {
                 $this->stops[] = "{$path}: {$what}";
             }
         }
-        $hits = self::hits($new);
-        $before = self::hits($old);
-        $gets = fn (string $label): bool => ($hits[$label] ?? 0) > ($before[$label] ?? 0);
+        [$before, $now] = [self::hits($old), self::hits($new)];
+        $gets = fn (string ...$labels): bool => array_filter($labels, fn (string $l): bool => ($now[$l] ?? 0) > ($before[$l] ?? 0)) !== [];
         // Together in one file: takes something and sends or runs it.
-        if (($gets('reads the environment or keys') || $gets('decodes hidden text') || $gets('long encoded text')) && ($gets('opens a connection') || $gets('runs text as code') || $gets('starts a program') || $gets('includes a changing file'))) {
+        if ($gets('reads the environment or keys', 'decodes hidden text', 'long encoded text') && $gets('opens a connection', 'runs text as code', 'starts a program', 'includes a changing file')) {
             $this->stops[] = "{$path}: reads or decodes something and runs or sends something, both new";
         }
-    }
-
-    /** @return list<string> */
-    public function stops(): array
-    {
-        $stops = $this->stops;
         foreach (self::ABILITIES as $label) {
-            if (! $this->new && isset($this->gained[$label]) && ($this->had[$label] ?? 0) === 0) {
-                $stops[] = "{$this->gained[$label]}: {$label} – this package never did that before";
+            if ($gets($label)) {
+                $this->gained[Trees::package($path)][$label] ??= $path;
             }
         }
 
-        return array_values(array_unique($stops));
+        return $found;
+    }
+
+    /**
+     * @param  array<string, string>  $old  the old installation (Trees::read)
+     * @return list<string>
+     */
+    public function stops(string $dir, array $old): array
+    {
+        foreach ($this->gained as $package => $labels) {
+            $files = array_filter(array_keys($old), fn (string $path): bool => str_starts_with($path, "{$package}/"));
+            foreach ($files === [] ? [] : $labels as $label => $path) {
+                foreach ($files as $file) {
+                    if (is_file("{$dir}/{$file}") && isset(self::hits(self::code($file, (string) file_get_contents("{$dir}/{$file}")))[$label])) {
+                        continue 2;
+                    }
+                }
+                $this->stops[] = "{$path}: {$label} – this package never did that before";
+            }
+        }
+
+        return $this->stops;
+    }
+
+    /** @return array<string, int> */
+    private static function hits(string $text): array
+    {
+        return array_filter(array_map(fn (string $pattern): int => Text::count($pattern, $text), self::HINTS), fn (int $count): bool => $count > 0);
+    }
+
+    /** What the reasons to stop are looked for in: PHP without its comments, scripts, and nothing else – a manual may name every function. */
+    private static function code(string $path, string $text): string
+    {
+        if (Text::isPhp($text)) {
+            return implode('', array_map(fn (array|string $token): string => is_string($token) ? $token : (in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true) ? ' ' : $token[1]), token_get_all($text)));
+        }
+
+        return preg_match('/(\.([cm]?[jt]sx?|vue|sh)|(^|\/)(composer|package)\.json)$/D', $path) === 1 ? $text : '';
     }
 }

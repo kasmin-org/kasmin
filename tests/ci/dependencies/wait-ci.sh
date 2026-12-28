@@ -3,6 +3,7 @@
 # tests, assertions and skipped tests). When it is red, the log excerpts of the failed jobs lie in <out> – for the repair, so without
 # anything that looks like an access key.
 . "$(dirname "$0")/lib.sh"
+frame 95 "Waiting for the CI" "$@"
 sha=$1 out=$2; mkdir -p "$out"; is_sha "$sha"
 wait_for_run "$sha" CI
 if [ -z "$RUN" ]; then output ci red; echo "GitHub started no CI run for the pull request." | tee -a "${REASONS:-/dev/null}"; : > "$out/jobs.txt"; exit 0; fi

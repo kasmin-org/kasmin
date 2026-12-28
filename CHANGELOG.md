@@ -21,7 +21,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
   another run can leave nothing there that would be released.
 - Dependabot proposes version updates for `develop`; security updates still go to `main`.
 - A release, `dev-develop` and the image are built without the tools for checks and tests (`package.json` separates them now), and code of
-  packages runs in these builds without a network. The unused web font *Instrument Sans*, which the build loaded from another server, is
+  packages runs in these builds without a network and can write only into the package. The unused web font *Instrument Sans*, which the build loaded from another server, is
   gone, and so is the package `@laravel/multiplex`: only `php artisan dev` needs it and loads it itself.
 
 ## [0.65.6] - 2026-12-28

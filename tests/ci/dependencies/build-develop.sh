@@ -5,12 +5,19 @@ set -euo pipefail
 out=$1; mkdir -p "$out"; sha=$(git rev-parse HEAD)
 version="$(tr -d '[:space:]' < VERSION)+develop.${sha::7}"; printf '%s\n' "$version" > VERSION
 export DB_CONNECTION=sqlite DB_DATABASE=/tmp/spec.sqlite
-composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader --no-scripts
-npm ci --ignore-scripts --no-audit --no-fund; npm run build; rm -rf node_modules
-php artisan filament:assets
-test -s public/js/filament/filament/app.js -a -s public/js/filament/support/support.js
-rm -f /tmp/spec.sqlite; touch /tmp/spec.sqlite; php artisan migrate --force -q; php -d memory_limit=1G artisan scramble:export
-php artisan kasmin:requirements > "$out/requirements.json"
+composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader --no-scripts --no-plugins
+# Without the tools, once package.json of develop separates them from the build.
+omit=(); [ "$(jq -r '.dependencies.vite // ""' package.json)" = "" ] || omit=(--omit=dev)
+npm ci "${omit[@]}" --ignore-scripts --no-audit --no-fund
+rm -f /tmp/spec.sqlite; touch /tmp/spec.sqlite
+# Everything is loaded: from here on code of packages runs, without a network.
+tests/ci/offline.sh bash -euo pipefail -c '
+  npm run build; rm -rf node_modules
+  php artisan filament:assets
+  test -s public/js/filament/filament/app.js -a -s public/js/filament/support/support.js
+  php artisan migrate --force -q; php -d memory_limit=1G artisan scramble:export
+'
+tests/ci/offline.sh php artisan kasmin:requirements > "$out/requirements.json"
 [ "$(jq -r .version "$out/requirements.json")" = "$version" ]
 rm -f storage/framework/kasmin-db-unreachable
 zip="$out/kasmin-dev-develop.zip"

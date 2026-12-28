@@ -3,9 +3,9 @@
 FROM composer:2 AS vendor
 WORKDIR /app
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --ignore-platform-reqs
+RUN composer install --no-dev --no-scripts --no-plugins --no-autoloader --prefer-dist --no-interaction --ignore-platform-reqs
 COPY . .
-RUN composer dump-autoload --optimize --no-dev --no-scripts
+RUN composer dump-autoload --optimize --no-dev --no-scripts --no-plugins
 
 FROM node:24-slim AS assets
 WORKDIR /app
@@ -14,7 +14,9 @@ COPY resources ./resources
 # The admin theme builds on Filament's styles and scans our own admin classes.
 COPY app ./app
 COPY --from=vendor /app/vendor/filament ./vendor/filament
-RUN npm ci --ignore-scripts --no-audit --no-fund && npm run build
+# Without the tools for checks and tests; the build itself runs code of packages and gets no network.
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+RUN --network=none npm run build
 
 FROM alpine:3.24
 # Small image: Alpine Linux with its PHP 8.5 packages and Apache (mod_php); bash and vim for maintenance.
@@ -40,7 +42,7 @@ WORKDIR /var/www/html
 COPY --from=vendor /app /var/www/html
 COPY --from=assets /app/public/build /var/www/html/public/build
 # JavaScript, styles and fonts of the admin interface (created by a Composer script that the build skips).
-RUN php artisan package:discover --ansi && php artisan filament:assets \
+RUN --network=none php artisan package:discover --ansi && php artisan filament:assets \
  && test -s public/js/filament/filament/app.js -a -s public/js/filament/support/support.js \
  && chown -R www-data:www-data storage bootstrap/cache
 ARG KASMIN_VERSION=dev

@@ -1,0 +1,216 @@
+name: Dependency updates
+
+# Every night: the updates Dependabot proposes and every published advisory are resolved, tested, repaired where needed, reviewed and –
+# when everything is green – released as the next patch version; then main and the normal updates go to develop and the test package
+# dev-develop is built anew. How it works, what protects it and how to stop it: docs/development/dependency-automation.md
+#
+# Repository variable KASMIN_DEPENDENCY_AUTOMATION: "on" = publish, "off" = do nothing, anything else = trial (everything up to the
+# finished pull requests, then nothing is merged). A manual run is a trial unless "publish" is ticked.
+on:
+  schedule:
+    - cron: "23 0 * * *"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Release and merge when everything is green (otherwise a trial)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-updates
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: On, off or trial
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+      publish: ${{ steps.gate.outputs.publish }}
+    steps:
+      - id: gate
+        env:
+          MODE: ${{ vars.KASMIN_DEPENDENCY_AUTOMATION }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          run=true publish=false
+          if [ "$MODE" = off ] || [ "$GITHUB_REF" != refs/heads/main ]; then run=false; fi
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$MODE" = on ]; then publish=true; fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$PUBLISH" = true ]; then publish=true; fi
+          { echo "run=$run"; echo "publish=$publish"; } >> "$GITHUB_OUTPUT"
+          echo "run: $run, publish: $publish (KASMIN_DEPENDENCY_AUTOMATION: ${MODE:-not set})" >> "$GITHUB_STEP_SUMMARY"
+
+  main:
+    name: main
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    permissions: { contents: read, actions: read, pull-requests: read }
+    uses: ./.github/workflows/dependency-cycle.yml
+    with:
+      target: main
+      publish: ${{ needs.gate.outputs.publish == 'true' }}
+    secrets: inherit
+
+  release:
+    name: Release
+    needs: [gate, main]
+    if: ${{ !cancelled() && needs.gate.outputs.publish == 'true' && needs.main.outputs.state == 'ready' }}
+    # Holds the key of the GitHub App and uses only the API of GitHub.
+    environment: automation
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions: { contents: read, actions: read }
+    env:
+      REASONS: /tmp/reasons/release.txt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { sparse-checkout: tests/ci/dependencies, persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: result-main, path: /tmp/result }
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          app-id: ${{ vars.AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - id: merge
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          READ_TOKEN: ${{ github.token }}
+          PULL: ${{ needs.main.outputs.pull }}
+          SHA: ${{ needs.main.outputs.sha }}
+        run: mkdir -p /tmp/reasons && tests/ci/dependencies/release.sh main /tmp/result/result-main.json "$PULL" "$SHA"
+      - name: Wait for the package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.main.outputs.version }}
+        run: tests/ci/dependencies/wait-release.sh "$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with: { name: reasons-release, path: /tmp/reasons, if-no-files-found: ignore, retention-days: 7 }
+
+  develop:
+    name: develop
+    needs: [gate, main, release]
+    if: ${{ !cancelled() && needs.gate.outputs.run == 'true' }}
+    permissions: { contents: read, actions: read, pull-requests: read }
+    uses: ./.github/workflows/dependency-cycle.yml
+    with:
+      target: develop
+      publish: ${{ needs.gate.outputs.publish == 'true' }}
+    secrets: inherit
+
+  merge:
+    name: Merge into develop
+    needs: [gate, develop]
+    if: ${{ !cancelled() && needs.gate.outputs.publish == 'true' && needs.develop.outputs.state == 'ready' }}
+    environment: automation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read, actions: read }
+    outputs:
+      merge: ${{ steps.merge.outputs.merge }}
+    env:
+      REASONS: /tmp/reasons/merge.txt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { sparse-checkout: tests/ci/dependencies, persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: result-develop, path: /tmp/result }
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          app-id: ${{ vars.AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - id: merge
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          READ_TOKEN: ${{ github.token }}
+          PULL: ${{ needs.develop.outputs.pull }}
+          SHA: ${{ needs.develop.outputs.sha }}
+        run: mkdir -p /tmp/reasons && tests/ci/dependencies/release.sh develop /tmp/result/result-develop.json "$PULL" "$SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with: { name: reasons-merge, path: /tmp/reasons, if-no-files-found: ignore, retention-days: 7 }
+
+  package:
+    name: Test package of develop
+    needs: [gate, develop, merge]
+    if: ${{ !cancelled() && needs.gate.outputs.publish == 'true' && needs.develop.result == 'success' }}
+    # Runs code of the packages: no secret, no write access.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: read, actions: read }
+    outputs:
+      sha: ${{ steps.wanted.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: automation, sparse-checkout: tests/ci/dependencies, persist-credentials: false }
+      - name: Is dev-develop older than a tested develop?
+        id: wanted
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGED: ${{ needs.merge.outputs.merge }}
+        run: automation/tests/ci/dependencies/package-wanted.sh "$MERGED"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.wanted.outputs.sha != ''
+        with: { path: tree, ref: "${{ steps.wanted.outputs.sha }}", persist-credentials: false }
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        if: steps.wanted.outputs.sha != ''
+        with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath", coverage: none }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.wanted.outputs.sha != ''
+        with: { node-version: "24" }
+      - if: steps.wanted.outputs.sha != ''
+        working-directory: tree
+        run: ../automation/tests/ci/dependencies/build-develop.sh /tmp/package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.wanted.outputs.sha != ''
+        with: { name: dev-develop, path: /tmp/package, retention-days: 3 }
+
+  test-release:
+    name: Publish dev-develop
+    needs: package
+    if: ${{ !cancelled() && needs.package.result == 'success' && needs.package.outputs.sha != '' }}
+    # A pre-release without signature; runs nothing of the package.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { sparse-checkout: tests/ci/dependencies, persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: dev-develop, path: /tmp/package }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.package.outputs.sha }}
+        run: tests/ci/dependencies/publish-develop.sh /tmp/package "$SHA"
+
+  report:
+    name: Report
+    needs: [gate, main, release, develop, merge, package, test-release]
+    if: ${{ always() && needs.gate.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read, issues: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { sparse-checkout: tests/ci/dependencies, persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: "{result,reasons}-*", path: /tmp/in }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          MAINTAINER: TerraTalpi # assigned to the issues, so that GitHub sends the notification
+          JOBS: ${{ toJSON(needs) }}
+          PUBLISH: ${{ needs.gate.outputs.publish }}
+        run: |
+          tests/ci/dependencies/finish.sh /tmp/in /tmp/report
+          cat /tmp/report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          tests/ci/dependencies/report.sh /tmp/report

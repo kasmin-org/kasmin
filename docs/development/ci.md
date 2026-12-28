@@ -2,7 +2,8 @@
 
 The CI lives in `.github/workflows/`: `ci.yml` (checks and tests), `release.yml` (installable packages),
 `deploy-demo.yml` (brings a release to the demo instances) and `update-develop.yml` (brings `develop` up to a release);
-`.github/dependabot.yml` proposes dependency updates. This page explains when which part runs, how the tests run in
+`.github/dependabot.yml` proposes dependency updates, and `dependency-updates.yml` tests, repairs and releases them every night
+([Automatic dependency updates](dependency-automation.md)). This page explains when which part runs, how the tests run in
 parallel, how fast they are and how to run them the same way on your computer.
 
 ## When the CI runs

@@ -6,6 +6,15 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### CI
+
+- **Dependency updates run by themselves every night** ([Automatic dependency updates](docs/development/dependency-automation.md)):
+  the updates Dependabot proposes and every published advisory are resolved, tested together, repaired where needed, reviewed for
+  back doors and released as one patch version; `develop` and its test package follow. Versions younger than three days wait unless a
+  high or critical advisory is open. Off until the repository variable `KASMIN_DEPENDENCY_AUTOMATION` is `on`; before that it only
+  tries.
+- Dependabot proposes version updates for `develop`; security updates still go to `main`.
+
 ## [0.65.5] - 2026-12-28
 
 ### Security

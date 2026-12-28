@@ -6,6 +6,19 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Security
+
+- Security updates that close 10 published advisories: **Twig 3.32.1** (four, among them a bypass of the sandbox that
+  renders the mail templates, CVE-2026-156287, high), eloquent-power-joins 4.4.1 (SQL injection through sort and
+  aggregation arguments, high), openspout 4.33.1 (memory exhaustion by a crafted spreadsheet, high), league/commonmark
+  2.12.0 and Carbon 3.17.0. `composer audit` reports no advisories again.
+
+### Changed
+
+- Dependency updates from Dependabot (#232, #233): Laravel 13.49.0, Filament 5.12.7, Livewire 4.4.13, laravel/mcp 1.4.0,
+  ImapEngine 1.29.3, Guzzle 8.9.1; for the build and the tests Vite 8.4.6, TypeScript 7.1.2, Playwright 1.66.1 and
+  Larastan 3.16.0.
+
 ## [0.65.4] - 2026-12-17
 
 ### Security

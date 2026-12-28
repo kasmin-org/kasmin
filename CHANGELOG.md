@@ -6,6 +6,13 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Security
+
+- **egulias/email-validator 4.0.7** (two advisories of 28 December 2026, high): an email address with a line break in a quoted part, a
+  comment or a domain literal could inject commands into the conversation with the mail server, and a long Unicode domain slowed the
+  check down. **masterminds/html5 2.14.0** (medium): crafted HTML could change its meaning between parsing and writing and pass a
+  filter. `composer audit` reports no advisories again.
+
 ## [0.65.5] - 2026-12-28
 
 ### Security

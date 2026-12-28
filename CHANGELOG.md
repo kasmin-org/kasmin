@@ -865,6 +865,7 @@ G32–G34).
 
 ### Dependencies
 
+- nette/php-generator 4.2.6 (advisory, high; only commands for developers use it).
 - With 0.65.6: egulias/email-validator 4.0.7 and masterminds/html5 2.14.0 (security).
 - With 0.65.5 (Dependabot #232, #233): Laravel 13.49.0, Filament 5.12.7, ImapEngine 1.29.4, Guzzle 8.9.1; for the build and the
   tests Vite 8.4.6, TypeScript 7.1.2, Playwright 1.66.1.

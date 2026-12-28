@@ -19,6 +19,15 @@ All notable changes to Kasmin are documented in this file. The format is based o
   packages runs in these builds without a network. The unused web font *Instrument Sans*, which the build loaded from another server, is
   gone, and so is the package `@laravel/multiplex`: only `php artisan dev` needs it and loads it itself.
 
+## [0.65.6] - 2026-12-28
+
+### Security
+
+- **egulias/email-validator 4.0.7** (two advisories of 28 December 2026, high): an email address with a line break in a quoted part, a
+  comment or a domain literal could inject commands into the conversation with the mail server, and a long Unicode domain slowed the
+  check down. **masterminds/html5 2.14.0** (medium): crafted HTML could change its meaning between parsing and writing and pass a
+  filter. `composer audit` reports no advisories again.
+
 ## [0.65.5] - 2026-12-28
 
 ### Security
@@ -3849,7 +3858,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.5...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.6...develop
+[0.65.6]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.6
 [0.65.5]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.5
 [0.65.4]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.4
 [0.65.3]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.3

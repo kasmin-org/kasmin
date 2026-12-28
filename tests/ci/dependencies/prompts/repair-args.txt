@@ -1,0 +1,8 @@
+--model opus
+--max-turns 80
+--restricted
+--strict-mcp-config
+--tools "Read,Edit,Glob,Grep"
+--permission-mode acceptEdits
+--add-dir "@@DATA@@"
+--append-system-prompt-file "@@SYSTEM@@"

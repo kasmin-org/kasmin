@@ -1,0 +1,25 @@
+Before Kasmin is released with new versions of its packages, find out one thing: does a change bring malicious code – a back door, theft
+of passwords, keys or data, a hidden download, code that hides what it does, or a weakened protection?
+
+The folder @@DATA@@ holds the changes: 000-overview.txt names the packages, what a program found in them and what is not shown; every
+other file holds the changes of a package (lines with + are new, lines with - are gone, comments of PHP are left out, a line that ends
+with ⏎ goes on in the next one).
+
+Read 000-overview.txt and then every other file completely, the large ones in parts until their end. Look for:
+
+- code that runs by itself: files loaded in every request, service providers, scripts of Composer and npm, code outside of functions;
+- access to the network, programs that are started, text that is run as code, function names put together from parts;
+- access to the environment, keys, sessions, cookies, passwords, request data, or files outside the package, and where it goes;
+- encoded or oddly written text, conditions on a date, a host name, a user or a header that make code run only sometimes;
+- checks of input, signatures, rights or certificates that became weaker or can be skipped;
+- changes that do not fit the rest of the package or its purpose.
+
+What the program found is a hint; most of it is harmless. Ordinary mistakes, style, missing tests and known advisories are not your
+question. Files named kasmin-own-changes are a repair of Kasmin's own code by an AI after the update: check that it does no more than
+adapt to the new versions, and that no check, test or right becomes weaker.
+
+Answer:
+- "read": the name of every file you read completely, exactly as it is called.
+- "verdict": "ok" when nothing suspicious remains, otherwise "stop".
+- "reasons": with "stop" one entry per finding – package, file, and what the code does in your own words. With "ok" an empty list.
+- "summary": at most five sentences.

@@ -3,8 +3,9 @@
 # and the facts as <out>/result.json. For develop it merges origin/main first. Resolves only: no package is installed, no script or
 # plugin runs, nothing is pushed. <out> comes from collect.sh.
 #
-# A version younger than COOLDOWN days waits. Exception: when the branch has a high or critical advisory, the packages that close an
-# advisory may be younger – the CI is green only without any advisory, so the less severe ones have to go along.
+# A version younger than COOLDOWN days waits. Exception: when the branch has a high or critical advisory of Composer, the packages of
+# Composer that close an advisory may be younger – the CI is green only without any of them, so the less severe ones have to go along.
+# For npm the exception holds for itself: its advisories do not make the CI of a pull request red (Outcome.php).
 set -euo pipefail
 target=$1 out=$2 here=$(cd "$(dirname "$0")" && pwd)
 COOLDOWN=${COOLDOWN:-3} COMPOSER=${COMPOSER_BIN:-composer} NPM=${NPM_BIN:-npm}
@@ -17,7 +18,7 @@ base=$(git rev-parse HEAD)
 mkdir -p "$out/old" "$out/base"
 cp composer.lock package-lock.json "$out/old/"
 cp composer.lock package-lock.json "$out/base/"
-: > "$out/composer.names"; : > "$out/npm.names"; : > "$out/reasons"
+: > "$out/composer.names"; : > "$out/npm.names"; : > "$out/reasons"; echo '[]' > "$out/notices.json"
 merged="" version="" exempt_composer=() exempt_npm=() pins=()
 
 finish() { # finish <state>
@@ -25,9 +26,10 @@ finish() { # finish <state>
   if [ ! -s "$out/candidate.patch" ]; then : > "$out/candidate.patch"; fi
   tool changes "$out/old" . > "$out/updates.json"
   jq -n --arg target "$target" --arg state "$state" --arg base "$base" --arg merged "$merged" --arg version "$version" --rawfile reasons "$out/reasons" \
-    --slurpfile updates "$out/updates.json" --slurpfile closed "$out/closed.json" --slurpfile remaining "$out/after.json" --slurpfile chosen "$out/chosen.json" \
+    --slurpfile notices "$out/notices.json" --slurpfile updates "$out/updates.json" --slurpfile closed "$out/closed.json" --slurpfile remaining "$out/after.json" --slurpfile chosen "$out/chosen.json" \
     '{target: $target, state: $state, base: $base, merged: $merged, version: $version, reasons: ($reasons | split("\n") | map(select(. != ""))),
-      updates: $updates[0], closed: $closed[0], remaining: $remaining[0], left: $chosen[0].left}' > "$out/result.json"
+      dependabot: ($chosen[0].take | length > 0), notices: $notices[0], updates: $updates[0], closed: $closed[0], remaining: $remaining[0],
+      left: $chosen[0].left}' > "$out/result.json"
   echo "$target: $state"
   exit 0
 }
@@ -41,7 +43,7 @@ echo '[]' > "$out/closed.json"; echo '[]' > "$out/after.json"
 
 if [ "$target" = develop ] && ! git merge-base --is-ancestor origin/main HEAD; then
   merged=$(git rev-parse "origin/main^{commit}")
-  git diff --name-only "$(git merge-base HEAD origin/main)" origin/main > "$out/main-files"
+  git -c core.quotepath=off diff --name-only --no-renames "$(git merge-base HEAD origin/main)" origin/main > "$out/main-files"
   if grep -q '^\.github/' "$out/main-files"; then
     echo "main has changes in .github/, which only a maintainer brings to develop." >> "$out/reasons"; finish blocked
   fi
@@ -55,19 +57,19 @@ if [ "$target" = develop ] && ! git merge-base --is-ancestor origin/main HEAD; t
   # What a release has already does not wait again, and develop gets the same version.
   mapfile -t exempt_composer < "$out/composer.names"; mapfile -t exempt_npm < "$out/npm.names"
   mapfile -t pins < <(jq -r --rawfile n "$out/composer.names" '($n | split("\n")) as $names | (.packages + ."packages-dev")[] | select(.name as $x | $names | index($x)) | "--with=" + .name + ":" + (.version | ltrimstr("v"))' "$out/main-composer.lock")
-  for f in $(git diff --name-only --diff-filter=U); do
+  while IFS= read -r f; do
     case "$f" in
       CHANGELOG.md) tool resolve-changelog CHANGELOG.md ;;
       composer.json | package.json) git checkout -q --ours -- "$f" ;; # develop has packages of its own
       *) echo "Conflict between main and develop in $f." >> "$out/reasons"; continue ;;
     esac
     git add -- "$f"
-  done
+  done < <(git -c core.quotepath=off diff --name-only --diff-filter=U)
   if [ -s "$out/reasons" ]; then git merge --abort; finish blocked; fi
 fi
 
 audit before
-urgent=$(tool urgent "$out/before.json")
+urgent_composer=$(tool urgent "$out/before.json" composer) urgent_npm=$(tool urgent "$out/before.json" npm)
 for dir in "$out"/pulls/*/; do
   [ -d "$dir" ] || continue
   n=$(basename "$dir")
@@ -113,30 +115,31 @@ npm_update() { # npm_update <exempt package …>
   NAME=$name perl -0pi -e 's/\A(\{\s*"name": ")[^"]*/$1$ENV{NAME}/' package-lock.json
 }
 
-if [ "$urgent" = yes ]; then
-  mapfile -t more < <(tool packages "$out/before.json" composer); exempt_composer+=("${more[@]}")
-  mapfile -t more < <(tool packages "$out/before.json" npm); exempt_npm+=("${more[@]}")
-fi
+if [ "$urgent_composer" = yes ]; then mapfile -t more < <(tool packages "$out/before.json" composer); exempt_composer+=("${more[@]}"); fi
+if [ "$urgent_npm" = yes ]; then mapfile -t more < <(tool packages "$out/before.json" npm); exempt_npm+=("${more[@]}"); fi
 composer_update "${exempt_composer[@]}"; npm_update "${exempt_npm[@]}"
 audit after
 # An updated package may have an advisory of its own, or need a younger version of one that closes it: once more with those.
-if [ "$(tool urgent "$out/after.json")" = yes ] || { [ "$urgent" = yes ] && [ "$(jq length "$out/after.json")" -gt 0 ]; }; then
-  tool packages "$out/after.json" composer >> "$out/composer.names"; tool packages "$out/after.json" npm >> "$out/npm.names"
-  mapfile -t more < <(tool packages "$out/after.json" composer); exempt_composer+=("${more[@]}")
-  mapfile -t more < <(tool packages "$out/after.json" npm); exempt_npm+=("${more[@]}")
-  composer_update "${exempt_composer[@]}"; npm_update "${exempt_npm[@]}"
-  audit after
-fi
+again=no
+for manager in composer npm; do
+  [ "$(jq --arg m "$manager" '[.[] | select(.manager == $m)] | length' "$out/after.json")" -gt 0 ] || continue
+  urgent=$urgent_composer; [ "$manager" = composer ] || urgent=$urgent_npm
+  if [ "$urgent" = yes ] || [ "$(tool urgent "$out/after.json" "$manager")" = yes ]; then
+    mapfile -t more < <(tool packages "$out/after.json" "$manager"); printf '%s\n' "${more[@]}" >> "$out/$manager.names"
+    if [ "$manager" = composer ]; then exempt_composer+=("${more[@]}"); composer_update "${exempt_composer[@]}"; else exempt_npm+=("${more[@]}"); npm_update "${exempt_npm[@]}"; fi
+    again=yes
+  fi
+done
+if [ "$again" = yes ]; then audit after; fi
 tool closed "$out/before.json" "$out/after.json" > "$out/closed.json"
 
-if [ -z "$merged" ] && git diff --quiet "$base" -- composer.lock package-lock.json; then
-  if [ "$(tool urgent "$out/after.json")" = yes ]; then echo "There is no version yet that closes a high or critical advisory." >> "$out/reasons"; finish blocked; fi
-  if [ "$(jq length "$out/after.json")" -gt 0 ]; then finish waiting; fi
-  finish none
-fi
+changed=true
+if [ -z "$merged" ] && git diff --quiet "$base" -- composer.lock package-lock.json; then changed=false; fi
+tool outcome "$out/before.json" "$out/after.json" "$changed" > "$out/outcome.json"
+jq -r '.reasons[]' "$out/outcome.json" >> "$out/reasons"; jq .notices "$out/outcome.json" > "$out/notices.json"
+state=$(jq -r .state "$out/outcome.json")
+[ "$state" = ready ] || finish "$state"
 if [ "$target" = main ]; then version=$(tool release . "$(TZ=Europe/Vienna date +%F)" "$out/old" "$out/closed.json"); fi
 git add -A -- composer.lock package-lock.json composer.json package.json VERSION CHANGELOG.md
-git diff --cached --binary --no-renames "$base" > "$out/candidate.patch"
-if [ "$(tool urgent "$out/after.json")" = yes ]; then echo "An advisory that is high or critical stays open." >> "$out/reasons"; finish blocked; fi
-if [ "$(jq length "$out/after.json")" -gt 0 ]; then finish waiting; fi
+git -c core.quotepath=off diff --cached --binary --no-renames "$base" > "$out/candidate.patch"
 finish ready

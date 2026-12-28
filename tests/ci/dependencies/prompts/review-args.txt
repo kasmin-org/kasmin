@@ -1,0 +1,9 @@
+--model opus
+--max-turns 150
+--restricted
+--strict-mcp-config
+--tools "Read,Glob,Grep"
+--permission-mode default
+--add-dir "@@DATA@@"
+--append-system-prompt-file "@@SYSTEM@@"
+--json-schema '@@SCHEMA@@'

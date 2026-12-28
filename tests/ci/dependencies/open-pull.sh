@@ -10,13 +10,14 @@ is_sha "$base" && [ "$(git rev-parse HEAD)" = "$base" ] || stop "$target has mov
 also=$(mktemp)
 if [ -n "$merged" ]; then
   [ "$target" = develop ] && [ "$(git rev-parse origin/main)" = "$merged" ] || stop "main has moved since the updates were resolved."
-  git diff --name-only "$(git merge-base HEAD "$merged")" "$merged" > "$also"
+  git -c core.quotepath=off diff --name-only --no-renames "$(git merge-base HEAD "$merged")" "$merged" > "$also"
 fi
-problems=$(tool guard candidate "$patch" "$also") || stop "The candidate is refused: $problems"
+checked_patch candidate "$patch" .git/candidate.patch "$also"
 if [ "$target" = main ]; then
   [ "$version" = "$(tool next "$(git show HEAD:VERSION)")" ] || stop "Only the next patch version is released automatically."
 fi
-apply_patch "$patch"
+[ -s .git/candidate.patch ] || stop "The candidate changes nothing."
+git apply --index --binary --whitespace=nowarn .git/candidate.patch
 if [ "$target" = main ]; then
   [ "$(cat VERSION)" = "$version" ] || stop "VERSION is not $version."
   title="Release $version (dependency updates)" message="Release $version"
@@ -34,4 +35,4 @@ push "$commit" "$branch"
   echo "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
 } > "$also"
 pull=$(jq -n --arg t "$title" --arg h "$branch" --arg b "$target" --rawfile body "$also" '{title: $t, head: $h, base: $b, body: $body}' | gh api -X POST "repos/$R/pulls" --input - --jq .number)
-output pull "$pull"; output sha "$commit"
+output pull "$pull"; output sha "$commit"; output branch "$branch"

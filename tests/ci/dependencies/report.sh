@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
-# report.sh <folder with attention.md and released.md>: the messages to the maintainer. GH_TOKEN with issues: write.
+# report.sh <folder with attention.md, halt.md and released.md>: the messages to the maintainer. GH_TOKEN with issues: write.
 . "$(dirname "$0")/lib.sh"
 dir=$1 LABEL=dependency-automation; : "${MAINTAINER:?}"
-tool secrets "$dir/attention.md" "$dir/released.md" || stop "The report is withheld."
+tool secrets "$dir/attention.md" "$dir/halt.md" "$dir/released.md" || stop "The report is withheld."
 gh api "repos/$R/labels/$LABEL" > /dev/null 2>&1 || gh api -X POST "repos/$R/labels" -f name="$LABEL" -f color=1d76db -f description="Nightly dependency updates" > /dev/null
 issue() { # issue <title> <file>: opens an issue with an assignee (that sends the notification) and prints its number
   jq -n --arg t "$1" --arg l "$LABEL" --arg a "$MAINTAINER" --rawfile b "$2" '{title: $t, body: $b, labels: [$l], assignees: [$a]}' | gh api -X POST "repos/$R/issues" --input - --jq .number
 }
+if [ -s "$dir/halt.md" ]; then
+  # Never closed by a script, and gate.sh publishes nothing while it is open.
+  halted=$(gh api "repos/$R/issues?state=open&labels=$LABEL&per_page=50" --jq "[.[] | select(.title == \"$HALTED\" and .user.login == \"github-actions[bot]\")][0].number // empty")
+  if [ -z "$halted" ]; then echo "Opened #$(issue "$HALTED" "$dir/halt.md"): nothing is published until it is closed."
+  else jq -n --rawfile b "$dir/halt.md" '{body: $b}' | gh api -X POST "repos/$R/issues/$halted/comments" --input - > /dev/null; echo "Commented on #$halted."; fi
+fi
 title="Dependency updates need a maintainer"
 # Only an issue the workflow has opened itself.
 open=$(gh api "repos/$R/issues?state=open&labels=$LABEL&per_page=50" --jq "[.[] | select(.title == \"$title\" and .user.login == \"github-actions[bot]\" and .pull_request == null)][0].number // empty")

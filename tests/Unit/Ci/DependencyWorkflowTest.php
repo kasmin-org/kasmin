@@ -101,6 +101,7 @@ class DependencyWorkflowTest extends TestCase
                         'claude_args' => '${{ steps.prompt.outputs.args }}',
                     ], $step['with'] ?? null, "{$file}/{$name}");
                     $this->assertArrayNotHasKey('permissions', (array) $job, "{$file}/{$name}: no more than reading");
+                    $this->assertSame(['CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC' => '1', 'CLAUDE_CODE_DISABLE_ARTIFACT' => '1', 'ENABLE_CLAUDEAI_MCP_SERVERS' => 'false'], ((array) $job)['env'] ?? null);
                     $with = (array) ($steps[0]['with'] ?? []);
                     $this->assertStringStartsWith('step-security/harden-runner@', $this->text($steps[0], 'uses'), 'the network is closed before anything else happens');
                     $this->assertSame(['block', true], [$with['egress-policy'] ?? null, $with['disable-sudo-and-containers'] ?? null]);
@@ -114,8 +115,10 @@ class DependencyWorkflowTest extends TestCase
         foreach (['repair' => 'Read,Edit,Glob,Grep', 'review' => 'Read,Glob,Grep'] as $kind => $tools) {
             $arguments = (string) file_get_contents(dirname(__DIR__, 2)."/ci/dependencies/prompts/{$kind}-args.txt");
             preg_match_all('/^--([\w-]+)(?: (.*))?$/m', $arguments, $matches);
-            $this->assertSame(['model', 'max-turns', 'restricted', 'strict-mcp-config', 'tools', 'permission-mode', 'add-dir', 'append-system-prompt-file', ...($kind === 'review' ? ['json-schema'] : [])], $matches[1], $kind);
+            $this->assertSame(['model', 'max-turns', 'restricted', 'strict-mcp-config', 'tools', 'disallowedTools', 'disable-slash-commands', 'permission-mode', 'add-dir', 'append-system-prompt-file', ...($kind === 'review' ? ['json-schema'] : [])], $matches[1], $kind);
             $this->assertSame("\"{$tools}\"", $matches[2][4], $kind);
+            // The server for artifacts comes with Claude Code, and --strict-mcp-config leaves it on.
+            $this->assertStringContainsString('mcp__*,Artifact', $matches[2][5], $kind);
         }
     }
 
@@ -161,6 +164,67 @@ class DependencyWorkflowTest extends TestCase
         $this->assertSame(['release.sh'], $creators, 'only one script makes a release tag');
     }
 
+    /** Attack test B: the review compares with a real installation. That runs no code of a package, and no key is near. */
+    public function test_a_run_of_main_installs_packages_only_to_look_at_them(): void
+    {
+        $scripts = dirname(__DIR__, 2).'/ci/dependencies';
+        foreach ((array) glob("{$scripts}/*.sh") as $file) {
+            $name = basename((string) $file);
+            $text = (string) preg_replace('/^\s*#.*$/m', '', (string) file_get_contents((string) $file));
+            if (in_array($name, ['mechanical.sh', 'build-develop.sh', 'selftest.sh'], true)) {
+                continue; // have runs of their own, or no network
+            }
+            $this->assertDoesNotMatchRegularExpression('/\bnpx\b|vendor\/bin|\bartisan\b|npm (run|exec)/', $text, $name);
+            preg_match_all('/^.*("\$COMPOSER" (install|update)|"\$NPM" (ci|update|install)).*$/m', $text, $lines);
+            foreach ($lines[0] as $line) {
+                $this->assertStringContainsString(str_contains($line, 'COMPOSER"') ? '--no-scripts --no-plugins' : '--ignore-scripts', $line, $name);
+            }
+        }
+        $sources = $this->jobs()['dependency-cycle/sources'];
+        $this->assertArrayNotHasKey('environment', $sources);
+        $this->assertStringNotContainsString('secrets.', Yaml::dump($sources, 10));
+        // The same programs as in the build of a release decide what is installed.
+        foreach ($this->steps($sources) as $step) {
+            if (str_contains($this->text($step, 'uses'), 'setup-node@')) {
+                $this->assertStringContainsString('node-version: "'.$this->text($step, 'with', 'node-version').'"', $this->file('release'));
+                $this->assertStringContainsString('FROM node:'.$this->text($step, 'with', 'node-version').'-slim', (string) file_get_contents(dirname(__DIR__, 3).'/Dockerfile'));
+            }
+        }
+    }
+
+    /** What is built for others is built without the tools, and code of packages gets no network. */
+    public function test_a_build_has_no_network_when_code_of_packages_runs(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $manifest = (array) json_decode((string) file_get_contents("{$root}/package.json"), true);
+        $this->assertArrayHasKey('vite', (array) ($manifest['dependencies'] ?? []), 'the scripts take vite as the sign that the tools are apart');
+        $builds = ['build-develop.sh' => (string) file_get_contents("{$root}/tests/ci/dependencies/build-develop.sh")];
+        foreach (['release' => 'package', 'ci' => 'installer'] as $file => $job) {
+            foreach ($this->steps((array) (((array) ($this->workflow($file)['jobs'] ?? []))[$job] ?? [])) as $step) {
+                if (str_contains($this->text($step, 'run'), 'npm ci')) {
+                    $builds[$file] = $this->text($step, 'run');
+                }
+            }
+        }
+        $this->assertCount(3, $builds);
+        foreach ($builds as $name => $text) {
+            $this->assertStringContainsString('--no-scripts --no-plugins', $text, $name);
+            $this->assertStringContainsString('--omit=dev', $text, $name);
+            $text = (string) preg_replace('/^\s*#.*$/m', '', $text);
+            $outside = (string) preg_replace(["/offline\.sh bash -euo pipefail -c '[^']*'/", '/offline\.sh php artisan .*/'], '', $text);
+            $this->assertStringContainsString('npm run build', $text, $name);
+            $this->assertDoesNotMatchRegularExpression('/npm run|php artisan/', $outside, "{$name}: only without a network");
+        }
+        $image = (string) file_get_contents("{$root}/Dockerfile");
+        $this->assertStringContainsString('npm ci --omit=dev --ignore-scripts', $image);
+        $this->assertDoesNotMatchRegularExpression('/^RUN (?!--network=none).*(npm run|php artisan)/m', $image);
+        $this->assertStringNotContainsString('laravel-vite-plugin/fonts', (string) file_get_contents("{$root}/vite.config.js"), 'fonts from another server would be part of a signed release');
+        $wrapper = (string) file_get_contents("{$root}/tests/ci/offline.sh");
+        foreach (['unshare --net', '--no-new-privs', '--clear-groups', '--bounding-set=-all', 'env -i'] as $part) {
+            $this->assertStringContainsString($part, $wrapper);
+        }
+    }
+
     public function test_claude_starts_only_for_dependabot(): void
     {
         $jobs = $this->jobs();
@@ -173,6 +237,16 @@ class DependencyWorkflowTest extends TestCase
             }
         }
         $this->assertFalse(((array) ($jobs['dependency-updates/main']['with'] ?? []))['ai'] ?? null);
+        // Whether packages may be read without Dependabot is said once, and never opens the way to a repair.
+        $this->assertSame('${{ steps.sources.outputs.ai }}', $this->text($jobs['dependency-cycle/sources'], 'outputs', 'ai'));
+        $places = [];
+        foreach ((array) glob(dirname(__DIR__, 2).'/ci/dependencies/*.sh') as $file) {
+            if (str_contains((string) file_get_contents((string) $file), 'REVIEW_WITHOUT_DEPENDABOT')) {
+                $places[] = basename((string) $file);
+            }
+        }
+        $this->assertSame(['lib.sh', 'sources.sh'], $places);
+        $this->assertStringContainsString("\nexport REVIEW_WITHOUT_DEPENDABOT=no\n", (string) file_get_contents(dirname(__DIR__, 2).'/ci/dependencies/lib.sh'));
         $this->assertStringContainsString("needs.main.outputs.dependabot == 'true'", $this->text($jobs['dependency-updates/develop'], 'with', 'ai'));
     }
 

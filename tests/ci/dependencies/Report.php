@@ -91,7 +91,7 @@ final class Report
         }
         $updates = array_map(
             fn (array $c): string => '- '.PullRequests::plain(Json::string($c, 'name')).' '.PullRequests::plain(Json::string($c, 'from')).' → '.PullRequests::plain(Json::string($c, 'to')),
-            array_filter(Json::rows($result, 'updates'), fn (array $c): bool => Json::string($c, 'code') !== 'elsewhere'),
+            array_filter(Json::rows($result, 'updates'), fn (array $c): bool => ! Json::isTrue($c, 'platform')),
         );
         $text .= $updates === [] ? '' : '<details><summary>'.count($updates)." packages</summary>\n\n".implode("\n", $updates)."\n\n</details>\n\n";
         $unread = array_map(fn (string $o): string => '- '.self::line($o), Json::strings($result, 'unread'));
@@ -107,7 +107,7 @@ final class Report
             'ready' => 'ready',
             'merged' => 'published',
             'suspicious' => 'stopped, something in the packages needs an explanation',
-            'unreviewed' => 'stopped, the packages were not read completely',
+            'unreviewed' => 'stopped, somebody has to read the packages',
             'blocked' => 'stopped, needs a decision',
             'unpublished' => 'the last release is not finished',
         ][$state] ?? 'stopped, the checks stay red';

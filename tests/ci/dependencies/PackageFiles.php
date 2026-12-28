@@ -26,7 +26,9 @@ use SplFileInfo;
  * before; its readable lines are shown, and of the long ones every place where the search finds something that is new or stands in other
  * surroundings than before.
  *
- * @phpstan-type Facts array{files: list<array{id: string, path: string, look: list<string>}>, notes: list<string>, unread: list<string>, stop: list<string>}
+ * Facts: "stop" ends a release unless the package is only a tool; "broken" – nobody knows for sure what is in it – always does.
+ *
+ * @phpstan-type Facts array{files: list<array{id: string, path: string, look: list<string>}>, notes: list<string>, unread: list<string>, stop: list<string>, broken: list<string>}
  */
 final class PackageFiles
 {
@@ -42,7 +44,7 @@ final class PackageFiles
     {
         $old = self::tree("{$dir}/old");
         $new = self::tree("{$dir}/new");
-        $facts = ['files' => [], 'notes' => [], 'unread' => [], 'stop' => []];
+        $facts = ['files' => [], 'notes' => [], 'unread' => [], 'stop' => [], 'broken' => []];
         $left = ['data' => 0, 'comments' => 0, 'pictures' => 0, 'texts' => 0];
         $tools = [];
         $refuse = function (string $path, string $what) use (&$facts, &$tools, $role): void {

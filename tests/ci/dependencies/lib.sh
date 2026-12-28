@@ -4,9 +4,13 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 R=${GITHUB_REPOSITORY:-kasmin-org/kasmin}
 export BRANCHES=automation/dependencies # every branch of the automation begins with it
+# May Claude read packages (never repair anything) when no pull request of Dependabot started the run? "no": the pull request then waits for a
+# maintainer. This is the only place that decides it (sources.sh hands it on as "ai").
+export REVIEW_WITHOUT_DEPENDABOT=no
 # The issue that stops all publishing until a person closes it (report.sh, gate.sh).
 export HALTED="Dependency automation is halted: a failure without a reason"
-tool() { php -d memory_limit=1G "$here/run.php" "$@"; }
+# LIMIT=<seconds> in front of it: for what comes from outside and could be made to take forever.
+tool() { ${LIMIT:+timeout -k 5 "$LIMIT"} php -d memory_limit=1G -d display_errors=stderr "$here/run.php" "$@"; }
 stop() { echo "::error::$1"; [ -z "${REASONS:-}" ] || echo "$1" >> "$REASONS"; exit 1; }
 output() { echo "$1=$2" >> "${GITHUB_OUTPUT:-/dev/stdout}"; }
 is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }

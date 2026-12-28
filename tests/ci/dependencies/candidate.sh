@@ -24,7 +24,7 @@ merged="" version="" exempt_composer=() exempt_npm=() pins=()
 finish() { # finish <state>
   state=$1
   if [ ! -s "$out/candidate.patch" ]; then : > "$out/candidate.patch"; fi
-  tool changes "$out/old" . > "$out/updates.json"
+  tool updates "$out/old" . > "$out/updates.json"
   jq -n --arg target "$target" --arg state "$state" --arg base "$base" --arg merged "$merged" --arg version "$version" --rawfile reasons "$out/reasons" \
     --slurpfile notices "$out/notices.json" --slurpfile updates "$out/updates.json" --slurpfile closed "$out/closed.json" --slurpfile remaining "$out/after.json" --slurpfile chosen "$out/chosen.json" \
     '{target: $target, state: $state, base: $base, merged: $merged, version: $version, reasons: ($reasons | split("\n") | map(select(. != ""))),

@@ -30,11 +30,11 @@ final class SourceReview
     /**
      * @param  list<Prepared>  $packages
      * @param  string  $own  the repair of Kasmin's own code, without the baseline of PHPStan
-     * @return array{sessions: list<array<string, string>>, stop: list<string>, look: list<string>, unread: list<string>} sessions: file name => content; look: what somebody has to judge
+     * @return array{sessions: list<array<string, string>>, stop: list<string>, look: list<string>, unread: list<string>, code: list<string>} sessions: file name => content; look: what somebody has to judge; code: the packages in which something changed that can run
      */
     public static function build(array $packages, string $own): array
     {
-        $stop = $look = $unread = $pieces = [];
+        $stop = $look = $unread = $code = $pieces = [];
         foreach (self::split(PackageFiles::wrap($own)) as $i => $text) {
             $pieces[] = ['needed' => true, 'name' => 'kasmin-own-changes-'.($i + 1), 'title' => "The repair of Kasmin's own code", 'about' => '', 'text' => $text];
         }
@@ -49,7 +49,11 @@ final class SourceReview
                     $stop[] = "{$title}: ".self::line($reason);
                 }
             }
+            array_push($stop, ...array_map(fn (string $b): string => "{$title}: ".self::line($b), $facts['broken']));
             array_push($unread, ...array_map(fn (string $u): string => "{$title}: ".self::line($u), $facts['unread']));
+            if ($change['code'] !== 'elsewhere' && ($facts['files'] !== [] || $facts['unread'] !== [] || $change['code'] === 'missing')) {
+                $code[] = $title;
+            }
             if ($change['role'] !== 'tool') {
                 array_push($look, ...array_map(fn (string $l): string => "{$title}: ".self::line($l), $change['look']));
                 foreach ($facts['files'] as $file) {
@@ -109,7 +113,7 @@ final class SourceReview
             $sessions[$n][$file] = $piece['text'];
         }
 
-        return ['sessions' => array_values($sessions), 'stop' => $stop, 'look' => $look, 'unread' => $unread];
+        return ['sessions' => array_values($sessions), 'stop' => $stop, 'look' => $look, 'unread' => $unread, 'code' => $code];
     }
 
     /** @param Prepared $package */

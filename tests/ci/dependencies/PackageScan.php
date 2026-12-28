@@ -41,7 +41,8 @@ final class PackageScan
     private const array HIDDEN = [
         'a function name put together from parts' => '/\(\s*[\'"]\w*[\'"]\s*\.\s*[\'"]\w*[\'"][^()]*\)\s*\(|\bchr\s*\(\s*\d+\s*\)\s*\.\s*chr\s*\(\s*\d+\s*\)\s*\.\s*chr/i',
         'decoded text is run' => '/\b(eval|assert|create_function|include|require)(_once)?\s*\(?\s*@?(base64_decode|gzinflate|gzuncompress|gzdecode|str_rot13|hex2bin|strrev|pack|file_get_contents\s*\(\s*[\'"]https?:)/i',
-        'a text of escaped characters' => '/(\\\\x[0-9a-fA-F]{2}){12,}/',
+        // Letters and signs written as numbers. Tables of other bytes (\x80 …) are ordinary in packages for texts: only a hint.
+        'a text of escaped characters' => '/(\\\\x[2-7][0-9a-fA-F]){12,}/',
     ];
 
     /** @var array<string, int> */

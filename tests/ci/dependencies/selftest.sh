@@ -10,7 +10,7 @@ git config --global user.name x; git config --global user.email x@example.org; g
 git config --global "url.$dir/remote.git.insteadOf" "https://github.com/o/r.git"
 git init -q --bare remote.git; git clone -q remote.git work 2> /dev/null; cd work
 echo '{"packages":[{"name":"a/b","version":"1.0","dist":{"url":"u1"}}],"packages-dev":[]}' > composer.lock
-echo '{"packages":{}}' > package-lock.json; echo 0.1.0 > VERSION; mkdir -p lang/en tests/Feature/Lists app; echo old > lang/en/a.php; echo x > app/A.php
+echo '{"packages":{}}' > package-lock.json; echo '{}' | tee package.json > composer.json; echo 0.1.0 > VERSION; mkdir -p lang/en tests/Feature/Lists app; echo old > lang/en/a.php; echo x > app/A.php
 printf 'parameters:\n\tignoreErrors:\n' > phpstan-baseline.neon
 printf '# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-01-01\n\n[Unreleased]: https://github.com/o/r/compare/v0.1.0...develop\n' > CHANGELOG.md
 git add -A; git commit -qm first; git push -q origin HEAD:main; base=$(git rev-parse HEAD)
@@ -32,7 +32,10 @@ file="$FAKE/$method $(tr '/?&=%' '_____' <<< "$address")"
 [ -f "$file" ] || { echo "no answer for $method $address" >&2; exit 1; }
 if [[ "$(head -c1 "$file")" =~ [\{\[] ]]; then jq -r "$jq" "$file"; else cat "$file"; fi
 GH
-chmod +x ../bin/gh
+# Composer and npm only say what they would install (plan.sh); attack/archives.sh plays that with the real ones.
+printf '#!/bin/sh\necho "Package operations: 1 install, 0 updates, 0 removals"; echo "  - Installing a/b (1.0)"\n' > ../bin/composer
+printf '#!/bin/sh\necho "{\\"added\\": 0}"\n' > ../bin/npm; printf '#!/bin/sh\ncat > /dev/null\n' > ../bin/node
+chmod +x ../bin/*
 answer() { printf '%s' "$2" > "$FAKE/$(tr '/?&=%' '_____' <<< "$1" | sed 's/_/ /')"; } # answer "METHOD/address" <text>
 expect() { [ "$1" = "$2" ] || { echo "expected: $2"; echo "got:      $1"; exit 1; }; }
 value() { grep "^$1=" "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2-; }
@@ -40,9 +43,9 @@ answer 'GET/users/robot%5Bbot%5D' '{"id":7}'
 answer 'POST/repos/o/r/pulls' '{"number":5}'
 
 # The candidate of candidate.sh, committed by the app.
-mkdir ../old; cp composer.lock package-lock.json ../old/; echo '[]' > ../closed.json; echo '{}' > package.json
+mkdir ../old; cp composer.lock package-lock.json ../old/; echo '[]' > ../closed.json
 sed -i 's/1\.0/1.1/; s/u1/u2/' composer.lock
-php "$here/run.php" release . 2026-02-02 ../old ../closed.json > /dev/null; rm package.json
+php "$here/run.php" release . 2026-02-02 ../old ../closed.json > /dev/null
 expect "$(cat VERSION)" 0.1.1
 git diff --binary --no-renames > ../candidate.patch; git reset -q --hard
 mkdir ../facts; jq -n --arg b "$base" '{target: "main", state: "ready", base: $b, merged: "", version: "0.1.1", dependabot: true, notices: [], reasons: [], updates: [], closed: [], remaining: [], left: []}' > ../facts/result.json
@@ -68,7 +71,7 @@ if "$here/start-repair.sh" ../hidden.patch > /dev/null 2>&1; then echo "Claude w
 git checkout -qf "$sha"; git reset -q --hard
 "$here/apply-repair.sh" automation/dependencies-main-1 /dev/null ../good.patch > /dev/null
 fixed=$(value sha); expect "$(git -C ../remote.git show automation/dependencies-main-1:lang/en/a.php)" new
-"$here/changes.sh" ../facts/result.json "$sha" ../changes; expect "$(jq -r '.[].name' ../changes/changes.json)" a/b; grep -q '^+new' ../changes/own.patch
+"$here/changes.sh" ../facts/result.json "$sha" ../changes > /dev/null; expect "$(jq -r '.[].name' ../changes/changes.json)" a/b; grep -q '^+new' ../changes/own.patch
 git checkout -q "$sha"
 
 # The CI: red with logs, then green.
@@ -100,7 +103,7 @@ archive ../hidden.patch ok; if prepare true; then echo "a hidden change of the a
 answer "$runs" '{"workflow_runs":[{"name":"CI","id":9,"status":"completed","conclusion":"success"}]}'
 
 # The release: refused when main has moved, a newer release exists or a session said stop, else merged and tagged.
-jq -n --arg c "$fixed" '{commit: $c, sessions: [["000-overview.txt", "a.txt"]], stop: [], look: [], unread: ["x: not read"]}' > ../facts/input.json
+jq -n --arg c "$fixed" '{commit: $c, sessions: [["000-overview.txt", "a.txt"]], stop: [], look: [], unread: ["x: not read"], code: ["a/b"]}' > ../facts/input.json
 export AI=true VERDICT_1='{"verdict":"ok","read":["000-overview.txt","a.txt"],"summary":"","reasons":[]}'
 pull=$(jq -nc --arg s "$fixed" '{state:"open",base:{ref:"main"},head:{sha:$s,ref:"automation/dependencies-main-1",repo:{full_name:"o/r"}}}')
 answer 'GET/repos/o/r/pulls/5' "$pull"; answer 'GET/repos/o/r/commits/main' "{\"sha\":\"$sha\"}"
@@ -117,6 +120,7 @@ if "$here/release.sh" main ../facts 5 "$fixed" > /dev/null; then echo "released 
 answer 'GET/repos/o/r/releases/latest' '{"tag_name":"v0.1.0"}'
 if VERDICT_1='{"verdict":"stop","read":[],"summary":"bad","reasons":[]}' "$here/release.sh" main ../facts 5 "$fixed" > /dev/null; then echo "released against the verdict"; exit 1; fi
 if VERDICT_1='' "$here/release.sh" main ../facts 5 "$fixed" > /dev/null; then echo "released without a verdict"; exit 1; fi
+if AI=false "$here/release.sh" main ../facts 5 "$fixed" > /dev/null; then echo "released code nobody has read"; exit 1; fi
 if COUNTS_FIRST='10 50 1' COUNTS_LAST='10 49 1' "$here/release.sh" main ../facts 5 "$fixed" > /dev/null; then echo "released with fewer assertions"; exit 1; fi
 if grep -q 'PUT' "$FAKE/sent.log"; then echo "merged too early"; exit 1; fi
 answer 'GET/repos/o/r/releases/latest' '{"tag_name":"v0.1.0"}'

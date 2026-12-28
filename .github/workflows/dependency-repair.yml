@@ -78,6 +78,9 @@ jobs:
       patch: ${{ steps.upload.outputs.artifact-id }}
     env:
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+      # No page on claude.ai and no connector of the account: nothing to send something out with.
+      CLAUDE_CODE_DISABLE_ARTIFACT: "1"
+      ENABLE_CLAUDEAI_MCP_SERVERS: "false"
     steps:
       - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:

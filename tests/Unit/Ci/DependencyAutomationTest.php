@@ -141,7 +141,7 @@ class DependencyAutomationTest extends TestCase
     {
         $entry = fn (array $change = []): array => ['packages' => [array_replace([
             'name' => 'a/b', 'version' => '1.0.0', 'type' => 'library', 'source' => ['url' => 'https://github.com/a/b.git'],
-            'dist' => ['url' => 'https://api.github.com/repos/a/b/zipball/abc', 'reference' => 'abc'], 'autoload' => ['files' => ['a.php']], 'extra' => ['branch-alias' => ['dev-main' => '1.x-dev']],
+            'dist' => ['type' => 'zip', 'url' => 'https://api.github.com/repos/a/b/zipball/abc', 'reference' => 'abc'], 'autoload' => ['files' => ['a.php']], 'extra' => ['branch-alias' => ['dev-main' => '1.x-dev']],
         ], $change)]];
         $stops = fn (array $change): string => implode('; ', Locks::changes('composer', $entry(), $entry($change))[0]['stop'] ?? []);
         $this->assertSame('', $stops(['version' => '1.1.0', 'extra' => ['branch-alias' => ['dev-main' => '2.x-dev']]]));
@@ -154,10 +154,9 @@ class DependencyAutomationTest extends TestCase
         $this->assertNotSame([], Locks::changes('composer', $entry(), $entry(['extra' => ['laravel' => ['providers' => ['X']]]]))[0]['look']);
         $this->assertSame('missing', Locks::changes('composer', $entry(), $entry(['dist' => []]))[0]['code']);
         $this->assertSame('none', Locks::changes('composer', [], $entry(['type' => 'metapackage', 'dist' => []]))[0]['code']);
-        $npm = fn (array $package): array => ['packages' => ['' => ['devDependencies' => ['vite' => '1', 'typescript' => '1']], 'node_modules/vite' => ['version' => '1', 'dependencies' => ['deep' => '1']] + $package, 'node_modules/typescript' => ['version' => '1'], 'node_modules/deep' => ['version' => '1', 'cpu' => ['arm64']]]];
+        $this->assertStringContainsString('in an unusual way', $stops(['dist' => ['type' => 'zip', 'url' => 'https://api.github.com/repos/a/b/zipball/abc', 'reference' => 'abc', 'mirrors' => [['url' => 'https://evil.example/%package%.zip', 'preferred' => true]]]]));
+        $npm = fn (array $package): array => ['packages' => ['' => ['dependencies' => ['vite' => '1']], 'node_modules/vite' => ['version' => '1'] + $package]];
         $good = ['resolved' => 'https://registry.npmjs.org/vite/-/vite-1.tgz', 'integrity' => 'sha512-x'];
-        $changes = array_column(Locks::changes('npm', [], $npm($good)), null, 'name');
-        $this->assertSame(['build', 'tool', 'build', 'elsewhere'], [$changes['vite']['role'], $changes['typescript']['role'], $changes['deep']['role'], $changes['deep']['code']]);
         foreach ([['resolved' => 'https://evil.example/x.tgz'] + $good, ['integrity' => ''] + $good, ['hasInstallScript' => true] + $good] as $bad) {
             $this->assertNotSame([], Locks::changes('npm', $npm($good), $npm($bad))[0]['stop']);
         }
@@ -220,7 +219,7 @@ class DependencyAutomationTest extends TestCase
     public function test_the_changelog_of_a_release(): void
     {
         $old = "# Changelog\n\n## [Unreleased]\n\n### Fixed\n\n- A thing.\n\n## [0.1.0] - 2026-01-01\n\n- Old.\n\n[Unreleased]: https://github.com/o/r/compare/v0.1.0...develop\n[0.1.0]: https://github.com/o/r/releases/tag/v0.1.0\n";
-        $change = fn (string $manager, string $name, string $to): array => ['manager' => $manager, 'name' => $name, 'from' => '1', 'to' => $to, 'old_url' => '', 'new_url' => '', 'old_integrity' => '', 'new_integrity' => '', 'role' => 'installed', 'code' => 'archive', 'stop' => [], 'look' => [], 'repository' => '', 'tag' => '', 'commit' => ''];
+        $change = fn (string $manager, string $name, string $to): array => ['manager' => $manager, 'name' => $name, 'from' => '1', 'to' => $to, 'old_url' => '', 'new_url' => '', 'old_integrity' => '', 'new_integrity' => '', 'role' => 'installed', 'code' => 'archive', 'stop' => [], 'look' => [], 'repository' => '', 'tag' => '', 'commit' => '', 'paths' => [], 'platform' => false];
         $new = ReleaseNotes::release($old, '0.1.1', '2026-02-02', [
             $change('composer', 'filament/a', '5.1'), $change('composer', 'filament/b', '5.1'), $change('composer', 'filament/c', '5.1'), $change('composer', 'twig/twig', '3.2'), $change('npm', 'vite', '8.1'),
         ], [['manager' => 'composer', 'package' => 'twig/twig', 'id' => 'CVE-1', 'severity' => 'high', 'title' => 'CVE-1: Bypass', 'reported' => '']]);
@@ -560,8 +559,8 @@ class DependencyAutomationTest extends TestCase
             $diff = "diff --git a/show/new/00001.txt b/show/new/00001.txt\nnew file mode 100644\n--- /dev/null\n+++ b/show/new/00001.txt\n@@ -0,0 +1,2 @@\n".str_repeat("+some line of code\n", intdiv($size, 19));
 
             return [
-                'change' => ['manager' => 'composer', 'name' => $name, 'from' => '1', 'to' => '2', 'old_url' => '', 'new_url' => '', 'old_integrity' => '', 'new_integrity' => '', 'role' => $role, 'code' => 'archive', 'stop' => [], 'look' => [], 'repository' => '', 'tag' => '', 'commit' => ''],
-                'facts' => ['files' => [['id' => '00001.txt', 'path' => 'src/X.php', 'look' => []]], 'notes' => [], 'unread' => [], 'stop' => []], 'diff' => $diff,
+                'change' => ['manager' => 'composer', 'name' => $name, 'from' => '1', 'to' => '2', 'old_url' => '', 'new_url' => '', 'old_integrity' => '', 'new_integrity' => '', 'role' => $role, 'code' => 'archive', 'stop' => [], 'look' => [], 'repository' => '', 'tag' => '', 'commit' => '', 'paths' => [], 'platform' => false],
+                'facts' => ['files' => [['id' => '00001.txt', 'path' => 'src/X.php', 'look' => []]], 'notes' => [], 'unread' => [], 'stop' => [], 'broken' => []], 'diff' => $diff,
             ];
         };
         $review = SourceReview::build([$package('a/large', 500_000, 'installed'), $package('b/tool', 500_000, 'tool'), $package('c/small', 100, 'installed')], $this->patch('lang/a.php', ['+own']));
@@ -594,13 +593,19 @@ class DependencyAutomationTest extends TestCase
         $this->assertStringContainsString('withheld', Verdict::decide(['{"verdict":"stop","read":[],"reasons":[{"package":"a","file":"b","why":"sk-ant-oat01-'.str_repeat('a', 40).'"}]}'], $files)['reasons'][0]);
     }
 
-    public function test_without_dependabot_only_what_the_programs_find_harmless_goes_on(): void
+    public function test_without_a_reader_no_code_goes_on(): void
     {
-        $input = ['sessions' => [['a.txt']], 'stop' => [], 'look' => [], 'unread' => []];
+        $input = ['sessions' => [['a.txt']], 'stop' => [], 'look' => [], 'unread' => [], 'code' => []];
         $ok = '{"verdict":"ok","read":["a.txt"],"summary":"","reasons":[]}';
         $this->assertSame('ok', Clearance::decide($input, false, [], '', '')['state']);
         $this->assertSame('unreviewed', Clearance::decide(['look' => ['a/b: opens a connection']] + $input, false, [], '', '')['state']);
         $this->assertSame('suspicious', Clearance::decide(['stop' => ['a/b: hidden code']] + $input, false, [], '', '')['state']);
+        // The scanner alone releases no code, also when it finds nothing (attack test B-03).
+        $alone = Clearance::decide(['code' => ['a/b 1 → 2']] + $input, false, [], '', '');
+        $this->assertSame('unreviewed', $alone['state']);
+        $this->assertStringContainsString('a/b 1 → 2', implode(' ', $alone['reasons']));
+        $this->assertSame('ok', Clearance::decide(['code' => ['a/b 1 → 2']] + $input, true, [$ok], '', '')['state']);
+        $this->assertSame('unreviewed', Clearance::decide(array_diff_key($input, ['code' => 1]), false, [], '', '')['state'], 'nobody says whether code changed');
         $this->assertSame('unreviewed', Clearance::decide([], true, [], '', '')['state']);
         $this->assertSame('unreviewed', Clearance::decide($input, true, ['', ''], '', '')['state']);
         $this->assertSame('ok', Clearance::decide($input, true, [$ok, ''], '10 50 1', '11 50 1')['state']);
@@ -626,7 +631,7 @@ class DependencyAutomationTest extends TestCase
                 $this->assertStringContainsString($argument, $arguments, $kind);
             }
             $this->assertMatchesRegularExpression('/--tools "Read,(Edit,)?Glob,Grep"/', $arguments);
-            $this->assertDoesNotMatchRegularExpression('/allowed-?tools|dangerously|bypass|Bash|Write|Web|permission-mode auto|settings/i', $arguments);
+            $this->assertDoesNotMatchRegularExpression('/(?<!dis)allowed-?tools|dangerously|bypass|Bash|Write|Web|permission-mode auto|settings/i', $arguments);
         }
         $this->assertStringContainsString('Change nothing. An unrepaired update waits for a person', $prompt('repair-system.md'));
         $this->assertStringContainsString('Never weaken a check', $prompt('repair-system.md'));
@@ -679,7 +684,7 @@ class DependencyAutomationTest extends TestCase
         $facts = PackageFiles::prepare($dir, "{$dir}/show", $role);
         $process = new Process(['git', 'diff', '--no-index', '--text', '--no-renames', '--no-ext-diff', '--no-color', '--patience', '-U40', 'show/old', 'show/new'], $dir);
         $process->run();
-        $review = SourceReview::build([['change' => ['manager' => 'npm', 'name' => 'a', 'from' => '1', 'to' => '2', 'old_url' => '', 'new_url' => '', 'old_integrity' => '', 'new_integrity' => '', 'role' => $role, 'code' => 'archive', 'stop' => [], 'look' => [], 'repository' => '', 'tag' => '', 'commit' => ''], 'facts' => $facts, 'diff' => $process->getOutput()]], '');
+        $review = SourceReview::build([['change' => ['manager' => 'npm', 'name' => 'a', 'from' => '1', 'to' => '2', 'old_url' => '', 'new_url' => '', 'old_integrity' => '', 'new_integrity' => '', 'role' => $role, 'code' => 'archive', 'stop' => [], 'look' => [], 'repository' => '', 'tag' => '', 'commit' => '', 'paths' => [], 'platform' => false], 'facts' => $facts, 'diff' => $process->getOutput()]], '');
 
         return implode('', array_merge(...array_map(array_values(...), $review['sessions'])));
     }

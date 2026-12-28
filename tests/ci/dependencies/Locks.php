@@ -9,37 +9,41 @@ namespace KasminCi\Dependencies;
  *
  * "role" says where the code of a package runs: "installed" (part of every installation), "build" (makes the JavaScript and styles
  * of a release), "tool" (only checks and tests). "code" says whether there is an archive to read: "archive", "none" (a package without
- * files, or one inside the archive of another), "elsewhere" (a compiled program for another system than the runners of GitHub) or
- * "missing" (Composer would clone a repository – the review cannot read that).
+ * files, or one inside the archive of another), "elsewhere" (npm does not install it on the runners and in the Docker image) or "missing"
+ * (Composer would clone a repository – the review cannot read that).
+ *
+ * What is installed where is never worked out here: Composer and npm say it themselves (plan.sh, Installation.php), and without their
+ * answer a package counts as installed. Only for the lists people read the marks of the lock file are enough. Plan: what is certainly only a
+ * tool in the old and the new lock file, and what npm leaves out.
  *
  * "stop": what the lock file alone shows and only a person may accept. "repository", "tag" and "commit": to compare the archive with
  * the tag of the repository (sources.sh).
  *
  * @phpstan-type Package array{version: string, url: string, integrity: string, role: 'installed'|'build'|'tool', code: 'archive'|'none'|'elsewhere'|'missing', entry: array<array-key, mixed>}
- * @phpstan-type Change array{manager: string, name: string, from: string, to: string, old_url: string, new_url: string, old_integrity: string, new_integrity: string, role: string, code: string, stop: list<string>, look: list<string>, repository: string, tag: string, commit: string}
+ * @phpstan-type Plan array{composer: array{old: list<string>, new: list<string>}, npm: array{old: list<string>, new: list<string>}, elsewhere: list<string>}
+ * @phpstan-type Change array{manager: string, name: string, from: string, to: string, old_url: string, new_url: string, old_integrity: string, new_integrity: string, role: string, code: string, stop: list<string>, look: list<string>, repository: string, tag: string, commit: string, paths: list<string>, platform: bool}
  */
 final class Locks
 {
-    /** Named in package.json, but no part of "vite build". Everything else package.json names counts as part of the build. */
-    private const array NPM_TOOLS = ['@playwright/test', '@axe-core/playwright', 'typescript', 'concurrently', '@laravel/multiplex'];
-
     private const array ROLES = ['installed', 'build', 'tool'];
 
     /**
      * @param  array<array-key, mixed>  $lock
+     * @param  list<string>|null  $tools  what "composer install --no-dev" leaves out, null = believe the lock file
      * @return array<string, Package>
      */
-    public static function composer(array $lock): array
+    public static function composer(array $lock, ?array $tools = null): array
     {
         $packages = [];
         foreach (['packages' => 'installed', 'packages-dev' => 'tool'] as $key => $role) {
             foreach (Json::rows($lock, $key) as $package) {
                 $url = Json::string($package, 'dist', 'url');
-                $packages[Json::string($package, 'name')] = [
+                $name = Json::string($package, 'name');
+                $packages[$name] = [
                     'version' => ltrim(Json::string($package, 'version'), 'v'),
                     'url' => $url,
                     'integrity' => Json::string($package, 'dist', 'shasum'),
-                    'role' => $role,
+                    'role' => $role === 'tool' && $tools !== null && ! in_array($name, $tools, true) ? 'installed' : $role,
                     'code' => match (true) {
                         Json::string($package, 'type') === 'metapackage' => 'none',
                         $url === '' => 'missing',
@@ -59,12 +63,13 @@ final class Locks
      * JavaScript package itself.
      *
      * @param  array<array-key, mixed>  $lock
+     * @param  list<string>|null  $tools  what "npm ci --omit=dev" leaves out, null = believe the lock file
+     * @param  list<string>  $elsewhere  what npm leaves out on our systems
      * @return array<string, Package>
      */
-    public static function npm(array $lock): array
+    public static function npm(array $lock, ?array $tools = null, array $elsewhere = []): array
     {
         $entries = array_filter(Json::array($lock, 'packages'), is_array(...));
-        $build = self::build($entries);
         $packages = [];
         foreach ($entries as $path => $package) {
             $path = (string) $path;
@@ -76,10 +81,10 @@ final class Locks
                 'version' => Json::string($package, 'version'),
                 'url' => $url,
                 'integrity' => Json::string($package, 'integrity'),
-                'role' => isset($build[$path]) ? 'build' : 'tool',
+                'role' => ($tools === null ? Json::isTrue($package, 'dev') : in_array($path, $tools, true)) ? 'tool' : 'build',
                 'code' => match (true) {
                     Json::isTrue($package, 'inBundle') => 'none',
-                    ! self::here($package) => 'elsewhere',
+                    in_array($path, $elsewhere, true) => 'elsewhere',
                     $url === '' => 'missing',
                     default => 'archive',
                 },
@@ -93,14 +98,22 @@ final class Locks
     /**
      * @param  array<array-key, mixed>  $old
      * @param  array<array-key, mixed>  $new
+     * @param  Plan|null  $plan  needed wherever something is decided; without it the list is only for people
      * @return list<Change>
      */
-    public static function changes(string $manager, array $old, array $new): array
+    public static function changes(string $manager, array $old, array $new, ?array $plan = null): array
     {
-        [$from, $to] = $manager === 'npm' ? [self::npm($old), self::npm($new)] : [self::composer($old), self::composer($new)];
+        [$from, $to] = $manager === 'npm'
+            ? [self::npm($old, $plan['npm']['old'] ?? null), self::npm($new, $plan['npm']['new'] ?? null, $plan['elsewhere'] ?? [])]
+            : [self::composer($old, $plan['composer']['old'] ?? null), self::composer($new, $plan['composer']['new'] ?? null)];
         $changes = [];
         foreach ($to as $key => $package) {
             $before = $from[$key] ?? null;
+            // Of a tool not everything was read. When it becomes part of a release, all of it is new.
+            $risen = $plan !== null && $before !== null && $before['role'] === 'tool' && $package['role'] !== 'tool';
+            if ($risen) {
+                $before = null;
+            }
             // The whole entry counts, not only the version: another archive, checksum or autoload under an old version is a change.
             // Only what describes the package for people is left out.
             $facts = fn (array $entry): array => array_diff_key($entry, array_flip(['time', 'published-time', 'support', 'funding', 'homepage', 'keywords', 'authors', 'description', 'license', 'notification-url', 'deprecated', 'engines', 'peer', 'dev', 'devOptional', 'optional']));
@@ -110,6 +123,24 @@ final class Locks
             $parts = explode('node_modules/', $key);
             $name = $manager === 'npm' ? end($parts) : $key;
             [$stop, $look] = $manager === 'npm' ? self::compareNpm($before['entry'] ?? null, $package['entry']) : self::compareComposer($before['entry'] ?? null, $package['entry']);
+            if ($risen) {
+                $look[] = 'until now only a tool, from now on part of a release';
+            }
+            $programs = array_diff(self::programs($package), $before === null ? [] : self::programs($before));
+            foreach ($manager === 'npm' ? $programs : [] as $program) {
+                foreach ($to as $other => $rival) {
+                    // Both would lie as node_modules/.bin/<name>: which of them "npm run" starts is anybody's guess.
+                    if ($other !== $key && self::level($other) === self::level($key) && in_array($program, self::programs($rival), true)) {
+                        $stop[] = "it brings the program {$program}, which {$other} has as well";
+                    }
+                }
+            }
+            if ($manager === 'npm' && $package['code'] === 'none') {
+                $parent = self::parent($key, $to);
+                if ($parent === null || Json::same($facts($from[$parent]['entry'] ?? []), $facts($to[$parent]['entry']))) {
+                    $stop[] = 'it changed inside of an archive that did not change';
+                }
+            }
             if ($before !== null && $before['version'] === $package['version'] && ($before['url'] !== $package['url'] || $before['integrity'] !== $package['integrity'])) {
                 $stop[] = 'another archive under the same version';
             }
@@ -129,6 +160,8 @@ final class Locks
                 'repository' => preg_match('~^https://github\.com/([\w.-]+/[\w.-]+?)(\.git)?$~D', Json::string($package['entry'], 'source', 'url'), $match) === 1 ? $match[1] : '',
                 'tag' => $manager === 'npm' ? '' : Json::string($package['entry'], 'version'),
                 'commit' => Json::string($package['entry'], 'dist', 'reference'),
+                'paths' => [$key],
+                'platform' => array_intersect_key($package['entry'], ['os' => 1, 'cpu' => 1, 'libc' => 1]) !== [],
             ];
             // The same package at several places is read once, for its most important role.
             $id = "{$name} {$change['from']} {$change['to']} {$change['old_url']} {$change['new_url']}";
@@ -138,6 +171,10 @@ final class Locks
                 if (array_search($known['role'], self::ROLES, true) < array_search($change['role'], self::ROLES, true)) {
                     $change['role'] = $known['role'];
                 }
+                if ($known['code'] === 'archive') {
+                    $change['code'] = 'archive';
+                }
+                $change['paths'] = [...$known['paths'], ...$change['paths']];
             }
             $changes[$id] = $change;
         }
@@ -184,10 +221,14 @@ final class Locks
         if ($old !== null && Json::string($before, 'source', 'url') !== $source) {
             $stop[] = 'it comes from another repository: '.Json::first($source, 'none').' instead of '.Json::first(Json::string($before, 'source', 'url'), 'none');
         }
+        $odd = array_diff_key(Json::array($new, 'dist'), ['type' => 1, 'url' => 1, 'reference' => 1, 'shasum' => 1]);
+        if (($dist !== '' && Json::string($new, 'dist', 'type') !== 'zip') || $odd !== [] || isset($new['transport-options'])) {
+            $stop[] = 'Composer would load its archive in an unusual way (dist: '.implode(', ', array_map(strval(...), array_keys(Json::array($new, 'dist')))).')';
+        }
         if ($dist !== '' && ! str_contains($dist, Json::first(Json::string($new, 'dist', 'reference'), '?'))) {
             $stop[] = 'its archive is not addressed by the commit of the lock file';
         }
-        foreach (['autoload', 'include-path', 'target-dir', 'extra'] as $key) {
+        foreach (['autoload', 'include-path', 'target-dir', 'extra', 'replace', 'provide'] as $key) {
             $value = fn (array $entry): array => $key === 'extra' ? array_diff_key(Json::array($entry, 'extra'), ['branch-alias' => 1, 'branch-version' => 1]) : (array) ($entry[$key] ?? []);
             if ($value($before) !== $value($new)) {
                 $look[] = "lock file, {$key}: ".json_encode($value($before), JSON_UNESCAPED_SLASHES).' → '.json_encode($value($new), JSON_UNESCAPED_SLASHES);
@@ -219,7 +260,7 @@ final class Locks
             $stop[] = 'the lock file has no checksum for it';
         }
         $programs = array_diff(array_map(strval(...), array_keys((array) ($new['bin'] ?? []))), array_map(strval(...), array_keys((array) ($old['bin'] ?? []))));
-        if ($old !== null && $programs !== []) {
+        if ($programs !== []) {
             $look[] = 'new programs: '.implode(', ', $programs);
         }
 
@@ -227,57 +268,33 @@ final class Locks
     }
 
     /**
-     * Does npm install the package on the runners and in the Docker image (Linux, x64, glibc)?
-     *
-     * @param  array<array-key, mixed>  $package
+     * @param  Package  $package
+     * @return list<string>
      */
-    private static function here(array $package): bool
+    private static function programs(array $package): array
     {
-        foreach (['os' => 'linux', 'cpu' => 'x64', 'libc' => 'glibc'] as $key => $value) {
-            $allowed = Json::strings($package, $key);
-            $named = array_filter($allowed, fn (string $a): bool => ! str_starts_with($a, '!'));
-            if (in_array("!{$value}", $allowed, true) || ($named !== [] && ! in_array($value, $named, true))) {
-                return false;
-            }
-        }
+        return array_map(strval(...), array_keys((array) ($package['entry']['bin'] ?? [])));
+    }
 
-        return true;
+    private static function level(string $path): string
+    {
+        return substr($path, 0, (int) strrpos($path, 'node_modules/'));
     }
 
     /**
-     * Everything "vite build" may load: what package.json names, without the tools, and all it needs.
+     * The package whose archive a bundled one comes in.
      *
-     * @param  array<array-key, array<array-key, mixed>>  $entries
-     * @return array<string, true>
+     * @param  array<string, Package>  $packages
      */
-    private static function build(array $entries): array
+    private static function parent(string $path, array $packages): ?string
     {
-        $needs = fn (array $package, string ...$keys): array => array_map(strval(...), array_keys(array_merge(...array_map(fn (string $k): array => Json::array($package, $k), $keys))));
-        $open = array_map(
-            fn (string $name): array => ['', $name],
-            array_values(array_diff($needs($entries[''] ?? [], 'dependencies', 'devDependencies', 'optionalDependencies'), self::NPM_TOOLS)),
-        );
-        $found = [];
-        while ($open !== []) {
-            [$base, $name] = array_pop($open);
-            // As Node looks for a package: in the own folder first, then in those above.
-            while (true) {
-                $path = ($base === '' ? '' : $base.'/')."node_modules/{$name}";
-                if (isset($entries[$path]) || $base === '') {
-                    break;
-                }
-                $cut = strrpos($base, '/node_modules/');
-                $base = $cut === false ? '' : substr($base, 0, $cut);
-            }
-            if (! isset($entries[$path]) || isset($found[$path])) {
-                continue;
-            }
-            $found[$path] = true;
-            foreach ($needs($entries[$path], 'dependencies', 'optionalDependencies', 'peerDependencies') as $next) {
-                $open[] = [$path, $next];
+        while (($cut = strrpos($path, '/node_modules/')) !== false) {
+            $path = substr($path, 0, $cut);
+            if (isset($packages[$path]) && $packages[$path]['code'] !== 'none') {
+                return $path;
             }
         }
 
-        return $found;
+        return null;
     }
 }

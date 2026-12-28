@@ -3,6 +3,8 @@
 --restricted
 --strict-mcp-config
 --tools "Read,Glob,Grep"
+--disallowedTools "mcp__*,Artifact"
+--disable-slash-commands
 --permission-mode default
 --add-dir "@@DATA@@"
 --append-system-prompt-file "@@SYSTEM@@"

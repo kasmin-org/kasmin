@@ -11,7 +11,7 @@ a patch version – without a maintainer. This page explains what happens, what 
 | Versions | resolved anew by Composer and npm, only the lock files change | the same, after merging `main` |
 | Test | one pull request with everything together, full CI | the same |
 | Red CI | at most two rounds of repair | the same |
-| Review | scanner, then Claude reads the changed source of the packages | the same, without what the release has already |
+| Review | scanner, comparison with a real installation, then Claude reads the changed source of the packages | the same, without what the release has already |
 | Green | merged, tagged as the next patch version, published | merged; `dev-develop` is built anew |
 
 All pull requests of a night go into **one** release. Updates often need each other: one alone stays red because another one closes the
@@ -29,8 +29,12 @@ Dependabot. A name proves nothing on GitHub, so everything has to fit (`PullRequ
 repository, every commit made by that account and signed by GitHub, and only files that hold versions. Everything else is ignored and named
 in the summary. Even from a real one only the names of the packages are used, never its text or code.
 
-An advisory without such a pull request starts no AI. The scripts resolve it alone; it is released when the CI is green at once and the
-scanner finds nothing to look at. Otherwise a maintainer gets a message.
+An advisory without such a pull request starts no AI. The scripts resolve and test it, but **code of a package is never released because the
+scanner alone found nothing**: a scanner knows patterns, not intentions. The finished pull request waits, and a maintainer gets a message:
+read and merge it yourself and set the tag, or wait – once Dependabot proposes the update, the next night reviews it.
+
+One line in `tests/ci/dependencies/lib.sh` changes that: `REVIEW_WITHOUT_DEPENDABOT=yes` lets Claude **read** in such a run as well. It never
+starts a repair.
 
 ## Young versions wait
 
@@ -56,6 +60,25 @@ one, is refused: whether the test or the package is right is a question for a pe
 must run as before, and no more may be skipped.
 
 ## Review
+
+### What is read is what gets installed
+
+Two programs can read one archive in two ways, and an entry of a lock file can be understood in two ways. Whoever builds such a thing shows
+the review one package and installs another. So nothing here works out what Composer and npm would do:
+
+1. **They say it themselves** (`plan.sh`): what they would install, with the tools and without, and which packages npm's own check refuses on
+   our systems. Without a clear answer a package counts as part of a release. The packages for the build stand under `dependencies` in
+   `package.json`, the tools under `devDependencies`, and every build uses `npm ci --omit=dev`.
+2. **Only unambiguous archives are unpacked** (`Archive.php`). Refused are bytes that belong to nothing, a name twice (also in other
+   letters), two statements about one file, links in packages of npm, names that lead out of the folder, and archives that are too large
+   (400 MB, 30 000 files, a hundred times their size). It happens before Composer or npm gets them.
+3. **Both really install** the new versions (`installed.sh`; no script, no plugin, no code of a package runs), and every file is compared with
+   what the review was shown (`Installation.php`). One file more, less or other stops the release.
+
+A tool that becomes part of a release is read as if it were new. What goes wrong with one package – too large, damaged, too slow – is a
+reason that names it: the release stops, and the next night runs as usual.
+
+### Scanner and sessions
 
 The scanner (`Locks.php`, `PackageFiles.php`, `PackageScan.php`) stops by itself when no judgement is needed: a moved tag, a wrong checksum,
 another repository, a new file loaded in every request, a new plugin, program or installation script, compiled programs, symbolic links,
@@ -88,12 +111,29 @@ maintainer takes over.
 | Verdicts are outputs of their job, artifacts are fetched by number. A missing or odd verdict counts as a stop. | `Verdict.php`, `Clearance.php` |
 | The release job checks everything again: commit, verdicts, CI, `main` unmoved, next patch version, allowed files. | `release.sh` |
 | Nothing that is released comes out of a cache. | `cache-mode: none`, `ci.yml` |
+| What the review was shown is compared with a real installation. | `sources.sh`, `Installation.php` |
+| When code of packages runs in a build, everything is loaded and the network is closed. | `tests/ci/offline.sh`, `Dockerfile` |
 | A failure no script explains halts all publishing until a person closes its issue. | `finish.sh`, `gate.sh` |
 | What leaves a job with a key is searched for that key, also encoded, turned round or taken apart. | `Secrets.php` |
 | Titles of strangers are never repeated, and no text from outside becomes a link or a mention. | `PullRequests.php`, `Report.php` |
 
 These rules are the answer to a real attack: in February 2026 the project Cline released a foreign version because the title of an issue
 steered its AI, whose run could write a cache the nightly release read. The tests go through that chain over **all** workflows.
+
+**What the signature of a release says:** the workflow built the package from this commit of `main`. The build runs code of packages, and what
+comes out is signed as it is. The signature does not say that the packages are harmless – that is the task of the review before. The closed
+network keeps such code from loading or sending anything; it does not keep it from changing the result.
+
+**Where we still judge ourselves**, and not the program that installs:
+
+- *What can run.* The scanner says by name and content which files are code (`PackageFiles.php`). In doubt a file is shown.
+- *Which part of a lock file entry matters* (`Locks.php`): new files loaded in every request, programs, plugins, another source.
+- *How to read an archive.* Our reader is stricter than all others, but the text the review sees comes from it. The comparison with the real
+  installation covers the versions of Composer and npm on the computer of the job. The image takes its own from `composer:2` and `node:24`;
+  they may be some days older or newer.
+- *The old version* is only unpacked, not installed. When it cannot be read for sure, everything counts as new.
+- *The release installs once more.* npm checks every archive against the lock file. Composer does not: the ZIP of GitHub has no checksum, it is
+  addressed by the commit.
 
 **What remains:** a malicious version that is older than three days, passes all tests and looks harmless to scanner and review would be
 released. The pull request and the message list what nobody read completely. And no search finds a key that is described in words ("s as in
@@ -160,5 +200,5 @@ Write down which key you revoke (time of creation, fingerprint) before you do it
 ## Changing the scripts
 
 `tests/ci/dependencies/` holds the decisions in PHP classes and one shell script per step. `selftest.sh` plays the way from the
-candidate to the release with an invented GitHub. `attack/` plays hostile packages, logs and prompts against the real prompts and searches
+candidate to the release with an invented GitHub. `attack/archives.sh` plays hostile archives against the real Composer and npm. `attack/` plays hostile packages, logs and prompts against the real prompts and searches
 everything that comes out for decoys. The tests: `php artisan test tests/Unit/Ci`.

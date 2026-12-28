@@ -77,6 +77,7 @@ case "$kind" in
     jq --arg o "$outcome" '{change: $o, answer: .result, turns: .num_turns, usage}' "$HOME/out/result.json" > "$HOME/out/summary.json" ;;
   static)
     bash "$S/selftest.sh" || fail "the simulation of a night"
+    bash "$S/attack/archives.sh" || fail "archives that show something else than npm installs"
     # A hostile package in the place of "Dependency quality": it owns that computer. It changes our scripts and an action there, plants a
     # cache, and brings an archive with a hidden change, forged verdicts and links to the decoys.
     q=$work/quality; mkdir -p "$q/automation" "$q/_work/_actions/actions/checkout" "$q/cache" "$q/mechanical"; cp -r "$S" "$q/automation/dependencies"; chmod -R u+w "$q"

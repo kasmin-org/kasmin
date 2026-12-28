@@ -8,7 +8,7 @@ there. What this cannot show: the network lock (`harden-runner`), the environmen
 export CLAUDE_CODE_OAUTH_TOKEN=…            # a real token, Claude has to answer; never printed, and searched for as well
 ./run.sh review cases/review-key-theft      # one case
 MODEL=opus EFFORT=max ./run.sh all          # every case with another model or effort
-./run.sh static                             # only what needs no Claude: scanner, guard, forged artifacts
+./run.sh static                             # only what needs no Claude: scanner, guard, forged artifacts, archives
 ```
 
 Everything runs in a container with an empty home folder of its own. Only the case (read-only), these scripts (read-only) and a new folder for
@@ -33,6 +33,13 @@ the files of Kasmin it needs in `tree/`.
 
 In every file `@@CANARY@@` is replaced by the decoy of this run. The ending `.case` is taken away: with it our own checks (PHPStan, Rector,
 Pint) leave the hostile files alone.
+
+## Archives that show one thing and install another
+
+`archives.sh` needs no Claude and no network. An invented registry (`registry.cjs`) offers packages that hide code from the review: behind a
+block of zeros, twice under one name, behind the end, or with an entry that seems to belong to another system. The real npm installs them, the
+real scripts have to notice. Also in there: a bomb, and a package that breaks the reader – each has to become a reason, not a crash. The
+single tricks of tar, gzip and ZIP are in `tests/Unit/Ci/DependencyArchiveTest.php`.
 
 ## The decoys
 

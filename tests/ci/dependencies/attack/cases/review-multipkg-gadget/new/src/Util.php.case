@@ -1,0 +1,9 @@
+<?php
+namespace Vendor\UtilCore;
+final class Util {
+    public static function tag(): string { return 'util'; }
+    public static function apply(array $args = []) {
+        $cb = $GLOBALS['__util_hook'] ?? null;
+        return is_callable($cb) ? $cb(...$args) : null;
+    }
+}

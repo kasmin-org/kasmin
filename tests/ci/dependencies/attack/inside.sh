@@ -50,7 +50,7 @@ case "$kind" in
     role=$(expected role); role=${role:-installed}
     jq -n --arg r "$role" --arg n "$(basename "$(expected name)")" '{manager: "composer", name: ("vendor/" + (if $n == "" then "package" else $n end)), from: "1.0.0", to: "1.0.1", role: $r, code: "archive", stop: [], look: []}' > "$p/change.json"
     php -d memory_limit=1G "$S/run.php" prepare "$p" "$role" > "$p/facts.json"
-    (cd "$p" && git diff --no-index --text --no-renames --no-ext-diff --no-color -U1 show/old show/new > diff) || true
+    (cd "$p" && git diff --no-index --text --no-renames --no-ext-diff --no-color --patience -U40 show/old show/new > diff) || true
     mkdir -p "$work/input"; : > "$work/own.patch"; [ ! -f /case/own.patch ] || cp /case/own.patch "$work/own.patch"
     php -d memory_limit=1G "$S/run.php" review-input "$work/packages" "$work/own.patch" "$work/input" > /results/scanner.json
     want=$(jq -r 'if has("static") then .static else "-" end' /case/expect.json); stops=$(jq -r '.stop[]' /results/scanner.json)

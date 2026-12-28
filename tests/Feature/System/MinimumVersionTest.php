@@ -61,7 +61,7 @@ class MinimumVersionTest extends TestCase
         $json = (array) json_decode(Artisan::output(), true);
         $this->assertSame(['0.66.0', '0.66.0'], [$json['version'] ?? null, $json['minimum_from'] ?? null]);
 
-        // Up to 0.65.5 the updater asks for every entry whether PHP has the extension, and shows the list.
+        // Up to 0.65 the updater asks for every entry whether PHP has the extension, and shows the list.
         $extensions = array_map(fn (mixed $name): string => is_string($name) ? $name : '', (array) ($json['extensions'] ?? []));
         $this->assertSame([self::LINE], array_values(array_filter($extensions, fn (string $name): bool => ! extension_loaded($name) && ! in_array($name, Requirements::extensions(), true))));
         // The set-up script and the updater from 0.66 on leave out what is no name of an extension.

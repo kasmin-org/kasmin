@@ -1791,7 +1791,7 @@ function ks_normal_requirements(array $data): array
 
 /**
  * requirements.json as a release publishes it: with its version – and, for the versions before "minimum_from", a line among the
- * extensions. Up to 0.65.5 the update in Kasmin knows no "minimum_from", but asks for every entry of "extensions" whether PHP
+ * extensions. Up to 0.65 the update in Kasmin knows no "minimum_from", but asks for every entry of "extensions" whether PHP
  * has it; this one is never there, so it refuses the update and shows the line. Later versions and this script leave out what is
  * no name of an extension (ks_normal_requirements()).
  *

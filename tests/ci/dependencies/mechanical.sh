@@ -6,9 +6,9 @@
 out=$1; mkdir -p "$out"
 composer install --no-interaction --prefer-dist --no-progress > "$out/composer.log" 2>&1 || { tail -30 "$out/composer.log" > "$out/quality.txt"; : > "$out/mechanical.patch"; output quality red; exit 0; }
 stan() { vendor/bin/phpstan analyse --no-progress --memory-limit=2G "$@"; }
-vendor/bin/pint > /dev/null || true
+vendor/bin/pint --parallel > /dev/null || true
 vendor/bin/rector process --no-progress-bar --no-diffs > /dev/null || true
-vendor/bin/pint > /dev/null || true
+vendor/bin/pint --parallel > /dev/null || true
 if ! stan > "$out/stan.txt" 2>&1; then
   cp phpstan-baseline.neon "$out/old.neon"
   stan --generate-baseline=phpstan-baseline.neon --allow-empty-baseline > /dev/null 2>&1 || true
@@ -22,10 +22,11 @@ check() { # check <name> <command …>
   quality=red; echo "$name: red"; { echo "Check: $name"; tool excerpt "$out/check.log"; } >> "$out/quality.txt"
 }
 : > "$out/quality.txt"
-check "code style (Pint)" vendor/bin/pint --test
+check "code style (Pint)" vendor/bin/pint --test --parallel
 check "static analysis (PHPStan)" stan
 check "Rector" vendor/bin/rector --dry-run --no-progress-bar
 check "composer audit" composer audit
 tool secrets "$out/quality.txt" || echo "withheld" > "$out/quality.txt"
-git add -A; git diff --cached --binary --no-renames HEAD > "$out/mechanical.patch"
+# Only files the repository has: the programs leave files of their own (storage/framework).
+git add -u; git diff --cached --binary --no-renames HEAD > "$out/mechanical.patch"
 output quality "$quality"

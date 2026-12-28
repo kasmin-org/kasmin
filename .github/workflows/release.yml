@@ -27,6 +27,9 @@ on:
     tags: ["v*.*.*"]
   workflow_dispatch:
 
+# Neither reads nor writes the cache another run could have filled (ci.yml, "cache-mode").
+cache-mode: none
+
 permissions:
   contents: read
 

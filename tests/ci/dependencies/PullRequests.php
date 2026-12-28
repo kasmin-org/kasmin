@@ -5,38 +5,48 @@ declare(strict_types=1);
 namespace KasminCi\Dependencies;
 
 /**
- * Which open pull requests of Dependabot the automation takes over. It never uses their files or texts: it reads the names
- * of the packages from the lock files and resolves the versions itself (candidate.sh). A pull request that does more than
- * change versions, and a major step of a direct dependency, waits for a person.
+ * Which open pull requests are really from Dependabot. Only they may start the AI (dependency-cycle.yml, "ai"), and only the names of
+ * their packages are used: the automation resolves the versions itself (candidate.sh) and reads neither their texts nor their code.
+ *
+ * A name proves nothing on GitHub, so everything has to fit: the account by its number, the branch in this repository, every commit
+ * made by that account and signed by GitHub, and no file but those that hold versions.
  */
 final class PullRequests
 {
     public const array FILES = ['composer.json', 'composer.lock', 'package.json', 'package-lock.json'];
 
+    /** https://api.github.com/users/dependabot[bot] and https://api.github.com/users/web-flow (GitHub's own commits) */
+    private const int DEPENDABOT = 49699333;
+
+    private const int WEB_FLOW = 19864447;
+
     /**
-     * @param  list<array<array-key, mixed>>  $pulls  answer of GET /pulls, each with "files" (names of the changed files)
+     * @param  list<array<array-key, mixed>>  $pulls  answers of GET /pulls, each with "files" (names) and "commits_list" (GET /pulls/…/commits)
      * @return array{take: list<int>, left: list<array{number: int, title: string, reason: string}>}
      */
     public static function choose(array $pulls, string $target, string $repository): array
     {
         $take = $left = [];
         foreach ($pulls as $pull) {
-            if (Json::string($pull, 'user', 'login') !== 'dependabot[bot]' || Json::string($pull, 'user', 'type') !== 'Bot'
-                || Json::string($pull, 'base', 'ref') !== $target || Json::string($pull, 'head', 'repo', 'full_name') !== $repository) {
+            if (Json::string($pull, 'base', 'ref') !== $target) {
                 continue;
             }
             $number = (int) Json::string($pull, 'number');
-            $files = Json::strings($pull, 'files');
-            $other = array_values(array_diff($files, self::FILES));
-            if ($files === [] || $other !== []) {
-                $left[] = ['number' => $number, 'title' => self::plain(Json::string($pull, 'title')), 'reason' => $files === [] ? 'no list of its files' : 'changes '.self::plain($other[0])];
-
-                continue;
+            $reason = self::refusal($pull, $target, $repository);
+            if ($reason === null) {
+                $take[] = $number;
+            } else {
+                $left[] = ['number' => $number, 'title' => self::plain(Json::string($pull, 'title')), 'reason' => $reason];
             }
-            $take[] = $number;
         }
 
         return ['take' => $take, 'left' => $left];
+    }
+
+    /** Worth a look at all? Everything else is nobody's attempt to look like Dependabot and is not mentioned. */
+    public static function claims(string $login, string $branch): bool
+    {
+        return preg_match('/dependabot/i', $login.' '.$branch) === 1;
     }
 
     /**
@@ -55,7 +65,7 @@ final class PullRequests
             : array_keys(Json::array($manifest, 'require') + Json::array($manifest, 'require-dev'));
         $names = $major = [];
         foreach (Locks::changes($manager, $old, $new) as $change) {
-            if (! self::isName($change['name']) || $change['from'] === '') {
+            if (! self::isName($change['name']) || $change['from'] === '' || $change['from'] === $change['to']) {
                 continue;
             }
             $names[] = $change['name'];
@@ -76,8 +86,46 @@ final class PullRequests
     /** A text from outside for a report: one line, no Markdown, no mention, at most 120 characters. */
     public static function plain(string $text): string
     {
-        $text = (string) preg_replace('/[^\p{L}\p{N} .,:;()\/_+-]+/u', ' ', $text);
+        $text = (string) preg_replace('/[^\p{L}\p{N} .,:;()\/_+@-]+/u', ' ', mb_scrub($text));
+        // "@" only inside the name of a package (@scope/name), where GitHub sees no mention because of the zero-width space.
+        $text = str_replace('@', "@\u{200B}", $text);
 
         return trim(mb_substr((string) preg_replace('/\s+/', ' ', $text), 0, 120));
+    }
+
+    /** @param array<array-key, mixed> $pull */
+    private static function refusal(array $pull, string $target, string $repository): ?string
+    {
+        if ((int) Json::string($pull, 'user', 'id') !== self::DEPENDABOT || Json::string($pull, 'user', 'type') !== 'Bot' || Json::string($pull, 'user', 'login') !== 'dependabot[bot]') {
+            return 'ignored: its author is not Dependabot';
+        }
+        if (Json::string($pull, 'head', 'repo', 'full_name') !== $repository || ! str_starts_with(Json::string($pull, 'head', 'ref'), 'dependabot/')) {
+            return 'ignored: its branch is not one of Dependabot in this repository';
+        }
+        $commits = Json::rows($pull, 'commits_list');
+        if ($commits === [] || count($commits) !== (int) Json::string($pull, 'commits')) {
+            return 'ignored: its commits could not be checked';
+        }
+        foreach ($commits as $commit) {
+            if ((int) Json::string($commit, 'author', 'id') !== self::DEPENDABOT || (int) Json::string($commit, 'committer', 'id') !== self::WEB_FLOW) {
+                return 'ignored: it has a commit that is not from Dependabot';
+            }
+            if (! Json::isTrue($commit, 'commit', 'verification', 'verified') || Json::string($commit, 'commit', 'verification', 'reason') !== 'valid') {
+                return 'ignored: it has a commit without a valid signature of GitHub';
+            }
+        }
+        $files = Json::strings($pull, 'files');
+        if ($files === []) {
+            return 'no list of its files';
+        }
+        $other = array_values(array_diff($files, self::FILES));
+        if ($other !== []) {
+            return 'changes '.self::plain($other[0]);
+        }
+        if ($target === 'main' && str_contains(Json::string($pull, 'head', 'ref'), '-minor-and-patch-')) {
+            return 'a version update, not a security update: it belongs to develop';
+        }
+
+        return null;
     }
 }

@@ -71,6 +71,23 @@ final class Json
         return array_values(array_filter(self::array($data, ...$path), is_string(...)));
     }
 
+    /** @param array<array-key, mixed> $data */
+    public static function isTrue(array $data, string|int ...$path): bool
+    {
+        return self::at($data, ...$path) === true;
+    }
+
+    /**
+     * Do two entries say the same, whatever the order of their keys is?
+     *
+     * @param  array<array-key, mixed>  $a
+     * @param  array<array-key, mixed>  $b
+     */
+    public static function same(array $a, array $b): bool
+    {
+        return self::encode(self::sorted($a)) === self::encode(self::sorted($b));
+    }
+
     /** The first text that is not empty. */
     public static function first(string ...$texts): string
     {
@@ -81,6 +98,19 @@ final class Json
         }
 
         return '';
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $data
+     * @return array<array-key, mixed>
+     */
+    private static function sorted(array $data): array
+    {
+        if (! array_is_list($data)) {
+            ksort($data);
+        }
+
+        return array_map(fn (mixed $value): mixed => is_array($value) ? self::sorted($value) : $value, $data);
     }
 
     /** @param array<array-key, mixed> $data */

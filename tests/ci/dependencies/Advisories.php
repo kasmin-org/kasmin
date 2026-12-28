@@ -7,7 +7,7 @@ namespace KasminCi\Dependencies;
 /**
  * The answers of "composer audit --format=json" and "npm audit --json" in one form.
  *
- * @phpstan-type Advisory array{manager: string, package: string, id: string, severity: string, title: string}
+ * @phpstan-type Advisory array{manager: string, package: string, id: string, severity: string, title: string, reported: string}
  */
 final class Advisories
 {
@@ -28,6 +28,7 @@ final class Advisories
                         'id' => Json::first(Json::string($entry, 'cve'), self::ghsa($entry), Json::string($entry, 'advisoryId'), 'malware'),
                         'severity' => Json::first($severity, Json::string($entry, 'severity'), 'high'), // unknown is not harmless
                         'title' => PullRequests::plain(Json::first(Json::string($entry, 'title'), Json::string($entry, 'reason'))),
+                        'reported' => Json::string($entry, 'reportedAt'),
                     ];
                 }
             }
@@ -52,6 +53,7 @@ final class Advisories
                     'id' => basename(Json::string($via, 'url')),
                     'severity' => $severity === 'moderate' ? 'medium' : $severity,
                     'title' => PullRequests::plain(Json::string($via, 'title')),
+                    'reported' => '',
                 ];
             }
         }

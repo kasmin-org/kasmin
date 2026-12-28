@@ -7,40 +7,51 @@ namespace KasminCi\Dependencies;
 use RuntimeException;
 
 /**
- * What a change made by a machine may contain. Every patch of the automation passes here before the job with the write token
- * applies it – the patch comes from a job that ran code of the packages or from Claude and is not trusted.
+ * What a change made by a machine may contain. The scripts never check the patch they are given: they apply it to an empty index and
+ * check what git itself says has changed (lib.sh, checked_patch) – a patch can be written so that a reader sees less than git does.
+ *
+ * candidate   the resolved versions (candidate.sh), and for develop the files main has changed
+ * mechanical  code style, Rector and the baseline of PHPStan, made by programs of the packages
+ * claude      the repair of Claude
+ * repair      both together
  */
 final class Guard
 {
-    /** Files the resolution of the packages (candidate.sh) may change. */
+    /** Only the first step changes these: a repair that could touch composer.lock could bring in any package. */
     private const string CANDIDATE = '~^(composer\.lock|package-lock\.json|VERSION|CHANGELOG\.md)$~D';
 
-    private const string REPAIR = '~^(app|lang|resources|tests|database/(factories|seeders))/[A-Za-z0-9_./-]+$~D';
+    private const string BASELINE = 'phpstan-baseline.neon';
 
     /**
-     * Never changed by a repair: what installs, updates, verifies or releases Kasmin, starts programs, decides about logins and
-     * rights, holds the rules of the checks, or is this automation itself. The list above leaves out configuration, routes and
-     * migrations as a whole (an installation cannot take a wrong migration back).
+     * What a repair may change: pages, lists, texts and the tests of the modules. A list of what is allowed, so that a new part of
+     * Kasmin is closed until somebody opens it. Not in it on purpose: models, money, mail, people, API, console, middleware, routes,
+     * configuration, migrations, everything in app/Support/System – such a repair needs a person.
      */
-    private const string FORBIDDEN = '~^(
-        app/Support/System/
-        | app/Support/Install/
-        | app/Console/Commands/(Release|Upgrade|Install|Container|LoginLink)
-        | app/Http/Controllers/(System/|Auth/|Install)
-        | app/Http/Middleware/ | app/Policies/ | app/Providers/
-        | tests/ci/ | tests/e2e/ | tests/docker/ | tests/zap/ | tests/Unit/Ci/ | tests/Webhoster/ | tests/TestCase\.php
-        | tests/[^/]+$
-        | tests/.*(Signature|SetupScript|Updater|SelfUpdate|Permission|Security)[A-Za-z]*\.php
-    )~x';
+    public const array ALLOWED = [
+        'app/Filament/Pages/', 'app/Filament/Resources/', 'app/Filament/Widgets/',
+        'app/Support/Calendar/', 'app/Support/Events/', 'app/Support/Lists/', 'app/Support/Reports/', 'app/Support/View/',
+        'lang/', 'resources/css/', 'resources/js/', 'resources/views/components/', 'resources/views/filament/', 'resources/views/livewire/', 'resources/views/pdf/',
+        'tests/Feature/Accounting/', 'tests/Feature/Automations/', 'tests/Feature/Events/', 'tests/Feature/Finance/', 'tests/Feature/Forms/', 'tests/Feature/Import/',
+        'tests/Feature/Lists/', 'tests/Feature/Mail/', 'tests/Feature/People/', 'tests/Feature/Reports/', 'tests/Feature/Scenario/', 'tests/Unit/Accounting/', 'tests/Unit/Mail/',
+    ];
+
+    /** Within the allowed folders: whatever its name says is about logins, rights, keys, privacy or updates. */
+    private const string SENSITIVE = '/auth|login|logon|role|permission|access|token|password|secret|guard|security|signature|crypt|backup|webhook|privacy|consent|audit|update|release|install|setup|cron|upload|api|mailaccount|outgoingpayment/i';
+
+    /** Lines about rights, raw SQL, raw HTML, files and programs: neither written nor taken away by a repair. */
+    private const string LINES = '/\b(can[A-Z]\w*|authorize\w*|policy|hasRole|hasAbility|abort(_if|_unless)?|middleware|withoutGlobalScopes?|withoutMiddleware|actingAs)\s*\(|\bGate::|->(can|cannot|allows|denies)\s*\(|\bDB::(raw|statement|unprepared)|\b\w+Raw\s*\(|\{!!|HtmlString|\b(eval|exec|shell_exec|system|passthru|proc_open|popen|file_put_contents|unlink|getenv|env)\s*\(|\bProcess::|\bHttp::|\bStorage::|@php\b/';
 
     private const int MAX_FILES = 40;
 
     private const int MAX_LINES = 800;
 
+    private const int MAX_BYTES = 200_000;
+
     /**
-     * What is wrong with the patch; an empty list means it may be applied.
+     * What is wrong with the change; an empty list means it may be applied.
      *
-     * @param  'candidate'|'mechanical'|'claude'|'release'  $kind  release: everything a pull request of the automation may contain
+     * @param  string  $patch  made by git ("git diff --cached --binary --no-renames"), never the one that was handed over
+     * @param  'candidate'|'mechanical'|'claude'|'repair'|'release'  $kind  release: everything a pull request of the automation may contain
      * @param  list<string>  $also  further files a candidate may change (merging main into develop)
      * @return list<string>
      */
@@ -52,68 +63,113 @@ final class Guard
             return [$e->getMessage()];
         }
         $problems = self::secrets($patch) ? ['the change contains something that looks like an access key'] : [];
-        $lines = $removed = $added = 0;
+        $lines = $bytes = $checks = $tests = 0;
         foreach ($files as $file) {
             $path = $file['path'];
-            $allowed = match (true) {
-                in_array($kind, ['candidate', 'release'], true) && preg_match(self::CANDIDATE, $path) === 1 => true,
-                $kind === 'candidate' => in_array($path, $also, true) && ! str_starts_with($path, '.github/'),
-                $path === 'phpstan-baseline.neon' => $kind !== 'claude',
-                default => preg_match(self::REPAIR, $path) === 1 && ! str_contains($path, '..') && preg_match(self::FORBIDDEN, $path) !== 1,
-            };
-            if (! $allowed) {
-                $problems[] = "{$path} must not be changed automatically";
-            }
-            $merged = $kind === 'candidate' && preg_match(self::CANDIDATE, $path) !== 1; // comes from main as it is
-            if ($merged) {
+            if (in_array($kind, ['candidate', 'release'], true) && preg_match(self::CANDIDATE, $path) === 1) {
+                if ($file['deleted'] || $file['binary'] || $file['mode']) {
+                    $problems[] = "{$path} must stay an ordinary file";
+                }
+
                 continue;
             }
-            if ($file['deleted']) {
-                $problems[] = "{$path} must not be deleted";
+            if ($kind === 'candidate') {
+                if (! in_array($path, $also, true) || str_starts_with($path, '.github/')) {
+                    $problems[] = "{$path} must not be changed automatically";
+                }
+
+                continue; // comes from main as it is
             }
-            if ($file['binary'] || $file['mode']) {
-                $problems[] = "{$path}: binary files and file modes must not be changed";
+            if ($file['deleted'] || $file['binary'] || $file['mode']) {
+                $problems[] = "{$path}: a repair deletes no file and changes no binary file and no mode";
             }
-            if ($path !== 'phpstan-baseline.neon' && preg_match(self::CANDIDATE, $path) !== 1) {
-                $lines += count($file['added']) + count($file['removed']);
+            if ($path === self::BASELINE) {
+                if ($kind === 'claude') {
+                    $problems[] = "{$path} must not be changed automatically"; // only by the program, checked by Baseline
+                }
+
+                continue;
             }
-            if (str_starts_with($path, 'tests/')) {
-                $added += self::tests($file['added']);
-                $removed += self::tests($file['removed']);
+            if (! self::allowed($path)) {
+                $problems[] = "{$path} must not be changed automatically";
             }
-            if (preg_grep('/markTest(Skipped|Incomplete)|#\[(Ignore|DoesNotPerform|RequiresPhp|RequiresMethod)|@phpstan-ignore(?!\s+[a-z])|@codeCoverageIgnore/', $file['added']) !== []) {
-                $problems[] = "{$path}: a test is skipped or a check switched off";
+            $changed = [...$file['added'], ...$file['removed']];
+            $lines += count($changed);
+            $bytes += array_sum(array_map(strlen(...), $changed));
+            if (preg_grep(self::LINES, $changed) !== [] && ! str_starts_with($path, 'tests/')) {
+                $problems[] = "{$path}: a line about rights, raw SQL or HTML, files or programs";
+            }
+            if (preg_grep('/@phpstan-ignore|@codeCoverageIgnore|noRector/i', $file['added']) !== []) {
+                $problems[] = "{$path}: a check is switched off";
             }
             if (preg_grep('/^(<{7}|>{7}) /', $file['added']) !== []) {
                 $problems[] = "{$path}: conflict markers of git";
             }
+            if (str_starts_with($path, 'tests/')) {
+                // PHP does not care about upper and lower case in the names of methods.
+                if (preg_grep('/markTest(Skipped|Incomplete)|#\[\s*\\\\?([\w\\\\]*\\\\)?(Ignore|DoesNotPerform|Requires|Group|WithoutErrorHandler)|expectNotToPerformAssertions|^\s*(return\s*;|exit\b|die\b)|withoutExceptionHandling|if\s*\(\s*(false|0|null)\b/i', $file['added']) !== []) {
+                    $problems[] = "{$path}: a test is skipped or ends early";
+                }
+                $checks += self::count('/(->|::)(assert|expect|should)\w*\s*\(/i', $file['added']) - self::count('/(->|::)(assert|expect|should)\w*\s*\(/i', $file['removed']);
+                $tests += self::count('/\bfunction\s+test_?\w|#\[\s*\\\\?([\w\\\\]*\\\\)?(Test|DataProvider)\b/i', $file['added']) - self::count('/\bfunction\s+test_?\w|#\[\s*\\\\?([\w\\\\]*\\\\)?(Test|DataProvider)\b/i', $file['removed']);
+            }
         }
-        if ($removed > $added) {
-            $problems[] = 'tests are removed';
+        if ($checks < 0 || $tests < 0) {
+            $problems[] = 'tests or their assertions are removed';
         }
-        if (count($files) > self::MAX_FILES && $kind !== 'candidate' || $lines > self::MAX_LINES) {
-            $problems[] = 'the change is too large for an automatic repair ('.count($files)." files, {$lines} lines)";
+        if ($kind !== 'candidate' && (count($files) > self::MAX_FILES || $lines > self::MAX_LINES || $bytes > self::MAX_BYTES)) {
+            $problems[] = 'the change is too large for an automatic repair ('.count($files)." files, {$lines} lines, ".(int) ($bytes / 1000).' kB)';
         }
 
         return array_values(array_unique($problems));
     }
 
+    public static function allowed(string $path): bool
+    {
+        if (preg_match('~^[A-Za-z0-9_][A-Za-z0-9_./-]*$~D', $path) !== 1 || str_contains($path, '..') || str_contains($path, '/.') || preg_match(self::SENSITIVE, $path) === 1) {
+            return false;
+        }
+
+        return array_filter(self::ALLOWED, fn (string $folder): bool => str_starts_with($path, $folder)) !== [];
+    }
+
     /** Does a text contain an access key? Checked in every patch, log excerpt and text of Claude before it leaves its job. */
     public static function secrets(string $text): bool
     {
+        // Also when somebody has put blanks, line ends or dots between the characters, turned it round or encoded it.
+        $dense = (string) preg_replace('/[\s."\'`,|\\\\]+/', '', $text);
+        $texts = [$text, $dense, strrev($dense)];
+        if (preg_match_all('~[A-Za-z0-9+/_-]{40,}={0,2}~', $dense, $matches) > 0) {
+            foreach (array_slice($matches[0], 0, 2000) as $word) {
+                foreach ([0, 1, 2, 3] as $shift) {
+                    $part = strtr(substr($word, $shift), ['-' => '+', '_' => '/', '=' => '']);
+                    $texts[] = (string) base64_decode(substr($part, 0, strlen($part) - strlen($part) % 4), true);
+                }
+                $texts[] = str_rot13($word);
+            }
+        }
+
+        if (preg_match_all('/[0-9a-f]{40,}/i', $dense, $matches) > 0) {
+            foreach (array_slice($matches[0], 0, 2000) as $word) {
+                foreach ([$word, substr($word, 1)] as $hex) {
+                    $texts[] = (string) hex2bin(substr($hex, 0, strlen($hex) - strlen($hex) % 2));
+                }
+            }
+        }
+
         return preg_match('/
             sk-ant-[a-z0-9]{2,}-?[A-Za-z0-9_-]{16,}         # Anthropic: API keys and OAuth tokens
-            | \bgh[pousr]_[A-Za-z0-9]{30,}                  # GitHub
-            | \bgithub_pat_[A-Za-z0-9_]{30,}
+            | gh[pousr]_[A-Za-z0-9]{30,}                    # GitHub
+            | github_pat_[A-Za-z0-9_]{30,}
             | \bv1\.[0-9a-f]{40}\b                          # GitHub App (old form)
-            | -----BEGIN\ [A-Z ]*PRIVATE\ KEY-----
+            | -----BEGIN\ ?[A-Z ]*PRIVATE\ ?KEY-----
             | \beyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\.   # JSON Web Token
             | \bAKIA[0-9A-Z]{16}\b
-        /x', $text) === 1;
+        /x', implode("\n", $texts)) === 1;
     }
 
     /**
-     * The files of a patch of "git diff --binary".
+     * The files of a patch of git.
      *
      * @return list<array{path: string, deleted: bool, binary: bool, mode: bool, added: list<string>, removed: list<string>}>
      */
@@ -121,33 +177,46 @@ final class Guard
     {
         $files = [];
         $file = null;
-        $hunk = false;
+        $left = [0, 0]; // lines of the current hunk: old, new
         foreach (explode("\n", $patch) as $line) {
-            if (preg_match('~^diff --git (.*)$~D', $line, $match) === 1) {
+            if ($left[0] > 0 || $left[1] > 0) {
+                $sign = $line === '' ? ' ' : $line[0];
+                if ($sign === '\\') {
+                    continue;
+                }
+                if (! in_array($sign, [' ', '+', '-'], true) || $file === null) {
+                    throw new RuntimeException('the patch is damaged');
+                }
+                $left[0] -= $sign === '+' ? 0 : 1;
+                $left[1] -= $sign === '-' ? 0 : 1;
+                if ($sign !== ' ') {
+                    $file[$sign === '+' ? 'added' : 'removed'][] = substr($line, 1);
+                }
+            } elseif (preg_match('~^diff --git (.*)$~D', $line, $match) === 1) {
                 if ($file !== null) {
                     $files[] = $file;
                 }
-                if (preg_match('~^a/(\S+) b/\1$~D', $match[1], $path) !== 1) {
+                if (preg_match('~^a/(.+) b/\1$~D', $match[1], $path) !== 1) {
                     throw new RuntimeException('the patch renames a file or has a file name with special characters');
                 }
                 $file = ['path' => $path[1], 'deleted' => false, 'binary' => false, 'mode' => false, 'added' => [], 'removed' => []];
-                $hunk = false;
             } elseif ($file === null) {
                 if (trim($line) !== '') {
                     throw new RuntimeException('the patch does not begin with a file');
                 }
-            } elseif (str_starts_with($line, '@@ ')) {
-                $hunk = true;
-            } elseif ($hunk && str_starts_with($line, '+')) {
-                $file['added'][] = substr($line, 1);
-            } elseif ($hunk && str_starts_with($line, '-')) {
-                $file['removed'][] = substr($line, 1);
-            } elseif (! $hunk) {
-                $file['deleted'] = $file['deleted'] || str_starts_with($line, 'deleted file');
-                $file['binary'] = $file['binary'] || $line === 'GIT binary patch' || str_starts_with($line, 'Binary files');
-                $file['mode'] = $file['mode'] || str_starts_with($line, 'old mode') || (str_starts_with($line, 'new file mode') && $line !== 'new file mode 100644');
-                if (preg_match('~^(\+\+\+|---) (?:[ab]/)?(\S+)~', $line, $name) === 1 && ! in_array($name[2], ['/dev/null', $file['path']], true)) {
+            } elseif (preg_match('/^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/', $line, $match) === 1) {
+                $left = [(int) (($match[1] ?? '') === '' ? 1 : $match[1]), (int) ($match[2] ?? 1)];
+            } elseif (preg_match('~^(\+\+\+|---) (.*?)\t?$~D', $line, $name) === 1) {
+                if (! in_array($name[2], ['/dev/null', ($name[1] === '---' ? 'a/' : 'b/').$file['path']], true)) {
                     throw new RuntimeException('the patch names a file twice in different ways');
+                }
+            } elseif (preg_match('/^(index|new file mode 100644$|similarity|\\\\ No newline)/', $line) !== 1 && $line !== '') {
+                if (str_starts_with($line, 'deleted file mode')) {
+                    $file['deleted'] = true;
+                } elseif (preg_match('/^(old mode|new mode|new file mode)/', $line) === 1) {
+                    $file['mode'] = true;
+                } else {
+                    $file['binary'] = true; // "GIT binary patch" with its data, "Binary files …", or anything unexpected
                 }
             }
         }
@@ -156,8 +225,8 @@ final class Guard
     }
 
     /** @param list<string> $lines */
-    private static function tests(array $lines): int
+    private static function count(string $pattern, array $lines): int
     {
-        return count((array) preg_grep('/\bfunction test_|#\[Test\]/', $lines));
+        return count((array) preg_grep($pattern, $lines));
     }
 }

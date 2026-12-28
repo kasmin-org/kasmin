@@ -12,57 +12,58 @@ namespace KasminCi\Dependencies;
  */
 final class Report
 {
-    public const string OPEN_TITLE = 'Dependency updates need a maintainer';
-
-    /** States of a cycle that need a person. The others: none, waiting (a young version), ready, merged. */
-    private const array ATTENTION = ['failed', 'suspicious', 'unreviewed', 'blocked'];
+    /** States of a cycle that need a person. The others: none, waiting, ready, merged. */
+    private const array ATTENTION = ['failed', 'suspicious', 'unreviewed', 'blocked', 'unpublished'];
 
     /**
      * @param  list<Result>  $results  result.json of the cycles
      * @param  array<string, string>  $jobs  name of a job => its result in GitHub Actions
-     * @return array{summary: string, attention: string, released: string} Markdown; '' = nothing to say
+     * @param  list<string>  $explained  the failed jobs whose scripts said why
+     * @return array{summary: string, attention: string, released: string, halt: string} Markdown; '' = nothing to say. halt: a failure without a reason, nothing is published until a person has looked
      */
-    public static function compose(array $results, array $jobs, bool $publish, string $run): array
+    public static function compose(array $results, array $jobs, array $explained, bool $publish, string $run): array
     {
-        $summary = $attention = '';
-        $released = '';
+        $summary = $attention = $released = $left = '';
         $trial = $publish ? '' : ' (trial run: nothing is published)';
         foreach ($results as $result) {
             $target = Json::first(PullRequests::plain(Json::string($result, 'target')), '?');
             $state = Json::first(Json::string($result, 'state'), 'failed');
             $text = "### {$target}: ".self::state($state).$trial."\n\n".self::details($result);
             $summary .= $text."\n";
+            $notices = array_map(self::line(...), Json::strings($result, 'notices'));
             if (in_array($state, self::ATTENTION, true)) {
                 $attention .= $text."\n";
+            } elseif ($notices !== []) {
+                $attention .= "### {$target}\n\n- ".implode("\n- ", $notices)."\n\n";
             }
             if ($state === 'merged' && $target === 'main') {
-                $version = Json::string($result, 'version');
+                $version = PullRequests::plain(Json::string($result, 'version'));
                 $released = "Kasmin {$version} is released: https://github.com/kasmin-org/kasmin/releases/tag/v{$version}\n\n".self::details($result);
             }
-        }
-        $left = '';
-        foreach ($results as $result) {
             foreach (Json::rows($result, 'left') as $pull) {
                 $left .= '- #'.(int) Json::string($pull, 'number').' '.PullRequests::plain(Json::string($pull, 'title')).': '.PullRequests::plain(Json::string($pull, 'reason'))."\n";
             }
         }
         if ($left !== '') {
-            $left = "### Left for a maintainer\n\n{$left}\n";
+            $left = "### Pull requests left for a maintainer\n\n{$left}\n";
             $summary .= $left;
             $attention .= $left;
         }
-        $broken = array_keys(array_filter($jobs, fn (string $result): bool => in_array($result, ['failure', 'cancelled'], true)));
+        $halt = '';
+        $broken = array_values(array_diff(array_keys(array_filter($jobs, fn (string $result): bool => in_array($result, ['failure', 'cancelled'], true))), $explained));
         if ($broken !== []) {
-            $text = "### The automation itself failed\n\nJobs: ".implode(', ', $broken).".\n";
+            $text = "### A failure without a reason\n\nJobs: ".implode(', ', $broken).". None of our scripts says why.\n\nThis needs a person and must not simply be tried again: a step that fails without a word, for example the clean-up after a job, "
+                .'can be the trace of an attack (actions changed on the computer of the job, a poisoned cache, a forged artifact). Read the log of the job to its last line. Until this issue is closed the automation only tries and publishes nothing. '
+                ."What to check: docs/development/dependency-automation.md, \"When a key may have leaked\".\n";
             $summary .= $text;
-            $attention .= $text;
+            $halt = "{$text}\nRun: {$run}\n";
         }
         if ($attention !== '') {
-            // Compared without the link to the run and the numbers of the branches: the same trouble gives no second message.
-            $attention .= "\n<!-- content ".substr(hash('sha256', (string) preg_replace('/#\d+ \(automation\)|[0-9a-f]{40}/', '', $attention)), 0, 16)." -->\nRun: {$run}\n";
+            // Compared without the numbers that change every night: the same trouble gives no second message.
+            $attention .= "\n<!-- content ".substr(hash('sha256', (string) preg_replace('/#\d+ \(automation\)|[0-9a-f]{40}|CI \d+/', '', $attention)), 0, 16)." -->\nRun: {$run}\n";
         }
 
-        return ['summary' => Json::first($summary, "Nothing to update.\n"), 'attention' => $attention, 'released' => $released === '' ? '' : $released."\nRun: {$run}\n"];
+        return ['summary' => Json::first($summary, "Nothing to update.\n"), 'attention' => $attention, 'released' => $released === '' ? '' : $released."\nRun: {$run}\n", 'halt' => $halt];
     }
 
     /** The mark of the content, to compare two messages. */
@@ -73,19 +74,6 @@ final class Report
         return $match[1] === [] ? '' : $match[1][count($match[1]) - 1];
     }
 
-    private static function state(string $state): string
-    {
-        return [
-            'none' => 'nothing to update',
-            'waiting' => 'waits, the version that closes the advisory is younger than three days',
-            'ready' => 'ready',
-            'merged' => 'published',
-            'suspicious' => 'stopped, the review of the package sources found something',
-            'unreviewed' => 'stopped, the review of the package sources did not end',
-            'blocked' => 'stopped, needs a decision',
-        ][$state] ?? 'stopped, the checks stay red';
-    }
-
     /** @param Result $result */
     public static function details(array $result): string
     {
@@ -94,22 +82,41 @@ final class Report
         if ($pull > 0) {
             $text .= "Pull request: #{$pull} (automation)\n\n";
         }
-        $reasons = array_map(fn (string $r): string => '- '.self::line($r), Json::strings($result, 'reasons'));
-        $text .= $reasons === [] ? '' : implode("\n", array_slice($reasons, 0, 30))."\n\n";
+        $lines = array_map(fn (string $r): string => '- '.self::line($r), [...Json::strings($result, 'reasons'), ...Json::strings($result, 'notices')]);
+        $text .= $lines === [] ? '' : implode("\n", array_slice($lines, 0, 30))."\n\n";
         foreach (['closed' => 'Advisories closed', 'remaining' => 'Advisories still open'] as $key => $title) {
             $items = array_map(fn (array $a): string => '- '.PullRequests::plain(Json::string($a, 'package')).' '.PullRequests::plain(Json::string($a, 'id')).' ('.PullRequests::plain(Json::string($a, 'severity')).')', Json::rows($result, $key));
             $text .= $items === [] ? '' : "{$title}:\n\n".implode("\n", array_unique($items))."\n\n";
         }
-        $updates = array_map(fn (array $c): string => '- '.PullRequests::plain(Json::string($c, 'name')).' '.PullRequests::plain(Json::string($c, 'from')).' → '.PullRequests::plain(Json::string($c, 'to')), array_filter(Json::rows($result, 'updates'), fn (array $c): bool => ($c['platform'] ?? false) !== true));
+        $updates = array_map(
+            fn (array $c): string => '- '.PullRequests::plain(Json::string($c, 'name')).' '.PullRequests::plain(Json::string($c, 'from')).' → '.PullRequests::plain(Json::string($c, 'to')),
+            array_filter(Json::rows($result, 'updates'), fn (array $c): bool => Json::string($c, 'code') !== 'elsewhere'),
+        );
         $text .= $updates === [] ? '' : '<details><summary>'.count($updates)." packages</summary>\n\n".implode("\n", $updates)."\n\n</details>\n\n";
-        $omitted = Json::strings($result, 'omitted');
+        $unread = array_map(fn (string $o): string => '- '.self::line($o), Json::strings($result, 'unread'));
 
-        return $text.($omitted === [] ? '' : '<details><summary>'.count($omitted)." parts of the packages were not read</summary>\n\n".implode("\n", array_map(fn (string $o): string => '- '.self::line($o), array_slice($omitted, 0, 40)))."\n\n</details>\n\n");
+        return $text.($unread === [] ? '' : '<details><summary>'.count($unread)." parts of the packages were not read completely</summary>\n\n".implode("\n", array_slice($unread, 0, 40))."\n\n</details>\n\n");
+    }
+
+    private static function state(string $state): string
+    {
+        return [
+            'none' => 'nothing to update',
+            'waiting' => 'waits for a version that is old enough',
+            'ready' => 'ready',
+            'merged' => 'published',
+            'suspicious' => 'stopped, something in the packages needs an explanation',
+            'unreviewed' => 'stopped, the packages were not read completely',
+            'blocked' => 'stopped, needs a decision',
+            'unpublished' => 'the last release is not finished',
+        ][$state] ?? 'stopped, the checks stay red';
     }
 
     /** One line of a list, without mentions and HTML. */
     private static function line(string $text): string
     {
-        return Guard::secrets($text) ? 'withheld: it contains something that looks like an access key' : str_replace(['@', '<', '>', "\n", '`'], ['(at)', '(', ')', ' ', "'"], mb_substr($text, 0, 700));
+        $text = (string) preg_replace('/[\p{C}\s]+/u', ' ', mb_scrub($text));
+
+        return Guard::secrets($text) ? 'withheld: it contains something that looks like an access key' : str_replace(['@', '<', '>', '`', '['], ['(at)', '(', ')', "'", '('], mb_substr($text, 0, 700));
     }
 }

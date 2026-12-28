@@ -5,184 +5,159 @@ declare(strict_types=1);
 namespace KasminCi\Dependencies;
 
 /**
- * Prepares what Claude reads to look for back doors: the differences between the old and the new source of every updated
- * package, as plain text files with names of our own. The packages themselves (and a CLAUDE.md in them) never lie in a folder
- * Claude works in. Nothing here runs their code.
+ * Divides what has to be read among the sessions: the changes of every package as text files with names of our own. The packages
+ * themselves (and a CLAUDE.md in them) never lie in a folder Claude works in.
+ *
+ * What is part of an installation or builds its assets is shown completely; when it does not fit into the sessions, the release stops
+ * and says so. Tools for checks and tests get what is left.
  *
  * @phpstan-import-type Change from Locks
+ * @phpstan-import-type Facts from PackageFiles
+ *
+ * @phpstan-type Prepared array{change: Change, facts: Facts, diff: string}
  */
 final class SourceReview
 {
-    /** Bytes of differences per file, package and session; at most MAX_SHARDS sessions read them (they use the subscription). */
-    private const int PER_FILE = 60_000;
+    /** The workflow has as many review jobs (dependency-cycle.yml). A session reads about a third of what its memory holds. */
+    public const int SESSIONS = 9;
+
+    private const int PER_SESSION = 330_000;
+
+    private const int PIECE = 60_000;
+
+    private const int PER_TOOL = 40_000;
 
     /**
-     * The largest share of a package that lets all of them fit: every package is read, the riskiest files of a large one first.
-     * What only builds and tests Kasmin gets a third.
-     */
-    private const array PER_PACKAGE = [250_000, 180_000, 130_000, 100_000, 80_000, 65_000, 50_000, 40_000, 30_000, 20_000, 10_000];
-
-    private const int PER_SHARD = 300_000;
-
-    private const int MAX_SHARDS = 4;
-
-    private const string SKIP = '~(^|/)(tests?|docs?|examples?|\.github|lang|locales?|translations)/|\.(md|rst|txt|po|mo|neon|lock|svg|png|jpe?g|gif|woff2?|map)$|(^|/)(LICENSE|phpunit\.xml|\.gitattributes|\.gitignore)~i';
-
-    /** What a back door usually needs. A finding is a hint for Claude, not a verdict: many of them are harmless. */
-    private const array SUSPICIOUS = [
-        'runs text as code' => '/\b(eval|create_function)\s*\(|new Function\s*\(|\bvm\.runIn/',
-        'starts a program' => '/(?<![>.:\w])(exec|shell_exec|system|passthru|proc_open|popen|pcntl_exec)\s*\(|child_process|\bexecSync\b|\bspawn(Sync)?\s*\(/',
-        'decodes hidden text' => '/\b(base64_decode|gzinflate|gzuncompress|str_rot13|hex2bin|convert_uudecode)\s*\(|\batob\s*\(|Buffer\.from\([^)]*(base64|hex)|String\.fromCharCode/',
-        'long encoded text' => '/[A-Za-z0-9+\/=]{300,}|(\\\\x[0-9a-fA-F]{2}){20,}/',
-        'opens a connection' => '/(?<![>.:\w])(fsockopen|pfsockopen|stream_socket_client|curl_init|socket_connect)\s*\(|\bnew (WebSocket|XMLHttpRequest)\b/',
-        'address in the network' => '~https?://(?!([a-z0-9.-]+\.)?(github\.com|php\.net|laravel\.com|symfony\.com|w3\.org|npmjs\.com|mozilla\.org|ietf\.org)\b)[a-z0-9.-]+~i',
-        'reads the environment or keys' => '/\bgetenv\s*\(|\$_ENV|process\.env|\.ssh\b|\.aws\b|\.npmrc|auth\.json|id_rsa|GITHUB_TOKEN/',
-        'loaded or run at once' => '/^\s*"(files|post-install-cmd|post-update-cmd|post-autoload-dump|preinstall|install|postinstall|prepare)"\s*:/',
-        'includes a changing file' => '/\b(include|require)(_once)?\s*\(?\s*\$/',
-    ];
-
-    /**
-     * @param  list<array{change: Change, diff: string, error: string}>  $packages
-     * @return array{shards: list<array<string, string>>, problems: list<string>, omitted: list<string>} file name => content
+     * @param  list<Prepared>  $packages
+     * @param  string  $own  the repair of Kasmin's own code, without the baseline of PHPStan
+     * @return array{sessions: list<array<string, string>>, stop: list<string>, look: list<string>, unread: list<string>} sessions: file name => content; look: what somebody has to judge
      */
     public static function build(array $packages, string $own): array
     {
-        foreach (self::PER_PACKAGE as $share) {
-            $review = self::share($packages, $own, $share);
-            if ($review['unread'] === 0) {
-                break;
-            }
+        $stop = $look = $unread = $pieces = [];
+        foreach (self::split(PackageFiles::wrap($own)) as $i => $text) {
+            $pieces[] = ['needed' => true, 'name' => 'kasmin-own-changes-'.($i + 1), 'title' => "The repair of Kasmin's own code", 'about' => '', 'text' => $text];
         }
-        unset($review['unread']);
-
-        return $review;
-    }
-
-    /**
-     * @param  list<array{change: Change, diff: string, error: string}>  $packages
-     * @return array{shards: list<array<string, string>>, problems: list<string>, omitted: list<string>, unread: int}
-     */
-    private static function share(array $packages, string $own, int $share): array
-    {
-        $unread = 0;
-        $problems = $omitted = $parts = [];
-        if (trim($own) !== '') {
-            $parts[] = ['name' => 'kasmin-own-changes', 'note' => "Changes to Kasmin's own code by the automatic repair.", 'text' => self::cut($own, self::PER_SHARD - 1000)];
-        }
-        // The packages of an installation first, the small ones before the large ones: so most packages are read completely.
-        usort($packages, fn (array $a, array $b): int => [$a['change']['manager'], $a['change']['dev'], strlen($a['diff']), $a['change']['name']] <=> [$b['change']['manager'], $b['change']['dev'], strlen($b['diff']), $b['change']['name']]);
-        foreach ($packages as ['change' => $change, 'diff' => $diff, 'error' => $error]) {
-            $title = "{$change['name']} ".Json::first($change['from'], 'new')." → {$change['to']}";
-            if ($change['platform']) {
-                $omitted[] = "{$title}: compiled program, cannot be read";
-
-                continue;
+        // The packages of an installation first, the small ones before the large ones.
+        usort($packages, fn (array $a, array $b): int => [self::rank($a), strlen($a['diff']), $a['change']['name']] <=> [self::rank($b), strlen($b['diff']), $b['change']['name']]);
+        foreach ($packages as ['change' => $change, 'facts' => $facts, 'diff' => $diff]) {
+            $title = PullRequests::plain($change['name']).' '.Json::first(PullRequests::plain($change['from']), 'new').' → '.PullRequests::plain($change['to']);
+            foreach ([...$change['stop'], ...$facts['stop']] as $reason) {
+                if ($change['role'] === 'tool') {
+                    $unread[] = "{$title}: ".self::line($reason);
+                } else {
+                    $stop[] = "{$title}: ".self::line($reason);
+                }
             }
-            if ($error !== '') {
-                $problems[] = "{$title}: the source could not be loaded ({$error})";
-
-                continue;
+            array_push($unread, ...array_map(fn (string $u): string => "{$title}: ".self::line($u), $facts['unread']));
+            if ($change['role'] !== 'tool') {
+                array_push($look, ...array_map(fn (string $l): string => "{$title}: ".self::line($l), $change['look']));
+                foreach ($facts['files'] as $file) {
+                    if ($file['look'] !== []) {
+                        $look[] = "{$title}: ".self::line($file['path']).': '.implode(', ', $file['look']);
+                    }
+                }
             }
-            [$text, $note, $left] = self::package($diff, $change['dev'] ? intdiv($share, 3) : $share);
-            $omitted = [...$omitted, ...array_map(fn (string $l): string => "{$title}: {$l}", $left)];
-            $parts[] = ['name' => (string) preg_replace('/[^a-z0-9.]+/i', '_', "{$change['name']}-{$change['to']}"), 'note' => "{$title} ({$change['manager']}".($change['dev'] ? ', development only' : ', part of the installation').")\n{$note}", 'text' => $text];
-        }
-        // Each part into the first session with room; the order above decides what is left out when there is too much.
-        /** @var array<int, array<string, string>> $shards */
-        $shards = [];
-        /** @var array<int, int> $sizes */
-        $sizes = [];
-        foreach ($parts as $i => $part) {
-            $length = strlen($part['text']);
-            $n = 0;
-            while (isset($sizes[$n]) && $sizes[$n] + $length > self::PER_SHARD) {
-                $n++;
-            }
-            if ($n >= self::MAX_SHARDS) {
-                $omitted[] = strtok($part['note'], '
-').': too much for one night, not read';
-                $unread++;
-
-                continue;
-            }
-            $file = sprintf('%03d-%s.diff.txt', $i + 1, $part['name']);
-            $sizes[$n] = ($sizes[$n] ?? 0) + $length;
-            $shards[$n]['000-overview.txt'] = ($shards[$n]['000-overview.txt'] ?? '')."## {$file}
-
-{$part['note']}
-
-";
-            $shards[$n][$file] = $part['text'];
-        }
-
-        return ['shards' => array_values($shards), 'problems' => $problems, 'omitted' => $omitted, 'unread' => $unread];
-    }
-
-    /** @return array{string, string, list<string>}  text, note, what is left out */
-    private static function package(string $diff, int $share): array
-    {
-        $files = $left = $findings = [];
-        $skipped = 0;
-        foreach (array_slice((array) preg_split('/^(?=diff --git )/m', "\n".$diff), 1) as $part) {
-            $part = (string) $part;
-            $path = preg_match('~^(?:\+\+\+ b/new|--- a/old)/(\S+)~m', $part, $match) === 1 || preg_match('~^diff --git a/(?:old|new)/(\S+)~', $part, $match) === 1 ? $match[1] : '?';
-            if (preg_match('/^Binary files|^GIT binary/m', $part) === 1) {
-                if (preg_match('/\.(woff2?|png|jpe?g|gif|ico|webp)$/i', $path) === 1) {
-                    $skipped++;
+            $role = ['installed' => 'part of every installation', 'build' => 'builds the JavaScript and styles of a release', 'tool' => 'only checks and tests Kasmin'][$change['role']] ?? $change['role'];
+            $about = implode("\n", array_map(self::line(...), [...$change['look'], ...$facts['notes'], ...array_map(fn (string $u): string => "Not shown completely: {$u}", $facts['unread'])]));
+            $texts = [];
+            $sections = self::sections($diff);
+            foreach ($facts['files'] as $file) {
+                if (! isset($sections[$file['id']])) {
+                    $stop[] = "{$title}: the change of ".self::line($file['path']).' could not be prepared';
 
                     continue;
                 }
-                $left[] = "{$path} is a binary file";
-
-                continue;
+                $texts[] = ['rank' => $file['look'] === [] ? 1 : 0, 'text' => '=== '.self::line($file['path']).($file['look'] === [] ? '' : ' [the search found: '.implode(', ', $file['look']).']')."\n".$sections[$file['id']]];
             }
-            $hits = [];
-            preg_match_all('/^\+(?!\+\+ )(.*)$/m', $part, $match);
-            $added = $match[1];
-            foreach (self::SUSPICIOUS as $label => $pattern) {
-                $count = count((array) preg_grep($pattern, $added));
-                if ($count > 0) {
-                    $hits[] = "{$label} ({$count})";
+            usort($texts, fn (array $a, array $b): int => $a['rank'] <=> $b['rank']);
+            $text = implode("\n", array_column($texts, 'text'));
+            if ($change['role'] === 'tool' && strlen($text) > self::PER_TOOL) {
+                $unread[] = "{$title}: only the first ".(self::PER_TOOL / 1000).' of '.(int) (strlen($text) / 1000).' kB of the changes';
+                $text = mb_strcut($text, 0, self::PER_TOOL)."\n[the rest is not shown]\n";
+            }
+            $parts = $text === '' ? ["No change that can run.\n"] : self::split($text);
+            foreach ($parts as $i => $part) {
+                $pieces[] = [
+                    'needed' => $change['role'] !== 'tool',
+                    'name' => preg_replace('/[^a-z0-9.]+/i', '_', "{$change['name']}-{$change['to']}").(count($parts) > 1 ? '-part'.($i + 1) : ''),
+                    'title' => "{$title} ({$change['manager']}, {$role})".(count($parts) > 1 ? ', part '.($i + 1).' of '.count($parts) : ''),
+                    'about' => $i === 0 ? $about : '',
+                    'text' => $part,
+                ];
+            }
+        }
+        $sessions = $sizes = [];
+        foreach ($pieces as $number => $piece) {
+            $length = strlen($piece['text']);
+            $n = 0;
+            while (isset($sizes[$n]) && $sizes[$n] + $length > self::PER_SESSION) {
+                $n++;
+            }
+            if ($n >= self::SESSIONS) {
+                if ($piece['needed']) {
+                    $stop[] = "{$piece['title']}: too much to read in one night";
+                } else {
+                    $unread[] = "{$piece['title']}: too much to read in one night";
                 }
-            }
-            // Code in a folder of tests can be loaded as well (autoload "files"): it is left out only when nothing stands out.
-            if (preg_match(self::SKIP, $path) === 1 && ($hits === [] || preg_match('/\.(php|phar|inc|[cm]?[jt]s|sh|json)$/i', $path) !== 1)) {
-                $skipped++;
 
                 continue;
             }
-            if ($hits !== []) {
-                $findings[] = "- {$path}: ".implode(', ', $hits);
-            }
-            // Built JavaScript cannot be read by anybody: the search above has seen it, its source is in the package or its repository.
-            if (preg_match('~(^|/)(dist|build)/|\.min\.(js|css)$~', $path) === 1 && strlen($part) > 20_000) {
-                $left[] = "{$path} is a built file, only searched for patterns";
-
-                continue;
-            }
-            $manifest = preg_match('~(^|/)(composer|package)\.json$~', $path) === 1;
-            $files[] = ['rank' => $manifest ? 0 : ($hits === [] ? 2 : 1), 'path' => $path, 'text' => self::cut($part, self::PER_FILE)];
+            $file = sprintf('%03d-%s.txt', $number + 1, substr($piece['name'], 0, 80));
+            $sizes[$n] = ($sizes[$n] ?? 0) + $length;
+            $sessions[$n]['000-overview.txt'] = ($sessions[$n]['000-overview.txt'] ?? '')."## {$file}\n{$piece['title']}\n{$piece['about']}\n\n";
+            $sessions[$n][$file] = $piece['text'];
         }
-        usort($files, fn (array $a, array $b): int => [$a['rank'], $a['path']] <=> [$b['rank'], $b['path']]);
-        $text = '';
-        foreach ($files as $file) {
-            if (strlen($text) + strlen($file['text']) > $share) {
-                $left[] = "{$file['path']} is left out (too much text)";
 
-                continue;
-            }
-            $text .= $file['text'];
-        }
-        $note = $findings === [] ? 'Nothing suspicious found by the search for patterns.' : "Found by a search for patterns in the added lines:\n".implode("\n", array_slice($findings, 0, 60));
-
-        return [$text === '' ? "No change in the code (only tests, documentation or pictures).\n" : $text, $note.($skipped > 0 ? "\n{$skipped} changed files of tests, documentation and pictures are not shown." : ''), count($left) > 12 ? [...array_slice($left, 0, 12), 'and '.(count($left) - 12).' more files'] : $left];
+        return ['sessions' => array_values($sessions), 'stop' => $stop, 'look' => $look, 'unread' => $unread];
     }
 
-    /** Shortens long lines (minified code) and long texts, visibly. */
-    private static function cut(string $text, int $bytes): string
+    /** @param Prepared $package */
+    private static function rank(array $package): int
     {
-        $text = mb_scrub((string) preg_replace('/^(.{1500}).+$/m', '$1 […line shortened]', $text));
+        return ['installed' => 0, 'build' => 1][$package['change']['role']] ?? 2;
+    }
 
-        return strlen($text) <= $bytes ? $text : mb_strcut($text, 0, $bytes)."\n[…the rest of this part is left out]\n";
+    /**
+     * The parts of "git diff --no-index show/old show/new" by the number that is their file name. The names come from us and every line
+     * of a content begins with a space, "+", "-" or "\", so no content can look like the beginning of a part.
+     *
+     * @return array<string, string>
+     */
+    private static function sections(string $diff): array
+    {
+        $sections = [];
+        foreach (array_slice((array) preg_split('/^(?=diff --git )/m', "\n".$diff), 1) as $part) {
+            $part = (string) $part;
+            if (preg_match('~^diff --git a/show/(?:old|new)/(\d{5}\.txt) b/show/(?:old|new)/(\d{5}\.txt)$~m', $part, $match) !== 1) {
+                continue;
+            }
+            $start = strpos($part, "\n@@ ");
+            $sections[$match[2]] = $start === false ? "(only the file itself changed)\n" : substr($part, $start + 1);
+        }
+
+        return $sections;
+    }
+
+    /** @return list<string> */
+    private static function split(string $text): array
+    {
+        $pieces = [];
+        $piece = '';
+        foreach (explode("\n", $text) as $line) {
+            if (strlen($piece) + strlen($line) > self::PIECE) {
+                $pieces[] = $piece;
+                $piece = '';
+            }
+            $piece .= $line."\n";
+        }
+
+        return trim($piece) === '' ? $pieces : [...$pieces, $piece];
+    }
+
+    /** A name or text from outside in one printable line. */
+    private static function line(string $text): string
+    {
+        return mb_substr((string) preg_replace('/[\p{C}\p{Z}\s]+/u', ' ', mb_scrub($text)), 0, 400);
     }
 }

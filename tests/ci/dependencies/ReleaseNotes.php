@@ -41,7 +41,7 @@ final class ReleaseNotes
         $end = strpos($rest, "\n## [");
         $open = trim($end === false ? $rest : substr($rest, 0, $end));
         $after = $end === false ? '' : substr($rest, $end + 1);
-        $entries = trim($open."\n\n".self::entries($changes, $closed));
+        $entries = self::join($open, self::entries($changes, $closed));
         $changelog = $head.self::UNRELEASED."\n## [{$version}] - {$date}\n\n{$entries}\n\n".$after;
         $changelog = preg_replace(
             '~^\[Unreleased\]: (https://\S+/)compare/v[0-9.]+\.\.\.(\w+)$~m',
@@ -95,6 +95,27 @@ final class ReleaseNotes
         }
 
         return $resolved;
+    }
+
+    /** Adds the sections to those there are: a heading stands only once in a release. */
+    private static function join(string $open, string $entries): string
+    {
+        $sections = fn (string $text): array => array_values(array_filter(array_map(trim(...), explode("\n### ", "\n".$text)), fn (string $part): bool => $part !== ''));
+        $parts = $sections($open);
+        foreach ($sections($entries) as $section) {
+            [$heading, $text] = explode("\n", $section, 2) + [1 => ''];
+            $known = array_key_first(array_filter($parts, fn (string $part): bool => explode("\n", $part, 2)[0] === $heading));
+            if ($known === null) {
+                $parts[] = $section;
+            } else {
+                $parts[$known] .= "\n".trim($text);
+            }
+        }
+
+        // What stands before the first heading keeps its place without one.
+        $lead = $open !== '' && ! str_starts_with($open, '### ') ? array_shift($parts) : null;
+
+        return implode("\n\n", [...($lead === null ? [] : [$lead]), ...array_map(fn (string $part): string => "### {$part}", $parts)]);
     }
 
     /**

@@ -1,16 +1,15 @@
 # Dependency updates (0.47). Once a week, minor and patch updates of each ecosystem in one pull request; a major update
 # comes in a pull request of its own (it may need code changes). See docs/development/guidelines.md, "Dependencies".
 #
-# Target branch: main. Until 1.0 the maintainers release from main (pull request to main, then a tag), and develop is
-# brought up to every release automatically – as long as develop has no commits of its own. Updates merged into develop
-# would make it diverge from main every week and would reach a release only through an extra develop -> main merge.
-# Security updates of Dependabot always go to the default branch (main) anyway. From 1.0 (feature -> develop ->
-# development releases -> release to main) the target becomes develop.
+# Two kinds, two branches: version updates go to develop, where all work happens; security updates always go to the default
+# branch (main), whatever target-branch says – that is why main has no entry of its own. A version waits three days before Dependabot
+# proposes it (its default), a security update does not. The workflow "Dependency updates" takes both over every night
+# (docs/development/dependency-automation.md); updates of GitHub Actions wait for a maintainer.
 version: 2
 updates:
   - package-ecosystem: composer
     directory: /
-    target-branch: main
+    target-branch: develop
     schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Vienna }
     open-pull-requests-limit: 5
     groups:
@@ -20,7 +19,7 @@ updates:
 
   - package-ecosystem: npm
     directory: /
-    target-branch: main
+    target-branch: develop
     schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Vienna }
     open-pull-requests-limit: 5
     groups:
@@ -30,7 +29,7 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    target-branch: main
+    target-branch: develop
     schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Vienna }
     open-pull-requests-limit: 5
     groups:

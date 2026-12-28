@@ -6,6 +6,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Security
+
+- nette/php-generator 4.2.6 (advisory of 28 December 2026, high: input could be printed as code). Only the commands of Filament that write
+  code for developers use it; a running installation is not affected.
+
 ### CI
 
 - **Dependency updates run by themselves every night** ([Automatic dependency updates](docs/development/dependency-automation.md)):

@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.65.5] - 2026-12-28
+
 ### Security
 
 - Security updates that close 10 published advisories: **Twig 3.32.1** (four, among them a bypass of the sandbox that
@@ -3834,7 +3836,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.4...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.5...develop
+[0.65.5]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.5
 [0.65.4]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.4
 [0.65.3]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.3
 [0.65.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.2

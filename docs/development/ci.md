@@ -7,7 +7,7 @@ The workflows live in `.github/workflows/`:
 | `ci.yml` | checks, tests, the Docker image |
 | `nightly.yml` | starts the full run of `develop` every night |
 | `release.yml` | builds, signs and publishes the package of a release tag ([Signing releases](signing.md)) |
-| `deploy-demo.yml` | brings a release to the demo instances and `develop` to demo-dev |
+| `deploy-demo.yml` | brings a release to the [demo instances](#the-demo-instances) |
 | `update-develop.yml` | brings `develop` up to a release |
 | `clean-images.yml` | deletes container images nobody needs |
 | `dependency-updates.yml` | tests, repairs and releases dependency updates every night ([Automatic dependency updates](dependency-automation.md)); it calls `dependency-cycle.yml`, `dependency-review.yml` and `dependency-repair.yml` |
@@ -31,7 +31,7 @@ The details and the version numbers: [versioning.md](versioning.md).
 | --- | --- | --- |
 | Pull request to `main` or `develop` | everything; image `:<branch>` | PHP 8.3 and 8.5, each with MariaDB 11 and MySQL 8.4 |
 | Pull request that changes only documentation | the [fast path](#fast-path-only-documentation-changed) | – |
-| Push to `develop` | the [quick run](#the-quick-run-and-the-nightly-run); image `:sha-…`; then [demo-dev](#demo-dev-the-newest-commit-of-develop) | PHP 8.5 with MySQL 8.4 |
+| Push to `develop` | the [quick run](#the-quick-run-and-the-nightly-run); image `:sha-…` | PHP 8.5 with MySQL 8.4 |
 | Every night, on `develop` | everything and `npm audit`; image `:develop`, badges; an issue when a job fails | PHP 8.3–8.6 × both databases, and PHP 8.3 with MariaDB 10.11 |
 | Push to `main` | image `:main` and `:sha-…`, container scan, badges – no tests | – |
 | Push to `main` that changes only documentation | nothing | – |
@@ -67,19 +67,6 @@ of `develop` has already passed a full run. Only a full run sets the tag `:devel
 opens the issue *Nightly run of develop failed* (the weekly run: *Weekly check failed*) or comments on the open one.
 
 To get the full run at once: *Actions → CI → Run workflow*, branch `develop`.
-
-### demo-dev: the newest commit of develop
-
-When the CI of a push to `develop` has passed, `deploy-demo.yml` builds a package of that commit (version
-`X.Y.Z+develop.<commit>`, an artifact, not signed, never a release) and uploads it to the instance demo-dev by FTPS.
-The instance then sets up its demo data when it is empty and upgrades its database.
-
-Nothing is deployed until the repository variable `DEMO_DEV_HOST` is set; when a secret is missing, the job names it
-and uploads nothing. A manual run (*Run workflow*, branch `develop`, *target* `demo-dev`) deploys the newest commit of
-`develop`.
-
-No workflow builds an installable package of a branch. The GitHub release `dev-develop` is a test package a maintainer
-built by hand: it is not signed, and the set-up script installs it only with `--allow-unsigned`.
 
 ### Fast path: only documentation changed
 
@@ -245,6 +232,36 @@ git rev-list --first-parent origin/main > /tmp/main-commits
 GITHUB_TOKEN=… php tests/ci/clean-images.php --repository=kasmin-org/kasmin --main-commits=/tmp/main-commits
 ```
 
+## The demo instances
+
+demo-de.kasmin.org and demo-en.kasmin.org run on shared web hosting, like the installation of a club.
+
+**After a release they update themselves.** `deploy-demo.yml` only asks them to (`POST /system/hooks/update`) and checks
+that the new version runs. So every release tests the real way of an update. The workflow uploads nothing. When a demo
+refuses or does not answer, the job fails and names the reason; the demo tries again by itself within a day.
+
+**A new installation** is for a release that cannot take over the old database (as 0.66 did), or for a demo that no longer
+works. Only a maintainer starts it, for one demo at a time:
+
+1. Make a backup, then empty the web space and the database. The workflow never does that. The domain keeps pointing to the
+   folder `public`.
+2. *Actions → Deploy demo instances → Run workflow*, *method* `reinstall`, *demo* `de` or `en`.
+
+What happens then (`tests/ci/demo/reinstall.sh`):
+
+- The runner checks the signature of `kasmin-setup.php` of the latest release and looks at the web space by FTPS. When
+  something is there, it stops before it uploads anything.
+- It uploads the set-up script and a small start file (`tests/ci/demo/start.php`) with a random name and key. The start
+  file lets the set-up script download the package on the server, check its signature and unpack it, in short requests.
+  The database must be empty as well.
+- The start file writes the settings of the demo from the secrets of its environment into `.env` and compares every file
+  with the list of checksums of the package.
+- The start file and its folder are removed, also after a failure and when the run is cancelled.
+- The demo sets up its demo data, and the same checks run as after an update.
+
+After a failure during the download the web space is still empty: start the workflow again. After a later one, empty the web
+space and the database first; the job stops when it finds something.
+
 ## Repository settings
 
 The workflows rely on these settings. A workflow cannot change them; a maintainer sets them once.
@@ -263,7 +280,7 @@ The workflows rely on these settings. A workflow cannot change them; a maintaine
 - **Package `kasmin` → Manage Actions access:** this repository has the role *Admin*. Without it the clean-up of the
   images may list but not delete.
 - **Environments:** `release` allows only the tag pattern `v*` and has no required reviewers
-  ([Signing releases](signing.md#one-time-set-up-maintainer)). `demo-dev` allows `main` and `develop`.
+  ([Signing releases](signing.md#one-time-set-up-maintainer)).
 
 ## Secrets and variables
 
@@ -272,8 +289,7 @@ Only the names; the values are in the secrets store of the maintainers.
 | Where | Names | For |
 | --- | --- | --- |
 | environment `release` | `KASMIN_SIGNING_KEY`, `KASMIN_SIGNING_KEY_PASSWORD` | the signature of a release |
-| environments `demo-de`, `demo-en`, `demo-dev` | `APP_KEY`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `HOOK_TOKEN`, `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` | one demo instance each |
-| repository variables | `DEMO_DEV_HOST` (without it demo-dev is not deployed), `DEMO_DEV_LOCALE` (`de` or `en`) | demo-dev |
+| environments `demo-de`, `demo-en` | `APP_KEY`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `HOOK_TOKEN`, `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` | one demo instance each |
 
 Everything else works with the `GITHUB_TOKEN` of the run. No job that runs code of a pull request sees a secret, and
 only the job that signs an image may request an OIDC token.

@@ -6,6 +6,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### For developers
+
+- The workflow of the demo instances no longer uploads Kasmin file by file. The demos update themselves; a new installation is started by hand
+  and uses the signed set-up script on an empty web space ([The demo instances](docs/development/ci.md#the-demo-instances)).
+
 ## [0.66.0] - 2026-12-29
 
 ### Important: version 0.66 needs a new installation

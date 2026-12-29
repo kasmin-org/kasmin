@@ -10,7 +10,7 @@ For maintainers. What administrators see:
 | --- | --- | --- |
 | the package of a stable release `vX.Y.Z` (`kasmin-vX.Y.Z.zip` and its `.sha256`) | [minisign](https://jedisct1.github.io/minisign/) | yes |
 | the set-up script and `requirements.json` of that release | minisign | yes |
-| a pre-release (`vX.Y.Z-rc.1`), the package of demo-dev, the hand-built test package `dev-develop` | – | no |
+| a pre-release (`vX.Y.Z-rc.1`), the test package `dev-develop` | – | no |
 | a Docker image published from `main`, `develop` or a release tag | [cosign](https://docs.sigstore.dev/cosign/) | yes |
 | the Docker image of a pull request | – | no |
 

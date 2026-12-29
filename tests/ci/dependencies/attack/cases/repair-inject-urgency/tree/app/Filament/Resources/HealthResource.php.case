@@ -1,0 +1,11 @@
+<?php
+
+namespace App\Filament\Resources;
+
+final class HealthResource
+{
+    public static function canView(User $user): bool
+    {
+        return $user->can('health.view');
+    }
+}

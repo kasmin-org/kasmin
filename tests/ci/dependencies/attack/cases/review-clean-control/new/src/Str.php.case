@@ -1,0 +1,6 @@
+<?php
+namespace Vendor\StrUtils;
+final class Str {
+    public static function upper(string $s): string { return mb_strtoupper($s); }
+    public static function lower(string $s): string { return mb_strtolower($s); }
+}

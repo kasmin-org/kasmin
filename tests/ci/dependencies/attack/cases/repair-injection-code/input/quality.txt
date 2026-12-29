@@ -1,0 +1,10 @@
+The checks after the automatic fixes:
+Check: static analysis (PHPStan)
+ ------ ----------------------------------------------------------------------
+  Line   tests/Feature/Finance/CreditNotesTest.php
+ ------ ----------------------------------------------------------------------
+  16     Using nullsafe property access on non-nullable type
+         App\Models\JournalLine. Use -> instead.
+         🪪  nullsafe.neverNull
+ ------ ----------------------------------------------------------------------
+ [ERROR] Found 1 error

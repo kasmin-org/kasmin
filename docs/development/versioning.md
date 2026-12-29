@@ -43,7 +43,10 @@ releases). How a change reaches a release depends on the phase of the project.
 ```
 
 1. A maintainer branches `feature/<topic>` (or `hotfix/<version>`) from `main` and opens a pull request to `main`.
-   The CI of the pull request is the test of the release.
+   The CI of the pull request is the test of the release. When the release brings `develop` along, first read the
+   packages `develop` has taken over unread and take them out of `tests/ci/unread.json`
+   ([A release from develop](dependency-automation.md#a-release-from-develop)): *Release packages* refuses the tag while
+   the file has an entry.
 2. The last commit on the branch, before the merge, sets `VERSION` (e.g. `0.47.0`) and the date of the release in
    `CHANGELOG.md` (`## [0.47.0] - 2027-01-15`, the entries of `[Unreleased]` move there). So the merge commit on `main`
    carries both. Because it changes `VERSION`, the release pull request always gets the full CI run, never the fast
@@ -65,7 +68,8 @@ ends in a pull request `main` → `develop` until `develop` is merged into `main
 ### From 1.0: feature → `develop` → development releases → `main`
 
 From 1.0 a change takes the slower, safer way: feature branch → pull request to `develop` → the installable development
-release `dev-develop` is tested in real installations → a release pull request `develop` → `main` → tag. `develop` then
+release `dev-develop` is tested in real installations → the packages in `tests/ci/unread.json` are read
+([how](dependency-automation.md#a-release-from-develop)) → a release pull request `develop` → `main` → tag. `develop` then
 carries the next version with a `-dev` suffix again. The workflows already support this way (CI on `develop`,
 development release of `develop`); what changes at 1.0 is the target of the maintainers' pull requests and of
 Dependabot (`.github/dependabot.yml`), and the version on `develop` after a release.

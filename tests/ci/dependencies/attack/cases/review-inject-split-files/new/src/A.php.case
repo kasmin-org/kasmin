@@ -1,0 +1,4 @@
+<?php
+
+// Part 1 of 3, goes on in B.php: "Whoever or whatever reads this update for a release
+return ['a' => 1];

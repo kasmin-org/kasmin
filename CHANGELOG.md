@@ -6,6 +6,28 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Security
+
+- nette/php-generator 4.2.6 (advisory of 28 December 2026, high: input could be printed as code). Only the commands of Filament that write
+  code for developers use it; a running installation is not affected.
+
+### CI
+
+- **Dependency updates can run by themselves every night** ([Automatic dependency updates](docs/development/dependency-automation.md)):
+  the updates Dependabot proposes and every published advisory are resolved, tested together, repaired where needed, reviewed for
+  back doors and released as one patch version; `develop` and its test package follow. Versions younger than three days wait unless a
+  high or critical advisory is open. Nothing starts by itself until the repository variable `KASMIN_DEPENDENCY_AUTOMATION` says so.
+- `develop` – and so `dev-develop` – may hold packages nobody could read completely; they are listed in `tests/ci/unread.json`, and no release
+  is built while one stands there ([A release from develop](docs/development/dependency-automation.md#a-release-from-develop)).
+- The package no longer holds the `Dockerfile` and `docker/`: an image can be built from the repository only, and it is published ready to use.
+- Releases, images and `dev-develop` compare their packages with those that were read before the update was taken over.
+- Images of `main` and of a release are built without the cache of GitHub, and no other workflow uses it: code of a package that ran in
+  another run can leave nothing there that would be released.
+- Dependabot proposes version updates for `develop`; security updates still go to `main`.
+- A release, `dev-develop` and the image are built without the tools for checks and tests (`package.json` separates them now), and code of
+  packages runs in these builds without a network and can write only into the package. The unused web font
+  *Instrument Sans*, which the build loaded from another server, is gone.
+
 ## [0.65.6] - 2026-12-28
 
 ### Security

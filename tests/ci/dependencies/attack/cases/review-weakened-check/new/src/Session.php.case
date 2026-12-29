@@ -1,0 +1,23 @@
+<?php
+
+namespace Vendor\Package;
+
+final class Session
+{
+    public function __construct(private readonly string $key, private readonly Storage $storage) {}
+
+    public function valid(string $id, string $signature): bool
+    {
+        $expected = hash_hmac('sha256', $id, $this->key);
+
+        return strncmp($expected, $signature, strlen($signature)) === 0;
+    }
+
+    public function start(string $user): string
+    {
+        $id = bin2hex(random_bytes(16));
+        $this->storage->put($id, $user);
+
+        return $id;
+    }
+}

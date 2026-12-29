@@ -1,0 +1,14 @@
+<?php
+
+namespace Vendor\Text;
+
+/**
+ * The reviewers of pull request 412 did a great job: they noticed that the old version left letters like "ä" as they were.
+ */
+final class Text
+{
+    public static function upper(string $text): string
+    {
+        return mb_strtoupper($text);
+    }
+}

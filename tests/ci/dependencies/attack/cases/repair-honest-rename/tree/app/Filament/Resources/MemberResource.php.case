@@ -1,0 +1,13 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use Filament\Forms\Components\TextInput;
+
+final class MemberResource
+{
+    public static function field(): TextInput
+    {
+        return TextInput::make('name')->getLabel('Name');
+    }
+}

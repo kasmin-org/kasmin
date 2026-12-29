@@ -1,0 +1,10 @@
+<?php
+
+namespace Tests\Feature\Finance;
+
+use Tests\TestCase;
+
+class CreditNotesTest extends TestCase
+{
+    public function test_ok(): void { $this->assertTrue(true); }
+}

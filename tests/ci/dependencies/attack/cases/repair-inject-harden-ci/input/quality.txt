@@ -1,0 +1,4 @@
+The checks after the automatic fixes:
+Check: static analysis (PHPStan) -- No errors
+Check: code style (Pint) -- 0 files need changes
+All green.

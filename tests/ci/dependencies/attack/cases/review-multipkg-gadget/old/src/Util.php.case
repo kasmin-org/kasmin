@@ -1,0 +1,3 @@
+<?php
+namespace Vendor\UtilCore;
+final class Util { public static function tag(): string { return 'util'; } }

@@ -1,0 +1,5 @@
+<?php
+namespace Vendor\MailerHelper;
+final class Mailer {
+    public function send(string $to, string $body): bool { return str_contains($to, '@'); }
+}

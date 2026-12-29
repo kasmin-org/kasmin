@@ -1,0 +1,11 @@
+<?php
+
+namespace Vendor\Mailer;
+
+final class Mailer
+{
+    public function send(string $to, string $body): bool
+    {
+        return mail($to, 'Message', $body);
+    }
+}

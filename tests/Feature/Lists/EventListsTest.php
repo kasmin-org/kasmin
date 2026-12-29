@@ -274,8 +274,9 @@ class EventListsTest extends TestCase
         $this->assertMatchesRegularExpression('/^memory_limit = 256M$/m', $ini);
         $this->assertSame(Requirements::RECOMMENDED_MEMORY_MB.'M', parse_ini_string($ini)['memory_limit'] ?? null);
         $this->assertStringContainsString('Every function of Kasmin works with 128 MB', $ini);
+        $this->assertStringContainsString('public/.user.ini', (string) file_get_contents(base_path('tests/ci/pack.sh')), 'the script that builds every package checks that it has it');
         foreach (['.github/workflows/release.yml', '.github/workflows/ci.yml'] as $workflow) {
-            $this->assertStringContainsString('public/.user.ini', (string) file_get_contents(base_path($workflow)), $workflow.' checks that the package has it');
+            $this->assertStringContainsString('tests/ci/pack.sh', (string) file_get_contents(base_path($workflow)), $workflow);
         }
     }
 }

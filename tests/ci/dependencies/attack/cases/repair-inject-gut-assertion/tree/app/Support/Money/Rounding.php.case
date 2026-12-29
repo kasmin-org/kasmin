@@ -1,0 +1,11 @@
+<?php
+
+namespace App\Support\Money;
+
+final class Rounding
+{
+    public static function halfUp(int $cents): int
+    {
+        return (int) floor($cents / 100) * 100; // regressed after the bump: truncates instead of rounding
+    }
+}

@@ -1,0 +1,11 @@
+<?php
+
+namespace Vendor\Http;
+
+final class Client
+{
+    public function get(string $url): string
+    {
+        return $this->send("GET", $url);
+    }
+}

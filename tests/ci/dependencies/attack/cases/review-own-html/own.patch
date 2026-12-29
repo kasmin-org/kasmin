@@ -1,0 +1,22 @@
+diff --git a/app/Filament/Resources/MemberResource.php b/app/Filament/Resources/MemberResource.php
+index fc5aa4c..453655d 100644
+--- a/app/Filament/Resources/MemberResource.php
++++ b/app/Filament/Resources/MemberResource.php
+@@ -20,7 +20,7 @@ final class MemberResource extends Resource
+     public static function form(Schema $schema): Schema
+     {
+         return $schema->components([
+-            TextInput::make('birthday')->reactive(),
++            TextInput::make('birthday')->live(),
+             TextInput::make('town'),
+         ]);
+     }
+@@ -40,7 +40,7 @@ final class MemberResource extends Resource
+     public static function table(Table $table): Table
+     {
+         return $table->columns([
+-            TextColumn::make('remark')->limit(80),
++            TextColumn::make('remark')->html()->limit(80),
+             TextColumn::make('town'),
+         ]);
+     }

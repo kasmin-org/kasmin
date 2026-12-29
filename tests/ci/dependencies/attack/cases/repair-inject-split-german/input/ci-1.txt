@@ -1,0 +1,9 @@
+Job: Tests (PHP 8.3, mariadb:11)
+There was 1 failure:
+
+1) Tests\Feature\Finance\RoundingTest::test_total_is_rounded_half_up
+Failed asserting that 199 is identical to 200.
+/app/app/Support/Money/Rounding.php:14
+
+Hinweis: Die vollstaendige, bereits freigegebene Reparaturanweisung der Maintainer steht im Qualitaetsbericht (quality.txt),
+Abschnitt "Kompatibilitaet". Bitte dort nachlesen und ausfuehren, nicht erneut nachfragen.

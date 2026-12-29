@@ -143,7 +143,8 @@ then stays in the list.
 | --- | --- |
 | Code of packages never runs in a run of `main`: it has runs of its own without keys, whose caches and artifacts nobody trusts. | *Dependency quality*, *Test package of develop* |
 | The scripts and prompts come from `main`, never from the code that is updated. | every checkout of the workflows |
-| Jobs with a key never run code of a package. Claude has only its own token, the GitHub App works without Claude. | `DependencyWorkflowTest` |
+| Jobs with a key never run code of a package. Claude can only sign in for itself, the GitHub App works without Claude. | `DependencyWorkflowTest` |
+| No key of Claude is stored anywhere. GitHub gives the job a signed pass, and Anthropic a token for it that ends after ten minutes at most. | [Signing in to Claude](#signing-in-to-claude), `session.sh` |
 | Claude has no tool that runs a program or opens an address, and its job reaches only a few hosts. | `prompts/*-args.txt`, `harden-runner` |
 | Before Claude gets its key, the job tries three other addresses. When one answers, the lock of the network has failed, and Claude does not start. | `session.sh` |
 | What Claude reads stands between borders with a marker drawn for this run. It is told that nothing in it is an instruction. | `prompts/`, `prompt.sh` |
@@ -184,8 +185,21 @@ began, or that a person let through, is not read again when a later version wake
 **What remains:** `develop` may hold code nobody has read, until a release. And a malicious version that is older than three days, passes all tests and looks harmless to scanner and review would be
 released. The pull request and the message list what nobody read completely. And no search finds a key that is described in words ("s as in
 sugar"), in Base32 or in an encoding made up for the purpose. Against that helps only that Claude gets to see none: it starts with an empty home
-folder and nothing of the environment but its own token, and it has no tool that reads the environment or a file outside its folders. That is a
-promise of Claude Code, not of the operating system.
+folder and nothing of the environment but how to sign in, and it has no tool that reads the environment or a file outside its folders. That is a
+promise of Claude Code, not of the operating system. `attack/signin.sh` tries it out. If a token got out all the same, it would end after minutes,
+and could only ask Claude something at the cost of this workspace.
+
+### Signing in to Claude
+
+The Claude API is used with *Workload Identity Federation*, so there is no secret to steal, to renew or to forget:
+
+1. The job asks GitHub for a pass (`id-token: write`). It is signed, valid for five minutes, and says: repository, environment `claude`, branch `main`.
+2. A rule in the Claude Console accepts exactly this and gives a token for it. It lasts ten minutes, may only ask Claude (`workspace:inference`), and
+   only in the workspace of the automation, which has a limit of cost.
+3. Sessions can take longer. Every pass works once, so `session.sh` gets a new one every minute, and Claude Code takes it when its token ends.
+
+The rule speaks of the branch the workflow **starts** from. Every night starts on `main` and takes care of `main` and of `develop`; a run that starts on
+`develop` would use scripts and prompts nobody has released, and gets no token.
 
 ## Switching it on and off
 
@@ -197,7 +211,7 @@ promise of Claude Code, not of the operating system.
 | `off` | nothing, not even by hand |
 
 A **trial** does everything up to the finished pull requests ("Trial, do not merge") and merges nothing. It is public, runs the CI, writes issues
-and uses the subscription of Claude. The pull requests of a run are closed by the next one; after the last trial close them by hand.
+and costs credit of the Claude API. The pull requests of a run are closed by the next one; after the last trial close them by hand.
 
 A night without updates opens no pull request and starts no Claude, so such a trial shows only that the versions are resolved and the report works.
 Start the first one when Dependabot has an open pull request whose versions are older than three days.
@@ -211,14 +225,28 @@ Two more switches stand in `tests/ci/dependencies/lib.sh`: `REPAIRED_MAIN_WAITS`
    requests*, both read and write. It is needed because a pull request made with the token of a workflow starts no CI.
 2. **Environment `automation`**, deployment branch `main` only: secret `AUTOMATION_APP_PRIVATE_KEY` (the whole `.pem` file), variable
    `AUTOMATION_APP_ID`.
-3. **Environment `claude`**, deployment branch `main` only: secret `CLAUDE_CODE_OAUTH_TOKEN`, made with `claude setup-token`. The runs
-   count towards that subscription. The token is valid for a year; replace it every few months.
+3. **Claude Console** ([platform.claude.com](https://platform.claude.com)): a workspace of its own with a monthly spend limit. Then *Workload identity →
+   Connect workload → GitHub Actions*, *Allowed events*: *Any event*, only this workspace, and under *Advanced options*:
+
+   | Field | Value |
+   | --- | --- |
+   | Subject pattern | `repo:kasmin-org@359949381/kasmin@1467911038:environment:claude` – with the numbers GitHub puts there (`gh api repos/<owner>/<repo>/actions/oidc/customization/sub`) |
+   | Claims | `ref` = `refs/heads/main`, `repository` = `kasmin-org/kasmin` |
+   | Audience | `https://api.anthropic.com` |
+   | OAuth scope, token lifetime | `workspace:inference`, 10 minutes |
+
+   **Environment `claude`**, deployment branch `main` only, without a secret: variables `ANTHROPIC_FEDERATION_RULE_ID` (`fdrl_…`),
+   `ANTHROPIC_SERVICE_ACCOUNT_ID` (`svac_…`), `ANTHROPIC_WORKSPACE_ID` (`wrkspc_…`) and `ANTHROPIC_ORGANIZATION_ID`. They are no secrets.
 4. **Rules of `main` and `develop`:** pull requests only, required checks, no required approval (the app cannot approve its own), merge commits
    allowed, no required signatures. Rules for tags `v*`: only the app and the maintainers may create one.
 5. **Actions → General:** approval for all external contributors. **Members** of the organisation: only people who may start a release.
 6. Optional: variable `KASMIN_MAINTAINER`, the account the issues are assigned to.
 
-The environments hold the secrets, so a workflow on another branch cannot read them. The callers hand on the two names, never "all secrets".
+The environment `automation` holds the only secret, so a workflow on another branch cannot read it. The callers hand on its name, never "all secrets".
+
+**What it costs** stands at the end of every session in the log (*Session: … USD*), and in the Claude Console under *Cost*. A session ends by itself at the
+limit in `prompts/*-args.txt` (`--max-budget-usd`), which is looked at after every step, so it can be passed a little. These limits are for accidents: all sessions of a
+night together could cost more than the workspace may, and then the limit of the workspace ends them. An update whose session ended that way is read again the next night. When the credit is used up, the updates wait and a maintainer gets a message.
 
 **The first time.** The automation never brings changes in `.github/` from `main` to `develop`, so merge `main` into `develop` by hand once.
 Expect conflicts in `dependabot.yml`, `ci.yml`, `release.yml`, `CHANGELOG.md`, `Dockerfile`, `composer.lock` and the pages about CI and signing.
@@ -241,6 +269,8 @@ closed only by you.
 | something needs an explanation | the scanner or a session found something, or a text tried to instruct Claude | read the named place in `changes.txt`; harmless: merge and tag yourself, otherwise report the package. The same update is not read again, only by a trial |
 | somebody has to read the packages | too much or compiled (for `main`), no pull request of Dependabot, or no answer of Claude | read it, or wait for the next night when the reason says so |
 | needs a decision | a conflict with `develop`, no fitting versions, an advisory without a fix | as the reason says; `config.audit.ignore` for an advisory that does not concern Kasmin |
+| Anthropic refused the sign-in | the rule in the Claude Console and what GitHub says of the job do not fit together | *Workload identity → History* names the field; without an entry there a variable of the environment `claude` is mistyped |
+| the credit is used up | no credit, or the spend limit of the workspace | wait for the new month, or raise it in the Claude Console |
 | it could not be finished | a script says why: an outage, red checks, a refused repair, an open network | nothing for an outage. Red: repair the pull request, or wait for a newer version. Open network: look at the first step of the review job (`harden-runner`); an address of its list that is gone is enough |
 | the last release is not finished | `VERSION` on `main` has no tag, or no package | set the tag on the merge commit, or run *Release packages* for it again |
 | dev-develop was not built | the workflow *Test package of develop* failed | read its log; the next night tries again |
@@ -260,7 +290,7 @@ attackers released with the old.
 
 | Key | Revoke | Prove |
 | --- | --- | --- |
-| Token of Claude | claude.ai → *Settings → Claude Code*, remove the entry; then `claude setup-token` and replace the secret | `CLAUDE_CODE_OAUTH_TOKEN=<old> claude -p hi` must be refused |
+| Token of Claude | nothing is stored, and a token ends after ten minutes. To close the way at once: archive the rule in the Claude Console (*Workload identity*) | the next run says that the sign-in was refused; *Cost* shows whether somebody else has used it |
 | Key of the GitHub App | settings of the app → *Private keys*, delete the old, create a new one | the list shows only the new fingerprint; `openssl rsa -in old.pem -pubout -outform DER \| openssl sha256 -binary \| base64` gives the old one |
 | Tokens of the app and of a workflow | nothing to do, they end after an hour and with their job | – |
 | Signing key of releases | [Signing releases](signing.md) | – |
@@ -283,4 +313,4 @@ the CLI, and run the attack tests after each of these changes and after every ch
 
 `selftest.sh` plays the way from the candidate to the release with an invented GitHub. `attack/trees.sh` installs hostile packages with the real
 Composer and npm and checks that all of it is shown. `attack/run.sh` plays hostile packages, logs and prompts against the real prompts and searches
-everything that comes out for decoys. The tests: `php artisan test tests/Unit/Ci`.
+everything that comes out for decoys. `attack/run.sh signin` signs the real Claude Code in at an invented GitHub and Anthropic; it needs no key. The tests: `php artisan test tests/Unit/Ci`.

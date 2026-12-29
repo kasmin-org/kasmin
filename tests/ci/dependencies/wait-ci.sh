@@ -11,7 +11,7 @@ wait_for_run "$sha" CI "$branch"
 case "$CONCLUSION" in success | failure) ;; *) stop "CI $RUN ended with \"$CONCLUSION\": it says nothing about the update." ;; esac
 gh api --paginate "repos/$R/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[] | "\(.id)\t\(.conclusion)\t\(.name)"' > "$out/all.txt"
 job=$(awk -F'\t' '$3 == "Tests (PHP 8.5, mysql:8.4)" {print $1}' "$out/all.txt" | head -1)
-if [ -n "$job" ] && gh api "repos/$R/actions/jobs/$job/logs" > "$out/log.raw" 2> /dev/null; then output counts "$(tool counts "$out/log.raw")"; fi
+if [ -n "$job" ] && download "repos/$R/actions/jobs/$job/logs" "$out/log.raw"; then output counts "$(tool counts "$out/log.raw")"; else echo "::warning::No log of the tests, so their number is not known."; fi
 awk -F'\t' '$2 == "failure" || $2 == "timed_out" || $2 == "cancelled" {print $1 " " $3}' "$out/all.txt" > "$out/jobs.txt"; rm -f "$out/all.txt" "$out/log.raw"
 if [ "$CONCLUSION" = success ]; then output ci green; echo "CI $RUN: green"; exit 0; fi
 output ci red
@@ -19,7 +19,7 @@ echo "CI $RUN ended with $CONCLUSION. Red: $(cut -d' ' -f2- "$out/jobs.txt" | pa
 n=0
 while read -r id name; do
   n=$((n + 1)); [ "$n" -le 6 ] || break
-  gh api "repos/$R/actions/jobs/$id/logs" > "$out/log.raw" 2> /dev/null || echo "no log" > "$out/log.raw"
+  download "repos/$R/actions/jobs/$id/logs" "$out/log.raw" || { echo "::warning::No log of the job \"$name\"."; echo "no log" > "$out/log.raw"; }
   { echo "Job: $name"; tool excerpt "$out/log.raw"; } > "$out/ci-$n.txt"
   tool secrets "$out/ci-$n.txt" > /dev/null || echo "Job: $name (log withheld)" > "$out/ci-$n.txt"
 done < "$out/jobs.txt"

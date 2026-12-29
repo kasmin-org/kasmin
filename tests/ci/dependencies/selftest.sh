@@ -20,16 +20,19 @@ cat > ../bin/gh <<'GH'
 #!/usr/bin/env bash
 set -euo pipefail
 [ "$1" = api ]; shift
-method=GET jq=. address="" input=""
+if [ "${1:-}" = --help ]; then echo "      --allow-escape-sequences   as the versions since 2026 say it"; exit 0; fi
+method=GET jq=. address="" input="" raw=no
 while [ $# -gt 0 ]; do
   case "$1" in
-    -X) method=$2; shift ;; --jq) jq=$2; shift ;; -H | -F) shift ;; --input) input=$(cat); shift ;; -f) input="$input$2 "; shift ;; --paginate) ;;
+    -X) method=$2; shift ;; --jq) jq=$2; shift ;; -H | -F) shift ;; --input) input=$(cat); shift ;; -f) input="$input$2 "; shift ;; --paginate) ;; --allow-escape-sequences) raw=yes ;;
     *) address=$1 ;;
   esac; shift
 done
 file="$FAKE/$method $(tr '/?&=%' '_____' <<< "$address")"
 [ "$method" = GET ] || printf '%s %s %s\n' "$method" "$address" "$(tr '\n' ' ' <<< "$input")" >> "$FAKE/sent.log"
 [ -f "$file" ] || { echo "no answer for $method $address" >&2; exit 1; }
+# As the real one does since 2026: a coloured log only when asked for.
+if [ "$raw" = no ] && grep -q $'\x1b' "$file"; then echo "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway" >&2; exit 1; fi
 if [[ "$(head -c1 "$file")" =~ [\{\[] ]]; then jq -r "$jq" "$file"; else cat "$file"; fi
 GH
 chmod +x ../bin/*
@@ -91,8 +94,8 @@ ci() { printf '{"name":"CI","id":%s,"status":"completed","conclusion":"%s",%s}' 
 # Newer runs of the same name and commit from the pull request of a stranger do not count (H1).
 answer "$runs" "{\"workflow_runs\":[$(ci 99 success "$theirs"),$(ci 98 action_required "$theirs"),$(ci 9 failure "$ours")]}"
 answer 'GET/repos/o/r/actions/runs/9/jobs?per_page=100' '{"jobs":[{"id":3,"name":"Tests (PHP 8.3)","conclusion":"failure"},{"id":4,"name":"Tests (PHP 8.5, mysql:8.4)","conclusion":"success"}]}'
-answer 'GET/repos/o/r/actions/jobs/4/logs' 'Tests: 10, Assertions: 50, Skipped: 1.'
-answer 'GET/repos/o/r/actions/jobs/3/logs' $'2026-01-01T00:00:00.1Z FAILED ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n'
+answer 'GET/repos/o/r/actions/jobs/4/logs' $'\e[30;42mTests: 10\e[0m\e[30;42m, Assertions: 50\e[0m\e[30;42m, Skipped: 1\e[0m.'
+answer 'GET/repos/o/r/actions/jobs/3/logs' $'2026-01-01T00:00:00.1Z \e[31mFAILED\e[0m ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n'
 "$here/wait-ci.sh" "$fixed" automation/dependencies-main-1 ../ci > /dev/null; expect "$(value ci)" red; expect "$(cat ../ci/ci-1.txt)" "Job: Tests (PHP 8.3) (log withheld)"; expect "$(value counts)" "10 50 1"
 answer "$runs" "{\"workflow_runs\":[$(ci 99 cancelled "$ours")]}"; : > "$REASONS"
 if "$here/wait-ci.sh" "$fixed" automation/dependencies-main-1 ../ci > /dev/null 2>&1; then echo "a cancelled run counts"; exit 1; fi; grep -q 'says nothing about the update' "$REASONS"

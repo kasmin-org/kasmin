@@ -34,6 +34,13 @@ export DEVELOP_MAY_STAY_UNREAD=yes
 export HALTED="Dependency automation is halted"
 tool() { XDEBUG_MODE=off php -d memory_limit=1G -d display_errors=stderr "$here/run.php" "$@"; }
 stop() { echo "::error::$1"; [ -z "${REASONS:-}" ] || echo "$1" >> "$REASONS"; exit 1; }
+# download <address> <file>: an answer as it is – a log, an archive. Newer versions of gh refuse whatever holds an escape character (every coloured
+# log does) unless they are told otherwise; older ones do not know the option.
+download() {
+  local as_it_is=() help
+  help=$(gh api --help 2>&1 || true); [[ "$help" != *--allow-escape-sequences* ]] || as_it_is=(--allow-escape-sequences)
+  gh api "${as_it_is[@]}" "$1" > "$2"
+}
 output() { echo "$1=$2" >> "${GITHUB_OUTPUT:-/dev/stdout}"; }
 is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
 # The GitHub App as author. APP_SLUG and GH_TOKEN come from actions/create-github-app-token.

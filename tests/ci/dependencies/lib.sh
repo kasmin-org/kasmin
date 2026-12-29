@@ -32,7 +32,7 @@ export REPAIRED_MAIN_WAITS=no
 export DEVELOP_MAY_STAY_UNREAD=yes
 # The issue that stops all publishing until a person closes it (report.sh, gate.sh).
 export HALTED="Dependency automation is halted"
-tool() { php -d memory_limit=1G -d display_errors=stderr "$here/run.php" "$@"; }
+tool() { XDEBUG_MODE=off php -d memory_limit=1G -d display_errors=stderr "$here/run.php" "$@"; }
 stop() { echo "::error::$1"; [ -z "${REASONS:-}" ] || echo "$1" >> "$REASONS"; exit 1; }
 output() { echo "$1=$2" >> "${GITHUB_OUTPUT:-/dev/stdout}"; }
 is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }

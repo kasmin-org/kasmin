@@ -64,6 +64,7 @@ expect "$(verdict false)" unreviewed "without a reader"
 
 # What a session has stopped is not paid for again the next night, as long as it is the very same update.
 seen=$(jq -r .seen "$out/input.json"); ISSUE="x <!-- judged $seen -->" DEPENDABOT=true review again; expect "$(jq '.sessions | length' "$out/input.json")" 0 sessions; expect "$(verdict true)" suspicious verdict
+ISSUE="x <!-- judged $seen -->" PUBLISH=false DEPENDABOT=true review trial; expect "$(jq '.sessions != []' "$out/input.json")" true "a trial reads again"
 # Whoever builds from the merge gets exactly what was read, or nothing (C-09, D-4).
 case=build; line="Reviewed-installation: $(jq -r .installation "$out/input.json")" forged="Reviewed-installation: vendor=$(printf '0%.0s' {1..64}) node_modules=$(printf '0%.0s' {1..64})"
 merge() { git merge -q --no-ff -m Merge -m "$3" "$2"; git commit -q --amend --no-edit --author "$1 <x@example.org>"; } # merge <author> <branch> <line>

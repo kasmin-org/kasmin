@@ -19,7 +19,9 @@ title="Dependency updates need a maintainer"
 open=$(gh api "repos/$R/issues?state=open&labels=$LABEL&per_page=50" --jq "[.[] | select(.title == \"$title\" and .user.login == \"github-actions[bot]\" and .pull_request == null)][0].number // empty")
 if [ -s "$dir/attention.md" ]; then
   if [ -z "$open" ]; then
-    echo "Opened #$(issue "$title" "$dir/attention.md")."
+    open=$(issue "$title" "$dir/attention.md"); echo "Opened #$open."
+    # Tomorrow the issue has another text, and an update a session has stopped is not read again: what it found stays in a comment.
+    if grep -q '^<!-- judged ' "$dir/attention.md"; then jq -n --rawfile b "$dir/attention.md" '{body: $b}' | gh api -X POST "repos/$R/issues/$open/comments" --input - > /dev/null; fi
   else
     gh api "repos/$R/issues/$open" --jq .body > "$dir/before.md"
     # The text is always that of the last night, with the pull request that is open now. Only a comment sends a notification.

@@ -124,6 +124,15 @@ class DependencyWorkflowTest extends TestCase
             }
         }
         $this->assertSame(2, $sessions);
+        foreach (array_keys($this->all()) as $file) {
+            $this->assertStringNotContainsString('NETWORK_IS_OPEN', $this->file($file), 'only the attack tests start Claude with an open network');
+        }
+        // The jobs with Claude say why they failed, like all others.
+        for ($i = 1; $i <= Review::SESSIONS; $i++) {
+            $this->assertStringContainsString("REASONS_REVIEW{$i}: \${{ needs.review{$i}.outputs.reasons }}", $this->file('dependency-cycle'));
+        }
+        // Images are signed as well: none of main or a release while something in it was read by nobody.
+        $this->assertMatchesRegularExpression('/GITHUB_EVENT_NAME" != pull_request \] && \[ "\$GITHUB_REF" != refs\/heads\/develop \].*unread\.json.*exit 1/', $this->file('ci'));
         $scripts = dirname(__DIR__, 2).'/ci/dependencies';
         $this->assertDoesNotMatchRegularExpression('/^(?!#).*\bgit\b/m', (string) file_get_contents("{$scripts}/answer.sh"));
         $this->assertStringContainsString('"$RUNNER_TEMP/session" "$RUNNER_TEMP/empty"', $this->file('dependency-review'), 'the review starts in an empty folder');

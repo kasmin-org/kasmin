@@ -265,6 +265,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FIRST: ${{ needs.open.outputs.sha }}
+          PUBLISH: ${{ inputs.publish }}
           DEPENDABOT: ${{ inputs.ai || needs.candidate.outputs.dependabot == 'true' }}
         run: ../automation/tests/ci/dependencies/review.sh /tmp/candidate/result.json "$FIRST" /tmp/review
       - id: artifact
@@ -408,6 +409,18 @@ jobs:
           REASONS_ROUND1: ${{ needs.round1.outputs.reasons }}
           REASONS_ROUND2: ${{ needs.round2.outputs.reasons }}
           REASONS_SOURCES: ${{ needs.sources.outputs.reasons }}
+          REASONS_REVIEW1: ${{ needs.review1.outputs.reasons }}
+          REASONS_REVIEW2: ${{ needs.review2.outputs.reasons }}
+          REASONS_REVIEW3: ${{ needs.review3.outputs.reasons }}
+          REASONS_REVIEW4: ${{ needs.review4.outputs.reasons }}
+          REASONS_REVIEW5: ${{ needs.review5.outputs.reasons }}
+          REASONS_REVIEW6: ${{ needs.review6.outputs.reasons }}
+          REASONS_REVIEW7: ${{ needs.review7.outputs.reasons }}
+          REASONS_REVIEW8: ${{ needs.review8.outputs.reasons }}
+          REASONS_REVIEW9: ${{ needs.review9.outputs.reasons }}
+          REASONS_REVIEW10: ${{ needs.review10.outputs.reasons }}
+          REASONS_REVIEW11: ${{ needs.review11.outputs.reasons }}
+          REASONS_REVIEW12: ${{ needs.review12.outputs.reasons }}
           ANSWER_1: ${{ needs.round1.outputs.answer }}
           ANSWER_2: ${{ needs.round2.outputs.answer }}
           VERDICT_1: ${{ needs.review1.result == 'success' && needs.review1.outputs.verdict || '' }}

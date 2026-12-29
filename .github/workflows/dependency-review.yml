@@ -13,6 +13,7 @@ on:
       artifact: { type: string, required: true }
     outputs:
       verdict: { value: "${{ jobs.read.outputs.verdict }}" }
+      reasons: { value: "${{ jobs.read.outputs.reasons }}" }
     # GitHub takes the one of the environment; the caller has none to give.
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: { required: false }
@@ -31,6 +32,9 @@ jobs:
     timeout-minutes: 60
     outputs:
       verdict: ${{ steps.answer.outputs.answer }}
+      reasons: ${{ steps.said.outputs.reasons }}
+    env:
+      REASONS: /tmp/said/reasons
     steps:
       - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
@@ -54,7 +58,7 @@ jobs:
         env:
           SESSION: ${{ inputs.session }}
         run: |
-          mv automation "$RUNNER_TEMP/automation"; mkdir "$RUNNER_TEMP/empty"
+          mkdir -p /tmp/said; mv automation "$RUNNER_TEMP/automation"; mkdir "$RUNNER_TEMP/empty"
           mv "$RUNNER_TEMP/review/input/session-$SESSION" "$RUNNER_TEMP/data" && rm -rf "$RUNNER_TEMP/review"
           "$RUNNER_TEMP/automation/tests/ci/dependencies/prompt.sh" review "$RUNNER_TEMP/data" "$RUNNER_TEMP/session"
           "$RUNNER_TEMP/automation/tests/ci/dependencies/session.sh" load "$RUNNER_TEMP/session"
@@ -68,3 +72,7 @@ jobs:
           # To find a part of them in the answer, in any disguise; this step runs only our own script.
           KNOWN_SECRETS: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}\n${{ github.token }}"
         run: '"$RUNNER_TEMP/automation/tests/ci/dependencies/answer.sh" review "$RUNNER_TEMP/out"'
+      - name: What the scripts say
+        id: said
+        if: ${{ !cancelled() }}
+        run: mkdir -p /tmp/said && touch /tmp/said/reasons && "$RUNNER_TEMP/automation"/tests/ci/dependencies/said.sh

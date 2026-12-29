@@ -70,7 +70,7 @@ jobs:
           esac
           [ "$(tr -d '[:space:]' < VERSION)" = "$version" ] || { echo "::error::VERSION is '$(cat VERSION)', the tag is ${GITHUB_REF_NAME}."; exit 1; }
           # What develop has taken over without a reader (docs/development/dependency-automation.md) never gets into a release.
-          [ "$(jq length tests/ci/unread.json 2>/dev/null || echo 0)" = 0 ] || { echo "::error::Nobody has read these packages: $(jq -r 'to_entries | map("\(.key) \(.value.from) → \(.value.to)") | join(", ")' tests/ci/unread.json). Read them and take them out of tests/ci/unread.json."; exit 1; }
+          [ ! -f tests/ci/unread.json ] || [ "$(jq length tests/ci/unread.json)" = 0 ] || { echo "::error::Nobody has read these packages: $(jq -r 'to_entries | map("\(.key) \(.value.from) → \(.value.to)") | join(", ")' tests/ci/unread.json). Read them and take them out of tests/ci/unread.json."; exit 1; }
           grep -qF "## [${version}] - " CHANGELOG.md || { echo "::error::CHANGELOG.md has no section '## [${version}] - <date>'."; exit 1; }
       # Third-party actions in a job that may write releases are pinned to a commit (Dependabot updates the pin).
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0

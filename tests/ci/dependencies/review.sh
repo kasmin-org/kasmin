@@ -25,9 +25,10 @@ doing "installing the packages"
 doing "comparing the installations"
 [ "$DEVELOP_MAY_STAY_UNREAD" = yes ] && [ "$target" = develop ] && git show HEAD:tests/ci/unread.json > "$out/recorded.json" 2> /dev/null || echo '{}' > "$out/recorded.json"
 "$here/compare.sh" "$out" ${known:+known}
-# A session has judged exactly this update before: it is not paid for again every night. The mark stands in the open issue (Report.php).
+# A session has judged exactly this update before: it is not paid for again every night. The mark stands in the open issue (Report.php). A trial
+# (PUBLISH=false) always reads.
 seen=$(cat "$out/release.diff" "$out/release.json" "$out/own.patch" | sha256sum | cut -d' ' -f1)
-if [ "$(jq '.stop == [] and .wait == []' "$out/input.json")" = true ] && gh api "repos/$R/issues?state=open&labels=dependency-automation&per_page=50" --jq '.[] | select(.user.login == "github-actions[bot]") | .body' 2> /dev/null | grep -qF "<!-- judged $seen -->"; then
+if [ "${PUBLISH:-true}" = true ] && [ "$(jq '.stop == [] and .wait == []' "$out/input.json")" = true ] && gh api "repos/$R/issues?state=open&labels=dependency-automation&per_page=50" --jq '.[] | select(.user.login == "github-actions[bot]") | .body' 2> /dev/null | grep -qF "<!-- judged $seen -->"; then
   jq '.sessions = [] | .stop += ["A session has stopped exactly this update in an earlier night; it was not read again. What it found stands in that run and in the comments of the issue."]' "$out/input.json" > "$out/next.json"; mv "$out/next.json" "$out/input.json"
 fi
 doing "writing down what was read"

@@ -16,7 +16,7 @@ newer 2.11.0 "$("$COMPOSER" --version 2> /dev/null | grep -oE 'Composer version 
 newer 11.17.0 "$("$NPM" --version)" || { stop "npm 11.17 or newer is needed."; }
 base=$(git rev-parse HEAD)
 mkdir -p "$out/old"; cp composer.lock package-lock.json "$out/old/"
-: > "$out/composer.names"; : > "$out/npm.names"; : > "$out/reasons"; echo '[]' > "$out/notices.json"
+: > "$out/composer.names"; : > "$out/npm.names"; : > "$out/npm.waits"; : > "$out/reasons"; echo '[]' > "$out/notices.json"
 # Only for trees.sh: Composer and npm ask nobody who would want it.
 token=${GH_TOKEN:-}; unset GH_TOKEN
 merged="" version="" exempt_composer=() exempt_npm=() pins=()
@@ -126,18 +126,26 @@ composer_update() {
   [ "${1:-}" != again ] || { echo "An update is only possible with a step back: ${back[*]}." >> "$out/reasons"; finish blocked; }
   pin "${back[@]}"; cp "$out/old/composer.lock" composer.lock; composer_update again
 }
+npm_waits() { # npm_waits <log>: npm concerns only the build and the tests, so what Composer has goes on without it
+  # When main brings another package.json, the lock file of develop does not fit any more.
+  git diff --quiet "$base" -- package.json || no_versions "$1" npm
+  tail -20 "$1"; cp "$out/npm-before.json" package-lock.json
+  # Young versions only need time.
+  grep -q 'with a date before' "$1" || echo "npm: its updates wait: $(grep -m1 -E '^npm error (notarget|ERESOLVE|code|only)' "$1" | cut -c1-200)" >> "$out/npm.waits"
+}
 npm_update() {
   mapfile -t names < <(sort -u "$out/npm.names")
   [ "${#names[@]}" -gt 0 ] || return 0
   local exempt=() name back
+  [ "${1:-}" = again ] || cp package-lock.json "$out/npm-before.json"
   for name in "${exempt_npm[@]}"; do exempt+=("--min-release-age-exclude=$name"); done
   name=$(jq -r .name package-lock.json)
-  "$NPM" update "${names[@]}" --package-lock-only --ignore-scripts --no-audit --no-fund --no-save "--min-release-age=$COOLDOWN" "${exempt[@]}" > "$out/npm.log" 2>&1 || no_versions "$out/npm.log" npm
+  "$NPM" update "${names[@]}" --package-lock-only --ignore-scripts --no-audit --no-fund --no-save "--min-release-age=$COOLDOWN" "${exempt[@]}" > "$out/npm.log" 2>&1 || { npm_waits "$out/npm.log"; return 0; }
   # npm takes the name of the folder.
   NAME=$name perl -0pi -e 's/\A(\{\s*"name": ")[^"]*/$1$ENV{NAME}/' package-lock.json
   mapfile -t back < <(tool back npm "$out/old/package-lock.json" package-lock.json)
   [ "${#back[@]}" -gt 0 ] || return 0
-  [ "${1:-}" != again ] || { echo "An update is only possible with a step back: ${back[*]}." >> "$out/reasons"; finish blocked; }
+  [ "${1:-}" != again ] || { echo "npm error only with a step back: ${back[*]}" > "$out/npm.log"; npm_waits "$out/npm.log"; return 0; }
   grep -vxF -f <(printf '%s\n' "${back[@]}") "$out/npm.names" > "$out/next.names" || true; mv "$out/next.names" "$out/npm.names"
   cp "$out/old/package-lock.json" package-lock.json; npm_update again
 }
@@ -165,7 +173,7 @@ tool closed "$out/before.json" "$out/after.json" > "$out/closed.json"
 changed=true
 if [ -z "$merged" ] && [ "$(tool updates "$out/old" . | jq length)" = 0 ]; then changed=false; git checkout -q "$base" -- composer.lock package-lock.json; fi
 tool outcome "$out/before.json" "$out/after.json" "$changed" > "$out/outcome.json"
-jq -r '.reasons[]' "$out/outcome.json" >> "$out/reasons"; jq .notices "$out/outcome.json" > "$out/notices.json"
+jq -r '.reasons[]' "$out/outcome.json" >> "$out/reasons"; jq --rawfile w "$out/npm.waits" '.notices + ($w | split("\n") | map(select(. != "")) | unique)' "$out/outcome.json" > "$out/notices.json"
 state=$(jq -r .state "$out/outcome.json")
 [ "$state" = ready ] || finish "$state"
 if [ "$target" = main ]; then version=$(tool release . "$(TZ=Europe/Vienna date +%F)" "$out/old" "$out/closed.json"); fi

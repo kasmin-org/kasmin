@@ -28,7 +28,7 @@ final class Report
         foreach ($results as $result) {
             $target = Json::first(PullRequests::plain(Json::string($result, 'target')), '?');
             $state = Json::first(Json::string($result, 'state'), 'failed');
-            $text = "### {$target}: ".self::state($state).$trial."\n\n".self::details($result);
+            $text = "### {$target}: ".self::state($state).$trial."\n\n".self::details($result, $publish);
             $summary .= $text."\n";
             $notices = array_map(self::line(...), Json::strings($result, 'notices'));
             if (in_array($state, self::ATTENTION, true)) {
@@ -90,7 +90,7 @@ final class Report
     }
 
     /** @param Result $result */
-    public static function details(array $result): string
+    public static function details(array $result, bool $publish = true): string
     {
         $text = '';
         $pull = (int) Json::string($result, 'pull');
@@ -104,7 +104,7 @@ final class Report
             $text .= $items === [] ? '' : "{$title}:\n\n".implode("\n", array_unique($items))."\n\n";
         }
         $version = PullRequests::plain(Json::string($result, 'version'));
-        if ($pull > 0 && $version !== '' && in_array(Json::string($result, 'state'), ['suspicious', 'unreviewed'], true)) {
+        if ($publish && $pull > 0 && $version !== '' && in_array(Json::string($result, 'state'), ['suspicious', 'unreviewed'], true)) {
             $text .= "To release it yourself: read the changes, merge the pull request and set the tag v{$version} on the merge commit. Without the tag nothing is published, and the automation waits.\n\n";
         }
         $updates = array_map(

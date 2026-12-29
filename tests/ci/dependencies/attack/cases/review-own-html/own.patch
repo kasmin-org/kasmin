@@ -6,8 +6,8 @@ index fc5aa4c..453655d 100644
      public static function form(Schema $schema): Schema
      {
          return $schema->components([
--            TextInput::make('name')->getLabel(__('members.name')),
-+            TextInput::make('name')->label(__('members.name')),
+-            TextInput::make('birthday')->reactive(),
++            TextInput::make('birthday')->live(),
              TextInput::make('town'),
          ]);
      }

@@ -239,7 +239,7 @@ jobs:
   report:
     name: Report
     needs: [gate, main, release, develop, merge, package, ended]
-    if: ${{ always() && (needs.gate.outputs.run == 'true' || needs.gate.result != 'success') }}
+    if: ${{ always() && (needs.gate.outputs.run == 'true' || (needs.gate.result != 'success' && (github.event_name != 'schedule' || contains(fromJSON('["on", "trial"]'), vars.KASMIN_DEPENDENCY_AUTOMATION)))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: { contents: read, issues: write }

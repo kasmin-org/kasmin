@@ -26,7 +26,7 @@ for answer in "${ANSWER_1:-}" "${ANSWER_2:-}"; do
 done
 [ -s "$in/input.json" ] || echo '{"unread":[]}' > "$in/input.json"
 # The texts of a failed round matter only when no later one was green.
-texts=""; case "$state" in ready | none | waiting) ;; *) texts=$(printf '%s\n' "${REASONS_CANDIDATE:-}" "${REASONS_OPEN:-}" "${REASONS_CI:-}" "${REASONS_ROUND1:-}" "${REASONS_ROUND2:-}" "${REASONS_SOURCES:-}") ;; esac
+texts=""; case "$state" in ready | none | waiting) ;; *) texts=$(printf '%s\n' "${REASONS_CANDIDATE:-}" "${REASONS_OPEN:-}" "${REASONS_CI:-}" "${REASONS_ROUND1:-}" "${REASONS_ROUND2:-}" "${REASONS_SOURCES:-}"; for i in {1..12}; do said=REASONS_REVIEW$i; echo "${!said:-}"; done) ;; esac
 jq --arg state "$state" --arg pull "${PULL:-}" --arg sha "${SHA:-}" --arg r "$texts" --arg u "${unexplained[*]:-}" --slurpfile d "$in/decision" --slurpfile i "$in/input.json" \
   '. + {state: $state, pull: $pull, sha: $sha, unread: $i[0].unread, seen: ($i[0].seen // ""), unexplained: ($u | split(" ") | map(select(. != ""))), reasons: (.reasons + $d[0].reasons + ($r | split("\n") | map(select(. != ""))) | reduce .[] as $x ([]; if index($x) then . else . + [$x] end))}' "$in/result.json" > "$file"
 output state "$state"; echo "$TARGET: $state${unexplained[*]:+, without a reason: ${unexplained[*]}}"; jq -r '.reasons[]' "$file" | head -20

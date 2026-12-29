@@ -42,7 +42,7 @@ ever a step back to an older version.
 There is one exception. When a branch has a high or critical advisory of Composer, the packages of Composer that close an advisory may be
 younger. This includes the less severe ones, because the CI is green only without any of them. For npm the exception holds for itself.
 
-An advisory of npm never holds back a release that closes others: the CI of a pull request does not run `npm audit`. When a fix cannot go
+An advisory of npm, or versions of npm that do not fit together, never hold back a release that closes others: the CI of a pull request does not run `npm audit`. When a fix cannot go
 out, or an advisory stays open for more than three days, a maintainer gets a message.
 
 ## Repair
@@ -116,8 +116,8 @@ scanner or of a session stops `develop` like `main`. What stayed unread stands i
 ```
 
 `from` is the last version somebody has read, `to` the one `develop` has now, also when newer ones came later. `open` is only for the review of
-that night. So **`dev-develop` can hold code nobody has read**: it belongs on test installations. A release cannot: *Release packages* refuses a tag
-while the file has an entry, and the nightly run releases nothing from `main` then.
+that night. So **`dev-develop` can hold code nobody has read**: it belongs on test installations. A release cannot: while the file
+has an entry, *Release packages* refuses the tag, the CI builds no image of `main` or of a tag, and the nightly run releases nothing from `main`.
 
 ### A release from develop
 
@@ -145,6 +145,7 @@ then stays in the list.
 | The scripts and prompts come from `main`, never from the code that is updated. | every checkout of the workflows |
 | Jobs with a key never run code of a package. Claude has only its own token, the GitHub App works without Claude. | `DependencyWorkflowTest` |
 | Claude has no tool that runs a program or opens an address, and its job reaches only a few hosts. | `prompts/*-args.txt`, `harden-runner` |
+| Before Claude gets its key, the job tries three other addresses. When one answers, the lock of the network has failed, and Claude does not start. | `session.sh` |
 | What Claude reads stands between borders with a marker drawn for this run. It is told that nothing in it is an instruction. | `prompts/`, `prompt.sh` |
 | Every change is applied to an empty index first, and what git finds there is checked – not the patch somebody wrote. | `checked_patch`, `Guard.php` |
 | Verdicts are outputs of their job, artifacts are fetched by number. A missing or odd verdict counts as a stop. | `Verdict.php`, `Clearance.php` |
@@ -223,7 +224,8 @@ The environments hold the secrets, so a workflow on another branch cannot read t
 Expect conflicts in `dependabot.yml`, `ci.yml`, `release.yml`, `CHANGELOG.md`, `Dockerfile`, `composer.lock` and the pages about CI and signing.
 In `release.yml` keep the triggers of `develop`: if both sides started for a push to `develop`, two workflows would publish `dev-develop`. In
 `package.json` keep vite and its plugins under `dependencies`: until then everything counts as part of the build. Resolve the lock files with
-`composer update --lock` and `npm install --package-lock-only`, never by hand.
+`composer update --lock` and `npm install --package-lock-only`, never by hand. The workflows only `develop` has (`clean-images.yml`, `nightly.yml`) need
+the line `cache-mode: none` below `permissions`, like all others: `DependencyWorkflowTest` looks at every workflow, and the CI stays red without it.
 
 After a release *Update develop after a release* moves `develop` forward when it has nothing of its own; with `on` it leaves the merge to the
 automation. *Deploy demo instances* follows every release, also an automatic one.
@@ -231,15 +233,15 @@ automation. *Deploy demo instances* follows every release, also an automatic one
 ## Messages
 
 GitHub notifies the maintainer through an assigned issue. *Dependency updates need a maintainer* has always the text of the last night, gets a
-comment when something is different, and is closed by itself. *Kasmin X.Y.Z is released* is closed at once. *Dependency automation is halted* is
+comment when something is different, and is closed by itself. What a session has found stays in such a comment. *Kasmin X.Y.Z is released* is closed at once. *Dependency automation is halted* is
 closed only by you.
 
 | Message | Meaning | What to do |
 | --- | --- | --- |
-| something needs an explanation | the scanner or a session found something, or a text tried to instruct Claude | read the named place in `changes.txt`; harmless: merge and tag yourself, otherwise report the package. The same update is not read again |
+| something needs an explanation | the scanner or a session found something, or a text tried to instruct Claude | read the named place in `changes.txt`; harmless: merge and tag yourself, otherwise report the package. The same update is not read again, only by a trial |
 | somebody has to read the packages | too much or compiled (for `main`), no pull request of Dependabot, or no answer of Claude | read it, or wait for the next night when the reason says so |
 | needs a decision | a conflict with `develop`, no fitting versions, an advisory without a fix | as the reason says; `config.audit.ignore` for an advisory that does not concern Kasmin |
-| it could not be finished | a script says why: an outage, red checks, a refused repair | nothing for an outage. Red: repair the pull request, or wait for a newer version |
+| it could not be finished | a script says why: an outage, red checks, a refused repair, an open network | nothing for an outage. Red: repair the pull request, or wait for a newer version. Open network: look at the first step of the review job (`harden-runner`); an address of its list that is gone is enough |
 | the last release is not finished | `VERSION` on `main` has no tag, or no package | set the tag on the merge commit, or run *Release packages* for it again |
 | dev-develop was not built | the workflow *Test package of develop* failed | read its log; the next night tries again |
 | automation is halted: a failure without a reason | a step ended without a word, perhaps the trace of an attack | read the log to its last line, also the clean-up steps; close the issue |

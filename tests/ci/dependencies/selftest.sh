@@ -173,6 +173,32 @@ UNPUBLISHED=0.1.1 JOBS='{}' PUBLISH=true "$here/finish.sh" ../in ../report2 > /d
 JOBS='{"main":{"result":"failure"},"release":{"result":"skipped"}}' PUBLISH=true "$here/finish.sh" ../in ../report3 > /dev/null; grep -q 'Jobs: main. None of our scripts says why' ../report3/halt.md
 : > "$FAKE/sent.log"; MAINTAINER=someone "$here/report.sh" ../report3 > /dev/null; grep -q 'automation is halted' "$FAKE/sent.log"
 
+# What a session has found stands in a comment from the first day on: the text of the issue is that of the last night.
+mkdir ../found; printf 'a/b: a back door\n<!-- judged %s -->\n' "$(printf 'a%.0s' {1..64})" > ../found/attention.md; : > ../found/halt.md; : > ../found/released.md; answer 'POST/repos/o/r/issues/8/comments' '{}'
+: > "$FAKE/sent.log"; MAINTAINER=someone "$here/report.sh" ../found > /dev/null; grep -q '^POST repos/o/r/issues/8/comments .*a back door' "$FAKE/sent.log"
+
+# Versions of npm that do not fit together hold back nothing of Composer; only when main brings another package.json there is no way without them.
+cat > ../bin/composer <<'C'
+#!/bin/bash
+case "$1" in --version) echo 'Composer version 2.11.4' ;; audit) echo '{"advisories":{}}' ;; update) sed -i 's/"version":"1.0"/"version":"1.1"/' composer.lock ;; esac
+C
+cat > ../bin/npm <<'N'
+#!/bin/bash
+case "$1" in --version) echo 11.21.3 ;; audit) echo '{"auditReportVersion":2}' ;; update) echo "npm error ${NPM_SAYS:-code ERESOLVE}" >&2; exit 1 ;; esac
+N
+chmod +x ../bin/composer ../bin/npm
+night() { # night <folder>: a pull request of Dependabot with a package of each
+  mkdir -p "../$1/pulls/1"; sed 's/"1.0"/"1.1"/' composer.lock > "../$1/pulls/1/composer.lock"; sed 's/"1.0.0"/"1.0.1"/g' package-lock.json > "../$1/pulls/1/package-lock.json"
+  echo '[{"number":1,"title":"x"}]' > "../$1/pulls.json"; echo '{"take":[1],"left":[]}' > "../$1/chosen.json"; "$here/candidate.sh" "${2:-main}" "../$1" > /dev/null; jq -c '[.state, .notices, [.updates[].name], .reasons]' "../$1/result.json"
+}
+git checkout -q -b npm "$base"; echo '{"name":"x","dependencies":{"p":"^1.0.0"}}' > package.json; echo '{"name":"x","packages":{"":{"name":"x","dependencies":{"p":"^1.0.0"}},"node_modules/p":{"version":"1.0.0"}}}' > package-lock.json
+echo '{"require":{"a/b":"^1.0"}}' > composer.json; git add -A; git commit -qm npm
+expect "$(night npm-waits)" '["ready",["npm: its updates wait: npm error code ERESOLVE"],["a/b"],[]]'; git reset -q --hard
+expect "$(NPM_SAYS='notarget No matching version found for p@1.0.1 with a date before 1/1/2026.' night npm-young)" '["ready",[],["a/b"],[]]'; git reset -q --hard
+main=$(git rev-parse origin/main); echo '{"name":"x","dependencies":{"p":"^1.0.0","q":"^1.0.0"}}' > package.json; git commit -qam "main moves on"; git update-ref refs/remotes/origin/main HEAD; git checkout -q HEAD~1
+expect "$(night npm-merge develop | jq -c '[.[0], .[3]]')" '["blocked",["npm finds no versions that fit together."]]'; git merge --abort 2> /dev/null || true; git reset -q --hard; git update-ref refs/remotes/origin/main "$main"
+rm ../bin/composer ../bin/npm; git checkout -q "$fixed"
+
 # The gate: only the original repository, main, the schedule or a maintainer.
 gate() { : > "$GITHUB_OUTPUT"; "$here/gate.sh" > /dev/null; echo "$(value run) $(value publish) $(value unpublished)"; }
 answer 'GET/repos/kasmin-org/kasmin/contents/VERSION?ref=main' 0.1.1; answer 'GET/repos/kasmin-org/kasmin/releases/tags/v0.1.1' '{"assets":[{"name":"kasmin-v0.1.1.zip.sha256"}]}'
@@ -208,12 +234,17 @@ grep -qx -- '--restricted' ../prompt/args; grep -q -- '^- lang/$' ../prompt/task
 # A session: an invented Claude that says what it was given. It gets its token, an empty home and nothing else of the environment.
 printf '#!/bin/bash\n{ env | cut -d= -f1 | sort | tr "\\n" " "; ls -A "$HOME" | wc -l; printf "%%s|" "$@"; } > "%s/given"; cat > /dev/null; cat "%s/says"\n' "$dir" "$dir" > ../prompt/claude; chmod +x ../prompt/claude
 says() { jq -nc --argjson a "$1" '{type: "result", subtype: "success", is_error: false, structured_output: $a}' > ../says; CLAUDE_CODE_OAUTH_TOKEN=t SECRET=x "$here/session.sh" run ../prompt . ../session > /dev/null; cp ../good.patch ../session/claude.patch; KNOWN_SECRETS=$known "$here/answer.sh" "${2:-repair}" ../session ../session/claude.patch > /dev/null; value answer; }
+printf '#!/bin/bash\nexit 7\n' > ../bin/curl; chmod +x ../bin/curl # the network is closed
 known="sk-ant-oat01-$(printf 'Ab9%.0s' {1..20})"
 expect "$(says "$yes" | jq -c .changed)" true; [ -s ../session/claude.patch ]; expect "$(head -1 ../given)" "CLAUDE_CODE_DISABLE_ARTIFACT CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC CLAUDE_CODE_OAUTH_TOKEN DISABLE_AUTOUPDATER ENABLE_CLAUDEAI_MCP_SERVERS HOME LANG PATH PWD SHLVL _ 0"
 grep -qF -- '-p|--output-format|json|' ../given; grep -qF -- '|--tools|Read,Edit,Glob,Grep|--disallowedTools|mcp__*,Artifact|' ../given
 expect "$(says '{"changed":true}')" form; [ ! -s ../session/claude.patch ]
 expect "$(says "$(jq -c --arg k "$(base64 -w0 <<< "$known")" '.reason = $k' <<< "$yes")")" withheld; [ ! -s ../session/claude.patch ]
 says "$(jq -c '.instruction = "x"' <<< "$yes")" > /dev/null; [ ! -s ../session/claude.patch ]
+# Without the lock of the network no session: one address that answers is enough.
+rm ../given; printf '#!/bin/bash\n[[ "$*" != *1.1.1.1* ]] || exit 0\nexit 7\n' > ../bin/curl; : > "$REASONS"
+if CLAUDE_CODE_OAUTH_TOKEN=t "$here/session.sh" run ../prompt . ../session > /dev/null 2>&1; then echo "Claude starts with an open network"; exit 1; fi
+grep -q 'The network of this job is open (https://1.1.1.1 answers)' "$REASONS"; [ ! -e ../given ]; rm ../bin/curl
 for word in "token:OAuth token has expired" "limit:You have hit your weekly limit" "none:overloaded"; do
   jq -nc --arg r "${word#*:}" '{is_error: true, result: $r}' > ../session/answer.json; "$here/answer.sh" review ../session > /dev/null; expect "$(value answer)" "${word%%:*}"
 done

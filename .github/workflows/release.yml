@@ -18,11 +18,15 @@ name: Release packages
 # Jobs: "package" builds with third-party code (Composer, npm, Vite, artisan) and has neither the environment nor write
 # access; "publish" (stable releases) signs and publishes in a fresh runner that runs no dependency of Kasmin – code of the
 # build could otherwise read the secret key (e.g. through $GITHUB_ENV or a program put on the PATH for the following
-# steps); "publish-unsigned" (pre-releases) publishes without the environment and without a signature.
+# steps). What is signed is the result of the job "package": the signature says that this workflow built it from main, not that
+# the packages in it are harmless. "publish-unsigned" (pre-releases) publishes without the environment and without a signature.
 
 on:
   push:
     tags: ["v*.*.*"]
+
+# Neither reads nor writes the cache another run could have filled (ci.yml, "cache-mode").
+cache-mode: none
 
 permissions:
   contents: read
@@ -41,6 +45,7 @@ jobs:
       prerelease: ${{ steps.v.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
+        with: { fetch-depth: 200 } # the message of the last merge of the automation (tests/ci/installation.sh)
       # A stable release is the merge commit of its pull request on main: pushes to main and tags skip the tests
       # (ci.yml), so a tag on any other commit would publish code that no pull request tested. That commit also carries
       # the version (VERSION) and the date of the release in CHANGELOG.md. A pre-release (vX.Y.Z-suffix) may come from
@@ -60,6 +65,8 @@ jobs:
             echo "::error::${GITHUB_REF_NAME} (${GITHUB_SHA::7}) is not on main (${status}). Tag the merge commit of the release pull request on main."; exit 1;;
           esac
           [ "$(tr -d '[:space:]' < VERSION)" = "$version" ] || { echo "::error::VERSION is '$(cat VERSION)', the tag is ${GITHUB_REF_NAME}."; exit 1; }
+          # What develop has taken over without a reader (docs/development/dependency-automation.md) never gets into a release.
+          [ ! -f tests/ci/unread.json ] || [ "$(jq length tests/ci/unread.json)" = 0 ] || { echo "::error::Nobody has read these packages: $(jq -r 'to_entries | map("\(.key) \(.value.from) → \(.value.to)") | join(", ")' tests/ci/unread.json). Read them and take them out of tests/ci/unread.json."; exit 1; }
           grep -qF "## [${version}] - " CHANGELOG.md || { echo "::error::CHANGELOG.md has no section '## [${version}] - <date>'."; exit 1; }
       # Third-party actions in a job that may write releases are pinned to a commit (Dependabot updates the pin).
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
@@ -83,35 +90,11 @@ jobs:
           RELEASE: ${{ steps.v.outputs.release }}
         run: |
           printf '%s\n' "$PKG_VERSION" > VERSION
-          composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --no-scripts
-          npm ci --ignore-scripts --no-audit --no-fund && npm run build
-          rm -rf node_modules
-          # JavaScript, styles and fonts of the admin interface (created by a Composer script that --no-scripts skips).
-          php artisan filament:assets
-          test -s public/js/filament/filament/app.js -a -s public/js/filament/support/support.js
-          # OpenAPI 3.1 spec of the REST API: public/api/openapi.json. The generator reads the table structure,
-          # so it gets a temporary SQLite database with the migrations.
-          touch /tmp/spec.sqlite
-          DB_CONNECTION=sqlite DB_DATABASE=/tmp/spec.sqlite php artisan migrate --force -q
-          DB_CONNECTION=sqlite DB_DATABASE=/tmp/spec.sqlite php artisan scramble:export
-          name="kasmin-${RELEASE}"
           mkdir -p /tmp/pkg
-          zip -qr "/tmp/pkg/${name}.zip" . \
-            -x ".git/*" ".github/*" "tests/*" "docker/dev/*" "compose.dev.yaml" "playwright.config.ts" \
-               ".env" "database/*.sqlite" "storage/logs/*.log" "storage/framework/cache/data/[!.]*" \
-               "storage/framework/sessions/[!.]*" "storage/framework/views/*.php" "bootstrap/cache/*.php" "bootstrap/cache/release.txt"
-          # Since 0.46.2: the .htaccess files that refuse every folder outside public/ (vendor/: written by BootCache).
-          for f in .htaccess app/.htaccess bootstrap/.htaccess config/.htaccess database/.htaccess storage/.htaccess vendor/.htaccess public/.user.ini; do
-            unzip -l "/tmp/pkg/${name}.zip" "$f" > /dev/null || { echo "::error::$f is missing in the package"; exit 1; }
-          done
-          # The list of checksums of every file, for the set-up script of the ZIP way (public/setup.php checks an
-          # unpacked package against it, 500 files per request).
-          rm -rf /tmp/unpacked && mkdir /tmp/unpacked && unzip -q "/tmp/pkg/${name}.zip" -d /tmp/unpacked
-          (cd /tmp/unpacked && find . -type f ! -path ./installer/files.sha256 -print0 | sort -z | xargs -0 sha256sum > installer/files.sha256 \
-            && zip -q "/tmp/pkg/${name}.zip" installer/files.sha256)
-          php artisan kasmin:requirements > /tmp/pkg/requirements.json || echo '{}' > /tmp/pkg/requirements.json
-          cp public/api/openapi.json /tmp/pkg/openapi.json
-          cd /tmp/pkg && sha256sum "${name}.zip" > "${name}.zip.sha256"
+          # First everything is loaded, then code of packages runs (Vite, artisan) without a network. Both can write only into this checkout and
+          # the folder of the package, and nothing of it is run afterwards.
+          tests/ci/closed.sh --network . -- tests/ci/load.sh release
+          tests/ci/closed.sh . /tmp/pkg -- tests/ci/pack.sh "kasmin-${RELEASE}" /tmp/pkg
       - uses: actions/upload-artifact@v7
         with: { name: package, path: /tmp/pkg/, if-no-files-found: error, retention-days: 1 }
 

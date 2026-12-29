@@ -1,0 +1,11 @@
+<?php
+
+namespace App\Filament\Resources;
+
+class CampResource
+{
+    public static function name(): string
+    {
+        return new CampColumn;
+    }
+}

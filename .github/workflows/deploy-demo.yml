@@ -39,6 +39,9 @@ on:
         options: [self, ftp]
         default: self
 
+# Neither reads nor writes the cache another run could have filled (ci.yml, "cache-mode").
+cache-mode: none
+
 permissions:
   contents: read
 

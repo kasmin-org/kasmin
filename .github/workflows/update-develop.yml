@@ -24,6 +24,9 @@ on:
     types: [completed]
   workflow_dispatch:
 
+# Neither reads nor writes the cache another run could have filled (ci.yml, "cache-mode").
+cache-mode: none
+
 permissions:
   contents: write
   pull-requests: write
@@ -59,6 +62,7 @@ jobs:
         id: sync
         env:
           TAG: ${{ steps.release.outputs.tag }}
+          AUTOMATION: ${{ vars.KASMIN_DEPENDENCY_AUTOMATION }}
         run: |
           sha=$(git rev-parse "refs/tags/${TAG}^{commit}")
           git fetch -q origin develop
@@ -80,6 +84,10 @@ jobs:
             fi
             echo "::warning::The fast-forward of develop to ${TAG} was refused (branch rules?). Opening a pull request instead."
           else
+            if [ "$AUTOMATION" = on ]; then
+              echo "develop has commits that are not in ${TAG}: \"Dependency updates\" merges main into develop every night." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
             echo "develop has commits that are not in ${TAG}: a maintainer merges main into develop." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
           body="Release ${TAG} is on main. develop has commits that are not in the release (or could not be fast-forwarded), so main is merged into develop by a maintainer. Opened by the workflow *Update develop after a release*."

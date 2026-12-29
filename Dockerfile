@@ -3,9 +3,12 @@
 FROM composer:2 AS vendor
 WORKDIR /app
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --ignore-platform-reqs
+RUN composer install --no-dev --no-scripts --no-plugins --no-autoloader --prefer-dist --no-interaction --ignore-platform-reqs
 COPY . .
-RUN composer dump-autoload --optimize --no-dev --no-scripts
+RUN composer dump-autoload --optimize --no-dev --no-scripts --no-plugins
+# What was read before the update was taken over, when the nightly automation did it (ci.yml, tests/ci/installation.sh).
+ARG REVIEWED_VENDOR=
+RUN sh tests/ci/installation.sh check vendor "$REVIEWED_VENDOR"
 
 FROM node:24-slim AS assets
 WORKDIR /app
@@ -14,7 +17,12 @@ COPY resources ./resources
 # The admin theme builds on Filament's styles and scans our own admin classes.
 COPY app ./app
 COPY --from=vendor /app/vendor/filament ./vendor/filament
-RUN npm ci --ignore-scripts --no-audit --no-fund && npm run build
+# Without the tools for checks and tests; the build itself runs code of packages and gets no network.
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+ARG REVIEWED_NODE_MODULES=
+COPY tests/ci/installation.sh ./
+RUN sh installation.sh check node_modules "$REVIEWED_NODE_MODULES"
+RUN --network=none npm run build
 
 FROM alpine:3.24
 # Small image: Alpine Linux with its PHP 8.5 packages and Apache (mod_php); bash and vim for maintenance.
@@ -41,7 +49,7 @@ COPY --from=vendor /app /var/www/html
 COPY --from=assets /app/public/build /var/www/html/public/build
 # JavaScript, styles and fonts of the admin interface (created by a Composer script that the build skips) and the
 # description of the REST API (public/api/openapi.json, read from the code and an empty database).
-RUN php artisan package:discover --ansi && php artisan filament:assets \
+RUN --network=none php artisan package:discover --ansi && php artisan filament:assets \
  && test -s public/js/filament/filament/app.js -a -s public/js/filament/support/support.js \
  && touch /tmp/spec.sqlite && export DB_CONNECTION=sqlite DB_DATABASE=/tmp/spec.sqlite \
  && php artisan migrate --force -q && php -d memory_limit=512M artisan scramble:export && test -s public/api/openapi.json && rm /tmp/spec.sqlite \

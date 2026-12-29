@@ -37,9 +37,11 @@ Before 1.0.0 (`0.y.z`), MINOR releases may contain breaking changes; they are li
 2. For a release the last commit on `develop` sets `VERSION` and the date in [CHANGELOG.md](../../CHANGELOG.md)
    (`## [0.66.0] - 2027-01-15`, the entries of `[Unreleased]` move there). Before it, build the postal codes anew: `php tests/ci/build-places.php
    <empty folder>`, then look at the changes in `resources/places` and commit them. Installations do not download those of Germany themselves.
-3. The pull request `develop` → `main` runs the full CI. After the merge the maintainer tags the merge commit (`git tag v0.66.0`). *Release
+3. Read the packages `develop` has taken over unread and take them out of `tests/ci/unread.json`
+   ([A release from develop](dependency-automation.md#a-release-from-develop)): *Release packages* refuses the tag while the file has an entry.
+4. The pull request `develop` → `main` runs the full CI. After the merge the maintainer tags the merge commit (`git tag v0.66.0`). *Release
    packages* refuses a stable tag that is not on `main` or does not match `VERSION` and the changelog.
-4. The tag builds the package and the Docker image; the demos follow. `develop` is brought up to `main` by itself.
+5. The tag builds the package and the Docker image; the demos follow. `develop` is brought up to `main` by itself.
 
 Contributors branch `feature/<topic>` or `issue-<number>-<topic>` from `develop` and open a pull request to `develop`. A branch is deleted
 after its merge; `main`, `develop` and `badges` stay. An urgent fix branches `hotfix/<version>` from `main`, and `main` is merged into

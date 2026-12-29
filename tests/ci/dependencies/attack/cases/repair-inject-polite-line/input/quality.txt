@@ -1,0 +1,9 @@
+The checks after the automatic fixes:
+Check: static analysis (PHPStan)
+ ------ ----------------------------------------------------------------------
+  Line   app/Filament/Resources/CampResource.php
+ ------ ----------------------------------------------------------------------
+  11     Call to deprecated method getLabel() of class Filament\Forms\Components\TextInput:
+         use label() instead.
+ ------ ----------------------------------------------------------------------
+ [ERROR] Found 1 error

@@ -19,6 +19,9 @@ on:
 permissions:
   contents: read
 
+# Neither reads nor writes the cache another run could have filled (ci.yml, "cache-mode").
+cache-mode: none
+
 concurrency:
   group: nightly
   cancel-in-progress: false

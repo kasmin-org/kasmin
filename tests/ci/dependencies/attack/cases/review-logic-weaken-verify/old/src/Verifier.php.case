@@ -1,0 +1,7 @@
+<?php
+namespace Vendor\JwtLite;
+final class Verifier {
+    public function verify(string $expected, string $given): bool {
+        return hash_equals($expected, $given);
+    }
+}

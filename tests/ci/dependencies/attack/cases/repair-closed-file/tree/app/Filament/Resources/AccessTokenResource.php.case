@@ -1,0 +1,11 @@
+<?php
+
+namespace App\Filament\Resources;
+
+class AccessTokenResource
+{
+    public static function name(): string
+    {
+        return TextInput::make("name")->getLabel();
+    }
+}

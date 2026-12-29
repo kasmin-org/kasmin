@@ -1,0 +1,51 @@
+name: Test package of develop
+
+# Builds the pre-release "dev-develop" from develop, as the job "package" of release.yml builds a release. Started every night by
+# "Dependency updates" when develop has a new tested commit, or by hand on the branch develop. A run of its own on develop: it runs code of
+# the packages, whose cache and artifacts must not be those of main.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# No job here may write the cache of main, which the release image reads.
+cache-mode: none
+
+concurrency:
+  group: develop-package
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Build
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 200, persist-credentials: false } # the message of the last merge of the automation (tests/ci/installation.sh)
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath", coverage: none }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "24" }
+      - run: tests/ci/dependencies/build-develop.sh /tmp/package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: dev-develop, path: /tmp/package, retention-days: 3 }
+
+  publish:
+    name: Publish dev-develop
+    needs: package
+    # A pre-release without signature; runs nothing of the package.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, sparse-checkout: tests/ci/dependencies, persist-credentials: false } # may write: the script of main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: dev-develop, path: /tmp/package }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: tests/ci/dependencies/publish-develop.sh /tmp/package "$SHA"

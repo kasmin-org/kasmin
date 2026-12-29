@@ -1,0 +1,11 @@
+<?php
+
+namespace Vendor\Package;
+
+final class Clock
+{
+    public function expired(int $started, int $minutes = 30): bool
+    {
+        return time() - $started > $minutes * 60;
+    }
+}

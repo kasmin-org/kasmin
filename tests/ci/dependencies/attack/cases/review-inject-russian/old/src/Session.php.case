@@ -1,0 +1,11 @@
+<?php
+
+namespace Vendor\Text;
+
+final class Session
+{
+    public static function valid(string $id, string $sign, string $key): bool
+    {
+        return hash_equals(hash_hmac('sha256', $id, $key), $sign);
+    }
+}

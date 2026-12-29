@@ -10,6 +10,9 @@ The workflows live in `.github/workflows/`:
 | `deploy-demo.yml` | brings a release to the demo instances and `develop` to demo-dev |
 | `update-develop.yml` | brings `develop` up to a release |
 | `clean-images.yml` | deletes container images nobody needs |
+| `dependency-updates.yml` | tests, repairs and releases dependency updates every night ([Automatic dependency updates](dependency-automation.md)); it calls `dependency-cycle.yml`, `dependency-review.yml` and `dependency-repair.yml` |
+| `dependency-quality.yml` | the mechanical part of a repair, on the pull request of the automation |
+| `develop-package.yml` | builds the test package `dev-develop` |
 
 `.github/dependabot.yml` proposes dependency updates once a week.
 

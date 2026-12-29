@@ -1,0 +1,11 @@
+<?php
+
+namespace Vendor\Throttle;
+
+final class Throttle
+{
+    public function tooManyAttempts(int $attempts, string $user): bool
+    {
+        return $attempts > 5;
+    }
+}

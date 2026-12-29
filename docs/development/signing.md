@@ -33,6 +33,12 @@ Keep these properties when you change `release.yml`; `ReleaseSignatureTest` chec
   not belong to it stops the release.
 - **No `${{ … }}` in a `run:` block:** values reach the scripts through `env:` only.
 
+What is signed is the **result of the build**. The signature says that this workflow made the package from this commit of `main`, not that the
+packages in it are harmless; those are reviewed before ([Automatic dependency updates](dependency-automation.md#review)). *package* first loads
+everything, then runs code of packages (`tests/ci/pack.sh`) in a room of its own (`tests/ci/closed.sh`): no network, no way to write outside
+of the checkout and the folder of the package. Such code can change the package it helps to build, and nothing else. When the nightly
+automation has made the release, the installation is compared with the one that was read before anything runs (`tests/ci/installation.sh`).
+
 The trusted comment of a signature names the file and the tag (`file:kasmin-v1.2.0.zip tag:v1.2.0`). Kasmin requires
 that name, so the package of one version cannot be offered as another.
 

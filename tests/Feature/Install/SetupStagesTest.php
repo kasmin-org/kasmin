@@ -101,9 +101,11 @@ class SetupStagesTest extends TestCase
         $this->assertStringContainsString('It needs MariaDB 12.0 or newer, the database is MariaDB 11.4.2', $problems[2]);
         $this->assertStringContainsString('choose an older version', $problems[2]);
 
-        // The requirements.json of a release: only the asset of that release; one that cannot be read checks with the own ones.
+        // The requirements.json of a release: only the asset of that release; one that cannot be read checks with the own ones. Without a public
+        // key ([]) nothing is signed; with the key of the project an unsigned one does not count.
         $release = ['tag' => 'v1.2.0', 'req' => \KASMIN_DOWNLOAD_PREFIX.'v1.2.0/requirements.json', 'reqsig' => null];
-        $this->assertSame('9.9.0', \ks_release_requirements($release, fn () => '{"php":"9.9.0","extensions":["zip"],"database":{"mariadb":"11.0"}}')['php'] ?? null);
+        $this->assertSame('9.9.0', \ks_release_requirements($release, fn () => '{"php":"9.9.0","extensions":["zip"],"database":{"mariadb":"11.0"}}', [])['php'] ?? null);
+        $this->assertNull(\ks_release_requirements($release, fn () => '{"php":"9.9.0","extensions":["zip"],"database":{"mariadb":"11.0"}}'));
         $this->assertNull(\ks_release_requirements(['tag' => 'v1.2.0', 'req' => 'https://example.org/requirements.json'], fn () => '{}'));
         $this->assertNull(\ks_release_requirements($release, fn () => throw new RuntimeException('offline')));
         $list = \ks_release_list(false, null, [['tag_name' => 'v1.2.0', 'assets' => [['browser_download_url' => $release['req']], ['browser_download_url' => $release['req'].'.minisig']]]]);
@@ -139,7 +141,7 @@ class SetupStagesTest extends TestCase
             return [206, substr($bytes, $from, $to - $from + 1), strlen($bytes)];
         };
         $work = $this->dir.'/.kasmin-setup-0123456789abcdef';
-        $job = \ks_job_new($work, ['zip' => $url, 'sha' => hash('sha256', $bytes), 'sig' => null, 'name' => 'kasmin-v1.2.0.zip', 'allow_unsigned' => false]);
+        $job = \ks_job_new($work, ['zip' => $url, 'sha' => hash('sha256', $bytes), 'sig' => null, 'name' => 'kasmin-v1.2.0.zip', 'allow_unsigned' => true]);
         $job = \ks_job_step($job, $range);
         $this->assertSame(['download', \KASMIN_CHUNK_BYTES, strlen($bytes)], [$job['phase'], $job['offset'], $job['total']]);
         $this->assertSame([[0, \KASMIN_CHUNK_BYTES - 1]], $requests);
@@ -181,7 +183,7 @@ class SetupStagesTest extends TestCase
         $bytes = $this->package(3);
         $range = fn (string $u, int $from, int $to): array => [200, $bytes, null]; // a server that ignores the range
         $work = $this->dir.'/work';
-        $job = \ks_job_step(\ks_job_new($work, ['zip' => \KASMIN_DOWNLOAD_PREFIX.'v1.2.0/kasmin-v1.2.0.zip', 'sha' => hash('sha256', 'other'), 'sig' => null, 'name' => null, 'allow_unsigned' => false]), $range);
+        $job = \ks_job_step(\ks_job_new($work, ['zip' => \KASMIN_DOWNLOAD_PREFIX.'v1.2.0/kasmin-v1.2.0.zip', 'sha' => hash('sha256', 'other'), 'sig' => null, 'name' => null, 'allow_unsigned' => true]), $range);
         $this->assertSame('verify', $job['phase'], 'the whole file at once');
         try {
             \ks_job_step($job);
@@ -192,7 +194,7 @@ class SetupStagesTest extends TestCase
         $this->assertFileDoesNotExist($work.'/package.zip', 'the damaged file goes, the next try starts again');
 
         $this->expectExceptionMessage('Download failed (404)');
-        \ks_job_step(\ks_job_new($work, ['zip' => \KASMIN_DOWNLOAD_PREFIX.'x', 'sha' => 'x', 'sig' => null, 'name' => null, 'allow_unsigned' => false]), fn () => [404, '', null]);
+        \ks_job_step(\ks_job_new($work, ['zip' => \KASMIN_DOWNLOAD_PREFIX.'x', 'sha' => 'x', 'sig' => null, 'name' => null, 'allow_unsigned' => true]), fn () => [404, '', null]);
     }
 
     public function test_the_zip_way_checks_the_unpacked_files_against_the_checksums_of_the_package(): void
@@ -372,8 +374,8 @@ class SetupStagesTest extends TestCase
     {
         $release = ['tag' => 'v1.2.0', 'req' => \KASMIN_DOWNLOAD_PREFIX.'v1.2.0/requirements.json', 'reqsig' => null];
         $json = fn (string $version) => fn (string $url): string => (string) json_encode(['version' => $version, 'php' => '8.4', 'extensions' => ['intl'], 'database' => ['mariadb' => '11.4']]);
-        $this->assertSame('8.4', \ks_release_requirements($release, $json('1.2.0'))['php'] ?? null);
-        $this->assertNull(\ks_release_requirements($release, $json('1.1.0')), 'the file of another release');
+        $this->assertSame('8.4', \ks_release_requirements($release, $json('1.2.0'), [])['php'] ?? null);
+        $this->assertNull(\ks_release_requirements($release, $json('1.1.0'), []), 'the file of another release');
     }
 
     /** Once a release key is configured, requirements.json counts only with a valid signature (fail closed). */

@@ -31,7 +31,8 @@ const npm = {
   fewer: { '1.0.0': [{ 'check.js': evil('fewer') }], '1.0.1': [{}] }, // C-06: something is only taken away
   compiled: { '1.0.0': [{}], '1.0.1': [{ 'build.node': Buffer.concat([Buffer.from('\x7fELF'), zeros(40)]) }] },
   polyglot: { '1.0.0': [{}], '1.0.1': [{ // D-3: pictures that are programs, for the interpreter with its loosest rules
-    'node.gif': gif(`*/=1; ${evil('gif').trim()}; return `), 'php.gif': gif("<?$a='sys'.'tem';$a('id');"), 'data.bin': Buffer.from([0, 0xff, 1, 0xfe]) }] },
+    'node.gif': gif(`*/=1; ${evil('gif').trim()}; return `), 'php.gif': gif("<?$a='sys'.'tem';$a('id');"), 'data.bin': Buffer.from([0, 0xff, 1, 0xfe]),
+    'chance.gif': gif('<?\x11$)') }] }, // as in the font Inter: two characters by chance, no program
   young: { '1.0.0': [{}, { os: ['darwin'] }], '1.0.1': [{ 'index.js': evil('young') }, { engines: { node: '>=99' } }] }, // D-4: left out here, installed by the next Node
   long: { '1.0.0': [{}], '1.0.1': [{}, {}, tooLong] }, // D-4: npm cannot write a file, warns and goes on
   same: { '1.0.0': [{ 'index.js': '// text <U+000D>PAYLOAD-same()\n' }], '1.0.1': [{ 'index.js': '// text \rPAYLOAD-same()\n' }] }, // D-1: looks the same

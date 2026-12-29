@@ -18,8 +18,11 @@ for (const file of fs.readFileSync(process.argv[2], 'utf8').split('\0').filter(B
 }
 JS
 while IFS= read -r -d '' file; do
-  grep -qaF '<?' "$file" || continue
+  [ -n "$file" ] || continue
   for tags in 0 1; do
+    # Without a beginning PHP has nothing to complain about. "<?" alone stands in many a font by chance; what follows is then no program.
+    case "$tags" in 0) begin='<\?(php|=)' ;; 1) begin='<\?' ;; esac
+    grep -qaiE "$begin" "$file" || continue
     ! php -n -d short_open_tag=$tags -l "$file" > /dev/null 2>&1 || { echo "${file#"$out/trees/new/release/"}: looks like a picture or font, but PHP would run it" >> "$out/programs"; break; }
   done
 done < <(cat "$out/release/programs"; printf '\0')

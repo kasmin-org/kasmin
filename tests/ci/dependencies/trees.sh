@@ -7,6 +7,8 @@ frame 30 "Installing the packages" "$@"
 mkdir -p "$1"; out=$(cd "$1" && pwd) ci=$(cd "$here/.." && pwd); refs=(old "$2" new "$3"); [ -z "${4:-}" ] || refs+=(known "$4")
 # The token of the workflow, which may only read, because GitHub allows few downloads without one.
 export COMPOSER_AUTH; COMPOSER_AUTH=$(jq -nc --arg t "${GH_TOKEN:-}" 'if $t == "" then {} else {"github-oauth": {"github.com": $t}} end')
+# What Composer (in a box, before the usage), npm or load.sh give as the reason, in one line: the last one is what the maintainer gets to read.
+cause() { awk '/^In .* line [0-9]+:$/ {box = 1; text = ""; next} /^[a-z-]+ \[/ {box = 0} box || /^A warning/ || (/^npm error / && !/A complete log/ && ++n < 4) {text = text " " $0} END {gsub(/ +/, " ", text); print "The reason:" substr(text, 1, 350)}' "$1"; }
 for ((i = 0; i < ${#refs[@]}; i += 2)); do
   for kind in release tools; do
     doing "installing the packages of ${refs[i]} ($kind)"
@@ -14,7 +16,7 @@ for ((i = 0; i < ${#refs[@]}; i += 2)); do
     for file in composer.json composer.lock package.json package-lock.json .npmrc; do
       if [ "${refs[i + 1]}" = . ]; then cp "$file" "$dir/"; else git show "${refs[i + 1]}:$file" > "$dir/$file"; fi
     done
-    (cd "$dir" && "$ci/closed.sh" --network . -- "$ci/load.sh" "$kind") > "$out/load.log" 2>&1 || { tail -15 "$out/load.log" >&2; exit 1; }
+    (cd "$dir" && "$ci/closed.sh" --network . -- "$ci/load.sh" "$kind") > "$out/load.log" 2>&1 || { tail -25 "$out/load.log" >&2; cause "$out/load.log" >&2; exit 1; }
   done
 done
 

@@ -77,6 +77,7 @@ stops=$(jq -r '.stop[]' "$out/input.json"); waits=$(jq -r '.wait[]' "$out/input.
 has 'node_modules/polyglot/node.gif: looks like a picture or font, but Node would run it' "$stops"; has 'node_modules/polyglot/php.gif: looks like a picture or font, but PHP would run it' "$stops"
 has 'renamed: it is another package under this name' "$stops"; has 'a/lang: the tag 1.0.1 of its repository names another commit' "$stops"
 has 'node_modules/compiled/build.node: compiled code' "$waits"; has 'node_modules/polyglot/data.bin: neither a text nor a picture or font' "$waits"; has 'node_modules/young 1.0.1: npm did not install it here although it is for this system' "$waits"
+expect "$(grep -c chance.gif <<< "$stops$waits")" 0 "pictures stopped by chance"
 grep -qx 'sessions=0' "$GITHUB_OUTPUT"; expect "$(verdict true)" suspicious verdict; has 'node_modules/compiled/build.node: new' "$(cat "$out/changes.txt")"
 
 # 3. An archive that blows up, a failure of npm: a sentence that names the step, no failure without a reason.

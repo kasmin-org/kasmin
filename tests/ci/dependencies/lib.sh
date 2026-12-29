@@ -16,7 +16,7 @@ frame() {
   FRAMED=$0 timeout -k 20 "${LIMIT:-$((minutes * 60))}" bash "$0" "$@" 2> "$DOING.errors" || status=$?
   cat "$DOING.errors" >&2
   if [ "$status" != 0 ] && [ "$(wc -c < "${REASONS:-/dev/null}")" = "$before" ]; then
-    case "$status" in 124 | 137) why="it was ended after $minutes minutes, or because there was no memory left" ;; *) why=$({ grep -vE '^($|#[0-9]|Stack trace|npm error A complete log|npm notice|install \[)' "$DOING.errors" || true; } | tail -2 | paste -sd' ' | cut -c1-400) ;; esac
+    case "$status" in 124 | 137) why="it was ended after $minutes minutes, or because there was no memory left" ;; *) why=$({ grep -vE '^($|#[0-9]|Stack trace|npm error A complete log|npm notice|install \[)' "$DOING.errors" || true; } | tail -2 | paste -sd' ' | sed 's/.*The reason: //' | cut -c1-400) ;; esac
     stop "$name: failed$(sed 's/^/ at "/; s/$/"/' "$DOING"). ${why:-It gave no reason (exit code $status).}"
   fi
   rm -f "$DOING" "$DOING.errors"; exit "$status"

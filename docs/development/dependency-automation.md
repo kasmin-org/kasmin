@@ -96,8 +96,8 @@ A person finds all changes as one text, `changes.txt`, in the artifact *sources-
 | Update | Changes in a release | Sessions | Result |
 | --- | --- | --- | --- |
 | 0.65.5 → 0.65.6, two packages | 0.1 MB | 1 | goes on |
-| 0.65.3 → 0.65.4, a security night | 0.5 MB | 2 | goes on |
-| 0.65.2 → 0.65.3, a week of Laravel | 2.2 MB | 10 | goes on |
+| 0.65.3 → 0.65.4, a security night | 0.6 MB | 2 | goes on |
+| 0.65.2 → 0.65.3, a week of Laravel | 2.9 MB | 9 | goes on |
 | 0.65.4 → 0.65.5, eleven days with Filament and Vite | 12.7 MB | – | waits: too much, compiled code |
 
 ## What protects the way to a release

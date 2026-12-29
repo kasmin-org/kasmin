@@ -616,7 +616,7 @@ class SetupScriptTest extends TestCase
             $this->assertStringContainsString('The package has no signature', $e->getMessage());
         }
         $this->assertFileExists(\ks_download_and_verify($zip, hash('sha256', 'package'), $this->dir.'/tmp', allowUnsigned: true));
-        $this->assertSame([true, false, false, true], array_map('ks_unsigned_allowed', ['v0.65.7', 'v0.66.0', 'v1.2.0', 'dev-develop']));
+        $this->assertSame([true, false, false, true], array_map(\ks_unsigned_allowed(...), ['v0.65.7', 'v0.66.0', 'v1.2.0', 'dev-develop']));
         $this->assertContains('PHP extension sodium (signature of the package)', array_column(\ks_requirements($this->dir), 'label'));
     }
 

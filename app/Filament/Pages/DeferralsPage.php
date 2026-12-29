@@ -45,7 +45,7 @@ class DeferralsPage extends Page
 
     public static function canAccess(): bool
     {
-        return Accounting::used() && Permissions::current('finance');
+        return Accounting::balanceSheet() && Permissions::current('finance');
     }
 
     public static function canEdit(): bool
@@ -58,16 +58,19 @@ class DeferralsPage extends Page
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
-        return ['rows' => app(Deferrals::class)->overview(), 'edit' => self::canEdit()];
+        $deferrals = app(Deferrals::class);
+
+        // The membership fees for a later period as rows of their own, per first day of their period.
+        return ['rows' => $deferrals->overview(), 'fees' => $deferrals->feeOverview(), 'edit' => self::canEdit()];
     }
 
     /**
-     * Holds or takes back the hold, as the button said when the page was shown (argument "held": the state wanted): a click never undoes what
-     * somebody else did in the meantime. Without the argument (an older page) it toggles the stored state.
+     * Holds or takes back the hold, as the button said when the page was shown (argument "held": the state wanted): a click never
+     * undoes what somebody else did in the meantime.
      */
     public function holdAction(): Action
     {
-        $hold = fn (array $arguments): bool => array_key_exists('held', $arguments) ? (bool) $arguments['held'] : ! $this->event($arguments)->deferrals_held;
+        $hold = fn (array $arguments): bool => (bool) ($arguments['held'] ?? false);
 
         return Action::make('hold')->label(fn (array $arguments) => $hold($arguments) ? __('accounting.deferrals.hold') : __('accounting.deferrals.resume'))
             ->color('gray')->size('sm')->requiresConfirmation()->visible(fn () => self::canEdit())

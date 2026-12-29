@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A device (browser) on which a person stays logged in after a full portal login (02b): 30 days from its last use
+ * A device (browser) on which a person stays logged in after a full portal login: 30 days from its last use
  * (App\Support\Auth\RememberedDevices). Only the SHA-256 hash of the secret in the cookie is stored.
  *
  * @property int $id

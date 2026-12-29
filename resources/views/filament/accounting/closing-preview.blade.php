@@ -31,7 +31,7 @@
             <p class="text-gray-500">{{ __('accounting.assets.depreciation_explain') }}</p>
         </div>
     @endif
-    @php($deferrals = $preview['deferrals'] ?? ['moved' => [], 'carried' => []])
+    @php($deferrals = ($preview['deferrals'] ?? []) + ['moved' => [], 'carried' => [], 'fees' => []])
     @if ($deferrals['moved'] !== [])
         <div class="overflow-x-auto" data-deferrals-moved>
             <table class="w-full">
@@ -54,7 +54,7 @@
             </table>
         </div>
     @endif
-    @if ($deferrals['carried'] !== [])
+    @if ($deferrals['carried'] !== [] || $deferrals['fees'] !== [])
         <div class="overflow-x-auto" data-deferrals-carried>
             <table class="w-full">
                 <thead><tr>
@@ -72,11 +72,20 @@
                         <td class="py-1" style="text-align:end;white-space:nowrap">{{ $row['deferred_income'] !== 0 ? $money($row['deferred_income']) : '' }}</td>
                     </tr>
                 @endforeach
+                {{-- Membership fees for a later period. --}}
+                @foreach ($deferrals['fees'] as $fee)
+                    <tr class="border-t border-gray-200 dark:border-white/10" data-deferred-fees="{{ $fee['day']->toDateString() }}">
+                        <td class="py-1">{{ __('accounting.deferrals.fees_row', ['date' => $fee['day']->isoFormat('L')]) }}</td>
+                        <td class="py-1">{{ $fee['due']?->isoFormat('L') ?? __('accounting.deferrals.waits') }}</td>
+                        <td class="py-1" style="text-align:end;white-space:nowrap">{{ $fee['prepaid'] !== 0 ? $money($fee['prepaid']) : '' }}</td>
+                        <td class="py-1" style="text-align:end;white-space:nowrap">{{ $fee['deferred_income'] !== 0 ? $money($fee['deferred_income']) : '' }}</td>
+                    </tr>
+                @endforeach
                 </tbody>
             </table>
         </div>
     @endif
-    @if ($deferrals['moved'] !== [] || $deferrals['carried'] !== [])<p class="text-gray-500">{{ __('accounting.deferrals.closing_explain') }}</p>@endif
+    @if ($deferrals['moved'] !== [] || $deferrals['carried'] !== [] || $deferrals['fees'] !== [])<p class="text-gray-500">{{ __('accounting.deferrals.closing_explain') }}</p>@endif
     <div class="overflow-x-auto">
         <table class="w-full">
             <thead><tr class="text-start">
@@ -110,7 +119,7 @@
                 </tr></thead>
                 <tbody>
                 @foreach ($preview['funds'] as $row)
-                    <tr class="border-t border-gray-200 dark:border-white/10" @if ($row['after'] < 0) style="color:#b91c1c" @endif>
+                    <tr class="border-t border-gray-200 dark:border-white/10" @if ($row['after'] < 0) style="color:var(--kasmin-bad)" @endif>
                         <td class="py-1">{{ $row['fund']->name }}</td>
                         <td class="py-1" style="text-align:end;white-space:nowrap">{{ $money($row['before']) }}</td>
                         <td class="py-1" style="text-align:end;white-space:nowrap">{{ $money($row['result']) }}</td>

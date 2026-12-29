@@ -5,10 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Period;
-use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AnnualReports;
 use App\Support\Accounting\JournalExport;
-use App\Support\Accounting\JournalPrint;
 use App\Support\Accounting\ReportPack;
 use App\Support\Accounting\Reports;
 use App\Support\Api\AccountingPresenter;
@@ -24,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Reports of the accounting (E1), as on the page Accounting → Reports: balance sheet, income statement, income and
+ * Reports of the accounting, as on the page Accounting → Reports: balance sheet, income statement, income and
  * expenditure account, statement of assets, cost centres, budget and actual per account, statement of funds, ledger of
  * an account, open items, open supplier invoices, the fixed assets and the journal. Scope: finance:read.
  */
@@ -35,48 +33,48 @@ class AccountingReportsController extends AccountingController
      * format csv, xlsx or pdf as the file of Export on the page (logged). report: balance (date), income (period,
      * cost_center), cash – the income and expenditure account (period, cost_center), assets – the statement of assets
      * (date, compare), cost_centers (period), budget (period, cost_center), funds (period), ledger (account, from, to),
-     * open_items (date), advances (date: the advances open on that day, 0.39), payables (date: the supplier invoices still to pay), fixed_assets (period: the fixed assets with
-     * their book values), journal (period; as PDF a long journal comes in parts by date: part, from 1, and the header
-     * X-Journal-Parts, 0.45). The date is today and the period the current one unless given. While "Use
-     * budgets" is off (0.39) the report budget answers 409 and cost_centers has no columns Budget and Difference.
+     * open_items (date), payables (date: the supplier invoices still to pay), fixed_assets (period: the fixed assets with
+     * their book values), journal (period; as json, csv or xlsx – a year of bookings is too big for a PDF; as json in pages of 100
+     * bookings, page from 1, each with what it brings forward and carries forward, as on the page; meta names page and last_page;
+     * csv and xlsx have all of them). The date is today and the period the current one unless given. As on the page, a report of a
+     * part that is switched off answers 409 with the switch: balance, income and fixed_assets without "Fixed assets and deferrals
+     * (for the balance sheet)", budget without "Use budgets", cost_centers without cost centres, funds without funds; while
+     * budgets are off cost_centers has no columns Budget and Difference.
      */
     public function show(Request $request, string $report): JsonResponse|Response
     {
         $this->scope('finance:read');
         abort_unless(array_key_exists($report, (array) __('accounting.reports.kinds')), 404);
-        if ($report === 'budget' && ! Accounting::budgets()) {
-            return response()->json(['message' => (string) __('accounting.switch.budgets_off_api')], 409); // "Use budgets" is off (0.39)
+        if (($off = Reports::switchedOff($report)) !== null) {
+            return response()->json(['message' => $off], 409);
         }
         $data = $request->validate([
             'date' => ['sometimes', 'nullable', 'date'], 'period' => ['sometimes', 'nullable'], 'cost_center' => ['sometimes', 'nullable'], 'account' => [$report === 'ledger' ? 'required' : 'sometimes', 'nullable'],
             'from' => ['sometimes', 'nullable', 'date'], 'to' => ['sometimes', 'nullable', 'date'], 'compare' => ['sometimes', 'nullable', 'date'],
-            'format' => ['sometimes', 'nullable', Rule::in(['json', ...ListExport::FORMATS])],
-            'part' => ['sometimes', 'nullable', 'integer', 'min:1'],
-        ]);
-        $table = $this->table($report, $data);
+            'format' => ['sometimes', 'nullable', Rule::in($report === 'journal' ? ['json', 'xlsx', 'csv'] : ['json', ...ListExport::FORMATS])],
+            'page' => ['sometimes', 'nullable', 'integer', 'min:1'],
+        ], $report === 'journal' ? ['format.in' => (string) __('statements.journal.no_pdf')] : []);
         $format = (string) ($data['format'] ?? 'json');
+        if ($report === 'journal' && $format === 'json') {
+            // As on the page: in pages, with what the pages before bring forward; a page after the last one is the last one.
+            $period = $this->reportPeriod($data);
+            $pages = app(AnnualReports::class)->journalPages($period->starts_on, $period->ends_on);
+            $page = min(max(1, $request->integer('page', 1)), $pages);
+            $table = app(AnnualReports::class)->journal($period->starts_on, $period->ends_on, $this->journalTitle($period), $page);
+
+            return response()->json(['data' => ['report' => $report, 'title' => $table->title, 'headers' => $table->headers, 'rows' => $table->rows, 'confidential' => $table->confidential],
+                'meta' => ['page' => $page, 'last_page' => $pages]]);
+        }
+        $table = $this->table($report, $data);
         if ($format === 'json') {
             return response()->json(['data' => ['report' => $report, 'title' => $table->title, 'headers' => $table->headers, 'rows' => $table->rows, 'confidential' => $table->confidential]]);
         }
         Audit::record('accounting.report_exported', null, null, ['report' => $report, 'format' => $format]);
-        $period = $report === 'journal' && $format === 'pdf' ? ($this->findOptional(Period::class, $data['period'] ?? null, 'period') ?? $this->currentPeriod()) : null;
-        // A long journal is printed in parts by date (0.45): part (from 1) chooses which, X-Journal-Parts says how many.
-        $headers = [];
-        if ($period !== null) {
-            $parts = app(JournalPrint::class)->parts($period->starts_on, $period->ends_on);
-            $part = (int) ($data['part'] ?? 1);
-            if ($part > count($parts)) {
-                throw ValidationException::withMessages(['part' => [(string) __('statements.journal.no_part', ['parts' => count($parts)])]]);
-            }
-            $headers = ['X-Journal-Parts' => (string) count($parts)];
-            $content = app(JournalPrint::class)->pdf($table->title, $period->starts_on, $period->ends_on, $part);
-        } else {
-            $content = app(ListExport::class)->render($table, $format);
-        }
+        $content = app(ListExport::class)->render($table, $format);
 
-        return response($content, 200, $headers + [
+        return response($content, 200, [
             'Content-Type' => ListExport::TYPES[$format],
-            'Content-Disposition' => ($format === 'pdf' ? 'inline' : 'attachment').'; filename="'.ListExport::fileName(str($table->title)->ascii()->toString(), $format).'"',
+            'Content-Disposition' => ($format === 'pdf' ? 'inline' : 'attachment').'; filename="'.ListExport::fileName($table->title, $format).'"',
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
@@ -154,26 +152,34 @@ class AccountingReportsController extends AccountingController
         $reports = app(Reports::class);
         $annual = app(AnnualReports::class);
         $day = Carbon::parse($data['date'] ?? LocalTime::today());
-        $period = fn (): Period => $this->findOptional(Period::class, $data['period'] ?? null, 'period') ?? $this->currentPeriod()
-            ?? throw ValidationException::withMessages(['period' => ['There is no period yet.']]);
+        $period = fn (): Period => $this->reportPeriod($data);
 
         return match ($report) {
             'balance' => $reports->balanceSheet($day),
             'income' => $reports->incomeStatement($period(), $this->findOptional(CostCenter::class, $data['cost_center'] ?? null, 'cost_center')),
             'cash' => $annual->incomeAndExpenditure($period(), $this->findOptional(CostCenter::class, $data['cost_center'] ?? null, 'cost_center')),
             'assets' => $annual->assets($day, isset($data['compare']) ? Carbon::parse($data['compare']) : null),
-            // As PDF the journal is printed as text (JournalPrint): the table is not needed, only its title (0.45).
-            'journal' => ($data['format'] ?? null) === 'pdf' ? new ListTable($this->journalTitle($period()), [], [], true) : $this->journal($period()),
+            'journal' => $this->journal($period()),
             'cost_centers' => $reports->costCenters($period()),
             'budget' => $reports->budget($period(), $this->findOptional(CostCenter::class, $data['cost_center'] ?? null, 'cost_center')),
             'funds' => $reports->funds($period()),
             'ledger' => $reports->ledger($this->find(Account::class, $data['account'], 'account'),
                 Carbon::parse($data['from'] ?? $this->currentPeriod()->starts_on ?? LocalTime::today()->startOfYear()), Carbon::parse($data['to'] ?? LocalTime::today())),
             'payables' => $reports->payables($day),
-            'advances' => $reports->advances($day),
             'fixed_assets' => $reports->assets($period()),
             default => $reports->openItems($day),
         };
+    }
+
+    /**
+     * The period given, else the current one.
+     *
+     * @param  array<mixed>  $data
+     */
+    private function reportPeriod(array $data): Period
+    {
+        return $this->findOptional(Period::class, $data['period'] ?? null, 'period') ?? $this->currentPeriod()
+            ?? throw ValidationException::withMessages(['period' => ['There is no period yet.']]);
     }
 
     private function journal(Period $period): ListTable

@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Throwable;
 
 /**
- * The age as of today next to the birth date of the master data (package 12b): in the administration, the portal and the
+ * The age as of today next to the birth date of the master data: in the administration, the portal and the
  * public forms. A small script shows it at once while the date is typed (resources/views/components/age-today.blade.php,
  * the same rule in JavaScript); without JavaScript it is shown once the page comes back from the server. A date in the
  * future (a typing error) gets a hint instead of an age.

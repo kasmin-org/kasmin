@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * Backups without a shell (AD83, N07): made, downloaded and opened in the browser; an encrypted copy leaves the server.
+ * Backups without a shell: made, downloaded and opened in the browser; an encrypted copy leaves the server.
  */
 class BackupsInTheBrowserTest extends TestCase
 {
@@ -54,11 +54,11 @@ class BackupsInTheBrowserTest extends TestCase
         $this->assertNull(BackupCrypt::decrypt('something else', 'correct horse battery'));
     }
 
-    public function test_a_changed_backup_is_refused_and_backups_of_older_versions_are_still_opened(): void
+    public function test_a_changed_backup_is_refused(): void
     {
         $gzip = (string) gzencode(str_repeat("INSERT INTO `people` VALUES ('x');\n", 50));
         $encrypted = BackupCrypt::encrypt($gzip, 'correct horse battery');
-        // P10 (0.46.2): 600,000 rounds (OWASP for PBKDF2-SHA256) and an HMAC over the file.
+        // 600,000 rounds (OWASP for PBKDF2-SHA256) and an HMAC over the file.
         $this->assertSame(600000, BackupCrypt::ROUNDS);
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', substr($encrypted, strlen(BackupCrypt::MAGIC), 64));
         foreach ([strlen($encrypted) - 1, strlen($encrypted) - 20, 120, strlen(BackupCrypt::MAGIC) + 3] as $position) {
@@ -67,24 +67,18 @@ class BackupsInTheBrowserTest extends TestCase
             $this->assertNull(BackupCrypt::decrypt($changed, 'correct horse battery'), 'one bit changed at '.$position);
         }
         $this->assertNull(BackupCrypt::decrypt(substr($encrypted, 0, -16), 'correct horse battery'), 'cut off');
-
-        // The format before 0.46.2: only the OpenSSL part, 100,000 rounds.
-        $salt = random_bytes(8);
-        $bytes = hash_pbkdf2('sha256', 'correct horse battery', $salt, 100000, 48, true);
-        $legacy = 'Salted__'.$salt.openssl_encrypt($gzip, 'aes-256-cbc', substr($bytes, 0, 32), OPENSSL_RAW_DATA, substr($bytes, 32, 16));
-        $this->assertSame($gzip, BackupCrypt::decrypt($legacy, 'correct horse battery'));
-        $this->assertNull(BackupCrypt::decrypt($legacy, 'wrong'));
+        $this->assertNull(BackupCrypt::decrypt(substr($encrypted, strlen(BackupCrypt::MAGIC) + 65), 'correct horse battery'), 'without the line of the check nothing is opened');
     }
 
     /**
-     * Review after 0.46.2: the MAC was computed over a copy of the file, and the encrypted part was copied once more –
+     * The MAC was computed over a copy of the file, and the encrypted part was copied once more –
      * three times the size of the backup on top of it, on servers with 128 MB for PHP. Now twice (the result and the
-     * encrypted or decrypted data), as before 0.46.2; a file made by 0.46.2 opens unchanged.
+     * encrypted or decrypted data). A file of the format made once opens unchanged: the format must not change unnoticed.
      */
-    public function test_encrypting_and_opening_need_no_extra_copies_and_files_of_0_46_2_still_open(): void
+    public function test_encrypting_and_opening_need_no_extra_copies_and_the_format_stays(): void
     {
-        $made0462 = base64_decode('S0FTTUlOLUJBQ0tVUC0yCmVkMjljYjdiNDE0MjI4NmNkNDhlNTRkMjFmMTJiMzU5ZDBhNzI1MWJhMDdhZmNmZDhkZjZmMjdjZmNjMTA1NWIKU2FsdGVkX19Plm7dgs+Xqr+NmfTF1bSg4XIh7/JfuI7Q7dxCWdybm+Y0lSWFA0wwYMQzzR4UbNyp7XFBtA+1PqPEeOD/HITWe25S6EsWxbQ=');
-        $this->assertSame("-- Kasmin database backup made by 0.46.2\n", gzdecode((string) BackupCrypt::decrypt($made0462, 'correct horse battery')));
+        $made = base64_decode('S0FTTUlOLUJBQ0tVUC0yCmVkMjljYjdiNDE0MjI4NmNkNDhlNTRkMjFmMTJiMzU5ZDBhNzI1MWJhMDdhZmNmZDhkZjZmMjdjZmNjMTA1NWIKU2FsdGVkX19Plm7dgs+Xqr+NmfTF1bSg4XIh7/JfuI7Q7dxCWdybm+Y0lSWFA0wwYMQzzR4UbNyp7XFBtA+1PqPEeOD/HITWe25S6EsWxbQ=');
+        $this->assertSame("-- Kasmin database backup made by 0.46.2\n", gzdecode((string) BackupCrypt::decrypt($made, 'correct horse battery')));
 
         $size = 8 * 1024 * 1024;
         $gzip = "\x1f\x8b".random_bytes($size);
@@ -120,22 +114,21 @@ class BackupsInTheBrowserTest extends TestCase
     public function test_administrators_make_download_and_open_backups_in_the_browser(): void
     {
         $admin = $this->user('administrator');
-        $session = ['two_factor_passed' => true];
-        $this->actingAs($this->user('board'))->withSession($session)->post(route('admin.backups.create'))->assertForbidden();
+        $this->actingAs($this->user('board'))->post(route('admin.backups.create'))->assertForbidden();
 
-        $this->actingAs($admin)->withSession($session)->post(route('admin.backups.create'))->assertRedirect();
+        $this->actingAs($admin)->post(route('admin.backups.create'))->assertRedirect();
         $backup = app(Backups::class)->all()[0];
-        $this->actingAs($admin)->withSession($session)->get('/admin/backups')->assertOk()->assertSee($backup['name'])->assertSee('Back up now');
-        $plain = $this->actingAs($admin)->withSession($session)->get(route('admin.backups.download', $backup['name']))->assertOk()->getContent();
+        $this->actingAs($admin)->get('/admin/backups')->assertOk()->assertSee($backup['name'])->assertSee('Back up now');
+        $plain = $this->actingAs($admin)->get(route('admin.backups.download', $backup['name']))->assertOk()->getContent();
         $this->assertStringStartsWith("\x1f\x8b", (string) $plain);
-        $this->actingAs($admin)->withSession($session)->get(route('admin.backups.download', 'nothing.sql.gz'))->assertNotFound();
+        $this->actingAs($admin)->get(route('admin.backups.download', 'nothing.sql.gz'))->assertNotFound();
 
         RemoteBackup::storeSecret('backup_passphrase', 'correct horse battery');
-        $encrypted = (string) $this->actingAs($admin)->withSession($session)->get(route('admin.backups.download', [$backup['name'], 'encrypted' => 1]))->assertOk()->getContent();
+        $encrypted = (string) $this->actingAs($admin)->get(route('admin.backups.download', [$backup['name'], 'encrypted' => 1]))->assertOk()->getContent();
         $this->assertStringStartsWith(BackupCrypt::MAGIC, $encrypted);
-        $opened = $this->actingAs($admin)->withSession($session)->post(route('admin.backups.decrypt'), ['file' => UploadedFile::fake()->createWithContent($backup['name'].'.enc', $encrypted)])->assertOk();
+        $opened = $this->actingAs($admin)->post(route('admin.backups.decrypt'), ['file' => UploadedFile::fake()->createWithContent($backup['name'].'.enc', $encrypted)])->assertOk();
         $this->assertSame($plain, $opened->getContent());
-        $this->actingAs($admin)->withSession($session)->post(route('admin.backups.decrypt'), ['file' => UploadedFile::fake()->createWithContent('x.enc', $encrypted), 'passphrase' => 'wrong passphrase'])->assertRedirect();
+        $this->actingAs($admin)->post(route('admin.backups.decrypt'), ['file' => UploadedFile::fake()->createWithContent('x.enc', $encrypted), 'passphrase' => 'wrong passphrase'])->assertRedirect();
         $this->assertDatabaseHas('audit_events', ['action' => 'backup.downloaded']);
     }
 

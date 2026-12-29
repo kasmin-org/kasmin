@@ -5,7 +5,6 @@ namespace Tests\Feature\Mail;
 use App\Filament\Resources\Groups\Pages\CreateGroup;
 use App\Filament\Resources\Groups\Pages\EditGroup;
 use App\Filament\Resources\Groups\RelationManagers\PeopleRelationManager;
-use App\Models\Automation;
 use App\Models\AutomationRun;
 use App\Models\Consent;
 use App\Models\Event;
@@ -56,9 +55,9 @@ class MailingsAndGroupsTest extends TestCase
 
     private function person(string $name, ?string $born = null, bool $mail = true): Person
     {
-        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $born, 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $born]);
         if ($mail) {
-            $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org', 'is_primary' => true]);
+            $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org']);
         }
 
         return $person;
@@ -88,7 +87,7 @@ class MailingsAndGroupsTest extends TestCase
         return Person::query()->findOrFail($person->id);
     }
 
-    public function test_own_registrations_are_not_mailed_to_the_guardians(): void
+    public function test_a_mailing_to_an_event_reaches_the_legal_guardians_also_for_what_a_child_registered_itself(): void
     {
         $event = Event::query()->create(['title' => 'Weekend', 'starts_at' => '2027-07-01', 'ends_at' => '2027-07-03', 'status' => 'open']);
         $guardian = $this->person('Guardian');
@@ -98,12 +97,9 @@ class MailingsAndGroupsTest extends TestCase
             Participation::query()->create(['event_id' => $event->id, 'person_id' => $child->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now(), 'registered_by_id' => $child->is($own) ? $own->id : $guardian->id]);
         }
         $mailing = $this->mailing(['event_id' => $event->id]);
-        $this->assertSame(['guardian@example.org', 'own@example.org'], $this->addresses($mailing));
-        $plan = app(Mailings::class)->plan($mailing)['mails'];
-        $toGuardian = collect($plan)->first(fn (array $m) => $m['to']->is($guardian));
-        $this->assertSame(['Normal'], array_map(fn (Person $p) => $p->first_name, $toGuardian['children'] ?? []));
-        Settings::set('own_registrations', 'visible');
         $this->assertSame(['guardian@example.org'], $this->addresses($mailing));
+        $toGuardian = collect(app(Mailings::class)->plan($mailing)['mails'])->first(fn (array $m) => $m['to']->is($guardian));
+        $this->assertEqualsCanonicalizing(['Normal', 'Own'], array_map(fn (Person $p) => $p->first_name, $toGuardian['children'] ?? []));
     }
 
     public function test_the_latest_choice_counts(): void
@@ -118,11 +114,36 @@ class MailingsAndGroupsTest extends TestCase
         $this->assertSame([], $this->addresses($mailing));
     }
 
+    /** "No further information" ends general mailings, not the information about an event somebody is signed up for. */
+    public function test_who_chose_no_further_information_still_gets_mailings_to_an_event_of_its_own(): void
+    {
+        $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-07-01', 'ends_at' => '2027-07-08', 'status' => 'open']);
+        $guardian = $this->person('Guardian');
+        $child = $this->person('Kid', '2015-01-01', mail: false);
+        $child->guardians()->attach($guardian->id);
+        $adult = $this->person('Adult');
+        $gone = $this->person('Gone');
+        foreach ([[$child, 'registered'], [$adult, 'waitlist'], [$gone, 'cancelled']] as [$person, $status]) {
+            Participation::query()->create(['event_id' => $event->id, 'person_id' => $person->id, 'role_key' => 'guest', 'status' => $status, 'registered_at' => now()]);
+        }
+        foreach ([$guardian, $adult, $gone] as $person) {
+            Consent::query()->create(['person_id' => $person->id, 'kind' => 'optout_all', 'granted' => false]);
+        }
+        $group = Group::query()->create(['name' => 'All', 'kind' => 'manual']);
+        foreach ([$guardian, $adult] as $person) {
+            GroupMembers::join($group, $person->id, 'manual');
+        }
+
+        $this->assertSame(['adult@example.org', 'guardian@example.org'], $this->addresses($this->mailing(['event_id' => $event->id], 'event_information')), 'the own event, also for a child or on the waitlist');
+        $this->assertSame([], $this->addresses($this->mailing(['event_id' => $event->id, 'statuses' => ['cancelled']], 'event_information')), 'a cancelled registration does not count');
+        $this->assertSame([], $this->addresses($this->mailing(['group_ids' => [$group->id]], 'event_information')), 'a general mailing does not come');
+    }
+
     public function test_ended_members_get_nothing_and_subgroups_count(): void
     {
         $parent = Group::query()->create(['name' => 'Parent', 'kind' => 'manual']);
         $sub = Group::query()->create(['name' => 'Sub', 'kind' => 'manual', 'parent_id' => $parent->id]);
-        $parent->update(['parent_id' => $sub->id]); // a loop must not hang
+        DB::table('groups')->where('id', $parent->id)->update(['parent_id' => $sub->id]); // a loop must not hang (two changes at the same moment could make one)
         [$ann, $ben] = [$this->person('Ann'), $this->person('Ben')];
         GroupMembers::join($parent, $ann->id, 'manual');
         GroupMembers::join($sub, $ben->id, 'manual');
@@ -195,25 +216,23 @@ class MailingsAndGroupsTest extends TestCase
         $component()->assertTableActionHidden('add');
     }
 
-    public function test_large_mailings_need_an_approval(): void
+    public function test_a_large_mailing_is_sent_without_an_approval_unless_an_ai_assistant_started_it(): void
     {
-        Settings::set('mailing_approval_above', '1');
-        $mailing = $this->mailing(['person_ids' => [$this->person('Ann')->id, $this->person('Ben')->id]]);
+        $mailing = $this->mailing(['person_ids' => array_map(fn (string $name) => $this->person($name)->id, ['Ann', 'Ben', 'Cem'])]);
         app(Mailings::class)->prepare($mailing);
         $board = $this->admin('board');
-        $this->assertNull(app(Mailings::class)->release($mailing, $board));
-        $this->assertSame('waiting', $mailing->refresh()->status);
-        $this->assertSame(0, OutgoingMail::query()->where('mailing_id', $mailing->id)->where('status', 'queued')->count());
+        $this->assertSame(3, app(Mailings::class)->release($mailing, $board));
+        $this->assertSame(3, OutgoingMail::query()->where('mailing_id', $mailing->id)->where('status', 'queued')->count());
+        $this->assertSame(0, AutomationRun::query()->count());
+
+        $second = $this->mailing(['person_ids' => [$this->person('Dan')->id]]);
+        app(Mailings::class)->prepare($second);
+        $this->assertNull(app(Mailings::class)->release($second, $board, forceApproval: true));
+        $this->assertSame('waiting', $second->refresh()->status);
         $run = AutomationRun::query()->sole();
         $this->assertSame('pending_approval', $run->status);
         app(Engine::class)->decide($run, $board, true);
-        $this->assertSame(2, OutgoingMail::query()->where('mailing_id', $mailing->id)->where('status', 'queued')->count());
-
-        Settings::set('mailing_approval_above', '50');
-        $small = $this->mailing(['person_ids' => [$this->person('Cem')->id]]);
-        app(Mailings::class)->prepare($small);
-        $this->assertSame(1, app(Mailings::class)->release($small, $board));
-        $this->assertTrue(Automation::query()->where('key', 'mailing_release')->exists());
+        $this->assertSame(1, OutgoingMail::query()->where('mailing_id', $second->id)->where('status', 'queued')->count());
     }
 
     public function test_static_attachments_and_documents(): void
@@ -228,7 +247,7 @@ class MailingsAndGroupsTest extends TestCase
         $mailing->update(['document_ids' => [$document->id]]);
         app(Mailings::class)->prepare($mailing);
         $mail = OutgoingMail::query()->where('mailing_id', $mailing->id)->sole();
-        $email = app(Sender::class)->build($mail, null, null);
+        $email = app(Sender::class)->build($mail, null);
         $this->assertSame(['list.pdf', 'packing-list.pdf'], array_map(fn ($a) => $a->getFilename(), $email->getAttachments()));
         Storage::disk('local')->delete('mail-attachments/list.pdf');
         $this->assertFalse(app(Sender::class)->send($mail, null), 'never sent without a promised file');
@@ -239,9 +258,9 @@ class MailingsAndGroupsTest extends TestCase
         $ann = $this->person('Ann');
         $mail = app(Composer::class)->queue('newsletter', $ann);
         $this->assertNotNull($mail);
-        $this->assertSame('ann@example.org', app(Sender::class)->build($mail, null, null)->getTo()[0]->getAddress());
+        $this->assertSame('ann@example.org', app(Sender::class)->build($mail, null)->getTo()[0]->getAddress());
         Settings::set('mail_test_address', 'catchall@example.org');
-        $email = app(Sender::class)->build($mail, null, null);
+        $email = app(Sender::class)->build($mail, null);
         $this->assertSame('catchall@example.org', $email->getTo()[0]->getAddress());
         $this->assertStringStartsWith('[TEST → ann@example.org]', (string) $email->getSubject());
         config(['mail.default' => 'array']);
@@ -252,6 +271,6 @@ class MailingsAndGroupsTest extends TestCase
         $transport = Mail::mailer()->getSymfonyTransport();
         $recipients = $transport->messages()->last()?->getEnvelope()->getRecipients() ?? [];
         $this->assertSame(['catchall@example.org'], array_map(fn ($a) => $a->getAddress(), $recipients), 'login links too');
-        $this->actingAs($this->admin())->withSession(['two_factor_passed' => true])->get('/admin')->assertSee('all mails go to catchall@example.org');
+        $this->actingAs($this->admin())->get('/admin')->assertSee('all mails go to catchall@example.org');
     }
 }

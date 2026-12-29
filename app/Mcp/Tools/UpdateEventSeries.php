@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('update_event_series')]
-#[Description('Changes the name or the cost centre of an event series. A series that gets another cost centre (also one without a cost centre so far) moves the booking lines of its events in open periods from the cost centre it booked on (its own, or the standard one) onto the new one: without confirm true the answer is HTTP 422 with the preview (moved: lines, income, expense, deferred) and nothing changes – show it to the human and ask first.')]
+#[Description('Changes the name or the cost centre of an event series. Another cost centre counts from now on: what the events of the series have booked so far stays on the cost centre it was booked on.')]
 class UpdateEventSeries extends ApiTool
 {
     public const ENDPOINT = ['PATCH', '/event-series/{series}'];
@@ -30,7 +30,6 @@ class UpdateEventSeries extends ApiTool
             'id' => $schema->integer()->description('series id')->required(),
             'name' => $schema->string()->description('name'),
             'cost_center' => $schema->string()->description('cost centre its events book on (there is none per event): id or exact name'),
-            'confirm' => $schema->boolean()->description('true to move the booking lines shown in the preview (only after the human agreed)'),
         ];
     }
 }

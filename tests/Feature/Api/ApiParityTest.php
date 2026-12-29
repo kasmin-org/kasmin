@@ -36,15 +36,21 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\AnswersChoices;
+use Tests\Support\FindsOwnLists;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * X01: what the admin interface can do is also available via REST – addresses, paying legal guardians and emergency contacts, memberships, duplicates, roles,
- * offers, prices and payment plan, rounds, documents, templates, groups and rooms, lists, finance, mail log, public forms, privacy, reports, own automations, webhooks.
+ * What the admin interface can do is also available via REST – addresses, paying legal guardians and emergency contacts, memberships, duplicates, roles,
+ * offers, prices and payment plan, documents, templates, groups and rooms, lists, finance, mail log, public forms, privacy, reports, own automations, webhooks.
  */
 class ApiParityTest extends TestCase
 {
+    use AnswersChoices;
+    use FindsOwnLists;
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $user;
 
@@ -53,9 +59,10 @@ class ApiParityTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Settings::set('use_letters', '1'); // Off by default
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $this->owner = Person::factory()->create(['first_name' => 'Olive', 'last_name' => 'Oak', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $this->owner = Person::factory()->create(['first_name' => 'Olive', 'last_name' => 'Oak', 'birth_date' => '1980-01-01']);
         $this->owner->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($this->owner->id, 'owner@example.org');
     }
@@ -68,13 +75,13 @@ class ApiParityTest extends TestCase
 
     private function person(string $first, string $last, int $age = 10): Person
     {
-        return Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'locale' => 'en', 'birth_date' => now()->subYears($age)->subMonth()->toDateString()]);
+        return Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => now()->subYears($age)->subMonth()->toDateString()]);
     }
 
     private function event(int $capacity = 10): Event
     {
         $event = Event::query()->create(['title' => 'Summer camp', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => $capacity, 'min_age' => 6, 'max_age' => 15, 'price_cents' => 40000]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => $capacity, 'min_age' => 6, 'max_age' => 15, 'price_cents' => 40000]);
 
         return $event;
     }
@@ -100,7 +107,7 @@ class ApiParityTest extends TestCase
             if (! str_starts_with($uri, 'api/v1/') || str_starts_with($uri, 'api/v1/public/') || in_array($uri, ['api/v1/me', 'api/v1/imports', 'api/v1/imports/people', 'api/v1/imports/people/preview', 'api/v1/imports/people/families', 'api/v1/imports/{batch}/rollback', 'api/v1/imports/{batch}/continue'], true)) {
                 continue;
             }
-            $path = strtr($uri, ['{person}' => $p, '{event}' => $e, '{key}' => 'participants', '{automation}' => 'deposit_invoices', '{template}' => 'invoice', '{form}' => 'safety_sheet', '{guardian}' => $p, '{type}' => 'member']);
+            $path = strtr($uri, ['{person}' => $p, '{event}' => $e, '{key}' => 'participants', '{automation}' => 'waitlist_offers', '{template}' => 'invoice', '{form}' => 'health_form', '{guardian}' => $p, '{type}' => 'member']);
             $path = (string) preg_replace('/\{[a-z_]+\}/', '1', $path);
             foreach (array_diff($route->methods(), ['HEAD']) as $method) {
                 $paths[] = [$method, '/'.$path];
@@ -115,15 +122,15 @@ class ApiParityTest extends TestCase
         // Reading is not enough to write.
         $read = $this->token(['people:read', 'events:read', 'finance:read', 'mail:read', 'automations:read', 'audit:read', 'health:read']);
         foreach ([['patch', "/people/$p"], ['put', "/people/$p/guardian"], ['put', "/people/$p/emergency-contacts"], ['post', "/people/$p/memberships"], ['post', '/duplicates/merge'],
-            ['post', "/people/$p/roles"], ['delete', "/people/$p/roles/1"], ['post', "/events/$e/offers"], ['post', '/event-series'], ['put', "/events/$e/rounds"], ['post', "/events/$e/documents"], ['post', '/event-templates'], ['delete', '/event-documents/1'], ['post', "/events/$e/divisions"], ['delete', '/units/1'],
+            ['post', "/people/$p/roles"], ['delete', "/people/$p/roles/1"], ['post', "/events/$e/offers"], ['post', '/event-series'], ['post', "/events/$e/documents"], ['post', '/event-templates'], ['delete', '/event-documents/1'], ['post', "/events/$e/divisions"], ['delete', '/units/1'],
             ['post', '/invoices/1/issue'], ['post', '/invoices/1/cancel'], ['post', '/payments/1/assign'], ['post', '/refunds/1/done'], ['post', '/mail-templates/invoice/versions/1/restore'],
-            ['post', '/sender-profiles'], ['post', '/public-submissions/1/accept'], ['post', "/people/$p/anonymise"], ['post', '/automations'], ['delete', '/automations/deposit_invoices'],
+            ['post', '/public-submissions/1/accept'], ['post', "/people/$p/anonymise"], ['post', '/automations'], ['delete', '/automations/waitlist_offers'],
             ['get', '/webhooks'], ['post', '/webhooks']] as [$method, $path]) {
             $this->withToken($read)->json($method, '/api/v1'.$path)->assertForbidden();
         }
         // The new scopes are separate: writing people does not give roles or anonymise.
         $write = $this->token(['people:read', 'people:write', 'settings:write', 'audit:read']);
-        $this->withToken($write)->postJson("/api/v1/people/$p/roles", ['role' => 'counsellor'])->assertForbidden();
+        $this->withToken($write)->postJson("/api/v1/people/$p/roles", ['role' => 'team'])->assertForbidden();
         $this->withToken($write)->postJson("/api/v1/people/$p/anonymise", ['reason' => 'asked'])->assertForbidden();
         $this->assertContains('roles:write', ApiToken::SCOPES);
         $this->assertContains('privacy:write', ApiToken::SCOPES);
@@ -142,18 +149,24 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/event-series', [])->assertUnprocessable()->assertJsonValidationErrors('name');
         $this->withToken($token)->getJson('/api/v1/event-series')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.events', 0);
 
-        // Bus: a booked bus needs its seats, as in the form.
+        // Bus: booked with its seats, as in the form; without them there is none.
         $dates = ['title' => 'Camp', 'starts_at' => now()->addMonths(2)->toDateString(), 'ends_at' => now()->addMonths(2)->addWeek()->toDateString(), 'series_id' => $series];
-        $this->withToken($token)->postJson('/api/v1/events', $dates + ['bus_booked' => true])->assertUnprocessable()->assertJsonValidationErrors('bus_seats');
-        $id = $this->withToken($token)->postJson('/api/v1/events', $dates + ['bus_booked' => true, 'bus_seats' => 1, 'roles' => [['role' => 'child', 'capacity' => 1, 'reserve_places' => 0]]])
-            ->assertCreated()->assertJsonPath('data.bus_booked', true)->assertJsonPath('data.bus_seats', 1)->assertJsonPath('data.bus.riders', 0)->json('data.id');
+        $this->withToken($token)->postJson('/api/v1/events', $dates + ['bus_seats' => 0])->assertUnprocessable()->assertJsonValidationErrors('bus_seats');
+        $id = $this->withToken($token)->postJson('/api/v1/events', $dates + ['bus_seats' => 1, 'roles' => [['name' => 'Child', 'capacity' => 1, 'reserve_places' => 0]]])
+            ->assertCreated()->assertJsonPath('data.bus_seats', 1)->assertJsonPath('data.bus.riders', 0)->json('data.id');
         $event = Event::query()->where('public_id', $id)->firstOrFail();
         $ann = $this->person('Ann', 'Ash');
         $ben = $this->person('Ben', 'Birch');
         $first = $this->participation($event, $ann);
         $this->participation($event, $ben);
         $this->withToken($token)->getJson("/api/v1/events/$id")->assertOk()->assertJsonPath('data.bus.riders', 2)->assertJsonPath('data.bus.over', 1)->assertJsonPath('data.bus.free', 0);
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['bus_booked' => false])->assertOk()->assertJsonPath('data.bus.booked', false);
+        $this->withToken($token)->patchJson("/api/v1/events/$id", ['bus_seats' => null])->assertOk()->assertJsonPath('data.bus', null);
+
+        // A registration is always binding (0.66): no event says otherwise, and nobody can be set to a request.
+        $this->withToken($token)->patchJson("/api/v1/events/{$event->public_id}", ['registration_binding' => false])->assertUnprocessable()->assertJsonValidationErrors(['registration_binding' => 'no longer supported']);
+        $this->withToken($token)->getJson("/api/v1/events/{$event->public_id}")->assertOk()->assertJsonMissingPath('data.registration_binding');
+        $this->withToken($token)->patchJson("/api/v1/participations/{$first->id}", ['status' => 'requested'])->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->assertSame('registered', $first->refresh()->status);
 
         // Cancel with a reason; a reason without cancelling and cancelling twice are refused.
         $this->withToken($token)->patchJson("/api/v1/participations/{$first->id}", ['status' => 'confirmed', 'reason' => 'x'])->assertUnprocessable()->assertJsonValidationErrors('reason');
@@ -164,14 +177,16 @@ class ApiParityTest extends TestCase
         // Offer a place out of turn: reason and date are required, the person gets the mail of the interface.
         $event->roles()->update(['capacity' => 3, 'reserve_places' => 1]);
         $cleo = $this->person('Cleo', 'Cedar');
-        $cleo->contactPoints()->create(['type' => 'email', 'value' => 'cleo@example.org', 'is_primary' => true]);
-        $offer = ['person' => $cleo->public_id, 'role' => 'child', 'until' => now()->addWeek()->toDateString()];
+        $cleo->contactPoints()->create(['type' => 'email', 'value' => 'cleo@example.org']);
+        $offer = ['people' => [$cleo->public_id], 'role' => 'child', 'until' => now()->addWeek()->toDateString()];
+        $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer + ['reason' => 'Too early'])->assertUnprocessable(); // the event is still a draft
+        $event->update(['status' => 'announced']);
         $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer)->assertUnprocessable()->assertJsonValidationErrors('reason');
-        $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer + ['reason' => 'Sibling of a counsellor'])->assertCreated()->assertJsonPath('data.status', 'offered')->assertJsonPath('data.person', $cleo->public_id);
+        $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer + ['reason' => 'Sibling of a counsellor'])->assertCreated()->assertJsonPath('data.people.0.participation.status', 'offered')->assertJsonPath('data.people.0.person', $cleo->public_id);
         $this->assertSame('Sibling of a counsellor', Participation::query()->where('person_id', $cleo->id)->value('offer_reason'));
         $this->assertSame(1, AuditEvent::query()->where('action', 'participation.offered')->where('actor_type', 'api')->count());
         $this->assertSame(1, OutgoingMail::query()->where('to_address', 'cleo@example.org')->count());
-        $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer + ['reason' => 'Again'])->assertUnprocessable(); // already has the offer
+        $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer + ['reason' => 'Again'])->assertOk()->assertJsonPath('data.people.0.reason', 'offered'); // has the offer already
 
         // Reserve place for somebody on the waitlist, with a reason.
         $dana = $this->participation($event, $this->person('Dana', 'Dogwood'), 'waitlist');
@@ -182,16 +197,18 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->postJson("/api/v1/events/$id/reserve-places/release", ['role' => 'child', 'count' => 5])->assertUnprocessable()->assertJsonValidationErrors('reason');
         $this->withToken($token)->postJson("/api/v1/events/$id/reserve-places/release", ['role' => 'child', 'count' => 5, 'reason' => 'Not needed'])->assertOk()->assertJsonPath('data.reserve_left', 0);
 
+        Automation::query()->create(['name' => 'Before the camp', 'action' => 'custom', 'trigger' => 'before_event', 'trigger_config' => ['days' => 5], 'active' => true,
+            'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'notify_team', 'text' => 'Say hello']]]]);
         $schedule = $this->withToken($token)->getJson("/api/v1/events/$id/schedule")->assertOk()->json('data');
         $this->assertContains('date', array_column($schedule, 'kind'));
         $this->assertNotEmpty(array_filter($schedule, fn (array $i) => $i['kind'] === 'automation' && is_int($i['automation'])));
     }
 
-    public function test_event_prices_payment_plan_rounds_documents_and_templates(): void
+    public function test_event_prices_payment_plan_documents_and_templates(): void
     {
         Storage::fake('local');
         $token = $this->token(['events:read', 'events:write']);
-        $form = Form::query()->create(['key' => 'camp_questions', 'name' => ['en' => 'Camp questions', 'de' => 'Fragen'], 'kind' => 'registration']);
+        $form = Form::query()->create(['key' => 'camp_questions', 'name' => 'Camp questions', 'kind' => 'registration']);
         $type = MembershipType::query()->orderBy('id')->firstOrFail();
         $base = ['title' => 'Camp', 'starts_at' => '2027-07-10', 'ends_at' => '2027-07-17'];
         $this->withToken($token)->postJson('/api/v1/events', $base + ['sibling_mode' => 'half'])->assertUnprocessable()->assertJsonValidationErrors('sibling_mode');
@@ -201,19 +218,19 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/events', $base + ['installments' => [['label' => 'Fee', 'kind' => 'member']]])->assertUnprocessable()->assertJsonValidationErrors('installments.0.membership_type');
         $this->withToken($token)->postJson('/api/v1/events', $base + ['installments' => [['label' => 'Fee', 'kind' => 'member', 'membership_type' => 'Nobody has this name']]])->assertUnprocessable()->assertJsonValidationErrors('installments.0.membership_type');
         $this->withToken($token)->postJson('/api/v1/events', $base + ['installments' => [['label' => 'Deposit', 'amount' => 100], ['label' => ' deposit ', 'kind' => 'rest']]])->assertUnprocessable()->assertJsonValidationErrors('installments.1.label'); // names are unique in the plan
-        $this->withToken($token)->postJson('/api/v1/events', $base + ['roles' => [['role' => 'child', 'registration_form' => 'safety_sheet']]])->assertUnprocessable()->assertJsonValidationErrors('roles.0.registration_form');
+        $this->withToken($token)->postJson('/api/v1/events', $base + ['roles' => [['name' => 'Child', 'registration_form' => 'Health form']]])->assertUnprocessable()->assertJsonValidationErrors('roles.0.registration_form');
         $created = $this->withToken($token)->postJson('/api/v1/events', $base + [
-            'roles' => [['role' => 'child', 'capacity' => 20, 'price' => 400, 'registration_form' => 'Camp questions']],
-            'sibling_mode' => 'staggered', 'sibling_order' => 'registration', 'sibling_amount' => 25.5, 'sibling_cap_position' => 3, 'reminder_days_before' => [7, 2],
-            'cancellation_fee' => 50, 'cancellation_text' => ['de' => 'Storno bis Mai kostenlos.', 'en' => 'Free until May.'],
+            'roles' => [['name' => 'Child', 'capacity' => 20, 'price' => 400, 'registration_form' => 'Camp questions']],
+            'sibling_mode' => 'staggered', 'sibling_amount' => 25.5, 'sibling_cap_position' => 3,
+            'cancellation_fee' => 50, 'cancellation_text' => 'Free until May.',
             'prices' => [['role' => 'child', 'max_age' => 9, 'price' => 350], ['role' => 'child', 'until_date' => '2027-03-01', 'price' => 380]],
             'installments' => [
-                ['label' => ['de' => 'Anzahlung', 'en' => 'Deposit'], 'kind' => 'fixed', 'amount' => 100, 'due_days' => 14, 'refundable' => true, 'refund_until_days' => 30, 'confirms_place' => true],
+                ['label' => 'Deposit', 'kind' => 'fixed', 'amount' => 100, 'due_days' => 14, 'refundable' => true, 'refund_until_days' => 30, 'confirms_place' => true],
                 ['label' => 'Fee', 'kind' => 'member', 'membership_type' => $type->label()],
                 ['label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'discounts_apply' => true],
             ],
         ])->assertCreated()->assertJsonPath('data.currency', 'EUR')->assertJsonPath('data.sibling_mode', 'staggered')->assertJsonPath('data.sibling_amount', 25.5)->assertJsonPath('data.sibling_cap_position', 3)
-            ->assertJsonPath('data.reminder_days_before', [7, 2])->assertJsonPath('data.cancellation_fee', 50)->assertJsonPath('data.cancellation_text', 'Free until May.')
+            ->assertJsonMissingPath('data.reminder_days_before')->assertJsonPath('data.cancellation_fee', 50)->assertJsonPath('data.cancellation_text', 'Free until May.')
             ->assertJsonPath('data.roles.0.registration_form', $form->id)->assertJsonCount(2, 'data.prices')->assertJsonPath('data.prices.0.max_age', 9)->assertJsonPath('data.prices.1.until_date', '2027-03-01')
             ->assertJsonCount(3, 'data.installments')->assertJsonPath('data.installments.0.confirms_place', true)->assertJsonPath('data.installments.0.refund_until_days', 30)
             ->assertJsonPath('data.installments.1.membership_type', $type->id)->assertJsonPath('data.installments.2.due_date', '2027-06-01')->assertJsonMissingPath('data.installments.0.key')->json('data');
@@ -226,30 +243,16 @@ class ApiParityTest extends TestCase
         // PATCH: prices are replaced, instalments go by id (or name); an instalment with invoices cannot be removed.
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['installments' => [['id' => 999999]]])->assertUnprocessable()->assertJsonValidationErrors('installments.0.id');
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['installments' => [['id' => $plan['Deposit'], 'label' => 'First'], ['label' => 'Deposit']]])->assertUnprocessable()->assertJsonValidationErrors('installments.1');
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['prices' => [['role' => 'child', 'price' => 390]], 'reminder_days_before' => [], 'roles' => [['role' => 'child', 'registration_form' => null]],
+        $this->withToken($token)->patchJson("/api/v1/events/$id", ['prices' => [['role' => 'child', 'price' => 390]], 'roles' => [['name' => 'Child', 'registration_form' => null]],
             'installments' => [['id' => $plan['Deposit'], 'amount' => 120], ['label' => 'BALANCE']]])
-            ->assertOk()->assertJsonCount(1, 'data.prices')->assertJsonPath('data.reminder_days_before', null)->assertJsonPath('data.roles.0.registration_form', null)->assertJsonPath('data.roles.0.capacity', 20)
+            ->assertOk()->assertJsonCount(1, 'data.prices')->assertJsonPath('data.roles.0.registration_form', null)->assertJsonPath('data.roles.0.capacity', 20)
             ->assertJsonCount(2, 'data.installments')->assertJsonPath('data.installments.0.amount', 120)->assertJsonPath('data.installments.0.label', 'Deposit')->assertJsonPath('data.installments.0.confirms_place', true);
         $this->assertSame([$plan['Deposit'], $plan['Balance']], $event->installments()->pluck('id')->all());
         Invoice::query()->create(['event_id' => $event->id, 'installment_id' => $plan['Deposit'], 'installment_key' => 'deposit', 'payer_name' => 'Alex Ash', 'total_cents' => 12000]);
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['installments' => [['id' => $plan['Balance']]]])->assertUnprocessable()->assertJsonValidationErrors('installments');
         $this->assertSame(2, $event->installments()->count());
-        // The key of older clients still finds the instalment.
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['installments' => [['key' => 'deposit', 'amount' => 150], ['id' => $plan['Balance'], 'label' => 'Rest']]])->assertOk()
-            ->assertJsonPath('data.installments.0.amount', 150)->assertJsonPath('data.installments.0.id', $plan['Deposit'])->assertJsonPath('data.installments.1.label', 'Rest'); // as in the form
-
-        // Registration rounds.
-        $rounds = "/api/v1/events/$id/rounds";
-        $this->withToken($token)->putJson($rounds, [])->assertUnprocessable()->assertJsonValidationErrors('rounds');
-        $this->withToken($token)->putJson($rounds, ['rounds' => [['role' => 'child', 'kind' => 'returning', 'opens_at' => '2027-01-10 08:00']]])->assertUnprocessable()->assertJsonValidationErrors('rounds.0.closes_at');
-        $this->withToken($token)->putJson($rounds, ['rounds' => [['role' => 'child', 'kind' => 'open', 'opens_at' => '2027-02-01 08:00', 'closes_at' => '2027-01-01 08:00']]])->assertUnprocessable();
-        $this->withToken($token)->putJson($rounds, ['rounds' => [['id' => 999999, 'role' => 'child', 'kind' => 'open', 'opens_at' => '2027-02-01 08:00']]])->assertUnprocessable()->assertJsonValidationErrors('rounds.0.id');
-        $saved = $this->withToken($token)->putJson($rounds, ['rounds' => [
-            ['role' => 'child', 'kind' => 'returning', 'mode' => 'payment', 'opens_at' => '2027-01-10 08:00', 'closes_at' => '2027-01-24 20:00'],
-            ['role' => 'child', 'kind' => 'open', 'mode' => 'payment', 'min_events' => 3, 'opens_at' => '2027-02-01 08:00'],
-        ]])->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.mode', 'payment')->assertJsonPath('data.1.mode', 'accept')->assertJsonPath('data.1.min_events', 0)->json('data');
-        $this->withToken($token)->putJson($rounds, ['rounds' => [['id' => $saved[1]['id'], 'role' => 'child', 'kind' => 'open', 'opens_at' => '2027-02-02 08:00']]])->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $saved[1]['id']);
-        $this->withToken($token)->getJson($rounds)->assertOk()->assertJsonCount(1, 'data');
+        $this->withToken($token)->patchJson("/api/v1/events/$id", ['installments' => [['id' => $plan['Deposit'], 'amount' => 150], ['id' => $plan['Balance'], 'label' => 'Rest']]])->assertOk()
+            ->assertJsonPath('data.installments.0.amount', 150)->assertJsonPath('data.installments.1.label', 'Rest');
 
         // The list of costs is gone (0.33): the costs of an event come from its bookings.
         $finance = $this->token(['finance:read', 'finance:write']);
@@ -288,7 +291,6 @@ class ApiParityTest extends TestCase
             ->assertJsonCount(2, 'data.installments')->assertJsonPath('data.roles.0.capacity', 20)->json('data');
         $this->assertStringStartsWith('2028-07-08', $next['starts_at']);
         $this->assertStringStartsWith('2028-07-15', $next['ends_at']);
-        $this->withToken($token)->getJson("/api/v1/events/{$next['id']}/rounds")->assertOk()->assertJsonCount(1, 'data');
         $this->withToken($token)->getJson("/api/v1/events/{$next['id']}/documents")->assertOk()->assertJsonCount(1, 'data');
         $this->withToken($token)->postJson('/api/v1/events', ['copy_of' => $id, 'title' => 'Autumn camp', 'starts_at' => '2027-10-01'])->assertCreated()->assertJsonPath('data.title', 'Autumn camp');
         $this->assertSame(3, AuditEvent::query()->where('action', 'event.copied')->where('actor_type', 'api')->count());
@@ -316,7 +318,7 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->postJson($url, ['kind' => 'groups', 'name' => 'Groups', 'units' => 2, 'options' => ['colour' => 'red']])->assertUnprocessable();
         $division = $this->withToken($token)->postJson($url, ['kind' => 'groups', 'name' => 'Groups', 'units' => 2, 'capacity' => 2, 'options' => ['separate_gender' => true, 'siblings' => 'any']])
             ->assertCreated()->assertJsonCount(2, 'data.units')->assertJsonCount(4, 'data.not_placed')->assertJsonPath('data.options.separate_gender', true)
-            ->assertJsonPath('data.options.balance_gender', false)->assertJsonPath('data.options.roles', ['Child'])->json('data'); // V4: the participant and care roles of the event, by name
+            ->assertJsonPath('data.options.balance_gender', false)->assertJsonPath('data.options.roles', ['Child'])->json('data'); // The participant and care roles of the event, by name
         $this->assertNotEmpty($division['warnings']);
         $id = $division['id'];
         [$one, $two] = array_column($division['units'], 'id');
@@ -346,29 +348,29 @@ class ApiParityTest extends TestCase
         $event = $this->event();
         $ann = $this->person('Ann', 'Ash');
         $this->participation($event, $ann);
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $ann, ['allergies' => 'Nuts', 'swimmer' => 'yes'], null);
+        app(Forms::class)->save(Form::query()->where('key', 'health_form')->with('fields')->firstOrFail(), $ann, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
         $url = "/api/v1/events/{$event->public_id}/lists";
         $normal = $this->token(['events:read']);
         $keys = array_column($this->withToken($normal)->getJson($url)->assertOk()->json('data'), 'key');
         $this->assertContains('participants', $keys);
-        $this->assertNotContains('medical', $keys);
+        $this->assertNotContains(self::listKey('Medical needs'), $keys);
         $list = $this->withToken($normal)->getJson("$url/participants")->assertOk()->assertJsonPath('data.confidential', false)->json('data');
         $this->assertNotEmpty($list['headers']);
         $this->assertStringContainsString('Ash', (string) json_encode($list['rows']));
         $this->withToken($normal)->getJson("$url/participants?role=cook")->assertUnprocessable()->assertJsonValidationErrors('role');
         $this->withToken($normal)->getJson("$url/unknown_list")->assertNotFound();
-        foreach (['medical', 'kitchen', 'emergency', 'medication'] as $key) {
+        foreach ([self::listKey('Medical needs'), self::listKey('Kitchen'), 'emergency', 'Medication'] as $key) {
             $this->withToken($normal)->getJson("$url/$key")->assertForbidden();
         }
         $this->assertSame(0, AuditEvent::query()->where('action', 'list.viewed')->count());
 
         $health = $this->token(['events:read', 'health:read']);
-        $this->assertContains('medical', array_column($this->withToken($health)->getJson($url)->assertOk()->json('data'), 'key'));
-        $medical = $this->withToken($health)->getJson("$url/medical")->assertOk()->assertJsonPath('data.confidential', true);
+        $this->assertContains(self::listKey('Medical needs'), array_column($this->withToken($health)->getJson($url)->assertOk()->json('data'), 'key'));
+        $medical = $this->withToken($health)->getJson("$url/".self::listKey('Medical needs'))->assertOk()->assertJsonPath('data.confidential', true);
         $this->assertStringContainsString('Nuts', (string) $medical->getContent());
         $entry = AuditEvent::query()->where('action', 'list.viewed')->sole();
         $this->assertSame('api', $entry->actor_type);
-        $this->assertSame('medical', $entry->meta['list'] ?? null);
+        $this->assertSame([self::listKey('Medical needs'), 'Medical needs'], [$entry->meta['list'] ?? null, $entry->meta['name'] ?? null]);
         $this->assertSame($event->id, (int) $entry->subject_id);
         // Health data alone does not open the lists.
         $this->withToken($this->token(['health:read']))->getJson("$url/medical")->assertForbidden();
@@ -393,7 +395,7 @@ class ApiParityTest extends TestCase
         $this->assertSame(['Oak Lane 1', null, false], [$alex->refresh()->street, $alex->city, $alex->hasAddress()]);
         $this->withToken($reader)->patchJson($url, ['city' => 'Graz'])->assertForbidden();
 
-        // Exactly one legal guardian (P38), who pays; only the administration changes it (PUT /people/{id}/guardian).
+        // Exactly one legal guardian, who pays; only the administration changes it (PUT /people/{id}/guardian).
         $guardians = "/api/v1/people/{$ann->public_id}/guardians";
         $this->withToken($token)->postJson($guardians, ['guardian' => $alex->public_id])->assertCreated()->assertJsonPath('data', ['id' => $alex->public_id, 'name' => 'Alex Ash', 'since' => null]);
         $this->withToken($token)->postJson($guardians, ['guardian' => $robin->public_id])->assertUnprocessable()->assertJsonPath('message', __('people.guardianship.taken', ['name' => 'Alex Ash']));
@@ -410,7 +412,7 @@ class ApiParityTest extends TestCase
         $this->withToken($reader)->getJson($guardians)->assertOk()->assertJsonPath('data.id', $robin->public_id);
 
         // Emergency contacts: the legal guardian first, then the further contacts of the child and of its legal guardian.
-        $robin->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 555 00', 'is_primary' => true]);
+        $robin->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 555 00']);
         $contacts = "/api/v1/people/{$robin->public_id}/emergency-contacts";
         $this->withToken($token)->putJson($contacts, [])->assertUnprocessable()->assertJsonValidationErrors('contacts');
         $this->withToken($token)->putJson($contacts, ['contacts' => [['name' => 'Olive Oak']]])->assertUnprocessable()->assertJsonValidationErrors('contacts.0.phone');
@@ -430,7 +432,7 @@ class ApiParityTest extends TestCase
                 ['name' => 'Cleo Cedar', 'relation' => '', 'phone' => '+43 1 555 03', 'email' => '', 'note' => 'neighbour'],
             ]);
         $this->withToken($this->token(['events:read']))->getJson("/api/v1/people/{$ann->public_id}/emergency-contacts")->assertForbidden();
-        // Safety data like the emergency list: people:read alone is not enough.
+        // Health data like the emergency list: people:read alone is not enough.
         $this->withToken($this->token(['people:read']))->getJson("/api/v1/people/{$ann->public_id}/emergency-contacts")->assertForbidden();
         $this->withToken($this->token(['people:read', 'people:write']))->putJson($contacts, ['contacts' => []])->assertForbidden();
         $this->withToken($token)->putJson($contacts, ['contacts' => []])->assertOk()->assertJsonPath('data.own', []);
@@ -457,15 +459,15 @@ class ApiParityTest extends TestCase
         $id = $this->withToken($token)->postJson($url, ['type' => mb_strtoupper((string) $type->label()), 'starts_on' => '2026-01-01'])->assertCreated()->assertJsonPath('data.0.type', $type->id)
             ->assertJsonPath('data.0.name', $type->label())->assertJsonPath('data.0.ends_on', null)->json('data.0.id');
         $this->withToken($token)->postJson($url, ['type' => $type->id])->assertUnprocessable()->assertJsonValidationErrors('type'); // one running membership per type
-        $this->withToken($token)->patchJson("$url/$id", ['ends_on' => '2025-12-31'])->assertUnprocessable()->assertJsonValidationErrors('ends_on');
+        $this->withToken($token)->patchJson("$url/$id", ['ends_on' => '2025-12-30'])->assertUnprocessable()->assertJsonValidationErrors('ends_on');
         $this->withToken($token)->patchJson("$url/$id", ['ends_on' => '2026-12-31'])->assertOk()->assertJsonPath('data.0.ends_on', '2026-12-31');
-        // Two memberships of the same type never overlap (V2): the next one begins after the last day of the first.
+        // Two memberships of the same type never overlap: the next one begins after the last day of the first.
         $this->withToken($token)->postJson($url, ['type' => $type->id])->assertUnprocessable()->assertJsonValidationErrors('type');
         $this->withToken($token)->postJson($url, ['type' => $type->id, 'starts_on' => '2027-01-01'])->assertCreated()->assertJsonCount(2, 'data');
         $this->withToken($token)->getJson($url)->assertOk()->assertJsonCount(2, 'data');
 
         // Duplicates: the same name and date of birth.
-        $twin = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'locale' => 'de', 'birth_date' => $ann->birth_date]);
+        $twin = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => $ann->birth_date]);
         $other = Person::factory()->create(['first_name' => 'Ben', 'last_name' => 'Birch', 'birth_date' => '2015-05-05']);
         $copy = Person::factory()->create(['first_name' => 'Ben', 'last_name' => 'Birch', 'birth_date' => '2015-05-05']);
         $this->withToken($token)->getJson('/api/v1/duplicates')->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.reason', 'name_birth');
@@ -490,11 +492,11 @@ class ApiParityTest extends TestCase
         $roles = array_column((array) $this->withToken($token)->getJson('/api/v1/roles')->assertOk()->assertJsonMissingPath('data.0.key')->json('data'), null, 'id');
         $id = fn (string $key) => (int) Role::query()->where('key', $key)->value('id');
         $this->assertFalse($roles[$id('administrator')]['assignable']);
-        $this->assertTrue($roles[$id('counsellor')]['assignable']);
+        $this->assertTrue($roles[$id('team')]['assignable']);
         $url = "/api/v1/people/{$ann->public_id}/roles";
         $this->withToken($token)->postJson($url, ['role' => 'emperor'])->assertUnprocessable()->assertJsonValidationErrors('role');
         $this->withToken($token)->postJson($url, ['role' => $id('administrator')])->assertForbidden();
-        $this->withToken($token)->postJson($url, ['role' => 'administrator'])->assertForbidden(); // the key of older versions
+        $this->withToken($token)->postJson($url, ['role' => 'Administrator'])->assertForbidden();
         $this->assertSame([], $ann->activeRoleKeys());
 
         $own = Role::query()->where('scope', 'own')->where('key', '!=', 'administrator')->firstOrFail();
@@ -517,7 +519,7 @@ class ApiParityTest extends TestCase
     {
         $token = $this->token(['finance:read', 'finance:write']);
         $alex = $this->person('Alex', 'Ash', 40);
-        $alex->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'is_primary' => true]);
+        $alex->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
         $draft = $this->invoice($alex);
         $this->withToken($token)->postJson("/api/v1/invoices/{$draft->id}/send")->assertUnprocessable();
         $this->withToken($token)->postJson("/api/v1/invoices/{$draft->id}/cancel", ['reason' => 'Wrong'])->assertUnprocessable(); // only issued invoices
@@ -571,7 +573,7 @@ class ApiParityTest extends TestCase
         }
     }
 
-    public function test_mail_versions_log_without_personal_links_bad_addresses_and_sender_profiles(): void
+    public function test_mail_versions_log_without_personal_links_bad_addresses_and_the_sender(): void
     {
         $token = $this->token(['mail:read', 'mail:write']);
         $contents = fn (string $subject) => ['subject' => $subject, 'html' => '<p>Hello</p>'];
@@ -582,58 +584,56 @@ class ApiParityTest extends TestCase
         $this->assertSame($this->user->fullName(), $versions[0]['changed_by']);
         $this->withToken($token)->postJson('/api/v1/mail-templates/invoice/versions/999/restore')->assertNotFound();
         $this->withToken($token)->postJson('/api/v1/mail-templates/invoice/versions/'.$versions[1]['version'].'/restore')->assertOk()->assertJsonPath('data.version', $versions[0]['version'] + 1);
-        $this->assertSame('First change', MailTemplate::query()->where('key', 'invoice')->firstOrFail()->content('en')?->subject);
+        $this->assertSame('First change', MailTemplate::query()->where('key', 'invoice')->firstOrFail()->subject);
 
         // The mail log holds mails as stored: the personal link is only made when a mail is sent.
         $ann = $this->person('Ann', 'Ash', 30);
         $placeholder = MailLinks::placeholder();
         $stored = OutgoingMail::query()->create(['to_address' => 'ann@example.org', 'person_id' => $ann->id, 'subject' => 'Your login', 'html' => '<a href="'.$placeholder.'">Log in</a>', 'text' => 'Log in: '.$placeholder, 'status' => 'queued']);
         OutgoingMail::query()->create(['to_address' => 'ben@example.org', 'subject' => 'Old', 'html' => 'x', 'status' => 'sent', 'sent_at' => now(),
-            'text' => 'Log in: '.url('/login/link/SECRETTOKEN123').' or decide: '.url('/approvals/SECRETAPPROVAL456?x=1')]);
+            'text' => 'Log in: '.url('/login/link/SECRETTOKEN123')]);
         $this->assertNotSame($placeholder, MailLinks::resolve($stored)['text']);
         $log = $this->withToken($token)->getJson('/api/v1/outgoing-mails')->assertOk()->assertJsonPath('meta.total', 2);
         $body = (string) $log->getContent();
         $this->assertStringNotContainsString('SECRETTOKEN123', $body);
-        $this->assertStringNotContainsString('SECRETAPPROVAL456', $body);
         $this->assertStringNotContainsString('<a href', $body);
         foreach ($log->json('data') as $mail) {
             $this->assertArrayNotHasKey('html', $mail);
-            $this->assertSame(0, preg_match('#/(login/link|approvals)/(?!'.MailLinks::PLACEHOLDER.')#', $mail['text']), 'only the placeholder may be in a stored mail');
+            $this->assertSame(0, preg_match('#/login/link/(?!'.MailLinks::PLACEHOLDER.')#', $mail['text']), 'only the placeholder may be in a stored mail');
         }
         $this->assertSame(0, DB::table('login_tokens')->count(), 'reading the log makes no login link');
         $this->withToken($token)->getJson('/api/v1/outgoing-mails?status=sent')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.to', 'ben@example.org');
         $this->withToken($token)->getJson("/api/v1/outgoing-mails?person={$ann->public_id}")->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.text', 'Log in: '.$placeholder);
         $this->withToken($token)->getJson('/api/v1/outgoing-mails?status=lost')->assertUnprocessable()->assertJsonValidationErrors('status');
 
-        $point = ContactPoint::query()->create(['person_id' => $ann->id, 'type' => 'email', 'value' => 'ann@example.org', 'is_primary' => true]);
+        $point = ContactPoint::query()->create(['person_id' => $ann->id, 'type' => 'email', 'value' => 'ann@example.org']);
         ContactPoint::query()->whereKey($point->id)->update(['bounced_at' => now(), 'bounce_reason' => 'User unknown']);
         $this->withToken($token)->getJson('/api/v1/bad-addresses')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.address', 'ann@example.org')->assertJsonPath('data.0.reason', 'User unknown');
         $this->withToken($this->token(['mail:read']))->postJson("/api/v1/bad-addresses/{$point->id}/clear")->assertForbidden();
         $this->withToken($token)->postJson("/api/v1/bad-addresses/{$point->id}/clear")->assertOk()->assertJsonPath('data.bounced_at', null);
         $this->withToken($token)->postJson("/api/v1/bad-addresses/{$point->id}/clear")->assertNotFound();
 
-        // Sender profiles: reading with mail:read, changing needs settings:write; no passwords anywhere.
-        $account = MailAccount::query()->create(['name' => 'Office', 'smtp_host' => 'smtp.example.org', 'smtp_username' => 'office', 'smtp_password' => 'smtp-secret-1', 'imap_password' => 'imap-secret-2']);
-        $profile = ['name' => 'Office', 'from_name' => 'Example Camp', 'from_address' => 'office@example.org', 'mail_account' => $account->id];
-        $this->withToken($token)->postJson('/api/v1/sender-profiles', $profile)->assertForbidden();
-        $admin = $this->token(['mail:read', 'settings:write']);
-        $this->withToken($admin)->postJson('/api/v1/sender-profiles', ['from_address' => 'office'] + $profile)->assertUnprocessable()->assertJsonValidationErrors('from_address');
-        $this->withToken($admin)->postJson('/api/v1/sender-profiles', ['mail_account' => 999] + $profile)->assertUnprocessable()->assertJsonValidationErrors('mail_account');
-        $id = $this->withToken($admin)->postJson('/api/v1/sender-profiles', $profile)->assertCreated()->assertJsonPath('data.mail_account_name', 'Office')->json('data.id');
-        $changed = $this->withToken($admin)->patchJson("/api/v1/sender-profiles/$id", ['reply_to' => 'team@example.org', 'smtp_password' => 'x'])->assertOk()->assertJsonPath('data.reply_to', 'team@example.org');
-        $this->withToken($admin)->postJson('/api/v1/sender-profiles', ['from_address' => 'second@example.org'] + $profile)->assertUnprocessable()->assertJsonValidationErrors('from_address'); // an installation has one sender
-        $list = $this->withToken($token)->getJson('/api/v1/sender-profiles')->assertOk()->assertJsonCount(1, 'data');
-        foreach ([$changed, $list] as $answer) {
-            $this->assertStringNotContainsString('secret', (string) $answer->getContent());
-            $this->assertStringNotContainsString('password', (string) $answer->getContent());
+        // Who sends: read with mail:read, never changed over the API (the reply-to would send every answer of the families
+        // elsewhere) – the sender is part of the mail account, which only administrators change in the interface. No passwords.
+        $this->withToken($token)->getJson('/api/v1/mail-sender')->assertOk()->assertJsonPath('data', null);
+        $account = MailAccount::query()->create(['name' => 'Office', 'smtp_host' => 'smtp.example.org', 'smtp_username' => 'office', 'smtp_password' => 'smtp-secret-1', 'imap_password' => 'imap-secret-2',
+            'from_name' => 'Example Camp', 'from_address' => 'office@example.org', 'reply_to' => 'team@example.org']);
+        $this->withToken($this->token(['settings:write']))->getJson('/api/v1/mail-sender')->assertForbidden();
+        $sender = $this->withToken($token)->getJson('/api/v1/mail-sender')->assertOk()
+            ->assertExactJson(['data' => ['from_name' => 'Example Camp', 'from_address' => 'office@example.org', 'reply_to' => 'team@example.org', 'mail_account_name' => 'Office']]);
+        $this->assertStringNotContainsString('secret', (string) $sender->getContent());
+        $admin = $this->token(['mail:read', 'mail:write', 'settings:read', 'settings:write']);
+        foreach ([['get', '/sender-profiles', 404], ['post', '/sender-profiles', 404], ['patch', '/sender-profiles/1', 404], ['post', '/mail-sender', 405], ['patch', '/mail-sender', 405], ['put', '/mail-sender', 405]] as [$method, $path, $status]) {
+            $this->withToken($admin)->json($method, '/api/v1'.$path, ['reply_to' => 'elsewhere@example.net'])->assertStatus($status);
         }
-        $this->assertSame('smtp-secret-1', $account->refresh()->smtp_password);
+        $this->withToken($admin)->patchJson('/api/v1/settings', ['reply_to' => 'elsewhere@example.net'])->assertUnprocessable();
+        $this->assertSame(['team@example.org', 'smtp-secret-1'], [$account->refresh()->reply_to, $account->smtp_password]);
     }
 
     public function test_public_forms_and_their_submissions(): void
     {
         $token = $this->token(['people:read', 'people:write']);
-        $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => ['en' => 'Join the team', 'de' => 'Mitmachen'], 'active' => true, 'needs_approval' => true]);
+        $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => 'Join the team', 'active' => true, 'needs_approval' => true]);
         $this->withToken($token)->getJson('/api/v1/public-forms')->assertOk()->assertJsonFragment(['slug' => 'team', 'kind' => 'application'])->assertJsonFragment(['kind' => 'signup', 'active' => false]);
         $make = fn (string $first, string $status) => PublicSubmission::query()->create([
             'public_form_id' => $form->id, 'token_hash' => hash('sha256', $first), 'status' => $status, 'expires_at' => now()->addDay(), 'confirmed_at' => now(),
@@ -660,7 +660,7 @@ class ApiParityTest extends TestCase
     {
         $read = $this->token(['audit:read', 'people:read']);
         $ann = $this->person('Ann', 'Ash', 30);
-        $ann->contactPoints()->create(['type' => 'email', 'value' => 'ann@example.org', 'is_primary' => true]);
+        $ann->contactPoints()->create(['type' => 'email', 'value' => 'ann@example.org']);
         Consent::query()->create(['person_id' => $ann->id, 'kind' => 'newsletter', 'granted' => true, 'source' => 'portal']);
         Consent::query()->create(['person_id' => $ann->id, 'kind' => 'deletion_request', 'granted' => true, 'source' => 'portal']);
         $this->withToken($read)->getJson('/api/v1/consents')->assertOk()->assertJsonPath('meta.total', 2);
@@ -671,9 +671,9 @@ class ApiParityTest extends TestCase
         // Export: the same copy as in the interface; with confidential answers only with health:read.
         $url = "/api/v1/people/{$ann->public_id}/export";
         $this->withToken($this->token(['audit:read']))->getJson($url)->assertForbidden();
-        $this->withToken($read)->getJson($url)->assertOk()->assertJsonPath('data.person.first_name', 'Ann')->assertJsonPath('data.person.contacts.0.value', 'ann@example.org');
+        $this->withToken($read)->getJson($url)->assertOk()->assertJsonPath('data.person.first_name', 'Ann')->assertJsonPath('data.person.contacts.email', 'ann@example.org');
         $this->assertSame('api', AuditEvent::query()->where('action', 'privacy.data_exported')->sole()->meta['source'] ?? null);
-        // Emergency contacts the person entered are safety data too.
+        // Emergency contacts the person entered are health data too.
         $contact = $ann->emergencyContacts()->create(['name' => 'Robin Birch', 'relation' => 'aunt', 'phone' => '+43 1 555']);
         $this->withToken($read)->getJson($url)->assertForbidden();
         $contact->delete();
@@ -681,24 +681,33 @@ class ApiParityTest extends TestCase
         AuditEvent::query()->where('action', 'privacy.data_exported')->latest('id')->limit(1)->delete();
         $child = $this->person('Cleo', 'Ash');
         DB::table('guardianships')->insert(['guardian_id' => $ann->id, 'child_id' => $child->id, 'created_at' => now(), 'updated_at' => now()]);
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $child, ['allergies' => 'Nuts', 'swimmer' => 'yes'], null);
+        app(Forms::class)->save(Form::query()->where('key', 'health_form')->with('fields')->firstOrFail(), $child, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
         $refused = $this->withToken($read)->getJson($url)->assertForbidden();
         $this->assertStringNotContainsString('Nuts', (string) $refused->getContent());
         $this->assertSame(1, AuditEvent::query()->where('action', 'privacy.data_exported')->count());
         $full = $this->withToken($this->token(['audit:read', 'people:read', 'health:read']))->getJson($url)->assertOk();
         $this->assertStringContainsString('Nuts', (string) $full->getContent());
+        // Invoices and their payments are finance: an invoice of the person needs finance:read as well; a draft is not in the copy.
+        $invoice = Invoice::query()->create(['payer_id' => $ann->id, 'payer_name' => 'Ann Ash', 'total_cents' => 4200, 'status' => 'draft']);
+        $this->withToken($this->token(['audit:read', 'people:read', 'health:read']))->getJson($url)->assertOk()->assertJsonPath('data.invoices', []);
+        $invoice->forceFill(['status' => 'issued', 'number' => 'R-2027-0042', 'issued_on' => '2027-03-01'])->save();
+        $exports = AuditEvent::query()->where('action', 'privacy.data_exported')->count();
+        $refused = $this->withToken($this->token(['audit:read', 'people:read', 'health:read']))->getJson($url)->assertForbidden();
+        $this->assertStringNotContainsString('R-2027-0042', (string) $refused->getContent());
+        $this->assertSame($exports, AuditEvent::query()->where('action', 'privacy.data_exported')->count(), 'a refused export is not recorded');
+        $this->withToken($this->token(['audit:read', 'people:read', 'health:read', 'finance:read']))->getJson($url)->assertOk()->assertJsonPath('data.invoices.0.number', 'R-2027-0042');
 
         // Anonymise: own scope, preview, reason required, refused while the person has a role.
         $write = $this->token(['privacy:write']);
         $anonymise = "/api/v1/people/{$ann->public_id}/anonymise";
         $this->withToken($read)->postJson($anonymise, ['reason' => 'Asked for it'])->assertForbidden();
         $this->withToken($write)->postJson($anonymise, [])->assertUnprocessable()->assertJsonValidationErrors('reason');
-        // Review 0.44, 4B: not while it is the legal guardian of Cleo; the guardianship ends first.
+        // Not while it is the legal guardian of Cleo; the guardianship ends first.
         $this->withToken($write)->postJson($anonymise, ['preview' => true])->assertOk()->assertJsonCount(1, 'data.refused');
         DB::table('guardianships')->where('guardian_id', $ann->id)->update(['ends_on' => now()->subDay()->toDateString()]);
         $this->withToken($write)->postJson($anonymise, ['preview' => true])->assertOk()->assertJsonPath('data.anonymised', false)->assertJsonPath('data.plan.delete.contact_points', 1)->assertJsonPath('data.refused', []);
         $this->assertNull($ann->refresh()->getAttribute('anonymised_at'));
-        $role = $ann->roleAssignments()->create(['role_id' => Role::query()->where('key', 'counsellor')->value('id')]);
+        $role = $ann->roleAssignments()->create(['role_id' => Role::query()->where('key', 'team')->value('id')]);
         $this->withToken($write)->postJson($anonymise, ['preview' => true])->assertOk()->assertJsonCount(1, 'data.refused');
         $this->withToken($write)->postJson($anonymise, ['reason' => 'Asked for it'])->assertUnprocessable()->assertJsonCount(1, 'reasons');
         $this->assertNull($ann->refresh()->getAttribute('anonymised_at'));
@@ -716,7 +725,7 @@ class ApiParityTest extends TestCase
     public function test_statistics_and_dashboard_show_money_only_with_the_finance_scope(): void
     {
         $event = $this->event();
-        $event->update(['bus_booked' => true, 'bus_seats' => 30]);
+        $event->update(['bus_seats' => 30]);
         $this->participation($event, $this->person('Ann', 'Ash', 9));
         $this->participation($event, $this->person('Ben', 'Birch', 12));
         $normal = $this->token(['events:read']);
@@ -734,7 +743,7 @@ class ApiParityTest extends TestCase
         $this->assertArrayNotHasKey('unmatched_payments', $dashboard['todos']);
         $this->assertArrayNotHasKey('automations', $dashboard);
         $this->assertArrayHasKey('approvals', $dashboard['todos']);
-        $this->assertArrayHasKey('safety_sheets', $dashboard);
+        $this->assertArrayHasKey('forms', $dashboard);
         $money = $this->withToken($this->token(['events:read', 'finance:read', 'automations:read']))->getJson('/api/v1/dashboard')->assertOk()->json('data');
         $this->assertArrayHasKey('open', $money['finance']);
         $this->assertArrayHasKey('finance', $money['events'][0]);
@@ -747,12 +756,12 @@ class ApiParityTest extends TestCase
     {
         $token = $this->token(['automations:read', 'automations:write']);
         $own = [
-            'name' => ['de' => 'Dank an das Team', 'en' => 'Thanks to the team'], 'trigger' => 'after_event', 'trigger_config' => ['days' => 2],
-            'config' => ['target' => ['source' => 'event', 'roles' => ['staff']], 'steps' => [['type' => 'notify_team', 'text' => 'Say thank you']]],
+            'name' => 'Thanks to the team', 'trigger' => 'after_event', 'trigger_config' => ['days' => 2],
+            'config' => ['target' => ['source' => 'event', 'roles' => ['Team']], 'steps' => [['type' => 'notify_team', 'text' => 'Say thank you']]],
         ];
         $this->withToken($token)->postJson('/api/v1/automations', ['name' => $own['name']])->assertUnprocessable()->assertJsonValidationErrors(['trigger', 'config']);
         $this->withToken($token)->postJson('/api/v1/automations', ['active' => true] + $own)->assertUnprocessable()->assertJsonValidationErrors('active');
-        $this->withToken($token)->postJson('/api/v1/automations', ['action' => 'invoice_run'] + $own)->assertUnprocessable();
+        $this->withToken($token)->postJson('/api/v1/automations', ['action' => 'payment_reminders'] + $own)->assertUnprocessable();
         $this->withToken($token)->postJson('/api/v1/automations', ['config' => ['target' => ['source' => 'subject'], 'steps' => [['type' => 'notify_team', 'text' => 'x']]]] + $own)->assertUnprocessable()->assertJsonValidationErrors('config.target.source');
         $this->withToken($token)->postJson('/api/v1/automations', ['config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'invoice', 'description' => 'Fee', 'amount' => 5]]]] + $own)->assertUnprocessable(); // needs finance:write
         $created = $this->withToken($token)->postJson('/api/v1/automations', $own)->assertCreated()->assertJsonPath('data.action', 'custom')->assertJsonPath('data.standard', false)
@@ -761,11 +770,10 @@ class ApiParityTest extends TestCase
         $this->assertSame('own_thanks_to_the_team', Automation::query()->findOrFail((int) $created['id'])->key); // internal, made from the name
         $this->withToken($token)->postJson('/api/v1/automations', $own)->assertUnprocessable()->assertJsonValidationErrors('name'); // names are unique
         $this->withToken($token)->patchJson('/api/v1/automations/'.rawurlencode('thanks to the TEAM'), ['active' => true])->assertOk()->assertJsonPath('data.active', true)->assertJsonPath('data.id', $created['id']);
-        $this->withToken($token)->patchJson("/api/v1/automations/{$created['id']}", ['name' => 'Deposit invoices'])->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->withToken($token)->patchJson("/api/v1/automations/{$created['id']}", ['name' => 'Offer free places to the waitlist'])->assertUnprocessable()->assertJsonValidationErrors('name');
 
-        $this->withToken($token)->deleteJson('/api/v1/automations/'.rawurlencode('Deposit invoices'))->assertForbidden();
-        $this->withToken($token)->deleteJson('/api/v1/automations/deposit_invoices')->assertForbidden(); // the key of older versions
-        $this->assertTrue(Automation::query()->where('key', 'deposit_invoices')->exists());
+        $this->withToken($token)->deleteJson('/api/v1/automations/'.rawurlencode('Offer free places to the waitlist'))->assertForbidden();
+        $this->assertTrue(Automation::query()->where('key', 'waitlist_offers')->exists());
         $this->withToken($token)->deleteJson("/api/v1/automations/{$created['id']}")->assertOk();
         $this->assertNull(Automation::query()->find($created['id']));
         $this->withToken($token)->deleteJson("/api/v1/automations/{$created['id']}")->assertNotFound();
@@ -804,10 +812,11 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->deleteJson("/api/v1/webhooks/$id")->assertNotFound();
     }
 
-    /** The parity documentation cannot rot: a route without a line in docs/admin/api.md fails here. */
+    /** The parity documentation cannot rot: a route without a line in the pages of docs/api fails here. */
     public function test_every_api_route_is_named_in_the_documentation(): void
     {
-        $docs = (string) file_get_contents(base_path('docs/admin/api.md'));
+        $files = glob(base_path('docs/api/*.md'));
+        $docs = implode("\n", array_map(fn (string $file): string => (string) file_get_contents($file), $files === false ? [] : $files));
         $checked = 0;
         foreach (Route::getRoutes()->getRoutes() as $route) {
             if (! str_starts_with($route->uri(), 'api/v1/')) {
@@ -816,12 +825,12 @@ class ApiParityTest extends TestCase
             // "/people/{person}/roles" is documented as `/people/{id}/roles`: any name may stand in the braces.
             $path = '/'.substr($route->uri(), strlen('api/v1/'));
             $pattern = '#`[^`\n]*'.str_replace('\{x\}', '\{[^}`/]+\}', preg_quote((string) preg_replace('/\{[^}]+\}/', '{x}', $path), '#')).'(?![A-Za-z0-9/{-])[^`\n]*`#';
-            $this->assertSame(1, preg_match($pattern, $docs), "{$path} (routes/api.php) is missing in docs/admin/api.md");
+            $this->assertSame(1, preg_match($pattern, $docs), "{$path} (routes/api.php) is missing in docs/api");
             $checked++;
         }
         $this->assertGreaterThan(140, $checked);
         foreach (ApiToken::SCOPES as $scope) {
-            $this->assertStringContainsString('`'.$scope.'`', $docs, "The scope {$scope} is missing in docs/admin/api.md");
+            $this->assertStringContainsString('`'.$scope.'`', $docs, "The scope {$scope} is missing in docs/api");
         }
         $this->assertStringContainsString('| Area | Browser | REST | MCP |', $docs);
     }

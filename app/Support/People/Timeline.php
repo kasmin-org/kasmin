@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Everything that happened with a person (AD21), limited to what the viewer may see. No values of confidential fields.
+ * Everything that happened with a person, limited to what the viewer may see. No values of confidential fields.
  */
 class Timeline
 {
@@ -36,7 +36,7 @@ class Timeline
         if ($events !== []) {
             $participations = Participation::query()->where('person_id', $person->id)->when($events !== null, fn ($q) => $q->whereIn('event_id', $events ?? []))->with('event')->get()->keyBy('id');
             // A role for the own events counts with its permission "Audit log" for the registrations of the events it has that
-            // permission for (P40: the camp leader sees the changes of the registrations of its camps) – not for the events
+            // permission for (a leader sees the changes of the registrations of its events) – not for the events
             // another role lets the viewer see without the audit log.
             $morph = (new Participation)->getMorphClass();
             $ownAudit = Permissions::ownEvents($viewer, 'audit');
@@ -54,7 +54,7 @@ class Timeline
             }
         }
         foreach (! Permissions::allows($viewer, 'people') ? [] : DB::table('group_memberships')->join('groups', 'groups.id', '=', 'group_memberships.group_id')->where('person_id', $person->id)->get(['groups.name', 'starts_on', 'ends_on', 'source']) as $row) {
-            $add($this->date($row->starts_on), 'group', (string) __('people.timeline_joined', ['group' => $row->name, 'source' => $row->source ?? '–']));
+            $add($this->date($row->starts_on), 'group', (string) __('people.timeline_joined', ['group' => is_string($row->name) ? $row->name : '', 'source' => GroupMembers::sourceLabel(is_string($row->source) ? $row->source : null) ?? '–']));
             $add($this->date($row->ends_on), 'group', (string) __('people.timeline_left', ['group' => $row->name]));
         }
         if (Permissions::allows($viewer, 'mailings')) {
@@ -71,10 +71,11 @@ class Timeline
                 $add($this->date($payment->paid_on), 'finance', (string) __('people.timeline_paid', ['amount' => Invoice::money($payment->amount_cents), 'number' => $payment->invoice?->number]), url('/admin/invoices/'.$payment->invoice_id));
             }
         }
-        $safety = Permissions::allows($viewer, 'safety');
+        $health = Permissions::allows($viewer, 'health');
         foreach (FormResponse::query()->where('person_id', $person->id)->with('form.fields')->latest('id')->limit($limit)->get() as $response) {
-            $changed = $response->form?->fields->whereIn('key', $response->changed_keys ?? [])->filter(fn (FormField $f) => $safety || ! $f->isConfidential())->map(fn (FormField $f) => $f->labelText())->implode(', ');
-            $add($response->created_at, 'form', $response->form?->label().($response->confirmed_at !== null ? ' – '.__('forms.status.confirmed') : '').($changed !== null && $changed !== '' ? ': '.$changed : ''));
+            $changed = $response->form?->fields->whereIn('key', $response->changed_keys ?? [])->filter(fn (FormField $f) => $health || ! $f->isConfidential())->map(fn (FormField $f) => $f->labelText())->implode(', ');
+            // The version of the form the answer was given to is shown here, not in the form editor.
+            $add($response->created_at, 'form', $response->form?->label().' ('.__('forms.version_short', ['version' => $response->form_version]).')'.($response->confirmed_at !== null ? ' – '.__('forms.status.confirmed') : '').($changed !== null && $changed !== '' ? ': '.$changed : ''));
         }
         foreach ($this->log($viewer)->where('action', 'like', 'login.%')->where(fn ($q) => $q->where(fn ($q) => $q->where('actor_type', 'person')->where('actor_id', $person->id))->orWhere(fn ($q) => $q->where('subject_type', $person->getMorphClass())->where('subject_id', $person->id)))->latest('id')->limit($limit)->get() as $audit) {
             $add($this->date($audit->getAttribute('occurred_at')), 'login', (string) $audit->getAttribute('action'));
@@ -88,7 +89,7 @@ class Timeline
     }
 
     /**
-     * Entries of the audit log as the audit log shows them to the viewer (Q6): only with its permission "Audit log" and only
+     * Entries of the audit log as the audit log shows them to the viewer: only with its permission "Audit log" and only
      * of the categories it counts for – the timeline is no way around it.
      *
      * @return Builder<AuditEvent>

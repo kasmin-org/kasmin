@@ -8,7 +8,6 @@ use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\Form;
-use App\Models\FormField;
 use App\Models\Invoice;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
@@ -18,6 +17,8 @@ use App\Support\Auth\LoginLinks;
 use App\Support\Automations\Engine;
 use App\Support\Events\EventStatus;
 use App\Support\Events\Registrations;
+use App\Support\Events\TakeOver;
+use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
@@ -27,16 +28,20 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Tests\Support\AnswersChoices;
+use Tests\Support\FindsOwnLists;
 use Tests\TestCase;
 
 /**
- * One camp year from the first settings to the start of the next season, with invented families. Legal guardians use the
+ * One camp year from the first settings to the copy for the next year, with invented families. Legal guardians use the
  * portal over HTTP; the team works through the automations (scheduler tick, then the approval of a board member).
  *
  * Families: Ash (two children), Birch (one child, never pays), Cedar (waitlist, moves up), Dogwood (stays on the waitlist).
  */
 class CampYearTest extends TestCase
 {
+    use AnswersChoices;
+    use FindsOwnLists;
     use RefreshDatabase;
 
     private Event $event;
@@ -58,17 +63,17 @@ class CampYearTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
     }
 
-    public function test_a_whole_camp_year_from_the_settings_to_the_next_season(): void
+    public function test_a_whole_camp_year_from_the_settings_to_the_next_camp(): void
     {
         $this->organisationAndEvent();
         $this->familiesRegister();
         $this->depositInvoices();
         $this->paymentRemindersAndReleasedPlace();
         $this->balanceInvoicesWithSiblingDiscount();
-        $this->safetySheet();
+        $this->healthForm();
         $this->listsBeforeTheCamp();
         $this->afterTheCamp();
-        $this->nextSeason();
+        $this->nextCamp();
         // The board got its requests as summaries (one mail with everything since the last one), never as single mails.
         $this->assertTrue(OutgoingMail::query()->where('to_address', 'board@example.org')->where('subject', 'like', '%waiting for you')->exists());
         $this->assertFalse(OutgoingMail::query()->where('to_address', 'board@example.org')->where('subject', 'like', 'Approval needed%')->exists());
@@ -77,9 +82,9 @@ class CampYearTest extends TestCase
     public function test_composing_a_mail_keeps_the_date_format_of_everything_after_it(): void
     {
         $event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 3]);
-        $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
-        $guardian->contactPoints()->create(['type' => 'email', 'value' => 'ash@example.org', 'is_primary' => true]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 3]);
+        $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
+        $guardian->contactPoints()->create(['type' => 'email', 'value' => 'ash@example.org']);
         $child = Person::factory()->create(['first_name' => 'Alder', 'last_name' => 'Ash', 'birth_date' => '2016-03-01']);
         $child->guardians()->attach($guardian->id);
 
@@ -98,7 +103,7 @@ class CampYearTest extends TestCase
         Settings::set('organisation_iban', 'AT611904300234573201');
         Settings::set('organisation_bic', 'BKAUATWW');
 
-        $person = Person::factory()->create(['first_name' => 'Rowan', 'last_name' => 'Board', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Rowan', 'last_name' => 'Board']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
         $this->board = self::loginAddress($person->id, 'board@example.org');
 
@@ -108,12 +113,12 @@ class CampYearTest extends TestCase
             'status' => 'draft', 'registration_opens_at' => '2027-01-10 09:00',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2000, 'sibling_cap_position' => 3,
         ]);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 3, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 40000]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit', 'de' => 'Anzahlung'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false, 'refundable' => false, 'sort' => 1]);
-        $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance', 'de' => 'Restbetrag'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'discounts_apply' => true, 'refundable' => true, 'sort' => 2]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 3, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 40000]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false, 'refundable' => false, 'sort' => 1]);
+        $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'discounts_apply' => true, 'refundable' => true, 'sort' => 2]);
 
         // The team switches on the standard automations it wants to use; all of them ask for an approval.
-        Automation::query()->whereIn('key', ['waitlist_offers', 'waitlist_positions', 'deposit_invoices', 'balance_invoices', 'payment_followup', 'safety_sheet_reminders', 'close_event'])->update(['active' => true]);
+        Automation::query()->whereIn('key', ['waitlist_offers', 'form_reminders'])->update(['active' => true]);
         $this->assertTrue(Automation::query()->where('key', 'payment_reminders')->value('active'), 'payment reminders are switched on by default');
 
         $this->tick();
@@ -171,9 +176,7 @@ class CampYearTest extends TestCase
     private function depositInvoices(): void
     {
         $this->travelTo(Carbon::parse('2027-01-12 12:00'));
-        $run = app(Engine::class)->trigger($this->automation('deposit_invoices'), 'manual', $this->event, null, $this->board);
-        $this->assertSame('done', $run?->status);
-        $this->assertCount(2, $run->plan, 'families on the waitlist get no invoice');
+        $this->assertSame(2, $this->invoiceRun('deposit'), 'families on the waitlist get no invoice');
 
         $ash = $this->invoice('Ash', 'deposit');
         $birch = $this->invoice('Birch', 'deposit');
@@ -202,7 +205,7 @@ class CampYearTest extends TestCase
         $birch = $this->invoice('Birch', 'deposit');
 
         $this->travelTo(Carbon::parse('2027-01-20 12:00'));
-        $this->assertSame(['imported' => 1, 'matched' => 1, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0, 'remaining' => 0], $this->bankImport([['200,00', 'Camp '.$ash->reference, 'Alex Ash']]));
+        $this->assertSame(['imported' => 1, 'matched' => 1, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0, 'remaining' => 0, 'ambiguous' => 0], $this->bankImport([['200,00', 'Camp '.$ash->reference, 'Alex Ash']]));
         $this->assertSame('paid', $ash->refresh()->status);
         $this->assertEquals([['invoice_id' => $ash->id, 'paid' => true]], $this->mail('ash', 'Payment received: invoice '.$ash->number)->attachments);
 
@@ -221,18 +224,16 @@ class CampYearTest extends TestCase
         $this->assertSame(0, $this->mails('ash', '%reminder: invoice%'), 'who paid is not reminded');
         $this->assertSame('registered', $this->participation('Bay')->status);
 
-        // 14 days after the last reminder the release of the place is proposed.
-        $this->travelTo(Carbon::parse('2027-03-01 12:00'));
-        $this->tick();
-        $this->assertNull($this->pending('payment_followup'), 'one day too early');
+        // After the last reminder the board decides about the place – by hand, after a call: it cancels the registration.
         $this->travelTo(Carbon::parse('2027-03-02 12:00'));
-        $this->tick();
-        $release = $this->approve('payment_followup');
-        $this->assertSame(['Release the place of Bay Birch'], array_map(fn (array $i) => substr($i['label'], 0, 30), $release->plan));
+        app(Registrations::class)->cancel($this->participation('Bay')->load('event'), 'Invoice not paid');
         $this->assertSame('cancelled', $this->participation('Bay')->status);
         $cancellation = $this->mail('birch', 'Cancellation of Camp 2027: Bay Birch');
-        // Nothing was paid, so the invoice ends with the place (credit note); the mail promises exactly that.
-        $this->assertStringContainsString('Open invoices for it are corrected', $cancellation->html);
+        // The deposit is not refundable, so the invoice stays until the board cancels it by hand (nothing was paid); the mail says that
+        // what is owed under the terms stays open, and the correction automation does not touch it.
+        $this->assertStringContainsString('such as a non-refundable deposit or a cancellation fee – stays open', $cancellation->html);
+        $this->assertSame([], app(Engine::class)->preview($this->automation('invoice_corrections')));
+        app(Invoices::class)->cancel($birch->refresh(), 'Invoice not paid', proposeRefund: false);
         $this->assertSame('cancelled', $birch->refresh()->status);
         $this->assertSame([], app(Engine::class)->preview($this->automation('invoice_corrections')));
 
@@ -253,15 +254,8 @@ class CampYearTest extends TestCase
         $this->assertSame('registered', $this->participation('Cy')->status);
         $this->assertSame(2, $this->mails('cedar', 'Registration for Camp 2027: Cy Cedar'), 'a second confirmation after accepting');
 
-        // The next family hears that it moved up.
-        $this->travelTo(Carbon::parse('2027-03-04 12:00'));
-        $this->tick();
-        $this->approve('waitlist_positions');
-        $this->assertSame(1, $this->mails('dogwood', 'Camp 2027: Dale Dogwood is at position 1'));
-
         // The family that moved up gets its deposit invoice with the next run and pays.
-        $run = app(Engine::class)->trigger($this->automation('deposit_invoices'), 'manual', $this->event, null, $this->board);
-        $this->assertCount(1, $run->plan ?? []);
+        $this->assertSame(1, $this->invoiceRun('deposit'));
         $cedar = $this->invoice('Cedar', 'deposit');
         $this->assertSame(['issued', 10000], [$cedar->status, $cedar->total_cents]);
         $this->travelTo(Carbon::parse('2027-03-08 12:00'));
@@ -274,7 +268,7 @@ class CampYearTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2027-05-04 12:00'));
         $this->tick();
-        $this->assertCount(2, $this->approve('balance_invoices')->plan);
+        $this->assertSame(2, $this->invoiceRun('balance'));
         $ash = $this->invoice('Ash', 'balance');
         $cedar = $this->invoice('Cedar', 'balance');
         // 2 × (400 − 100) − 20 for the younger child
@@ -290,37 +284,37 @@ class CampYearTest extends TestCase
         $this->assertSame(0, Invoice::query()->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->count());
     }
 
-    /** Step 5: one safety sheet is filled in; the others are reminded. */
-    private function safetySheet(): void
+    /** Step 5: one health form is filled in; the others are reminded. */
+    private function healthForm(): void
     {
         $this->travelTo(Carbon::parse('2027-06-10 12:00'));
-        $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
+        $healthForm = Form::query()->where('key', 'health_form')->firstOrFail();
         $alder = $this->children['Alder'];
         $this->logIn('ash@example.org');
-        $url = '/portal/children/'.$alder->public_id.'/forms/'.self::formId('safety_sheet');
+        $url = '/portal/children/'.$alder->public_id.'/forms/'.self::formId('health_form');
         $this->get($url)->assertOk()->assertSee('Known allergies')->assertSee('Alex Ash');
         $this->post($url, ['values' => [
-            'diet' => 'vegetarian', 'intolerances' => FormField::NONE, 'allergies' => 'Peanuts', 'medical_needs' => FormField::NONE,
-            'tetanus' => '2024', 'tbe' => 'unknown', 'swimmer' => 'yes', 'photos_internal' => 'yes', 'photos_public' => 'no',
+            'diet' => 'Vegetarian', 'intolerances' => 'None', 'allergies' => self::yes('Peanuts'), 'medical_needs' => 'None',
+            'tetanus' => '2024', 'tbe' => 'Unknown', 'swimmer' => 'Yes', 'photos_internal' => 'yes', 'photos_public' => 'no',
         ]])->assertSessionHasNoErrors()->assertRedirect('/portal/children/'.$alder->public_id);
         $this->get('/portal/children/'.$alder->public_id)->assertSee('Confirmed');
         $this->post('/logout');
-        $this->assertSame('confirmed', app(Forms::class)->status($sheet, $alder));
-        $this->assertSame(1, $this->mails('ash', 'Thank you: safety sheet confirmed'));
+        $this->assertSame('confirmed', app(Forms::class)->status($healthForm, $alder));
+        $this->assertSame(0, $this->mails('ash', 'Thank you: health form confirmed'), 'no mail carries the answers of a form');
 
         $this->travelTo(Carbon::parse('2027-06-10 19:00'));
         $this->tick();
-        $run = $this->approve('safety_sheet_reminders');
+        $run = $this->approve('form_reminders');
         $labels = array_column($run->plan, 'label');
         sort($labels);
         $this->assertSame(['Aspen Ash', 'Cy Cedar'], $labels, 'only children without a sheet (families have no stored name)');
-        $request = $this->mail('ash', 'Please fill in or confirm the safety sheet');
+        $request = $this->mail('ash', 'Please fill in or confirm “Health form”%');
         $this->assertStringContainsString('Aspen', $request->html);
         $this->assertStringNotContainsString('Alder', $request->html);
         $this->assertStringNotContainsString('Peanuts', $request->html);
-        $this->assertSame(1, $this->mails('cedar', 'Please fill in or confirm the safety sheet'));
-        $this->assertSame(0, $this->mails('dogwood', '%safety sheet%'), 'not for the waitlist');
-        $this->assertSame(0, $this->mails('birch', '%safety sheet%'), 'not for cancelled registrations');
+        $this->assertSame(1, $this->mails('cedar', 'Please fill in or confirm “Health form”%'));
+        $this->assertSame(0, $this->mails('dogwood', '%health form%'), 'not for the waitlist');
+        $this->assertSame(0, $this->mails('birch', '%health form%'), 'not for cancelled registrations');
     }
 
     /** Step 6: lists for the team. */
@@ -338,19 +332,20 @@ class CampYearTest extends TestCase
         // Legal guardians must choose the gender when they add a child, so the figures are complete from the start.
         $this->assertSame(['Child', '3', '0', '0', '0', '3', '0', '3', '1'], $figures->rows[0]);
 
-        $safety = Person::factory()->create(['locale' => 'en']);
-        $safety->roleAssignments()->create(['role_id' => Role::query()->where('key', 'safety_officer')->value('id')]);
-        $officer = self::loginAddress($safety->id, 'safety@example.org');
-        $this->assertTrue(EventLists::mayView($officer, 'kitchen', $this->event->id));
-        $this->assertFalse(EventLists::mayView($this->board, 'kitchen', $this->event->id), 'health data is not for the board');
-        $this->actingAs($officer)->withSession(['two_factor_passed' => true]);
-        $kitchen = $lists->build($this->event, 'kitchen');
-        $this->assertSame('Alder Ash', $kitchen->rows[0][0]);
-        $this->assertContains('Peanuts', $kitchen->rows[0]);
+        $health = Person::factory()->create();
+        $health->roleAssignments()->create(['role_id' => Role::query()->where('key', 'health_officer')->value('id')]);
+        $officer = self::loginAddress($health->id, 'safety@example.org');
+        $list = self::listKey('Kitchen');
+        $this->assertTrue(EventLists::mayView($officer, $list, $this->event->id));
+        $this->assertFalse(EventLists::mayView($this->board, $list, $this->event->id), 'health data is not for the board');
+        $this->actingAs($officer);
+        $kitchen = $lists->build($this->event, $list);
+        $this->assertSame(['Alder', 'Ash'], array_slice($kitchen->rows[0], 0, 2));
+        $this->assertContains('Yes, namely: Peanuts', $kitchen->rows[0]);
         $this->assertSame(['Aspen Ash', 'Cy Cedar'], array_column($lists->build($this->event, 'missing')->rows, 0));
-        $csv = $this->get(route('admin.lists.export', [$this->event, 'kitchen', 'csv']))->assertOk();
+        $csv = $this->get(route('admin.lists.export', [$this->event, $list, 'csv']))->assertOk();
         $this->assertStringContainsString('Peanuts', (string) $csv->getContent());
-        $this->actingAs($this->board)->withSession(['two_factor_passed' => true])->get(route('admin.lists.export', [$this->event, 'kitchen', 'csv']))->assertForbidden();
+        $this->actingAs($this->board)->get(route('admin.lists.export', [$this->event, $list, 'csv']))->assertForbidden();
         $this->get(route('admin.lists.export', [$this->event, 'participants', 'csv']))->assertOk();
         $this->post('/logout');
     }
@@ -361,10 +356,10 @@ class CampYearTest extends TestCase
         $this->travelTo(Carbon::parse('2027-08-09 12:00'));
         $this->tick();
         $this->assertSame('finished', $this->event->refresh()->status);
-        $this->assertNull($this->pending('close_event'), 'one day after the end');
-        $this->travelTo(Carbon::parse('2027-08-10 12:00'));
-        $this->tick();
-        $this->assertCount(3, $this->approve('close_event')->plan);
+        // The team marks who took part with the bulk action of the list.
+        foreach ($this->event->participations()->whereIn('status', ['registered', 'confirmed'])->get() as $participation) {
+            app(Registrations::class)->setStatus($participation, 'attended');
+        }
         $this->assertSame(
             ['Alder' => 'attended', 'Aspen' => 'attended', 'Bay' => 'cancelled', 'Cy' => 'attended', 'Dale' => 'waitlist'],
             $this->statuses($this->event),
@@ -379,38 +374,30 @@ class CampYearTest extends TestCase
         $this->post('/logout');
     }
 
-    /** Step 8: the next season takes over who was there and who was waiting. */
-    private function nextSeason(): void
+    /** Step 8: the next event is a copy of this one, with who was there and who was waiting. */
+    private function nextCamp(): void
     {
         $this->travelTo(Carbon::parse('2028-01-10 12:00'));
-        $next = Event::query()->create(['title' => 'Camp 2028', 'event_series_id' => $this->event->event_series_id, 'starts_at' => '2028-07-30 09:00', 'ends_at' => '2028-08-06 16:00', 'status' => 'open']);
-        $next->roles()->create(['role_key' => 'child', 'capacity' => 3, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]);
-        $next->roles()->create(['role_key' => 'junior_counsellor', 'capacity' => 2, 'min_age' => 14, 'max_age' => 15, 'price_cents' => 20000]);
+        $takeOver = app(TakeOver::class);
+        $start = Carbon::parse('2028-07-30');
+        $plan = collect($takeOver->plan($this->event, $start))->flatMap(fn (array $part) => $part['entries'])->mapWithKeys(fn (array $e) => [$e['person']->first_name => [$e['result'], $e['reason']]])->sortKeys()->all();
+        $this->assertSame(['Alder' => [null, 'too_old'], 'Aspen' => ['place', null], 'Cy' => ['place', null], 'Dale' => ['waitlist', null]], $plan, 'Bay cancelled');
 
-        $automation = Automation::query()->where('key', 'start_season')->firstOrFail();
-        $ids = fn (string ...$names) => array_map(fn (string $n) => $this->children[$n]->id, $names);
-        $plan = app(Engine::class)->preview($automation, $next);
-        $keys = array_column($plan, 'key');
-        sort($keys);
-        $expected = ['propose:'.$ids('Alder')[0], 'register:'.$ids('Aspen')[0], 'register:'.$ids('Cy')[0], 'waitlist:'.$ids('Dale')[0]];
-        sort($expected);
-        $this->assertSame($expected, $keys);
-
-        $run = app(Engine::class)->trigger($automation, 'manual', $next, null, $this->board);
-        $this->assertSame('done', $run?->status);
+        $chosen = array_map(fn (string $child) => $this->participation($child)->id, ['Aspen', 'Cy', 'Dale']);
+        ['event' => $next] = $takeOver->copy($this->event, 'Camp 2028', $start, $chosen, confirm: true);
         $this->assertSame(['Aspen' => 'registered', 'Cy' => 'registered', 'Dale' => 'waitlist'], $this->statuses($next));
-        $dale = Participation::query()->where('event_id', $next->id)->where('person_id', $this->children['Dale']->id)->firstOrFail();
+        $dale = $this->participation('Dale', $next);
         $this->assertTrue($this->participation('Dale')->registered_at->equalTo($dale->registered_at), 'the place in the queue is kept');
         $this->assertSame(1, $dale->waitlistPosition());
         $this->assertSame(1, $this->mails('ash', 'Registration for Camp 2028: Aspen Ash'));
         $this->assertSame(1, $this->mails('cedar', 'Registration for Camp 2028: Cy Cedar'));
         // The family on the waitlist is told that its entry was carried over.
         $this->assertSame(1, $this->mails('dogwood', '%Camp 2028%'));
-        // One place is free although somebody waits: it is offered by the daily waitlist automation, if that is switched on.
+        // One place is free although somebody waits: it is offered by the daily waitlist automation, if that is switched on – once the
+        // event is no draft any more.
+        $this->assertCount(0, app(Engine::class)->preview($this->automation('waitlist_offers_daily')));
+        $next->update(['status' => 'open']);
         $this->assertCount(1, app(Engine::class)->preview($this->automation('waitlist_offers_daily')));
-
-        // A second run has nothing to do; the proposal for the child that is too old is made once.
-        $this->assertSame([], app(Engine::class)->preview($automation, $next));
     }
 
     // ---- helpers ----------------------------------------------------------------------------------------------------
@@ -420,6 +407,18 @@ class CampYearTest extends TestCase
     {
         app(EventStatus::class)->tick();
         app(Engine::class)->tick();
+    }
+
+    /** The button "Invoice run" of the invoices: drafts per paying person for one instalment, issued and sent; how many invoices were made. */
+    private function invoiceRun(string $installmentKey): int
+    {
+        $installment = $this->event->installments()->where('key', $installmentKey)->firstOrFail();
+        $count = app(Invoices::class)->draftRun($this->event, $installment);
+        foreach (Invoice::query()->where('status', 'draft')->where('installment_id', $installment->id)->get() as $draft) {
+            app(Invoices::class)->issueAndSend($draft);
+        }
+
+        return $count;
     }
 
     private function automation(string $key): Automation
@@ -447,7 +446,7 @@ class CampYearTest extends TestCase
     private function signUp(string $first, string $last, string $email): void
     {
         $this->openSignUp();
-        $this->post('/register', ['first_name' => $first, 'last_name' => $last, 'email' => $email, 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors()->assertRedirect('/login/code');
+        $this->post('/f/sign-up', ['first_name' => $first, 'last_name' => $last, 'email' => $email, 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors()->assertRedirect('/login/code');
         $token = '';
         Mail::assertSent(ConfirmSignUpMail::class, function (ConfirmSignUpMail $mail) use (&$token, $email) {
             if ($mail->hasTo($email)) {
@@ -457,7 +456,7 @@ class CampYearTest extends TestCase
             return true;
         });
         $this->assertNotSame('', $token);
-        $this->post('/register/confirm/'.$token)->assertRedirect(route('portal')); // confirmed and logged in (02b)
+        $this->post('/register/confirm/'.$token)->assertRedirect(route('portal')); // confirmed and logged in
         $this->get('/portal')->assertOk()->assertSee($first);
     }
 
@@ -532,7 +531,7 @@ class CampYearTest extends TestCase
         return OutgoingMail::query()->where('to_address', $family.'@example.org')->where('subject', 'like', $subject)->sole();
     }
 
-    /** Portal addresses name a form by its number (R15). */
+    /** Portal addresses name a form by its number. */
     private static function formId(string $key): int
     {
         return (int) Form::query()->where('key', $key)->value('id');

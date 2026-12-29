@@ -5,7 +5,10 @@ namespace App\Filament\Resources\SupplierInvoices;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\SupplierInvoices\Pages\ManageSupplierInvoices;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\BookingDate;
+use App\Filament\Support\BulkEdit;
+use App\Filament\Support\BulkProperty;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
 use App\Models\Account;
@@ -13,24 +16,27 @@ use App\Models\Person;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Money;
 use App\Support\Accounting\SupplierInvoices;
 use App\Support\Finance\Iban;
 use App\Support\LocalTime;
+use App\Support\RequestMemo;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Exceptions\Halt;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\RecordActionsPosition;
@@ -73,9 +79,15 @@ class SupplierInvoiceResource extends Resource
     }
 
     /** Open invoices that are overdue or due within a week. */
+    /** What the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('supplier_invoices', static::getNavigationBadge());
+    }
+
     public static function getNavigationBadge(): ?string
     {
-        $due = SupplierInvoice::query()->whereIn('status', SupplierInvoice::OPEN)->whereDate('due_on', '<=', LocalTime::today()->addWeek()->toDateString())->count();
+        $due = RequestMemo::count('badge|'.self::class, fn (): int => SupplierInvoice::query()->whereIn('status', SupplierInvoice::OPEN)->whereDate('due_on', '<=', LocalTime::today()->addWeek()->toDateString())->count());
 
         return $due > 0 ? (string) $due : null;
     }
@@ -143,7 +155,7 @@ class SupplierInvoiceResource extends Resource
                             Notification::make()->title(__('accounting.suppliers.cancelled_done'))->success()->send();
                         }
                     }),
-                Action::make('edit')->label(__('filament-actions::edit.single.label'))->icon('heroicon-o-pencil-square')->color('gray')->visible(fn () => self::canCreate())
+                Action::make('edit')->label(__('filament-actions::edit.single.label'))->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))->icon('heroicon-o-pencil-square')->color('gray')->visible(fn () => self::canCreate())
                     ->fillForm(fn (SupplierInvoice $record) => ['due_on' => $record->due_on?->toDateString()])
                     ->schema([
                         DatePicker::make('due_on')->label(__('accounting.suppliers.due_on'))->required(),
@@ -155,9 +167,10 @@ class SupplierInvoiceResource extends Resource
                     ]))),
             ]),
         ], RecordActionsPosition::BeforeColumns)->toolbarActions([
+            self::bulkEdit(),
             BulkAction::make('pay_selected')->label(__('accounting.suppliers.pay_selected'))->icon('heroicon-o-banknotes')->visible(fn () => self::canCreate())
                 ->modalDescription(fn (Collection $records) => __('accounting.suppliers.pay_hint').' '.self::payees($records))
-                ->schema(self::paySchema(true))
+                ->schema(self::paySchema())
                 ->action(function (Collection $records, array $data) {
                     $invoices = [];
                     foreach ($records as $record) {
@@ -171,13 +184,65 @@ class SupplierInvoiceResource extends Resource
         ]);
     }
 
+    /**
+     * "Change several": the due date of open invoices, through SupplierInvoices::changeDueDates() as over REST and MCP (not
+     * before the invoice date).
+     */
+    private static function bulkEdit(): BulkAction
+    {
+        $ids = fn (Collection $records): array => array_values(array_filter($records->map(fn (mixed $r) => $r instanceof SupplierInvoice ? $r->id : null)->all(), is_int(...)));
+        $due = fn (array $data): ?string => is_string($data['due_on'] ?? null) && $data['due_on'] !== '' ? $data['due_on'] : null;
+        $run = function (Collection $records, array $data, bool $dryRun) use ($ids, $due): array {
+            if (($day = $due($data)) === null) {
+                return ['changed' => 0, 'refused' => []]; // not filled in yet
+            }
+            try {
+                $result = app(SupplierInvoices::class)->changeDueDates($ids($records), $day, $dryRun);
+            } catch (AccountingException $e) {
+                Notification::make()->title($e->getMessage())->danger()->persistent()->send();
+
+                throw new Halt;
+            }
+
+            return ['changed' => $result['changed'], 'refused' => self::invoiceNames($result['refused'])];
+        };
+
+        return BulkEdit::make([
+            BulkProperty::make('due_on', __('accounting.suppliers.due_on'))->allowed(fn () => self::canCreate())
+                ->fields(fn (\Closure $on) => [DatePicker::make('due_on')->label(__('accounting.suppliers.due_on'))->hiddenLabel()->required($on)]),
+        ], fn (SupplierInvoice $record) => $record->supplier->name.' '.$record->number,
+            preview: function (Collection $records, array $data) use ($run): array {
+                $result = $run($records, $data, true);
+
+                return ['ok' => $result['changed'], 'refused' => $result['refused']];
+            },
+            apply: fn (Collection $records, array $data): array => $run($records, $data, false));
+    }
+
+    /**
+     * The ids per reason, as the window of Change several names the rows.
+     *
+     * @param  array<string, list<int>>  $refused
+     * @return array<string, list<string>>
+     */
+    private static function invoiceNames(array $refused): array
+    {
+        $records = SupplierInvoice::query()->with('supplier')->whereKey(array_merge([], ...array_values($refused)))->get()->keyBy('id');
+        $out = [];
+        foreach ($refused as $reason => $list) {
+            $out[$reason] = array_map(fn (int $id): string => ($invoice = $records->get($id)) !== null ? $invoice->supplier->name.' '.$invoice->number : '#'.$id, $list);
+        }
+
+        return $out;
+    }
+
     private static function payAction(): Action
     {
         return Action::make('pay')->label(__('accounting.suppliers.pay'))->icon('heroicon-o-banknotes')->color('primary')
             ->visible(fn (SupplierInvoice $record) => self::canCreate() && in_array($record->status, SupplierInvoice::OPEN, true))
             ->modalDescription(fn (SupplierInvoice $record) => __('accounting.suppliers.pay_one_hint').' '.self::payees([$record]))
             ->fillForm(fn (SupplierInvoice $record) => ['amount_cents' => $record->openCents(), 'account_id' => ExpenseClaims::moneyAccounts()->firstWhere('money', 'bank')?->id, 'paid_on' => LocalTime::today()->toDateString(), 'sepa' => true])
-            ->schema([MoneyInput::input('amount_cents', __('accounting.suppliers.amount'))->required(), ...self::paySchema(false)])
+            ->schema([MoneyInput::input('amount_cents', __('accounting.suppliers.amount'))->required(), ...self::paySchema()])
             ->action(fn (SupplierInvoice $record, array $data) => self::pay([$record], $data, (int) $data['amount_cents']));
     }
 
@@ -208,7 +273,7 @@ class SupplierInvoiceResource extends Resource
      *
      * @return list<Field>
      */
-    private static function paySchema(bool $many): array
+    private static function paySchema(): array
     {
         $isBank = fn (Get $get) => Account::query()->whereKey((int) $get('account_id'))->value('money') === 'bank';
 
@@ -217,8 +282,7 @@ class SupplierInvoiceResource extends Resource
                 ->options(fn () => ExpenseClaims::moneyAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
                 ->default(fn () => ExpenseClaims::moneyAccounts()->firstWhere('money', 'bank')?->id),
             BookingDate::make('paid_on', __('accounting.suppliers.paid_on'), beforeStart: true, beforeStartText: 'accounting.suppliers.payment_before_start')->required()->default(LocalTime::today())->maxDate(LocalTime::today()->addMonth()),
-            Toggle::make('sepa')->label(__('accounting.suppliers.sepa'))->helperText(__('accounting.suppliers.sepa_hint'))->default(true)->live()->visible($isBank),
-            Toggle::make('per_supplier')->label(__('accounting.suppliers.per_supplier'))->visible(fn (Get $get) => $many && $isBank($get) && (bool) $get('sepa')),
+            Checkbox::make('sepa')->label(__('accounting.suppliers.sepa'))->helperText(__('accounting.suppliers.sepa_hint'))->default(true)->live()->visible($isBank),
         ];
     }
 
@@ -230,7 +294,7 @@ class SupplierInvoiceResource extends Resource
     {
         $account = Account::query()->find((int) ($data['account_id'] ?? 0));
         $result = $account === null ? null : CostCenterResource::attempt(fn () => app(SupplierInvoices::class)->pay(
-            $invoices, $account, (string) $data['paid_on'], (bool) ($data['sepa'] ?? false), (bool) ($data['per_supplier'] ?? false), self::user(), $amount,
+            $invoices, $account, (string) $data['paid_on'], (bool) ($data['sepa'] ?? false), self::user(), $amount,
         ));
         if (! is_array($result)) {
             return null;

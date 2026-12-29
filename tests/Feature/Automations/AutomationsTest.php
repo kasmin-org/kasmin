@@ -2,12 +2,13 @@
 
 namespace Tests\Feature\Automations;
 
+use App\Filament\Resources\AutomationRuns\Pages\ViewAutomationRun;
+use App\Filament\Resources\Automations\Pages\EditAutomation;
 use App\Models\Automation;
-use App\Models\AutomationApprovalToken;
 use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\Form;
-use App\Models\Invoice;
+use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
@@ -24,11 +25,15 @@ use App\Support\Install\MailTemplateDefaults;
 use App\Support\Mail\MailLinks;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
+use Filament\Forms\Components\Select;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class AutomationsTest extends TestCase
@@ -46,17 +51,17 @@ class AutomationsTest extends TestCase
         $this->travelTo(now()->setTime(12, 0));
         app(Defaults::class)->installRoles();
         app(MailTemplateDefaults::class)->install();
-        app(FormDefaults::class)->install();
+        app(FormDefaults::class)->install(camp: true);
         app(AutomationDefaults::class)->install();
         app()->setLocale('en');
         Settings::set('organisation_name', 'Example Camp');
         Settings::set('approval_summary_time', ''); // these tests are about single requests; the summary has its own tests
 
         $this->event = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 2, 'price_cents' => 40000, 'counts_as_sibling' => true]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit', 'de' => 'Anzahlung'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 2, 'price_cents' => 40000]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
 
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
         $this->board = self::loginAddress($person->id, 'board@example.org');
     }
@@ -72,8 +77,8 @@ class AutomationsTest extends TestCase
 
     private function guardian(string $name): Person
     {
-        $guardian = Person::factory()->create(['first_name' => 'G', 'last_name' => $name, 'birth_date' => '1980-01-01', 'locale' => 'en']);
-        $guardian->contactPoints()->create(['type' => 'email', 'value' => Str::lower($name).'@example.org', 'is_primary' => true]);
+        $guardian = Person::factory()->create(['first_name' => 'G', 'last_name' => $name, 'birth_date' => '1980-01-01']);
+        $guardian->contactPoints()->create(['type' => 'email', 'value' => Str::lower($name).'@example.org']);
 
         return $guardian;
     }
@@ -86,7 +91,30 @@ class AutomationsTest extends TestCase
         return $a;
     }
 
-    public function test_cancellation_offers_the_place_after_approval_by_mail_link(): void
+    /** An own automation that confirms the participants of an event, started by the button; asks the approvers first. */
+    private function confirming(string $mode = 'confirm'): Automation
+    {
+        return Automation::query()->create(['name' => 'Confirm all', 'action' => 'custom', 'trigger' => 'manual', 'mode' => $mode, 'active' => true,
+            'config' => ['target' => ['source' => 'event', 'statuses' => ['registered']], 'steps' => [['type' => 'set_status', 'status' => 'confirmed']]]]);
+    }
+
+    private function confirmed(): int
+    {
+        return Participation::query()->where('status', 'confirmed')->count();
+    }
+
+    /** What a button already does has no shipped automation: whoever wants it automatic builds an own one. */
+    public function test_no_shipped_automation_repeats_a_button(): void
+    {
+        $this->assertSame(0, Automation::query()->whereIn('key', ['close_event', 'waitlist_positions', 'payment_followup', 'deposit_invoices', 'balance_invoices', 'event_information'])->count());
+        foreach (['close_event', 'waitlist_positions', 'payment_followup', 'invoice_run', 'send_template'] as $action) {
+            $this->assertArrayNotHasKey($action, Engine::ACTIONS);
+        }
+        $this->assertFalse(MailTemplate::query()->where('key', 'waitlist_position')->exists());
+        $this->assertFalse(Schema::hasColumn('participations', 'notified_position'));
+    }
+
+    public function test_cancellation_offers_the_place_after_approval_in_the_administration(): void
     {
         $this->automation('waitlist_offers');
         $a = $this->family('Alpha');
@@ -102,28 +130,21 @@ class AutomationsTest extends TestCase
         $request = OutgoingMail::query()->where('to_address', 'board@example.org')->firstOrFail();
         $this->assertStringContainsString('Approval needed', $request->subject);
 
-        // A link opens a page; GET does not decide.
-        $this->assertSame(0, AutomationApprovalToken::query()->count(), 'the stored mail has no link that decides');
-        $this->assertStringContainsString('/approvals/'.MailLinks::PLACEHOLDER, $request->html);
-        $this->post('/approvals/'.MailLinks::PLACEHOLDER, ['decision' => 'approve']);
-        $this->assertSame('pending_approval', $run->refresh()->status);
-        $sent = MailLinks::resolve($request);
-        $this->assertSame(1, preg_match('#/approvals/([A-Za-z0-9]{48})\?decision=approve#', $sent['html'], $m));
-        $this->assertDoesNotMatchRegularExpression('#/approvals/[A-Za-z0-9]{48}#', $request->refresh()->html.$request->text);
-        $token = $m[1] ?? '';
-        $this->get('/approvals/'.$token)->assertOk()->assertSee('Yes, run it')->assertSee('Kid Gamma');
+        // The button leads to the request in the administration, which asks for the login: nothing is decided by the mail.
+        $this->assertStringContainsString('/admin/automation-runs/'.$run->id, MailLinks::resolve($request)['html']);
+        $this->assertStringNotContainsString('/approvals/', MailLinks::resolve($request)['html']);
+        $this->get('/admin/automation-runs/'.$run->id)->assertRedirect();
         $this->assertSame('pending_approval', $run->refresh()->status);
 
-        $this->post('/approvals/'.$token, ['decision' => 'approve'])->assertRedirect('/approvals/done');
+        $this->withoutMiddleware(AuthenticateSession::class);
+        $this->actingAs($this->board);
+        Livewire::test(ViewAutomationRun::class, ['record' => $run->id])->callAction('approve', data: ['included' => array_column($run->plan, 'key')]);
         $offered = Participation::query()->findOrFail($waiting->id);
         $this->assertSame('offered', $offered->status);
         $this->assertNotNull($offered->offer_expires_at);
         $this->assertSame('done', $run->refresh()->status);
         $this->assertSame($this->board->id, $run->refresh()->decided_by_id);
         $this->assertTrue(OutgoingMail::query()->where('to_address', 'gamma@example.org')->where('subject', 'like', 'A place is free%')->exists());
-
-        // The link works only once.
-        $this->get('/approvals/'.$token)->assertSee('Link no longer valid');
     }
 
     public function test_guardian_accepts_or_offer_expires_and_moves_on(): void
@@ -185,7 +206,7 @@ class AutomationsTest extends TestCase
 
         $this->travel(1)->days();
         $this->assertSame($first, $queries(), 'the next day it is looked at again');
-        $reminders->update(['max_items' => 99]);
+        $reminders->update(['description' => 'Changed']);
         $this->travel(1)->seconds();
         $this->assertGreaterThan($second, $queries(), 'and at once after the automation was changed');
     }
@@ -194,44 +215,44 @@ class AutomationsTest extends TestCase
     {
         $this->family('Alpha');
         $this->family('Beta');
-        $automation = $this->automation('deposit_invoices');
+        $automation = $this->confirming();
         $engine = app(Engine::class);
 
         $this->assertSame([], $engine->preview($automation), 'needs an event');
         $plan = $engine->preview($automation, $this->event);
         $this->assertCount(2, $plan);
-        $this->assertSame(0, Invoice::query()->count());
+        $this->assertSame(0, $this->confirmed());
 
         $pending = $engine->trigger($automation, 'scheduled', $this->event);
         $this->assertSame('pending_approval', $pending?->status, 'confirm mode never runs without a decision');
-        $this->assertSame(0, Invoice::query()->count());
+        $this->assertSame(0, $this->confirmed());
         $this->assertNull($engine->trigger($automation, 'scheduled', $this->event), 'no second request while one is open');
 
         $run = $engine->trigger($automation, 'manual', $this->event, null, $this->board);
         $this->assertSame('done', $run?->status, 'an approver pressing the button decides directly');
         $this->assertSame('expired', $pending->refresh()->status, 'the open request was replaced');
-        $this->assertSame(2, Invoice::query()->where('status', 'issued')->count());
+        $this->assertSame(2, $this->confirmed());
     }
 
     public function test_approve_with_changes_and_deny(): void
     {
         $this->family('Alpha');
         $this->family('Beta');
-        $automation = $this->automation('deposit_invoices');
+        $automation = $this->confirming();
         $engine = app(Engine::class);
 
         $run = $engine->trigger($automation, 'scheduled', $this->event, 'x');
         $this->assertNotNull($run);
         $first = $run->plan[0]['key'];
         $engine->decide($run, $this->board, true, [$first]);
-        $this->assertSame(1, Invoice::query()->where('status', 'issued')->count());
+        $this->assertSame(1, $this->confirmed());
         $this->assertSame([$first], $run->refresh()->excluded);
 
         $again = $engine->trigger($automation, 'scheduled', $this->event, 'y');
         $this->assertNotNull($again);
         $engine->decide($again, $this->board, false, [], 'not now');
         $this->assertSame(['denied', 'not now'], [$again->refresh()->status, $again->refresh()->comment]);
-        $this->assertSame(1, Invoice::query()->count());
+        $this->assertSame(1, $this->confirmed());
 
         $outsider = self::loginAddress(Person::factory()->create()->id, 'x@example.org');
         $third = $engine->trigger($automation, 'scheduled', $this->event, 'z');
@@ -240,51 +261,28 @@ class AutomationsTest extends TestCase
         $engine->decide($third, $outsider, true);
     }
 
-    public function test_approval_links_only_for_the_approver_and_not_in_the_test_mode(): void
+    /** The mail leads to the login; there is no page outside the administration that decides with a link. */
+    public function test_there_is_no_link_that_decides_without_the_login(): void
     {
         $this->family('Alpha');
-        $run = app(Engine::class)->trigger($this->automation('deposit_invoices'), 'scheduled', $this->event, 'x');
+        $run = app(Engine::class)->trigger($this->confirming(), 'scheduled', $this->event, 'x');
         $this->assertNotNull($run);
-        $mail = OutgoingMail::query()->where('to_address', 'board@example.org')->latest('id')->firstOrFail();
-        $safe = fn (): bool => ! preg_match('#/approvals/[A-Za-z0-9]{48}#', MailLinks::resolve($mail)['html']) && str_contains(MailLinks::resolve($mail)['html'], '/admin/automation-runs/');
-        $other = Person::factory()->create();
-        $person = $mail->person_id;
-        $mail->forceFill(['person_id' => $other->id]);
-        $this->assertTrue($safe(), 'somebody else');
-        $mail->forceFill(['person_id' => $person, 'to_address' => 'else@example.org']);
-        $this->assertTrue($safe(), 'another address');
-        $mail->forceFill(['to_address' => 'board@example.org']);
+        $token = str_repeat('a', 48);
+        $this->get('/approvals/'.$token)->assertNotFound();
+        $this->post('/approvals/'.$token, ['decision' => 'approve'])->assertNotFound();
+        $this->assertSame('pending_approval', $run->refresh()->status);
+        $this->assertFalse(Schema::hasTable('automation_approval_tokens'));
+        // The mail is the same for everybody, also in the test mode: it only names the page.
         Settings::set('mail_test_address', 'test@example.org');
-        $this->assertTrue($safe(), 'test mode');
+        $this->assertStringNotContainsString('/approvals/', MailLinks::resolve(OutgoingMail::query()->where('to_address', 'board@example.org')->latest('id')->firstOrFail())['html']);
         Settings::set('mail_test_address', '');
-        app(Engine::class)->decide($run, $this->board, false);
-        $this->assertTrue($safe(), 'already decided');
-
-        $token = str_repeat('aB1x', 12);
-        $mail->forceFill(['html' => 'https://example.org/approvals/'.$token.'?decision=approve', 'text' => 'https://example.org/approvals/'.$token])->save();
-        (require database_path('migrations/2026_12_11_000100_remove_approval_links_from_stored_mails.php'))->up();
-        $this->assertStringNotContainsString($token, $mail->refresh()->html.$mail->text);
-    }
-
-    public function test_mail_link_is_invalid_once_someone_decided_elsewhere(): void
-    {
-        $this->family('Alpha');
-        $run = app(Engine::class)->trigger($this->automation('deposit_invoices'), 'scheduled', $this->event, 'x');
-        $this->assertNotNull($run);
-        $mail = OutgoingMail::query()->where('to_address', 'board@example.org')->latest('id')->firstOrFail();
-        $this->assertSame(1, preg_match('#/approvals/([A-Za-z0-9]{48})#', MailLinks::resolve($mail)['html'], $m));
-        $token = $m[1] ?? '';
-
-        app(Engine::class)->decide($run, $this->board, false, [], 'decided in the inbox');
-        $this->get('/approvals/'.$token)->assertOk()->assertSee('Link no longer valid')->assertDontSee('Yes, run it');
-        $this->post('/approvals/'.$token, ['decision' => 'approve'])->assertRedirect('/approvals/'.$token);
-        $this->assertSame('denied', $run->refresh()->status);
+        $this->assertFalse(Route::has('approvals.show'));
     }
 
     public function test_pending_requests_expire_and_are_reminded(): void
     {
         $this->family('Alpha');
-        $automation = $this->automation('deposit_invoices');
+        $automation = $this->confirming();
         $run = app(Engine::class)->trigger($automation, 'scheduled', $this->event, 'x');
         $this->assertNotNull($run);
         $mails = OutgoingMail::query()->count();
@@ -297,17 +295,17 @@ class AutomationsTest extends TestCase
         $this->travel(4)->days();
         app(Approvals::class)->housekeeping();
         $this->assertSame('expired', $run->refresh()->status);
-        $this->assertSame(0, Invoice::query()->count());
+        $this->assertSame(0, $this->confirmed());
     }
 
     public function test_scheduled_reminders_respect_interval_and_maximum(): void
     {
         $this->family('Alpha');
-        $automation = $this->automation('safety_sheet_reminders');
-        $automation->update(['mode' => 'automatic', 'config' => ['form' => 'safety_sheet', 'interval_days' => 7, 'max' => 2, 'window_days' => 120]]);
-        $this->assertNotNull(Form::query()->where('key', 'safety_sheet')->first());
+        $automation = $this->automation('form_reminders');
+        $automation->update(['mode' => 'automatic', 'config' => ['interval_days' => 7, 'max' => 2, 'window_days' => 120]]);
+        $this->assertNotNull(Form::query()->where('key', 'health_form')->first());
         $engine = app(Engine::class);
-        $count = fn () => OutgoingMail::query()->where('subject', 'like', '%safety sheet%')->count();
+        $count = fn () => OutgoingMail::query()->where('subject', 'like', '%health form%')->count();
 
         $this->travelTo(now()->setTime(19, 0));
         $engine->tick();
@@ -327,7 +325,7 @@ class AutomationsTest extends TestCase
 
     public function test_each_legal_guardian_gets_one_mail_about_its_own_children(): void
     {
-        // P38: Kim's legal guardian is Alex; Sam and Lou have Robin – two families, even if Kim and Sam are half siblings.
+        // Kim's legal guardian is Alex; Sam and Lou have Robin – two families, even if Kim and Sam are half siblings.
         $alex = $this->guardian('Alex');
         $robin = $this->guardian('Robin');
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Alex', 'birth_date' => now()->subYears(10)->toDateString()]);
@@ -347,25 +345,25 @@ class AutomationsTest extends TestCase
         $this->assertNotNull($ofRobin);
         $this->assertSame([$sam->id, $lou->id], array_map(fn (Person $p) => $p->id, Families::childrenFor($ofRobin, $robin)));
 
-        $automation = $this->automation('safety_sheet_reminders');
+        $automation = $this->automation('form_reminders');
         $this->assertCount(2, app(Engine::class)->preview($automation, $this->event));
         $run = app(Engine::class)->trigger($automation, 'manual', $this->event, null, $this->board);
         $this->assertSame('done', $run?->status);
-        $mails = OutgoingMail::query()->where('subject', 'like', '%safety sheet%')->get()->keyBy('to_address');
+        $mails = OutgoingMail::query()->where('subject', 'like', '%health form%')->get()->keyBy('to_address');
         $this->assertCount(2, $mails, 'one mail per legal guardian');
         [$toAlex, $toRobin] = [$mails->get('alex@example.org'), $mails->get('robin@example.org')];
         $this->assertNotNull($toAlex);
         $this->assertNotNull($toRobin);
-        $this->assertStringContainsString('safety sheet of Kim.', strip_tags((string) $toAlex->html));
+        $this->assertStringContainsString('the form “Health form” for Kim by', strip_tags((string) $toAlex->html));
         $this->assertStringNotContainsString('Sam', (string) $toAlex->html, 'not about a child of another legal guardian');
-        $this->assertStringContainsString('safety sheet of Sam and Lou.', strip_tags((string) $toRobin->html));
+        $this->assertStringContainsString('the form “Health form” for Sam and Lou by', strip_tags((string) $toRobin->html));
     }
 
     public function test_before_event_trigger_runs_once_per_event(): void
     {
         $this->family('Alpha');
-        $automation = $this->automation('event_information');
-        $automation->update(['mode' => 'automatic', 'trigger_config' => ['days' => 14]]);
+        Automation::query()->create(['name' => 'Information', 'action' => 'custom', 'trigger' => 'before_event', 'trigger_config' => ['days' => 14], 'mode' => 'automatic', 'active' => true,
+            'config' => ['target' => ['source' => 'event', 'statuses' => ['registered']], 'steps' => [['type' => 'send_mail', 'template' => 'event_information', 'to' => 'guardians']]]]);
         $engine = app(Engine::class);
 
         $engine->tick();
@@ -377,15 +375,29 @@ class AutomationsTest extends TestCase
         $this->assertSame(1, OutgoingMail::query()->where('subject', 'like', 'Information about%')->count());
     }
 
+    /** The head of an automation is its name, whether it is active and whether it runs by itself or asks first – nothing about who decides or how many. */
+    public function test_the_head_of_an_automation_is_name_active_and_mode(): void
+    {
+        $this->withoutMiddleware(AuthenticateSession::class);
+        $this->actingAs($this->board);
+        $page = Livewire::test(EditAutomation::class, ['record' => $this->automation('waitlist_offers')->id])
+            ->assertFormFieldExists('name')->assertFormFieldExists('active')
+            ->assertFormFieldExists('mode', fn (Select $field) => array_keys($field->getOptions()) === ['automatic', 'confirm']);
+        foreach (['max_items', 'approvals_needed', 'approver_roles'] as $gone) {
+            $page->assertFormFieldDoesNotExist($gone);
+        }
+        $this->assertSame(['Runs by itself', 'Asks first'], array_values((array) __('automations.modes')));
+    }
+
     public function test_admin_pages(): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->family('Alpha');
-        $run = app(Engine::class)->trigger($this->automation('deposit_invoices'), 'scheduled', $this->event, 'x');
+        $run = app(Engine::class)->trigger($this->confirming(), 'scheduled', $this->event, 'x');
         $this->assertNotNull($run);
         $automation = Automation::query()->firstOrFail();
         foreach (['/admin/automations', '/admin/automations/'.$automation->id.'/edit', '/admin/automation-runs', '/admin/automation-runs/'.$run->id] as $page) {
-            $this->actingAs($this->board)->withSession(['two_factor_passed' => true])->get($page)->assertOk();
+            $this->actingAs($this->board)->get($page)->assertOk();
         }
     }
 
@@ -419,20 +431,5 @@ class AutomationsTest extends TestCase
         app(Registrations::class)->answerOffer($c->refresh(), true);
         $this->assertSame('registered', $c->refresh()->status);
         $this->assertSame('registered', $b->refresh()->status);
-    }
-
-    /** Reminders wait while the event is cancelled (0.36, W5) – and so does releasing the place after the last reminder. */
-    public function test_places_of_a_cancelled_event_are_not_released_for_unpaid_invoices(): void
-    {
-        $followup = $this->automation('payment_followup');
-        $p = $this->family('Alpha');
-        $invoice = Invoice::query()->create(['payer_id' => Person::query()->findOrFail($p->person_id)->guardians()->value('people.id'), 'event_id' => $this->event->id, 'type' => 'invoice', 'total_cents' => 10000]);
-        $invoice->lines()->create(['participation_id' => $p->id, 'person_id' => $p->person_id, 'description' => 'Deposit', 'amount_cents' => 10000, 'discount_cents' => 0]);
-        $invoice->forceFill(['status' => 'issued', 'number' => 'R-1', 'issued_on' => now()->subDays(60)->toDateString(), 'due_on' => now()->subDays(50)->toDateString()])->save();
-        $engine = app(Engine::class);
-        $this->assertCount(1, $engine->preview($followup), 'an unpaid invoice of an event that takes place');
-
-        $this->event->update(['status' => 'cancelled']);
-        $this->assertSame([], $engine->preview($followup), 'nothing to release while the event is cancelled');
     }
 }

@@ -8,6 +8,7 @@ use App\Models\Consent;
 use App\Models\Event;
 use App\Models\Form;
 use App\Models\Group;
+use App\Models\Invoice;
 use App\Models\MembershipType;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
@@ -38,16 +39,16 @@ class PublicFormsTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Mail::fake();
-        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on
         $this->event = Event::query()->create(['title' => 'Alumni', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-03 16:00', 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'staff', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self']);
-        $this->event->roles()->create(['role_key' => 'guest', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self', 'price_cents' => 5000]);
+        $this->event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self']);
+        $this->event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self', 'price_cents' => 5000]);
     }
 
     /** @param array<string, mixed> $more */
     private function form(string $kind, array $more = []): PublicForm
     {
-        return PublicForm::query()->create($more + ['slug' => $kind, 'kind' => $kind, 'title' => ['en' => 'Title '.$kind, 'de' => 'x'], 'active' => true]);
+        return PublicForm::query()->create($more + ['slug' => $kind, 'kind' => $kind, 'title' => 'Title '.$kind, 'active' => true]);
     }
 
     /** @param array<string, mixed> $more */
@@ -89,7 +90,7 @@ class PublicFormsTest extends TestCase
     public function test_known_people_are_recognised_and_not_overwritten(): void
     {
         $known = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1985-01-01']);
-        $known->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
+        $known->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         $form = $this->form('event', ['event_id' => $this->event->id, 'role_key' => 'staff']);
         $this->send($form);
         $this->post('/confirm/'.$this->token());
@@ -100,7 +101,7 @@ class PublicFormsTest extends TestCase
     public function test_another_person_with_the_same_address_is_a_new_person(): void
     {
         $known = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example']);
-        $known->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
+        $known->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         self::loginAddress($known->id, 'robin@example.org');
         $this->send($this->form('event', ['event_id' => $this->event->id, 'role_key' => 'staff']));
         $this->post('/confirm/'.$this->token())->assertOk();
@@ -110,7 +111,7 @@ class PublicFormsTest extends TestCase
 
     public function test_age_rule_and_closed_forms(): void
     {
-        // The age rule of the role, apart from the minimum age of the form (B1, 0 here: everybody is taken by the form).
+        // The age rule of the role, apart from the minimum age of the form (0 here: everybody is taken by the form).
         $form = $this->form('event', ['event_id' => $this->event->id, 'role_key' => 'staff', 'min_age' => 0]);
         $this->send($form, ['birth_date' => '2016-01-01']);
         $this->post('/confirm/'.$this->token())->assertSee('did not work');
@@ -139,8 +140,8 @@ class PublicFormsTest extends TestCase
     {
         $group = Group::query()->create(['name' => 'Team', 'kind' => 'manual']);
         $type = MembershipType::query()->where('key', 'regular')->firstOrFail();
-        $questions = Form::query()->create(['key' => 'q', 'kind' => 'registration', 'name' => ['en' => 'Q', 'de' => 'Q']]);
-        $questions->fields()->create(['key' => 'why', 'type' => 'text', 'label' => ['en' => 'Why', 'de' => 'Warum'], 'required' => true]);
+        $questions = Form::query()->create(['key' => 'q', 'kind' => 'registration', 'name' => 'Q']);
+        $questions->fields()->create(['key' => 'why', 'type' => 'text', 'label' => 'Why', 'required' => true]);
         $form = $this->form('application', ['group_id' => $group->id, 'membership_type_id' => $type->id, 'form_id' => $questions->id]);
         $this->send($form, ['values' => ['why' => 'fun']]);
         $this->post('/confirm/'.$this->token())->assertSee('check your application');
@@ -157,13 +158,27 @@ class PublicFormsTest extends TestCase
         $this->assertSame(1, OutgoingMail::query()->where('person_id', $person->id)->where('subject', 'like', 'Welcome%')->count());
     }
 
+    /** With the confirmation of an application the joining fee is invoiced at once (automation "Joining fee invoice"). */
+    public function test_a_confirmed_application_invoices_the_joining_fee_at_once(): void
+    {
+        $type = MembershipType::query()->where('key', 'regular')->firstOrFail();
+        $type->update(['joining_fee_cents' => 2500, 'joining_fee_due_days' => 21]);
+        $form = $this->form('application', ['membership_type_id' => $type->id, 'needs_approval' => false]);
+        $this->send($form);
+        $this->assertSame(0, Invoice::query()->count(), 'nothing before the confirmation');
+        $this->post('/confirm/'.$this->token())->assertOk();
+        $person = Person::query()->where('last_name', 'Example')->sole();
+        $invoice = Invoice::query()->where('installment_key', 'joining-fee')->sole();
+        $this->assertSame([$person->id, 2500, 'issued', '2027-03-22'], [$invoice->payer_id, $invoice->total_cents, $invoice->status, $invoice->due_on?->toDateString()]);
+    }
+
     public function test_an_application_of_a_member_whose_membership_still_runs_adds_none(): void
     {
         $type = MembershipType::query()->where('key', 'regular')->firstOrFail();
         $type->update(['joining_fee_cents' => 5000]);
         // Robin is a member who gave notice: the membership ends at the end of the year.
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
-        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'purposes' => ['information'], 'is_primary' => true]);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         $robin->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => now()->subYears(2)->toDateString(), 'ends_on' => now()->endOfYear()->toDateString(), 'joining_fee_cents' => 0]);
         $form = $this->form('application', ['membership_type_id' => $type->id]);
         $this->send($form);
@@ -175,13 +190,13 @@ class PublicFormsTest extends TestCase
         $this->assertSame(1, $robin->memberships()->count(), 'no overlapping second membership, no second joining fee');
     }
 
-    /** 02b: an application never changes the type of a member (one membership per person on any day) – the office does. */
+    /** An application never changes the type of a member (one membership per person on any day) – the office does. */
     public function test_an_application_of_a_member_of_another_type_adds_none(): void
     {
         $type = MembershipType::query()->where('key', 'regular')->firstOrFail();
         $honorary = MembershipType::query()->create(['name' => 'Honorary member', 'pays_fee' => false]);
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
-        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'purposes' => ['information'], 'is_primary' => true]);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         $robin->memberships()->create(['membership_type_id' => $honorary->id, 'starts_on' => '2020-01-01', 'joining_fee_cents' => 0]);
         $form = $this->form('application', ['membership_type_id' => $type->id, 'needs_approval' => false]);
         $this->send($form);

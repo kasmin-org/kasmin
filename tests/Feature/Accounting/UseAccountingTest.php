@@ -30,16 +30,20 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Tests\Support\ListsMcpTools;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * 0.33, R10 a1: the switch "Use accounting". Off, Kasmin only invoices – no periods, bookings, expense claims or reports,
+ * 0.33: the switch "Use accounting". Off, Kasmin only invoices – no periods, bookings, expense claims or reports,
  * also not in the background; switched off only while nothing is booked; switched on later, the first period books from
  * its start on and makes the opening.
  */
 class UseAccountingTest extends TestCase
 {
+    use ListsMcpTools;
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $treasurer;
 
@@ -52,10 +56,10 @@ class UseAccountingTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Treasurer', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Treasurer']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
-        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
+        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
     }
 
     private function invoice(int $cents, string $text = 'T-shirt'): Invoice
@@ -65,16 +69,17 @@ class UseAccountingTest extends TestCase
 
     public function test_it_is_on_by_default_and_off_only_invoices_work(): void
     {
-        $this->assertTrue(Accounting::used(), 'the behaviour of earlier versions');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
-        Livewire::test(AccountingSettingsPage::class)->assertFormSet(['use_accounting' => true])->fillForm(['use_accounting' => false])->call('save')->assertHasNoFormErrors();
+        $this->assertTrue(Accounting::used());
+        $this->actingAs($this->treasurer);
+        // Takes effect at once, after the dialog with the consequences.
+        Livewire::test(AccountingSettingsPage::class)->assertFormSet(['use_accounting' => true])->set('data.use_accounting', false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertNotified(__('switches.saved_off'))->assertRedirect(AccountingSettingsPage::getUrl());
         $this->assertFalse(Accounting::used());
         $this->assertEquals(['use_accounting' => ['old' => true, 'new' => false]], AuditEvent::query()->where('action', 'accounting.use_changed')->sole()->changes);
 
         // The pages of the accounting are gone, invoicing stays.
-        foreach (['/admin/journal-entries', '/admin/periods', '/admin/accounts', '/admin/cost-centers', '/admin/funds', '/admin/expense-claims', '/admin/advances',
-            '/admin/supplier-invoices', '/admin/fixed-assets', '/admin/outgoing-payments', '/admin/accounting/reports', '/admin/accounting/money',
-            '/admin/accounting/deposits'] as $page) {
+        foreach (['/admin/journal-entries', '/admin/periods', '/admin/accounts', '/admin/cost-centers', '/admin/funds', '/admin/expense-claims',
+            '/admin/supplier-invoices', '/admin/fixed-assets', '/admin/outgoing-payments', '/admin/accounting/reports', '/admin/accounts/edit',
+            '/admin/accounting/opening-balance', '/admin/accounting/deposits'] as $page) {
             $this->get($page)->assertForbidden();
         }
         foreach (['/admin/invoices', '/admin/payments', '/admin/refunds', '/admin/archived-invoices', '/admin/settings/invoices', '/admin/organisations'] as $page) {
@@ -116,11 +121,11 @@ class UseAccountingTest extends TestCase
     public function test_without_accounting_the_bank_import_dialog_has_no_parts_of_the_accounting(): void
     {
         Account::query()->create(['name' => 'Savings', 'type' => 'asset', 'money' => 'bank']); // a second bank account
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
-        Livewire::test(ListPayments::class)->mountAction('import')->assertFormFieldVisible('account_id')->assertMountedActionModalSee('Outgoing payments');
+        $this->actingAs($this->treasurer);
+        Livewire::test(ListPayments::class)->mountAction('import')->assertFormFieldVisible('account_id')->assertMountedActionModalSee('Payments → Outgoing');
         Accounting::set(false, 'test');
         Livewire::test(ListPayments::class)->mountAction('import')->assertFormFieldHidden('account_id')
-            ->assertMountedActionModalDontSee('Outgoing payments')->assertMountedActionModalSee('are skipped');
+            ->assertMountedActionModalDontSee('Payments → Outgoing')->assertMountedActionModalSee('are skipped');
     }
 
     /** Off, the receipt files of the accounting are not reachable by their address either. */
@@ -129,7 +134,7 @@ class UseAccountingTest extends TestCase
         Storage::fake('local');
         $claim = app(ExpenseClaims::class)->submit(Person::factory()->create(), ['date' => now()->toDateString(), 'amount_cents' => 900, 'purpose' => 'Glue',
             'receipt' => UploadedFile::fake()->image('r.jpg')]);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $this->get(route('admin.expense-claims.receipt', $claim->id))->assertOk();
         Settings::set('use_accounting', '0');
         $this->get(route('admin.expense-claims.receipt', $claim->id))->assertNotFound();
@@ -145,7 +150,7 @@ class UseAccountingTest extends TestCase
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($admin->id, 'ada@example.org');
         $token = ApiToken::issue($user, 'test', ['finance:read', 'finance:write', 'settings:write'])['plain'];
-        foreach (['/api/v1/accounting/accounts', '/api/v1/accounting/periods', '/api/v1/accounting/deferrals', '/api/v1/expense-claims', '/api/v1/advances'] as $url) {
+        foreach (['/api/v1/accounting/accounts', '/api/v1/accounting/periods', '/api/v1/accounting/deferrals', '/api/v1/expense-claims'] as $url) {
             $this->withToken($token)->getJson($url)->assertStatus(409)->assertJsonPath('message', __('accounting.switch.off_api'));
         }
         $this->withToken($token)->postJson('/api/v1/accounting/periods', ['name' => '2027', 'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31'])->assertStatus(409);
@@ -153,10 +158,10 @@ class UseAccountingTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.use_accounting', '0');
 
         $mcp = ApiToken::issue($user, 'assistant', ['finance:read', 'finance:write'], true)['plain'];
-        $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
-            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'list_accounts', 'arguments' => []]])->assertOk();
-        $this->assertTrue((bool) $answer->json('result.isError'));
-        $this->assertStringContainsString('HTTP 409', (string) $answer->json('result.content.0.text'));
+        // The tools of the accounting are not listed while it is off; invoices stay.
+        $names = $this->offeredTools($mcp);
+        $this->assertNotContains('list_accounts', $names);
+        $this->assertContains('list_invoices', $names);
 
         // The portal has no page for expense claims; a date of a document waits for nothing.
         $this->assertFalse(PortalExpensesController::mayUse($this->treasurer));
@@ -192,8 +197,8 @@ class UseAccountingTest extends TestCase
         $token = ApiToken::issue(self::loginAddress($admin->id, 'ada@example.org'), 'test', ['settings:write'])['plain'];
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2027-03-01', 'amount_cents' => 1200, 'purpose' => 'Glue']);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
-        Livewire::test(AccountingSettingsPage::class)->fillForm(['use_accounting' => false])->call('save')->assertHasFormErrors(['use_accounting']);
+        $this->actingAs($this->treasurer);
+        Livewire::test(AccountingSettingsPage::class)->set('data.use_accounting', false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertNotified(__('switches.refused'))->assertSet('data.use_accounting', true);
         $this->assertTrue(Accounting::used());
         $claim->forceFill(['status' => 'rejected'])->save();
         $this->assertNull(Accounting::whyAccountingStays());
@@ -209,7 +214,7 @@ class UseAccountingTest extends TestCase
         // Now something is booked: never off again – in the admin interface and through REST.
         $why = Accounting::whyAccountingStays();
         $this->assertStringContainsString('cannot be switched off', (string) $why);
-        Livewire::test(AccountingSettingsPage::class)->fillForm(['use_accounting' => false])->call('save')->assertHasFormErrors(['use_accounting']);
+        Livewire::test(AccountingSettingsPage::class)->set('data.use_accounting', false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertNotified(__('switches.refused'))->assertSet('data.use_accounting', true);
         $this->withToken($token)->patchJson('/api/v1/settings', ['use_accounting' => false])->assertUnprocessable()->assertJsonValidationErrors('use_accounting');
         $this->assertTrue(Accounting::used());
         $this->assertSame(1, ExpenseClaim::query()->count());

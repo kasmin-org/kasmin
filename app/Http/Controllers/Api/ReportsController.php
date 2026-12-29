@@ -24,16 +24,17 @@ class ReportsController extends ApiController
      * The reports of the page "Statistics" for one event (default: the next event with participants): age
      * distribution, age groups for activities (groups = how many, default 3), income, discounts and the costs from the bookings
      * that name the event, per expense account – null without the accounting (finance:read),
-     * and participants per year; with people:read the members on a day (members_on, default today) by type, members for the duration of an
-     * event only with event_members=true (V3). role limits the ages: "participants" (default, the roles of the kind participant), "all", or one
-     * role of the event by its id or exact name (V4).
+     * and participants per year; with people:read the members on a day (members_on, default today) – or at any time from members_on to
+     * members_until, e.g. a whole year – by type, members for the duration of an
+     * event as rows of their own (for_event) only with event_members=true. role limits the ages: "participants" (default, the roles of the kind participant), "all", or one
+     * role of the event by its id or exact name.
      */
     public function statistics(Request $request): JsonResponse
     {
         $this->scope('events:read');
         $data = $request->validate([
             'event' => ['sometimes', 'nullable', 'string'], 'role' => ['sometimes', 'nullable', 'string', 'max:100'], 'groups' => ['sometimes', 'integer', 'between:1,20'],
-            'members_on' => ['sometimes', 'nullable', 'date'], 'event_members' => ['sometimes', 'boolean'],
+            'members_on' => ['sometimes', 'nullable', 'date'], 'members_until' => ['sometimes', 'nullable', 'date'], 'event_members' => ['sometimes', 'boolean'],
         ]);
         $event = isset($data['event']) ? $this->event($data['event']) : $this->defaultEvent();
         $roles = $event !== null ? Statistics::roleKeys($event->load('roles'), $data['role'] ?? 'participants') : [];
@@ -47,8 +48,9 @@ class ReportsController extends ApiController
             'costs' => $event !== null && $finance ? $stats->costs($event) : null,
             'discounts' => $event !== null && $finance ? $stats->discounts($event) : null,
             'years' => $stats->years(),
-            // V3: members on a day by type (people:read); members for the duration of an event only with event_members=true.
-            'members' => ApiContext::allows('people:read') ? $stats->members(isset($data['members_on']) ? Carbon::parse((string) $data['members_on']) : null, (bool) ($data['event_members'] ?? false)) : null,
+            // Members on a day by type (people:read); members for the duration of an event only with event_members=true.
+            'members' => ApiContext::allows('people:read') ? $stats->members(isset($data['members_on']) ? Carbon::parse((string) $data['members_on']) : null, (bool) ($data['event_members'] ?? false),
+                $request->date('members_until')) : null,
         ]]);
     }
 
@@ -78,7 +80,7 @@ class ReportsController extends ApiController
 
     /**
      * The dashboard: the next event of every series with registrations, free places, waitlist and bus; to-dos;
-     * safety sheets confirmed and missing per upcoming event (counts only). With finance:read also open and overdue
+     * the forms asked for for events, confirmed and missing per upcoming event (counts only). With finance:read also open and overdue
      * invoices; with automations:read the runs that are due and failed. Amounts are in cents.
      */
     public function dashboard(): JsonResponse
@@ -86,16 +88,17 @@ class ReportsController extends ApiController
         $this->scope('events:read');
         $finance = ApiContext::allows('finance:read');
         $dashboard = app(DashboardData::class);
-        $events = array_map(function (array $block): array {
+        $public = function (array $block): array {
             $block['id'] = Event::query()->whereKey($block['id'])->value('public_id');
 
             return $block;
-        }, $dashboard->series($finance));
+        };
+        $events = array_map($public, $dashboard->series($finance));
         $todos = $dashboard->todos();
         if (! $finance) {
             unset($todos['unmatched_payments']);
         }
-        $data = ['events' => $events, 'todos' => $todos, 'safety_sheets' => $dashboard->safetySheets()];
+        $data = ['events' => $events, 'todos' => $todos, 'forms' => array_map($public, $dashboard->forms())];
         if ($finance) {
             $data['finance'] = $dashboard->finance();
         }
@@ -103,7 +106,7 @@ class ReportsController extends ApiController
             $data['automations'] = $dashboard->automations();
         }
 
-        // Package 11: points in time with the offset of the time zone, as in every other answer.
+        // Points in time with the offset of the time zone, as in every other answer.
         return response()->json(['data' => LocalTime::isoAll($data)]);
     }
 

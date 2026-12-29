@@ -11,8 +11,8 @@ use App\Support\Settings;
 use Filament\Forms\Components\Select;
 
 /**
- * The income account and the cost centre that invoices of an event, an instalment or a membership type are booked on
- * (E1). Only while the accounting is used (0.33); the cost centre only while cost centres are used (E1e.5); empty means the
+ * The income account and the cost centre that invoices of an event, an instalment or a membership type are booked on.
+ * Only while the accounting is used (0.33); the cost centre only while cost centres are used; empty means the
  * next rule applies.
  */
 class AccountingFields
@@ -60,7 +60,7 @@ class AccountingFields
     public static function costCenter(string $hint): Select
     {
         return Select::make('cost_center_id')->label(__('accounting.fields.cost_center'))
-            ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
+            ->options(fn (?string $state) => CostCenter::options(filled($state) ? (int) $state : null))
             ->searchable()->visible(fn () => Accounting::used() && Settings::bool('use_cost_centers'))->hintIcon('heroicon-m-question-mark-circle', tooltip: $hint);
     }
 }

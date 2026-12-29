@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Download of the age groups of the statistics page with the chosen fields (AD63). Names and dates of birth leave the
+ * Download of the age groups of the statistics page with the chosen fields. Names and dates of birth leave the
  * system here, so it needs the right to see people, and every export is logged.
  */
 class StatisticsExportController extends Controller
@@ -24,7 +24,7 @@ class StatisticsExportController extends Controller
         abort_unless($person instanceof Person && Permissions::allows($person, 'events') && Permissions::allows($person, 'people'), 403);
         $data = $request->validate([
             'groups' => ['sometimes', 'integer', 'between:2,8'],
-            'role' => ['sometimes', 'nullable', 'string', 'max:100'], // participants, all, or a role of the event (V4)
+            'role' => ['sometimes', 'nullable', 'string', 'max:100'], // participants, all, or a role of the event
             'fields' => ['sometimes', 'array'], 'fields.*' => [Rule::in(Statistics::AGE_GROUP_FIELDS)],
         ]);
         $groups = (int) ($data['groups'] ?? 3);
@@ -33,7 +33,7 @@ class StatisticsExportController extends Controller
 
         return response(app(ListExport::class)->render($list, $format, $event->title), 200, [
             'Content-Type' => ListExport::TYPES[$format],
-            'Content-Disposition' => ($format === 'pdf' ? 'inline' : 'attachment').'; filename="'.ListExport::fileName(str($event->title.'-'.$list->title)->ascii()->toString(), $format).'"',
+            'Content-Disposition' => ($format === 'pdf' ? 'inline' : 'attachment').'; filename="'.ListExport::fileName($event->title.'-'.$list->title, $format).'"',
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);

@@ -27,7 +27,7 @@ class PhoneFormatAdminTest extends TestCase
         $ada->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         foreach (['(02133) 40421', '+44(0)3639 44928'] as $phone) {
             $person = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1985-01-01']);
-            $person->contactPoints()->create(['type' => 'phone', 'value' => $phone, 'purposes' => ['emergency']]); // as from the portal, a form or the import
+            $person->contactPoints()->create(['type' => 'phone', 'value' => $phone]); // as from the portal, a form or the import
             Livewire::actingAs($ada)->test(EditPerson::class, ['record' => $person->getRouteKey()])
                 ->set('data.first_name', 'Robin-Lee')->call('save')
                 ->assertHasNoFormErrors();

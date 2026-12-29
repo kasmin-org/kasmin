@@ -7,27 +7,32 @@ use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\Form;
-use App\Models\FormField;
 use App\Models\Group;
 use App\Models\Invoice;
-use App\Models\InvoiceLine;
 use App\Models\Mailing;
 use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
+use App\Models\OwnList;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Accounting\Accounting;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Automations\Engine;
 use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
 use App\Support\Events\Registrations;
+use App\Support\Events\TakeOver;
+use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\ListExport;
+use App\Support\Mail\Letters;
+use App\Support\Mail\Newsletter;
+use App\Support\People\Children;
 use App\Support\Settings;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -40,10 +45,10 @@ use Tests\TestCase;
 use Throwable;
 
 /**
- * Replay of two camp years, day by day, as a real organisation lived them: families sign up and register, the season
- * starts for those who come back, deposits and balances are invoiced on the real dates and paid on the real dates,
+ * Replay of two camp years, day by day, as a real organisation lived them: families sign up and register, those who
+ * come back come along into the copy for the next year, deposits and balances are invoiced on the real dates and paid on the real dates,
  * some leave before or after paying, some never pay, the team takes part, the bus is too small, groups and rooms are
- * made, safety sheets are confirmed, the camp is closed, a weekend for adults happens in between.
+ * made, health forms are confirmed, the camp is closed, a weekend for adults happens in between.
  *
  * Every day the scheduler commands run and open approvals are given. The test does not stop at the first problem:
  * it collects failed automations, failed mails, errors and texts that were not filled in, and fails at the end with
@@ -81,9 +86,6 @@ class TwoYearReplayTest extends TestCase
     /** @var list<string> */
     private array $problems = [];
 
-    /** @var array<int, array<string, bool>> year (negative: weekend) => dataset id => pays in the end, however late */
-    private array $pays = [];
-
     /** @var array<string, int> */
     private array $seen = ['mails' => 0, 'runs' => 0];
 
@@ -100,7 +102,7 @@ class TwoYearReplayTest extends TestCase
     {
         parent::setUp();
         $this->data = ReplayData::load();
-        Artisan::call('migrate:fresh', ['--force' => true]); // no transaction around the test: the result can be kept and looked at
+        $this->freshDatabase(); // no transaction around the test: the result can be kept and looked at
         $this->withoutMiddleware(AuthenticateSession::class);
         Events::listen(MessageSent::class, function (MessageSent $event): void {
             $this->lastMail = (string) ($event->message->getHtmlBody() ?? $event->message->getTextBody());
@@ -154,15 +156,15 @@ class TwoYearReplayTest extends TestCase
         Settings::set('organisation_email', 'camp@'.$domain);
         Settings::set('organisation_iban', 'AT611904300234573201');
         Settings::set('organisation_bic', 'BKAUATWW');
-        Settings::set('organisation_legal_footer', 'Testdaten – kein echter Verein. Beispiel-IBAN, bitte nichts überweisen.');
+        Settings::set('organisation_footer', 'Testdaten – kein echter Verein. Beispiel-IBAN, bitte nichts überweisen.');
 
-        $person = Person::query()->create(['first_name' => 'Demo', 'last_name' => 'Admin', 'birth_date' => '1985-05-05', 'locale' => 'de']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'admin@'.$domain, 'is_primary' => true]);
+        $person = Person::query()->create(['first_name' => 'Demo', 'last_name' => 'Admin', 'birth_date' => '1985-05-05']);
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'admin@'.$domain]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@'.$domain);
 
         $this->series = EventSeries::query()->create(['name' => 'Sommerlager']);
-        Automation::query()->whereIn('key', ['waitlist_offers', 'waitlist_positions', 'deposit_invoices', 'balance_invoices', 'payment_followup', 'safety_sheet_reminders', 'close_event', 'event_information', 'offer_expiry'])->update(['active' => true]);
+        Automation::query()->whereIn('key', ['waitlist_offers', 'form_reminders', 'offer_expiry'])->update(['active' => true]);
 
         foreach ($this->data['families'] as $family) {
             $this->families[$family['id']] = $family;
@@ -206,7 +208,7 @@ class TwoYearReplayTest extends TestCase
                 continue;
             }
             $start = Carbon::parse(min($issued))->subDays(14)->toDateString();
-            $this->on($start, fn () => $this->openSeason($year, $previous !== []));
+            $this->on($start, fn () => $this->openSeason($year, $previous !== [] ? $years[$index - 1] : null));
             $coming = array_column($registrations, 'person');
 
             // Who was there last year but is not on this year's list says so right after the season has started.
@@ -217,7 +219,7 @@ class TwoYearReplayTest extends TestCase
             foreach ($registrations as $r) {
                 $id = (string) $r['person'];
                 $first = $r['deposit'] ?? $r['both'];
-                // New children are registered by the legal guardian some days before the invoice; who comes back is registered by "start season".
+                // New children are registered by the legal guardian some days before the invoice; who comes back comes along into the copy of the event.
                 if (! in_array($id, $previous, true)) {
                     $day = max($start, Carbon::parse($first['issued_on'])->subDays(1 + crc32($id) % 9)->toDateString());
                     $this->on($day, fn () => $this->register($year, $id));
@@ -225,11 +227,11 @@ class TwoYearReplayTest extends TestCase
                 $byFamily[$this->source[$id]['family'] ?? $id][] = $r;
             }
             foreach (array_unique(array_filter(array_map(fn (array $r) => $r['deposit']['issued_on'] ?? $r['both']['issued_on'] ?? null, $registrations))) as $date) {
-                $this->on($date, fn () => $this->invoiceRun($year, 'deposit_invoices'));
+                $this->on($date, fn () => $this->invoiceRun($year, false));
             }
             foreach (array_unique(array_filter(array_map(fn (array $r) => $r['balance']['issued_on'] ?? $r['both']['issued_on'] ?? null, $registrations))) as $date) {
                 $this->on($date, fn () => $this->reducedPlaces($year, $byFamily));
-                $this->on($date, fn () => $this->invoiceRun($year, 'balance_invoices'));
+                $this->on($date, fn () => $this->invoiceRun($year, true));
             }
             foreach ($byFamily as $family => $rows) {
                 foreach (['deposit', 'balance', 'both'] as $kind) {
@@ -246,9 +248,6 @@ class TwoYearReplayTest extends TestCase
                     foreach (array_values(array_unique(array_column($paid, 'paid_on'))) as $n => $date) {
                         $this->on(max($date, Carbon::parse($paid[0]['issued_on'])->addDays(1)->toDateString()), fn () => $this->pay($year, (string) $family, $kind === 'balance' ? 'balance' : 'deposit', $kind === 'both', $n > 0));
                     }
-                    foreach ($paid as $row) {
-                        $this->pays[$year][(string) $row['person']] = true;
-                    }
                 }
             }
             [$from] = self::CAMP[$year];
@@ -256,16 +255,17 @@ class TwoYearReplayTest extends TestCase
             if ($camp->lte(Carbon::parse(ReplayData::option('KASMIN_REPLAY_UNTIL', '2026-11-25')))) {
                 $this->on($camp->copy()->subDays(80)->toDateString(), fn () => $this->team($year));
                 foreach ($coming as $n => $id) {
-                    // Two thirds confirm the safety sheet by themselves, the rest after reminders, two not at all.
+                    // Two thirds confirm the health form by themselves, the rest after reminders, two not at all.
                     if ($n % 3 !== 0) {
-                        $this->on($camp->copy()->subDays(70 - $n % 20)->toDateString(), fn () => $this->safetySheet($year, (string) $id));
+                        $this->on($camp->copy()->subDays(70 - $n % 20)->toDateString(), fn () => $this->healthForm($year, (string) $id));
                     } elseif ($n > 3) {
-                        $this->on($camp->copy()->subDays(20 - $n % 8)->toDateString(), fn () => $this->safetySheet($year, (string) $id));
+                        $this->on($camp->copy()->subDays(20 - $n % 8)->toDateString(), fn () => $this->healthForm($year, (string) $id));
                     }
                 }
                 $this->on($camp->copy()->subDays(30)->toDateString(), fn () => $this->bus($year));
                 $this->on($camp->copy()->subDays(14)->toDateString(), fn () => $this->makeGroups($year));
                 $this->on($camp->copy()->subDays(7)->toDateString(), fn () => $this->lists($year));
+                $this->on(Carbon::parse(self::CAMP[$year][1])->addDays(1)->toDateString(), fn () => $this->closeCamp($year));
                 $this->on(Carbon::parse(self::CAMP[$year][1])->addDays(5)->toDateString(), fn () => $this->confirmations($year));
             }
             $weekend = $this->data['seasons'][(string) $year]['weekend'];
@@ -278,22 +278,32 @@ class TwoYearReplayTest extends TestCase
 
     // ---- what people do ---------------------------------------------------------------------------------------------
 
-    private function openSeason(int $year, bool $returning): void
+    /** The first camp is made from nothing; every later one is a copy of the one before, with who was there. */
+    private function openSeason(int $year, ?int $before): void
     {
         [$from, $to, $price] = self::CAMP[$year];
+        if ($before !== null) {
+            $takeOver = app(TakeOver::class);
+            $children = array_filter($takeOver->plan($this->camps[$before], Carbon::parse($from)), fn (array $part) => $part['role']->role_key === 'child'); // the team is asked anew every year
+            $coming = array_filter(array_merge(...array_column($children, 'entries')), fn (array $e) => $e['result'] !== null);
+            $done = $takeOver->copy($this->camps[$before], 'Sommerlager '.$year, Carbon::parse($from), array_values(array_map(fn (array $e) => $e['participation']->id, $coming)), confirm: true);
+            $event = $this->camps[$year] = $done['event'];
+            $event->update(['status' => 'open']);
+            $event->roles()->where('role_key', 'child')->firstOrFail()->update(['price_cents' => $price]);
+            $this->check(count($coming) === $done['places'] + $done['waitlist'] && $coming !== [], "take over into {$year}: ".count($coming).' chosen, '.$done['places'].' + '.$done['waitlist'].' registered');
+            $this->check($event->ends_at->toDateString() === $to, "the copy for {$year} ends on {$event->ends_at->toDateString()}");
+
+            return;
+        }
         $event = Event::query()->create([
             'title' => 'Sommerlager '.$year, 'event_series_id' => $this->series->id, 'starts_at' => $from.' 09:00', 'ends_at' => $to.' 16:00', 'status' => 'open',
             'location' => 'Mistelbach', 'sibling_mode' => 'staggered', 'sibling_amount_cents' => 4000, 'sibling_cap_position' => 3,
         ]);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 60, 'min_age' => 5, 'max_age' => 17, 'price_cents' => $price]);
-        $event->roles()->create(['role_key' => 'staff', 'capacity' => null, 'min_age' => 16, 'registered_by' => 'admin', 'counts_as_sibling' => false]);
-        $event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit', 'de' => 'Anzahlung'], 'kind' => 'fixed', 'amount_cents' => 8000, 'due_days' => 14, 'discounts_apply' => false, 'refundable' => false, 'sort' => 1]);
-        $event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance', 'de' => 'Restbetrag'], 'kind' => 'rest', 'due_date' => Carbon::parse($from)->subDays(40)->toDateString(), 'discounts_apply' => true, 'refundable' => true, 'sort' => 2]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 60, 'min_age' => 5, 'max_age' => 17, 'price_cents' => $price]);
+        $event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => null, 'min_age' => 16, 'registered_by' => 'admin']);
+        $event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 8000, 'due_days' => 14, 'discounts_apply' => false, 'refundable' => false, 'sort' => 1]);
+        $event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => Carbon::parse($from)->subDays(40)->toDateString(), 'discounts_apply' => true, 'refundable' => true, 'sort' => 2]);
         $this->camps[$year] = $event;
-        if ($returning) {
-            $run = app(Engine::class)->trigger(Automation::query()->where('key', 'start_season')->firstOrFail(), 'manual', $event, null, $this->admin);
-            $this->check($run !== null && $run->status === 'done', "start season {$year}: ".json_encode($run?->result));
-        }
     }
 
     private function register(int $year, string $id): void
@@ -334,14 +344,14 @@ class TwoYearReplayTest extends TestCase
         $guardian = $family['guardian'];
         if (! isset($this->signedUp[$family['id']])) {
             $this->lastMail = '';
-            $this->openSignUp(); // signing up is a public form, switched off by default (B16)
-            $this->post('/register', ['first_name' => $guardian['first_name'], 'last_name' => $guardian['last_name'], 'email' => $guardian['email'], 'locale' => 'de', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors()->assertRedirect('/login/code');
+            $this->openSignUp(); // signing up is a public form, switched off by default
+            $this->post('/f/sign-up', ['first_name' => $guardian['first_name'], 'last_name' => $guardian['last_name'], 'email' => $guardian['email'], 'locale' => 'de', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors()->assertRedirect('/login/code');
             preg_match('~/register/confirm/([A-Za-z0-9]+)~', $this->lastMail, $m);
             $this->check(isset($m[1]), 'no confirmation link in the sign-up mail for '.$family['id']);
             // Since 0.52 confirming the address logs in at once and leads to the portal.
             $this->post('/register/confirm/'.($m[1] ?? 'x'))->assertRedirect(route('portal'));
             $this->signedUp[$family['id']] = true;
-            // The address belongs to the legal guardian (R2); children added afterwards get it.
+            // The address belongs to the legal guardian; children added afterwards get it.
             $this->post(route('portal.profile.address'), ['street' => $family['street'], 'postal_code' => $family['postal_code'], 'city' => $family['city'], 'country' => $family['country']])
                 ->assertSessionHasNoErrors()->assertRedirect();
             $person = Logins::find($guardian['email']);
@@ -406,11 +416,27 @@ class TwoYearReplayTest extends TestCase
         }
     }
 
-    private function invoiceRun(int $year, string $automation): void
+    /** The button "Invoice run": drafts for the first or the last instalment of the plan, issued and sent. */
+    private function invoiceRun(int $year, bool $last): void
     {
-        $run = app(Engine::class)->trigger(Automation::query()->where('key', $automation)->firstOrFail(), 'manual', $this->camps[$year], null, $this->admin);
-        $this->check($run === null || in_array($run->status, ['done', 'pending_approval'], true), "{$automation} {$year}: ".json_encode($run?->result));
+        $plan = $this->camps[$year]->installments()->orderBy('id')->get();
+        $installment = $last ? $plan->last() : $plan->first();
+        if ($installment === null) {
+            return;
+        }
+        app(Invoices::class)->draftRun($this->camps[$year], $installment);
+        foreach (Invoice::query()->where('event_id', $this->camps[$year]->id)->where('status', 'draft')->where('installment_id', $installment->id)->get() as $draft) {
+            app(Invoices::class)->issueAndSend($draft);
+        }
         $this->approveAll();
+    }
+
+    /** The day after the camp the team marks who took part (bulk action "Change status" in the registrations). */
+    private function closeCamp(int $year): void
+    {
+        foreach (Participation::query()->where('event_id', $this->camps[$year]->id)->whereIn('status', ['registered', 'confirmed'])->get() as $participation) {
+            app(Registrations::class)->setStatus($participation, 'attended');
+        }
     }
 
     /** The family pays what is open for this instalment by bank transfer; the statement is imported. */
@@ -464,27 +490,27 @@ class TwoYearReplayTest extends TestCase
         if (isset($this->people[$adult['id']])) {
             return $this->people[$adult['id']];
         }
-        $person = Person::query()->create(['first_name' => $adult['first_name'], 'last_name' => $adult['last_name'], 'birth_date' => $adult['birth_date'], 'gender' => $adult['gender'] ?: null, 'locale' => 'de']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $adult['email'], 'is_primary' => true]);
-        $person->contactPoints()->create(['type' => 'phone', 'value' => $adult['phone'], 'is_primary' => true]);
-        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'counsellor')->value('id')]);
+        $person = Person::query()->create(['first_name' => $adult['first_name'], 'last_name' => $adult['last_name'], 'birth_date' => $adult['birth_date'], 'gender' => $adult['gender'] ?: null]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => $adult['email']]);
+        $person->contactPoints()->create(['type' => 'phone', 'value' => $adult['phone']]);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'team')->value('id')]);
         self::loginAddress($person->id, $adult['email']);
 
         return $this->people[$adult['id']] = $person;
     }
 
-    private function safetySheet(int $year, string $id): void
+    private function healthForm(int $year, string $id): void
     {
         $person = $this->people[$id] ?? null;
         if ($person === null || ! Participation::query()->where('event_id', $this->camps[$year]->id)->where('person_id', $person->id)->whereIn('status', ['registered', 'confirmed'])->exists()) {
             return;
         }
-        $form = Form::query()->where('key', 'safety_sheet')->firstOrFail();
+        $form = Form::query()->where('key', 'health_form')->firstOrFail();
         if (in_array(app(Forms::class)->status($form, $person), ['not_applicable', 'confirmed'], true)) {
-            return; // above the age limit of the sheet, or confirmed already
+            return; // above the age limit of the form, or confirmed already
         }
         $this->guardianLogsIn($this->families[$this->source[$id]['family']]);
-        $url = '/portal/children/'.$person->public_id.'/forms/'.self::formId('safety_sheet');
+        $url = '/portal/children/'.$person->public_id.'/forms/'.self::formId('health_form');
         $this->get($url)->assertOk();
         $status = app(Forms::class)->status($form, $person);
         if ($status === 'confirmed') {
@@ -494,33 +520,31 @@ class TwoYearReplayTest extends TestCase
         }
         $n = crc32($id);
         $this->post($url, ['values' => [
-            'diet' => $n % 5 === 0 ? 'vegetarian' : 'none', 'intolerances' => $n % 7 === 0 ? 'Laktose' : FormField::NONE, 'allergies' => $n % 6 === 0 ? 'Haselnüsse' : FormField::NONE,
-            'medical_needs' => FormField::NONE, 'tetanus' => (string) (2019 + $n % 6), 'tbe' => $n % 4 === 0 ? 'unknown' : (string) (2022 + $n % 4), 'swimmer' => $n % 9 === 0 ? 'no' : 'yes',
+            'diet' => $n % 5 === 0 ? 'Vegetarisch' : 'Keine Einschränkung', 'intolerances' => $n % 7 === 0 ? ['option' => 'Ja, und zwar:', 'text' => 'Laktose'] : 'Keine',
+            'allergies' => $n % 6 === 0 ? ['option' => 'Ja, und zwar:', 'text' => 'Haselnüsse'] : 'Keine',
+            'medical_needs' => 'Keine', 'tetanus' => (string) (2019 + $n % 6), 'tbe' => $n % 4 === 0 ? 'Unbekannt' : (string) (2022 + $n % 4), 'swimmer' => $n % 9 === 0 ? 'Nein' : 'Ja',
             'photos_internal' => 'yes', 'photos_public' => $n % 3 === 0 ? 'no' : 'yes',
         ]])->assertSessionHasNoErrors()->assertRedirect();
         $this->post('/logout');
-        $this->check(app(Forms::class)->status($form, $person) === 'confirmed', "safety sheet of {$id} for {$year} is ".app(Forms::class)->status($form, $person));
+        $this->check(app(Forms::class)->status($form, $person) === 'confirmed', "health form of {$id} for {$year} is ".app(Forms::class)->status($form, $person));
     }
 
-    /** The bus is two seats too small: adults go by car until it fits; one child is brought by its legal guardians. */
+    /** The bus is three seats too small: one child and as many adults as needed come another way. */
     private function bus(int $year): void
     {
         $event = $this->camps[$year];
-        $riders = Bus::status($event)['riders'];
-        $event->update(['bus_booked' => true, 'bus_seats' => max(1, $riders - 3)]);
-        $this->check(Bus::status($event->refresh())['over'] === 3, "bus {$year}: expected 3 too many, got ".json_encode(Bus::status($event)));
-        $child = Participation::query()->where('event_id', $event->id)->where('role_key', 'child')->whereIn('status', Bus::STATUSES)->first();
-        if ($child !== null) {
-            Bus::set($child, 'car');
-        }
+        $riders = Participation::query()->where('event_id', $event->id)->whereIn('status', Bus::STATUSES)->count();
+        $event->update(['bus_seats' => max(1, $riders - 3)]);
+        $this->check(($over = Bus::status($event)['over'] ?? null) === 3, "bus {$year}: expected 3 too many, got ".json_encode($over));
+        Participation::query()->where('event_id', $event->id)->where('role_key', 'child')->whereIn('status', Bus::STATUSES)->first()?->update(['bus' => false]);
         foreach (Participation::query()->where('event_id', $event->id)->where('role_key', 'staff')->whereIn('status', Bus::STATUSES)->with('person')->get() as $adult) {
-            if (Bus::status($event)['over'] === 0) {
+            if ((Bus::status($event)['over'] ?? 0) === 0) {
                 break;
             }
-            Bus::set($adult, 'car');
+            $adult->update(['bus' => false]);
         }
-        $status = Bus::status($event);
-        $this->check($status['over'] === 0 && $status['cars'] >= 2, "bus {$year} still overbooked: ".json_encode($status));
+        $status = Bus::status($event) ?? ['over' => null, 'not_on_bus' => 0, 'riders' => null];
+        $this->check($status['over'] === 0 && $status['not_on_bus'] >= 2, "bus {$year} still overbooked: ".json_encode($status));
         $this->check(count(app(EventLists::class)->build($event, 'bus')->rows) === $status['riders'], "bus list {$year} does not match the riders");
     }
 
@@ -543,12 +567,12 @@ class TwoYearReplayTest extends TestCase
         }
     }
 
-    /** Every list of the event in every format, as the safety officer would open them. */
+    /** Every list of the event in every format, as the health officer would open them. */
     private function lists(int $year): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $lists = app(EventLists::class);
-        foreach (array_keys(EventLists::LISTS) as $key) {
+        foreach ([...array_keys(EventLists::LISTS), ...OwnList::query()->get()->map(fn (OwnList $list): string => (string) $list->id)] as $key) {
             $list = $lists->build($this->camps[$year], $key);
             foreach ($list->rows as $row) {
                 $this->check(count($row) === count($list->headers), "list {$key} {$year}: a row has ".count($row).' cells for '.count($list->headers).' headers');
@@ -584,8 +608,8 @@ class TwoYearReplayTest extends TestCase
         $open = Carbon::parse($issued)->subDays(12)->toDateString();
         $this->on($open, function () use ($year, $issued): void {
             $event = Event::query()->create(['title' => 'Wochenende '.$year, 'starts_at' => Carbon::parse($issued)->addDays(60)->toDateString().' 17:00', 'ends_at' => Carbon::parse($issued)->addDays(62)->toDateString().' 14:00', 'status' => 'open']);
-            $event->roles()->create(['role_key' => 'guest', 'capacity' => 40, 'min_age' => 15, 'registered_by' => 'self', 'counts_as_sibling' => false, 'price_cents' => 9500]);
-            $event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Fee', 'de' => 'Beitrag'], 'kind' => 'rest', 'due_days' => 14, 'discounts_apply' => false, 'refundable' => true, 'sort' => 1]);
+            $event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 40, 'min_age' => 15, 'registered_by' => 'self', 'price_cents' => 9500]);
+            $event->installments()->create(['key' => 'deposit', 'label' => 'Fee', 'kind' => 'rest', 'due_days' => 14, 'discounts_apply' => false, 'refundable' => true, 'sort' => 1]);
             $this->camps[-$year] = $event;
         });
         $seen = [];
@@ -595,9 +619,6 @@ class TwoYearReplayTest extends TestCase
                 continue; // only adults with an own login register themselves, and once
             }
             $seen[$row['person']] = true;
-            if ($row['state'] === 'paid') {
-                $this->pays[-$year][(string) $row['person']] = true;
-            }
             $this->on(Carbon::parse($open)->addDays(1 + $n % 8)->toDateString(), function () use ($year, $adult): void {
                 $person = $this->adult($adult);
                 $user = self::loginOf($adult['email']);
@@ -620,7 +641,7 @@ class TwoYearReplayTest extends TestCase
                 });
             }
         }
-        $this->on($issued, fn () => $this->invoiceRun(-$year, 'deposit_invoices'));
+        $this->on($issued, fn () => $this->invoiceRun(-$year, false));
     }
 
     // ---- the system -------------------------------------------------------------------------------------------------
@@ -646,34 +667,8 @@ class TwoYearReplayTest extends TestCase
     private function approveAll(): void
     {
         foreach (AutomationRun::query()->where('status', 'pending_approval')->with('automation')->get() as $run) {
-            $this->attempt('approval of run '.$run->id, fn () => app(Engine::class)->decide($run, $this->admin, true, $run->automation?->key === 'payment_followup' ? $this->latePayers($run) : []));
+            $this->attempt('approval of run '.$run->id, fn () => app(Engine::class)->decide($run, $this->admin, true));
         }
-    }
-
-    /**
-     * The treasurer knows the families: places of people who pay late, but pay, are not released (in the data their
-     * invoices are paid in the end). Returns the items to leave out of the approval.
-     *
-     * @return list<string>
-     */
-    private function latePayers(AutomationRun $run): array
-    {
-        $keep = [];
-        $ids = array_flip(array_map(fn (Person $p) => $p->id, $this->people));
-        foreach ($run->plan ?? [] as $item) {
-            $line = InvoiceLine::query()->with('participation')->find((int) substr((string) $item['key'], 5));
-            $participation = $line?->participation;
-            if ($participation === null) {
-                continue;
-            }
-            $year = array_search($participation->event_id, array_map(fn (Event $e) => $e->id, $this->camps), true);
-            $dataset = $ids[$participation->person_id] ?? null;
-            if ($year !== false && $dataset !== null && isset($this->pays[$year][$dataset])) {
-                $keep[] = (string) $item['key'];
-            }
-        }
-
-        return $keep;
     }
 
     private function attempt(string $what, callable $step): void
@@ -825,7 +820,11 @@ class TwoYearReplayTest extends TestCase
     /** Every page of the admin interface opens with the data of two years, also the pages of single records. */
     private function everyAdminPageOpens(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        // Every function is on, so that every page really opens; that a page of a switched-off one answers 403 is tested elsewhere.
+        foreach (['use_accounting', 'use_cost_centers', 'use_funds', Accounting::BUDGETS, Accounting::EXPENSES, Accounting::BALANCE_SHEET, Letters::SETTING, Children::SETTING, Newsletter::ENABLED] as $function) {
+            Settings::set($function, '1');
+        }
+        $this->actingAs($this->admin);
         foreach (Route::getRoutes()->getRoutes() as $route) {
             $name = (string) $route->getName();
             if (! str_starts_with($name, 'filament.admin.') || ! in_array('GET', $route->methods(), true) || str_contains($name, '.auth.')) {
@@ -866,7 +865,7 @@ class TwoYearReplayTest extends TestCase
         return $query->max('id');
     }
 
-    /** Portal addresses name a form by its number (R15). */
+    /** Portal addresses name a form by its number. */
     private static function formId(string $key): int
     {
         return (int) Form::query()->where('key', $key)->value('id');

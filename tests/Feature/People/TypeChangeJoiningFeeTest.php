@@ -5,8 +5,10 @@ namespace Tests\Feature\People;
 use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Filament\Resources\People\RelationManagers\MembershipsRelationManager;
 use App\Models\ApiToken;
+use App\Models\Event;
 use App\Models\Membership;
 use App\Models\MembershipType;
+use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Import\PeopleImporter;
@@ -21,7 +23,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Decision 3B: a change of the membership type owes no joining fee – on every way in (business logic, person page, REST, MCP,
+ * A change of the membership type owes no joining fee – on every way in (business logic, person page, REST, MCP,
  * import); only a real new entry, without a yearly membership on the day before, owes it.
  */
 class TypeChangeJoiningFeeTest extends TestCase
@@ -38,6 +40,7 @@ class TypeChangeJoiningFeeTest extends TestCase
         $this->travelTo(Carbon::parse('2027-03-15 10:00'));
         app()->setLocale('en');
         app(Defaults::class)->install('en');
+        MembershipType::query()->whereIn('key', ['associate', 'honorary'])->delete(); // Of the standard content; these tests make their own
         Mail::fake();
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->member = MembershipType::query()->create(['name' => 'Member', 'pays_fee' => true, 'fee_cents' => 4000, 'joining_fee_cents' => 3000]);
@@ -46,7 +49,7 @@ class TypeChangeJoiningFeeTest extends TestCase
 
     private function person(string $first): Person
     {
-        return Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1990-01-01', 'locale' => 'en']);
+        return Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1990-01-01']);
     }
 
     private function admin(): Person
@@ -54,7 +57,7 @@ class TypeChangeJoiningFeeTest extends TestCase
         $person = Person::factory()->create(['first_name' => 'Office', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($person->id, 'office@example.org');
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         return $user;
     }
@@ -92,9 +95,11 @@ class TypeChangeJoiningFeeTest extends TestCase
 
     public function test_a_membership_for_the_duration_of_an_event_is_no_membership_to_change_from(): void
     {
-        $forEvent = MembershipType::query()->create(['name' => 'Guest (event)', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 500]);
+        // Of whatever type: here even of the type that is joined afterwards.
         $dana = $this->person('Dana');
-        $dana->memberships()->create(['membership_type_id' => $forEvent->id, 'starts_on' => '2027-03-10', 'ends_on' => '2027-03-20']);
+        $camp = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-03-10 10:00', 'ends_at' => '2027-03-20 16:00']);
+        $registration = Participation::query()->create(['event_id' => $camp->id, 'person_id' => $dana->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
+        $dana->memberships()->create(['membership_type_id' => $this->member->id, 'participation_id' => $registration->id, 'starts_on' => '2027-03-10', 'ends_on' => '2027-03-20']);
 
         $this->assertSame([3000, 1], $this->fee(Memberships::add($dana, $this->member, '2027-03-16')), 'whoever joins after a camp joins');
     }
@@ -125,7 +130,7 @@ class TypeChangeJoiningFeeTest extends TestCase
                 'arguments' => ['person' => $cleo->public_id, 'type' => 'Supporting member', 'starts_on' => '2027-04-01']]])->assertOk();
         $this->assertSame([0, 1], $this->fee($cleo->memberships()->where('membership_type_id', $this->supporting->id)->sole()));
 
-        // The import never charges a joining fee (V18), a change of the type neither.
+        // The import never charges a joining fee, a change of the type neither.
         $row = ['first_name' => 'Dana', 'last_name' => 'Example', 'birth_date' => '1990-01-01'];
         app(PeopleImporter::class)->import([$row + ['membership_type' => 'Member', 'membership_start' => '2020-01-01']], 'test');
         app(PeopleImporter::class)->import([$row + ['membership_type' => 'Supporting member', 'membership_start' => '2027-04-01']], 'test');

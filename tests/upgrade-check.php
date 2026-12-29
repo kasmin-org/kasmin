@@ -16,6 +16,10 @@ use Illuminate\Support\Facades\DB;
 require __DIR__.'/../vendor/autoload.php';
 $app = require __DIR__.'/../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
+set_exception_handler(function (Throwable $e): never { // Laravel's own prints the error, but ends with status 0
+    fwrite(STDERR, 'FAIL '.$e.PHP_EOL);
+    exit(1);
+});
 
 $problems = [];
 $check = function (string $what, bool $ok) use (&$problems): void {

@@ -33,7 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * Package 07: spaces, line breaks and invisible characters at the beginning and end of what people enter are removed on every
+ * Spaces, line breaks and invisible characters at the beginning and end of what people enter are removed on every
  * way in – the admin interface (where Livewire skips TrimStrings), the portal, public forms, REST, MCP, the people import, the
  * bank import and the own fields of people. Text inside a value stays; secrets are never changed.
  */
@@ -52,7 +52,7 @@ class TrimInputTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person, 'ada@example.org', young: false);
     }
@@ -62,14 +62,16 @@ class TrimInputTest extends TestCase
         $field = new PersonField;
         $field->fill(['name' => 'Spirit name', 'type' => 'text'])->save();
         $person = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1985-01-01']);
-        $point = $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'purposes' => ['information']]);
+        $point = $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
+        $person->contactPoints()->create(['type' => 'phone', 'value' => '+43 1']);
 
         $page = Livewire::actingAs($this->admin)->test(EditPerson::class, ['record' => $person->getRouteKey()])
             ->set('data.first_name', '  Robin'.self::NBSP)
             ->set('data.last_name', "Example\n")
             ->set('data.street', "\t Elm road 1 ")
-            ->set('data.country', ' at ')
-            ->set('data.contactPoints.record-'.$point->id.'.value', ' robin.new@example.org ')
+            ->set('data.country', 'AT') // A choice of the list of countries
+            ->set('data.email', ' Robin.New@example.org ')
+            ->set('data.mobile', "\t+43 664 2 ")
             ->set('data.person_fields.f'.$field->id, " Swift  Otter \u{200B}")
             ->assertSet('data.first_name', '  Robin'.self::NBSP); // what is typed stays as it is until it is saved
         $page->call('save')->assertHasNoFormErrors();
@@ -77,6 +79,7 @@ class TrimInputTest extends TestCase
         $person->refresh();
         $this->assertSame(['Robin', 'Example', 'Elm road 1', 'AT'], [$person->first_name, $person->last_name, $person->street, $person->country]);
         $this->assertSame('robin.new@example.org', $point->fresh()?->value);
+        $this->assertSame('+43 664 2', $person->mobile);
         $this->assertSame('Swift Otter', app(PersonFields::class)->values($person)[$field->id]);
 
         // Only spaces are no name: "required" sees the trimmed value.
@@ -116,11 +119,11 @@ class TrimInputTest extends TestCase
     public function test_the_portal_trims_the_address_and_phones(): void
     {
         $this->actingAs($this->admin);
-        $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en', 'birth_date' => '1985-01-01']);
+        $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
         $guardian = self::loginAddress($guardian, 'alex@example.org', young: false);
         $this->actingAs($guardian)->get('/portal/profile')->assertOk();
         $this->post('/portal/profile/address', ['street' => " Lane 1\n", 'postal_code' => ' 1010', 'city' => 'Vienna '.self::NBSP, 'country' => ' at'])->assertSessionHasNoErrors();
-        $this->post('/portal/profile/phones', ['phones' => [' +43 664 2 ']])->assertSessionHasNoErrors();
+        $this->post('/portal/profile/mobile', ['mobile' => ' +43 664 2 '])->assertSessionHasNoErrors();
         $guardian->refresh();
         $this->assertSame(['Lane 1', '1010', 'Vienna', 'AT'], [$guardian->street, $guardian->postal_code, $guardian->city, $guardian->country]);
         $this->assertSame(['+43 664 2'], $guardian->contactPoints()->where('type', 'phone')->pluck('value')->all());
@@ -130,7 +133,7 @@ class TrimInputTest extends TestCase
     {
         Mail::fake();
         Settings::set('newsletter_enabled', '1');
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true]);
         $this->post('/f/news', ['first_name' => ' Alex ', 'last_name' => "Example\t", 'email' => ' alex@example.org ', 'privacy' => '1', 'age_confirmed' => '1'])
             ->assertSessionHasNoErrors();
         $data = PublicSubmission::query()->sole()->data ?? [];
@@ -159,7 +162,7 @@ class TrimInputTest extends TestCase
         $this->actingAs($this->admin);
         app(PeopleImporter::class)->import([
             ['first_name' => "\u{FEFF}Ina".self::NBSP, 'last_name' => ' Import ', 'email' => " ina@example.org\u{200B}", 'city' => "Vienna\r\n"],
-        ], 'file', 'en');
+        ], 'file');
         $ina = Person::query()->where('last_name', 'Import')->sole();
         $this->assertSame(['Ina', 'Import', 'Vienna'], [$ina->first_name, $ina->last_name, $ina->city]);
         $this->assertSame(['ina@example.org'], $ina->contactPoints()->where('type', 'email')->pluck('value')->all());
@@ -196,7 +199,7 @@ class TrimInputTest extends TestCase
         $person = Person::factory()->create();
         app(PersonFields::class)->setMany($person, [$text->id => "\u{FEFF} Swift Otter".self::NBSP, $choice->id => ' m'.self::NBSP]);
         $values = app(PersonFields::class)->values($person);
-        $this->assertSame(['Swift Otter', 'M'], [$values[$text->id], $values[$choice->id]]);
+        $this->assertSame(['Swift Otter', 'M'], [$values[$text->id], PersonFields::display($choice, $values[$choice->id])]);
     }
 
     public function test_the_reason_of_an_anonymisation_is_trimmed(): void

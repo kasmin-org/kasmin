@@ -18,18 +18,20 @@ class OpenApiPeopleTest extends TestCase
         $paths = OpenApiDocument::paths($this);
         $body = fn (string $path, string $method) => array_keys((array) ($paths[$path][$method]['requestBody']['content']['application/json']['schema']['properties'] ?? []));
         foreach ([['/person-fields', 'post'], ['/person-fields/{field}', 'patch']] as [$path, $method]) {
-            $this->assertEqualsCanonicalizing(['name', 'type', 'choices', 'help', 'required', 'unique', 'active', 'sort', 'view_area', 'edit_area', 'reminder_days',
-                'number_format', 'next_number', 'auto_assign', 'portal', 'applies_to', 'groups', 'section'], $body($path, $method), "{$method} {$path}");
+            $this->assertEqualsCanonicalizing(['name', 'type', 'multiple', 'choices', 'help', 'required', 'active', 'sort', 'view_area',
+                'number_format', 'next_number', 'auto_assign', 'portal', 'section'], $body($path, $method), "{$method} {$path}");
         }
         foreach ([['/membership-types', 'post'], ['/membership-types/{type}', 'patch']] as [$path, $method]) {
             $this->assertEqualsCanonicalizing(['name', 'pays_fee', 'fee', 'revenue_account', 'cost_center', 'joining_fee', 'joining_fee_installments',
-                'first_year', 'first_year_from', 'first_year_percent', 'validity', 'consent_text'], $body($path, $method), "{$method} {$path}");
+                'first_year', 'first_year_from', 'first_year_percent', 'consent_text',
+                'fee_interval', 'fee_run', 'fee_run_days', 'fee_due_days', 'joining_fee_due_days', 'nonpayment_end_days', 'first_period', 'fee_approval'], $body($path, $method), "{$method} {$path}");
         }
         $this->assertContains('use_children', $body('/settings', 'patch'));
+        $this->assertEqualsCanonicalizing(['first_name', 'last_name', 'birth_date', 'gender', 'street', 'postal_code', 'city', 'country', 'email', 'mobile', 'postal_mail', 'notes'], $body('/people/{person}', 'patch'));
         $this->assertContains('name', (array) ($paths['/person-fields']['post']['requestBody']['content']['application/json']['schema']['required'] ?? []));
     }
 
-    /** 0.39.1: the choices of the attendance list (0.36, V12) are read by a helper Scramble does not follow. */
+    /** 0.39.1: the choices of the attendance list (0.36) are read by a helper Scramble does not follow. */
     public function test_the_choices_of_the_attendance_list_are_documented(): void
     {
         $paths = OpenApiDocument::paths($this);

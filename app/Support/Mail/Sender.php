@@ -5,13 +5,12 @@ namespace App\Support\Mail;
 use App\Models\EventDocument;
 use App\Models\Invoice;
 use App\Models\MailAccount;
+use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
 use App\Models\Person;
-use App\Models\SenderProfile;
 use App\Support\Audit\Audit;
 use App\Support\Files\StoredFiles;
 use App\Support\Finance\InvoicePdf;
-use App\Support\Forms\SummaryPdf;
 use App\Support\Settings;
 use App\Support\System\TimeBudget;
 use DirectoryTree\ImapEngine\Mailbox;
@@ -19,7 +18,6 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\Mailer\Envelope;
-use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mailer\Transport\TransportInterface;
@@ -30,7 +28,7 @@ use Symfony\Component\Mime\Message;
 use Throwable;
 
 /**
- * Processes the mail queue (MS01–MS06, MS09): rate limits per account, retries with backoff, IMAP copy of sent mails.
+ * Processes the mail queue: rate limits per account, retries with backoff, IMAP copy of sent mails.
  * Called every minute by the scheduler (cron or web cron).
  */
 class Sender
@@ -67,7 +65,10 @@ class Sender
 
                 continue;
             }
-            $this->send($mail, $account) ? $result['sent']++ : $result['failed']++;
+            if (! self::take($mail)) {
+                continue;
+            }
+            $this->deliver($mail, $account) ? $result['sent']++ : $result['failed']++;
             gc_collect_cycles(); // the PDF of an invoice leaves cycles of objects behind: 100 of them took over 60 MB (0.45)
         }
 
@@ -76,7 +77,7 @@ class Sender
 
     /**
      * A newsletter waits in the queue (approval, a time, the rate limits): who unsubscribed meanwhile, or all when the
-     * newsletter was switched off, does not get it – it is cancelled instead (R26).
+     * newsletter was switched off, does not get it – it is cancelled instead.
      */
     private static function notSubscribedAnyMore(OutgoingMail $mail): bool
     {
@@ -92,15 +93,31 @@ class Sender
         return true;
     }
 
+    /** Sends one mail at once. False when it could not be sent – or when another sender has it already. */
     public function send(OutgoingMail $mail, ?MailAccount $account): bool
     {
-        $mail->forceFill(['status' => 'sending', 'attempts' => $mail->attempts + 1])->save();
+        return self::take($mail) && $this->deliver($mail, $account);
+    }
+
+    /** Takes the mail for this sender: the cron job and a page that sends its mail itself after the answer may both have read it as waiting. */
+    private static function take(OutgoingMail $mail): bool
+    {
+        $mine = ['status' => 'sending', 'attempts' => $mail->attempts + 1];
+        if (OutgoingMail::query()->whereKey($mail->id)->where('status', $mail->status)->where('attempts', $mail->attempts)->update($mine) !== 1) {
+            return false;
+        }
+        $mail->forceFill($mine)->syncOriginal();
+
+        return true;
+    }
+
+    private function deliver(OutgoingMail $mail, ?MailAccount $account): bool
+    {
         try {
-            $profile = SenderProfile::main();
-            $email = $this->build($mail, $profile, $account);
-            // 02e: only where Kasmin signs (relay without signature, direct delivery); the provider signs its own mails.
-            if ($account !== null && $account->signsDkim() && $account->dkim_private_key && MailDns::canSignDkim()) {
-                $email = (new DkimSigner($account->dkim_private_key, $account->dkimDomain(Str::after($profile->from_address ?? '', '@')), (string) $account->dkim_selector))->sign($email);
+            $email = $this->build($mail, $account);
+            // Only in direct delivery, and only with a key: without one the mail goes out unsigned. A mail server signs its own mails.
+            if ($account !== null && $account->isDirect() && $account->dkim_private_key && MailDns::canSignDkim()) {
+                $email = (new DkimSigner($account->dkim_private_key, $account->dkimDomain(Str::after($account->from_address ?? '', '@')), (string) $account->dkim_selector))->sign($email);
             }
             $account?->isDirect() ? $this->sendDirect($email, self::testAddress() ?? $mail->to_address) : $this->transport($account)->send($email);
             $mail->forceFill(['status' => 'sent', 'sent_at' => now(), 'last_error' => null])->save();
@@ -129,10 +146,13 @@ class Sender
         }
     }
 
-    public function build(OutgoingMail $mail, ?SenderProfile $profile, ?MailAccount $account): Email
+    /** The mail as it goes out: from the sender of the account (name, address, reply-to), else from the address of the configuration. */
+    public function build(OutgoingMail $mail, ?MailAccount $account): Email
     {
-        $fromAddress = $profile->from_address ?? (string) config('mail.from.address');
-        $fromName = $profile->from_name ?? (string) config('mail.from.name');
+        [$fromAddress, $fromName] = [(string) $account?->from_address, (string) $account?->from_name];
+        $fromAddress = $fromAddress !== '' ? $fromAddress : (string) config('mail.from.address');
+        $fromName = $fromName !== '' ? $fromName : (string) config('mail.from.name');
+        $replyTo = (string) $account?->reply_to;
         $domain = Str::after($fromAddress, '@') ?: 'localhost';
         $content = MailLinks::resolve($mail);
         $email = (new Email)
@@ -141,28 +161,26 @@ class Sender
             ->subject(self::testAddress() !== null ? '[TEST → '.$mail->to_address.'] '.$mail->subject : $mail->subject)
             ->text($content['text']);
         $email->html(MailImages::embed($email, $content['html']));
-        if ($profile?->reply_to) {
-            $email->replyTo($profile->reply_to);
+        if ($replyTo !== '') {
+            $email->replyTo($replyTo);
         }
         foreach ($mail->attachments ?? [] as $attachment) {
             $file = isset($attachment['document_id']) ? $this->document((int) $attachment['document_id']) : $attachment;
             if (isset($file['file'])) {
                 // A mail never goes out without a file that was promised – nor with a file that is not an attachment or a document
-                // of an event (security review of the uploads, 12/2026: e.g. a backup named instead).
+                // of an event (e.g. a backup named instead).
                 $content = (StoredFiles::usable($file['file'], [Mailings::ATTACHMENTS, EventDocument::DIRECTORY]) ? Storage::disk('local')->get((string) $file['file']) : null)
                     ?? throw new MailException('Attachment missing: '.($file['name'] ?? ''));
                 $email->attach($content, (string) ($file['name'] ?? basename((string) $file['file'])));
-            }
-            if (isset($attachment['form_response_id'])) {
-                $summary = app(SummaryPdf::class)->for($mail, (int) $attachment['form_response_id']) ?? throw new MailException('The summary is no longer available.');
-                $email->attach($summary['content'], $summary['name'], 'application/pdf');
             }
             if (isset($attachment['invoice_id'])) {
                 $invoice = Invoice::query()->whereKey((int) $attachment['invoice_id'])->first();
                 if ($invoice !== null) {
                     $pdf = app(InvoicePdf::class);
                     $paid = (bool) ($attachment['paid'] ?? false);
-                    $email->attach($pdf->render($invoice, $paid), $pdf->fileName($invoice, $paid), 'application/pdf');
+                    // The invoice of a payment reminder has the template of reminders, when one is set.
+                    $key = $mail->mail_template_id !== null ? MailTemplate::query()->whereKey($mail->mail_template_id)->value('key') : null;
+                    $email->attach($pdf->render($invoice, $paid, is_string($key) ? $key : null), $pdf->fileName($invoice, $paid), 'application/pdf');
                 }
             }
         }
@@ -183,7 +201,7 @@ class Sender
         return $email;
     }
 
-    /** Test mode (MS08): everything goes to this address. */
+    /** Test mode: everything goes to this address. */
     public static function testAddress(): ?string
     {
         $address = trim((string) Settings::get('mail_test_address'));
@@ -201,7 +219,7 @@ class Sender
 
     private function preferencesUrl(OutgoingMail $mail): ?string
     {
-        // A newsletter: its own link, so that "unsubscribe" in the mail program ends just the newsletter (R26).
+        // A newsletter: its own link, so that "unsubscribe" in the mail program ends just the newsletter.
         if ($mail->kind === 'newsletter' && preg_match('#https?://[^"\s]+/newsletter/unsubscribe/[^"\s]+#', $mail->html, $m) === 1) {
             return html_entity_decode($m[0]);
         }
@@ -243,21 +261,41 @@ class Sender
         }
 
         return $this->transports[$account->id] ??= Transport::fromDsn(sprintf(
-            '%s://%s:%s@%s:%d?require_tls=true', // STARTTLS without fallback to an unencrypted connection
-            $account->smtp_encryption === 'ssl' ? 'smtps' : 'smtp',
+            '%s://%s:%s@%s:%d?%s', // STARTTLS without fallback to an unencrypted connection; "none" only where it was chosen
+            MailEncryption::scheme($account->smtp_encryption),
             rawurlencode((string) $account->smtp_username),
             rawurlencode((string) $account->smtp_password),
             $account->smtp_host,
             $account->smtp_port,
+            MailEncryption::query($account->smtp_encryption),
         ));
     }
 
-    /** Sends a test mail directly (MS07). */
-    public function test(MailAccount $account, string $to): void
+    /**
+     * Sends a test mail at once, from the sender of the account. Through a mail server it is the check of the installer, with its
+     * time limits and with what is wrong in plain words. As every mail, it goes to the test address while the mail test mode
+     * is on, with the entered address in the subject.
+     *
+     * @return string the address the mail went to
+     *
+     * @throws SmtpCheckFailed
+     */
+    public function test(MailAccount $account, string $to): string
     {
-        (new Mailer($this->transport($account)))->send((new Email)
-            ->from((string) ($account->smtp_username ?: config('mail.from.address')))->to($to)
-            ->subject('Kasmin test mail')->text('This is a test mail from Kasmin ('.$account->name.').'));
+        $from = filled($account->from_address) ? $account->from_address : config()->string('mail.from.address');
+        [$subject, $text] = [(string) __('admin.mail.test_subject'), (string) __('admin.mail.test_text', ['name' => $account->name])];
+        if (($testAddress = self::testAddress()) !== null) {
+            [$to, $subject] = [$testAddress, '[TEST → '.$to.'] '.$subject];
+        }
+        if ($account->isDirect()) {
+            $this->sendDirect((new Email)->from($from)->to($to)->subject($subject)->text($text), $to);
+
+            return $to;
+        }
+        app(SmtpCheck::class)->check(['host' => $account->smtp_host, 'port' => $account->smtp_port ?? MailEncryption::PORTS[MailEncryption::normal($account->smtp_encryption)],
+            'encryption' => MailEncryption::normal($account->smtp_encryption), 'username' => $account->smtp_username, 'password' => $account->smtp_password, 'from_address' => $from, 'from_name' => null], $to, $subject, $text);
+
+        return $to;
     }
 
     private function withinRateLimits(MailAccount $account): bool

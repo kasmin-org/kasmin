@@ -25,7 +25,6 @@
     .ok { color: #1d6b2f; }
     .wrong { color: #8a1c1c; font-weight: bold; }
     .report { page-break-before: always; }
-    pre.journal { font-family: DejaVu Sans Mono, monospace; font-size: 6.4pt; line-height: 1.35; margin: 0; }
     .footer { position: fixed; bottom: -10mm; left: 0; right: 0; font-size: 7pt; color: #777; }
 </style>
 </head>
@@ -65,17 +64,13 @@
 @foreach ($pack['tables'] as $key => $table)
     <div class="report">
         <h1>{{ $table->title }}</h1>
-        @if ($key === 'journal' && ($journalParts ?? []) !== [] && ($journal ?? null) === null)
-        {{-- Too long for one PDF (0.45): printed in parts as the report "Journal". --}}
-        <p>{{ __('statements.journal.in_parts', ['count' => count($journalParts)]) }}</p>
-        <ul>@foreach ($journalParts as $label)<li>{{ $label }}</li>@endforeach</ul>
-        @elseif ($key === 'journal' && isset($journal))
-        {{-- As text: a table of a year of bookings is too big for the PDF library (see JournalPrint). --}}
-        @foreach (array_chunk($journal, 60) as $block)<pre class="journal">{{ implode("\n", $block) }}</pre>@endforeach
+        @if ($key === 'journal')
+        {{-- A year of bookings is too big for a PDF on a small web hosting; the journal comes as Excel or CSV. --}}
+        <p>{{ trans_choice('statements.journal.in_pack', $pack['figures']['bookings'], ['count' => $pack['figures']['bookings']]) }}</p>
         @else
         <table>
             {{-- Right-aligned: the columns with amounts; in reports with several text columns only those named here. --}}
-            @php($amounts = ['journal' => [5, 6], 'open_items' => [2], 'payables' => [4, 5, 6, 7], 'fixed_assets' => [3, 4, 5, 6, 7, 8, 9]][$key] ?? null)
+            @php($amounts = ['open_items' => [2], 'payables' => [4, 5, 6, 7], 'fixed_assets' => [3, 4, 5, 6, 7, 8, 9]][$key] ?? null)
             <thead><tr>@foreach ($table->headers as $i => $header)<th @class(['amount' => $amounts === null ? $i > 0 : in_array($i, $amounts, true)])>{{ $header }}</th>@endforeach</tr></thead>
             <tbody>
             @forelse ($table->rows as $row)

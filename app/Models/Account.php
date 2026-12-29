@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Accounting\Chart;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * An account of the chart of accounts (E1): what was booked. Bank and cash accounts are where the money is.
+ * An account of the chart of accounts: what was booked. Bank and cash accounts are where the money is.
  *
  * @property int $id
  * @property string|null $number
@@ -15,10 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $type asset, liability, equity, income, expense
  * @property string|null $money bank, cash
  * @property string|null $iban
- * @property int|null $default_cost_center_id
  * @property string|null $system_key
  * @property bool $active
- * @property int $sort
+ * @property int $sort set from the order of the chart (never typed in)
+ * @property int|null $account_group_id the group of the chart, always one of the type of the account
  */
 class Account extends BaseModel
 {
@@ -33,6 +34,36 @@ class Account extends BaseModel
         return ['active' => 'boolean'];
     }
 
+    protected static function booted(): void
+    {
+        // Every account is in a group of its type – the first one of the type unless another one is given, at its
+        // end. A change of the type takes it into the first group of the new type; the chart is numbered again after it.
+        static::saving(function (Account $account): void {
+            $group = $account->account_group_id !== null ? AccountGroup::query()->find($account->account_group_id) : null;
+            if ($group === null || $group->type !== $account->type) {
+                $group = AccountGroup::firstOf($account->type);
+                $account->account_group_id = $group->id;
+            }
+            if ((! $account->exists || $account->isDirty('account_group_id')) && ! $account->isDirty('sort')) {
+                $account->sort = Chart::int(Account::query()->where('account_group_id', $group->id)->whereKeyNot($account->id ?? 0)->max('sort')) + 5;
+            }
+        });
+        static::saved(function (Account $account): void {
+            if (! Chart::holding() && ($account->wasRecentlyCreated || $account->wasChanged(['account_group_id', 'type']))) {
+                Chart::renumber();
+            }
+        });
+        // Every membership type has an income account. A deleted account (only one without bookings
+        // can be) hands its types back to Membership fees – where their fees were booked anyway (DocumentBookings).
+        static::deleted(function (Account $account): void {
+            $fees = MembershipType::defaultRevenueAccountId();
+            if ($fees !== null && $fees !== $account->id) {
+                MembershipType::query()->where('revenue_account_id', $account->id)->get()
+                    ->each(fn (MembershipType $type) => $type->update(['revenue_account_id' => $fees]));
+            }
+        });
+    }
+
     /** Income and expense accounts: their lines need a cost centre and are closed at the end of a period. */
     public function isResult(): bool
     {
@@ -44,15 +75,16 @@ class Account extends BaseModel
         return self::query()->where('system_key', $key)->firstOrFail();
     }
 
+    /** The name, with the number in front while "Use account numbers" is on. */
     public function label(): string
     {
         return trim(($this->number !== null && $this->number !== '' ? $this->number.' ' : '').$this->name);
     }
 
-    /** @return BelongsTo<CostCenter, $this> */
-    public function defaultCostCenter(): BelongsTo
+    /** @return BelongsTo<AccountGroup, $this> */
+    public function group(): BelongsTo
     {
-        return $this->belongsTo(CostCenter::class, 'default_cost_center_id');
+        return $this->belongsTo(AccountGroup::class, 'account_group_id');
     }
 
     /** @return HasMany<JournalLine, $this> */

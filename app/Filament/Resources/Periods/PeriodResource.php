@@ -38,9 +38,10 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\HtmlString;
+use Livewire\Component;
 
 /**
- * Periods of the accounting (E1d.1, E1f, E1g, E1h): dates (changeable while open – bookings move along), allocation
+ * Periods of the accounting: dates (changeable while open – bookings move along), allocation
  * keys, closing with a preview, and reopening, which also reopens all later periods.
  */
 class PeriodResource extends Resource
@@ -83,22 +84,25 @@ class PeriodResource extends Resource
     {
         $last = fn () => Period::query()->latest('ends_on')->first();
 
-        return Action::make('create')->label(__('accounting.periods.create'))->icon('heroicon-o-plus')->visible(fn () => self::canCreate())
+        return Action::make('create')->label(__('accounting.periods.create'))->modalSubmitActionLabel(__('admin.do.period'))->icon('heroicon-o-plus')->visible(fn () => self::canCreate())
             ->schema(fn () => [
                 TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(80)->default(fn () => (string) (($last()?->ends_on->year ?? LocalTime::now()->year) + ($last() !== null ? 1 : 0))),
                 DatePicker::make('starts_on')->label(__('accounting.periods.from'))->required()->default(fn () => $last()?->ends_on->copy()->addDay())->disabled(fn () => $last() !== null)->dehydrated(),
                 DatePicker::make('ends_on')->label(__('accounting.periods.to'))->required()->default(fn () => $last()?->ends_on->copy()->addYear())->afterOrEqual('starts_on'),
                 Text::make(fn () => $last() === null ? __('accounting.periods.first_hint') : __('accounting.periods.next_hint')),
-                // A new period starts with no budget (Q3); only when asked it takes over the one of the period before.
+                // A new period starts with no budget; only when asked it takes over the one of the period before.
                 Checkbox::make('copy_budgets')->label(__('accounting.periods.copy_budgets'))->default(false)->visible(fn () => $last() !== null && Accounting::budgets())
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('accounting.periods.copy_budgets_hint')),
             ])
-            ->action(fn (array $data) => CostCenterResource::attempt(fn () => app(Periods::class)->create($data['name'], $data['starts_on'], $data['ends_on'], (bool) ($data['copy_budgets'] ?? false))));
+            ->action(function (array $data, Component $livewire): void {
+                CostCenterResource::attempt(fn () => app(Periods::class)->create($data['name'], $data['starts_on'], $data['ends_on'], (bool) ($data['copy_budgets'] ?? false)));
+                $livewire->dispatch('backfill-changed'); // the documents of its days are booked now: the band at the top shows how far
+            });
     }
 
     private static function moveAction(): Action
     {
-        return Action::make('move')->label(__('accounting.periods.move'))->icon('heroicon-o-calendar')->color('gray')
+        return Action::make('move')->label(__('accounting.periods.move'))->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))->icon('heroicon-o-calendar')->color('gray')
             ->visible(fn (Period $record) => self::canCreate() && ! $record->isClosed())
             ->fillForm(fn (Period $record) => ['name' => $record->name, 'starts_on' => $record->starts_on, 'ends_on' => $record->ends_on])
             ->schema([
@@ -108,8 +112,9 @@ class PeriodResource extends Resource
                 Text::make(fn (Period $record, $get) => filled($get('starts_on')) && filled($get('ends_on'))
                     ? trans_choice('accounting.periods.moving', $n = app(Periods::class)->movingEntries($record, Carbon::parse($get('starts_on')), Carbon::parse($get('ends_on')))->count(), ['count' => $n]) : ''),
             ])
-            ->action(function (Period $record, array $data) {
+            ->action(function (Period $record, array $data, Component $livewire) {
                 $result = CostCenterResource::attempt(fn () => app(Periods::class)->move($record, $data['starts_on'], $data['ends_on']));
+                $livewire->dispatch('backfill-changed');
                 if ($result !== null) {
                     $record->update(['name' => $data['name']]); // only when the dates could be changed
                     Notification::make()->title(trans_choice('accounting.periods.moved', $result['moved'], ['count' => $result['moved']]))->success()->send();
@@ -117,7 +122,7 @@ class PeriodResource extends Resource
             });
     }
 
-    /** Allocation key per cost centre that is allocated (E1d.8). */
+    /** Allocation key per cost centre that is allocated. */
     private static function keysAction(): Action
     {
         $sources = fn () => CostCenter::query()->where('carries', false)->orderBy('name')->get();
@@ -162,13 +167,12 @@ class PeriodResource extends Resource
     }
 
     /**
-     * The budget of every cost centre that is active in the period (R41): the planned result typed in, or a budget per
-     * account – then the planned result is their sum (planned income minus planned costs). A closed period shows its
-     * budget read only (P30): to correct it, reopen the period.
+     * The budget of every cost centre that is active in the period: a budget per account; the planned result is their
+     * sum (planned income minus planned costs). A closed period shows its budget read only: to correct it, reopen the period.
      */
     private static function budgetAction(): Action
     {
-        $centers = fn (Period $record) => $record->costCenters()->orderBy('sort')->orderBy('name')->get();
+        $centers = fn (Period $record) => CostCenter::inPeriod($record)->get();
 
         return Action::make('budget')->label(__('accounting.periods.budget'))->icon('heroicon-o-chart-bar')->color('gray')
             ->modalWidth('3xl')
@@ -183,11 +187,6 @@ class PeriodResource extends Resource
                     foreach ($amounts as $account => $cents) {
                         $data['a'.$center][] = ['account' => $account, 'amount' => $cents];
                         $shown[] = $center.':'.$account;
-                    }
-                }
-                foreach ($budgets->of($record) as $center => $cents) {
-                    if (! isset($data['a'.$center])) {
-                        $data['c'.$center] = $cents;
                     }
                 }
                 // What the dialog showed: only these rows are removed when taken out – a budget saved meanwhile elsewhere stays.
@@ -205,8 +204,6 @@ class PeriodResource extends Resource
                             Select::make('account')->label(__('accounting.account'))->required()->searchable()->distinct()->live()->options(fn () => self::budgetAccounts()),
                             MoneyInput::input('amount', __('accounting.periods.planned_amount'))->required()->minValue(-1000000)->maxValue(1000000)->live(onBlur: true),
                         ]),
-                    MoneyInput::input('c'.$center->id, __('accounting.periods.planned_result'))->minValue(-1000000)->maxValue(1000000)
-                        ->visible(fn ($get) => blank($get('a'.$center->id))),
                     Text::make(fn ($get) => __('accounting.periods.budget_sum', ['amount' => Money::format(self::plannedSum((array) $get('a'.$center->id)))]))
                         ->visible(fn ($get) => filled($get('a'.$center->id))),
                 ]))->all(),
@@ -218,7 +215,6 @@ class PeriodResource extends Resource
                     [$center, $account] = array_map(intval(...), explode(':', $pair, 2) + [1 => 0]);
                     $shown[$center][] = $account;
                 }
-                $results = [];
                 $accounts = [];
                 foreach ($centers($record) as $center) {
                     // A row the dialog showed and that was taken out is 0, so it is removed.
@@ -229,12 +225,9 @@ class PeriodResource extends Resource
                         }
                     }
                     $accounts[$center->id] = $amounts;
-                    if (array_filter($amounts) === []) {
-                        $results[$center->id] = (int) ($data['c'.$center->id] ?? 0);
-                    }
                 }
                 try {
-                    $budgets->save($record, $results, $accounts);
+                    $budgets->save($record, $accounts);
                 } catch (AccountingException $e) {
                     Notification::make()->title($e->getMessage())->danger()->persistent()->send();
 
@@ -244,37 +237,14 @@ class PeriodResource extends Resource
             });
     }
 
-    /**
-     * Takes over the budget of the period before (Q3): at once while that overwrites no value; otherwise after the dialog
-     * that lists the values that change (P31: up to five directly, the others behind "… and N more", which opens on a tap
-     * – no hover, it works on the phone) and the box "Yes, I want to overwrite N values" (N = the values that change). Not
-     * for a closed period.
-     */
+    /** Takes over the budget of the period before – only while the period has none yet; one that has is changed directly. Not for a closed period. */
     private static function copyBudgetAction(): Action
     {
-        $changes = fn (Period $record) => app(Budgets::class)->changes($record);
-        $from = fn (Period $record) => (string) Budgets::previous($record)?->name;
-
         return Action::make('copy_budget')->label(__('accounting.periods.budget_copy'))->icon('heroicon-o-document-duplicate')->color('gray')
-            ->visible(fn (Period $record) => self::canCreate() && Accounting::budgets() && ! $record->isClosed() && Budgets::previous($record) !== null)
-            ->modalHidden(fn (Period $record) => $changes($record) === [])
-            ->modalHeading(fn (Period $record) => __('accounting.periods.budget_copy_heading', ['from' => $from($record)]))
-            ->modalSubmitActionLabel(__('accounting.periods.budget_copy'))
-            ->schema(function (Period $record) use ($changes, $from) {
-                $list = $changes($record);
-                if ($list === []) {
-                    return [];
-                }
-
-                return [
-                    Text::make(trans_choice('accounting.periods.budget_copy_changes', count($list), ['period' => $record->name, 'count' => count($list), 'from' => $from($record)])),
-                    Text::make(self::changeList($list)),
-                    Checkbox::make('confirm_overwrite')->label(trans_choice('accounting.periods.budget_copy_confirm', count($list), ['count' => count($list)]))->accepted(),
-                ];
-            })
-            ->action(function (Period $record, array $data) {
+            ->visible(fn (Period $record) => self::canCreate() && Accounting::budgets() && ! $record->isClosed() && Budgets::previous($record) !== null && ! app(Budgets::class)->has($record))
+            ->action(function (Period $record) {
                 try {
-                    $copy = app(Budgets::class)->copyFromPrevious($record, (bool) ($data['confirm_overwrite'] ?? false));
+                    $copy = app(Budgets::class)->copyFromPrevious($record);
                 } catch (AccountingException $e) {
                     Notification::make()->title($e->getMessage())->danger()->persistent()->send();
 
@@ -282,37 +252,6 @@ class PeriodResource extends Resource
                 }
                 Notification::make()->title(trans_choice('accounting.periods.budget_copied', $copy['copied'], ['count' => $copy['copied'], 'from' => $copy['from']->name]))->success()->send();
             });
-    }
-
-    /** How many changes the dialog lists directly; the others open with "… and N more". */
-    public const int CHANGES_SHOWN = 5;
-
-    /**
-     * The values that change, as "cost centre / account: old → new" (P31): the first five as a list, the others in a
-     * details element that opens on a tap.
-     *
-     * @param  list<array{cost_center: string, account: string|null, old: int, new: int|null}>  $changes
-     */
-    private static function changeList(array $changes): HtmlString
-    {
-        $item = self::changeItem(...);
-        $first = array_slice($changes, 0, self::CHANGES_SHOWN);
-        $rest = array_slice($changes, self::CHANGES_SHOWN);
-        $html = '<ul class="list-disc ps-5">'.implode('', array_map($item, $first)).'</ul>';
-        if ($rest !== []) {
-            $html .= '<details><summary class="cursor-pointer underline">'.e(trans_choice('accounting.periods.budget_change_more', count($rest), ['count' => count($rest)])).'</summary>'
-                .'<ul class="list-disc ps-5">'.implode('', array_map($item, $rest)).'</ul></details>';
-        }
-
-        return new HtmlString($html);
-    }
-
-    /** @param  array{cost_center: string, account: string|null, old: int, new: int|null}  $change */
-    private static function changeItem(array $change): string
-    {
-        return '<li>'.e(__('accounting.periods.budget_change', ['cost_center' => $change['cost_center'],
-            'account' => $change['account'] ?? (string) __('accounting.periods.planned_result'), 'old' => Money::format($change['old']),
-            'new' => $change['new'] !== null ? Money::format($change['new']) : (string) __('accounting.periods.budget_change_removed')])).'</li>';
     }
 
     /**
@@ -369,7 +308,10 @@ class PeriodResource extends Resource
                 Text::make(new HtmlString(e(__('accounting.periods.reopen_list')).'<ul class="list-disc ps-5">'.app(Periods::class)->reopening($record)->map(fn (Period $p) => '<li>'.e($p->name).'</li>')->implode('').'</ul>'.e(__('accounting.periods.reopen_hint')))),
                 Textarea::make('reason')->label(__('accounting.periods.reason'))->required()->maxLength(500),
             ])
-            ->action(fn (Period $record, array $data) => app(Periods::class)->reopen($record, $data['reason']));
+            ->action(function (Period $record, array $data, Component $livewire): void {
+                app(Periods::class)->reopen($record, $data['reason']);
+                $livewire->dispatch('backfill-changed'); // what waited for the period is booked now
+            });
     }
 
     public static function getPages(): array
@@ -399,7 +341,7 @@ class PeriodResource extends Resource
 
                 return view('filament.accounting.period', [
                     'period' => $record, 'closedBy' => Person::query()->find($record->closed_by_id)?->fullName(), 'keys' => $keys,
-                    'centers' => Accounting::costCenters() ? $record->costCenters()->orderBy('sort')->orderBy('name')->pluck('name')->all() : [],
+                    'centers' => Accounting::costCenters() ? CostCenter::inPeriod($record)->pluck('name')->all() : [],
                     'preview' => $record->isClosed() ? null : app(Closing::class)->preview($record),
                 ]);
             });

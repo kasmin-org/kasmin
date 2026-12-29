@@ -39,34 +39,39 @@ class EnvFile
     }
 
     /**
-     * Replaces values, but only where a variable has exactly the given old value (also in quotes): NAME => [old, new].
-     * Any other value – also one that differs only in upper and lower case – stays. Returns what was changed.
-     *
-     * @param  array<string, array{0: string, 1: string}>  $changes
-     * @return list<array{name: string, from: string, to: string}>
+     * Sets a variable to a value (DB_PREFIX, chosen in the installer): the first line that sets it is replaced, further
+     * ones are removed; without one, a line is added at the end. Only for plain values (letters, digits, "_", "-", "."), which
+     * need no quotes. Returns whether the file was written.
      */
-    public function replaceExact(array $changes): array
+    public function set(string $name, string $value): bool
     {
-        return $this->locked(function () use ($changes): array {
+        if (preg_match('/^[A-Za-z0-9_.-]*$/D', $value) !== 1) { // D: a line break at the end is no plain value either
+            return false;
+        }
+
+        return $this->locked(function () use ($name, $value): bool {
             $content = $this->read();
             if ($content === null) {
-                return [];
+                return false;
             }
-            $done = [];
-            foreach ($changes as $name => [$old, $new]) {
-                // NAME=old, NAME="old" or NAME='old' as a whole line; the line ending (\n or \r\n) stays.
-                $pattern = '/^('.preg_quote($name, '/').'[ \t]*=[ \t]*)(["\']?)'.preg_quote($old, '/').'\2([ \t]*)(?=\r?$)/m';
-                $content = preg_replace_callback($pattern, function (array $m) use ($name, $old, $new, &$done) {
-                    $done[$name] = ['name' => $name, 'from' => $old, 'to' => $new];
-
-                    return $m[1].$m[2].$new.$m[2].$m[3];
-                }, $content);
-                if ($content === null) {
-                    return []; // PCRE gave up (a very long line): never write what is left – that was an empty file
+            $first = true;
+            $new = preg_replace_callback('/^'.preg_quote($name, '/').'[ \t]*=[^\r\n]*(?:\r?\n|\r?$)/m', function (array $m) use ($name, $value, &$first): string {
+                if (! $first) {
+                    return '';
                 }
+                $first = false;
+                $ending = preg_match('/\r?\n$/', $m[0], $e) === 1 ? $e[0] : '';
+
+                return $name.'='.$value.$ending;
+            }, $content);
+            if ($new === null) {
+                return false;
+            }
+            if ($first) {
+                $new = $content.($content === '' || str_ends_with($content, "\n") ? '' : "\n").$name.'='.$value."\n";
             }
 
-            return $done !== [] && $this->write($content) ? array_values($done) : [];
+            return $this->write($new);
         });
     }
 
@@ -85,7 +90,7 @@ class EnvFile
     }
 
     /**
-     * The lock of every change of .env (review before 0.47.1): the cron job, an update in the browser and the installer may
+     * The lock of every change of .env: the cron job, an update in the browser and the installer may
      * change it at the same moment – each reads the file and writes it back whole, so without the lock one of them would
      * write back what it read before the other one's change, and that change would be lost.
      */
@@ -134,7 +139,7 @@ class EnvFile
 
     private function write(string $content): bool
     {
-        // Review before 0.47.1: a link (a deployment that keeps .env in a shared folder) stays a link – the file it points to
+        // A link (a deployment that keeps .env in a shared folder) stays a link – the file it points to
         // is changed; and a file made read-only on purpose stays as it is (the rename below would replace it all the same).
         $path = realpath($this->path);
         if ($path === false || ! is_writable($path)) {

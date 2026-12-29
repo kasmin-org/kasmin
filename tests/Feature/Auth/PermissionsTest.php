@@ -3,7 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Filament\Pages\InvoiceSettingsPage;
-use App\Filament\Resources\Accounts\Pages\ManageAccounts;
+use App\Filament\Resources\Accounts\Pages\EditChartOfAccounts;
 use App\Filament\Resources\Automations\Pages\ListAutomations;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\RelationManagers\ParticipationsRelationManager;
@@ -21,10 +21,12 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\RoleAssignment;
+use App\Support\Audit\AuditCategories;
 use App\Support\Auth\Permissions;
 use App\Support\Install\Defaults;
 use App\Support\People\Duplicates;
 use App\Support\Settings;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -47,8 +49,8 @@ class PermissionsTest extends TestCase
     private function user(string $role, ?string $mail = null): Person
     {
         auth()->forgetUser(); // roles are assigned by the system here
-        $person = Person::factory()->create(['locale' => 'en', 'first_name' => 'Role', 'last_name' => ucfirst($role), 'birth_date' => '1980-01-01']); // an adult: may log in
-        $person->contactPoints()->create(['type' => 'email', 'value' => $mail ?? $role.'@example.org', 'purposes' => ['login'], 'is_primary' => true]);
+        $person = Person::factory()->create(['first_name' => 'Role', 'last_name' => ucfirst($role), 'birth_date' => '1980-01-01']); // an adult: may log in
+        $person->contactPoints()->create(['type' => 'email', 'value' => $mail ?? $role.'@example.org']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return Person::query()->find($person->id) ?? self::loginAddress($person->id, $mail ?? $role.'@example.org');
@@ -57,16 +59,17 @@ class PermissionsTest extends TestCase
     /** @return array<string, array{0: string, 1: list<string>}> */
     public static function pages(): array
     {
-        $all = ['people', 'people/create', 'groups', 'membership-types', 'duplicates', 'import/people', 'events', 'events/create', 'event-series', 'event-templates', 'lists', 'forms', 'forms/create', 'public-forms', 'public-submissions',
-            'invoices', 'payments', 'refunds', 'mailings', 'mail-templates', 'outgoing-mails', 'mail-accounts/create', 'automations', 'automation-runs', 'settings/organisation', 'settings/invoices', 'settings/global', 'privacy', 'consents', 'audit-events', 'api-tokens', 'webhooks', 'roles', 'reports', 'system', 'backups', 'updates'];
+        $all = ['people', 'people/create', 'groups', 'membership-types', 'duplicates', 'import/people', 'events', 'events/create', 'event-series', 'event-templates', 'forms', 'forms/create', 'public-forms', 'public-submissions',
+            'invoices', 'payments', 'refunds', 'mailings', 'mail-templates', 'outgoing-mails', 'automations', 'automation-runs', 'settings/organisation', 'settings/invoices', 'settings/global', 'privacy', 'audit-events', 'api-tokens', 'webhooks', 'roles', 'reports', 'system', 'backups', 'updates'];
 
         return [
             'administrator' => ['administrator', $all],
-            'board' => ['board', array_values(array_diff($all, ['mail-accounts/create', 'audit-events', 'api-tokens', 'webhooks', 'roles', 'system', 'backups', 'updates', 'settings/global']))],
+            // The mail accounts belong to the settings.
+            'board' => ['board', array_values(array_diff($all, ['audit-events', 'api-tokens', 'webhooks', 'roles', 'system', 'backups', 'updates', 'settings/global']))],
             'treasurer' => ['treasurer', ['people', 'groups', 'membership-types', 'events', 'invoices', 'payments', 'refunds', 'settings/invoices', 'reports']],
-            'safety_officer' => ['safety_officer', ['people', 'groups', 'events', 'event-series', 'event-templates', 'lists', 'reports']],
-            'camp_leader' => ['camp_leader', []], // without own events; with own events: OwnEventsTest
-            'auditor' => ['auditor', ['events', 'invoices', 'payments', 'refunds', 'reports']], // the accounting only: no consents, no audit log (0.33)
+            'health_officer' => ['health_officer', ['people', 'groups', 'events', 'event-series', 'event-templates', 'reports']],
+            'leader' => ['leader', []], // without own events; with own events: OwnEventsTest
+            'auditor' => ['auditor', ['events', 'invoices', 'payments', 'refunds', 'audit-events', 'reports']], // the accounting and its part of the audit log; no consents
         ];
     }
 
@@ -88,7 +91,7 @@ class PermissionsTest extends TestCase
         $admin = $this->user('administrator');
         $board = $this->user('board');
         $this->actingAs($board);
-        foreach ([fn () => $admin->contactPoints()->create(['type' => 'email', 'value' => 'attacker@example.org', 'purposes' => ['login']]),
+        foreach ([fn () => $admin->contactPoints()->create(['type' => 'email', 'value' => 'attacker@example.org']),
             fn () => $admin->contactPoints()->firstOrFail()->update(['value' => 'attacker@example.org']),
             fn () => $admin->contactPoints()->firstOrFail()->delete(),
             fn () => $admin->contactPoints()->create(['type' => 'phone', 'value' => '1'])->update(['type' => 'email', 'value' => 'attacker@example.org']),
@@ -102,7 +105,7 @@ class PermissionsTest extends TestCase
             }
         }
         $double = Person::factory()->create(['first_name' => 'Role', 'last_name' => 'Administrator']);
-        $double->contactPoints()->create(['type' => 'email', 'value' => 'attacker@example.org', 'purposes' => ['login']]);
+        $double->contactPoints()->create(['type' => 'email', 'value' => 'attacker@example.org']);
         try {
             app(Duplicates::class)->merge($admin, $double);
             $this->fail('merged');
@@ -121,8 +124,8 @@ class PermissionsTest extends TestCase
     public function test_only_administrators_assign_roles_and_one_always_remains(): void
     {
         $admin = $this->user('administrator');
-        $person = Person::factory()->create(['locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'Treasurer.New@example.org', 'is_primary' => true]);
+        $person = Person::factory()->create();
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'Treasurer.New@example.org']);
         $this->actingAs($this->user('board'));
         $this->assertFalse(RolesRelationManager::canViewForRecord($person, EditPerson::class));
         try {
@@ -154,32 +157,20 @@ class PermissionsTest extends TestCase
         $this->assertNull($own->fresh());
     }
 
-    /** P40: the camp leader reads the category "Events and registrations" of the audit log; the update limits existing roles to it. */
-    public function test_the_camp_leader_has_the_audit_log_of_events_and_the_update_limits_it(): void
+    /** The leader reads the category "Events and registrations" of the audit log, nothing else of it. */
+    public function test_the_leader_has_the_audit_log_of_events(): void
     {
-        $role = Role::query()->where('key', 'camp_leader')->firstOrFail();
+        $role = Role::query()->where('key', 'leader')->firstOrFail();
         $this->assertSame('view', Permissions::ofRole($role)['audit'] ?? null);
-        $this->assertSame(['events'], $role->auditCategories());
-
-        $migration = require database_path('migrations/2028_01_30_000100_camp_leader_audit_of_events.php');
-        if (! is_object($migration) || ! method_exists($migration, 'up')) {
-            $this->fail('no migration');
-        }
-        $role->forceFill(['audit_categories' => null])->save();
-        $migration->up();
-        $this->assertSame(['events'], $role->refresh()->auditCategories());
-        // Changed by hand: stays as it is.
-        $role->forceFill(['permissions' => ['events' => 'edit'], 'audit_categories' => null])->save();
-        $migration->up();
-        $this->assertNull($role->refresh()->auditCategories());
+        $this->assertSame(['events'], AuditCategories::ofRole($role));
     }
 
     public function test_permissions_of_a_role_can_be_changed(): void
     {
-        $leader = $this->user('camp_leader');
+        $leader = $this->user('leader');
         $this->assertFalse(Permissions::allows($leader, 'mailings', 'edit'));
         $this->actingAs($this->user('administrator'));
-        $role = Role::query()->where('key', 'camp_leader')->firstOrFail();
+        $role = Role::query()->where('key', 'leader')->firstOrFail();
         Livewire::test(ManageRoles::class)->callTableAction('edit', $role, data: ['name' => 'Camp leader', 'is_admin' => true, 'scope' => 'all', 'permissions' => ['mailings' => 'edit', 'events' => 'view']])->assertHasNoTableActionErrors();
         $this->assertTrue(Permissions::allows($leader, 'mailings', 'edit'));
         $this->assertTrue(Permissions::allows($leader, 'events'));
@@ -187,13 +178,13 @@ class PermissionsTest extends TestCase
         $admin = Role::query()->where('key', 'administrator')->firstOrFail();
         $admin->update(['permissions' => ['people' => 'view']]);
         $this->assertSame('edit', Permissions::ofRole($admin)['settings'], 'administrators always have everything');
-        $this->assertSame([], Permissions::ofRole(Role::query()->where('key', 'counsellor')->firstOrFail()));
+        $this->assertSame([], Permissions::ofRole(Role::query()->where('key', 'team')->firstOrFail()));
     }
 
     public function test_treasurer_changes_prices_but_not_the_event_and_invoice_data_but_not_the_system(): void
     {
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 5]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 5]);
         $p = Participation::query()->create(['event_id' => $event->id, 'person_id' => Person::factory()->create()->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
         Settings::set('public_url', 'https://real.example.org');
         $this->actingAs($this->user('treasurer'));
@@ -203,7 +194,7 @@ class PermissionsTest extends TestCase
         $this->assertSame(1, $event->roles()->count());
         Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $event, 'pageClass' => EditEvent::class])
             ->assertTableActionHidden('cancel', $p)->assertTableActionHidden('edit', $p)->assertTableActionVisible('price', $p);
-        // The treasurer has the invoice settings, not the organisation or the global settings (B11).
+        // The treasurer has the invoice settings, not the organisation or the global settings.
         $this->get('/admin/settings/organisation')->assertForbidden();
         $this->get('/admin/settings/global')->assertForbidden();
         Livewire::test(InvoiceSettingsPage::class)->set('data.public_url', 'https://attacker.example.org')->set('data.ai_processing', 'all')->fillForm(['organisation_bank' => 'Our bank'])->call('save')->assertHasNoFormErrors();
@@ -233,12 +224,12 @@ class PermissionsTest extends TestCase
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek(), 'status' => 'open']);
         $unused = Account::query()->create(['name' => 'Unused', 'type' => 'expense']);
         // The treasurer may change the prices of an event, but not delete it; it may delete an unused account.
-        $this->actingAs($this->user('treasurer'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->user('treasurer'));
         Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->assertActionHidden('delete');
-        Livewire::test(ManageAccounts::class)->assertTableActionVisible('delete', $unused);
-        // Who may only view deletes nothing.
+        Livewire::test(EditChartOfAccounts::class)->assertActionVisible(TestAction::make('deleteAccount')->arguments(['account' => $unused->id]));
+        // Who may only view deletes nothing: the view to edit the chart does not open.
         $this->actingAs($this->user('auditor'));
-        Livewire::test(ManageAccounts::class)->assertTableActionHidden('delete', $unused);
+        $this->get('/admin/accounts/edit')->assertForbidden();
         $this->assertTrue($event->exists() && $unused->exists());
     }
 }

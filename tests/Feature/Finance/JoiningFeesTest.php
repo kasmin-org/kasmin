@@ -34,7 +34,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Joining fee in yearly instalments and the fee of the year of joining (V18).
+ * Joining fee in yearly instalments and the fee of the year of joining.
  */
 class JoiningFeesTest extends TestCase
 {
@@ -49,12 +49,16 @@ class JoiningFeesTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->type = MembershipType::query()->create(['name' => 'Member', 'pays_fee' => true, 'fee_cents' => 6000]);
+        // The joining fee is invoiced at once by the automation "Joining fee invoice". These tests check the yearly
+        // run, which charges an instalment that is not invoiced yet (e.g. with that automation switched off); the invoice at
+        // once is tested in MembershipFeeIntervalsTest.
+        Automation::query()->where('key', 'joining_fee_invoices')->update(['active' => false]);
     }
 
     private function member(string $first, string $startsOn): Membership
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1980-01-01', 'locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org', 'is_primary' => true]);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1980-01-01']);
+        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org']);
 
         return Memberships::add($person, $this->type->fresh() ?? $this->type, $startsOn);
     }
@@ -111,7 +115,7 @@ class JoiningFeesTest extends TestCase
     {
         $lifetime = MembershipType::query()->create(['name' => 'Lifetime', 'pays_fee' => true, 'fee_cents' => 0, 'joining_fee_cents' => 50000]);
         $tennis = MembershipType::query()->create(['name' => 'Tennis', 'pays_fee' => true, 'fee_cents' => 8000]);
-        $person = Person::factory()->create(['first_name' => 'Kai', 'last_name' => 'Example', 'birth_date' => '1980-01-01', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Kai', 'last_name' => 'Example', 'birth_date' => '1980-01-01']);
         Memberships::add($person, $lifetime, '2027-01-01');
         Memberships::add($person, $tennis, '2027-01-15');
         $this->assertSame([['joining_fee', 50000], [null, 8000]], array_map(fn (array $l) => [$l[0], $l[1]], $this->yearlyRun(2027)));
@@ -221,8 +225,8 @@ class JoiningFeesTest extends TestCase
         $this->assertSame([[null, 6000, 'Membership fee 2027 – Camper Example'], ['joining_fee', 10000, 'Joining fee – Camper Example']], $this->yearlyRun(2027));
         InvoiceLine::query()->whereNull('kind')->delete(); // as if only the joining fee had been invoiced
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 45000]);
-        $event->installments()->create(['key' => 'fee', 'label' => ['en' => 'Fee'], 'kind' => 'member', 'membership_type_id' => $this->type->id, 'sort' => 0, 'discounts_apply' => false]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40, 'price_cents' => 45000]);
+        $event->installments()->create(['key' => 'fee', 'label' => 'Fee', 'kind' => 'member', 'membership_type_id' => $this->type->id, 'sort' => 0, 'discounts_apply' => false]);
         $p = Participation::query()->create(['event_id' => $event->id, 'person_id' => $membership->person_id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
         $event = Event::query()->with('installments', 'roles', 'prices')->findOrFail($event->id);
         $lines = app(Billing::class)->lines($event, $event->installments->firstWhere('key', 'fee') ?? throw new RuntimeException, collect([$p]), 'en');
@@ -236,12 +240,15 @@ class JoiningFeesTest extends TestCase
         $membership = $person->memberships()->create(['membership_type_id' => $this->type->id, 'starts_on' => '2015-01-01', 'joining_fee_cents' => 0]);
         $this->assertSame(0, $membership->fresh()?->joining_fee_cents);
         $free = MembershipType::query()->create(['name' => 'Honorary', 'pays_fee' => false, 'joining_fee_cents' => 5000]);
-        $this->assertSame(0, Memberships::add($person, $free, '2027-01-01')->joining_fee_cents, 'a type without fees charges no joining fee');
+        // The joining fee has its own switch, independent of the membership fee.
+        $this->assertSame(0, Memberships::add($person, $free, '2027-01-01')->joining_fee_cents, 'a change of the type owes none');
+        $new = Person::factory()->create(['first_name' => 'New', 'last_name' => 'Example']);
+        $this->assertSame(5000, Memberships::add($new, $free, '2027-01-01')->joining_fee_cents, 'a type without membership fee can charge a joining fee');
     }
 
     public function test_the_fees_of_children_are_on_the_invoice_of_their_legal_guardian(): void
     {
-        // Robin is the legal guardian of Kim, Alex of Sam: each pays for its child (P38 with V18).
+        // Robin is the legal guardian of Kim, Alex of Sam: each pays for its child.
         $this->type->update(['joining_fee_cents' => 10000]);
         $alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1980-01-01', 'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna']);
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1981-01-01', 'street' => 'Side street 2', 'postal_code' => '8010', 'city' => 'Graz']);
@@ -273,7 +280,7 @@ class JoiningFeesTest extends TestCase
         $user = self::loginAddress($person->id, 'ada@example.org');
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         Livewire::test(ManageMembershipTypes::class)->callTableAction('edit', $this->type, data: [
             'first_year' => 'cutoff', 'first_year_from' => '1.7.', 'first_year_percent' => 50, 'joining_fee_cents' => '2500.00', 'joining_fee_installments' => 3,

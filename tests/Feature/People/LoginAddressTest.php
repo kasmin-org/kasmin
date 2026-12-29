@@ -11,7 +11,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * The address a person logs in with cannot be removed in the person form (it would lock the person out).
+ * The confirmed address a person logs in with cannot be removed in the person form (it would lock the person out).
  */
 class LoginAddressTest extends TestCase
 {
@@ -25,16 +25,15 @@ class LoginAddressTest extends TestCase
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->actingAs(self::loginAddress($admin->id, 'admin@example.org'));
 
-        $person = Person::factory()->create(['locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org', 'is_primary' => true]);
+        $person = Person::factory()->create();
         self::loginAddress($person->id, 'kim@example.org');
 
         Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])
-            ->set('data.contactPoints', [])
+            ->set('data.email', '')
             ->call('save')
-            ->assertHasFormErrors(['contactPoints']);
+            ->assertHasFormErrors(['email']);
         $this->assertSame(1, $person->contactPoints()->count());
 
-        $this->withSession(['two_factor_passed' => true])->get('/admin/settings/organisation')->assertOk()->assertSeeHtml('data-settings-search');
+        $this->get('/admin/settings/organisation')->assertOk()->assertSeeHtml('data-settings-search');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Groups\RelationManagers;
 
+use App\Filament\Support\PersonPicker;
 use App\Filament\Support\WaitlistActions;
 use App\Models\Group;
 use App\Models\GroupWaitlistEntry;
@@ -11,10 +12,10 @@ use App\Support\Events\RegistrationException;
 use App\Support\Events\Waitlist;
 use App\Support\LocalTime;
 use App\Support\People\GroupWaitlist;
+use App\Support\Schema\Tables;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -26,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * Waitlist of a group (WL01–WL03).
+ * Waitlist of a group.
  *
  * @phpstan-import-type Place from Waitlist
  */
@@ -76,7 +77,7 @@ class WaitlistRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->description(fn () => __('events.waitlist_order').' '.Waitlist::text(Waitlist::criteria($this->group()->waitlist_order)).' · '.__('events.places_left', ['count' => app(GroupWaitlist::class)->free($this->group()) ?? '∞']))
+            ->description(fn () => __('events.waitlist_rule').' '.__('events.places_left', ['count' => app(GroupWaitlist::class)->free($this->group()) ?? '∞']))
             ->modifyQueryUsing(function (Builder $query) {
                 $query->whereIn('status', GroupWaitlistEntry::ACTIVE);
                 $bindings = [];
@@ -85,7 +86,7 @@ class WaitlistRelationManager extends RelationManager
                     $bindings[] = $i + 1;
                 }
                 if ($bindings !== []) { // offers first, then the order of the rules
-                    $query->orderByRaw('CASE'.str_repeat(' WHEN group_waitlist_entries.id = ? THEN ?', count($this->places())).' ELSE 0 END', $bindings);
+                    $query->orderByRaw(Tables::sql('CASE'.str_repeat(' WHEN {group_waitlist_entries.id} = ? THEN ?', count($this->places())).' ELSE 0 END'), $bindings);
                 }
 
                 return $query;
@@ -94,17 +95,14 @@ class WaitlistRelationManager extends RelationManager
                 TextColumn::make('position')->label('#')->state(fn (GroupWaitlistEntry $record) => $this->places()[$record->id]['position'] ?? '–'),
                 TextColumn::make('person.last_name')->label(__('admin.person.singular'))->formatStateUsing(fn (GroupWaitlistEntry $record) => $record->person?->fullName()),
                 TextColumn::make('status')->label(__('admin.event.status'))->badge()
-                    ->state(fn (GroupWaitlistEntry $record) => $record->status === 'offered' ? __('events.offered_until', ['date' => $record->offer_expires_at?->isoFormat('L') ?? '–']) : ($record->skipped_at !== null ? __('events.waitlist_skipped') : __('events.status.waitlist')))
-                    ->tooltip(fn (GroupWaitlistEntry $record) => $record->skip_reason),
-                TextColumn::make('why')->label(__('events.waitlist_why'))->state(fn (GroupWaitlistEntry $record) => WaitlistActions::score($this->places()[$record->id] ?? null))->description(fn (GroupWaitlistEntry $record) => $record->waitlist_note)->wrap(),
+                    ->state(fn (GroupWaitlistEntry $record) => $record->status === 'offered' ? __('events.offered_until', ['date' => $record->offer_expires_at?->isoFormat('L') ?? '–']) : __('events.status.waitlist')),
+                TextColumn::make('why')->label(__('events.waitlist_why'))->state(fn (GroupWaitlistEntry $record) => $record->priority ? __('events.waitlist_priority') : null)->description(fn (GroupWaitlistEntry $record) => $record->waitlist_note)->wrap(),
                 TextColumn::make('listed_at')->label(__('admin.event.registered_at'))->dateTime(),
             ])
             ->headerActions([
                 Action::make('add')->label(__('admin.group.add'))->icon('heroicon-o-plus')->visible(fn () => self::mayEdit())
                     ->schema([
-                        Select::make('person_id')->label(__('admin.person.singular'))->searchable()->required()
-                            ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
-                            ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
+                        PersonPicker::make('person_id')->label(__('admin.person.singular'))->required(),
                         TextInput::make('note')->label(__('events.waitlist_note'))->maxLength(250)->helperText(__('events.waitlist_note_hint')),
                     ])
                     ->action(function (array $data) {

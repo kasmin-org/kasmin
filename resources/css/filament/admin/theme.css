@@ -1,5 +1,6 @@
 /* Admin theme: Filament's styles plus the utility classes used in Kasmin's own admin views. */
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import '../../suggestions.css';
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../app/Livewire/**/*';
@@ -7,7 +8,7 @@
 @source '../../../views/livewire/**/*';
 
 /*
- * 02d: the top bar fits on every common screen width without scrolling. From 1024 px (where the areas move into the
+ * The top bar fits on every common screen width without scrolling. From 1024 px (where the areas move into the
  * bar) up to 1439 px the search field is a button that opens it as an overlay; the field stays in the page, visually
  * hidden, so Ctrl+K / Cmd+K and the Tab key still reach it and open it.
  */
@@ -50,7 +51,7 @@
 }
 
 /*
- * 02d: a tighter navigation on the left on computers, so that the pages of an area fit on a laptop screen
+ * A tighter navigation on the left on computers, so that the pages of an area fit on a laptop screen
  * (1366 × 768) without a scroll bar. Only an area with more pages than fit (e.g. Accounting) still scrolls.
  */
 @media (width >= 64rem) {
@@ -69,7 +70,22 @@
 }
 
 /*
- * Feedback round 02e: the searchable select (resources/views/components/combobox.blade.php) of the filters on the admin
+ * A plain field (select, input, textarea) of our own pages – lists, reports, backups … – framed like the fields of the forms: 3:1 (WCAG 1.4.11).
+ */
+.kasmin-input {
+    max-width: 100%;
+    padding: 0.4rem 0.6rem;
+    background: var(--color-white, #fff);
+    border: 1px solid var(--kasmin-field);
+    border-radius: 0.5rem;
+}
+
+.dark .kasmin-input {
+    background: rgb(255 255 255 / 0.05);
+}
+
+/*
+ * The searchable select (resources/views/components/combobox.blade.php) of the filters on the admin
  * pages built with Blade. The list opens under the field, scrolls, and is as wide as the field on a phone.
  */
 .kasmin-combobox {
@@ -125,4 +141,1003 @@
 .kasmin-combobox-empty {
     padding: 0.45rem 0.6rem;
     opacity: 0.7;
+}
+
+/*
+ * "Print" on a list (e.g. the bookings) prints the table as shown – without the menu, the top bar, the buttons, the
+ * tabs and the search and filter bar; the open lists of several accounts stay open.
+ */
+@media print {
+    .fi-sidebar,
+    .fi-topbar,
+    .fi-header-actions-ctn,
+    .fi-page-header-main-ctn .fi-ac,
+    [data-finance-tabs],
+    [data-guide-button],
+    .fi-ta-header-toolbar,
+    .fi-ta-actions,
+    .fi-pagination {
+        display: none !important;
+    }
+
+    .fi-main-ctn,
+    .fi-main {
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: none !important;
+    }
+}
+
+/*
+ * The floating "Save" (filament/floating-save.blade.php) – bottom right, above the content, clear of the safe area
+ * of phones; it moves along while scrolling.
+ */
+.kasmin-floating-save {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    z-index: 30;
+    max-width: calc(100vw - 2rem);
+}
+
+/* A locked switch looks locked – pale and grey, so that "on" or "off" is not mistaken for something one can change. */
+.fi-toggle:disabled,
+.fi-toggle[disabled] {
+    opacity: 0.45;
+    filter: grayscale(1);
+}
+
+/*
+ * Lists, phones, accessibility. Explained in docs/administration/dashboard.md.
+ */
+
+/* The number at the filter button only while filters are on (ListDefaults sets data-active-filters). */
+[data-active-filters='0'] .fi-icon-btn-badge-ctn {
+    display: none;
+}
+
+/* The menu of the bulk actions is 24 rem wide (ListDefaults); an entry wraps instead of being cut off. */
+.fi-ta-header-toolbar .fi-dropdown-list-item-label {
+    white-space: normal;
+}
+
+/*
+ * The colours of the admin area that are not a shade of "primary" (AdminPanelProvider) – the same
+ * values as --color-kasmin-focus and --color-kasmin-field of resources/css/app.css. The focus ring #0b3d10 has 12.4:1 against
+ * white; in the dark mode the ring is primary-400 (#4fae58, 7:1 on gray-900).
+ */
+:root {
+    --kasmin-focus: #0b3d10;
+    --kasmin-field: #6f7a70;
+}
+
+.dark {
+    --kasmin-focus: var(--primary-400);
+}
+
+/*
+ * One focus ring for the keyboard on links, buttons, menus, tabs, check boxes and fields – 3 px in the focus colour
+ * with a gap of 2 px (as in the portal, the public forms and the installer). Links, buttons: only :focus-visible, a click with
+ * the mouse shows no ring; a field shows it while one types in it (its frame turns green as before).
+ */
+:is(a, button, summary, [role='button'], [role='tab'], [role='menuitem'], [role='option'], [tabindex]:not([tabindex='-1']), input[type='checkbox'], input[type='radio']):focus-visible {
+    outline: 3px solid var(--kasmin-focus) !important;
+    outline-offset: 2px !important;
+}
+
+.fi-input-wrp:not(.fi-disabled):focus-within:not(:has(.fi-input-wrp-actions :focus)) {
+    outline: 3px solid var(--kasmin-focus);
+    outline-offset: 2px;
+}
+
+/*
+ * The frame of a field, a check box and a radio button has 3:1 against white (WCAG 1.4.11; Filament's gray-950/10 has
+ * about 1.3:1): #6f7a70, 4.5:1. Only in the light mode, and not while the field has the focus or is marked wrong.
+ */
+:root:not(.dark) .fi-input-wrp:not(.fi-invalid):not(.fi-disabled):not(:focus-within),
+:root:not(.dark) :is(.fi-checkbox-input, .fi-radio-input):not(:checked):not(:disabled):not(.fi-invalid) {
+    --tw-ring-color: var(--kasmin-field);
+}
+
+/* Placeholders readable – gray-500 on white (about 4.8:1), gray-400 on the dark background, instead of about 2.6:1. */
+.fi-body input::placeholder,
+.fi-body textarea::placeholder,
+.fi-body .fi-select-input-placeholder {
+    color: var(--color-gray-500);
+    opacity: 1;
+}
+
+.dark .fi-body input::placeholder,
+.dark .fi-body textarea::placeholder,
+.dark .fi-body .fi-select-input-placeholder {
+    color: var(--color-gray-400);
+}
+
+/* The cross that empties a select with a search is 16 px; the area to click is 24 px (WCAG 2.2, 2.5.8), on a phone 44 px. */
+.fi-select-input .fi-select-input-value-remove-btn {
+    width: 1.5rem;
+    height: 1.5rem;
+    inset-inline-end: 1.75rem;
+    mask-size: 1rem;
+}
+
+/*
+ * On a phone (below 768 px) everything to tap is at least 44 × 44 px: buttons, icon buttons (menu, bell, user menu, the
+ * actions of a row), entries of the menu on the left and of drop-down menus, tabs, pages; check boxes 22 px.
+ */
+@media (width < 48rem) {
+    .fi-btn,
+    .fi-icon-btn,
+    .fi-link,
+    .fi-dropdown-list-item,
+    .fi-sidebar-item-btn,
+    .fi-sidebar-group-btn,
+    .fi-tabs-item,
+    .fi-pagination-item-btn,
+    .fi-user-menu-trigger,
+    .fi-topbar-open-sidebar-btn,
+    .fi-topbar-close-sidebar-btn {
+        min-height: 2.75rem;
+    }
+
+    .fi-icon-btn,
+    .fi-user-menu-trigger,
+    .fi-topbar-open-sidebar-btn,
+    .fi-topbar-close-sidebar-btn {
+        min-width: 2.75rem;
+        justify-content: center;
+    }
+
+    .fi-checkbox-input {
+        width: 1.375rem;
+        height: 1.375rem;
+    }
+
+    .fi-select-input .fi-select-input-value-remove-btn {
+        width: 2.75rem;
+        height: 2.75rem;
+        inset-inline-end: 1.125rem;
+    }
+
+    /* A link in a cell (a clickable row, the number of an invoice) is at least as high as a finger. */
+    .fi-ta-cell a.fi-ta-col,
+    .fi-ta-cell a.fi-ta-text-item {
+        min-height: 2.75rem;
+    }
+
+    /* A long badge in a list wraps instead of pushing the list sideways (e.g. the type of a membership). */
+    .fi-ta-cell .fi-badge {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        text-align: start;
+        justify-content: flex-start;
+    }
+
+    /* A button of a row that the row itself repeats (the row opens the record) is left out on a phone. */
+    .kasmin-phone-hidden {
+        display: none;
+    }
+
+    /* The tabs below a record are a select list (RelationTabsAsSelect); the row of tabs only from 768 px on. */
+    .kasmin-relation-tabs > .fi-tabs {
+        display: none;
+    }
+}
+
+/* The date field – a text to type into, the calendar button at its end, the time next to it (views/vendor/filament-forms). */
+.kasmin-date {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.kasmin-date-problem {
+    flex: 1 0 100%;
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--danger-600);
+}
+
+.dark .kasmin-date-problem {
+    color: var(--danger-400);
+}
+
+.kasmin-date-day {
+    flex: 1 1 8rem;
+    min-width: 8rem;
+    position: relative;
+}
+
+.kasmin-date-time {
+    flex: 0 0 6rem;
+}
+
+.kasmin-date .fi-input {
+    font-variant-numeric: tabular-nums;
+}
+
+.kasmin-date-day .fi-input {
+    padding-inline-end: 2.75rem;
+}
+
+.kasmin-date-button {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 2.75rem;
+    display: grid;
+    place-items: center;
+    color: var(--gray-500);
+    border-radius: 0.5rem;
+}
+
+.kasmin-date-button:hover {
+    color: var(--gray-700);
+}
+
+.dark .kasmin-date-button:hover {
+    color: var(--gray-200);
+}
+
+.kasmin-date-button .fi-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+/* The calendar of the device opens from this field; it stays invisible itself (showPicker() needs one that is not hidden). */
+.kasmin-date-calendar {
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: 0;
+    width: 2.75rem;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Rules in blocks (RuleEditor): a rule is one row with the bin at its end; only a block has a heading. */
+.kasmin-rules .fi-fo-repeater-item:not(:has(> .fi-fo-repeater-item-header > .fi-fo-repeater-item-header-label)) {
+    position: relative;
+}
+
+.kasmin-rules .fi-fo-repeater-item-header:not(:has(> .fi-fo-repeater-item-header-label)) {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 0;
+    z-index: 1;
+    border: 0;
+    background: none;
+}
+
+.kasmin-rules .fi-fo-repeater-item:not(:has(> .fi-fo-repeater-item-header > .fi-fo-repeater-item-header-label)) > .fi-fo-repeater-item-content {
+    border-top: 0;
+    padding-inline-end: 3rem;
+}
+
+.kasmin-rules .kasmin-rules .fi-fo-repeater-item {
+    background: var(--gray-50);
+}
+
+.dark .kasmin-rules .kasmin-rules .fi-fo-repeater-item {
+    background: transparent;
+}
+
+/*
+ * The choices of a field (ChoicesEditor): a table where there is room for it. Below its width (Filament changes at the same 36rem) a choice
+ * is two lines instead of five: handle, label and bin, then the two check boxes side by side.
+ */
+.kasmin-choices > table > thead > tr > th:nth-of-type(2) {
+    text-align: start;
+}
+
+/* In the table Filament takes the labels away with display: none, and with them the name of every field for a screen reader. */
+@container (width >= 36rem) {
+    .kasmin-choices > table > tbody > tr > td .fi-fo-field-label-content {
+        display: block;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+@container (width < 36rem) {
+    .kasmin-choices > table > tbody > tr {
+        grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0 0.5rem;
+        padding: 0.5rem;
+    }
+
+    .kasmin-choices > table > tbody > tr > td:nth-of-type(2) {
+        grid-column: 2 / 4;
+    }
+
+    .kasmin-choices > table > tbody > tr > td:nth-of-type(3) {
+        grid-area: 2 / 1 / auto / 3;
+    }
+
+    .kasmin-choices > table > tbody > tr > td:nth-of-type(4) {
+        grid-area: 2 / 3 / auto / 5;
+    }
+
+    .kasmin-choices > table > tbody > tr > td:nth-of-type(5) {
+        grid-area: 1 / 4;
+    }
+
+    .kasmin-choices > table > tbody > tr > td:nth-of-type(n + 3) .fi-fo-field-label {
+        min-height: 2.75rem;
+        align-items: center;
+        font-weight: 400;
+    }
+
+    /* The heading says "Choices"; the label of the field stays for screen readers. */
+    .kasmin-choices > table > tbody > tr > td:nth-of-type(2) .fi-fo-field-label-col {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+/* The tree of the groups: a name is indented by its level, less on a phone; the groups above it stand before it in a search. */
+.kasmin-group {
+    display: flex;
+    align-items: center;
+    padding-inline-start: calc(var(--level, 0) * 0.75rem);
+}
+
+@media (min-width: 48rem) {
+    .kasmin-group {
+        padding-inline-start: calc(var(--level, 0) * 1.5rem);
+    }
+}
+
+.kasmin-group-toggle {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-inline-end: 0.25rem;
+}
+
+.kasmin-group-path {
+    color: var(--gray-500);
+}
+
+.dark .kasmin-group-path {
+    color: var(--gray-400);
+}
+
+/* Text in a colour with a meaning, and grey notes, in our own views: readable on the light and on the dark background (at least
+   4.5:1, WCAG 2.2 AA). A colour next to a background of its own (the panels with a warning) stays as it is in both. */
+:root {
+    --kasmin-bad: #b91c1c;
+    --kasmin-warn: #b45309;
+    --kasmin-good: #15803d;
+    --kasmin-muted: #4b5563;
+}
+
+.dark {
+    --kasmin-bad: #f87171;
+    --kasmin-warn: #fbbf24;
+    --kasmin-good: #4ade80;
+    --kasmin-muted: #a1a1aa;
+}
+
+.dark .text-gray-500 {
+    color: var(--kasmin-muted);
+}
+
+/*
+ * The dashboard: blocks on a grid of twelve columns from 1024 px on, one column in reading order below. resources/js/dashboard.js gives every
+ * block its place (--x, --y, --w, --h); until it has, and without it, the rows grow with their content.
+ */
+.kasmin-dashboard-area + .kasmin-dashboard-area {
+    margin-top: 0.5rem;
+}
+
+.kasmin-area-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.75rem;
+
+    & h2 {
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    & p {
+        font-size: 0.875rem;
+        color: var(--kasmin-muted);
+    }
+}
+
+.kasmin-area-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+.kasmin-area-empty {
+    padding: 1.5rem;
+    border: 1px dashed var(--kasmin-field);
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    text-align: center;
+    color: var(--kasmin-muted);
+}
+
+.kasmin-arranging {
+    position: sticky;
+    top: 4.5rem;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.625rem 1rem;
+    border: 1px solid var(--primary-300);
+    border-radius: 0.75rem;
+    background: var(--primary-50);
+    color: var(--primary-900);
+    font-size: 0.875rem;
+}
+
+.dark .kasmin-arranging {
+    border-color: var(--primary-700);
+    background: var(--primary-950);
+    color: var(--primary-100);
+}
+
+.kasmin-grid {
+    --row: 1.5; /* rem; the script reads it */
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    position: relative;
+}
+
+.kasmin-block {
+    min-width: 0;
+    border: 1px solid var(--color-gray-200);
+    border-radius: 0.75rem;
+    background: var(--color-white);
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+.dark .kasmin-block {
+    border-color: var(--color-gray-700);
+    background: var(--color-gray-900);
+}
+
+.kasmin-block-inner {
+    display: flex;
+    flex-direction: column;
+
+    & > header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        padding: 0.5rem 1rem 0;
+
+        & h3 {
+            flex: 1;
+            min-width: 0;
+            font-weight: 600;
+            font-size: 0.9375rem;
+            overflow-wrap: anywhere;
+        }
+    }
+}
+
+.kasmin-block-sign {
+    flex-shrink: 0;
+    color: var(--primary-600);
+}
+
+.dark .kasmin-block-sign {
+    color: var(--primary-400);
+}
+
+.kasmin-block-body,
+.kasmin-block-inner > .kasmin-block-none {
+    padding: 0.25rem 1rem 1rem;
+    overflow-wrap: anywhere;
+}
+
+.kasmin-block-body a:not(.fi-btn) {
+    color: var(--primary-700);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+:where(.dark) .kasmin-block-body a:not(.fi-btn) {
+    color: var(--primary-300);
+}
+
+.kasmin-only-narrow {
+    display: block;
+}
+
+.kasmin-only-wide,
+.kasmin-resize,
+.kasmin-target {
+    display: none;
+}
+
+.kasmin-grip,
+.kasmin-block-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: 0.5rem;
+    color: var(--kasmin-muted);
+
+    &:hover {
+        background: rgb(128 128 128 / 0.15);
+    }
+}
+
+[data-changing] > .kasmin-block {
+    border-style: dashed;
+    border-color: var(--kasmin-field);
+}
+
+[data-changing] .kasmin-block-body {
+    opacity: 0.75;
+}
+
+@media (width < 64rem) {
+    .kasmin-grip {
+        display: none; /* one column: the menu moves a block up and down */
+    }
+}
+
+@media (width >= 64rem) {
+    .kasmin-grid {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        grid-auto-rows: minmax(calc(var(--row) * 1rem), auto);
+    }
+
+    .kasmin-grid[data-placed] {
+        grid-auto-rows: calc(var(--row) * 1rem);
+    }
+
+    .kasmin-block,
+    .kasmin-target {
+        grid-column: var(--x) / span var(--w);
+        grid-row: var(--y) / span var(--h);
+    }
+
+    .kasmin-block {
+        position: relative;
+    }
+
+    .kasmin-block:not([data-fit]) .kasmin-block-inner {
+        height: 100%;
+    }
+
+    /* A height of its own: what does not fit scrolls inside, below the heading. */
+    .kasmin-block:not([data-fit]) .kasmin-block-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .kasmin-only-wide {
+        display: block;
+    }
+
+    span.kasmin-only-wide {
+        display: inline;
+    }
+
+    .kasmin-only-narrow {
+        display: none;
+    }
+
+    .kasmin-grip,
+    .kasmin-block-icon {
+        min-width: 2rem;
+        min-height: 2rem;
+    }
+
+    .kasmin-grip {
+        margin-inline-start: -0.5rem;
+        cursor: grab;
+        touch-action: none;
+    }
+
+    .kasmin-resize {
+        position: absolute;
+        inset-block-end: 0;
+        inset-inline-end: 0;
+        display: block;
+        width: 1.75rem;
+        height: 1.75rem;
+        cursor: nwse-resize;
+        touch-action: none;
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset-block-end: 0.35rem;
+            inset-inline-end: 0.35rem;
+            width: 0.7rem;
+            height: 0.7rem;
+            border: solid var(--kasmin-field);
+            border-width: 0 3px 3px 0;
+            border-end-end-radius: 0.3rem;
+        }
+    }
+
+    .kasmin-block[data-moving] {
+        z-index: 20;
+        box-shadow: 0 10px 25px rgb(0 0 0 / 0.2);
+        cursor: grabbing;
+        user-select: none;
+    }
+
+    .kasmin-target {
+        display: block;
+        border-radius: 0.75rem;
+        background: var(--primary-200);
+        opacity: 0.5;
+    }
+}
+
+@media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
+    .kasmin-block[data-moving] {
+        rotate: 0.4deg;
+    }
+}
+
+/* What the blocks show. */
+.kasmin-block-none,
+.kasmin-block-small,
+.kasmin-block small {
+    color: var(--kasmin-muted);
+}
+
+.kasmin-block-small,
+.kasmin-block small {
+    font-size: 0.8125rem;
+}
+
+.kasmin-rows {
+    & > li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0 1rem;
+        padding: 0.3rem 0;
+        border-top: 1px solid rgb(128 128 128 / 0.18);
+
+        &:first-child {
+            border-top: 0;
+        }
+
+        & > span:nth-child(2) {
+            margin-inline-start: auto;
+            text-align: end;
+        }
+
+        & > small {
+            flex-basis: 100%;
+        }
+
+        &[data-today] {
+            font-weight: 600;
+        }
+
+        &[data-warning] {
+            font-weight: 600;
+
+            & > span {
+                display: flex;
+                gap: 0.5rem;
+                margin: 0;
+                text-align: start;
+            }
+
+            &,
+            & a {
+                color: var(--kasmin-bad);
+            }
+        }
+
+        &[data-bad],
+        &[data-bad] a {
+            color: var(--kasmin-bad);
+        }
+
+        & > strong {
+            color: var(--kasmin-warn);
+        }
+    }
+
+    & + .kasmin-block-small {
+        margin-top: 0.4rem;
+    }
+}
+
+.kasmin-events {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 1rem;
+
+    & > article {
+        padding: 0.75rem 1rem;
+        border-radius: 0.5rem;
+        background: rgb(128 128 128 / 0.08);
+    }
+
+    & dl {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem 1rem;
+        margin: 0.5rem 0;
+    }
+
+    & dt {
+        color: var(--kasmin-muted);
+    }
+
+    & dd {
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    & h5 {
+        margin: 0.75rem 0 0.15rem;
+        font-weight: 600;
+    }
+}
+
+.kasmin-event-bus {
+    margin-top: 0.75rem;
+    padding: 0.5rem;
+    border-radius: 0.5rem;
+    background: rgb(128 128 128 / 0.12);
+
+    &[data-over] {
+        background: #fde2e2;
+        color: #7f1d1d;
+        font-weight: 600;
+    }
+}
+
+.kasmin-count {
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.kasmin-note {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--kasmin-field);
+    border-radius: 0.5rem;
+    background: var(--primary-50);
+    color: inherit;
+    field-sizing: content;
+    min-height: 8rem;
+    resize: none;
+}
+
+.dark .kasmin-note {
+    background: rgb(255 255 255 / 0.05);
+}
+
+.kasmin-note-newer {
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--kasmin-warn);
+    border-radius: 0.5rem;
+
+    & blockquote {
+        margin: 0.35rem 0 0.5rem;
+        padding-inline-start: 0.6rem;
+        border-inline-start: 3px solid var(--kasmin-field);
+        white-space: pre-line;
+    }
+}
+
+.kasmin-todos {
+    & li,
+    & label,
+    & .kasmin-todo-state {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+    }
+
+    & label,
+    & .kasmin-todo-state {
+        flex: 1;
+        padding: 0.35rem 0;
+        cursor: pointer;
+    }
+
+    & .kasmin-todo-state {
+        cursor: auto;
+    }
+
+    & input {
+        margin-top: 0.15rem;
+    }
+
+    & [data-done] {
+        color: var(--kasmin-muted);
+        text-decoration: line-through;
+    }
+}
+
+.kasmin-todo-new {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+
+    & input {
+        flex: 1;
+        min-width: 0;
+        color: inherit;
+    }
+}
+
+.dark .kasmin-todo-new input {
+    background: rgb(255 255 255 / 0.05);
+}
+
+.kasmin-block-link {
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+    text-decoration: underline;
+    color: var(--kasmin-muted);
+}
+
+.kasmin-links a {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0;
+}
+
+.kasmin-block-text {
+    & h2 {
+        font-size: 1.125rem;
+        font-weight: 600;
+    }
+
+    & h3 {
+        font-weight: 600;
+    }
+
+    & > * + * {
+        margin-top: 0.5rem;
+    }
+
+    & ul {
+        list-style: disc;
+        padding-inline-start: 1.25rem;
+    }
+
+    & ol {
+        list-style: decimal;
+        padding-inline-start: 1.25rem;
+    }
+
+    & blockquote {
+        padding-inline-start: 0.75rem;
+        border-inline-start: 3px solid var(--kasmin-field);
+    }
+}
+
+.kasmin-block-loading {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.4rem 0;
+
+    & i {
+        height: 0.8rem;
+        border-radius: 0.4rem;
+        background: rgb(128 128 128 / 0.2);
+    }
+
+    & i:nth-child(3) {
+        width: 85%;
+    }
+
+    & i:last-child {
+        width: 60%;
+    }
+}
+
+.kasmin-choose {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 0.5rem;
+
+    & button {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        width: 100%;
+        height: 100%;
+        padding: 0.75rem;
+        border: 1px solid var(--color-gray-200);
+        border-radius: 0.75rem;
+        text-align: start;
+        font-size: 0.875rem;
+
+        &:hover:not(:disabled) {
+            border-color: var(--primary-600);
+            background: var(--primary-50);
+        }
+
+        &:disabled {
+            opacity: 0.65;
+        }
+
+        & > svg {
+            color: var(--primary-600);
+        }
+
+        & strong,
+        & span > span {
+            display: block;
+        }
+
+        & span > span {
+            color: var(--kasmin-muted);
+        }
+    }
+}
+
+.dark .kasmin-choose button {
+    border-color: var(--color-gray-700);
+
+    &:hover:not(:disabled) {
+        background: rgb(255 255 255 / 0.05);
+    }
+}
+
+@media (width < 48rem) {
+    .kasmin-todos label,
+    .kasmin-links a {
+        min-height: 2.75rem;
+        align-items: center;
+    }
+
+    .kasmin-todos input {
+        width: 1.35rem;
+        height: 1.35rem;
+        margin-top: 0;
+    }
+
+    .kasmin-block-link,
+    .kasmin-todo-new .fi-btn {
+        min-height: 2.75rem;
+    }
 }

@@ -34,9 +34,6 @@ class FixedAsset extends BaseModel
 {
     use Auditable;
 
-    /** How the acquisition is in the books: from a supplier invoice, typed in by Kasmin from the form, or booked otherwise. */
-    public const ACQUISITIONS = ['invoice', 'booking', 'existing'];
-
     protected $guarded = ['id'];
 
     protected function casts(): array

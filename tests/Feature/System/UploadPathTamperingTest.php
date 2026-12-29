@@ -7,7 +7,6 @@ use App\Filament\Pages\OrganisationSettingsPage;
 use App\Filament\Resources\ArchivedInvoices\Pages\ListArchivedInvoices;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\ExpenseClaims\Pages\ManageExpenseClaims;
-use App\Filament\Resources\Forms\Pages\ListForms;
 use App\Filament\Resources\Mailings\Pages\CreateMailing;
 use App\Filament\Resources\MailTemplates\Pages\EditMailTemplate;
 use App\Filament\Resources\Payments\Pages\ListPayments;
@@ -22,8 +21,8 @@ use App\Support\Files\StoredFiles;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailException;
-use App\Support\Mail\MailImages;
 use App\Support\Mail\Sender;
+use App\Support\Organisation\Logo;
 use App\Support\Settings;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
@@ -35,10 +34,11 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Security review of the uploads (12/2026): the browser sends the path of a stored file of an upload field (Livewire state).
+ * The browser sends the path of a stored file of an upload field (Livewire state).
  * A changed path, e.g. to a backup on the same private disk, must never be saved, previewed with a signed address, served,
  * mailed, read by an import or deleted. Every upload field goes through the same check (App\Filament\Support\Uploads), and
  * what reads or deletes a stored file checks it again (App\Support\Files\StoredFiles).
@@ -46,6 +46,7 @@ use Tests\TestCase;
 class UploadPathTamperingTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private const string BACKUP = 'backups/kasmin-daily-20271201-020000.sql.gz';
 
@@ -63,10 +64,10 @@ class UploadPathTamperingTest extends TestCase
     private function login(string $role): Person
     {
         auth()->forgetUser();
-        $person = Person::factory()->create(['first_name' => 'Team', 'last_name' => ucfirst($role), 'birth_date' => '1990-01-01', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Team', 'last_name' => ucfirst($role), 'birth_date' => '1990-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
         $person = self::loginAddress($person->id, uniqid().'@example.org');
-        $this->actingAs($person)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($person);
 
         return $person;
     }
@@ -74,7 +75,7 @@ class UploadPathTamperingTest extends TestCase
     private function event(): Event
     {
         $event = Event::query()->create(['title' => 'Summer camp', 'status' => 'open', 'public_page' => true, 'starts_at' => now()->addDays(30), 'ends_at' => now()->addDays(37)]);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 10]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 10]);
 
         return $event;
     }
@@ -102,7 +103,7 @@ class UploadPathTamperingTest extends TestCase
 
     public function test_the_preview_of_an_upload_gives_no_address_of_another_file_of_the_server(): void
     {
-        $this->login('camp_leader');
+        $this->login('leader');
         $event = $this->event();
         $page = Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->set('data.image_path', ['x' => self::BACKUP]);
         $this->assertSame(['x' => null], $this->previews($page, 'data.image_path'), 'no signed address of the backup');
@@ -138,7 +139,7 @@ class UploadPathTamperingTest extends TestCase
 
     public function test_an_event_document_cannot_point_to_another_file_and_deleting_it_deletes_no_other_file(): void
     {
-        $this->login('camp_leader');
+        $this->login('leader');
         $event = $this->event();
         Storage::disk('local')->put(EventDocument::DIRECTORY.'/packing.pdf', '%PDF');
         $document = $event->documents()->create(['title' => 'Packing list', 'visibility' => 'public', 'path' => EventDocument::DIRECTORY.'/packing.pdf']);
@@ -159,7 +160,7 @@ class UploadPathTamperingTest extends TestCase
     public function test_a_mail_attachment_cannot_point_to_another_file_and_no_mail_carries_one(): void
     {
         $person = $this->login('board');
-        $template = MailTemplate::query()->create(['key' => 'own_note', 'category' => 'newsletter', 'audience' => 'guardians', 'name' => 'Own note', 'is_standard' => false]);
+        $template = MailTemplate::query()->create(['key' => 'own_note', 'audience' => 'guardians', 'name' => 'Own note', 'is_standard' => false]);
         $template->setContent('Note', '<p>Hello</p>');
         Livewire::test(EditMailTemplate::class, ['record' => $template->id])->set('data.attachments', ['x' => self::BACKUP])->call('save')->assertHasFormErrors(['attachments']);
         $this->assertSame([], (array) $template->refresh()->attachments);
@@ -170,13 +171,13 @@ class UploadPathTamperingTest extends TestCase
         $mail = app(Composer::class)->queue($template, $person);
         $this->assertNotNull($mail);
         $this->expectException(MailException::class); // a mail never goes out without the file it promises, nor with another one
-        app(Sender::class)->build($mail, null, null);
+        app(Sender::class)->build($mail, null);
     }
 
     public function test_the_imports_read_and_delete_only_their_own_upload(): void
     {
         $this->login('board');
-        Livewire::test(ImportPeoplePage::class)->set('data.type', 'file')->set('data.source', 'club')->set('data.file', ['x' => self::BACKUP])->call('read');
+        Livewire::test(ImportPeoplePage::class)->set('data.type', 'file')->set('data.file', ['x' => self::BACKUP])->call('read');
         $this->backupIsThere();
 
         $this->login('treasurer');
@@ -203,23 +204,20 @@ class UploadPathTamperingTest extends TestCase
         $this->assertTrue(SupplierInvoiceResource::receiptUpload()->shouldPreventFilePathTampering());
     }
 
-    public function test_the_logo_of_the_mails_names_only_an_uploaded_image_and_the_form_import_only_an_upload(): void
+    public function test_the_logo_names_only_an_uploaded_image(): void
     {
         $this->login('administrator');
-        $page = Livewire::test(OrganisationSettingsPage::class)->set('data.mail_logo', ['x' => self::BACKUP]);
-        $this->assertSame(['x' => null], $this->previews($page, 'data.mail_logo'));
-        $page->call('save')->assertHasFormErrors(['mail_logo']);
-        $this->assertSame('', (string) Settings::get('mail_logo'));
+        $page = Livewire::test(OrganisationSettingsPage::class)->set('data.logo', ['x' => self::BACKUP]);
+        $this->assertSame(['x' => null], $this->previews($page, 'data.logo'));
+        $page->call('save')->assertHasFormErrors(['logo']);
+        $this->assertSame('', (string) Settings::get(Logo::SETTING));
 
         // The logo saved stays valid when the page is saved again.
-        $logo = MailImages::DIRECTORY.'/'.str_repeat('b', 32).'.png';
+        $logo = Logo::DIRECTORY.'/'.str_repeat('b', 32).'.png';
         Storage::disk('local')->put($logo, 'png');
-        Settings::set('mail_logo', $logo);
+        Settings::set(Logo::SETTING, $logo);
         Livewire::test(OrganisationSettingsPage::class)->call('save')->assertHasNoFormErrors();
-        $this->assertSame($logo, Settings::get('mail_logo'));
-
-        $page = Livewire::test(ListForms::class)->mountAction('import')->fillForm(['file' => ['x' => self::BACKUP]]);
-        $page->callMountedAction()->assertHasFormErrors(['file']);
+        $this->assertSame($logo, Settings::get(Logo::SETTING));
     }
 
     public function test_a_new_upload_is_saved_and_stays_valid_when_saved_again(): void
@@ -240,7 +238,7 @@ class UploadPathTamperingTest extends TestCase
         Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->call('save')->assertHasNoFormErrors(); // opened again
         $this->assertSame([$image, $document->path], [$event->refresh()->image_path, $event->documents()->sole()->path]);
 
-        $template = MailTemplate::query()->create(['key' => 'own_note', 'category' => 'newsletter', 'audience' => 'guardians', 'name' => 'Own note', 'is_standard' => false]);
+        $template = MailTemplate::query()->create(['key' => 'own_note', 'audience' => 'guardians', 'name' => 'Own note', 'is_standard' => false]);
         $template->setContent('Note', '<p>Hello</p>');
         $page = Livewire::test(EditMailTemplate::class, ['record' => $template->id])
             ->set('data.attachments', UploadedFile::fake()->create('list.pdf', 10, 'application/pdf'))->call('save')->assertHasNoFormErrors();

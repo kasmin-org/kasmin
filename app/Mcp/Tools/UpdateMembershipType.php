@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Mcp\ApiTool;
+use App\Support\Api\Fields\MembershipTypeFields;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
@@ -11,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('update_membership_type')]
-#[Description('Changes the name, whether the type pays a fee, the yearly fee, the income account and cost centre the fee is booked on, the joining fee, the fee of the year of joining, what the type is valid for (a calendar year or the duration of an event) and the text of the consent of a membership type.')]
+#[Description('Changes the name, whether the type pays a fee, the yearly fee, the income account and cost centre the fee is booked on, the joining fee, the fee of the year of joining, the fee interval with when its invoices are made and the payment terms, after how many days an unpaid fee ends the membership and the text of the consent of a membership type.')]
 class UpdateMembershipType extends ApiTool
 {
     public const ENDPOINT = ['PATCH', '/membership-types/{type}'];
@@ -32,18 +33,6 @@ class UpdateMembershipType extends ApiTool
     {
         return [
             'type' => $schema->string()->description('id or exact name of the membership type, see list_membership_types')->required(),
-            'name' => $schema->string()->description('new name, unique among the membership types'),
-            'pays_fee' => $schema->boolean()->description('whether members of this type pay the yearly fee'),
-            'fee' => $schema->number()->description('yearly fee in the invoice currency'),
-            'revenue_account' => $schema->string()->description('income account the fees are booked on: id or exact name (empty: membership fees)'),
-            'cost_center' => $schema->string()->description('cost centre the fees are booked on, also as an instalment of an event: id or exact name (empty: the one of the event)'),
-            'joining_fee' => $schema->number()->description('joining fee new memberships of this type owe, charged with the yearly membership fees; 0 = none'),
-            'joining_fee_installments' => $schema->integer()->description('in how many yearly runs the joining fee is charged (1–20, default 1)'),
-            'first_year' => $schema->string()->enum(['full', 'cutoff', 'monthly'])->description('fee in the year of joining: full; cutoff = first_year_percent from the day first_year_from; monthly = the months from the month of joining'),
-            'first_year_from' => $schema->string()->description('for cutoff: day of the year MM-DD, e.g. 07-01'),
-            'first_year_percent' => $schema->integer()->description('for cutoff: share in percent, e.g. 50'),
-            'validity' => $schema->string()->enum(['year', 'event'])->description('year: a calendar year (default, the yearly run of the fees); event: the duration of an event – people become members when they register in a role that names the type, never in the yearly run, no joining fee; fixed once the type has memberships'),
-            'consent_text' => $schema->string()->description('for validity event: the text people consent to when they register; empty = the standard text'),
-        ];
+        ] + MembershipTypeFields::mcp($schema, create: false);
     }
 }

@@ -6,20 +6,25 @@ use App\Filament\Resources\EventSeries\Pages\CreateEventSeries;
 use App\Filament\Resources\EventSeries\Pages\EditEventSeries;
 use App\Filament\Resources\EventSeries\Pages\ListEventSeries;
 use App\Filament\Resources\EventSeries\Schemas\EventSeriesForm;
+use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventSeries;
+use App\Models\JournalEntry;
+use App\Models\JournalLine;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ExpenseClaims;
+use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -29,6 +34,7 @@ use Tests\TestCase;
 class EventSeriesCostCentersTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $admin;
 
@@ -38,7 +44,7 @@ class EventSeriesCostCentersTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
         Settings::set('use_cost_centers', '1');
@@ -46,15 +52,15 @@ class EventSeriesCostCentersTest extends TestCase
 
     public function test_a_new_series_gets_a_cost_centre_with_its_name_active_in_the_open_periods(): void
     {
-        $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $this->actingAs($this->admin);
         Livewire::test(CreateEventSeries::class)->assertFormSet(['cost_center_id' => EventSeriesForm::NEW])
             ->fillForm(['name' => 'Summer camp'])->call('create')->assertHasNoFormErrors();
         $series = EventSeries::query()->where('name', 'Summer camp')->sole();
         $center = CostCenter::query()->where('name', 'Summer camp')->sole();
         $this->assertSame($center->id, $series->cost_center_id);
         $this->assertTrue($center->carries);
-        $this->assertTrue($period->costCenters()->whereKey($center->id)->exists(), 'active in the open periods');
+        $this->assertTrue($center->active);
 
         // An event of the series books on it: there is no cost centre per event.
         $event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-07-01 10:00', 'ends_at' => '2027-07-08 16:00', 'event_series_id' => $series->id]);
@@ -78,7 +84,7 @@ class EventSeriesCostCentersTest extends TestCase
 
     public function test_without_cost_centres_or_without_accounting_the_field_is_hidden_and_nothing_is_created(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Settings::set('use_cost_centers', '0');
         Livewire::test(CreateEventSeries::class)->assertFormFieldHidden('cost_center_id')->fillForm(['name' => 'Summer camp'])->call('create')->assertHasNoFormErrors();
         Settings::set('use_cost_centers', '1');
@@ -90,7 +96,7 @@ class EventSeriesCostCentersTest extends TestCase
 
     public function test_a_series_whose_events_book_on_its_cost_centre_is_deleted_only_with_the_dialog(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(CreateEventSeries::class)->fillForm(['name' => 'Hiking'])->call('create')->assertHasNoFormErrors();
         Livewire::test(CreateEventSeries::class)->fillForm(['name' => 'Empty'])->call('create')->assertHasNoFormErrors();
         Livewire::test(CreateEventSeries::class)->fillForm(['name' => 'Walks'])->call('create')->assertHasNoFormErrors();
@@ -105,12 +111,37 @@ class EventSeriesCostCentersTest extends TestCase
         $this->assertThrows(fn () => $hiking->delete(), AccountingException::class, 'move them to another series first');
         $this->assertSame($hiking->cost_center_id, $event->refresh()->costCenterId());
 
-        // Q45 (0.42): the dialog asks where the events go – no series (the standard cost centre, preselected) or another series.
+        // The dialog asks where the events go – no series (the standard cost centre, preselected) or another series.
         Livewire::test(EditEventSeries::class, ['record' => $hiking->id])->assertActionVisible('delete')
             ->mountAction('delete')->assertActionDataSet(['into' => null])
             ->setActionData(['into' => $walks->id])->callMountedAction()->assertHasNoActionErrors();
         $this->assertFalse(EventSeries::query()->whereKey($hiking->id)->exists());
         $this->assertSame([$walks->id, $walks->cost_center_id], [$event->refresh()->event_series_id, $event->costCenterId()]);
+    }
+
+    public function test_a_new_cost_centre_of_a_series_counts_from_now_on_and_moves_nothing(): void
+    {
+        // The series "Hiking" booked 61.70 for material on "General" while it had no cost centre. It gets "Hiking" (form),
+        // later the series is deleted: the booking stays on "General" each time, and no booking is added.
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $this->travelTo('2027-06-01 10:00');
+        $series = EventSeries::query()->create(['name' => 'Hiking']);
+        $event = Event::query()->create(['title' => 'Hike 2027', 'starts_at' => '2027-05-01 10:00', 'ends_at' => '2027-05-02 16:00', 'event_series_id' => $series->id]);
+        $material = Account::query()->where('name', 'Material')->firstOrFail();
+        app(Journal::class)->post(['date' => '2027-05-03', 'text' => 'Craft material'], [
+            ['account' => $material, 'debit' => 6170, 'event' => $event], ['account' => 'bank', 'credit' => 6170]]);
+        $on = fn (CostCenter $center): int => (int) JournalLine::query()->where('account_id', $material->id)->where('cost_center_id', $center->id)->sum('debit_cents');
+        $general = CostCenter::default();
+
+        $this->actingAs($this->admin);
+        Livewire::test(EditEventSeries::class, ['record' => $series->getRouteKey()])->fillForm(['cost_center_id' => EventSeriesForm::NEW])->call('save')->assertHasNoFormErrors();
+        $hiking = CostCenter::query()->where('name', 'Hiking')->sole();
+        $this->assertSame($hiking->id, $event->refresh()->costCenterId(), 'the next booking of the event goes on it');
+        $this->assertSame([6170, 0, 1], [$on($general), $on($hiking), JournalEntry::query()->count()]);
+
+        Livewire::test(EditEventSeries::class, ['record' => $series->getRouteKey()])->mountAction('delete')->callMountedAction()->assertHasNoActionErrors();
+        $this->assertNull($event->refresh()->event_series_id);
+        $this->assertSame([6170, 0, 1], [$on($general), $on($hiking), JournalEntry::query()->count()]);
     }
 
     public function test_rest_and_mcp_create_the_cost_centre_or_use_the_one_named(): void

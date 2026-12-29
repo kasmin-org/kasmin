@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Support\Install;
+
+/**
+ * What a camp for children needs on top of a club with children (ChildrenDefaults): the whole health form
+ * (vaccinations, with whom a child is insured, swimming), the event role of junior counsellors, and the event
+ * type of a camp with roles by age, a deposit and the discount for siblings. Made by the template "camp", and by "Create camp content"
+ * in the global settings.
+ *
+ * Idempotent like ChildrenDefaults: a form that is there already only gets the fields it lacks, also when it has answers.
+ *
+ * @phpstan-import-type Created from ChildrenDefaults
+ */
+class CampDefaults
+{
+    /** @return Created what was created */
+    public function install(string $locale): array
+    {
+        return Defaults::inLanguage($locale, function () use ($locale): array {
+            $created = app(ChildrenDefaults::class)->install($locale, camp: true);
+            if (! ChildrenDefaults::hasTemplateWith('junior_counsellor')) {
+                app(EventTemplateDefaults::class)->installCamp($locale !== 'en');
+                $created['event_templates']++;
+            }
+
+            return $created;
+        });
+    }
+}

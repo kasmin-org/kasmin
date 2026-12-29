@@ -3,6 +3,7 @@
 namespace App\Support\Auth;
 
 use App\Models\Person;
+use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\System\SystemNotifications;
@@ -10,8 +11,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
- * Every login of a person with an administrative role is reported to all administrators by mail (LG02). It replaces the
- * second factor and cannot be switched off.
+ * Every login of a person with an administrative role is reported to all administrators by mail. It cannot
+ * be switched off.
  */
 class AdminLoginNotice
 {
@@ -24,7 +25,7 @@ class AdminLoginNotice
         }
         $sent = 0;
         foreach ($this->notifications->administrators() as $admin) {
-            $locale = $admin->locale;
+            $locale = Language::current();
             $rows = [
                 'who' => $person->fullName().' ('.$person->loginEmail().')',
                 'when' => LocalTime::now()->settings(['locale' => $locale])->isoFormat('LLLL').' ('.LocalTime::timezone().')',

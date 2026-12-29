@@ -8,7 +8,7 @@ use App\Support\Mail\Placeholders;
 use Carbon\CarbonInterface;
 
 /**
- * Writes events as an iCalendar feed (RFC 5545) for calendar programs to subscribe to (V14). Times are written in UTC, so
+ * Writes events as an iCalendar feed (RFC 5545) for calendar programs to subscribe to. Times are written in UTC, so
  * every program shows them right in its own time zone; X-WR-TIMEZONE names the time zone of the settings for programs that
  * show the feed in it. Each event has a stable UID (its id), so a moved or cancelled date updates the entry in the
  * calendar instead of adding a new one; a cancelled event is STATUS:CANCELLED.
@@ -40,7 +40,6 @@ final class ICal
     {
         $event = $entry->event;
         $description = array_filter([
-            $entry->note,
             ($organiser = Organisers::name($event)) !== null ? __('calendar.organiser.label').': '.$organiser : null,
             $event->status === 'cancelled' ? (string) __('events.event_status.cancelled') : null,
             (string) $event->getAttribute('description'),
@@ -48,12 +47,12 @@ final class ICal
         ], fn (?string $part) => $part !== null && trim($part) !== '');
         $lines = [
             'BEGIN:VEVENT',
-            'UID:'.$event->public_id.($entry->uidSuffix !== '' ? '-'.$entry->uidSuffix : '').'@'.$host,
+            'UID:'.$event->public_id.'@'.$host,
             'DTSTAMP:'.self::utc($event->updated_at ?? now()),
             'DTSTART:'.self::utc($event->starts_at),
             'DTEND:'.self::utc($event->ends_at->gt($event->starts_at) ? $event->ends_at : $event->starts_at->copy()->addHour()),
             'SUMMARY:'.self::text($entry->summary),
-            'STATUS:'.($event->status === 'cancelled' ? 'CANCELLED' : ($entry->tentative ? 'TENTATIVE' : 'CONFIRMED')),
+            'STATUS:'.($event->status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED'),
         ];
         $place = implode(', ', array_filter([(string) $event->getAttribute('location'), (string) $event->getAttribute('address')], fn (string $p) => trim($p) !== ''));
         if ($place !== '') {

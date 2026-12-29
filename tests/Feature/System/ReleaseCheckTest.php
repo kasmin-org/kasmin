@@ -18,19 +18,18 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Mockery;
 use Tests\TestCase;
 
 /**
- * 0.47.1 (confirmed design after review 0.46.2 / 9B): an installation asks GitHub sparingly – also after a failure (before, a
+ * 0.47.1: an installation asks GitHub sparingly – also after a failure (before, a
  * failure was not kept, and a host whose shared IP address had used up the 60 requests an hour asked every minute) –, reads
  * GitHub's limit headers and waits until the reset, counts its requests of 24 hours for the system status, and "Check for
  * updates" asks once more, also counted and never while the limit lasts. 0.47.2 (confirmed design): the cron job asks once a
  * day, a few minutes before the time of the automatic update (05:00 for new installations), with an offset per installation;
- * a failure once more that day. The update hook always asks (review 0.47.1 / 8B).
+ * a failure once more that day. The update hook always asks.
  */
 class ReleaseCheckTest extends TestCase
 {
@@ -132,7 +131,7 @@ class ReleaseCheckTest extends TestCase
 
     private function admin(): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
 
         return self::loginAddress($person->id, 'admin@example.org');
@@ -228,22 +227,12 @@ class ReleaseCheckTest extends TestCase
         $this->assertTrue($slot->between(Carbon::parse('2027-03-01 23:45'), Carbon::parse('2027-03-01 23:59')), $slot->format('Y-m-d H:i').' for the update at 00:05 on 2 March');
     }
 
-    public function test_new_installations_update_at_five_and_existing_ones_keep_four(): void
+    public function test_updates_run_at_five_or_at_the_time_chosen(): void
     {
         Settings::flush();
-        $this->assertSame([5, 0], AutoUpdate::timeOfDay(), 'the default for new installations (0.47.2)');
-        $migration = require base_path('database/migrations/2027_12_10_000100_keep_the_update_time_of_existing_installations.php');
-        $migration->up(); // a new installation: no schema version recorded yet
-        Settings::flush();
-        $this->assertNull(DB::table('system_meta')->where('key', 'auto_update_time')->value('value'));
-        DB::table('system_meta')->insert(['key' => 'schema_version', 'value' => '0.47.1', 'created_at' => now(), 'updated_at' => now()]);
-        $migration->up(); // an existing installation that never chose a time
-        Settings::flush();
-        $this->assertSame([4, 0], AutoUpdate::timeOfDay());
+        $this->assertSame([5, 0], AutoUpdate::timeOfDay(), 'the default');
         Settings::set('auto_update_time', '23:15');
-        $migration->up();
-        Settings::flush();
-        $this->assertSame([23, 15], AutoUpdate::timeOfDay(), 'a chosen time stays');
+        $this->assertSame([23, 15], AutoUpdate::timeOfDay());
         Settings::set('auto_update_time', 'nonsense');
         $this->assertSame([5, 0], AutoUpdate::timeOfDay());
 
@@ -254,79 +243,9 @@ class ReleaseCheckTest extends TestCase
             ->assertSee('A few minutes before, Kasmin asks GitHub once a day for new versions – also when automatic updates are switched off.');
     }
 
-    /** 0.48 (review 0.47.2 / 1B): the 04:00 that 0.47.2 stored for installations that never chose a time becomes 05:00. */
-    public function test_the_stored_four_oclock_of_0_47_2_moves_to_five_but_a_chosen_time_stays(): void
-    {
-        $old = require base_path('database/migrations/2027_12_10_000100_keep_the_update_time_of_existing_installations.php');
-        $new = require base_path('database/migrations/2027_12_20_000100_move_the_never_chosen_update_time_to_five.php');
-        $time = fn () => DB::table('system_meta')->where('key', 'auto_update_time')->value('value');
-        $schema = function (string $version, Carbon $at): void {
-            DB::table('system_meta')->updateOrInsert(['key' => 'schema_version'], ['value' => $version, 'updated_at' => $at, 'created_at' => $at]);
-        };
-        $this->travelTo('2027-12-01 10:00');
-        DB::table('system_meta')->where('key', 'auto_update_time')->delete();
-
-        // 1. Upgraded to 0.47.2 on 1 December (its migration, then the recorded version), to 0.48 two weeks later.
-        $schema('0.47.1', now()->subMonth());
-        $old->up();
-        $this->travel(20)->seconds();
-        $schema('0.47.2', now());
-        $this->travelTo('2027-12-15 10:00');
-        $new->up();
-        $this->assertSame('05:00', $time());
-
-        // 2. The same, but an administrator saved the settings (04:00) after the upgrade: chosen, stays.
-        DB::table('system_meta')->where('key', 'auto_update_time')->delete();
-        $this->travelTo('2027-12-01 10:00');
-        $old->up();
-        $schema('0.47.2', now());
-        $this->travelTo('2027-12-03 09:00');
-        Settings::set('auto_update_time', '04:00');
-        $this->travelTo('2027-12-15 10:00');
-        $new->up();
-        $this->assertSame('04:00', $time());
-
-        // 2b. Review before 0.48: also when the administrator saved the settings (04:00) a minute after that upgrade.
-        DB::table('system_meta')->where('key', 'auto_update_time')->delete();
-        $this->travelTo('2027-12-01 10:00');
-        $old->up();
-        $this->travel(5)->seconds();
-        $schema('0.47.2', now());
-        $this->travel(1)->minutes();
-        Settings::set('auto_update_time', '04:00');
-        $this->travelTo('2027-12-15 10:00');
-        $new->up();
-        $this->assertSame('04:00', $time(), 'saved after the version was recorded: chosen');
-
-        // 3. From 0.47.1 straight to 0.48: the migration of 0.47.2 wrote the row seconds before, in the same run.
-        DB::table('system_meta')->where('key', 'auto_update_time')->delete();
-        $schema('0.47.1', now()->subMonth());
-        $old->up();
-        $this->travel(3)->seconds();
-        $new->up();
-        $this->assertSame('05:00', $time());
-
-        // 4. From 0.47.1, where an administrator had saved 04:00 before (0.47.2 left the row alone): stays.
-        Settings::set('auto_update_time', '04:00');
-        $this->travel(2)->hours();
-        $old->up();
-        $new->up();
-        $this->assertSame('04:00', $time());
-
-        // 5. Another time stays; a new installation has no row.
-        Settings::set('auto_update_time', '23:15');
-        $new->up();
-        $this->assertSame('23:15', $time());
-        DB::table('system_meta')->whereIn('key', ['auto_update_time', 'schema_version'])->delete();
-        $new->up();
-        $this->assertNull($time());
-        Settings::flush();
-        $this->assertSame([5, 0], AutoUpdate::timeOfDay());
-    }
-
     public function test_the_update_hook_always_asks_github_and_only_its_limit_stops_it(): void
     {
-        // Review 0.47.1 / 8B: before, the hook asked at most once a minute – a check of the cron job in the minute before
+        // Before, the hook asked at most once a minute – a check of the cron job in the minute before
         // hid a release published right then ("Nothing newer to install").
         config(['kasmin.hook_token' => $this->token]);
         $headers = ['Authorization' => 'Bearer '.$this->token];
@@ -360,7 +279,7 @@ class ReleaseCheckTest extends TestCase
             ->assertJsonPath('github', 'GitHub rate limit reached until '.$reset->toIso8601String().'; the list of the last check was used.');
         $this->assertSame(4, $this->requests());
 
-        // 0.48 (review 0.47.2 / 6B): every other failed check is named as well.
+        // 0.48: every other failed check is named as well.
         $this->travelTo($reset->copy()->addMinute());
         $this->answer = [500, []];
         $this->postJson('/system/hooks/update', [], $headers)->assertOk()->assertJson(['updated' => false])
@@ -383,7 +302,7 @@ class ReleaseCheckTest extends TestCase
         $this->assertSame(1, $this->requests());
         $check = $this->githubCheck();
         $this->assertSame('warning', $check['status']);
-        // The next check of the cron job: after the reset, and its retry not before an hour (review before 0.47.1, 0.47.2).
+        // The next check of the cron job: after the reset, and its retry not before an hour (0.47.2).
         $this->assertStringContainsString('GitHub limit reached (IP address shared with other customers of the hoster), next check at '.SystemUpdate::time(now()->addHour()).'.', (string) $check['detail']);
         $this->assertStringContainsString('1 request in the last 24 hours.', (string) $check['detail']);
         app()->setLocale('de');
@@ -436,7 +355,7 @@ class ReleaseCheckTest extends TestCase
 
     public function test_a_check_by_hand_counts_as_the_nightly_one_only_after_its_time(): void
     {
-        // As upgrading.md says (review before 0.47.2: it said "counts as the check of that night" without "after"): an answered
+        // As upgrading.md says (it said "counts as the check of that night" without "after"): an answered
         // check by hand in the evening does not replace the check right before the automatic update.
         $this->actingAs($this->admin());
         $this->cronRun();
@@ -462,7 +381,7 @@ class ReleaseCheckTest extends TestCase
 
     public function test_an_answer_that_is_no_list_keeps_the_last_list(): void
     {
-        // Review after 0.47.1: a proxy or captive portal of the hoster answering 200 with HTML or {} emptied the stored list.
+        // A proxy or captive portal of the hoster answering 200 with HTML or {} emptied the stored list.
         $releases = app(Releases::class);
         $this->assertTrue($releases->check());
         $this->assertSame('1.1.0', $this->latestVersion());
@@ -477,7 +396,7 @@ class ReleaseCheckTest extends TestCase
 
     public function test_a_wrong_clock_or_a_reset_far_away_never_stops_the_checks_for_long(): void
     {
-        // Review before 0.47.1: GitHub's window is one hour. A reset days away (the clock of the server is wrong) waited days.
+        // GitHub's window is one hour. A reset days away (the clock of the server is wrong) waited days.
         $this->answer = [403, ['X-RateLimit-Remaining' => '0', 'X-RateLimit-Reset' => (string) now()->addDays(30)->getTimestamp()]];
         $releases = app(Releases::class);
         $this->assertFalse($releases->check());

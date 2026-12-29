@@ -1,4 +1,4 @@
-# Kasmin: the domain points to this folder (docs/admin/installation.md). Every request is passed to public/ inside –
+# Kasmin: the domain points to this folder (docs/installation/overview.md). Every request is passed to public/ inside –
 # no address contains "/public", nothing else is delivered – and hidden files such as .env are refused. Without
 # mod_rewrite everything is refused (Apache 2.4 and 2.2). Pointing the domain to public/ itself works as well.
 # kasmin-managed: an update replaces this file as long as this line is in it.

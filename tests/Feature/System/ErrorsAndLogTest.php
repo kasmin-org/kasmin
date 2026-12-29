@@ -12,6 +12,7 @@ use App\Support\Accounting\DocumentBookings;
 use App\Support\Install\Defaults;
 use App\Support\System\DatabaseErrors;
 use App\Support\System\SystemStatus;
+use Illuminate\Database\DeadlockException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
@@ -23,7 +24,7 @@ use Tests\TestCase;
 use Throwable;
 
 /**
- * P08 and P20 (0.46.2): database errors are logged without the values of the query, the log of a production installation
+ * Database errors are logged without the values of the query, the log of a production installation
  * rotates daily at level warning, and the system status warns about error details (APP_DEBUG) in production.
  */
 class ErrorsAndLogTest extends TestCase
@@ -95,7 +96,7 @@ class ErrorsAndLogTest extends TestCase
     }
 
     /**
-     * Review of 0.46.2: MariaDB and MySQL repeat a value without escaping its quotes – "Duplicate entry 'o'brien…' for key
+     * MariaDB and MySQL repeat a value without escaping its quotes – "Duplicate entry 'o'brien…' for key
      * 'PRIMARY'" – and the masking of quoted texts alone logged "brien.secret@example.org". Shortened values (the server
      * cuts them) and keys of several columns ("7-o'brien") are masked as a whole, too.
      */
@@ -129,7 +130,7 @@ class ErrorsAndLogTest extends TestCase
     }
 
     /**
-     * Review after 0.46.2: a booking that fails on a database error put the message of the error – the SQL with its values
+     * A booking that fails on a database error put the message of the error – the SQL with its values
      * – into the system notification, which is also sent by mail (digest), and the log named the payer. The notification
      * now gives a technical reason only, the log the kind and id of the document and the error without values.
      */
@@ -147,7 +148,7 @@ class ErrorsAndLogTest extends TestCase
         }
         $this->assertStringContainsString('A technical error occurred', $notice->text('message', 'en'));
         $this->assertStringContainsString('Ein technischer Fehler ist aufgetreten', $notice->text('message', 'de'));
-        // 0.47.1 (review 0.46.2 / 11B): kind and date of the document, no name – it is also mailed in the digest.
+        // 0.47.1: kind and date of the document, no name – it is also mailed in the digest.
         $this->assertStringContainsString('Kasmin could not book the payment of 01.03.2027 in the accounting', $notice->text('message', 'en'));
         $this->assertStringContainsString('Kasmin konnte die Zahlung vom 01.03.2027 nicht', $notice->text('message', 'de'));
         foreach (['de', 'en'] as $locale) {
@@ -162,9 +163,42 @@ class ErrorsAndLogTest extends TestCase
         $this->assertStringContainsString('Accounting: payment id 7 could not be booked: Database error (SQLSTATE', $log);
     }
 
+    /**
+     * A deadlock or a locked database inside a nested transaction reaches Kasmin as a DeadlockException that repeats the
+     * message of the query, values included: the text of a failed booking (shown on the page of the periods, kept with the
+     * run) and its line in the log name no value then either.
+     */
+    public function test_a_failed_booking_names_no_values_when_the_database_was_locked(): void
+    {
+        $query = $this->failingQuery();
+        $locked = new DeadlockException($query->getMessage(), 0, $query);
+        $this->assertStringContainsString(self::SECRET, $locked->getMessage());
+        $this->assertStringNotContainsString(self::SECRET, DatabaseErrors::describe($locked));
+        $this->assertStringNotContainsString('Robin Secret', DatabaseErrors::describe($locked));
+        $this->assertStringStartsWith('Database error (SQLSTATE', DatabaseErrors::describe($locked));
+        $this->assertSame('Import failed (caused by: '.DatabaseErrors::describe($query).')', DatabaseErrors::describe(new \RuntimeException('Import failed', 0, $query)));
+        $this->assertSame('Nothing of the database', DatabaseErrors::describe(new \RuntimeException('Nothing of the database')));
+
+        $bookings = app(DocumentBookings::class);
+        $messages = $this->logged(fn () => (fn () => $this->safely(['payment', ['date' => '01.03.2027', 'payer' => 'Pat Payer'], 'payment id 7'], fn () => throw $locked))->call($bookings));
+        $log = implode("\n", array_map(fn (MessageLogged $m) => $m->message.' '.json_encode($m->context), $messages));
+        $this->assertStringNotContainsString(self::SECRET, $log.' '.implode(' ', $bookings->failures));
+        $this->assertStringNotContainsString('Robin Secret', $log.' '.implode(' ', $bookings->failures));
+        $this->assertStringContainsString('Accounting: payment id 7 could not be booked: Database error (SQLSTATE', $log);
+    }
+
+    public function test_a_lock_in_the_database_is_told_from_an_error_of_what_was_written(): void
+    {
+        $this->assertTrue(DatabaseErrors::busy(new PDOException('SQLSTATE[HY000]: General error: 5 database is locked')));
+        $this->assertTrue(DatabaseErrors::busy(new \RuntimeException('Booking failed', 0, new DeadlockException('SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction'))));
+        $this->assertTrue(DatabaseErrors::busy(new PDOException('SQLSTATE[HY000]: General error: 1205 Lock wait timeout exceeded; try restarting transaction')));
+        $this->assertFalse(DatabaseErrors::busy($this->failingQuery()));
+        $this->assertFalse(DatabaseErrors::busy(new AccountingException('No period')));
+    }
+
     public function test_a_failed_expense_claim_is_named_by_number_and_date_without_the_person_or_the_purpose(): void
     {
-        // 0.47.1 (review 0.46.2 / 11B): the purpose is free text and may name people as well.
+        // 0.47.1: the purpose is free text and may name people as well.
         $person = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Secret']);
         $claim = (new ExpenseClaim)->forceFill(['id' => 42, 'purpose' => 'Train for Kim Krause', 'date' => '2027-03-01'])->setRelation('person', $person);
         $bookings = app(DocumentBookings::class);
@@ -183,7 +217,7 @@ class ErrorsAndLogTest extends TestCase
     }
 
     /**
-     * Review after 0.46.2: a database error inside a template reaches the handler wrapped – Laravel turns it into a
+     * A database error inside a template reaches the handler wrapped – Laravel turns it into a
      * ViewException whose message repeats the SQL with its values (and Livewire, jobs and other code wrap exceptions,
      * too). Every exception that has a QueryException in its chain is logged without the values.
      */
@@ -273,7 +307,7 @@ class ErrorsAndLogTest extends TestCase
         config(['app.debug' => true, 'app.url' => 'http://localhost']);
         $this->assertArrayNotHasKey('debug', $keys(), 'on this computer, not in production');
 
-        config(['app.url' => 'https://camp.example.org']);
+        config(['app.url' => 'https://club.example.org']);
         $this->assertSame('error', $keys()['debug'] ?? null, 'reachable from outside: a copied .env.example says local (an error since 0.47.1)');
 
         $this->app['env'] = 'production';
@@ -296,8 +330,8 @@ class ErrorsAndLogTest extends TestCase
 
     public function test_error_details_in_production_raise_a_system_notification_that_is_mailed_once(): void
     {
-        // 0.47.1 (review 0.46.2 / 2B): a red error in the status and a notification for the administrators.
-        $admin = Person::factory()->create(['locale' => 'en']);
+        // 0.47.1: a red error in the status and a notification for the administrators.
+        $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         self::loginAddress($admin->id, 'admin@example.org');
         $this->app['env'] = 'production';

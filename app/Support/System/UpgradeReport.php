@@ -5,7 +5,7 @@ namespace App\Support\System;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What a migration changed in the data, for the report of the update (package 07): the output of kasmin:upgrade (the
+ * What a migration changed in the data, for the report of the update: the output of kasmin:upgrade (the
  * upgrade page shows it), the page that ends a self-update and the mail of an automatic update.
  *
  * A migration stores its counts (add(), with the query builder: the models may be newer than the tables); kasmin:upgrade

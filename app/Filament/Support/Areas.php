@@ -10,7 +10,7 @@ use Filament\Resources\Pages\Page as ResourcePage;
 use Filament\Resources\Resource;
 
 /**
- * The five areas of the admin interface (B11): People, Events, Communication, Accounting and Administration. The bar
+ * The five areas of the admin interface: People, Events, Communication, Accounting and Administration. The bar
  * at the top switches the area, the navigation on the left shows only the pages of the chosen area. This is the one
  * place where every page is put into an area, a group within it and an order.
  */
@@ -25,7 +25,7 @@ final class Areas
     ];
 
     /** Groups within the areas, in this order after the pages without a group. */
-    public const array GROUPS = ['people_care', 'forms', 'automations', 'event_templates', 'finance_settings', 'system'];
+    public const array GROUPS = ['people_care', 'forms', 'automations', 'event_templates', 'system'];
 
     /** @var array<class-string, array{0: string, 1: string|null, 2: int}> class => [area, group, sort] */
     public const array ITEMS = [
@@ -36,48 +36,45 @@ final class Areas
         Pages\DuplicatesPage::class => ['people', 'people_care', 10],
         Pages\ImportPeoplePage::class => ['people', 'people_care', 20],
         Resources\ImportBatches\ImportBatchResource::class => ['people', 'people_care', 30],
+        Resources\Forms\FormResource::class => ['people', 'forms', 10],
+        Resources\PublicForms\PublicFormResource::class => ['people', 'forms', 20],
+        Resources\PublicSubmissions\PublicSubmissionResource::class => ['people', 'forms', 30],
 
         Resources\Events\EventResource::class => ['events', null, 10],
         Resources\EventSeries\EventSeriesResource::class => ['events', null, 20],
-        Pages\SeasonWizardPage::class => ['events', null, 30],
-        Pages\EventListsPage::class => ['events', null, 40],
         Pages\CalendarPage::class => ['events', null, 45],
         Pages\StatisticsPage::class => ['events', null, 50],
-        Resources\Forms\FormResource::class => ['events', 'forms', 10],
-        Resources\PublicForms\PublicFormResource::class => ['events', 'forms', 20],
-        Resources\PublicSubmissions\PublicSubmissionResource::class => ['events', 'forms', 30],
-        Resources\Automations\AutomationResource::class => ['events', 'automations', 10],
-        Resources\AutomationRuns\AutomationRunResource::class => ['events', 'automations', 20],
         Resources\EventTemplates\EventTemplateResource::class => ['events', 'event_templates', 10],
 
         Resources\Mailings\MailingResource::class => ['communication', null, 10],
         Resources\MailTemplates\MailTemplateResource::class => ['communication', null, 20],
         Resources\OutgoingMails\OutgoingMailResource::class => ['communication', null, 30],
+        Resources\HeldMails\HeldMailResource::class => ['communication', null, 33],
         Resources\Letters\LetterResource::class => ['communication', null, 35],
         Resources\BadAddresses\BadAddressResource::class => ['communication', null, 40],
-        Resources\Consents\ConsentResource::class => ['communication', null, 50],
         Pages\NewsletterSettingsPage::class => ['communication', null, 60],
 
-        Resources\Invoices\InvoiceResource::class => ['finance', null, 10],
-        Resources\Payments\PaymentResource::class => ['finance', null, 20],
-        Resources\OutgoingPayments\OutgoingPaymentResource::class => ['finance', null, 25],
-        Resources\Refunds\RefundResource::class => ['finance', null, 30],
-        Resources\ArchivedInvoices\ArchivedInvoiceResource::class => ['finance', null, 40],
-        Resources\JournalEntries\JournalEntryResource::class => ['finance', null, 50],
+        // The area Accounting has its own menu of ten sections with tabs (FinanceMenu); here only which pages belong to it.
+        Resources\Accounts\AccountResource::class => ['finance', null, 10],
+        Pages\OpeningBalancePage::class => ['finance', null, 15],
+        Pages\AccountingReportsPage::class => ['finance', null, 20],
+        Resources\JournalEntries\JournalEntryResource::class => ['finance', null, 30],
+        Resources\SupplierInvoices\SupplierInvoiceResource::class => ['finance', null, 31],
+        Resources\FixedAssets\FixedAssetResource::class => ['finance', null, 32],
+        Pages\DeferralsPage::class => ['finance', null, 33],
+        Resources\Invoices\InvoiceResource::class => ['finance', null, 40],
+        Resources\Refunds\RefundResource::class => ['finance', null, 41],
+        Resources\ArchivedInvoices\ArchivedInvoiceResource::class => ['finance', null, 42],
+        Resources\Organisations\OrganisationResource::class => ['finance', null, 43],
+        Resources\Payments\PaymentResource::class => ['finance', null, 50],
+        Resources\OutgoingPayments\OutgoingPaymentResource::class => ['finance', null, 51],
         Resources\ExpenseClaims\ExpenseClaimResource::class => ['finance', null, 60],
-        Resources\Advances\AdvanceResource::class => ['finance', null, 65],
-        Resources\SupplierInvoices\SupplierInvoiceResource::class => ['finance', null, 66],
-        Resources\Organisations\OrganisationResource::class => ['finance', null, 67],
-        Resources\FixedAssets\FixedAssetResource::class => ['finance', null, 68],
-        Pages\MoneyAccountsPage::class => ['finance', null, 70],
-        Pages\DeferralsPage::class => ['finance', null, 75],
-        Pages\AccountingReportsPage::class => ['finance', null, 80],
-        Resources\Accounts\AccountResource::class => ['finance', 'finance_settings', 10],
-        Resources\CostCenters\CostCenterResource::class => ['finance', 'finance_settings', 20],
-        Resources\Funds\FundResource::class => ['finance', 'finance_settings', 30],
-        Resources\Periods\PeriodResource::class => ['finance', 'finance_settings', 40],
-        Pages\InvoiceSettingsPage::class => ['finance', 'finance_settings', 50],
-        Pages\AccountingSettingsPage::class => ['finance', 'finance_settings', 60],
+        Resources\Periods\PeriodResource::class => ['finance', null, 80],
+        Pages\InvoiceSettingsPage::class => ['finance', null, 90],
+        Resources\DocumentTemplates\DocumentTemplateResource::class => ['finance', null, 90],
+        Pages\AccountingSettingsPage::class => ['finance', null, 91],
+        Resources\CostCenters\CostCenterResource::class => ['finance', null, 92],
+        Resources\Funds\FundResource::class => ['finance', null, 93],
 
         Pages\GlobalSettingsPage::class => ['administration', null, 10],
         Pages\OrganisationSettingsPage::class => ['administration', null, 20],
@@ -87,6 +84,8 @@ final class Areas
         Resources\AuditEvents\AuditEventResource::class => ['administration', null, 60],
         Resources\ApiTokens\ApiTokenResource::class => ['administration', null, 70],
         Resources\Webhooks\WebhookResource::class => ['administration', null, 80],
+        Resources\Automations\AutomationResource::class => ['administration', 'automations', 10],
+        Resources\AutomationRuns\AutomationRunResource::class => ['administration', 'automations', 20],
         Pages\SystemStatusPage::class => ['administration', 'system', 10],
         Pages\BackupsPage::class => ['administration', 'system', 20],
         Pages\UpdatePage::class => ['administration', 'system', 30],
@@ -100,8 +99,8 @@ final class Areas
      */
     public const array NEEDS_ACCOUNTING = [
         Resources\OutgoingPayments\OutgoingPaymentResource::class, Resources\JournalEntries\JournalEntryResource::class,
-        Resources\ExpenseClaims\ExpenseClaimResource::class, Resources\Advances\AdvanceResource::class, Resources\SupplierInvoices\SupplierInvoiceResource::class,
-        Resources\FixedAssets\FixedAssetResource::class, Pages\MoneyAccountsPage::class, Pages\DeferralsPage::class,
+        Resources\ExpenseClaims\ExpenseClaimResource::class, Resources\SupplierInvoices\SupplierInvoiceResource::class,
+        Resources\FixedAssets\FixedAssetResource::class, Pages\OpeningBalancePage::class, Pages\DeferralsPage::class,
         Pages\AccountingReportsPage::class, Resources\Accounts\AccountResource::class, Resources\CostCenters\CostCenterResource::class,
         Resources\Funds\FundResource::class, Resources\Periods\PeriodResource::class,
     ];
@@ -110,6 +109,21 @@ final class Areas
     public static function withoutAccounting(string $class): bool
     {
         return in_array($class, self::NEEDS_ACCOUNTING, true) && ! Accounting::used();
+    }
+
+    /**
+     * Whether the page or resource is gone because its part of the accounting is switched off (cost centres, funds; Expense
+     * claims, fixed assets and deferrals) – also when its address is typed in; the menu leaves it out anyway (FinanceMenu).
+     */
+    public static function switchedOff(string $class): bool
+    {
+        return match ($class) {
+            Resources\CostCenters\CostCenterResource::class => ! Accounting::costCenters(),
+            Resources\Funds\FundResource::class => ! Accounting::funds(),
+            Resources\ExpenseClaims\ExpenseClaimResource::class => ! Accounting::expenses(),
+            Resources\FixedAssets\FixedAssetResource::class, Pages\DeferralsPage::class => ! Accounting::balanceSheet(),
+            default => false,
+        };
     }
 
     /** The area of a page or resource, or null (dashboard, user menu). */
@@ -164,11 +178,20 @@ final class Areas
         $current = self::current();
         $areas = [];
         foreach (self::AREAS as $area => $icon) {
+            if ($area === 'finance') { // The first section of its own menu the person may open
+                $url = FinanceMenu::first();
+                if ($url !== null) {
+                    $areas[$area] = ['label' => (string) __('admin.areas.'.$area), 'icon' => $icon, 'url' => $url, 'active' => $current === $area];
+                }
+
+                continue;
+            }
             $first = collect(self::ITEMS)->filter(fn (array $item) => $item[0] === $area)
                 ->sortBy(fn (array $item) => [array_search($item[1], [null, ...self::GROUPS], true), $item[2]])
                 ->keys()->first(fn (string $class) => self::allowed($class));
-            if ($first !== null) {
-                $areas[$area] = ['label' => (string) __('admin.areas.'.$area), 'icon' => $icon, 'url' => $first::getUrl(), 'active' => $current === $area];
+            $url = $first !== null ? $first::getUrl() : null;
+            if (is_string($url)) {
+                $areas[$area] = ['label' => (string) __('admin.areas.'.$area), 'icon' => $icon, 'url' => $url, 'active' => $current === $area];
             }
         }
 

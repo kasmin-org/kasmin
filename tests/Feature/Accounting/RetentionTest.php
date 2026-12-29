@@ -13,7 +13,6 @@ use App\Models\JournalLine;
 use App\Models\OutgoingPayment;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\SystemNotification;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
@@ -23,6 +22,7 @@ use App\Support\Install\Defaults;
 use App\Support\Settings;
 use App\Support\System\CronTasks;
 use Filament\Http\Middleware\AuthenticateSession;
+use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -30,16 +30,18 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Retention of receipt files and IBAN copies (R38): the examples of the section "Retention" of docs/admin/accounting.md.
+ * Retention of receipt files and IBAN copies: the examples of the section "Retention" of docs/accounting/chart-of-accounts.md.
  * Periods 19 October to 18 October, receipt files 7 years after the end of the calendar year in which the period of the
  * booking ends, IBAN copies in the night after the payout.
  */
 class RetentionTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private ExpenseClaims $claims;
 
@@ -57,14 +59,14 @@ class RetentionTest extends TestCase
         app(Periods::class)->create('2026/27', '2026-10-19', '2027-10-18');
         app(Periods::class)->create('2027/28', '2027-10-19', '2028-10-18');
         $this->claims = app(ExpenseClaims::class);
-        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
 
     private function person(string $first): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee']);
         $this->claims->setIban($person, 'AT483200000012345864');
 
         return $person;
@@ -81,7 +83,7 @@ class RetentionTest extends TestCase
     {
         $this->claims->approve($claim, $this->treasurer);
         $this->travelTo($on.' 10:00');
-        $this->claims->pay([$claim->refresh()], Account::system('bank'), $on, false, $this->treasurer);
+        $this->claims->pay([$claim->refresh()], Account::system('bank'), $on, $this->treasurer);
 
         return $claim->refresh();
     }
@@ -125,8 +127,8 @@ class RetentionTest extends TestCase
     }
 
     /**
-     * Q17 (0.39): an IBAN copy goes as soon as the bank statement confirms the payout (bank reconciliation), at the latest
-     * after the days chosen (default 60); installations with the old default (0) get the new one.
+     * An IBAN copy goes as soon as the bank statement confirms the payout (bank reconciliation), at the latest
+     * after the days chosen (default 60).
      */
     public function test_an_iban_copy_goes_once_the_bank_statement_confirms_the_payout_at_the_latest_after_60_days(): void
     {
@@ -151,14 +153,6 @@ class RetentionTest extends TestCase
         $this->assertNotContains($late->id, $due(), '60 days are not over yet');
         $this->travelTo('2028-01-20 03:40');
         $this->assertContains($late->id, $due());
-
-        // The migration: the old default 0 becomes 60, another choice stays.
-        $migration = require database_path('migrations/2027_07_10_000200_keep_iban_copies_until_the_bank_confirms_the_payout.php');
-        foreach (['0' => '60', '14' => '14', Retention::NEVER => Retention::NEVER] as $before => $after) {
-            Settings::set(Retention::IBAN_DAYS, (string) $before);
-            $migration->up();
-            $this->assertSame($after, DB::table('system_meta')->where('key', Retention::IBAN_DAYS)->value('value'));
-        }
     }
 
     public function test_the_nightly_run_deletes_only_the_files_and_the_iban_copies(): void
@@ -220,7 +214,7 @@ class RetentionTest extends TestCase
         $admin = Person::factory()->create(['first_name' => 'Ada']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $ada = self::loginAddress($admin->id, 'ada@example.org');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $this->get(route('admin.expense-claims.receipt', $kim->id))->assertNotFound();
         $this->assertStringContainsString('Receipt deleted after the retention period on 01/01/2035', Livewire::test(ManageExpenseClaims::class)->filterTable('status', ['paid'])->html());
         $token = ApiToken::issue($ada, 'test', ['finance:read'])['plain'];
@@ -251,7 +245,7 @@ class RetentionTest extends TestCase
         $late = $this->claim($this->person('Lee'), '2026-10-20', 900, 'Glue');
         $this->claims->approve($late, $this->treasurer);
         $this->travelTo('2026-11-30 10:00');
-        $this->claims->pay([$late->refresh()], Account::system('bank'), '2026-10-25', false, $this->treasurer);
+        $this->claims->pay([$late->refresh()], Account::system('bank'), '2026-10-25', $this->treasurer);
         $this->travelTo('2026-12-01 03:40');
         Artisan::call('kasmin:accounting:retention');
         $this->assertNotNull($late->refresh()->getAttributes()['iban'], 'paid on 25 October, but recorded on 30 November');
@@ -272,23 +266,30 @@ class RetentionTest extends TestCase
         $docs = $this->documents();
         Settings::set(Retention::IBAN_DAYS, Retention::NEVER); // the IBAN copies are kept so far
         $this->travelTo('2030-01-02 10:00');
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $page = Livewire::test(AccountingSettingsPage::class)
-            ->assertFormSet(['retention_receipts' => true, Retention::RECEIPT_YEARS => 7, 'retention_ibans' => false])
+            ->assertFormSet(['retention_receipts' => true, 'retention_ibans' => false])->assertSee('after 7 years')
             ->assertSee('With the saved periods the next nightly run deletes no receipt files and no IBAN copies.');
 
-        // Longer or kept for good: nothing more is deleted, no question.
-        $page->fillForm([Retention::RECEIPT_YEARS => 10])->call('save')->assertHasNoFormErrors();
+        // A switch with a value – "change" opens the dialog. Longer or kept for good: nothing more is deleted, no question.
+        $page->mountAction('switchValues', ['key' => 'retention_receipts'])->assertActionDataSet([Retention::RECEIPT_YEARS => 7])
+            ->setActionData([Retention::RECEIPT_YEARS => 10])->callMountedAction()->assertHasNoActionErrors()->assertNotified(__('switches.saved_on'));
         $this->assertSame(10, Retention::receiptYears());
 
-        // 2 years: the receipts of the period 2026/27 (Kim's and the typed booking) are due; the IBAN copies switched on with 0 days.
-        $sentence = '2 receipt files and 2 IBAN copies will be deleted.';
-        $page = Livewire::test(AccountingSettingsPage::class)->fillForm([Retention::RECEIPT_YEARS => 2, 'retention_ibans' => true, Retention::IBAN_DAYS => 0])
-            ->assertSee('With these periods the next nightly run deletes 2 receipt files and 2 IBAN copies.')->assertSee('To confirm, type: '.$sentence);
-        $page->call('save')->assertHasFormErrors(['retention_confirmation']);
-        $page->fillForm(['retention_confirmation' => '2 receipt files will be deleted.'])->call('save')->assertHasFormErrors(['retention_confirmation']);
+        // 2 years: the receipts of the period 2026/27 (Kim's and the typed booking) are due – only with the typed sentence.
+        $first = '2 receipt files and no IBAN copies will be deleted.';
+        $page = Livewire::test(AccountingSettingsPage::class)->mountAction('switchValues', ['key' => 'retention_receipts'])->setActionData([Retention::RECEIPT_YEARS => 2]);
+        $page->callMountedAction()->assertHasActionErrors(['retention_confirmation']);
+        $page->setActionData(['retention_confirmation' => '2 receipt files will be deleted.'])->callMountedAction()->assertHasActionErrors(['retention_confirmation']);
         $this->assertSame([10, null], [Retention::receiptYears(), Retention::ibanDays()], 'nothing changed');
-        $page->fillForm(['retention_confirmation' => $sentence])->call('save')->assertHasNoFormErrors();
+        $page->setActionData(['retention_confirmation' => $first])->callMountedAction()->assertHasNoActionErrors();
+        $this->assertSame([2, null], [Retention::receiptYears(), Retention::ibanDays()]);
+
+        // The IBAN copies switched on with 0 days: the switch opens the dialog, again with the sentence.
+        $sentence = '2 receipt files and 2 IBAN copies will be deleted.';
+        Livewire::test(AccountingSettingsPage::class)->set('data.retention_ibans', true)->assertActionMounted('switchValues')
+            ->setActionData([Retention::IBAN_DAYS => 0])
+            ->setActionData(['retention_confirmation' => $sentence])->callMountedAction()->assertHasNoActionErrors();
         $this->assertSame([2, 0], [Retention::receiptYears(), Retention::ibanDays()]);
         $changed = AuditEvent::query()->where('action', 'accounting.retention_changed')->latest('id')->firstOrFail();
         $this->assertEquals(['receipt_files' => 2, 'iban_copies' => 2], $changed->meta['confirmed'] ?? null); // JSON key order differs on MySQL
@@ -298,6 +299,25 @@ class RetentionTest extends TestCase
         Artisan::call('kasmin:accounting:retention');
         $this->assertNull($docs['kim']->refresh()->receipt_path);
         $this->assertNotNull($docs['robin']->refresh()->receipt_path);
+    }
+
+    /** "Undo" back to a period that would delete more cannot send the typed sentence – the message says so. */
+    public function test_n7_undo_back_to_a_period_that_deletes_more_says_why_and_where_to_confirm(): void
+    {
+        $this->documents();
+        Settings::set(Retention::IBAN_DAYS, Retention::NEVER);
+        Settings::set(Retention::RECEIPT_YEARS, '2');
+        $this->travelTo('2030-01-02 10:00');
+        $this->actingAs($this->treasurer);
+        Livewire::test(AccountingSettingsPage::class)->mountAction('switchValues', ['key' => 'retention_receipts'])
+            ->setActionData([Retention::RECEIPT_YEARS => 10])->callMountedAction()->assertHasNoActionErrors();
+        $this->assertSame(10, Retention::receiptYears());
+        $tokens = array_keys((array) session('kasmin.undo', []));
+        $message = 'Undo is not possible here: with the earlier period, the nightly run would delete 2 receipt files and no IBAN copies. '
+            .'That needs your confirmation – flip the switch by hand and type the sentence the dialog shows.';
+        Livewire::test(AccountingSettingsPage::class)->call('undoSwitch', (string) end($tokens))
+            ->assertNotified(Notification::make()->title(__('switches.refused'))->body($message)->danger());
+        $this->assertSame(10, Retention::receiptYears(), 'nothing more is deleted without the sentence');
     }
 
     public function test_only_files_in_the_receipt_folders_and_no_file_another_record_still_needs(): void
@@ -325,39 +345,7 @@ class RetentionTest extends TestCase
         $this->assertTrue(Retention::inFolders('receipts/a.pdf'));
     }
 
-    public function test_existing_installations_keep_everything_until_somebody_chooses(): void
-    {
-        $docs = $this->documents();
-        // Before the update: no periods stored, claims and receipt files there.
-        DB::table('system_meta')->whereIn('key', [Retention::RECEIPT_YEARS, Retention::IBAN_DAYS])->delete();
-        DB::table('expense_claims')->update(['paid_at' => null]);
-        (require database_path('migrations/2027_01_30_310400_add_paid_at_to_expense_claims.php'))->up();
-        (require database_path('migrations/2027_01_30_310500_keep_receipts_until_the_retention_is_chosen.php'))->up();
-        Settings::flush();
-        $this->assertSame([null, null], [Retention::receiptYears(), Retention::ibanDays()], 'both kept for good');
-        $this->assertNotNull($docs['kim']->refresh()->paid_at, 'the time of the payout booking');
-        $notice = SystemNotification::query()->where('key', Retention::CHOOSE)->whereNull('resolved_at')->sole();
-        $this->assertStringContainsString('nothing is deleted without your decision', $notice->text('message', 'en'));
-        $this->travelTo('2037-06-01 03:40'); // years later, but before 2038: MySQL timestamps end there
-        Artisan::call('kasmin:accounting:retention');
-        $this->assertNotNull($docs['kim']->refresh()->receipt_path);
-        $this->assertNotNull($docs['kim']->getAttributes()['iban']);
-
-        // Choosing the periods on the page resolves the notification.
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
-        Livewire::test(AccountingSettingsPage::class)->assertFormSet(['retention_receipts' => false, 'retention_ibans' => false])->call('save')->assertHasNoFormErrors();
-        $this->assertNull(SystemNotification::query()->where('key', Retention::CHOOSE)->whereNull('resolved_at')->first());
-
-        // A new installation (nothing there yet) keeps the defaults.
-        DB::table('system_meta')->whereIn('key', [Retention::RECEIPT_YEARS, Retention::IBAN_DAYS])->delete();
-        DB::table('expense_claims')->delete();
-        DB::table('journal_entries')->update(['receipt_path' => null]);
-        (require database_path('migrations/2027_01_30_310500_keep_receipts_until_the_retention_is_chosen.php'))->up();
-        Settings::flush();
-        $this->assertSame([7, 60], [Retention::receiptYears(), Retention::ibanDays()]);
-    }
-
-    /** Q42: the retention periods are changed only in the admin interface; REST and MCP read them and are refused alike. */
+    /** The retention periods are changed only in the admin interface; REST and MCP read them and are refused alike. */
     public function test_rest_and_mcp_read_the_periods_and_cannot_change_them(): void
     {
         $this->documents();
@@ -393,15 +381,21 @@ class RetentionTest extends TestCase
         $this->assertSame([7, null], [$read['data']['retention_receipt_years'] ?? null, $read['data']['retention_iban_days']]);
     }
 
-    /** Q17: MCP describes the IBAN copies as they are deleted now – once the bank statement confirms the payout. */
+    /** MCP describes the IBAN copies as they are deleted now – once the bank statement confirms the payout. */
     public function test_mcp_describes_the_deletion_after_the_bank_statement(): void
     {
         $admin = Person::factory()->create(['first_name' => 'Ada']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         Settings::set('ai_processing', 'non_confidential');
         $mcp = ApiToken::issue(self::loginAddress($admin->id, 'ada@example.org'), 'assistant', ['settings:write'], true)['plain'];
-        $tools = collect((array) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
-            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools'));
+        $tools = collect();
+        $cursor = null;
+        do { // tools/list comes in pages
+            $page = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+                ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => $cursor !== null ? ['cursor' => $cursor] : (object) []])->assertOk();
+            $tools = $tools->merge((array) $page->json('result.tools'));
+            $cursor = $page->json('result.nextCursor');
+        } while (is_string($cursor));
         $this->assertStringContainsString('bank statement confirms the payout', (string) data_get($tools->firstWhere('name', 'get_settings'), 'description'));
         $this->assertArrayNotHasKey('retention_iban_days', (array) data_get($tools->firstWhere('name', 'update_settings'), 'inputSchema.properties'));
     }

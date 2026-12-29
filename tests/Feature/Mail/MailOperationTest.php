@@ -18,6 +18,7 @@ use App\Support\Mail\MailImages;
 use App\Support\Mail\Mailings;
 use App\Support\Mail\MailRetention;
 use App\Support\Mail\Sender;
+use App\Support\Organisation\Logo;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -27,7 +28,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Bad addresses, images, review and pause of mailings, retention of the mail log (MS05, MT02, MM05, MM08, ML05).
+ * Bad addresses, images, review and pause of mailings, retention of the mail log.
  */
 class MailOperationTest extends TestCase
 {
@@ -40,20 +41,20 @@ class MailOperationTest extends TestCase
         app(Defaults::class)->install('en');
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(self::loginAddress($person->id, 'admin@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($person->id, 'admin@example.org'));
     }
 
     private function person(string $email): Person
     {
-        $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1985-05-05']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'is_primary' => true]);
+        $person = Person::factory()->create(['birth_date' => '1985-05-05']);
+        $person->contactPoints()->create(['type' => 'email', 'value' => $email]);
 
         return $person;
     }
 
     private function mailing(Person ...$people): Mailing
     {
-        $template = MailTemplate::query()->where('key', 'safety_sheet_thanks')->firstOrFail();
+        $template = MailTemplate::query()->where('key', 'form_reminder')->firstOrFail();
 
         return Mailing::query()->create(['name' => 'News', 'mail_template_id' => $template->id, 'routing' => 'person', 'recipients' => ['person_ids' => array_map(fn (Person $p) => $p->id, $people)]]);
     }
@@ -121,37 +122,45 @@ class MailOperationTest extends TestCase
         $this->assertStringContainsString('/mail/preferences/', $new);
     }
 
-    public function test_images_are_embedded_in_the_mail(): void
+    public function test_images_and_the_logo_are_embedded_in_the_mail(): void
     {
         Storage::fake('local');
-        $file = MailImages::store(UploadedFile::fake()->image('logo.png', 10, 10));
-        Settings::set('mail_logo', MailImages::path($file));
+        $file = MailImages::store(UploadedFile::fake()->image('picture.png', 10, 10));
         $this->get(MailImages::url($file))->assertOk();
         $this->get('/mail-images/unknown.png')->assertNotFound();
-        $mailing = $this->mailing($this->person('a@example.org'));
-        app(Mailings::class)->prepare($mailing);
+        // The one logo of the organisation is in the head of every mail as well.
+        $logo = str_repeat('a', 32).'.png';
+        Storage::disk('local')->put(Logo::DIRECTORY.'/'.$logo, (string) UploadedFile::fake()->image('logo.png', 10, 10)->get());
+        Settings::set(Logo::SETTING, Logo::DIRECTORY.'/'.$logo);
+        $template = MailTemplate::query()->where('key', 'form_reminder')->firstOrFail();
+        $template->update(['html' => $template->html.'<p><img src="'.MailImages::url($file).'" alt=""></p>']);
+        app(Mailings::class)->prepare($this->mailing($this->person('a@example.org')));
         $mail = OutgoingMail::query()->sole();
         $this->assertStringContainsString('/mail-images/'.$file, $mail->html);
-        $email = app(Sender::class)->build($mail, null, null);
-        $this->assertStringContainsString('cid:', (string) $email->getHtmlBody());
+        $this->assertStringContainsString('/logo/'.$logo, $mail->html);
+        $email = app(Sender::class)->build($mail, null);
+        $this->assertStringContainsString('cid:'.$file, (string) $email->getHtmlBody());
+        $this->assertStringContainsString('cid:'.$logo, (string) $email->getHtmlBody());
         $this->assertStringNotContainsString('/mail-images/', (string) $email->getHtmlBody());
-        $this->assertCount(1, $email->getAttachments());
+        $this->assertStringNotContainsString('/logo/', (string) $email->getHtmlBody());
+        $this->assertCount(2, $email->getAttachments());
     }
 
     public function test_the_logo_stays_when_the_settings_are_saved_again_and_can_be_replaced(): void
     {
         Storage::fake('local');
-        $page = Livewire::test(OrganisationSettingsPage::class)->set('data.mail_logo', UploadedFile::fake()->image('a.png', 40, 10))->call('save')->assertHasNoErrors();
-        $first = (string) Settings::get('mail_logo');
-        $this->assertTrue(MailImages::exists(basename($first)), 'stored as '.$first);
+        $page = Livewire::test(OrganisationSettingsPage::class)->set('data.logo', UploadedFile::fake()->image('a.png', 40, 20))->call('save')->assertHasNoErrors();
+        $first = (string) Settings::get(Logo::SETTING);
+        $this->assertTrue(Logo::exists(basename($first)), 'stored as '.$first);
         $page->call('save')->assertHasNoErrors();
-        $this->assertSame($first, Settings::get('mail_logo'), 'saved twice on the same page');
+        $this->assertSame($first, Settings::get(Logo::SETTING), 'saved twice on the same page');
         Livewire::test(OrganisationSettingsPage::class)->call('save')->assertHasNoErrors();
-        $this->assertSame($first, Settings::get('mail_logo'), 'opened and saved again');
-        Livewire::test(OrganisationSettingsPage::class)->set('data.mail_logo', [])->set('data.mail_logo', UploadedFile::fake()->image('b.png', 40, 10))->call('save')->assertHasNoErrors();
-        $second = (string) Settings::get('mail_logo');
+        $this->assertSame($first, Settings::get(Logo::SETTING), 'opened and saved again');
+        Livewire::test(OrganisationSettingsPage::class)->set('data.logo', [])->set('data.logo', UploadedFile::fake()->image('b.png', 40, 20))->call('save')->assertHasNoErrors();
+        $second = (string) Settings::get(Logo::SETTING);
         $this->assertNotSame($first, $second, 'removed and uploaded again');
-        $this->assertTrue(MailImages::exists(basename($second)), 'replaced by '.$second);
+        $this->assertTrue(Logo::exists(basename($second)), 'replaced by '.$second);
+        $this->assertFalse(Logo::exists(basename($first)), 'the logo before is deleted');
     }
 
     public function test_retention_of_the_mail_log(): void

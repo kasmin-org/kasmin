@@ -12,11 +12,11 @@ use App\Models\AuditEvent;
 use App\Models\MembershipType;
 use App\Models\NotificationEvent;
 use App\Models\NotificationSubscription;
-use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
 use App\Models\Role;
+use App\Support\Auth\Permissions;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Placeholders;
 use App\Support\Mail\TemplateCatalogue;
@@ -25,26 +25,32 @@ use App\Support\People\Duplicates;
 use App\Support\People\PersonFields;
 use App\Support\Privacy\DataExport;
 use App\Support\Privacy\Privacy;
+use App\Support\System\CronTasks;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * V8: own fields of people – managed by administration, on the person page, in the list (column, filter, export),
+ * Own fields of people – managed by administration, on the person page, in the list (column, filter, export),
  * in mails, the data export, anonymising and merging, with reminders before a date expires and automatic numbers that
  * are never given twice.
  */
 class PersonFieldsTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         app(Defaults::class)->install('en');
+        PersonField::query()->delete(); // The fields of the standard content (member number …); these tests make their own
         app()->setLocale('en');
     }
 
@@ -78,31 +84,32 @@ class PersonFieldsTest extends TestCase
     public function test_administration_creates_fields_on_their_page(): void
     {
         $this->actAs('administrator', 'a@example.org');
-        $create = fn (array $data) => Livewire::test(ManagePersonFields::class)->callAction('create', data: $data + ['view_area' => 'people', 'edit_area' => 'people', 'active' => true]);
+        $create = fn (array $data) => Livewire::test(ManagePersonFields::class)->callAction('create', data: $data + ['view_area' => 'people', 'active' => true]);
         $create(['name' => 'Spirit name', 'type' => 'text'])->assertHasNoActionErrors();
-        $create(['name' => 'Uniform size', 'type' => 'choices', 'choices' => ['S', 'M', 'L']])->assertHasNoActionErrors();
-        $create(['name' => 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:4}', 'next_number' => 7, 'auto_assign' => 'manual', 'edit_area' => 'settings'])->assertHasNoActionErrors();
+        $create(['name' => 'Uniform size', 'type' => 'choice', 'multiple' => true, 'choices' => [['label' => 'S'], ['label' => 'M'], ['label' => 'L']]])->assertHasNoActionErrors();
+        $create(['name' => 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:4}', 'next_number' => 7, 'auto_assign' => 'manual', 'view_area' => 'finance'])->assertHasNoActionErrors();
         $create(['name' => 'spirit NAME', 'type' => 'text'])->assertHasActionErrors(['name']);
         $create(['name' => 'Locker', 'type' => 'auto_number', 'number_format' => 'L-{year}'])->assertHasActionErrors(['number_format']);
         $create(['name' => 'Rank', 'type' => 'choice', 'choices' => []])->assertHasActionErrors(['choices']);
+        // Three areas only: an area of the permissions like the audit log is no choice for a field.
+        $create(['name' => 'Insurance', 'type' => 'text', 'view_area' => 'audit'])->assertHasActionErrors(['view_area']);
 
         $this->assertSame(['Spirit name', 'Uniform size', 'Member number'], PersonField::query()->orderBy('id')->pluck('name')->all());
         $number = PersonField::query()->where('name', 'Member number')->sole();
-        $this->assertSame(['M-{number:4}', 7, 'manual', 'settings', null], [$number->number_format, $number->next_number, $number->auto_assign, $number->edit_area, $number->choices]);
+        $this->assertSame(['M-{number:4}', 7, 'manual', 'finance', false, 0], [$number->number_format, $number->next_number, $number->auto_assign, $number->view_area, $number->multiple, $number->choices->count()]);
         $this->assertSame('member_number', $number->key, 'an internal key from the name, never shown');
-        $this->assertSame(['S', 'M', 'L'], PersonField::query()->where('name', 'Uniform size')->sole()->choices);
+        $this->assertSame(['S', 'M', 'L'], PersonField::query()->where('name', 'Uniform size')->sole()->choices->pluck('label')->all());
         $this->assertTrue(AuditEvent::query()->where('action', 'PersonField.created')->exists());
 
-        // A choice that people have chosen stays; the type stays while there are values.
+        // The type stays while there are values (what happens to choices: ChoicesOfFieldsTest).
         $size = PersonField::query()->where('name', 'Uniform size')->sole();
         app(PersonFields::class)->setMany(Person::factory()->create(), [$size->id => ['M']]);
-        Livewire::test(ManagePersonFields::class)->callTableAction('edit', $size, data: ['choices' => ['S', 'L']])->assertHasTableActionErrors(['choices']);
-        Livewire::test(ManagePersonFields::class)->assertTableActionVisible('delete', $size);
+        Livewire::test(ManagePersonFields::class)->assertTableActionVisible('delete', $size)->mountTableAction('edit', $size)->assertFormFieldIsDisabled('type', 'mountedActionSchema0');
 
         // The page is for roles that edit the settings (board), not for the treasurer.
         $board = $this->user('board', 'b@example.org');
         $treasurer = $this->user('treasurer', 't@example.org');
-        $this->actingAs($board)->withSession(['two_factor_passed' => true])->get('/admin/person-fields')->assertOk()->assertSee('Spirit name');
+        $this->actingAs($board)->get('/admin/person-fields')->assertOk()->assertSee('Spirit name');
         $this->actingAs($treasurer);
         $this->assertFalse(PersonFieldResource::canViewAny());
         $this->assertFalse(PersonFieldResource::canCreate());
@@ -113,9 +120,10 @@ class PersonFieldsTest extends TestCase
         $this->actAs('administrator', 'a@example.org');
         $spirit = $this->field('Spirit name', 'text', ['required' => true]);
         $size = $this->field('Shoe size', 'number');
-        $aid = $this->field('First aid course until', 'date', ['reminder_days' => 30]);
+        $aid = $this->field('First aid course until', 'date');
         $rank = $this->field('Rank', 'choice', ['choices' => ['Private', 'Corporal']]);
-        $duties = $this->field('Duties', 'choices', ['choices' => ['Kitchen', 'Tents', 'First aid']]);
+        $duties = $this->field('Duties', 'choice', ['multiple' => true, 'choices' => ['Kitchen', 'Tents', 'First aid']]);
+        $id = fn (PersonField $field, string $label): int => self::chosen($field, $label)['option'];
         $person = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash']);
 
         Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])
@@ -126,25 +134,25 @@ class PersonFieldsTest extends TestCase
             ->set('data.person_fields.f'.$spirit->id, 'Swift Otter')
             ->set('data.person_fields.f'.$size->id, '42.5')
             ->set('data.person_fields.f'.$aid->id, now()->addDays(20)->toDateString())
-            ->set('data.person_fields.f'.$rank->id, 'Corporal')
-            ->set('data.person_fields.f'.$duties->id, ['Tents', 'Kitchen'])
+            ->set('data.person_fields.f'.$rank->id, (string) $id($rank, 'Corporal')) // a select sends text
+            ->set('data.person_fields.f'.$duties->id, [$id($duties, 'Tents'), $id($duties, 'Kitchen')])
             ->call('save')->assertHasNoFormErrors();
 
         $values = app(PersonFields::class)->values($person);
         $this->assertSame('Swift Otter', $values[$spirit->id]);
         $this->assertEquals(42.5, $values[$size->id]);
         $this->assertSame(now()->addDays(20)->toDateString(), $values[$aid->id]);
-        $this->assertSame('Corporal', $values[$rank->id]);
-        $this->assertSame(['Kitchen', 'Tents'], $values[$duties->id], 'in the order of the choices');
+        $this->assertSame(self::chosen($rank, 'Corporal'), $values[$rank->id]);
+        $this->assertSame('Kitchen; Tents', PersonFields::display($duties, $values[$duties->id]), 'in the order of the choices');
         $this->assertSame('Ash', $person->fresh()?->last_name);
         $audit = AuditEvent::query()->where('action', 'person.fields_changed')->sole();
         $this->assertEquals(['spirit_name', 'shoe_size', 'first_aid_course_until', 'rank', 'duties'], $audit->meta['fields'] ?? null);
         $this->assertStringNotContainsString('Swift Otter', (string) json_encode($audit->toArray()), 'the log names the fields, not the values');
 
         Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])->assertSet('data.person_fields.f'.$spirit->id, 'Swift Otter')
-            ->assertSet('data.person_fields.f'.$duties->id, ['Kitchen', 'Tents']);
+            ->assertSet('data.person_fields.f'.$duties->id, [$id($duties, 'Kitchen'), $id($duties, 'Tents')]);
         Livewire::test(ViewPerson::class, ['record' => $person->getRouteKey()])->assertOk()
-            ->assertSee('More details')->assertSee('Swift Otter')->assertSee('42.5')->assertSee('Kitchen, Tents')->assertSee('expires in 20 days');
+            ->assertSee('More details')->assertSee('Swift Otter')->assertSee('42.5')->assertSee('Kitchen; Tents')->assertDontSee('expires in');
 
         // Emptying a field that is not required.
         Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])->set('data.person_fields.f'.$duties->id, [])->call('save')->assertHasNoFormErrors();
@@ -155,25 +163,28 @@ class PersonFieldsTest extends TestCase
     public function test_who_sees_and_edits_a_field(): void
     {
         $open = $this->field('Spirit name', 'text');
-        $locked = $this->field('Insurance number', 'text', ['edit_area' => 'audit']);
-        $hidden = $this->field('Swimmer badge', 'text', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $locked = $this->field('Insurance number', 'text', ['view_area' => 'finance']);
+        $hidden = $this->field('Swimmer badge', 'text', ['view_area' => 'health']);
         $person = Person::factory()->create();
-        app(PersonFields::class)->setMany($person, [$open->id => 'Owl', $locked->id => 'INS-1', $hidden->id => 'Gold']);
+        app(PersonFields::class)->setMany($person, [$open->id => 'Owl', $locked->id => 'INS-1', $hidden->id => 'Gold-7QX']);
 
         $admin = $this->user('administrator', 'a@example.org');
-        $this->actAs('board', 'b@example.org'); // people, settings, finance – no audit log, no safety
-        Livewire::test(ViewPerson::class, ['record' => $person->getRouteKey()])->assertSee('Owl')->assertSee('INS-1')->assertDontSee('Gold')->assertDontSee('Swimmer badge');
+        // A board that only reads the finance: it sees the field of the area finance and does not change it; no health data.
+        Role::query()->where('key', 'board')->firstOrFail()->forceFill(['permissions' => ['finance' => 'view'] + Permissions::DEFAULTS['board']])->save();
+        $this->actAs('board', 'b@example.org');
+        $this->assertSame([true, false, false], [PersonFields::mayView(auth()->user(), $locked), PersonFields::mayEdit(auth()->user(), $locked), PersonFields::mayView(auth()->user(), $hidden)]);
+        Livewire::test(ViewPerson::class, ['record' => $person->getRouteKey()])->assertSee('Owl')->assertSee('INS-1')->assertDontSee('Gold-7QX')->assertDontSee('Swimmer badge');
         Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])
             ->assertFormFieldIsDisabled('person_fields.f'.$locked->id)->assertFormFieldDoesNotExist('person_fields.f'.$hidden->id)
             ->set('data.person_fields.f'.$open->id, 'Eagle')
             ->set('data.person_fields.f'.$locked->id, 'tampered')
             ->call('save')->assertHasNoFormErrors();
         $values = app(PersonFields::class)->values($person);
-        $this->assertSame(['Eagle', 'INS-1', 'Gold'], [$values[$open->id], $values[$locked->id], $values[$hidden->id]], 'a locked field is not changed, a hidden one not touched');
+        $this->assertSame(['Eagle', 'INS-1', 'Gold-7QX'], [$values[$open->id], $values[$locked->id], $values[$hidden->id]], 'a locked field is not changed, a hidden one not touched');
         Livewire::test(ListPeople::class)->assertTableColumnExists('person_field_'.$open->id)->assertTableColumnDoesNotExist('person_field_'.$hidden->id);
 
         $this->actingAs($admin);
-        Livewire::test(ViewPerson::class, ['record' => $person->getRouteKey()])->assertSee('Gold');
+        Livewire::test(ViewPerson::class, ['record' => $person->getRouteKey()])->assertSee('Gold-7QX');
         Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])->assertFormFieldIsEnabled('person_fields.f'.$locked->id);
 
         // Roles for the own events see the fields of "people" for the people of their events only (the page decides).
@@ -184,7 +195,6 @@ class PersonFieldsTest extends TestCase
     {
         $this->actAs('administrator', 'a@example.org');
         $number = $this->field('Member number', 'auto_number', ['number_format' => 'M-{number:4}', 'auto_assign' => 'new']);
-        $passport = $this->field('Passport', 'text', ['is_unique' => true]);
         $fields = app(PersonFields::class);
 
         $ann = Person::factory()->create();
@@ -207,13 +217,11 @@ class PersonFieldsTest extends TestCase
         Livewire::test(EditPerson::class, ['record' => $ben->getRouteKey()])->set('data.person_fields.f'.$number->id, 'M-0001')->call('save')->assertHasFormErrors(['person_fields.f'.$number->id]);
         $this->assertSame('M-0002', $fields->values($ben)[$number->id] ?? null);
 
+        // Only an automatic number is unique: two people may have the same text.
+        $passport = $this->field('Passport', 'text');
         $fields->setMany($ann, [$passport->id => 'P123']);
-        try {
-            $fields->setMany($ben, [$passport->id => 'p123']);
-            $this->fail('a unique value twice must be refused');
-        } catch (ValidationException) {
-            $this->assertArrayNotHasKey($passport->id, $fields->values($ben));
-        }
+        $fields->setMany($ben, [$passport->id => 'p123']);
+        $this->assertSame('p123', $fields->values($ben)[$passport->id] ?? null);
 
         // The database refuses it too, whatever the code does – also for two requests at the same moment.
         $this->expectException(QueryException::class);
@@ -255,7 +263,7 @@ class PersonFieldsTest extends TestCase
         $this->actAs('administrator', 'a@example.org');
         $spirit = $this->field('Spirit name', 'text');
         $aid = $this->field('First aid course until', 'date');
-        $duties = $this->field('Duties', 'choices', ['choices' => ['Kitchen', 'Tents']]);
+        $duties = $this->field('Duties', 'choice', ['multiple' => true, 'choices' => ['Kitchen', 'Tents']]);
         $size = $this->field('Shoe size', 'number');
         $ann = Person::factory()->create(['last_name' => 'Ash']);
         $ben = Person::factory()->create(['last_name' => 'Birch']);
@@ -268,12 +276,13 @@ class PersonFieldsTest extends TestCase
             ->assertCanSeeTableRecords([$ann])->assertCanNotSeeTableRecords([$ben]);
         Livewire::test(ListPeople::class)->set('tableFilters.queryBuilder.rules', ['r' => $rule('isBefore', ['date' => '2027-12-31'], 'person_field_'.$aid->id)])
             ->assertCanSeeTableRecords([$ann])->assertCanNotSeeTableRecords([$ben]);
-        Livewire::test(ListPeople::class)->set('tableFilters.queryBuilder.rules', ['r' => $rule('is', ['values' => ['Tents']], 'person_field_'.$duties->id)])
+        Livewire::test(ListPeople::class)->set('tableFilters.queryBuilder.rules', ['r' => $rule('is', ['values' => [self::chosen($duties, 'Tents')['option']]], 'person_field_'.$duties->id)])
             ->assertCanSeeTableRecords([$ben])->assertCanNotSeeTableRecords([$ann]);
         Livewire::test(ListPeople::class)->set('tableFilters.queryBuilder.rules', ['r' => $rule('isMin', ['number' => 40], 'person_field_'.$size->id)])
             ->assertCanSeeTableRecords([$ben])->assertCanNotSeeTableRecords([$ann]);
 
-        Livewire::test(ListPeople::class)->toggleAllTableColumns()->sortTable('person_field_'.$spirit->id)->assertCanSeeTableRecords([$ben, $ann], inOrder: true)
+        // The last filter stays for the session: removed first.
+        Livewire::test(ListPeople::class)->removeTableFilters()->toggleAllTableColumns()->sortTable('person_field_'.$spirit->id)->assertCanSeeTableRecords([$ben, $ann], inOrder: true)
             ->sortTable('person_field_'.$spirit->id, 'desc')->assertCanSeeTableRecords([$ann, $ben], inOrder: true);
         $component = Livewire::test(ListPeople::class)->toggleAllTableColumns()->callAction('export_csv');
         $csv = base64_decode((string) ($component->effects['download']['content'] ?? ''));
@@ -294,7 +303,7 @@ class PersonFieldsTest extends TestCase
 
         $context = app(Placeholders::class)->for($guardian, 'en', ['children' => [$child]]);
         $this->assertSame(['spirit_name' => 'Owl', 'first_aid_course_until' => '1 March 2027'], $context['recipient']['fields']);
-        $mail = app(TemplateRenderer::class)->renderStrings('Hello {{ recipient.fields.spirit_name }}', '<p>{{ children[0].fields.spirit_name|default(\'\') }} {{ recipient.fields.gone|default(\'–\') }}</p>', null, $context);
+        $mail = app(TemplateRenderer::class)->renderStrings('Hello {{ recipient.fields.spirit_name }}', '<p>{{ children[0].fields.spirit_name|default(\'\') }} {{ recipient.fields.gone|default(\'–\') }}</p>', $context);
         $this->assertSame('Hello Owl', $mail['subject']);
         $this->assertStringContainsString('Little Owl –', $mail['html']);
 
@@ -309,11 +318,11 @@ class PersonFieldsTest extends TestCase
 
     public function test_only_who_may_change_a_field_moves_it_to_another_area_or_deletes_it(): void
     {
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health']);
         $admin = $this->user('administrator', 'admin@example.org');
         // The board edits the settings but has no safety: it cannot open the field to itself, show it in the portal or delete it.
         $this->actAs('board', 'board@example.org');
-        foreach ([['view_area' => 'people'], ['edit_area' => 'people'], ['portal' => 'visible']] as $change) {
+        foreach ([['view_area' => 'people'], ['view_area' => 'finance'], ['portal' => 'visible']] as $change) {
             try {
                 $badge->refresh()->update($change);
                 $this->fail('changed '.array_key_first($change));
@@ -321,22 +330,22 @@ class PersonFieldsTest extends TestCase
             }
         }
         $badge->refresh()->update(['name' => 'Lifeguard until', 'help' => 'From the card']); // the rest of the field stays editable
-        $this->assertSame(['safety', 'safety', 'hidden'], [$badge->refresh()->view_area, $badge->edit_area, $badge->portal]);
+        $this->assertSame(['health', 'hidden'], [$badge->refresh()->view_area, $badge->portal]);
         Livewire::test(ManagePersonFields::class)->assertTableActionHidden('delete', $badge);
         // A token with settings:write but without health:* neither.
         $token = ApiToken::issue($admin, 'fields', ['settings:write', 'people:read'])['plain'];
         $this->withToken($token)->patchJson('/api/v1/person-fields/'.$badge->id, ['view_area' => 'people'])->assertForbidden();
         $this->withToken($token)->deleteJson('/api/v1/person-fields/'.$badge->id, ['confirm' => true])->assertForbidden();
-        $this->assertSame('safety', $badge->refresh()->view_area);
+        $this->assertSame('health', $badge->refresh()->view_area);
         // Who may change it may.
         $this->actingAs($admin);
-        $badge->update(['view_area' => 'people', 'edit_area' => 'people']);
+        $badge->update(['view_area' => 'people']);
         $this->assertSame('people', $badge->refresh()->view_area);
     }
 
     public function test_the_copy_of_the_data_through_the_api_needs_the_scope_of_each_field(): void
     {
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health']);
         $spirit = $this->field('Spirit name', 'text');
         $alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
         app(PersonFields::class)->setMany($alex, [$spirit->id => 'Owl']);
@@ -352,48 +361,30 @@ class PersonFieldsTest extends TestCase
     public function test_fields_of_another_area_than_people_are_never_in_mails(): void
     {
         $spirit = $this->field('Spirit name', 'text');
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health']);
         $alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1980-01-01']);
         app(PersonFields::class)->setMany($alex, [$spirit->id => 'Owl', $badge->id => '2027-03-01']);
 
         // The preview of the editor, a prepared mailing and the mail log are seen by people without the area Safety.
         $context = app(Placeholders::class)->for($alex, 'en');
         $this->assertSame(['spirit_name' => 'Owl'], $context['recipient']['fields']);
-        $mail = app(TemplateRenderer::class)->renderStrings('Hi', '<p>{{ recipient.fields.lifeguard_badge_until|default(\'–\') }} {{ recipient.fields|join(\',\') }}</p>', null, $context);
+        $mail = app(TemplateRenderer::class)->renderStrings('Hi', '<p>{{ recipient.fields.lifeguard_badge_until|default(\'–\') }} {{ recipient.fields|join(\',\') }}</p>', $context);
         $this->assertStringNotContainsString('2027', $mail['html']);
         $all = array_merge(...array_values(TemplateCatalogue::placeholders()));
         $this->assertArrayNotHasKey("{{ recipient.fields.lifeguard_badge_until|default('') }}", $all);
         $this->assertArrayHasKey("{{ recipient.fields.spirit_name|default('') }}", $all);
     }
 
-    public function test_reminders_before_a_date_expires_go_to_who_may_see_the_field(): void
+    public function test_kasmin_reminds_nobody_of_expiring_dates(): void
     {
-        $aid = $this->field('First aid course until', 'date', ['reminder_days' => 30]);
-        $badge = $this->field('Lifeguard badge until', 'date', ['reminder_days' => 10, 'view_area' => 'safety', 'edit_area' => 'safety']);
-        $fields = app(PersonFields::class);
+        $aid = $this->field('First aid course until', 'date');
         $ann = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash']);
-        $ben = Person::factory()->create(['first_name' => 'Ben', 'last_name' => 'Birch']);
-        $fields->setMany($ann, [$aid->id => now()->addDays(20)->toDateString(), $badge->id => now()->addDays(5)->toDateString()]);
-        $fields->setMany($ben, [$aid->id => now()->addDays(45)->toDateString(), $badge->id => now()->subDay()->toDateString()]);
-
-        $board = $this->user('board', 'board@example.org');
-        $safety = $this->user('safety_officer', 'safety@example.org');
-        foreach ([$board, $safety] as $user) {
-            NotificationSubscription::query()->create(['person_id' => $user->id, 'topic' => 'field_reminders', 'frequency' => 'immediate', 'last_sent_at' => now()]);
-        }
-
-        $this->assertSame(2, $fields->remind(), 'Ann: both dates; Ben: one too far ahead, one already past');
-        $this->assertSame(0, $fields->remind(), 'once per date');
-        $events = NotificationEvent::query()->where('topic', 'field_reminders')->orderBy('id')->get();
-        $this->assertSame('First aid course until of Ann Ash expires on '.PersonFields::display($aid, now()->addDays(20)->toDateString(), 'en').' (in 20 days).', $events->firstOrFail()->summary);
-        $this->assertSame('safety', $events->last()?->getAttribute('area'));
-        $this->assertSame(1, OutgoingMail::query()->where('to_address', 'board@example.org')->count(), 'the board does not see the lifeguard badge');
-        $this->assertSame(2, OutgoingMail::query()->where('to_address', 'safety@example.org')->count());
-
-        // A renewed date is reminded of again when it comes near.
-        $fields->setMany($ann, [$aid->id => now()->addDays(25)->toDateString()]);
-        $this->assertSame(1, $fields->remind());
-        $this->artisan('kasmin:person-fields:remind')->expectsOutput('0 reminder(s) sent.')->assertSuccessful(); // @phpstan-ignore method.nonObject
+        app(PersonFields::class)->setMany($ann, [$aid->id => now()->addDays(5)->toDateString()]);
+        $this->assertNotContains('field_reminders', NotificationSubscription::TOPICS);
+        $this->assertNull(CronTasks::find('kasmin:person-fields:remind'));
+        $this->assertArrayNotHasKey('kasmin:person-fields:remind', Artisan::all());
+        $this->assertFalse(Schema::hasColumns('person_fields', ['reminder_days']) || Schema::hasColumn('person_field_values', 'reminded_for'));
+        $this->assertSame(0, NotificationEvent::query()->count());
     }
 
     public function test_data_export_anonymising_and_merging(): void
@@ -434,7 +425,7 @@ class PersonFieldsTest extends TestCase
         $cases = [
             [$this->field('Shoe size', 'number'), 'big', 'is not a number'],
             [$this->field('Valid until', 'date'), '2027-02-30', 'is not a date'],
-            [$this->field('Rank', 'choice', ['choices' => ['Private']]), 'General', 'is not one of the choices'],
+            [$this->field('Rank', 'choice', ['choices' => ['Private']]), 'General', 'Please choose one of: Private.'],
             [$this->field('Note', 'text'), str_repeat('x', 256), 'longer than 255'],
         ];
         foreach ($cases as [$field, $value, $message]) {
@@ -448,9 +439,19 @@ class PersonFieldsTest extends TestCase
         $this->assertSame(0, PersonFieldValue::query()->count(), 'nothing is stored when a value is wrong');
         $fields->setMany($person, ['shoe size' => '41,5', 'Valid until' => '2027-02-28', 'rank' => 'private']);
         [$size, $until, $rank] = [$cases[0][0], $cases[1][0], $cases[2][0]]; // ids of their own: MariaDB/MySQL do not start again at 1
-        $this->assertEquals([$size->id => 41.5, $until->id => '2027-02-28', $rank->id => 'Private'], array_intersect_key($fields->values($person), [$size->id => 1, $until->id => 1, $rank->id => 1]));
+        $this->assertEquals([$size->id => 41.5, $until->id => '2027-02-28', $rank->id => self::chosen($rank, 'Private')], array_intersect_key($fields->values($person), [$size->id => 1, $until->id => 1, $rank->id => 1]));
         $this->assertSame('41.5', PersonFields::display($size, 41.5, 'en'));
         $this->assertSame('41,5', PersonFields::display($size, 41.5, 'de'));
         $this->assertSame('28.02.2027', PersonFields::display($until, '2027-02-28', 'de'));
+    }
+
+    /** Fields are stored unencrypted: the help next to *Who sees and edits it* sends health data to a form, in both languages. */
+    public function test_the_help_of_the_areas_does_not_invite_health_data_into_a_field(): void
+    {
+        foreach (['en' => ['never belong into a field', 'for a field only the health officer needs'], 'de' => ['gehören nie in ein Feld', 'das nur die Rolle Gesundheitsdaten braucht']] as $locale => [$says, $gone]) {
+            $hint = (string) trans('person_fields.areas_hint', [], $locale);
+            $this->assertStringContainsString($says, $hint);
+            $this->assertStringNotContainsString($gone, $hint);
+        }
     }
 }

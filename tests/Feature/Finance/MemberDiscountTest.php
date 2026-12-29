@@ -28,7 +28,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Member discount per event and role (V5): for members of a yearly type on the day of the registration, an amount or a
+ * Member discount per event and role: for members of a yearly type on the day of the registration, an amount or a
  * percentage of the price, a position of its own on the invoice – also together with the sibling discount. The examples of
  * the documentation.
  */
@@ -51,16 +51,16 @@ class MemberDiscountTest extends TestCase
         $this->member = MembershipType::query()->create(['name' => 'Club member', 'pays_fee' => true, 'fee_cents' => 3000]);
         $this->event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2500, 'sibling_cap_position' => 3]);
-        $this->event->roles()->create(['role_key' => 'child', 'price_cents' => 42000, 'member_discount_percent' => 10]);
-        $this->event->roles()->create(['name' => 'Vision seekers', 'registered_by' => 'self', 'counts_as_sibling' => false, 'price_cents' => 45000, 'member_discount_cents' => 2000]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'price_cents' => 42000, 'member_discount_percent' => 10]);
+        $this->event->roles()->create(['name' => 'Vision seekers', 'registered_by' => 'self', 'price_cents' => 45000, 'member_discount_cents' => 2000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false, 'sort' => 1]);
         $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'discounts_apply' => true, 'sort' => 2]);
-        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en']);
+        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
     }
 
     private function join(string $first, string $birth, string $role = 'child', bool $member = false): Participation
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Ash', 'birth_date' => $birth, 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Ash', 'birth_date' => $birth]);
         if ($role === 'child') {
             app(Guardianships::class)->add($person, $this->guardian, 'admin');
         }
@@ -86,7 +86,7 @@ class MemberDiscountTest extends TestCase
         $rows = [];
         foreach ($invoice->lines()->orderBy('sort')->get() as $line) {
             $rows[] = $line->description.' '.$line->grossCents();
-            if ($line->hasOwnDiscountLine()) {
+            if ($line->hasDiscountLine()) {
                 $rows[] = $line->discount_label.' −'.$line->discount_cents;
             }
             if ($line->hasMemberDiscountLine()) {
@@ -116,7 +116,7 @@ class MemberDiscountTest extends TestCase
         $this->assertSame(['Balance – Ann Ash 32000', 'Balance – Ben Ash 32000', 'sibling discount (child no. 2) −2500', 'Member discount (10 %) −4200'], $this->positions($balance));
         $this->assertSame(32000 + 32000 - 2500 - 4200, $balance->total_cents);
 
-        $html = view('pdf.invoice', ['invoice' => $balance, 'paid' => false, 'qr' => null, 'org' => InvoicePdf::organisation(), 'locale' => 'en'])->render();
+        $html = app(InvoicePdf::class)->html($balance);
         $this->assertStringContainsString('Member discount (10 %)', $html);
         $this->assertStringContainsString('−'.Invoice::money(4200), $html);
 
@@ -136,11 +136,11 @@ class MemberDiscountTest extends TestCase
         Memberships::add($late->person ?? $this->fail(), $this->member, '2027-02-01');
         $this->assertSame(35000, $this->invoice('balance', $late->person)->total_cents, 'no member on the day of the registration');
 
-        $quest = MembershipType::query()->create(['name' => 'For the quest', 'validity' => 'event', 'pays_fee' => false]);
+        $quest = MembershipType::query()->create(['name' => 'For the quest', 'pays_fee' => false]);
         $guest = $this->join('Guest', '1990-01-01', 'vision_seekers');
         Memberships::add(Person::factory()->create(), $this->member); // somebody else
-        $guest->person?->memberships()->create(['membership_type_id' => $quest->id, 'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31']);
-        $this->assertSame(35000, $this->invoice('balance', $guest->person)->total_cents, 'a membership for the duration of an event is no membership of a yearly type');
+        $guest->person?->memberships()->create(['membership_type_id' => $quest->id, 'participation_id' => $guest->id, 'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31']);
+        $this->assertSame(35000, $this->invoice('balance', $guest->person)->total_cents, 'a member for the duration of an event is no member of the club');
 
         $reduced = $this->join('Reduced', '1990-01-01', 'vision_seekers', member: true);
         $reduced->forceFill(['price_cents' => 20000, 'price_reason' => 'fund'])->save();
@@ -168,9 +168,9 @@ class MemberDiscountTest extends TestCase
         $admin = self::loginAddress($admin, 'admin@example.org');
         $token = ApiToken::issue($admin, 'test', ['events:read', 'events:write', 'finance:read'])['plain'];
         $url = '/api/v1/events/'.$this->event->public_id;
-        $this->withToken($token)->patchJson($url, ['roles' => [['role' => 'child', 'member_discount' => 15, 'member_discount_percent' => 5], ['name' => 'Vision seekers']]])
+        $this->withToken($token)->patchJson($url, ['roles' => [['name' => 'Child', 'member_discount' => 15, 'member_discount_percent' => 5], ['name' => 'Vision seekers']]])
             ->assertUnprocessable()->assertJsonValidationErrors('roles.0.member_discount');
-        $this->withToken($token)->patchJson($url, ['roles' => [['role' => 'child', 'member_discount' => 15, 'member_discount_percent' => 0], ['name' => 'Vision seekers']]])->assertOk()
+        $this->withToken($token)->patchJson($url, ['roles' => [['name' => 'Child', 'member_discount' => 15, 'member_discount_percent' => 0], ['name' => 'Vision seekers']]])->assertOk()
             ->assertJsonPath('data.roles.0.member_discount', 15)->assertJsonPath('data.roles.0.member_discount_percent', 0)->assertJsonPath('data.roles.1.member_discount', 20);
 
         $this->join('Ben', '2016-01-01', member: true);
@@ -214,8 +214,8 @@ class MemberDiscountTest extends TestCase
      */
     public function test_a_run_of_the_invoices_looks_up_the_type_of_a_role_once(): void
     {
-        $quest = MembershipType::query()->create(['name' => 'Quest member', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 500]);
-        $this->event->roles()->where('role_key', 'child')->update(['event_membership_type_id' => $quest->id]);
+        $quest = MembershipType::query()->create(['name' => 'Quest member', 'pays_fee' => true, 'fee_cents' => 500]);
+        $this->event->roles()->where('role_key', 'child')->update(['event_membership_type_id' => $quest->id, 'event_membership_fee_cents' => 500]);
         foreach (['Ben', 'Cleo', 'Dan', 'Eli', 'Fay', 'Gus'] as $i => $name) {
             $this->join($name, '201'.$i.'-03-01', member: $i % 2 === 0);
         }

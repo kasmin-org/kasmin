@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * The one time budget that all tasks of a call of the cron job share (0.48, review 0.45 / 13B), and how Kasmin measures it.
+ * The one time budget that all tasks of a call of the cron job share, and how Kasmin measures it.
  *
  * A web hoster stops a request after some time – the time is nowhere to read: `max_execution_time` counts only the time PHP
  * computes (on Linux), the web server or PHP-FPM stop by the clock. So Kasmin measures it: once a day, in a quiet call of the
@@ -24,11 +24,11 @@ use Throwable;
  * PHP's own `max_execution_time` cannot be lifted (set_time_limit() switched off), the budget stays below it as well.
  *
  * Measured again: every day (in the first quiet call), at once when a call ended without finishing (the hoster stopped it:
- * its mark was not removed, and it gave no sign of life for 90 s – review 0.48 / 8A: a call that is still busy with one long
+ * its mark was not removed, and it gave no sign of life for 90 s – a call that is still busy with one long
  * task is no stop) – unless the last measurement is less than an hour old –, and when an administrator asks for it on the
  * system page ("Measure now", with the next call). A change of the budget is written to the audit log.
  *
- * A single measurement below MIN_SECONDS is not trusted (decision 9B): something else may have ended the probe (a restart of
+ * A single measurement below MIN_SECONDS is not trusted: something else may have ended the probe (a restart of
  * PHP-FPM). Kasmin measures again an hour later (request "confirm"); only when that measurement is below MIN_SECONDS as well
  * does tooShort() report it – red on the system status and a mail to the administrators.
  */
@@ -38,7 +38,7 @@ final class CronBudget
     public const int START_SECONDS = 25;
 
     /**
-     * A measured budget is never smaller (seconds; review 0.48 / 5B, before: 10): a probe that something else than the limit of
+     * A measured budget is never smaller (seconds; before: 10): a probe that something else than the limit of
      * the hoster ended just after it began (a restart of PHP-FPM or of the server) would otherwise leave a budget of a few
      * seconds, in which hardly a task can start – until the next measurement. A hoster that meets the minimum requirements
      * (MINIMUM_SECONDS) never stops a call that early; one that does gets a red notice in the system status (tooShort()).
@@ -82,7 +82,7 @@ final class CronBudget
      * What is stored: measured (seconds until the hoster stopped a call, or null), reached (the cap the probe reached without
      * being stopped, or null), measured_at, history (newest first: at, seconds, stopped, cap), budget and source (of the last
      * call, for the audit log), max_execution_time and time_limit (as the last call saw them), mode (processes, in_process),
-     * request (manual, stopped: measure with the next call; confirm: measure again from confirm_at, 9B), requested_by.
+     * request (manual, stopped: measure with the next call; confirm: measure again from confirm_at), requested_by.
      *
      * @return array<string, mixed>
      */
@@ -193,7 +193,7 @@ final class CronBudget
     }
 
     /**
-     * The seconds after which the hoster stops a call when that is below MIN_SECONDS (review 0.48 / 5B), else null: the last
+     * The seconds after which the hoster stops a call when that is below MIN_SECONDS, else null: the last
      * measurement ended by a stop of the hoster, or PHP's max_execution_time that a call cannot lift. Such a hoster does not
      * meet the minimum requirements – the system status shows it in red, with a text for the hoster.
      *
@@ -202,7 +202,7 @@ final class CronBudget
     public static function tooShort(?array $state = null): ?int
     {
         $state ??= self::state();
-        // 9B: confirmed by the measurement before it – both stopped by the hoster below MIN_SECONDS.
+        // Confirmed by the measurement before it – both stopped by the hoster below MIN_SECONDS.
         if (isset($state['measured']) && (int) $state['measured'] < self::MIN_SECONDS && self::shortStops($state) >= 2) {
             return (int) $state['measured'];
         }
@@ -212,7 +212,7 @@ final class CronBudget
     }
 
     /**
-     * A single measurement below MIN_SECONDS that waits for its confirmation (9B): the seconds and when Kasmin measures again;
+     * A single measurement below MIN_SECONDS that waits for its confirmation: the seconds and when Kasmin measures again;
      * null otherwise.
      *
      * @param  array<string, mixed>|null  $state
@@ -249,7 +249,7 @@ final class CronBudget
     }
 
     /**
-     * When the confirmation of a short measurement is due (9B): confirm_at, else an hour after the measurement; now when unknown.
+     * When the confirmation of a short measurement is due: confirm_at, else an hour after the measurement; now when unknown.
      *
      * @param  array<string, mixed>  $state
      */
@@ -259,7 +259,7 @@ final class CronBudget
             return Carbon::parse($state['confirm_at']);
         }
 
-        // Review after 0.61: a short measurement stored before 9B (an update from 0.60) has no confirm_at – an hour after it.
+        // A short measurement stored before 0.61 (an update from 0.60) has no confirm_at – an hour after it.
         return is_string($state['measured_at'] ?? null) ? Carbon::parse($state['measured_at'])->addSeconds(self::REMEASURE_AFTER) : now();
     }
 
@@ -281,13 +281,13 @@ final class CronBudget
         }
         $state = self::state();
         if (($state['request'] ?? null) === 'confirm') {
-            // 9B: a measurement below MIN_SECONDS is measured again an hour later – not earlier, also not by the daily one.
+            // A measurement below MIN_SECONDS is measured again an hour later – not earlier, also not by the daily one.
             return ! now()->isBefore(self::confirmAt($state));
         }
         if (($state['request'] ?? null) !== null) {
             return true;
         }
-        // Review after 0.61: a single short measurement without the request "confirm" (stored by 0.60) is measured again the
+        // A single short measurement without the request "confirm" (stored by 0.60) is measured again the
         // same way, an hour after it – not only with the first quiet call of the next day.
         if (self::unconfirmedShort($state) !== null) {
             return ! now()->isBefore(self::confirmAt($state));
@@ -336,7 +336,7 @@ final class CronBudget
         $history = array_slice([['at' => now()->toIso8601String(), 'seconds' => $seconds, 'stopped' => $stopped, 'cap' => $cap], ...(array) ($state['history'] ?? [])], 0, self::HISTORY);
         $state = array_replace($state, ['measured' => $stopped ? max(1, $seconds) : null, 'reached' => $stopped ? null : $cap, 'measured_at' => now()->toIso8601String(),
             'history' => $history, 'request' => null, 'requested_by' => null, 'confirm_at' => null]);
-        // 9B: the first measurement below MIN_SECONDS is measured again an hour later before it counts (tooShort()).
+        // The first measurement below MIN_SECONDS is measured again an hour later before it counts (tooShort()).
         if (self::shortStops($state) === 1) {
             $state = array_replace($state, ['request' => 'confirm', 'confirm_at' => now()->addSeconds(self::REMEASURE_AFTER)->toIso8601String()]);
             Audit::record('system.cron_budget_short_once', null, null, ['seconds' => $seconds], 'system');

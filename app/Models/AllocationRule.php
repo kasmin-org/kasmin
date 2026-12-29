@@ -6,7 +6,7 @@ use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One line of the allocation key of a period (E1d.8): how much of an allocated cost centre a receiving one bears.
+ * One line of the allocation key of a period: how much of an allocated cost centre a receiving one bears.
  *
  * @property int $id
  * @property int $period_id

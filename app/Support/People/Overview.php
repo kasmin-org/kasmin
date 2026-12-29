@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
- * Everything about a person (AD20) on one page: each block only for people with the right for it.
- * Blocks the viewer may not see are null. No answers of forms – those stay with the safety role.
+ * Everything about a person on one page: each block only for people with the right for it.
+ * Blocks the viewer may not see are null. No answers of forms – those stay with the health officer.
  */
 class Overview
 {
@@ -28,8 +28,6 @@ class Overview
                 ->map(fn ($p) => ['title' => (string) $p->event?->title, 'role' => $p->roleName(), 'status' => $p->status,
                     'url' => Permissions::allowsEvent($viewer, $p->event_id, 'edit') ? url('/admin/events/'.$p->event_id.'/edit') : null])->values()->all(),
             'groups' => $person->groups()->orderBy('name')->pluck('name')->all(),
-            'memberships' => $person->memberships()->with('type')->get()->filter(fn ($m) => $m->getAttribute('ends_on') === null || Carbon::parse($m->getAttribute('ends_on'))->isFuture())
-                ->map(fn ($m) => (string) ($m->type?->label() ?? '–'))->values()->all(),
             'roles' => $person->activeRoleKeys(),
             'invoices' => ! $viewer->canViewFinance() ? null : $this->invoices(Invoice::query()->where(fn ($q) => $q->where('payer_id', $person->id)->orWhereHas('lines', fn ($l) => $l->where('person_id', $person->id)))),
             'consents' => ! Permissions::allows($viewer, 'privacy') ? null : Consent::query()->where('person_id', $person->id)->latest('id')->limit(10)->get()
@@ -40,9 +38,9 @@ class Overview
 
     /**
      * The login of the person (0.34): may it log in now or why not, its login addresses (confirmed or not yet), the last
-     * login and the second factor. The reason of a lock only for administrators (V17).
+     * login. The reason of a lock only for administrators.
      *
-     * @return array{allowed: bool, refusal: string|null, addresses: list<array{address: string, confirmed: bool}>, last: Carbon|null, second_factor: bool, locked: array{at: Carbon, reason: string|null, by: string|null}|null, early: Carbon|null}
+     * @return array{allowed: bool, refusal: string|null, addresses: list<array{address: string, confirmed: bool}>, last: Carbon|null, locked: array{at: Carbon, reason: string|null, by: string|null}|null}
      */
     public static function login(Person $person, Person $viewer): array
     {
@@ -56,8 +54,8 @@ class Overview
         return [
             'allowed' => $refusal === null, 'refusal' => $refusal,
             'addresses' => array_values(Logins::addresses($person)->map(fn ($c) => ['address' => (string) $c->value, 'confirmed' => $c->getAttribute('verified_at') !== null])->all()),
-            'last' => $person->last_login_at, 'second_factor' => $person->two_factor_confirmed_at !== null,
-            'locked' => $locked, 'early' => $person->early_login_allowed_at,
+            'last' => $person->last_login_at,
+            'locked' => $locked,
         ];
     }
 

@@ -11,7 +11,7 @@ return [
     'mail_confirm_subject' => 'Bitte bestätigen – :organisation', 'mail_confirm_text' => 'Guten Tag :name, bitte bestätigen Sie Ihre Angaben im Formular „:form“.', 'mail_confirm_button' => 'Bestätigen',
     'mail_confirm_validity' => 'Der Link gilt :days Tage. Falls Sie das nicht waren, ignorieren Sie diese Nachricht einfach.',
     'own' => 'Meine Anmeldungen',
-    'form' => 'Öffentliches Formular', 'forms' => 'Öffentliche Formulare', 'kind' => 'Art', 'kinds' => ['event' => 'Anmeldung zu einer Veranstaltung', 'application' => 'Bewerbung (Team, Mitgliedschaft)', 'newsletter' => 'Newsletter', 'signup' => 'Registrierung (Erziehungsberechtigte)'],
+    'form' => 'Öffentliches Formular', 'forms' => 'Öffentliche Formulare', 'kind' => 'Art', 'kinds' => ['event' => 'Anmeldung zu einer Veranstaltung', 'application' => 'Bewerbung (Team, Mitgliedschaft)', 'newsletter' => 'Newsletter', 'signup' => 'Registrierung im Portal'],
     'slug' => 'Adresse', 'slug_hint' => 'Teil der Adresse: /f/…', 'title' => 'Titel', 'intro' => 'Text', 'needs_approval' => 'Freigabe nötig', 'opens_at' => 'Öffnet', 'closes_at' => 'Schließt', 'open_page' => 'Öffnen',
     'slug_preview' => 'Adresse des Formulars:', 'slug_empty' => 'Bitte eine Adresse aus Buchstaben oder Ziffern angeben.',
     'slug_taken' => 'Die Adresse „:slug“ hat schon ein anderes Formular.',
@@ -24,14 +24,23 @@ return [
     'signup_active_hint' => 'Nur wenn dieses Formular eingeschaltet und offen ist, können sich Erziehungsberechtigte selbst registrieren; dann zeigt auch die Startseite „Zum ersten Mal registrieren“.',
     'signup_group_hint' => 'Die Person, die sich registriert, kommt nach der Bestätigung in diese Gruppe.',
     'on_start_page' => 'Auf der Startseite zeigen', 'no_signup_title' => 'Registrierung derzeit nicht möglich', 'no_signup' => 'Derzeit können sich keine neuen Erziehungsberechtigten selbst registrieren. Bitte wenden Sie sich direkt an uns.',
-    // Mindestalter eines öffentlichen Formulars (B1, 0.44).
+    // Mindestalter eines öffentlichen Formulars (0.44).
     'min_age' => 'Mindestalter', 'years' => 'Jahre', 'from_age' => 'ab :age', 'everybody' => 'alle',
     'min_age_help' => 'Wer jünger ist, wird nicht angenommen; die erziehungsberechtigte Person meldet im Portal an. Formulare ohne Geburtsdatum (Newsletter, Registrierung) fragen mit einem Häkchen „Ich bin mindestens … Jahre alt“. 0: alle.',
     'min_age_hint' => 'Dieses Formular ist für Personen ab :age Jahren. Kinder meldet ihre erziehungsberechtigte Person im Portal an.',
-    'too_young' => 'Dieses Formular ist für Personen ab :age Jahren. Bitte lass dich von deiner erziehungsberechtigten Person anmelden.',
-    'too_young_link' => 'Zur Anmeldung im Portal (für deine erziehungsberechtigte Person)',
+    'too_young' => 'Dieses Formular ist für Personen ab :age Jahren. Bitte lassen Sie sich von Ihrer erziehungsberechtigten Person anmelden.',
+    'too_young_link' => 'Zur Anmeldung im Portal (für Ihre erziehungsberechtigte Person)',
     'age_confirmation' => 'Ich bin mindestens :age Jahre alt.',
-    // Without children and legal guardians (V6): only the minimum age (review after 0.44).
+    // Without children and legal guardians: only the minimum age.
     'for_age' => 'Dieses Formular ist für Personen ab :age Jahren.',
     'min_age_help_adults' => 'Wer jünger ist, wird nicht angenommen. Formulare ohne Geburtsdatum (Newsletter, Registrierung) fragen mit einem Häkchen „Ich bin mindestens … Jahre alt“. 0: alle.',
+    // Meldungen am Feld, Pflichtfelder, Prüfung beim Verlassen, Anrede „Sie“.
+    'age_confirmation_required' => 'Bitte bestätigen Sie, dass Sie mindestens :age Jahre alt sind.',
+    'email_invalid' => 'Bitte geben Sie eine gültige E-Mail-Adresse an, z. B. name@example.org.',
+    'privacy_required' => 'Bitte bestätigen Sie, dass Sie die Datenschutzerklärung gelesen haben.',
+    'field_required' => 'Bitte füllen Sie dieses Feld aus.',
+    'date_invalid' => 'Bitte geben Sie ein gültiges Datum an.',
+    'required_note' => 'Felder mit * müssen ausgefüllt werden.',
+    'errors_summary' => 'Bitte prüfen Sie die markierten Angaben.',
+    'attributes' => ['privacy' => 'Datenschutzerklärung', 'age_confirmed' => 'Bestätigung des Alters', 'membership_consent' => 'Mitgliedschaft', 'newsletter' => 'Newsletter'],
 ];

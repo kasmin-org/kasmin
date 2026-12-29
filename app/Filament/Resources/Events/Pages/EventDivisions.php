@@ -13,16 +13,17 @@ use App\Support\Auth\Permissions;
 use App\Support\Events\Divisions;
 use App\Support\People\Children;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
+use Filament\Support\Icons\Heroicon;
 
 /**
- * Groups, rooms and duties of an event (EC04): divisions with units, a proposal that spreads the people, and moving
+ * Groups, rooms and duties of an event: divisions with units, a proposal that spreads the people, and moving
  * people by hand.
  */
 class EventDivisions extends Page
@@ -33,10 +34,25 @@ class EventDivisions extends Page
 
     protected string $view = 'filament.pages.event-divisions';
 
+    /** Asked when the page opens, again with every request, and for its tab. */
+    public static function canAccess(array $parameters = []): bool
+    {
+        $event = $parameters['record'] ?? null;
+
+        return $event instanceof Event && Permissions::currentEvent($event->id);
+    }
+
     public function mount(int|string $record): void
     {
         $this->record = $this->resolveRecord($record);
-        abort_unless(Permissions::currentEvent($this->event()->id), 403);
+    }
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
+
+    /** The tab in the sub-navigation of the event. */
+    public static function getNavigationLabel(): string
+    {
+        return __('events.divisions.title');
     }
 
     public function getTitle(): string
@@ -51,26 +67,26 @@ class EventDivisions extends Page
 
     protected function getHeaderActions(): array
     {
-        $defaults = fn (string $key) => fn ($get) => $key === 'roles' ? EventDivision::defaultRoles($this->event(), $get('kind') ?: 'groups') : EventDivision::DEFAULTS[$get('kind') ?: 'groups'][$key];
+        $defaults = fn (string $key) => fn ($get) => $key === 'roles' ? EventDivision::defaultRoles($this->event()) : EventDivision::DEFAULTS[$get('kind') ?: 'groups'][$key];
 
         return [
-            Action::make('create')->label(__('events.divisions.new'))->icon('heroicon-o-plus')->visible(fn () => $this->mayEdit())
+            Action::make('create')->label(__('events.divisions.new'))->modalSubmitActionLabel(__('admin.do.division'))->icon('heroicon-o-plus')->visible(fn () => $this->mayEdit())
                 ->schema([
                     Select::make('kind')->label(__('events.divisions.kind'))->options(__('events.divisions.kinds'))->default('groups')->required()->live()
                         ->afterStateUpdated(function ($state, $set) {
                             foreach (EventDivision::DEFAULTS[$state ?: 'groups'] as $key => $value) {
-                                $set($key, $key === 'roles' ? EventDivision::defaultRoles($this->event(), $state ?: 'groups') : $value);
+                                $set($key, $key === 'roles' ? EventDivision::defaultRoles($this->event()) : $value);
                             }
                         }),
                     TextInput::make('name')->label(__('events.divisions.name'))->required()->maxLength(120)->placeholder(__('events.divisions.name_example')),
                     TextInput::make('units')->label(__('events.divisions.units'))->numeric()->minValue(1)->maxValue(100)->default(4)->required(),
                     TextInput::make('capacity')->label(__('events.divisions.capacity'))->numeric()->minValue(1)->maxValue(500)->helperText(__('events.divisions.capacity_hint')),
                     CheckboxList::make('roles')->label(__('events.divisions.roles'))->options(fn () => EventRole::optionsOf($this->event()->id))->default($defaults('roles'))->columns(2)->required(),
-                    Toggle::make('balance_age')->label(__('events.divisions.balance_age'))->default($defaults('balance_age')),
-                    Toggle::make('balance_gender')->label(__('events.divisions.balance_gender'))->default($defaults('balance_gender'))->disabled(fn ($get) => (bool) $get('separate_gender')),
-                    Toggle::make('separate_gender')->label(__('events.divisions.separate_gender'))->default($defaults('separate_gender'))->live(),
+                    Checkbox::make('balance_age')->label(__('events.divisions.balance_age'))->default($defaults('balance_age')),
+                    Checkbox::make('balance_gender')->label(__('events.divisions.balance_gender'))->default($defaults('balance_gender'))->disabled(fn ($get) => (bool) $get('separate_gender')),
+                    Checkbox::make('separate_gender')->label(__('events.divisions.separate_gender'))->default($defaults('separate_gender'))->live(),
                     Select::make('siblings')->label(__('events.divisions.siblings'))->options(__('events.divisions.siblings_options'))->default($defaults('siblings'))->required()
-                        ->visible(fn () => Children::used())->dehydratedWhenHidden(), // siblings only with children and legal guardians (V6)
+                        ->visible(fn () => Children::used())->dehydratedWhenHidden(), // siblings only with children and legal guardians
                 ])
                 ->action(function (array $data) {
                     $options = ['balance_age' => (bool) $data['balance_age'], 'balance_gender' => (bool) ($data['balance_gender'] ?? false) && ! $data['separate_gender'],
@@ -81,8 +97,6 @@ class EventDivisions extends Page
             Action::make('lists')->label(__('events.divisions.print'))->icon('heroicon-o-printer')->color('gray')
                 ->url(fn () => route('admin.lists.export', ['event' => $this->event()->id, 'key' => 'groups', 'format' => 'pdf']))->openUrlInNewTab()
                 ->visible(fn () => EventDivision::query()->where('event_id', $this->event()->id)->exists()),
-            Action::make('back')->label(__('admin.event.singular'))->icon('heroicon-o-arrow-left')->color('gray')->url(fn () => EventResource::getUrl('edit', ['record' => $this->getRecord()]))
-                ->visible(fn () => $this->mayEdit()),
         ];
     }
 
@@ -150,7 +164,7 @@ class EventDivisions extends Page
             $people = $service->people($division);
             $placed = $service->placed($division);
             $row = fn (Participation $p) => ['id' => $p->id, 'name' => $p->person?->fullName(), 'age' => $p->person?->ageAt($event->starts_at), 'gender' => (string) $p->person?->getAttribute('gender'), 'role' => $p->role_key,
-                // The role is named for care and team (V4).
+                // The role is named for care and team.
                 'role_name' => EventRole::kindIn($event, $p->role_key) !== 'participant' ? EventRole::nameIn($event, $p->role_key) : null, 'unit' => $placed[$p->id] ?? null];
             $divisions[] = [
                 'model' => $division,

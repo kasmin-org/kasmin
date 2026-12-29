@@ -4,11 +4,11 @@ return [
     'title' => 'Personen importieren', 'batch' => 'Import', 'batches' => 'Importe',
     'step_source' => '1. Quelle', 'step_mapping' => '2. Felder zuordnen',
     'mapping_hint' => 'Für jedes Kasmin-Feld die Spalte (oder das Webling-Feld) wählen, aus der es kommt. Leer lassen, was nicht importiert wird. Gesundheitsdaten werden hier nicht importiert.',
-    'source_type' => 'Quelle', 'type_file' => 'CSV- oder Excel-Datei', 'locale' => 'Sprache neuer Personen',
-    'source' => 'Name der Quelle', 'source_hint' => 'Kleinbuchstaben, z. B. alte-liste. Ein erneuter Import derselben Quelle aktualisiert statt zu verdoppeln (braucht eine Spalte source_id).',
+    'source_type' => 'Quelle', 'type_file' => 'CSV- oder Excel-Datei',
+    'source' => 'Name der Quelle',
     'file' => 'Datei (erste Zeile: Spaltennamen)', 'webling_url' => 'Webling-Adresse', 'webling_key' => 'Webling-API-Schlüssel',
     'webling_key_hint' => 'Ein API-Schlüssel mit Leserecht. Er wird nur für diesen Import verwendet und nicht gespeichert.',
-    'read' => 'Quelle einlesen', 'preview' => 'Probelauf', 'import' => 'Importieren', 'need_file' => 'Datei und Namen der Quelle wählen.',
+    'read' => 'Quelle einlesen', 'preview' => 'Probelauf', 'import' => 'Importieren', 'need_file' => 'Wählen Sie eine Datei.',
     'read_failed' => 'Die Quelle konnte nicht gelesen werden', 'read_done' => ':count Datensätze gelesen – Feldzuordnung prüfen, dann Probelauf starten.',
     'confirm' => 'Jetzt importieren? :create neu, :update aktualisiert. Der Import kann zurückgerollt werden, solange danach nichts geändert wird.',
     'imported' => 'Import :batch: :created neu, :updated aktualisiert, :skipped übersprungen.',
@@ -26,7 +26,7 @@ return [
     'running' => ':done von :rows Zeilen importiert.',
     'running_hint' => 'Ein langer Import arbeitet in Blöcken von wenigen Sekunden, damit keine Anfrage länger dauert, als Ihr Hosting erlaubt. Lassen Sie diese Seite offen, dann ist er schnell fertig; schließen Sie sie, macht der Cronjob im Hintergrund weiter (einige hundert Zeilen je Lauf), und die Liste der Importe zeigt, wie weit er ist.',
     'failed' => 'Import :batch ist nach :created neuen und :updated aktualisierten Personen mit einem Fehler stehen geblieben; das Importierte können Sie in der Liste der Importe zurückrollen.',
-    // 0.48: one import of people at a time (review 0.45 / 14B)
+    // 0.48: one import of people at a time
     'running_other' => 'Ein Import läuft gerade (Block :block von :blocks)',
     'running_block' => 'Block :block von :blocks',
     'running_other_hint' => 'Ein zweiter Import kann erst beginnen, wenn dieser fertig ist: Zwei Importe würden dieselben Personen Block für Block abwechselnd ändern. Die Seite zeigt das Formular wieder, sobald er fertig ist; den Stand sehen Sie auch in der Liste der Importe.',

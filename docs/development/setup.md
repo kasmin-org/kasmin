@@ -8,11 +8,13 @@ cp .env.example .env
 docker compose -f compose.dev.yaml up -d db mail
 docker compose -f compose.dev.yaml run --rm app composer install
 docker compose -f compose.dev.yaml run --rm app php artisan key:generate
-docker compose -f compose.dev.yaml run --rm app php artisan migrate
+docker compose -f compose.dev.yaml run --rm app php artisan kasmin:install --organisation="Example Camp" \
+  --admin-first-name=Alex --admin-last-name=Example --admin-email=admin@example.org
+docker compose -f compose.dev.yaml run --rm app php artisan kasmin:demo    # optional: people, events, invoices
 docker compose -f compose.dev.yaml up -d app
 ```
 
-- Application: http://127.0.0.1:8000
+- Application: http://127.0.0.1:8000 – log in with `admin@example.org`, the mail with the link is in Mailpit
 - Mailpit (catches all mails): http://127.0.0.1:8025
 - Database: MariaDB 11 (service `db`, database/user/password `kasmin`)
 
@@ -39,16 +41,23 @@ docker compose -f compose.dev.yaml run --rm --no-deps -e DB_CONNECTION=sqlite -e
 How the CI runs (when, which PHP and database versions) and what keeps the parallel processes apart:
 [ci.md](ci.md).
 
-The documentation for administrators exists in English (`docs/admin`) and in German (`docs/de/admin`), with the same file names.
+The description of the REST API (`/docs/api`, `/docs/api.json`) is worked out from the code for every request while `APP_ENV` is
+`local`. Everywhere else Kasmin only hands out `public/api/openapi.json`; the release package and the Docker image bring that file,
+`php artisan scramble:export` creates it.
+
+The user documentation exists in English (`docs/…`) and in German (`docs/de/…`), with the same file names: getting started, installation,
+people, events, money, accounting, communication, administration and the portal handbook. `docs/api` is English first (a
+missing German page is only a warning), `docs/development` is English only.
 Every change is made in both languages; `tests/Feature/System/DocsGermanTest.php` (and the CI job *Documentation*,
 `tests/ci/check-docs.php`) fails when a page or a `## ` section is missing in one of them.
 
 ## Dynamic security scan (CI job `dast`)
 
 Besides the static scans (Semgrep, CodeQL) the CI scans the running application with
-[OWASP ZAP](https://www.zaproxy.org/docs/docker/baseline-scan/). The job `dast` runs with every push and pull request
-and in the weekly run: it installs a demo instance on SQLite, serves it and runs `tests/zap/scan.sh`, which starts the
-ZAP baseline scan (spider and passive rules, no attacks) twice:
+[OWASP ZAP](https://www.zaproxy.org/docs/docker/baseline-scan/). The job `dast` runs with every pull request and in the
+nightly, weekly and manual runs (not for a push to `develop`, see [CI](ci.md#the-quick-run-and-the-nightly-run)):
+it installs a demo instance on MariaDB 11 – the database type of a real installation (SQLite until December 2026) –, serves
+it and runs `tests/zap/scan.sh`, which starts the ZAP baseline scan (spider and passive rules, no attacks) twice:
 
 1. the public pages without a login: login, registration, `/up`, the API reference, the public page of an event and
    public forms (`tests/zap/prepare.php` makes them, the demo data has none);
@@ -75,7 +84,7 @@ interface because it does not finish on its large pages.
 ## Replay of two camp years
 
 `tests/Feature/Replay` plays three seasons day by day (sign-up, registrations, invoices, payments, reminders, cancellations, team, bus,
-groups, safety sheets, lists, closing) and fails with a list of everything that went wrong. It is not part of the normal suite:
+groups, health forms, lists, closing) and fails with a list of everything that went wrong. It is not part of the normal suite:
 
 ```
 vendor/bin/phpunit --group replay                       # fictitious families, a few minutes; own CI job

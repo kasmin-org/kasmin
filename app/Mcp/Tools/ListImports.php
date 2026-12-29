@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_imports')]
-#[Description('Import batches with statistics.')]
+#[Description('Import batches with statistics, the newest first, in pages. list_import_people gives the people of one batch with their ids.')]
 #[IsReadOnly]
 class ListImports extends ApiTool
 {
@@ -32,7 +32,8 @@ class ListImports extends ApiTool
     public function schema(JsonSchema $schema): array
     {
         return [
-
+            'page' => $schema->integer()->description('page number'),
+            'per_page' => $schema->integer()->description('batches per page, default 50, at most 200'),
         ];
     }
 }

@@ -2,8 +2,11 @@
 
 namespace App\Mcp;
 
+use App\Http\Middleware\SwitchedFunction;
 use App\Support\Api\ApiContext;
 use Illuminate\Http\Request as HttpRequest;
+use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Route as Routes;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -13,10 +16,10 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * An MCP tool that calls the REST API v1 internally with the same token (X04): same scopes, validation and audit
+ * An MCP tool that calls the REST API v1 internally with the same token: same scopes, validation and audit
  * log. The internal call is marked as MCP (request attribute, cannot be set by clients), so the audit log shows
- * "mcp" and the setting "AI processing allowed" applies (MI12). A tool is only listed if the token has its scope.
- * Every tool names the endpoint it calls in ENDPOINT, so that a test can show that no endpoint is forgotten (AP01).
+ * "mcp" and the setting "AI processing allowed" applies. A tool is only listed if the token has its scope.
+ * Every tool names the endpoint it calls in ENDPOINT, so that a test can show that no endpoint is forgotten.
  */
 abstract class ApiTool extends Tool
 {
@@ -43,14 +46,14 @@ abstract class ApiTool extends Tool
     protected array $alsoNeeds = [];
 
     /**
-     * Whether the endpoint answers with a file and the tool hands it over (package 05: every file of the REST API, decided by
+     * Whether the endpoint answers with a file and the tool hands it over (every file of the REST API, decided by
      * the product owner): such a tool calls callFileEndpoint(); every other tool refuses an answer that is a file.
      */
     protected bool $givesFile = false;
 
     /**
      * The largest file a tool hands over, in bytes. The file, its base64 and the JSON of the answer are in memory at once
-     * (about five times the file, docs/admin/api.md): 8 MB stay within the 128 MB of a small web hosting. A larger file
+     * (about five times the file, docs/api/ai-assistants.md): 8 MB stay within the 128 MB of a small web hosting. A larger file
      * is refused with a hint to REST, which streams it. Static, so that a test can lower it.
      */
     public static int $maxFileBytes = 8 * 1048576;
@@ -63,7 +66,76 @@ abstract class ApiTool extends Tool
             }
         }
 
-        return $this->scope === '' || ApiContext::allows($this->scope) || ($this->orScope !== '' && ApiContext::allows($this->orScope));
+        if ($this->scope !== '' && ! ApiContext::allows($this->scope) && ($this->orScope === '' || ! ApiContext::allows($this->orScope))) {
+            return false;
+        }
+
+        return $this->switchedOn();
+    }
+
+    /**
+     * Whether the function of the endpoint is switched on. Read from the middleware of its route (SwitchedFunction: accounting and
+     * its parts, letters, legal guardians), so a function that is closed in REST has no tool either, and a new route needs nothing more.
+     */
+    private function switchedOn(): bool
+    {
+        $route = self::routeOf(static::ENDPOINT);
+        if ($route === null) {
+            return true;
+        }
+        foreach ($route->gatherMiddleware() as $middleware) {
+            if (! is_string($middleware)) {
+                continue;
+            }
+            [$class, $part] = array_pad(explode(':', $middleware, 2), 2, '');
+            if (is_subclass_of($class, SwitchedFunction::class) && $class::reason($part) !== null) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @var \WeakMap<object, array<string, Route>>|null route of REST v1 by "METHOD uri", per route collection (one per application) */
+    private static ?\WeakMap $routes = null;
+
+    /**
+     * @param  array{string, string}  $endpoint
+     */
+    private static function routeOf(array $endpoint): ?Route
+    {
+        $collection = Routes::getRoutes();
+        self::$routes ??= new \WeakMap;
+        if (! isset(self::$routes[$collection])) {
+            $map = [];
+            foreach ($collection->getRoutes() as $route) {
+                if (str_starts_with($route->uri(), 'api/v1/')) {
+                    foreach ($route->methods() as $method) {
+                        $map[$method.' '.substr($route->uri(), 6)] = $route;
+                    }
+                }
+            }
+            self::$routes[$collection] = $map;
+        }
+
+        return self::$routes[$collection][$endpoint[0].' '.$endpoint[1]] ?? null;
+    }
+
+    /**
+     * The schema of the tool; a tool that writes also takes idempotency_key (every writing tool, one place).
+     *
+     * @return array{name: string, title?: string|null, description?: string|null, inputSchema?: array<string, mixed>, outputSchema?: array<string, mixed>, annotations?: array<string, mixed>, _meta?: array<string, mixed>}
+     */
+    public function toArray(): array
+    {
+        $array = parent::toArray();
+        if (static::ENDPOINT[0] !== 'GET' && static::ENDPOINT[0] !== '' && is_array($array['inputSchema'] ?? null)) {
+            $properties = (array) ($array['inputSchema']['properties'] ?? []);
+            $properties['idempotency_key'] ??= ['type' => 'string', 'maxLength' => 200, 'description' => 'optional: a key you make up for this change (e.g. a UUID). Send the same key again when you repeat the call after a timeout or an error without an answer: the change is then made once and the first answer comes back.'];
+            $array['inputSchema']['properties'] = $properties;
+        }
+
+        return $array;
     }
 
     /**
@@ -123,18 +195,13 @@ abstract class ApiTool extends Tool
     }
 
     /**
-     * Records are named by their id or exact name in the argument $name (B8); clients of older versions sent their key
-     * in the argument "key", which is still understood.
+     * Records are named by their id or exact name in the argument $name.
      *
      * @param  array<string, mixed>  $args
      * @return array<string, mixed>
      */
     protected function withRecord(array $args, string $name): array
     {
-        if (! array_key_exists($name, $args) && array_key_exists('key', $args)) {
-            $args[$name] = $args['key'];
-        }
-        unset($args['key']);
         if (is_int($args[$name] ?? null)) {
             $args[$name] = (string) $args[$name];
         }
@@ -168,7 +235,7 @@ abstract class ApiTool extends Tool
     protected function call(string $method, string $path, array $data = []): Response
     {
         $response = $this->send($method, $path, $data);
-        // A tool that is not made for files refuses one instead of reading it into memory (review 0.46); the tools of the
+        // A tool that is not made for files refuses one instead of reading it into memory; the tools of the
         // files ($givesFile) call callFileEndpoint().
         if (self::isFile($response) && $response->getStatusCode() < 400) {
             return Response::error('The API answered with a file. This tool does not give files over MCP: use the tool made for the file, the admin interface or REST.');
@@ -185,13 +252,22 @@ abstract class ApiTool extends Tool
     private function send(string $method, string $path, array $data): SymfonyResponse
     {
         $outer = request();
-        $sub = HttpRequest::create('/api/v1'.$path, $method, $method === 'GET' ? $data : [], [], [], [
+        // The key of the call (argument idempotency_key of a writing tool) goes on as the header of REST: a repetition, e.g. after a
+        // timeout, gets the first answer and creates nothing twice.
+        unset($data['idempotency_key']);
+        $key = $outer->input('params.arguments.idempotency_key');
+        $server = [
             'HTTP_AUTHORIZATION' => (string) $outer->header('Authorization'),
             'HTTP_ACCEPT' => 'application/json',
             'CONTENT_TYPE' => 'application/json',
             'REMOTE_ADDR' => $outer->ip(),
-        ], $method === 'GET' ? null : (string) json_encode($data));
+        ];
+        if ($method !== 'GET' && is_string($key) && $key !== '') {
+            $server['HTTP_IDEMPOTENCY_KEY'] = $key;
+        }
+        $sub = HttpRequest::create('/api/v1'.$path, $method, $method === 'GET' ? $data : [], [], [], $server, $method === 'GET' ? null : (string) json_encode($data));
         $sub->attributes->set('kasmin_channel', 'mcp');
+        $sub->attributes->set('kasmin_call_counted', true); // /mcp has counted this call against the limit already
         $token = ApiContext::token();
         $viaMcp = ApiContext::viaMcp();
         try {
@@ -224,7 +300,7 @@ abstract class ApiTool extends Tool
     }
 
     /**
-     * A file of the API for a tool made for it (package 05): a text with file_name, content_type, size, encoding and the
+     * A file of the API for a tool made for it: a text with file_name, content_type, size, encoding and the
      * REST address (uri), then the file as an embedded resource – a CSV as text, everything else as base64. A file over
      * $maxFileBytes is refused before it is read into memory (from the disk or streamed) with a hint to REST.
      */

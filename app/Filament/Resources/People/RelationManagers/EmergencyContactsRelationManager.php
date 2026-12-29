@@ -18,9 +18,9 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Further emergency contacts of a person (R2): they apply to the person and to its children. The legal guardian of a
- * child is its emergency contact anyway; the other legal guardian is entered here (P38). Safety data, like the emergency list of an event: seen and changed with the
- * right for safety data (view / edit).
+ * Further emergency contacts of a person: they apply to the person and to its children. The legal guardian of a
+ * child is its emergency contact anyway; the other legal guardian is entered here. Health data, like the emergency list of an event: seen and changed with the
+ * right for health data (view / edit).
  */
 class EmergencyContactsRelationManager extends RelationManager
 {
@@ -33,19 +33,19 @@ class EmergencyContactsRelationManager extends RelationManager
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
-        return Permissions::current('safety');
+        return Permissions::current('health') && $ownerRecord instanceof Person && EmergencyContacts::offered($ownerRecord);
     }
 
     public function isReadOnly(): bool
     {
-        return ! Permissions::current('safety', 'edit');
+        return ! Permissions::current('health', 'edit');
     }
 
     public function form(Schema $schema): Schema
     {
         return $schema->components([
             TextInput::make('name')->label(__('forms.contact_name'))->required()->maxLength(120),
-            TextInput::make('relation')->label(__('forms.contact_relation'))->maxLength(60)->datalist(Relations::suggestions()), // suggestions + free text (0.44 item 11)
+            TextInput::make('relation')->label(__('forms.contact_relation'))->maxLength(60)->datalist(Relations::suggestions()), // suggestions + free text (0.44)
             TextInput::make('phone')->label(__('forms.contact_phone'))->tel()->required()->maxLength(40),
             TextInput::make('email')->label(__('forms.contact_email'))->email()->maxLength(254)->helperText(__('forms.contact_email_hint')),
             TextInput::make('note')->label(__('forms.contact_note'))->maxLength(250),
@@ -62,10 +62,10 @@ class EmergencyContactsRelationManager extends RelationManager
             TextColumn::make('note')->label(__('forms.contact_note'))->placeholder('–'),
         ])->headerActions([
             CreateAction::make()->label(__('people.emergency.add'))
-                ->visible(fn () => Permissions::current('safety', 'edit') && $this->getOwnerRecord() instanceof Person && $this->getOwnerRecord()->emergencyContacts()->count() < EmergencyContacts::MAX),
+                ->visible(fn () => Permissions::current('health', 'edit') && $this->getOwnerRecord() instanceof Person && $this->getOwnerRecord()->emergencyContacts()->count() < EmergencyContacts::MAX),
         ])->recordActions([
-            EditAction::make()->visible(fn () => Permissions::current('safety', 'edit')),
-            DeleteAction::make()->visible(fn () => Permissions::current('safety', 'edit'))->using(fn (EmergencyContact $record) => (bool) $record->delete()),
+            EditAction::make()->visible(fn () => Permissions::current('health', 'edit')),
+            DeleteAction::make()->visible(fn () => Permissions::current('health', 'edit'))->using(fn (EmergencyContact $record) => (bool) $record->delete()),
         ])->emptyStateHeading(__('people.emergency.none'))->emptyStateDescription(__('people.emergency.hint'));
     }
 }

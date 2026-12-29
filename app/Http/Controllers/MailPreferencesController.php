@@ -12,23 +12,21 @@ use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
- * Links in every mail footer (CO03): unsubscribe from the newsletter, no more information mails, request deletion of
+ * Links in every mail footer: unsubscribe from the newsletter, no more information mails, request deletion of
  * the data. Signed, time-limited links; opening them changes nothing (mail scanners) – a button press does.
- * A deletion request is not executed automatically but becomes a task for the administrators (CO04).
+ * A deletion request is not executed automatically but becomes a task for the administrators.
  */
 class MailPreferencesController extends Controller
 {
     public function show(Request $request, string $person): View
     {
         $model = Person::query()->where('public_id', $person)->firstOrFail();
-        app()->setLocale($model->locale);
 
         return view('mail.preferences', [
             'person' => $model,
-            // The newsletter only goes to subscribed people (R26); null hides the choice while the newsletter is off.
+            // The newsletter only goes to subscribed people; null hides the choice while the newsletter is off.
             'newsletter' => Newsletter::enabled() ? Newsletter::subscribed($model) : null,
             'all' => Optouts::latest($model->id, 'optout_all') !== false,
-            'topics' => Optouts::topics($model),
             'action' => $request->fullUrl(),
         ]);
     }
@@ -36,7 +34,6 @@ class MailPreferencesController extends Controller
     public function update(Request $request, string $person): RedirectResponse|Response
     {
         $model = Person::query()->where('public_id', $person)->firstOrFail();
-        app()->setLocale($model->locale);
         // One-click unsubscribe of mail programs (RFC 8058): no page, no session.
         if ($request->input('List-Unsubscribe') === 'One-Click') {
             Newsletter::set($model, false, 'one_click');
@@ -44,14 +41,7 @@ class MailPreferencesController extends Controller
 
             return response()->noContent();
         }
-        $choice = (string) $request->validate(['choice' => ['required', 'regex:/^(newsletter_(on|off)|optout_all|optin_all|deletion_request|topic_(on|off):(series|group):\d+)$/']])['choice'];
-        if (preg_match('/^topic_(on|off):(series|group):(\d+)$/', $choice, $m) === 1) {
-            abort_unless(collect(Optouts::topics($model))->contains(fn (array $t) => $t['type'] === $m[2] && $t['id'] === (int) $m[3]), 404);
-            Optouts::set($model, 'optout_'.$m[2], $m[1] === 'on', 'mail_link', (int) $m[3]);
-
-            return back()->with('status', __('mail.preferences_saved'));
-        }
-
+        $choice = (string) $request->validate(['choice' => ['required', 'regex:/^(newsletter_(on|off)|optout_all|optin_all|deletion_request)$/']])['choice'];
         match ($choice) {
             'newsletter_off', 'newsletter_on' => Newsletter::enabled() || $choice === 'newsletter_off' ? Newsletter::set($model, $choice === 'newsletter_on', 'mail_link') : null,
             'optout_all', 'optin_all' => Optouts::set($model, 'optout_all', $choice === 'optin_all', 'mail_link'),

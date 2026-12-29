@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\People\Tables;
 
 use App\Filament\Resources\PersonFields\PersonFieldResource;
+use App\Models\FieldChoice;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
@@ -18,10 +19,9 @@ use Filament\Tables\Filters\QueryBuilder;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
- * The own fields of people (V8) in the list of people: a column per field (hidden until chosen under the columns, so
+ * The own fields of people in the list of people: a column per field (hidden until chosen under the columns, so
  * they are also in the export, which takes what the table shows), a condition per field in the filter, and a bulk
  * action that gives out automatic numbers. Only the fields the user may see. Kept apart from PeopleTable.
  */
@@ -41,8 +41,7 @@ class PersonFieldsTable
         }
         $byId = $all->keyBy('id');
 
-        // Only values of fields that are for the person (P8): the column of a field for some groups is empty for the others.
-        $table->modifyQueryUsing(fn (Builder $query) => $query->with([PersonFields::RELATION => fn (Relation $q) => PersonFieldValue::onlyApplying($q->getQuery())]))
+        $table->modifyQueryUsing(fn (Builder $query) => $query->with(PersonFields::RELATION))
             ->pushColumns($fields->map(fn (PersonField $f) => self::column($f, $byId))->all());
 
         $filter = $table->getFilters()['queryBuilder'] ?? null;
@@ -74,26 +73,27 @@ class PersonFieldsTable
 
                 return PersonFields::display($field, $values[$field->id] ?? null) ?: null;
             })
-            ->sortable(query: fn (Builder $query, string $direction) => $query->orderBy(
-                PersonFieldValue::query()->select($field->column())->whereColumn('person_field_values.person_id', 'people.id')->where('person_field_id', $field->id)->applying()->orderBy($field->column())->limit(1),
-                $direction === 'desc' ? 'desc' : 'asc',
-            ));
+            ->sortable(query: function (Builder $query, string $direction) use ($field): void {
+                // A choice in the order of the choices (the first one of several), everything else by its value.
+                $by = $field->takesChoices() ? 'field_choices.sort' : 'person_field_values.'.$field->column();
+                $query->orderBy(
+                    PersonFieldValue::query()->select($by)->when($field->takesChoices(), fn (Builder $q) => $q->join('field_choices', 'field_choices.id', '=', 'person_field_values.choice_id'))
+                        ->whereColumn('person_field_values.person_id', 'people.id')->where('person_field_values.person_field_id', $field->id)->orderBy($by)->limit(1),
+                    $direction === 'desc' ? 'desc' : 'asc',
+                );
+            });
     }
 
     private static function constraint(PersonField $field): Constraint
     {
         $name = 'person_field_'.$field->id;
-        $scope = function (Builder $query) use ($field): Builder {
-            PersonFieldValue::onlyApplying($query->where('person_field_id', $field->id));
-
-            return $query;
-        };
-        $choices = array_combine($field->choiceList(), $field->choiceList());
+        $scope = fn (Builder $query): Builder => $query->where('person_field_id', $field->id);
+        $choices = fn (): array => $field->choices->mapWithKeys(fn (FieldChoice $c): array => [$c->id => $c->active ? $c->label : (string) __('fields.retired_label', ['choice' => $c->label])])->all();
 
         return match ($field->type) {
             'number' => NumberConstraint::make($name)->label($field->name)->relationship(PersonFields::RELATION, 'number_value', $scope),
             'date' => DateConstraint::make($name)->label($field->name)->relationship(PersonFields::RELATION, 'date_value', $scope),
-            'choice', 'choices' => SelectConstraint::make($name)->label($field->name)->options($choices)->multiple()->relationship(PersonFields::RELATION, 'text_value', $scope),
+            'choice' => SelectConstraint::make($name)->label($field->name)->options($choices())->multiple()->relationship(PersonFields::RELATION, 'choice_id', $scope),
             default => TextConstraint::make($name)->label($field->name)->relationship(PersonFields::RELATION, 'text_value', $scope),
         };
     }

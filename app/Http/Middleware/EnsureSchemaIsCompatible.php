@@ -19,7 +19,7 @@ class EnsureSchemaIsCompatible
     public const ALWAYS = ['system/hooks/*', 'system/cron', 'system/update/finish', 'up'];
 
     /** Pages that work while an upgrade is pending. */
-    public const DURING_UPGRADE = ['login', 'login/*', 'logout', 'two-factor', 'system/upgrade'];
+    public const DURING_UPGRADE = ['login', 'login/*', 'logout', 'system/upgrade'];
 
     public function __construct(private readonly SchemaGuard $guard) {}
 
@@ -37,7 +37,7 @@ class EnsureSchemaIsCompatible
             return response()->json(['message' => __('system.schema.title.'.$status->value)], 503, ['Retry-After' => $status === SchemaStatus::Unreachable ? '60' : '300']);
         }
 
-        // 26B: the database does not answer – a page of its own, never the installer (that is only for an empty database that
+        // The database does not answer – a page of its own, never the installer (that is only for an empty database that
         // answers). Nothing is read from the database and nobody is mailed: it is mostly a short outage of the hoster.
         if ($status === SchemaStatus::Unreachable) {
             return $request->expectsJson()
@@ -57,13 +57,13 @@ class EnsureSchemaIsCompatible
         if ($status === SchemaStatus::NotInstalled) {
             // Before installation there are no session/cache tables yet: use files for session, cache and
             // the rate limiter of the installer routes.
-            config(['session.driver' => 'file', 'cache.default' => 'file', 'cache.limiter' => 'file']);
+            config(['session.after_installation' => config('session.after_installation', config('session.driver')), 'session.driver' => 'file', 'cache.default' => 'file', 'cache.limiter' => 'file']);
             app()->forgetInstance('cache');
             app()->forgetInstance('cache.store');
             app()->forgetInstance(RateLimiter::class);
             AppServiceProvider::defineRateLimiters();
 
-            return $request->is('install', 'install/handover') ? $next($request) : redirect('/install');
+            return $request->is('install', 'install/handover', 'install/run', 'install/mail-host') ? $next($request) : redirect('/install');
         }
 
         return response()->view('system.schema', [

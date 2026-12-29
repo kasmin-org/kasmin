@@ -27,8 +27,6 @@ class SupplierPayment extends BaseModel
 {
     use Auditable;
 
-    public const METHODS = ['sepa', 'transfer', 'cash'];
-
     protected $guarded = ['id'];
 
     /** The IBAN copied at the payment is confidential: never in arrays, JSON or the audit log. */

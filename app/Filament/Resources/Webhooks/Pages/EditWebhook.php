@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Webhooks\Pages;
 
 use App\Filament\Resources\Webhooks\WebhookResource;
+use App\Filament\Support\ReturnsToView;
 use App\Models\Webhook;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -13,12 +14,14 @@ use Illuminate\Support\Str;
 
 class EditWebhook extends EditRecord
 {
+    use ReturnsToView;
+
     protected static string $resource = WebhookResource::class;
 
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('secret')->label(__('webhooks.new_secret'))->icon('heroicon-o-key')->requiresConfirmation()
+            Action::make('secret')->label(__('webhooks.new_secret'))->modalSubmitActionLabel(__('admin.do.secret'))->icon('heroicon-o-key')->requiresConfirmation()
                 ->modalDescription(__('webhooks.new_secret_hint'))
                 ->action(function () {
                     /** @var Webhook $hook */

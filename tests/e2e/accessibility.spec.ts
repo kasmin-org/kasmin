@@ -9,14 +9,18 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 // axe reports it, matched as a substring; empty: anywhere) and why it is accepted for now. Remove an entry when it is fixed.
 // December 2026: the first violation found, the contrast of white text on the Kasmin green of the
 // buttons, was fixed in resources/css/app.css). Form: { rule: 'color-contrast', target: '.some-class', reason: '…' }.
-const EXCEPTIONS: { rule: string; target: string; reason: string }[] = [
-    { rule: 'label-content-name-mismatch', target: 'button[title="Filter"]', reason: 'filter button of Filament tables (vendor markup): its visible text is the count badge, its name "Filter"' },
+// An exception may name the element by its markup instead (html, matched as a substring): axe reports the shortest selector that
+// is unique on the page, so the same element has another target on another page (the filter button on the
+// outgoing payments was reported as ".fi-force-enabled").
+const EXCEPTIONS: { rule: string; target: string; html?: string; reason: string }[] = [
+    { rule: 'label-content-name-mismatch', target: 'button[title="Filter"]', html: '<button title="Filter" aria-label="Filter"', reason: 'filter button of Filament tables (vendor markup): its visible text is the count badge, its name "Filter"' },
+    { rule: 'label-content-name-mismatch', target: 'button[title="Filtern"]', html: '<button title="Filtern" aria-label="Filtern"', reason: 'the same button in German' },
 ];
 
 type Violation = { id: string; impact?: string | null; help: string; nodes: { target: unknown[]; html: string }[] };
 
-function excepted(rule: string, target: string): boolean {
-    return EXCEPTIONS.some((e) => e.rule === rule && target.includes(e.target));
+function excepted(rule: string, target: string, html: string): boolean {
+    return EXCEPTIONS.some((e) => e.rule === rule && (target.includes(e.target) || (e.html !== undefined && html.includes(e.html))));
 }
 
 // Runs axe-core on the page as it is now and fails with a readable list (rule, impact, element) of every violation
@@ -26,7 +30,7 @@ async function expectAccessible(page: Page, what: string) {
     const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     const found = (results.violations as Violation[]).flatMap((v) => v.nodes
         .map((n) => ({ target: n.target.map(String).join(' '), html: n.html }))
-        .filter((n) => !excepted(v.id, n.target))
+        .filter((n) => !excepted(v.id, n.target, n.html))
         .map((n) => `${v.id} (${v.impact ?? 'n/a'}): ${v.help} – ${n.target} – ${n.html.slice(0, 160)}`));
     expect.soft(found, `accessibility of ${what}`).toEqual([]);
 }
@@ -49,7 +53,7 @@ test('public pages: start page, login, code page, sign-up, public form and calen
     await expect(page).toHaveURL(/\/login\/code/);
     await expectAccessible(page, 'the code page');
 
-    await page.goto('/register');
+    await page.goto('/f/sign-up');
     await expectAccessible(page, 'the sign-up for legal guardians');
 
     // A public form: the second link of the start page (the demo data switches the sign-up form on). Without it the test
@@ -95,18 +99,38 @@ test('portal: overview, a child, profile and emergency contacts', async ({ page 
 
 // Needs one login link of an administrator per project (created by the CI job): KASMIN_A11Y_ADMIN_DESKTOP and
 // KASMIN_A11Y_ADMIN_PHONE. Skipped when not set.
-const ADMIN_PAGES = ['', '/people', '/people/create', '/events', '/invoices', '/settings/organisation'];
+// The overview of the chart of accounts, the view to edit it (drag and drop with buttons for the keyboard) and the
+// opening balance sheet. The list of the bookings (origin symbols, debit and credit to unfold, "Record a booking"),
+// a section with tabs (Bank) and the booking period at the top of the menu. The templates of invoices and letters
+// and the editor of the standard invoice (1, made by the migration): blocks with buttons to move them, the preview, its notes.
+// The functions of the global settings, mails that wait for an approval, letters to print, expense claims.
+const ADMIN_PAGES = ['', '/people', '/people/create', '/events', '/invoices', '/settings/organisation', '/accounts', '/accounts/edit', '/accounting/opening-balance',
+    '/journal-entries', '/outgoing-payments', '/document-templates', '/document-templates/1/edit', '/settings/global', '/held-mails', '/letters', '/expense-claims'];
+
+// Pages with many texts in our own views: the tasks, the status of the system, backups, reports and sums.
+const DARK_PAGES = ['', '/people', '/system', '/backups', '/reports', '/accounting/opening-balance', '/settings/global'];
 
 test('admin interface: dashboard, lists and forms', async ({ page }, testInfo) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const link = process.env[`KASMIN_A11Y_ADMIN_${testInfo.project.name.toUpperCase()}`];
     test.skip(!link, 'no login link given');
 
     await login(page, link as string);
-    for (const path of ADMIN_PAGES) {
+    // The lists of an event are a tab of it.
+    await page.goto('/admin/events');
+    const lists = new URL((await page.locator('a[href$="/lists"]').first().getAttribute('href')) as string).pathname.replace('/admin', '');
+    for (const path of [...ADMIN_PAGES, lists]) {
         const response = await page.goto('/admin' + path);
         expect(response?.status(), path).toBe(200);
         expect(new URL(page.url()).pathname, 'no redirect to the login').toBe('/admin' + path);
         await expectAccessible(page, '/admin' + path);
+    }
+
+    // The dark theme, which the admin interface takes over from the device: our own views bring their colours along.
+    await page.emulateMedia({ colorScheme: 'dark' });
+    for (const path of DARK_PAGES) {
+        await page.goto('/admin' + path);
+        await expect(page.locator('html'), 'the dark theme is on').toHaveClass(/\bdark\b/);
+        await expectAccessible(page, '/admin' + path + ' in the dark theme');
     }
 });

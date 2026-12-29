@@ -3,8 +3,6 @@
 namespace App\Support\Auth;
 
 use App\Models\ApiToken;
-use App\Models\AutomationApprovalToken;
-use App\Models\CalendarLink;
 use App\Models\EmailChange;
 use App\Models\LoginToken;
 use App\Models\Person;
@@ -15,14 +13,13 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Emergency action "Lock the login for now" (V17): for example when somebody else got into the person's mailbox, or a
+ * Emergency action "Lock the login for now": for example when somebody else got into the person's mailbox, or a
  * login is misused. Only administrators see and use it (admin interface; REST and MCP only with a token of an
  * administrator and the scope logins:write). A reason is required and kept in the audit log, as is lifting the lock.
  *
  * Locking ends at once everything the person could log in with: all sessions (also remembered devices), the links and
- * codes in login mails and in other mails, approval links, a pending change of the address, the personal calendar feed
- * and the API tokens. The guard finds only people who may log in and no session that began before the
- * lock, so a session in a cache or file store ends at the next request as well – and stays ended after the lock is lifted.
+ * codes in login mails and in other mails, a pending change of the address and the API tokens. The guard finds only people
+ * who may log in and no session that began before the lock, so a session in a cache or file store ends at the next request as well – and stays ended after the lock is lifted.
  * Administrators cannot lock themselves, and the last administrator who can log in cannot be locked. The rights under
  * the GDPR stay: a locked person gets a copy of the data or the deletion by mail or letter.
  */
@@ -83,27 +80,25 @@ final class LoginLock
     }
 
     /**
-     * Ends every way of the person into Kasmin: sessions, remembered devices, login and mail links, approval links, a
+     * Ends every way of the person into Kasmin: sessions, remembered devices, login and mail links, a
      * pending change of the address and API tokens. Also used for anonymising and for merging duplicates.
      *
-     * @return array{sessions: int, links: int, approval_links: int, api_tokens: int, calendar_links: int}
+     * @return array{sessions: int, links: int, api_tokens: int}
      */
     public static function endEverything(Person $person): array
     {
         $sessions = Sessions::available() ? DB::table('sessions')->where('user_id', $person->id)->delete() : 0;
-        // Sessions in a store Kasmin cannot empty end too (PersonGuard), and remembered devices.
-        $person->forceFill(['remember_token' => filled($person->getRememberToken()) ? Str::random(60) : null, 'logins_valid_from' => now()]);
+        // Sessions in a store Kasmin cannot empty end too (PersonGuard).
+        $person->forceFill(['logins_valid_from' => now()]);
         $person->timestamps = false;
         $person->saveQuietly();
         $person->timestamps = true;
-        RememberedDevices::forgetAll($person); // the remembered devices (02b)
+        RememberedDevices::forgetAll($person); // the remembered devices
         $links = LoginToken::query()->where('person_id', $person->id)->delete();
-        $approvals = AutomationApprovalToken::query()->where('person_id', $person->id)->whereNull('used_at')->delete();
         EmailChange::query()->where('person_id', $person->id)->delete();
         $tokens = ApiToken::query()->where('person_id', $person->id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
-        $calendar = CalendarLink::query()->where('person_id', $person->id)->delete(); // the personal calendar feed (V14)
 
-        return ['sessions' => $sessions, 'links' => $links, 'approval_links' => $approvals, 'api_tokens' => $tokens, 'calendar_links' => $calendar];
+        return ['sessions' => $sessions, 'links' => is_int($links) ? $links : 0, 'api_tokens' => $tokens];
     }
 
     private function ensureAdministrator(Person $by): void

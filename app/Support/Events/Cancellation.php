@@ -15,18 +15,19 @@ use App\Support\Audit\Audit;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Reminders;
 use App\Support\Mail\Composer;
+use App\Support\Mail\Letters;
 use App\Support\Mail\Routing;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Cancelling an event (V14) and its deposits (0.42, Q36). The event gets the status "cancelled"; Kasmin holds what is
+ * Cancelling an event and its deposits (0.42). The event gets the status "cancelled"; Kasmin holds what is
  * deferred for it (Event::booted: it is no longer moved into the result of the period of the event), and the deposits
  * ticked are booked into the result now – on their real account and cost centre, on the day given (e.g. a deposit for the
  * camp house that is lost). The others stay deferred and held, e.g. until the camp house pays them back. One transaction:
  * a deposit that cannot be booked (a day without an open period) leaves the event as it was.
  * "Take place after all" takes the hold back; what was booked into the result stays there.
- * Since the feedback round 02e the people registered (also on the waitlist or with an offer) get the mail "Event
+ * The people registered (also on the waitlist or with an offer) get the mail "Event
  * cancelled" in the same step, unless the caller says not to; the dialog and the API name the number before.
  */
 final readonly class Cancellation
@@ -35,12 +36,12 @@ final readonly class Cancellation
     public const string TEMPLATE = 'event_cancelled';
 
     /** Registrations that are told: everybody still in the event, also on the waitlist or with an open offer. */
-    public const array TOLD = ['requested', 'registered', 'confirmed', 'waitlist', 'offered'];
+    public const array TOLD = ['registered', 'confirmed', 'waitlist', 'offered'];
 
     public function __construct(private Deferrals $deferrals) {}
 
     /**
-     * 45B: the status "cancelled" comes only with cancelling (the action *Cancel the event*, POST /events/{id}/cancel, MCP
+     * The status "cancelled" comes only with cancelling (the action *Cancel the event*, POST /events/{id}/cancel, MCP
      * cancel_event), which tells the people registered and asks about the deposits – never by setting the status in the form
      * of the event or with PATCH. An event that is cancelled already may keep the status.
      */
@@ -54,8 +55,8 @@ final readonly class Cancellation
     }
 
     /**
-     * 88B: back from "cancelled" only with the action *Take place after all* (POST /events/{id}/reinstate, MCP reinstate_event),
-     * like cancelling (45B) – never by setting another status in the form of the event or with PATCH. The event gets $status
+     * Back from "cancelled" only with the action *Take place after all* (POST /events/{id}/reinstate, MCP reinstate_event),
+     * like cancelling – never by setting another status in the form of the event or with PATCH. The event gets $status
      * (any status but "cancelled"), its deposits are no longer held (Event::booted) and the reminders of its open invoices go on;
      * registrations and invoices cancelled with the event stay cancelled, and nobody gets a mail – the people are told by the
      * organisation (e.g. a mailing). Recorded in the audit log as event.reinstated.
@@ -72,7 +73,7 @@ final readonly class Cancellation
             if ($locked->status !== 'cancelled') {
                 throw ValidationException::withMessages(['event' => [(string) __('events.reinstate_not_cancelled', ['event' => $locked->title])]]);
             }
-            // Takes the hold of the deposits back (Event::booted). Review after 0.65: checked by date now – the status by date
+            // Takes the hold of the deposits back (Event::booted). Checked by date now – the status by date
             // (EventStatus) skips cancelled events, so the dates that passed meanwhile (e.g. registration opens) would otherwise
             // act at its next run and override the status chosen here.
             $locked->update(['status' => $status, 'status_checked_at' => now()]);
@@ -122,7 +123,7 @@ final readonly class Cancellation
                 continue;
             }
             foreach (Routing::recipients(self::TEMPLATE, $person, $participation) as $recipient) {
-                $way = $recipient->postal_mail && $recipient->getAttribute('anonymised_at') === null ? 'letter' : ($recipient->primaryEmail() !== null ? 'mail' : null);
+                $way = Letters::used() && $recipient->postal_mail && $recipient->getAttribute('anonymised_at') === null ? 'letter' : ($recipient->primaryEmail() !== null ? 'mail' : null);
                 if ($way !== null) {
                     $notices[] = ['participation' => $participation, 'person' => $person, 'recipient' => $recipient, 'way' => $way];
                 }
@@ -133,7 +134,7 @@ final readonly class Cancellation
     }
 
     /**
-     * K2: the registrations still in the event become "cancelled" (the memberships for its duration follow them), and its open
+     * The registrations still in the event become "cancelled" (the memberships for its duration follow them), and its open
      * invoices are cancelled with a credit note. No mail "Cancellation confirmed" and no place offered: the event is cancelled.
      *
      * @return array{0: int, 1: int} registrations and invoices cancelled
@@ -180,7 +181,7 @@ final readonly class Cancellation
     /**
      * Cancels the event; the deposits in $intoResult (keys) are booked into the result on $date with $reason. With $notify
      * the people registered get the notice "Event cancelled" (queued in the same transaction: all or nothing). With
-     * $cancelRegistrations (review 0.35, K2) the registrations still in the event are cancelled as well – without the mail
+     * $cancelRegistrations the registrations still in the event are cancelled as well – without the mail
      * "Cancellation confirmed", the notice says it – and its open invoices (issued or partly paid) are cancelled with a credit
      * note; what was paid becomes a credit with a proposal of a refund, as for every cancelled invoice.
      *

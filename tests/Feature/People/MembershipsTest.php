@@ -2,8 +2,6 @@
 
 namespace Tests\Feature\People;
 
-use App\Filament\Resources\Groups\Pages\EditGroup;
-use App\Filament\Resources\Groups\RelationManagers\RolesRelationManager;
 use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Filament\Resources\People\RelationManagers\EmergencyContactsRelationManager;
@@ -28,7 +26,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Memberships in the admin interface (V2): add, end and see the history on the person page, columns and a filter in the
+ * Memberships in the admin interface: add, end and see the history on the person page, columns and a filter in the
  * list of people, the bulk action "End membership on …", and the group rule that checks the first and the last day.
  */
 class MembershipsTest extends TestCase
@@ -55,7 +53,7 @@ class MembershipsTest extends TestCase
         $person = Person::factory()->create(['first_name' => 'Office', 'last_name' => ucfirst($role), 'birth_date' => '1980-01-01']);
         $user = self::loginAddress($person->id, $role.'@example.org');
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         return $user;
     }
@@ -70,7 +68,7 @@ class MembershipsTest extends TestCase
         $ann = $this->person('Ann');
         $first = Memberships::add($ann, $this->member, '2020-01-01');
         $this->assertSame('running', Memberships::status($first));
-        // The same type never overlaps (another type is a change of the type since 02b: MembershipsOnePerPersonTest).
+        // The same type never overlaps (another type is a change of the type: MembershipsOnePerPersonTest).
         try {
             Memberships::add($ann, $this->member, '2027-06-01');
             $this->fail('Two memberships of one type overlap.');
@@ -99,14 +97,38 @@ class MembershipsTest extends TestCase
         $this->login('administrator');
         app()->setLocale('de');
         $ann = $this->person('Ann');
-        $group = Group::query()->create(['name' => 'Team', 'kind' => 'manual']);
 
         Livewire::test(MembershipsRelationManager::class, ['ownerRecord' => $ann, 'pageClass' => ViewPerson::class])->assertOk()
             ->assertSee('Keine Mitgliedschaften')->assertDontSee('memberships');
         Livewire::test(EmergencyContactsRelationManager::class, ['ownerRecord' => $ann, 'pageClass' => ViewPerson::class])->assertOk()
             ->assertDontSee('emergency contact');
-        Livewire::test(RolesRelationManager::class, ['ownerRecord' => $group, 'pageClass' => EditGroup::class])->assertOk()
-            ->assertSee('Keine Rollen der Gruppe')->assertDontSee('Group Role Assignment');
+    }
+
+    /** A membership that never came into effect (last day = day before the first) can be saved – nothing earlier. */
+    public function test_n1_a_membership_never_valid_can_be_saved_in_the_form_and_over_rest(): void
+    {
+        $this->login('board');
+        $ann = $this->person('Ann');
+        $never = Memberships::add($ann, $this->member, '2027-02-01');
+        $never->update(['ends_on' => '2027-01-31']);
+        $page = ['ownerRecord' => $ann, 'pageClass' => ViewPerson::class];
+        Livewire::test(MembershipsRelationManager::class, $page)->callTableAction('edit', $never, data: ['starts_on' => '2027-02-01', 'ends_on' => '2027-01-31'])
+            ->assertHasNoTableActionErrors();
+        Livewire::test(MembershipsRelationManager::class, $page)->callTableAction('edit', $never, data: ['starts_on' => '2027-02-01', 'ends_on' => '2027-01-30'])
+            ->assertHasTableActionErrors(['ends_on']);
+        $this->assertEquals(Carbon::parse('2027-01-31'), $never->refresh()->getAttribute('ends_on'));
+        // A new membership still needs a last day on or after its first day.
+        Livewire::test(MembershipsRelationManager::class, $page)->callTableAction('create', data: ['membership_type_id' => $this->board->id, 'starts_on' => '2027-05-01', 'ends_on' => '2027-04-30'])
+            ->assertHasTableActionErrors(['ends_on']);
+        // The service (REST uses it): exactly the day before, not earlier; it overlaps nothing.
+        Memberships::change($never, '2027-02-01', '2027-01-31');
+        Memberships::add($ann, $this->member, '2027-01-15');
+        try {
+            Memberships::change($never, '2027-02-01', '2027-01-30');
+            $this->fail('two days before the first day');
+        } catch (ValidationException $e) {
+            $this->assertSame([__('memberships.end_before_start_edit')], $e->errors()['ends_on']);
+        }
     }
 
     public function test_person_page_adds_ends_corrects_and_shows_the_history(): void
@@ -133,7 +155,7 @@ class MembershipsTest extends TestCase
 
     public function test_a_membership_on_the_person_page_gives_the_member_number_shown_beside_the_membership(): void
     {
-        // Memberships (V2) and custom fields (V8) together: the automatic number "with the first membership" and both columns.
+        // Memberships and custom fields together: the automatic number "with the first membership" and both columns.
         $this->login('administrator');
         $number = new PersonField;
         $number->fill(['name' => 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:4}', 'auto_assign' => 'year_membership', 'next_number' => 7])->save();
@@ -145,7 +167,7 @@ class MembershipsTest extends TestCase
         $this->assertSame('M-0007', app(PersonFields::class)->values($ann)[$number->id] ?? null);
 
         Livewire::test(ListPeople::class)->assertTableColumnStateSet('membership_type', 'Member', $ann)
-            ->assertTableColumnStateSet('membership_since', '2027-03-01', $ann)->assertTableColumnStateSet('person_field_'.$number->id, 'M-0007', $ann)
+            ->assertTableColumnStateSet('member_joined', '2027-03-01', $ann)->assertTableColumnStateSet('person_field_'.$number->id, 'M-0007', $ann)
             ->filterTable('membership_state', ['state' => 'running'])->assertCanSeeTableRecords([$ann]);
     }
 
@@ -170,8 +192,8 @@ class MembershipsTest extends TestCase
         $none = $this->person('None');
 
         $list = Livewire::test(ListPeople::class);
-        $list->assertTableColumnStateSet('membership_type', 'Member', $running)->assertTableColumnStateSet('membership_since', '2020-02-01', $running)
-            ->assertTableColumnStateSet('membership_until', '2026-12-31', $ended);
+        $list->assertTableColumnStateSet('membership_type', 'Member', $running)->assertTableColumnStateSet('member_joined', '2020-02-01', $running)
+            ->assertTableColumnStateSet('member_left', '2026-12-31', $ended);
         $list->filterTable('membership_state', ['state' => 'running'])->assertCanSeeTableRecords([$running])->assertCanNotSeeTableRecords([$ended, $future, $none]);
         Livewire::test(ListPeople::class)->filterTable('membership_state', ['state' => 'ended'])->assertCanSeeTableRecords([$ended])->assertCanNotSeeTableRecords([$running, $future, $none]);
         Livewire::test(ListPeople::class)->filterTable('membership_state', ['state' => 'future'])->assertCanSeeTableRecords([$future])->assertCanNotSeeTableRecords([$running, $ended]);

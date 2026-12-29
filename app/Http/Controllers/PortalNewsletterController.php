@@ -8,7 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The newsletter switch in the portal profile (R26): every person with a login subscribes and unsubscribes itself. The address
+ * The newsletter switch in the portal profile: every person with a login subscribes and unsubscribes itself. The address
  * of the login is confirmed, so no further confirmation mail is needed. Saved as consent with the source portal.
  */
 class PortalNewsletterController extends Controller

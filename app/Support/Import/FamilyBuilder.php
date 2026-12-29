@@ -5,7 +5,7 @@ namespace App\Support\Import;
 use Illuminate\Support\Str;
 
 /**
- * Family builder (MI04): groups flat member rows into families by shared e-mail address, phone number, legal
+ * Family builder: groups flat member rows into families by shared e-mail address, phone number, legal
  * guardian names (with the same last name) or address. Strong links (e-mail, phone) form the families used by the
  * import; links by the names of the legal guardians or by the address alone are suggestions with lower confidence for
  * review – two families can have a legal guardian of the same name, and merging them would link a child with a stranger
@@ -102,8 +102,7 @@ class FamilyBuilder
         $reasons = [];
         foreach ($rows as $i => $row) {
             foreach ($this->links($row, $withAddress, $withNames) as $reason => $value) {
-                // The e-mail address or phone of a legal guardian links the rows whichever column it is in (review 0.44, 12A:
-                // row 1 Alex, Sam – row 2 Sam, Alex is one family).
+                // The e-mail address or phone of a legal guardian links the rows whichever column it is in (row 1 Alex, Sam – row 2 Sam, Alex is one family).
                 $key = preg_replace('/ [12]$/', ' of a legal guardian', $reason).'|'.$value;
                 if (isset($seen[$key])) {
                     $a = $this->find($parents, $i);
@@ -139,7 +138,7 @@ class FamilyBuilder
                 $links['same e-mail'.($n > 0 ? ' '.$n : '')] = Str::lower(trim((string) $row[$field]));
             }
         }
-        foreach (['phone', 'guardian1_phone', 'guardian2_phone'] as $n => $field) {
+        foreach (['mobile', 'guardian1_mobile', 'guardian2_mobile'] as $n => $field) {
             $digits = preg_replace('/\D+/', '', (string) ($row[$field] ?? ''));
             if (is_string($digits) && strlen($digits) >= 6) {
                 $links['same phone'.($n > 0 ? ' '.$n : '')] = substr($digits, -9);

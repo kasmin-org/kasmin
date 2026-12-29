@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * One group, room or duty shift of a division (EC04).
+ * One group, room or duty shift of a division.
  *
  * @property int $id
  * @property int $event_division_id

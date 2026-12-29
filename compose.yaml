@@ -1,5 +1,5 @@
 # Kasmin with MariaDB 11 and a certificate from Let's Encrypt.
-# Every line is explained in docs/getting-started/docker.md (https://www.kasmin.org/docs/latest/getting-started/docker/).
+# Every line is explained in docs/installation/docker.md (https://www.kasmin.org/docs/latest/installation/docker/).
 # Change the five values marked "← change", put the two passwords into secrets/, then: docker compose up -d
 services:
   kasmin:
@@ -8,7 +8,7 @@ services:
     restart: unless-stopped
     ports: ["80:80", "443:443"]
     environment:
-      KASMIN_PUBLIC_URL: https://camp.example.org            # ← change: the address of your Kasmin
+      KASMIN_PUBLIC_URL: https://club.example.org            # ← change: the address of your Kasmin
       KASMIN_TLS: letsencrypt
       KASMIN_LETSENCRYPT_EMAIL: office@example.org           # ← change: Let's Encrypt writes here about the certificate
       KASMIN_MAIL_HOST: mail.example.org                     # ← change: SMTP server of the mailbox Kasmin sends from
@@ -21,6 +21,7 @@ services:
       DB_DATABASE: kasmin
       DB_USERNAME: kasmin
       DB_PASSWORD_FILE: /run/secrets/db_password
+      DB_PREFIX: kasmin_                                     # prefix of the tables; never change it after the installation
     secrets: [mail_password, db_password]
     volumes:
       - storage:/var/www/html/storage

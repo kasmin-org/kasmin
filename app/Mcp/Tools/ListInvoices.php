@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_invoices')]
-#[Description('Invoices with status, open amount, due date and reference.')]
+#[Description('Invoices with status, open amount, due date and reference, newest first; also found by payer or by number or name (search), e.g. to find a draft again after a retry.')]
 #[IsReadOnly]
 class ListInvoices extends ApiTool
 {
@@ -35,6 +35,8 @@ class ListInvoices extends ApiTool
             'status' => $schema->string()->description('issued, partially_paid, paid, overdue, cancelled'),
             'event' => $schema->string()->description('event id'),
             'organisation' => $schema->integer()->description('id of an organisation of the address book: only its invoices'),
+            'payer' => $schema->string()->description('public id of a person: only the invoices they pay'),
+            'search' => $schema->string()->description('part of the number or of the name of the payer'),
             'page' => $schema->integer()->description('page number'),
         ];
     }

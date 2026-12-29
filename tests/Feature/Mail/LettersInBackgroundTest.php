@@ -46,7 +46,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * 0.46 (B10): a letters PDF or the address labels of more than 40 letters are made in the background, in blocks of 40, and
+ * 0.46: a letters PDF or the address labels of more than 40 letters are made in the background, in blocks of 40, and
  * joined into one file – by the page "To print" (it asks by itself), by REST/MCP (continue) and by the cron job, each block
  * with the rights of who started it. One job per selection; the file is private, for who may see its letters, and deleted
  * after a day; the bell tells the starter when it is ready. Here 2 letters make a block (Letters::$perPdf), and the time
@@ -63,6 +63,7 @@ class LettersInBackgroundTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Settings::set('use_letters', '1'); // Off by default
         $this->travelTo(Carbon::parse('2027-03-01 12:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
@@ -70,10 +71,10 @@ class LettersInBackgroundTest extends TestCase
         Settings::set('organisation_iban', 'AT61 1904 3002 3457 3201');
         $this->withoutMiddleware(AuthenticateSession::class);
         Storage::fake('local');
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
-        $this->kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Krause', 'birth_date' => '1950-04-01', 'locale' => 'en',
+        $this->kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Krause', 'birth_date' => '1950-04-01',
             'street' => 'Garden lane 4', 'postal_code' => '1234', 'city' => 'Hilltown', 'country' => 'AT', 'postal_mail' => true]);
         Letters::$perPdf = 2;
         TimeBudget::$seconds = 0.0; // every request, every run of the cron job: one block
@@ -89,7 +90,7 @@ class LettersInBackgroundTest extends TestCase
 
     private function actAs(Person $person): void
     {
-        $this->actingAs($person)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($person);
     }
 
     /** @return list<int> the ids of n letters to Kim */
@@ -106,8 +107,8 @@ class LettersInBackgroundTest extends TestCase
     /** @param  array<string, string>  $permissions */
     private function role(string $key, array $permissions): Person
     {
-        $role = Role::query()->create(['key' => $key, 'name' => ['en' => ucfirst($key)], 'is_admin' => true, 'permissions' => $permissions]);
-        $person = Person::factory()->create(['locale' => 'en']);
+        $role = Role::query()->create(['key' => $key, 'name' => ucfirst($key), 'is_admin' => true, 'permissions' => $permissions]);
+        $person = Person::factory()->create();
         $acting = Auth::user();
         Auth::forgetUser(); // set up by the test, not by the person logged in
         $person->roleAssignments()->create(['role_id' => $role->id]);
@@ -164,7 +165,7 @@ class LettersInBackgroundTest extends TestCase
     {
         $ids = $this->letters(5);
         $this->actAs($this->admin);
-        // The message goes by itself after 10 s (review after 0.46.0: it stayed and covered the bell on phone and desktop).
+        // The message goes by itself after 10 s (it stayed and covered the bell on phone and desktop).
         Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => true])->assertNotified(Notification::make()
             ->title(__('letters.jobs.started_letters', ['count' => 5, 'blocks' => 3]))->body(__('letters.jobs.started_hint'))->info()->duration(10000));
         $job = PrintJob::query()->sole();
@@ -229,7 +230,7 @@ class LettersInBackgroundTest extends TestCase
         $this->actAs($this->admin);
         $bell = Livewire::test(NotificationBell::class)->assertDontSeeHtml('wire:poll');
         Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => false])->assertDispatched('print-jobs-changed');
-        // The bell of the same page starts to poll when the page tells that a PDF was started (review 0.46).
+        // The bell of the same page starts to poll when the page tells that a PDF was started.
         $bell->dispatch('print-jobs-changed')->assertSeeHtml('wire:poll.15s');
         Livewire::test(NotificationBell::class)->assertSeeHtml('wire:poll.15s');
         $this->get('/admin/letters')->assertOk()->assertSeeHtml('aria-label="Notifications"')->assertSeeHtml('wire:poll.15s');
@@ -259,7 +260,7 @@ class LettersInBackgroundTest extends TestCase
         $this->assertSame([$board->id], $job->watchers);
         Livewire::test(PrintJobsWidget::class)->assertSee('Letters PDF (5 letters)')->assertSee('Mark as printed');
         // That click made the last block and the file: downloaded at once, marked by nobody (0.46.1: only the button marks,
-        // by who presses it – question 9 of the review list); both are told at the bell.
+        // by who presses it); both are told at the bell.
         $this->assertSame(5, Letters::waiting()->count());
 
         $this->assertSame('done', $job->refresh()->status);
@@ -272,10 +273,10 @@ class LettersInBackgroundTest extends TestCase
     }
 
     /**
-     * Review before 0.65 (91B): the click that makes the last block downloads the file at once – that download is in the audit
+     * The click that makes the last block downloads the file at once – that download is in the audit
      * log as well (channel admin, the job and its pages, no address), like the download of the job later.
      */
-    public function test_review_065_the_download_with_the_last_block_is_logged(): void
+    public function test_the_download_with_the_last_block_is_logged(): void
     {
         $this->letters(3);
         $this->actAs($this->admin);
@@ -292,13 +293,13 @@ class LettersInBackgroundTest extends TestCase
 
     public function test_every_block_uses_the_rights_of_the_starter(): void
     {
-        // A treasurer sees only the letters about invoices (F2): the job of the page has only those.
+        // A treasurer sees only the letters about invoices: the job of the page has only those.
         $invoices = app(Invoices::class);
         for ($i = 0; $i < 3; $i++) {
             $invoices->send($invoices->issue($invoices->single($this->kim, [['description' => 'Fee '.$i, 'amount_cents' => 1000 + $i]])));
         }
         $mailing = $this->letters(2);
-        $treasurer = Person::factory()->create(['locale' => 'en']);
+        $treasurer = Person::factory()->create();
         $treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $treasurer = self::loginAddress($treasurer->id, 'treasurer@example.org');
         $this->actAs($treasurer);
@@ -315,7 +316,7 @@ class LettersInBackgroundTest extends TestCase
         $this->actAs($nobody);
         $this->get(route('admin.print-jobs.download', $job))->assertForbidden();
 
-        // A job with the letters of a mailing (somebody with the mailings): the treasurer may not download it (F2), nor see
+        // A job with the letters of a mailing (somebody with the mailings): the treasurer may not download it, nor see
         // it via REST.
         $writer = $this->role('letter_writer', ['mailings' => 'edit']);
         $this->actAs($writer);
@@ -415,7 +416,7 @@ class LettersInBackgroundTest extends TestCase
     {
         Labels::$perPdf = 14; // one sheet of 2 × 7 per block
         $ids = $this->letters(30);
-        $nowhere = Person::factory()->create(['first_name' => 'No', 'last_name' => 'Where', 'locale' => 'en', 'postal_mail' => true]);
+        $nowhere = Person::factory()->create(['first_name' => 'No', 'last_name' => 'Where', 'postal_mail' => true]);
         app(Composer::class)->queue('application_welcome', $nowhere);
         $this->actAs($this->admin);
         Livewire::test(ListLetters::class)->callAction('labels_all', ['layout' => '2x7', 'start' => 3])->assertNotified();
@@ -491,15 +492,15 @@ class LettersInBackgroundTest extends TestCase
         $this->assertSame(['running', 2, 2], [$job['status'] ?? null, $job['block'] ?? null, $job['blocks'] ?? null]);
         $this->assertSame('running', $call('get_letters_pdf', ['id' => $job['id']])['data']['status'] ?? null);
         $this->assertSame('done', $call('continue_letters_pdf', ['id' => $job['id']])['data']['status'] ?? null);
-        // Package 05: the data of the file in a text, the file itself as an embedded resource (base64).
+        // The data of the file in a text, the file itself as an embedded resource (base64).
         $file = $call('download_letters_pdf', ['id' => $job['id']])['data'] ?? [];
         $this->assertSame(['letters-2027-03-01.pdf', 'application/pdf', 'base64'], [$file['file_name'] ?? null, $file['content_type'] ?? null, $file['encoding'] ?? null]);
         $this->assertSame(['resource', 'application/pdf'], [$answer?->json('result.content.1.type'), $answer?->json('result.content.1.resource.mimeType')]);
         $this->assertSame(3, self::pages((string) base64_decode((string) $answer?->json('result.content.1.resource.blob'), true)));
         $this->assertSame('mcp', PrintJob::query()->sole()->channel);
 
-        // Review 0.46: a tool not made for files refuses an API answer that is a file, not passing it on as a blob or base64;
-        // the tools of the files (package 05) only up to ApiTool::$maxFileBytes.
+        // A tool not made for files refuses an API answer that is a file, not passing it on as a blob or base64;
+        // the tools of the files only up to ApiTool::$maxFileBytes.
         $outer = request();
         $this->app->instance('request', Request::create('/mcp', 'POST', [], [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$mcp]));
         ApiContext::set(ApiToken::query()->where('mcp', true)->sole(), true);
@@ -523,7 +524,7 @@ class LettersInBackgroundTest extends TestCase
         }
     }
 
-    // Review before the release 0.46: joining that is stopped in the middle or done twice, rights lost in part, files left.
+    // Joining that is stopped in the middle or done twice, rights lost in part, files left.
 
     /** A job of the page made up to the last step (all blocks done, the file not joined yet). */
     private function jobBeforeJoining(int $letters): PrintJob
@@ -643,7 +644,7 @@ class LettersInBackgroundTest extends TestCase
         $this->assertSame('done', $job->status);
         // The letters of the mailing are deleted afterwards; they are still in the file.
         OutgoingMail::query()->whereKey($mailing)->delete();
-        $treasurer = Person::factory()->create(['locale' => 'en']);
+        $treasurer = Person::factory()->create();
         $treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $treasurer = self::loginAddress($treasurer->id, 'treasurer@example.org');
         $this->actAs($treasurer);
@@ -677,7 +678,7 @@ class LettersInBackgroundTest extends TestCase
         Storage::disk('local')->assertMissing('print-jobs/'.$running->id);
     }
 
-    // Review after 0.46.0 (hotfix 0.46.1): marking by a button (POST) instead of on the first download (question 8B).
+    // Since hotfix 0.46.1: marking by a button (POST) instead of on the first download.
 
     /** A finished letters PDF of the page with $n letters to Kim, started by the administrator. */
     private function finishedJob(int $n): PrintJob
@@ -829,7 +830,7 @@ class LettersInBackgroundTest extends TestCase
         Storage::disk('local')->assertMissing($file);
     }
 
-    // Review 0.46 / 13B (0.47.1): the line with "Mark as printed" stays until it is pressed – also after the file was deleted.
+    // Since 0.47.1: the line with "Mark as printed" stays until it is pressed – also after the file was deleted.
 
     public function test_an_unmarked_letters_pdf_keeps_its_button_after_the_file_was_deleted_until_it_is_marked(): void
     {
@@ -889,7 +890,7 @@ class LettersInBackgroundTest extends TestCase
 
     public function test_old_letters_pdfs_cost_the_page_one_query_not_one_each(): void
     {
-        // Review after 0.47.1: every finished letters PDF of 30 days – also those of others – was checked with a query of its
+        // Every finished letters PDF of 30 days – also those of others – was checked with a query of its
         // own, on every poll of the page (every 5 seconds while a PDF is made).
         $other = $this->role('letter_writer', ['mailings' => 'edit']);
         $mine = $this->letters(2);
@@ -920,7 +921,7 @@ class LettersInBackgroundTest extends TestCase
 
     public function test_the_lines_of_the_page_to_print_cost_one_query_for_their_buttons_not_one_each(): void
     {
-        // Review before 0.47.2: forPerson() asked once for all older files, but every line of the page then asked again
+        // ForPerson() asked once for all older files, but every line of the page then asked again
         // whether its letters still wait for "Mark as printed" (PrintJobs::data()) – up to 20 queries on every poll.
         $mine = $this->letters(2);
         $create = fn () => PrintJob::query()->create(['kind' => 'letters', 'status' => 'expired', 'mail_ids' => $mine, 'stats' => ['printed' => $mine, 'letters' => 2],

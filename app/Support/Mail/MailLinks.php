@@ -2,18 +2,17 @@
 
 namespace App\Support\Mail;
 
-use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
-use App\Support\Automations\Approvals;
+use App\Support\Language;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
 
 /**
- * Personal login and approval links of mails (L02–L04, AT04). Stored mails only contain a placeholder; the link is made when the mail is
+ * Personal login links of mails. Stored mails only contain a placeholder; the link is made when the mail is
  * sent, so nobody can use the link of somebody else from the mail log, the review of a mailing or a backup.
  */
 class MailLinks
@@ -24,7 +23,7 @@ class MailLinks
     public const UNTIL_PLACEHOLDER = '[[link-valid-until]]';
 
     /**
-     * The address of a link in a mail sent during a request (review before 0.52): on the address of the installation (the public
+     * The address of a link in a mail sent during a request: on the address of the installation (the public
      * address of the settings, else APP_URL – the one queued mails use as well), never on the host the request named. Whoever
      * asks for a login or confirmation mail chooses the Host header; on a server that answers for any host name the link would
      * otherwise lead to their server, with the token of the person in it.
@@ -39,9 +38,9 @@ class MailLinks
     }
 
     /**
-     * Every address built from now on is on the address of the installation, with its scheme (review after 0.52): for the command
+     * Every address built from now on is on the address of the installation, with its scheme: for the command
      * line and the web cron, whose own host and scheme are not the public ones. useOrigin() alone keeps the scheme of the request,
-     * so "https://camp.example.org" became "http://camp.example.org" when APP_URL or the cron service said http.
+     * so "https://club.example.org" became "http://club.example.org" when APP_URL or the cron service said http.
      */
     public static function useInstallationAddress(): void
     {
@@ -56,7 +55,7 @@ class MailLinks
 
     /**
      * An address of this installation that was built from the request (url(), route()) moved onto the address of the installation
-     * (review after 0.52): links that others get by mail – the notifications of the administrators, written during the request of
+     * Links that others get by mail – the notifications of the administrators, written during the request of
      * whoever confirmed a sign-up or sent a form – never lead to the host that request named. Other addresses stay as they are.
      */
     public static function absolute(string $url): string
@@ -93,20 +92,8 @@ class MailLinks
         if (self::has($html.$text)) {
             [$link, $until] = self::link($mail);
             [$html, $text] = [self::replace($html, $link), self::replace($text, $link)];
-            $date = $until !== null ? Carbon::parse($until)->settings(['locale' => self::locale($mail)])->isoFormat('LL') : null;
+            $date = $until !== null ? Carbon::parse($until)->settings(['locale' => Language::current()])->isoFormat('LL') : null;
             [$html, $text] = [self::until($html, $date), self::until($text, $date)];
-        }
-        // A summary holds several requests: each one has its own placeholder with the number of the run.
-        if (preg_match_all('#/approvals/'.preg_quote(self::PLACEHOLDER, '#').'-(\d+)#', $html.$text, $m) > 0) {
-            foreach (array_unique($m[1]) as $runId) {
-                $link = self::approvalLink($mail, (int) $runId);
-                $pattern = '#https?://[^\s"\'<>]*?/approvals/'.preg_quote(self::PLACEHOLDER, '#').'-'.$runId.'(?!\d)#';
-                [$html, $text] = [(string) preg_replace($pattern, $link, $html), (string) preg_replace($pattern, $link, $text)];
-            }
-        }
-        if (str_contains($html.$text, '/approvals/'.self::PLACEHOLDER)) {
-            $link = self::approvalLink($mail);
-            [$html, $text] = [self::replace($html, $link, 'approvals'), self::replace($text, $link, 'approvals')];
         }
 
         return ['html' => $html, 'text' => $text];
@@ -128,34 +115,10 @@ class MailLinks
         return str_replace([self::UNTIL_PLACEHOLDER, e(self::UNTIL_PLACEHOLDER)], __('mail.link_valid_until_preview'), self::replace($content, $link));
     }
 
-    private static function locale(OutgoingMail $mail): string
-    {
-        $locale = $mail->person_id !== null ? (string) Person::query()->whereKey($mail->person_id)->value('locale') : '';
-
-        return $locale !== '' ? $locale : app()->getLocale();
-    }
-
     /** Replaces the placeholder, e.g. by the address of the portal where the mail is only shown. */
     public static function replace(string $content, string $link, string $path = 'login/link'): string
     {
         return (string) preg_replace('#https?://[^\s"\'<>]*?/'.$path.'/'.preg_quote(self::PLACEHOLDER, '#').'#', $link, $content);
-    }
-
-    /** Link to decide about a run; without the right receiver only the page in the admin interface, which needs a login. */
-    private static function approvalLink(OutgoingMail $mail, ?int $runId = null): string
-    {
-        $ids = collect($mail->attachments ?? [])->pluck('approval_run_id')->filter()->map(fn ($id) => (int) $id);
-        $id = $runId !== null ? ($ids->contains($runId) ? $runId : 0) : (int) ($ids->first() ?? 0);
-        $run = $id > 0 ? AutomationRun::query()->with('automation')->find($id) : null;
-        $person = $mail->person_id !== null ? Person::query()->find($mail->person_id) : null;
-        $approvals = app(Approvals::class);
-        // Only to a login address of an approver who may log in (not locked).
-        if ($run === null || $person === null || ! $run->isPending() || Sender::testAddress() !== null || ! $person->mayLogIn()
-            || Logins::addresses($person)->doesntContain('value', mb_strtolower($mail->to_address)) || $approvals->approvers($run)->doesntContain('id', $person->id)) {
-            return self::absolute(url('/admin/automation-runs'.($run !== null ? '/'.$run->id : '')));
-        }
-
-        return $approvals->link($run, $person);
     }
 
     /** @return array{0: string, 1: Carbon|null} the link and until when it is valid */

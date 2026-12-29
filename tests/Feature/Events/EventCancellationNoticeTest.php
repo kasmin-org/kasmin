@@ -23,7 +23,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Feedback round 02e, item 1: cancelling an event tells the people registered with the mail "Event cancelled"; the dialog
+ * Cancelling an event tells the people registered with the mail "Event cancelled"; the dialog
  * names the consequences with the real numbers ("Yes, cancel the event and send 4 e-mails") and only cancels once the
  * confirmation word is typed. REST/MCP need confirm true, can preview with dry_run and answer how many mails were queued.
  */
@@ -38,37 +38,38 @@ class EventCancellationNoticeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Settings::set('use_letters', '1'); // Off by default
         $this->travelTo(Carbon::parse('2027-03-10 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
         $this->camp = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => '2027-07-17 10:00', 'ends_at' => '2027-07-24 16:00', 'status' => 'open']);
-        $this->camp->roles()->create(['role_key' => 'child', 'capacity' => 30]);
+        $this->camp->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 30]);
 
         // Ash: two legal guardians with an address (2 mails). Birch on the waitlist: one guardian (1 mail). Cedar registered
         // itself as an adult (1 mail). Dale: guardian wants letters (1 letter). Elm cancelled already and Fir without any
         // address: nothing.
         $this->register('Ash', 'registered', ['ash1@example.org', 'ash2@example.org']);
         $this->register('Birch', 'waitlist', ['birch@example.org']);
-        $cedar = Person::factory()->create(['first_name' => 'Cedar', 'last_name' => 'Adult', 'birth_date' => '1995-01-01', 'locale' => 'en']);
-        $cedar->contactPoints()->create(['type' => 'email', 'value' => 'cedar@example.org', 'is_primary' => true]);
+        $cedar = Person::factory()->create(['first_name' => 'Cedar', 'last_name' => 'Adult', 'birth_date' => '1995-01-01']);
+        $cedar->contactPoints()->create(['type' => 'email', 'value' => 'cedar@example.org']);
         $this->camp->participations()->create(['person_id' => $cedar->id, 'role_key' => 'child', 'status' => 'confirmed', 'registered_by_id' => $cedar->id, 'registered_at' => now()]);
         $dale = $this->register('Dale', 'offered', []);
         $dale->guardians()->first()?->forceFill(['postal_mail' => true])->save();
         $this->register('Elm', 'cancelled', ['elm@example.org']);
-        $this->register('Fir', 'requested', []);
+        $this->register('Fir', 'registered', []);
     }
 
     /** @param  list<string>  $addresses  one legal guardian per address (one without an address if empty) */
     private function register(string $name, string $status, array $addresses): Person
     {
-        $child = Person::factory()->create(['first_name' => 'Child', 'last_name' => $name, 'birth_date' => '2016-05-01', 'locale' => 'en']);
+        $child = Person::factory()->create(['first_name' => 'Child', 'last_name' => $name, 'birth_date' => '2016-05-01']);
         foreach ($addresses === [] ? [null] : $addresses as $i => $address) {
-            $guardian = Person::factory()->create(['first_name' => 'Guardian'.$i, 'last_name' => $name, 'locale' => 'en', 'birth_date' => '1985-01-01']);
+            $guardian = Person::factory()->create(['first_name' => 'Guardian'.$i, 'last_name' => $name, 'birth_date' => '1985-01-01']);
             if ($address !== null) {
-                $guardian->contactPoints()->create(['type' => 'email', 'value' => $address, 'is_primary' => true]);
+                $guardian->contactPoints()->create(['type' => 'email', 'value' => $address]);
             }
             $child->guardians()->attach($guardian->id);
         }
@@ -107,7 +108,7 @@ class EventCancellationNoticeTest extends TestCase
 
     public function test_the_dialog_needs_the_confirmation_word_and_sends_the_notices(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $page = Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->mountAction('cancel_event')
             ->assertMountedActionModalSee('5 people are registered')->assertMountedActionModalSee('5 messages “Event cancelled”')
             ->assertMountedActionModalSee('Yes, cancel the event, send 4 e-mails and print 1 letter');
@@ -123,12 +124,12 @@ class EventCancellationNoticeTest extends TestCase
     }
 
     /**
-     * Package 09: the numbers are counted when the dialog opens, not again on every keystroke in the live confirmation field
+     * The numbers are counted when the dialog opens, not again on every keystroke in the live confirmation field
      * (several hundred registrations made typing slow); cancelling counts again and sends to who is registered then.
      */
     public function test_typing_the_confirmation_word_does_not_count_again(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $counts = 0;
         DB::listen(function (QueryExecuted $query) use (&$counts) {
             // Counting asks first whether the template "Event cancelled" is active (Cancellation::notices()).
@@ -155,7 +156,7 @@ class EventCancellationNoticeTest extends TestCase
 
     public function test_the_dialog_can_cancel_without_telling_anybody(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->mountAction('cancel_event')
             ->setActionData(['notify' => false, 'confirm' => 'cancel'])->assertMountedActionModalSee('Yes, cancel the event without sending e-mails')
             ->callMountedAction()->assertHasNoActionErrors();
@@ -187,12 +188,12 @@ class EventCancellationNoticeTest extends TestCase
         $this->assertSame(0, $this->notices());
     }
 
-    /** 45B: "Cancelled" only with the action – the form of the event, PATCH and MCP update_event refuse the status. */
+    /** "Cancelled" only with the action – the form of the event, PATCH and MCP update_event refuse the status. */
     public function test_the_status_cancelled_comes_only_with_the_action(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])
-            ->assertSee('only with the action')
+            ->assertSee(__('admin.event.status_hint')) // One short sentence that names "More actions"
             ->fillForm(['status' => 'cancelled'])->call('save')->assertHasFormErrors(['status']);
         $this->assertSame('open', $this->camp->refresh()->status);
 
@@ -219,12 +220,12 @@ class EventCancellationNoticeTest extends TestCase
     }
 
     /**
-     * 88B: back from "Cancelled" only with the action "Take place after all" (admin interface, POST /events/{id}/reinstate, MCP
+     * Back from "Cancelled" only with the action "Take place after all" (admin interface, POST /events/{id}/reinstate, MCP
      * reinstate_event), with an audit entry – the form of the event, PATCH and MCP update_event refuse another status.
      */
     public function test_back_from_cancelled_only_with_the_action_take_place_after_all(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $token = ApiToken::issue($this->admin, 'test', ['events:write'])['plain'];
         $url = "/api/v1/events/{$this->camp->public_id}";
         $this->withToken($token)->postJson($url.'/reinstate', ['status' => 'open'])->assertStatus(422)->assertJsonValidationErrors('event'); // not cancelled
@@ -263,7 +264,7 @@ class EventCancellationNoticeTest extends TestCase
 
         // The admin interface: the action, with an audit entry of the person.
         $this->withToken($token)->postJson($url.'/cancel', ['confirm' => true, 'notify' => false])->assertOk();
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->callAction('reinstate_event', data: ['status' => 'closed'])->assertHasNoActionErrors();
         $this->assertSame('closed', $this->camp->refresh()->status);
         $this->assertSame(3, AuditEvent::query()->where('action', 'event.reinstated')->count());
@@ -271,7 +272,7 @@ class EventCancellationNoticeTest extends TestCase
     }
 
     /**
-     * Review after 0.65: the status chosen with *Take place after all* stays. The status by date (EventStatus) skips cancelled
+     * The status chosen with *Take place after all* stays. The status by date (EventStatus) skips cancelled
      * events, so their last check is from before the cancellation – the dates that passed while the event was cancelled
      * (here: registration opens) acted at the next run and opened the registration of an event set to "Announced" by hand.
      */
@@ -290,6 +291,42 @@ class EventCancellationNoticeTest extends TestCase
         $this->assertSame('announced', $this->camp->refresh()->status, 'a date before the reinstatement does not act afterwards');
 
         // Dates after it act as always.
+        $this->travelTo(Carbon::parse('2027-07-01 09:00'));
+        app(EventStatus::class)->tick();
+        $this->assertSame('announced', $this->camp->refresh()->status, 'registration closes: only from open');
+        $this->travelTo(Carbon::parse('2027-07-17 11:00'));
+        app(EventStatus::class)->tick();
+        $this->assertSame('running', $this->camp->refresh()->status);
+    }
+
+    /**
+     * An event set back by hand from "Finished" (or "Archived") to an active status counts as checked then –
+     * the dates that passed while it was finished do not override the status chosen at the next run; later dates act as always.
+     * Through the form, PATCH and MCP update_event alike (the model sets it).
+     */
+    public function test_an_event_set_back_from_finished_by_hand_keeps_the_status_chosen(): void
+    {
+        $this->camp->forceFill(['status' => 'finished', 'registration_opens_at' => '2027-04-01 08:00', 'registration_closes_at' => '2027-06-30 20:00'])->save();
+        $this->travelTo(Carbon::parse('2027-04-15 09:00')); // registration opened on 1 April meanwhile
+        app(EventStatus::class)->tick();
+        $this->assertSame('finished', $this->camp->refresh()->status, 'a finished event is left alone');
+
+        $this->actingAs($this->admin);
+        Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->fillForm(['status' => 'announced'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('2027-04-15 09:00', $this->camp->refresh()->status_checked_at?->format('Y-m-d H:i'));
+        app(EventStatus::class)->tick();
+        $this->assertSame('announced', $this->camp->refresh()->status, 'the opening of the registration before does not act');
+
+        // Over REST the same: archived, then announced again a day later.
+        $this->camp->forceFill(['status' => 'archived'])->save();
+        $this->travelTo(Carbon::parse('2027-04-16 09:00'));
+        $token = ApiToken::issue($this->admin, 'test', ['events:read', 'events:write'])['plain'];
+        $this->withToken($token)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'announced'])->assertOk();
+        app(EventStatus::class)->tick();
+        $this->assertSame('announced', $this->camp->refresh()->status);
+        $this->assertSame('2027-04-16 09:00', $this->camp->status_checked_at?->format('Y-m-d H:i'));
+
+        // A change between active statuses does not count as a check; later dates act as always.
         $this->travelTo(Carbon::parse('2027-07-01 09:00'));
         app(EventStatus::class)->tick();
         $this->assertSame('announced', $this->camp->refresh()->status, 'registration closes: only from open');

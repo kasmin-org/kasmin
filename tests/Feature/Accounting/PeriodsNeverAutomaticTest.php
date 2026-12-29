@@ -3,7 +3,6 @@
 namespace Tests\Feature\Accounting;
 
 use App\Models\Account;
-use App\Models\Advance;
 use App\Models\ApiToken;
 use App\Models\ExpenseClaim;
 use App\Models\Invoice;
@@ -14,7 +13,6 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Models\SystemNotification;
 use App\Support\Accounting\AccountingException;
-use App\Support\Accounting\Advances;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\DocumentBookings;
@@ -26,16 +24,18 @@ use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * R12: Kasmin never creates a period by itself. A document whose day lies in no open period waits (system notification);
+ * Kasmin never creates a period by itself. A document whose day lies in no open period waits (system notification);
  * creating the period, or moving one so that it covers the day, books it. What is typed in, approved or handed out is
  * refused at once with the period in the way and its dates (also via REST).
  */
 class PeriodsNeverAutomaticTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $payer;
 
@@ -47,8 +47,8 @@ class PeriodsNeverAutomaticTest extends TestCase
         $this->travelTo(Carbon::parse('2027-12-20 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
-        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Treasurer', 'locale' => 'en']);
+        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
+        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Treasurer']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
@@ -81,7 +81,7 @@ class PeriodsNeverAutomaticTest extends TestCase
         $this->assertSame(0, JournalEntry::query()->where('kind', 'payment')->count());
         $notice = SystemNotification::query()->where('key', 'accounting_booking')->whereNull('resolved_at')->sole();
         $this->assertStringContainsString($this->d('2028-01-03').' is after the last period “2027” ('.$this->d('2027-01-01').' – '.$this->d('2027-12-31').')', $notice->text('message', 'en'));
-        $this->assertStringContainsString('create it (Accounting → Settings → Periods → New period)', $notice->text('message', 'en'));
+        $this->assertStringContainsString('create it (Finance → Periods → New period)', $notice->text('message', 'en'));
         $this->assertStringContainsString('Buchungsperioden → Neue Periode', $notice->text('message', 'de'));
         $this->assertSame(url('/admin/periods'), $notice->url);
 
@@ -149,10 +149,10 @@ class PeriodsNeverAutomaticTest extends TestCase
         ]])->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.after_last', ['date' => $this->d('2029-02-01'), 'period' => '2028', 'from' => $this->d('2028-01-01'), 'to' => $this->d('2028-12-31')]));
     }
 
-    public function test_expense_claims_and_advances_are_refused_on_a_day_without_an_open_period(): void
+    public function test_expense_claims_are_refused_on_a_day_without_an_open_period(): void
     {
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claims = app(ExpenseClaims::class);
         $this->travelTo(Carbon::parse('2027-12-29 10:00'));
         $claim = $claims->submit($kim, ['date' => '2027-12-28', 'amount_cents' => 4200, 'purpose' => 'Glue']);
@@ -169,12 +169,12 @@ class PeriodsNeverAutomaticTest extends TestCase
         }
         $this->assertSame('approved', ExpenseClaim::query()->findOrFail($claim->id)->status, 'nothing changed');
         try {
-            app(Advances::class)->handOut($kim, 30000, Account::system('cash'), '2026-12-30', 'Shopping', $this->treasurer);
+            $claims->pay([$claim->refresh()], Account::system('cash'), '2026-12-30');
             $this->fail('before the first period');
         } catch (AccountingException $e) {
             $this->assertStringContainsString($this->d('2026-12-30').' is before the first period “2027” ('.$this->d('2027-01-01').' – '.$this->d('2027-12-31').')', $e->getMessage());
         }
-        $this->assertSame(0, Advance::query()->count());
+        $this->assertSame('approved', ExpenseClaim::query()->findOrFail($claim->id)->status);
         $this->assertNull(Period::of('2028-01-04'));
     }
 

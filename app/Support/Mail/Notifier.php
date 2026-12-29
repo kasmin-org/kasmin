@@ -5,27 +5,26 @@ namespace App\Support\Mail;
 use App\Models\NotificationEvent;
 use App\Models\NotificationSubscription;
 use App\Models\Person;
-use App\Support\Auth\Permissions;
+use App\Support\Language;
 use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 /**
- * Admin notifications (NT01–NT05): events are stored; subscribers with "immediate" get a mail at once, the others a
- * daily or weekly digest. Summaries never contain confidential values (NT03).
+ * Admin notifications: events are stored; subscribers with "immediate" get a mail at once, the others a
+ * daily or weekly digest. Summaries never contain confidential values.
  */
 class Notifier
 {
-    /** @param  string|null  $area  a right the recipient needs besides the one of the topic (e.g. to see a field of people) */
-    public function event(string $topic, string $summary, ?string $url = null, ?string $area = null): void
+    public function event(string $topic, string $summary, ?string $url = null): void
     {
-        // Mailed to the subscribers: on the address of the installation, not on the host of the request that caused it (review after
+        // Mailed to the subscribers: on the address of the installation, not on the host of the request that caused it (since
         // 0.52 – e.g. a confirmed sign-up, a form sent from outside).
         $url = $url !== null ? MailLinks::absolute($url) : null;
-        $event = NotificationEvent::query()->create(['topic' => $topic, 'summary' => Str::limit($summary, 1000), 'url' => $url, 'area' => $area, 'created_at' => now()]);
+        $event = NotificationEvent::query()->create(['topic' => $topic, 'summary' => Str::limit($summary, 1000), 'url' => $url, 'created_at' => now()]);
         NotificationSubscription::ensureDefaults();
         foreach (NotificationSubscription::query()->where('topic', $topic)->where('frequency', 'immediate')->with('person')->get() as $sub) {
-            if ($sub->person instanceof Person && $sub->mayReceive() && self::mayRead($sub->person, $event)) {
+            if ($sub->person instanceof Person && $sub->mayReceive()) {
                 $this->mail($sub->person, [$event]);
             }
         }
@@ -33,7 +32,7 @@ class Notifier
 
     /**
      * A notification for one person only (0.46): "your letters PDF is ready" – shown at the bell of the admin interface
-     * (polling, no mail), not to the subscribers of a topic. Never confidential values (NT03).
+     * (polling, no mail), not to the subscribers of a topic. Never confidential values.
      */
     public function personal(Person $person, string $topic, string $summary, ?string $url = null): NotificationEvent
     {
@@ -69,8 +68,7 @@ class Notifier
                     continue;
                 }
                 $since = $sub->last_sent_at ?? now()->subDays($sub->frequency === 'weekly' ? 7 : 1);
-                array_push($events, ...NotificationEvent::query()->where('topic', $sub->topic)->whereNull('person_id')->where('created_at', '>', $since)->oldest()->get()
-                    ->filter(fn (NotificationEvent $e) => self::mayRead($person, $e))->all());
+                array_push($events, ...NotificationEvent::query()->where('topic', $sub->topic)->whereNull('person_id')->where('created_at', '>', $since)->oldest()->get()->all());
                 $sub->forceFill(['last_sent_at' => now()])->save();
             }
             if ($events !== []) {
@@ -82,14 +80,6 @@ class Notifier
         return $sent;
     }
 
-    /** Whether the person may read the event: the right of its own, if it has one. */
-    public static function mayRead(Person $person, NotificationEvent $event): bool
-    {
-        $area = $event->getAttribute('area');
-
-        return ! is_string($area) || $area === '' || Permissions::allows($person, $area);
-    }
-
     /** @param list<NotificationEvent> $events */
     private function mail(Person $person, array $events): void
     {
@@ -97,7 +87,7 @@ class Notifier
         if ($email === null) {
             return;
         }
-        $locale = $person->locale;
+        $locale = Language::current();
         $items = collect($events)->groupBy('topic')->map(fn ($group, $topic) => '<h3>'.e(__('mail.topics.'.$topic, [], $locale)).'</h3><ul>'
             .$group->map(fn (NotificationEvent $e) => '<li>'.e($e->created_at->format('d.m.Y H:i')).' – '.($e->url ? '<a href="'.e($e->url).'">'.e($e->summary).'</a>' : e($e->summary)).'</li>')->implode('').'</ul>')->implode('');
         app(Composer::class)->queueRaw($email, $person->fullName(), __('mail.digest_subject', ['count' => count($events)], $locale), $items, $locale);

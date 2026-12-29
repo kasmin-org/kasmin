@@ -3,14 +3,18 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\NormalisesEmails;
 use App\Support\LocalTime;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * SMTP account for sending and optionally IMAP for copies, replies and bounces (MS02, MS03, MS06, ML04).
+ * SMTP account for sending and optionally IMAP for copies of sent mails and for notices of undeliverable ones. The account
+ * also holds the sender every mail goes out with (name, address, reply-to); only administrators change it.
  *
  * @property int $id
  * @property string $name
+ * @property string|null $from_name
+ * @property string|null $from_address
+ * @property string|null $reply_to
  * @property string $smtp_host
  * @property int $smtp_port
  * @property string $smtp_encryption
@@ -24,15 +28,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $rate_per_minute
  * @property int|null $rate_per_hour
  * @property int|null $rate_per_day
- * @property bool $is_default
- * @property string $delivery smtp (server of the provider, which signs), relay (SMTP relay that does not sign) or direct
+ * @property string $delivery smtp (a mail server: of the provider or a relay) or direct (to the mail servers of the recipients)
  * @property string|null $dkim_domain
  * @property string|null $dkim_selector
  * @property string|null $dkim_private_key
  */
 class MailAccount extends BaseModel
 {
-    use Auditable;
+    use Auditable, NormalisesEmails;
 
     protected $guarded = ['id'];
 
@@ -40,38 +43,19 @@ class MailAccount extends BaseModel
 
     protected function casts(): array
     {
-        return ['smtp_password' => 'encrypted', 'imap_password' => 'encrypted', 'dkim_private_key' => 'encrypted', 'is_default' => 'boolean', 'last_imap_check_at' => 'datetime'];
-    }
-
-    /** "send and receive" accounts have IMAP; only they can store copies and assign replies (ML04). */
-    /** @return HasMany<SenderProfile, $this> */
-    public function senderProfiles(): HasMany
-    {
-        return $this->hasMany(SenderProfile::class);
+        return ['smtp_password' => 'encrypted', 'imap_password' => 'encrypted', 'dkim_private_key' => 'encrypted', 'last_imap_check_at' => 'datetime'];
     }
 
     /**
-     * How mails leave Kasmin (feedback round 02e). Kasmin signs with DKIM itself only where nobody else does: an SMTP relay
-     * that does not sign, and direct delivery. The server of a provider signs with its own key and selector – there Kasmin
-     * neither signs nor checks DKIM; DKIM data kept from before stays stored but unused.
+     * How mails leave Kasmin: through a mail server (of the provider, or a relay; a login is optional), or directly to the mail
+     * servers of the recipients. Kasmin signs with DKIM only in direct delivery, and only when a key was generated: a mail
+     * server signs with its own key or passes on what it gets.
      */
-    public const DELIVERIES = ['smtp', 'relay', 'direct'];
+    public const DELIVERIES = ['smtp', 'direct'];
 
     public function isDirect(): bool
     {
         return $this->delivery === 'direct';
-    }
-
-    /** Sends through an SMTP server (of the provider, or a relay). */
-    public function usesSmtp(): bool
-    {
-        return in_array($this->delivery, ['smtp', 'relay'], true);
-    }
-
-    /** Whether Kasmin signs the mails of this account with DKIM itself (relay without signature, direct delivery). */
-    public function signsDkim(): bool
-    {
-        return in_array($this->delivery, ['relay', 'direct'], true);
     }
 
     /** The domain of the DKIM signature: the field DKIM domain, else the domain of the sender address. */
@@ -111,9 +95,15 @@ class MailAccount extends BaseModel
         return $this->imap_host !== null && $this->imap_host !== '';
     }
 
-    /** The mail account of the installation: there is one (the standard one, if older versions left several). */
+    /** @return list<string> */
+    public function emailAttributes(): array
+    {
+        return ['from_address', 'reply_to'];
+    }
+
+    /** The mail account of the installation: there is one. */
     public static function main(): ?self
     {
-        return self::query()->orderByDesc('is_default')->orderBy('id')->first();
+        return self::query()->orderBy('id')->first();
     }
 }

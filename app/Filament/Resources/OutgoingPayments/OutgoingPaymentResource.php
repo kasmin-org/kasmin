@@ -5,19 +5,20 @@ namespace App\Filament\Resources\OutgoingPayments;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\OutgoingPayments\Pages\ManageOutgoingPayments;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\InArea;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
 use App\Models\OutgoingPayment;
-use App\Models\Period;
 use App\Models\Person;
 use App\Models\Refund;
 use App\Models\SupplierInvoice;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\Money;
+use App\Support\RequestMemo;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -35,6 +36,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\HtmlString;
 
@@ -71,9 +73,15 @@ class OutgoingPaymentResource extends Resource
     }
 
     /** Lines still to look at. */
+    /** What the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('outgoing_payments', static::getNavigationBadge());
+    }
+
     public static function getNavigationBadge(): ?string
     {
-        $open = OutgoingPayment::query()->whereIn('status', OutgoingPayment::OPEN)->count();
+        $open = RequestMemo::count('badge|'.self::class, fn (): int => OutgoingPayment::query()->whereIn('status', OutgoingPayment::OPEN)->count());
 
         return $open > 0 ? (string) $open : null;
     }
@@ -167,14 +175,14 @@ class OutgoingPaymentResource extends Resource
 
         return Action::make('book')->label(__('accounting.bank.book'))->icon('heroicon-o-pencil-square')->color('primary')
             ->visible(fn (OutgoingPayment $record) => self::canCreate() && in_array($record->status, OutgoingPayment::OPEN, true))
-            ->modalDescription(__('accounting.bank.book_hint'))
+            ->modalDescription(__('accounting.bank.book_hint'))->modalSubmitActionLabel(__('accounting.bank.book'))
             ->fillForm(fn (OutgoingPayment $record) => ['kind' => 'account', 'text' => BankReconciliation::defaultText($record)])
             ->schema(fn (OutgoingPayment $record) => [
-                Select::make('kind')->label(__('accounting.bank.book_what'))->required()->live()->options(__('accounting.bank.book_kinds'))->default('account'),
+                Select::make('kind')->label(__('accounting.bank.book_what'))->required()->live()->options(fn (): array => Arr::except((array) __('accounting.bank.book_kinds'), Accounting::expenses() ? [] : ['expense_claims']))->default('account'),
                 Select::make('account_id')->label(__('accounting.bank.book_account'))->required($isAccount)->visible($isAccount)->live()->searchable()
                     ->options(fn () => BankReconciliation::bookableAccounts($record->account_id)->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
                 Select::make('cost_center_id')->searchable()->label(__('accounting.cost_center'))->visible(fn (Get $get) => $isAccount($get) && Accounting::costCenters() && $isResult($get))
-                    ->options(fn () => CostCenter::query()->whereHas('periods', fn ($query) => $query->whereKey(Period::of($record->booked_on)->id ?? 0))->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn () => CostCenter::options())
                     ->placeholder(__('accounting.cost_centers.default_placeholder')),
                 TextInput::make('text')->label(__('accounting.bank.book_text'))->maxLength(250)->visible(fn (Get $get) => in_array($get('kind') ?? 'account', ['account', 'overpaid'], true)),
                 Select::make('supplier_invoice_id')->label(__('accounting.bank.supplier_invoice'))->searchable()
@@ -186,22 +194,16 @@ class OutgoingPaymentResource extends Resource
                 Select::make('refund_id')->label(__('accounting.bank.refund'))->searchable()
                     ->required(fn (Get $get) => $get('kind') === 'refund')->visible(fn (Get $get) => $get('kind') === 'refund')
                     ->options(fn () => self::refunds($record)),
-                // Q15: paid too much – the bookings that are part of the line, the rest an advance to the person.
+                // More was transferred than is booked – the bookings that are part of the line, the rest on "Other receivables".
                 Select::make('entry_ids')->label(__('accounting.bank.overpaid_bookings'))->multiple()->searchable()->visible(fn (Get $get) => $get('kind') === 'overpaid')
                     ->options(fn () => app(BankReconciliation::class)->candidates($record, true)->mapWithKeys(fn (array $c) => [$c['entry']->id => $c['entry']->number.' · '.$c['entry']->date->isoFormat('L').' · '.$c['entry']->text.' · '.Money::format($c['cents'])])->all())
-                    ->helperText(__('accounting.bank.overpaid_bookings_hint')),
-                Select::make('person_id')->label(__('accounting.expenses.admin.person'))->searchable()
-                    ->required(fn (Get $get) => $get('kind') === 'overpaid')->visible(fn (Get $get) => $get('kind') === 'overpaid')
-                    ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))
-                        ->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
-                    ->getOptionLabelUsing(fn ($value) => Person::query()->find((int) $value)?->fullName())
-                    ->helperText(__('accounting.bank.overpaid_person_hint')),
+                    ->helperText(fn () => __('accounting.bank.overpaid_bookings_hint', ['account' => Account::system('other_receivables')->label()])),
             ])
             ->action(fn (OutgoingPayment $record, array $data) => self::done(CostCenterResource::attempt(fn () => app(BankReconciliation::class)->book($record, [
                 'kind' => (string) ($data['kind'] ?? 'account'), 'account_id' => $data['account_id'] ?? null, 'cost_center_id' => $data['cost_center_id'] ?? null,
                 'text' => $data['text'] ?? null, 'supplier_invoice_id' => $data['supplier_invoice_id'] ?? null,
                 'expense_claim_ids' => array_values((array) ($data['expense_claim_ids'] ?? [])), 'refund_id' => $data['refund_id'] ?? null,
-                'person_id' => $data['person_id'] ?? null, 'entry_ids' => array_values((array) ($data['entry_ids'] ?? [])),
+                'entry_ids' => array_values((array) ($data['entry_ids'] ?? [])),
             ], self::user()))));
     }
 

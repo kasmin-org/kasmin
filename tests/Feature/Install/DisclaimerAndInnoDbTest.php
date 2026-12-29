@@ -10,11 +10,13 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * N4 and R26 at the installation: the disclaimer is shown and confirmed before installing (the confirmation is
+ * At the installation: the disclaimer is shown and confirmed before installing (the confirmation is
  * stored), and a database server without InnoDB is refused with a clear message.
  */
 class DisclaimerAndInnoDbTest extends TestCase
 {
+    use OpensWizardSteps;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -27,15 +29,6 @@ class DisclaimerAndInnoDbTest extends TestCase
         Schema::dropAllTables();
         RefreshDatabaseState::$migrated = false;
         parent::tearDown();
-    }
-
-    /**
-     * @param  array<string, string>  $more
-     * @return array<string, string>
-     */
-    private function form(array $more = []): array
-    {
-        return ['organisation' => 'Example Camp Association', 'locale' => 'en', 'defaults' => 'none', 'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org'] + $more;
     }
 
     private function withoutInnoDb(): void
@@ -56,14 +49,14 @@ class DisclaimerAndInnoDbTest extends TestCase
 
     public function test_the_web_installer_shows_the_disclaimer_and_needs_the_confirmation(): void
     {
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('data-disclaimer')->assertSee('sections 15 and 16 of the AGPL')
+        $this->wizardStep(7)->assertOk()->assertSeeHtml('data-disclaimer')->assertSee('sections 15 and 16 of the AGPL')
             ->assertSee('There is no claim to support, replacement, damages, warranty or guarantee');
-        $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Haftungsausschluss')->assertSee('Die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust.');
+        $this->wizardStep(7, 'de')->assertOk()->assertSee('Haftungsausschluss')->assertSee('Die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust.');
 
-        $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form())->assertSessionHasErrors(['disclaimer' => 'Please confirm the disclaimer.']);
+        $this->installInSteps(['disclaimer' => ''])->assertSessionHasErrors(['disclaimer' => 'Please confirm the disclaimer.']);
         $this->assertFalse(Schema::hasTable('people'), 'nothing is installed without the confirmation');
 
-        $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form(['disclaimer' => '1']))->assertOk()->assertSee('Kasmin is installed');
+        $this->assertInstalled($this->installInSteps());
         $accepted = app(Disclaimer::class)->accepted();
         $this->assertNotNull($accepted);
         $this->assertSame('web', $accepted['via']);
@@ -76,63 +69,28 @@ class DisclaimerAndInnoDbTest extends TestCase
         $this->withoutInnoDb();
         $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('data-innodb-missing')->assertSee('Kasmin needs InnoDB')->assertSeeHtml('✗ Database: storage engine InnoDB (MariaDB/MySQL)');
 
-        $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form(['disclaimer' => '1']))->assertSessionHasErrors(['database']);
+        $this->installInSteps()->assertSessionHasErrors(['database']);
         $this->assertFalse(Schema::hasTable('people'));
 
-        $this->artisan('kasmin:install', ['--organisation' => 'x', '--admin-name' => 'x', '--admin-email' => 'a@b.c', '--accept-disclaimer' => true])->assertFailed(); // @phpstan-ignore method.nonObject
+        $this->artisan('kasmin:install', ['--organisation' => 'x', '--admin-first-name' => 'x', '--admin-last-name' => 'x', '--admin-email' => 'a@b.c', '--accept-disclaimer' => true])->assertFailed(); // @phpstan-ignore method.nonObject
         $this->assertFalse(Schema::hasTable('people'));
-    }
-
-    public function test_the_update_converts_tables_that_are_not_innodb_before_the_new_tables_of_0_34(): void
-    {
-        $engine = new class extends DatabaseEngine
-        {
-            /** @var list<string> */
-            public array $converted = [];
-
-            public function applies(): bool
-            {
-                return true;
-            }
-
-            /** @return array<string, string> */
-            public function tablesNotInnoDb(): array
-            {
-                return $this->converted === [] ? ['people' => 'MyISAM', 'groups' => 'MyISAM'] : [];
-            }
-
-            public function convert(): array
-            {
-                return $this->converted = ['people', 'groups'];
-            }
-        };
-        $this->app->instance(DatabaseEngine::class, $engine);
-        $files = glob(database_path('migrations/*.php')) ?: [];
-        sort($files);
-        $convert = array_values(array_filter($files, fn (string $f) => str_contains($f, 'convert_tables_to_innodb')));
-        $this->assertCount(1, $convert, 'a migration converts the tables');
-        // New tables of 0.34 have foreign keys to people, groups, roles and events: InnoDB refuses them towards MyISAM.
-        $this->assertLessThan(array_search(database_path('migrations/2027_04_10_000100_replace_families_by_guardianships.php'), $files, true), array_search($convert[0], $files, true));
-        $migration = require $convert[0];
-        $migration->up();
-        $this->assertSame(['people', 'groups'], $engine->converted);
     }
 
     public function test_the_cli_installer_asks_for_the_disclaimer(): void
     {
         $question = 'I have read the disclaimer and accept it';
-        $this->artisan('kasmin:install', ['--organisation' => 'x', '--locale' => 'en', '--defaults' => 'none', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org', '--template' => 'camp', '--accounting' => 'no', '--no-mail' => true])
+        $this->artisan('kasmin:install', ['--organisation' => 'x', '--locale' => 'en', '--admin-first-name' => 'Alex', '--admin-last-name' => 'Example', '--admin-email' => 'admin@example.org', '--template' => 'none', '--accounting' => 'no', '--no-mail' => true])
             ->expectsOutputToContain('sections 15 and 16 of the AGPL')->expectsConfirmation($question, 'no')->assertFailed(); // @phpstan-ignore method.nonObject
         $this->assertFalse(Schema::hasTable('people'));
 
-        $this->artisan('kasmin:install', ['--organisation' => 'x', '--locale' => 'en', '--defaults' => 'none', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org', '--template' => 'camp', '--accounting' => 'no', '--no-mail' => true])
+        $this->artisan('kasmin:install', ['--organisation' => 'x', '--locale' => 'en', '--admin-first-name' => 'Alex', '--admin-last-name' => 'Example', '--admin-email' => 'admin@example.org', '--template' => 'none', '--accounting' => 'no', '--no-mail' => true])
             ->expectsConfirmation($question, 'yes')->assertSuccessful(); // @phpstan-ignore method.nonObject
         $this->assertSame('cli', app(Disclaimer::class)->accepted()['via'] ?? null);
     }
 
     public function test_a_script_without_a_terminal_installs_and_leaves_the_confirmation_to_the_system_page(): void
     {
-        $this->artisan('kasmin:install', ['--organisation' => 'x', '--locale' => 'en', '--defaults' => 'none', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org', '--no-interaction' => true])
+        $this->artisan('kasmin:install', ['--organisation' => 'x', '--locale' => 'en', '--template' => 'none', '--admin-first-name' => 'Alex', '--admin-last-name' => 'Example', '--admin-email' => 'admin@example.org', '--no-interaction' => true])
             ->expectsOutputToContain('The disclaimer is not confirmed yet')->assertSuccessful(); // @phpstan-ignore method.nonObject
         $this->assertNull(app(Disclaimer::class)->accepted());
     }

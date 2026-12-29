@@ -32,8 +32,8 @@ class UpdateGroup extends ApiTool
             'kind' => $schema->string()->description('manual, dynamic or event'),
             'description' => $schema->string()->description('description'),
             'event' => $schema->string()->description('event id'),
-            'parent' => $schema->integer()->description('id of the parent group'),
-            'filter' => $schema->object()->description('rules of a dynamic group, as returned by get_group: {match: all or any, rules: [{field: age, role, membership, group, events or person_field; value, min, max, not; for person_field: person_field (id or name of the custom field), op (filled, equals, contains, range), field_value, from, to – dates also as today, today+30}], statuses, roles}'),
+            'parent' => $schema->string()->description('the group it is a subgroup of: id or exact name'),
+            'filter' => $schema->object()->description('replaces the filter, as returned by get_group. dynamic: {match: all (AND) or any (OR), rules: [rule or block]}; a block is again {match, not, rules}, at most 3 levels. A rule: {field, not} with age: min, max; events (past events): min, max, value = name of a participant role; membership, role, group: value = id or exact name; newsletter: value = subscribed or only (gets nothing but the newsletter); person_field (custom field): person_field = id or name, op = filled, equals or contains (field_value; of a choice its id or label, only equals) or range (from, to – numbers or dates, also today, today+30). event: {statuses, roles}'),
             'clear' => $schema->array()->items($schema->string())->description('names of fields to empty: description, event, parent, filter'),
         ];
     }

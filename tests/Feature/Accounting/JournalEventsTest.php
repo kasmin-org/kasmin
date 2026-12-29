@@ -33,6 +33,7 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -43,6 +44,7 @@ use Tests\TestCase;
 class JournalEventsTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Event $camp;
 
@@ -61,14 +63,13 @@ class JournalEventsTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Settings::set('use_cost_centers', '1');
-        $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->center = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        $period->costCenters()->attach($this->center->id);
         $series = EventSeries::query()->create(['name' => 'Summer camps', 'cost_center_id' => $this->center->id]);
         $this->camp = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => '2027-07-24 10:00', 'ends_at' => '2027-07-31 16:00', 'event_series_id' => $series->id, 'status' => 'open']);
         $this->weekend = Event::query()->create(['title' => 'Weekend', 'starts_at' => '2027-05-01 10:00', 'ends_at' => '2027-05-02 16:00', 'status' => 'open']);
-        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
+        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
     }
@@ -187,7 +188,7 @@ class JournalEventsTest extends TestCase
     public function test_the_admin_interface_books_and_shows_the_event(): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $food = Account::query()->where('name', 'Food')->firstOrFail();
         Livewire::test(ManageJournalEntries::class)->callAction('book', ['date' => '2027-03-01', 'text' => 'Bread', 'lines' => [
             ['account' => $food->id, 'debit' => '15.00', 'credit' => null, 'event' => $this->camp->id],
@@ -243,7 +244,7 @@ class JournalEventsTest extends TestCase
     public function test_an_event_named_by_bookings_is_not_deleted(): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(EditEvent::class, ['record' => $this->weekend->getRouteKey()])->assertActionVisible('delete');
         app(Journal::class)->post(['date' => '2027-03-01', 'text' => 'Bread'], [['account' => Account::query()->where('name', 'Food')->firstOrFail(), 'debit' => 500, 'event' => $this->weekend],
             ['account' => 'cash', 'credit' => 500]]);
@@ -256,7 +257,7 @@ class JournalEventsTest extends TestCase
     public function test_an_event_named_by_documents_not_booked_yet_is_not_deleted(): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         // Before the start of the accounting: entered, not booked.
         $invoice = app(SupplierInvoices::class)->enter($lodge, ['number' => 'H-1', 'issued_on' => '2026-12-20', 'amount_cents' => 5000, 'text' => 'House',

@@ -6,7 +6,7 @@ use App\Support\Accounting\Retention;
 use Illuminate\Console\Command;
 
 /**
- * Deletes receipt files and IBAN copies after the periods of the accounting settings (R38); runs every night from the
+ * Deletes receipt files and IBAN copies after the periods of the accounting settings; runs every night from the
  * scheduler. Bookings, amounts and texts stay.
  */
 class AccountingRetentionCommand extends Command

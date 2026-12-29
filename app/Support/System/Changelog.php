@@ -47,26 +47,36 @@ class Changelog
 
     private static function html(string $body, int $heading): string
     {
-        $html = '';
-        $list = false;
+        /** @var list<array{'h'|'li'|'p', string}> $blocks */
+        $blocks = [];
+        $open = false; // does a line that is only text go on with the block before it? Lines are wrapped in the file.
         foreach (explode("\n", $body) as $line) {
             $line = trim($line);
-            $item = str_starts_with($line, '- ');
-            if ($list && ! $item) {
-                $html .= '</ul>';
-                $list = false;
-            }
-            if ($item) {
-                $html .= ($list ? '' : '<ul>').'<li>'.self::inline(substr($line, 2)).'</li>';
-                $list = true;
+            if ($line === '') {
+                $open = false;
             } elseif (str_starts_with($line, '### ')) {
-                $html .= "<h{$heading}>".e(substr($line, 4))."</h{$heading}>";
-            } elseif ($line !== '') {
-                $html .= '<p>'.self::inline($line).'</p>';
+                $blocks[] = ['h', substr($line, 4)];
+                $open = false;
+            } elseif (str_starts_with($line, '- ')) {
+                $blocks[] = ['li', substr($line, 2)];
+                $open = true;
+            } elseif ($open && $blocks !== []) {
+                $blocks[count($blocks) - 1][1] .= ' '.$line;
+            } else {
+                $blocks[] = ['p', $line];
+                $open = true;
             }
         }
+        $html = '';
+        foreach ($blocks as $n => [$type, $text]) {
+            $html .= match ($type) {
+                'h' => "<h{$heading}>".e($text)."</h{$heading}>",
+                'li' => (($blocks[$n - 1][0] ?? '') === 'li' ? '' : '<ul>').'<li>'.self::inline($text).'</li>'.(($blocks[$n + 1][0] ?? '') === 'li' ? '' : '</ul>'),
+                default => '<p>'.self::inline($text).'</p>',
+            };
+        }
 
-        return $html.($list ? '</ul>' : '');
+        return $html;
     }
 
     /** Bold, code and emphasis; everything else is escaped. Links stay as text. */

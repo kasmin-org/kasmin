@@ -27,6 +27,6 @@ $text = $german
     ? 'Eine neue Version wird eingespielt. Das dauert meist nur wenige Minuten – bitte laden Sie die Seite dann neu. Ihre Daten bleiben erhalten.'
     : 'A new version is being installed. This usually takes only a few minutes – please reload the page then. Your data stays as it is.';
 echo '<!DOCTYPE html><html lang="'.($german ? 'de' : 'en').'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="60"><title>'.$title.'</title>'
-    .'<style>body{font-family:system-ui,sans-serif;margin:0;padding:2rem 1rem;color:#14501C;background:#f6faf6}main{max-width:32rem;margin:10vh auto 0;background:#fff;border-radius:1rem;padding:1.5rem;box-shadow:0 1px 4px rgba(0,0,0,.08)}h1{font-size:1.4rem;margin:0 0 .5rem}</style></head>'
+    .'<style>body{font-family:system-ui,sans-serif;margin:0;padding:2rem 1rem;color:#18241a;background:#f4f5f4}main{max-width:32rem;margin:10vh auto 0;background:#fff;border-radius:1rem;padding:1.5rem;box-shadow:0 1px 4px rgba(0,0,0,.08)}h1{font-size:1.4rem;margin:0 0 .5rem}</style></head>'
     .'<body><main><h1>'.$title.'</h1><p>'.$text.'</p></main></body></html>';
 exit;

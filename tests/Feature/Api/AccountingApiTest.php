@@ -3,10 +3,12 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Account;
+use App\Models\AccountGroup;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\CostCenter;
 use App\Models\Fund;
+use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Models\Person;
@@ -22,15 +24,17 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * X01 for the accounting (E1): accounts, cost centres, funds, periods with keys, closing and reopening, bookings and
+ * The accounting in the API: accounts, cost centres, funds, periods with keys, closing and reopening, bookings and
  * reports via REST, with the rules of the admin interface.
  */
 class AccountingApiTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $user;
 
@@ -40,7 +44,7 @@ class AccountingApiTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Settings::set('use_budgets', '1'); // 0.39: every endpoint, also those of the budgets (off: BudgetsOptionalTest)
-        $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'owner@example.org');
     }
@@ -79,7 +83,7 @@ class AccountingApiTest extends TestCase
                 }
             }
         }
-        $this->assertCount(62, $routes); // 0.42: switching cost centres on (preview and switch)
+        $this->assertCount(68, $routes); // The simple booking, changing several bookings and supplier invoices, one supplier invoice; 0.66: switching cost centres on (preview and switch), active per period, make standard; Groups of the chart, opening balance sheet
         foreach ($routes as [$method, $path]) {
             $this->withToken($none)->json($method, $path)->assertForbidden();
             if ($method !== 'GET') {
@@ -95,15 +99,21 @@ class AccountingApiTest extends TestCase
         $token = $this->token();
         $bank = collect((array) $this->withToken($token)->getJson($this->url('/accounts'))->assertOk()->json('data'))->firstWhere('name', 'Bank');
         $this->assertSame(['asset', 'bank', true, true, false, 0], [$bank['type'], $bank['money'], $bank['system'], $bank['type_locked'], $bank['deletable'], $bank['balance']]);
-        $this->assertSame([], $bank['funds']);
+        $this->assertArrayNotHasKey('funds', (array) $bank, 'a fund is no longer assigned to a bank account');
 
-        $shop = $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income', 'number' => '4900', 'default_cost_center' => 'General'])
-            ->assertCreated()->assertJsonPath('data.default_cost_center.name', 'General')->assertJsonPath('data.active', true)->assertJsonPath('data.deletable', true);
-        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income'])->assertUnprocessable()->assertJsonValidationErrors('name');
-        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Petty', 'type' => 'expense', 'money' => 'cash'])->assertUnprocessable();
-        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Petty', 'type' => 'asset', 'default_cost_center' => 'General'])->assertUnprocessable();
-        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Petty', 'type' => 'income', 'default_cost_center' => 'Nowhere'])->assertJsonValidationErrors('default_cost_center');
-        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Savings', 'type' => 'asset', 'money' => 'bank', 'iban' => 'at61 1904 3002 3457 3201'])
+        // Without a group 422 with the groups of the type to choose from; nothing is put anywhere silently.
+        $missing = $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income'])->assertUnprocessable()
+            ->assertJsonValidationErrors('group');
+        $this->assertIsArray($groups = $missing->json('groups'));
+        $this->assertSame(AccountGroup::query()->where('type', 'income')->orderBy('sort')->orderBy('id')->pluck('name')->all(), array_column($groups, 'name'));
+        $this->assertIsString($message = $missing->json('message'));
+        $this->assertStringStartsWith('The group is missing', $message);
+        $this->assertFalse(Account::query()->where('name', 'Camp shop')->exists());
+        $shop = $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income', 'group' => AccountGroup::firstOf('income')->id, 'number' => '4900'])
+            ->assertCreated()->assertJsonMissingPath('data.default_cost_center')->assertJsonPath('data.active', true)->assertJsonPath('data.deletable', true);
+        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income', 'group' => AccountGroup::firstOf('income')->id])->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Petty', 'type' => 'expense', 'group' => AccountGroup::firstOf('expense')->id, 'money' => 'cash'])->assertUnprocessable();
+        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Savings', 'type' => 'asset', 'group' => AccountGroup::firstOf('asset')->id, 'money' => 'bank', 'iban' => 'at61 1904 3002 3457 3201'])
             ->assertCreated()->assertJsonPath('data.iban', 'AT611904300234573201');
 
         // References: id, exact name or account number; a name that is also an id is ambiguous.
@@ -111,12 +121,13 @@ class AccountingApiTest extends TestCase
         $this->withToken($token)->patchJson($this->url('/accounts/'.$shop->json('data.id')), ['active' => false])->assertOk()->assertJsonPath('data.active', false);
         $this->withToken($token)->patchJson($this->url('/accounts/Nowhere'), ['sort' => 1])->assertNotFound();
         $bankId = Account::system('bank')->id;
-        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => (string) $bankId, 'type' => 'expense'])->assertCreated();
+        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => (string) $bankId, 'type' => 'expense', 'group' => AccountGroup::firstOf('expense')->id])->assertCreated();
         $this->withToken($token)->patchJson($this->url('/accounts/'.$bankId), ['sort' => 1])->assertUnprocessable();
 
         // System accounts keep their type; an account with bookings too.
         $this->withToken($token)->patchJson($this->url('/accounts/Bank'), ['type' => 'liability'])->assertUnprocessable()->assertJsonValidationErrors('type');
-        $this->withToken($token)->patchJson($this->url('/accounts/Bank'), ['type' => 'asset', 'sort' => 5])->assertOk()->assertJsonPath('data.sort', 5);
+        // The sort number is the place in the chart – numbered again in steps of 10 (Bank first of all).
+        $this->withToken($token)->patchJson($this->url('/accounts/Bank'), ['type' => 'asset', 'sort' => 5])->assertOk()->assertJsonPath('data.sort', 10);
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->withToken($token)->patchJson($this->url('/accounts/Kiosk'), ['active' => true])->assertOk();
         $this->book($token, '2027-02-01', [['account' => 'Bank', 'debit' => 12.5], ['account' => 'Kiosk', 'credit' => 12.5]])->assertCreated();
@@ -134,14 +145,14 @@ class AccountingApiTest extends TestCase
         $this->assertSame(12.5, collect((array) $this->withToken($token)->getJson($this->url('/accounts?type=income'))->json('data'))->firstWhere('name', 'Kiosk')['balance']);
     }
 
-    public function test_cost_centers_with_kind_periods_default_and_deleting(): void
+    public function test_cost_centers_with_kind_active_and_deleting(): void
     {
         $token = $this->token();
-        $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Camp'])->assertUnprocessable();
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Camp'])->assertStatus(409); // Switched off, not there
         Settings::set('use_cost_centers', '1');
         $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Camp'])->assertCreated()
-            ->assertJsonPath('data.kind', 'carries')->assertJsonPath('data.fund.name', 'General fund')->assertJsonPath('data.active_periods.0.name', '2027');
+            ->assertJsonPath('data.kind', 'carries')->assertJsonPath('data.fund.name', 'General fund')->assertJsonPath('data.active', true);
         $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Administration', 'kind' => 'allocated'])->assertCreated()->assertJsonPath('data.fund', null);
         $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Office', 'kind' => 'allocated', 'fund' => 'General fund'])->assertUnprocessable();
         $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Camp'])->assertUnprocessable();
@@ -160,29 +171,21 @@ class AccountingApiTest extends TestCase
         $this->withToken($token)->postJson($this->url('/cost-centers/General/kind'), ['kind' => 'allocated'])->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.one_must_carry'));
         $this->withToken($token)->postJson($this->url('/cost-centers/Summer%20camp/kind'), ['kind' => 'carries', 'fund' => 'General fund'])->assertOk();
 
-        // Active per period.
-        $this->withToken($token)->putJson($this->url('/cost-centers/Summer%20camp/periods/2027'), ['active' => false])->assertOk()
-            ->assertJsonPath('data.active_periods', [])->assertJsonPath('warnings', []);
+        // Active or not.
+        $this->withToken($token)->patchJson($this->url('/cost-centers/Summer%20camp'), ['active' => false])->assertOk()
+            ->assertJsonPath('data.active', false)->assertJsonPath('warnings', []);
         $this->book($token, '2027-03-01', [['account' => 'Bank', 'debit' => 10], ['account' => 'Donations', 'credit' => 10, 'cost_center' => 'Summer camp']])
-            ->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.inactive_cost_center', ['name' => 'Summer camp', 'period' => '2027']));
-        $this->withToken($token)->putJson($this->url('/cost-centers/Summer%20camp/periods/'.$period->id), ['active' => true])->assertOk()->assertJsonPath('data.active_periods.0.id', $period->id);
-        $this->withToken($token)->putJson($this->url('/cost-centers/General/periods/2027'), ['active' => false])->assertUnprocessable();
+            ->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.inactive_cost_center', ['name' => 'Summer camp']));
+        $this->withToken($token)->patchJson($this->url('/cost-centers/Summer%20camp'), ['active' => true])->assertOk()->assertJsonPath('data.active', true);
+        $this->withToken($token)->patchJson($this->url('/cost-centers/General'), ['active' => false])->assertUnprocessable();
+        $this->withToken($token)->postJson($this->url('/cost-centers/Summer%20camp/default'))->assertNotFound(); // the standard one stays; it can be renamed
 
-        // Standard.
-        $this->withToken($token)->postJson($this->url('/cost-centers/Summer%20camp/default'))->assertOk()->assertJsonPath('data.default', true);
-        $this->assertFalse(CostCenter::query()->where('name', 'General')->sole()->is_default);
-
-        // Deleting: bookings are moved, or – typed in only – deleted with the number as confirmation.
-        $this->book($token, '2027-03-01', [['account' => 'Bank', 'debit' => 10], ['account' => 'Donations', 'credit' => 10, 'cost_center' => 'General']])->assertCreated();
+        // Deleting: bookings are never deleted; with bookings only by moving them.
         $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Hike'])->assertCreated();
         $this->book($token, '2027-04-01', [['account' => 'Food', 'debit' => 20, 'cost_center' => 'Hike'], ['account' => 'Cash', 'credit' => 20]])->assertCreated();
-        $this->withToken($token)->deleteJson($this->url('/cost-centers/General'))->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.cost_center_bookings'));
-        $this->withToken($token)->deleteJson($this->url('/cost-centers/General'), ['delete_bookings' => true])->assertUnprocessable()->assertJsonValidationErrors('confirm_count');
-        $this->withToken($token)->deleteJson($this->url('/cost-centers/General'), ['delete_bookings' => true, 'confirm_count' => 2])->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.confirmation'));
-        $this->withToken($token)->deleteJson($this->url('/cost-centers/General'), ['delete_bookings' => true, 'confirm_count' => 1, 'move_to' => 'Hike'])->assertUnprocessable();
-        $this->withToken($token)->deleteJson($this->url('/cost-centers/General'), ['delete_bookings' => true, 'confirm_count' => 1])->assertOk()->assertJsonPath('deleted_bookings', 1);
+        $this->withToken($token)->deleteJson($this->url('/cost-centers/Hike'))->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.cost_center_bookings'));
+        $this->withToken($token)->deleteJson($this->url('/cost-centers/Hike'), ['move_to' => 'Summer camp'])->assertOk()->assertJsonPath('moved_to.name', 'Summer camp')->assertJsonPath('bookings', 1);
         $this->assertSame(1, JournalEntry::query()->count());
-        $this->withToken($token)->deleteJson($this->url('/cost-centers/Hike'), ['move_to' => 'Summer camp'])->assertOk()->assertJsonPath('moved_to.name', 'Summer camp')->assertJsonPath('deleted_bookings', 0);
         $this->assertSame(CostCenter::query()->where('name', 'Summer camp')->value('id'), JournalEntry::query()->sole()->lines()->whereNotNull('cost_center_id')->value('cost_center_id'));
         $this->withToken($token)->deleteJson($this->url('/cost-centers/Summer%20camp'))->assertUnprocessable();
     }
@@ -193,11 +196,13 @@ class AccountingApiTest extends TestCase
         $token = $this->token();
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         Settings::set('use_cost_centers', '1');
-        $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents'])->assertUnprocessable();
+        $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents'])->assertStatus(409); // Switched off, not there
         Settings::set('use_funds', '1');
-        $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents', 'account' => 'Bank'])->assertCreated()
-            ->assertJsonPath('data.account.name', 'Bank')->assertJsonPath('data.balance', 0)->assertJsonPath('data.deletable', true);
-        $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Other', 'account' => 'Food'])->assertUnprocessable();
+        // The bank account of a fund is gone: the old key account is refused as no longer supported.
+        $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents', 'account' => 'Bank'])->assertUnprocessable()->assertJsonValidationErrors(['account' => 'no longer supported']);
+        $this->withToken($token)->patchJson($this->url('/funds/1'), ['account' => 'Bank'])->assertUnprocessable()->assertJsonValidationErrors(['account' => 'no longer supported']);
+        $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents'])->assertCreated()
+            ->assertJsonMissingPath('data.account')->assertJsonPath('data.balance', 0)->assertJsonPath('data.deletable', true);
         $this->withToken($token)->patchJson($this->url('/funds/Tents'), ['note' => 'For new tents'])->assertOk()->assertJsonPath('data.note', 'For new tents');
 
         $this->book($token, '2027-02-01', [['account' => 'Bank', 'debit' => 100], ['account' => 'Funds (equity)', 'credit' => 100]], 'Opening')->assertCreated()
@@ -208,8 +213,7 @@ class AccountingApiTest extends TestCase
             ->assertCreated()->assertJsonPath('data.kind', 'fund_transfer')->assertJsonPath('data.total', 40);
         $this->assertSame('Board decision', $transfer->json('data.text'));
         $funds = collect((array) $this->withToken($token)->getJson($this->url('/funds'))->assertOk()->json('data'))->keyBy('name');
-        $this->assertSame([60, 40, 60], [$funds['General fund']['balance'], $funds['Tents']['balance'], $funds['Tents']['account_difference']]);
-        $this->assertSame(['Tents'], array_column((array) collect((array) $this->withToken($token)->getJson($this->url('/accounts?money=bank'))->json('data'))->first()['funds'], 'name'));
+        $this->assertSame([60, 40], [$funds['General fund']['balance'], $funds['Tents']['balance']]);
 
         $this->withToken($token)->deleteJson($this->url('/funds/Tents'))->assertUnprocessable();
         $this->withToken($token)->deleteJson($this->url("/funds/$general"))->assertUnprocessable();
@@ -336,7 +340,7 @@ class AccountingApiTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->book($token, '2027-05-01', [['account' => 'Bank', 'debit' => 80], ['account' => 'Membership fees', 'credit' => 80]])->assertCreated();
         $titles = ['balance' => 'Balance sheet', 'income' => 'Income statement', 'cash' => 'Income and expenditure account', 'assets' => 'Statement of assets', 'cost_centers' => 'Cost centres',
-            'budget' => 'Budget', 'funds' => 'Statement of funds', 'open_items' => 'Open items', 'advances' => 'Open advances', 'payables' => 'Open supplier invoices', 'fixed_assets' => 'Fixed assets', 'journal' => 'Journal'];
+            'budget' => 'Budget', 'funds' => 'Statement of funds', 'open_items' => 'Open items', 'payables' => 'Open supplier invoices', 'fixed_assets' => 'Fixed assets', 'journal' => 'Journal'];
         $this->assertEqualsCanonicalizing(array_keys(__('accounting.reports.kinds')), [...array_keys($titles), 'ledger'], 'every report is tested here');
         foreach ($titles as $report => $title) {
             $answer = $this->withToken($token)->getJson($this->url("/reports/$report?period=2027&date=2027-12-31"))->assertOk()->assertJsonPath('data.report', $report);
@@ -371,7 +375,8 @@ class AccountingApiTest extends TestCase
         CostCenter::query()->where('name', 'Camp')->delete();
         $this->withToken($token)->patchJson('/api/v1/settings', ['use_cost_centers' => false])->assertOk();
         $this->assertFalse(Settings::bool('use_cost_centers'));
-        $this->withToken($this->token())->patchJson('/api/v1/settings', ['use_cost_centers' => true])->assertForbidden();
+        // A switch of the accounting settings – finance:write may change it, finance:read may not.
+        $this->withToken($this->token(['finance:read']))->patchJson('/api/v1/settings', ['use_cost_centers' => true])->assertForbidden();
     }
 
     public function test_bookings_of_documents_are_corrected_through_the_document_not_reversed(): void
@@ -384,6 +389,31 @@ class AccountingApiTest extends TestCase
         $this->withToken($token)->postJson($this->url('/bookings/'.$entry->id.'/reverse'))->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.not_reversible'));
         $this->assertFalse(Journal::reversible($entry));
         $this->assertSame(1, JournalEntry::query()->count());
+    }
+
+    /** Every booking names its origin, the document behind it and the accounts on each side; the list filters by origin. */
+    public function test_bookings_name_their_origin_document_and_accounts(): void
+    {
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $token = $this->token(['finance:read']);
+        $invoice = Invoice::query()->create(['payer_name' => 'Alex Ash', 'total_cents' => 5000, 'number' => 'R-1', 'status' => 'issued', 'issued_on' => '2027-03-01']);
+        $fromInvoice = app(Journal::class)->post(['date' => '2027-03-01', 'text' => 'Invoice R-1', 'kind' => 'invoice', 'source' => $invoice, 'receipt' => 'R-1'], [
+            ['account' => Account::system('bank')->id, 'debit' => 5000], ['account' => Account::system('donations')->id, 'credit' => 5000],
+        ]);
+        $typed = app(Journal::class)->post(['date' => '2027-03-02', 'text' => 'Shop'], [
+            ['account' => Account::query()->where('name', 'Food')->firstOrFail(), 'debit' => 3000], ['account' => Account::query()->where('name', 'Material')->firstOrFail(), 'debit' => 1000],
+            ['account' => Account::system('cash')->id, 'credit' => 4000],
+        ]);
+        $this->withToken($token)->getJson($this->url('/bookings/'.$fromInvoice->id))->assertOk()
+            ->assertJsonPath('data.origin', 'invoice')->assertJsonPath('data.source', ['type' => 'invoice', 'id' => $invoice->id])
+            ->assertJsonPath('data.debit_accounts.0.name', 'Bank')->assertJsonPath('data.credit_accounts.0.id', Account::system('donations')->id);
+        $shop = $this->withToken($token)->getJson($this->url('/bookings/'.$typed->id))->assertOk()->assertJsonPath('data.origin', 'manual')->assertJsonPath('data.source', null);
+        $this->assertSame(['Food', 'Material'], array_column((array) $shop->json('data.debit_accounts'), 'name'));
+        $this->assertSame([$typed->id], array_column((array) $this->withToken($token)->getJson($this->url('/bookings?origin=manual'))->assertOk()->json('data'), 'id'));
+        $this->assertSame([$fromInvoice->id], array_column((array) $this->withToken($token)->getJson($this->url('/bookings?origin=invoice'))->json('data'), 'id'));
+        // The search finds the receipt number as well.
+        $this->assertSame([$fromInvoice->id], array_column((array) $this->withToken($token)->getJson($this->url('/bookings?search=R-1'))->json('data'), 'id'));
+        $this->withToken($token)->getJson($this->url('/bookings?origin=nothing'))->assertUnprocessable()->assertJsonValidationErrors('origin');
     }
 
     public function test_a_booking_with_an_idempotency_key_is_booked_once(): void

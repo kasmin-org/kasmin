@@ -4,8 +4,12 @@ namespace App\Filament\Resources\ExpenseClaims;
 
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\ExpenseClaims\Pages\ManageExpenseClaims;
+use App\Filament\Support\AccountingFields;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\BookingDate;
+use App\Filament\Support\BulkEdit;
+use App\Filament\Support\BulkProperty;
 use App\Filament\Support\InArea;
 use App\Models\Account;
 use App\Models\CostCenter;
@@ -13,23 +17,26 @@ use App\Models\ExpenseClaim;
 use App\Models\Payment;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Money;
 use App\Support\Finance\Iban;
 use App\Support\LocalTime;
+use App\Support\RequestMemo;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Exceptions\Halt;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\RecordActionsPosition;
@@ -42,7 +49,7 @@ use Illuminate\Support\HtmlString;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Expense claims (E1d.3): check the receipt, approve or reject, pay out one or many (SEPA file or payment code, or in
+ * Expense claims: check the receipt, approve or reject, pay out one or many (SEPA file or payment code, or in
  * cash), book a waived refund as a donation; enter a claim for a person who does not use the portal.
  */
 class ExpenseClaimResource extends Resource
@@ -71,9 +78,15 @@ class ExpenseClaimResource extends Resource
         return __('accounting.expenses.plural');
     }
 
+    /** What the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('expense_claims', static::getNavigationBadge());
+    }
+
     public static function getNavigationBadge(): ?string
     {
-        $open = ExpenseClaim::query()->whereIn('status', ExpenseClaim::OPEN)->count();
+        $open = RequestMemo::count('badge|'.self::class, fn (): int => ExpenseClaim::query()->whereIn('status', ExpenseClaim::OPEN)->count());
 
         return $open > 0 ? (string) $open : null;
     }
@@ -118,9 +131,9 @@ class ExpenseClaimResource extends Resource
                 Action::make('qr')->label(__('accounting.expenses.admin.qr'))->icon('heroicon-o-qr-code')->color('gray')
                     ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved' && Iban::valid((string) $record->person->payout_iban))
                     ->modalSubmitAction(false)->modalContent(fn (ExpenseClaim $record) => self::qr($record)),
-                self::payAction(Action::make('pay')->label(__('accounting.expenses.admin.pay'))->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved'), false)
+                self::payAction(Action::make('pay')->label(__('accounting.expenses.admin.pay'))->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved'))
                     ->action(fn (ExpenseClaim $record, array $data) => self::pay([$record], $data)),
-                // Q33: the bank did not carry the payout out or sent the money back – booked back, the claim open again.
+                // The bank did not carry the payout out or sent the money back – booked back, the claim open again.
                 Action::make('payout_return')->label(__('accounting.expenses.admin.payout_return'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
                     ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'paid' && $record->paidFrom?->money !== 'cash')
                     ->modalDescription(__('accounting.expenses.admin.payout_return_hint'))
@@ -153,7 +166,7 @@ class ExpenseClaimResource extends Resource
                     }),
                 // BH4: an approval taken back while the claim is not paid out: the expense booked back today, submitted again.
                 Action::make('cancel_approval')->label(__('accounting.expenses.admin.cancel_approval'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
-                    ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved' && ! $record->advance_rest && app(ExpenseClaims::class)->mayApprove($record, self::user()))
+                    ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved' && app(ExpenseClaims::class)->mayApprove($record, self::user()))
                     ->modalDescription(fn (ExpenseClaim $record) => __(app(ExpenseClaims::class)->fromBeforeStart($record) ? 'accounting.expenses.admin.cancel_approval_opening' : 'accounting.expenses.admin.cancel_approval_hint',
                         ['amount' => $record->amount(), 'name' => $record->person->fullName()]))
                     ->modalSubmitActionLabel(__('accounting.expenses.admin.cancel_approval'))
@@ -169,7 +182,8 @@ class ExpenseClaimResource extends Resource
                     ->action(fn (ExpenseClaim $record) => CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->donate($record, self::user()))),
             ]),
         ], RecordActionsPosition::BeforeColumns)->toolbarActions([
-            self::payAction(BulkAction::make('pay_selected')->label(__('accounting.expenses.admin.pay_selected'))->visible(fn () => self::canCreate()), true)
+            self::bulkEdit(),
+            self::payAction(BulkAction::make('pay_selected')->label(__('accounting.expenses.admin.pay_selected'))->visible(fn () => self::canCreate()))
                 ->action(function (Collection $records, array $data) {
                     $claims = [];
                     foreach ($records as $record) {
@@ -183,25 +197,116 @@ class ExpenseClaimResource extends Resource
         ]);
     }
 
+    /**
+     * "Change several" for claims that are submitted and not decided yet: account, cost centre and event, through
+     * ExpenseClaims::changeMany() as over REST and MCP. Nothing is booked yet; the approval reads the values.
+     */
+    private static function bulkEdit(): BulkAction
+    {
+        $fields = ['account' => 'account_id', 'cost_center' => 'cost_center_id', 'event' => 'event_id'];
+        $values = function (array $data, array $keys) use ($fields): array {
+            $values = [];
+            foreach ($fields as $key => $field) {
+                if (in_array($key, $keys, true)) {
+                    $values[$field] = $data[$field] ?? null;
+                }
+            }
+
+            return $values;
+        };
+        $ids = fn (Collection $records): array => array_values(array_filter($records->map(fn (mixed $r) => $r instanceof ExpenseClaim ? $r->id : null)->all(), is_int(...)));
+
+        return BulkEdit::make([
+            BulkProperty::make('account', __('accounting.expenses.admin.account'))->allowed(fn () => self::canCreate())
+                ->fields(fn (\Closure $on) => [Select::make('account_id')->label(__('accounting.expenses.admin.account'))->hiddenLabel()->required($on)
+                    ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())]),
+            BulkProperty::make('cost_center', __('accounting.expenses.admin.cost_center'))->allowed(fn () => self::canCreate() && Accounting::costCenters())
+                ->hint(__('accounting.expenses.admin.cost_center_event'))
+                ->fields(fn (\Closure $on) => [Select::make('cost_center_id')->label(__('accounting.expenses.admin.cost_center'))->hiddenLabel()->searchable()->required($on)->options(fn () => CostCenter::options())]),
+            BulkProperty::make('event', __('accounting.expenses.admin.event'))->allowed(fn () => self::canCreate())
+                ->fields(fn (\Closure $on) => [Select::make('event_id')->label(__('accounting.expenses.admin.event'))->hiddenLabel()->searchable()->placeholder(__('accounting.expenses.admin.no_event'))->options(fn () => AccountingFields::events())]),
+        ], fn (ExpenseClaim $record) => $record->person->fullName().' – '.$record->purpose,
+            preview: function (Collection $records, array $data, array $keys) use ($values, $ids): array {
+                try {
+                    $result = app(ExpenseClaims::class)->changeMany($ids($records), $values($data, $keys), self::user(), dryRun: true);
+                } catch (AccountingException $e) {
+                    return ['ok' => 0, 'refused' => [$e->getMessage() => []]];
+                }
+
+                return ['ok' => $result['changed'], 'refused' => self::claimNames($result['refused'])];
+            },
+            apply: function (Collection $records, array $data, array $keys) use ($values, $ids): array {
+                try {
+                    $result = app(ExpenseClaims::class)->changeMany($ids($records), $values($data, $keys), self::user());
+                } catch (AccountingException $e) {
+                    Notification::make()->title($e->getMessage())->danger()->persistent()->send();
+
+                    throw new Halt;
+                }
+
+                return ['changed' => $result['changed'], 'refused' => self::claimNames($result['refused'])];
+            });
+    }
+
+    /**
+     * The ids per reason, as the window of Change several names the rows.
+     *
+     * @param  array<string, list<int>>  $refused
+     * @return array<string, list<string>>
+     */
+    private static function claimNames(array $refused): array
+    {
+        $records = ExpenseClaim::query()->with('person')->whereKey(array_merge([], ...array_values($refused)))->get()->keyBy('id');
+        $out = [];
+        foreach ($refused as $reason => $list) {
+            $out[$reason] = array_map(fn (int $id): string => ($claim = $records->get($id)) !== null ? $claim->person->fullName().' – '.$claim->purpose : '#'.$id, $list);
+        }
+
+        return $out;
+    }
+
     private static function approveAction(): Action
     {
         return Action::make('approve')->label(__('accounting.expenses.admin.approve'))->icon('heroicon-o-check')->color('success')
             ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'submitted')
             ->modalDescription(__('accounting.expenses.admin.approve_hint'))
-            ->fillForm(fn (ExpenseClaim $record) => ['account_id' => $record->account_id ?? ExpenseClaims::defaultAccount()?->id, 'cost_center_id' => $record->cost_center_id,
-                'date' => app(ExpenseClaims::class)->bookingDay($record)->toDateString()])
+            // The form proposes the cost centre the approval books on (that of the series of the event as it is
+            // now); left as proposed, none is passed, so the approval reads it again under the lock of the series – a change of
+            // the series while the form is open is followed. Another one chosen is booked as chosen.
+            ->fillForm(function (ExpenseClaim $record): array {
+                $account = $record->account ?? ExpenseClaims::defaultAccount();
+                $center = app(ExpenseClaims::class)->approvalCostCenter($record);
+
+                return ['account_id' => $account?->id, 'cost_center_id' => $center, 'cost_center_proposed' => $center,
+                    'date' => app(ExpenseClaims::class)->bookingDay($record)->toDateString()];
+            })
             ->schema([
+                Hidden::make('cost_center_proposed'),
                 Select::make('account_id')->label(__('accounting.expenses.admin.account'))->required()
                     ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
                 Select::make('cost_center_id')->searchable()->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
-                    ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
-                // The day of the receipt, or today when its period is closed (R12: the period shows next to it).
+                    ->options(fn (?string $state) => CostCenter::options(filled($state) ? (int) $state : null)),
+                // The day of the receipt, or today when its period is closed (the period shows next to it).
                 BookingDate::make('date', __('accounting.expenses.admin.booked_on'))->required()
                     ->visible(fn (ExpenseClaim $record) => ! app(ExpenseClaims::class)->fromBeforeStart($record)),
-                // A receipt from before the start: part of the opening, nothing is booked now (R36).
+                // A receipt from before the start: part of the opening, nothing is booked now.
                 Text::make(__('accounting.opening.approve_hint'))->visible(fn (ExpenseClaim $record) => app(ExpenseClaims::class)->fromBeforeStart($record)),
             ])
-            ->action(fn (ExpenseClaim $record, array $data) => CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->approve($record, self::user(), $data['account_id'] ?? null, $data['cost_center_id'] ?? null, $data['date'] ?? null)));
+            ->action(fn (ExpenseClaim $record, array $data) => CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->approve($record, self::user(), $data['account_id'] ?? null,
+                self::chosenCostCenter($data), $data['date'] ?? null)));
+    }
+
+    /**
+     * The cost centre chosen in the form of the approval: none while it is the one proposed.
+     *
+     * @param  array<mixed>  $data
+     */
+    public static function chosenCostCenter(array $data): mixed
+    {
+        $chosen = $data['cost_center_id'] ?? null;
+        $proposed = $data['cost_center_proposed'] ?? null;
+
+        return is_scalar($chosen) && is_scalar($proposed) && (string) $chosen === (string) $proposed ? null : $chosen;
     }
 
     /**
@@ -212,9 +317,9 @@ class ExpenseClaimResource extends Resource
      * @param  T  $action
      * @return T
      */
-    private static function payAction(Action $action, bool $many): Action
+    private static function payAction(Action $action): Action
     {
-        // Q34: with a SEPA file, already transferred in online banking (no file), or in cash – the accounts that fit the way.
+        // With a SEPA file, already transferred in online banking (no file), or in cash – the accounts that fit the way.
         $money = fn (?string $way) => $way === 'cash' ? 'cash' : 'bank';
         $accounts = fn (?string $way) => ExpenseClaims::moneyAccounts()->where('money', $money($way));
 
@@ -235,7 +340,6 @@ class ExpenseClaimResource extends Resource
                     }),
                 BookingDate::make('paid_on', __('accounting.expenses.admin.paid_on'), beforeStart: true)->required()->default(LocalTime::today())
                     ->maxDate(fn (Get $get) => $get('way') === 'sepa' ? LocalTime::now()->addMonth() : LocalTime::now()),
-                Toggle::make('per_person')->label(__('accounting.expenses.admin.per_person'))->visible(fn (Get $get) => $many && $get('way') === 'sepa'),
             ]);
     }
 
@@ -248,7 +352,7 @@ class ExpenseClaimResource extends Resource
         $account = Account::query()->find((int) ($data['account_id'] ?? 0));
         $way = isset($data['way']) && is_string($data['way']) ? $data['way'] : null;
         $way = $account?->money === 'cash' ? 'cash' : $way; // from the cash box there is only one way
-        $result = $account === null ? null : CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->payOut($claims, $account, (string) $data['paid_on'], $way, (bool) ($data['per_person'] ?? false), self::user()));
+        $result = $account === null ? null : CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->payOut($claims, $account, (string) $data['paid_on'], $way, self::user()));
         if (! is_array($result)) {
             return null;
         }
@@ -294,8 +398,8 @@ class ExpenseClaimResource extends Resource
         $qr = app(ExpenseClaims::class)->qrCode($record);
         $person = $record->person;
 
-        return new HtmlString('<div class="space-y-2 text-sm" data-qr>'.($qr !== null ? '<img src="'.e($qr).'" alt="'.e(__('accounting.expenses.admin.qr')).'" style="width:14rem;height:14rem">' : '')
-            .'<p>'.e(__('accounting.expenses.admin.qr_hint')).'</p><p>'.e($person->fullName()).'<br>IBAN '.e(Iban::format((string) $person->payout_iban)).'<br>'.e($record->amount()).'<br>'
+        return new HtmlString('<div class="space-y-2 text-sm" data-qr>'.($qr !== null ? '<img src="'.e($qr).'" alt="'.e(__('accounting.expenses.admin.qr')).'" style="width:14rem;height:14rem"><p>'.e(__('accounting.expenses.admin.qr_hint')).'</p>' : '')
+            .'<p>'.e($person->fullName()).'<br>IBAN '.e(Iban::format((string) $person->payout_iban)).'<br>'.e($record->amount()).'<br>'
             .e(__('accounting.expenses.transfer_text', ['purpose' => $record->purpose])).'</p></div>');
     }
 

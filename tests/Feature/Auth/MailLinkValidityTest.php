@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Links in mails are valid until the end of the event the mail is about (B14). */
+/** Links in mails are valid until the end of the event the mail is about. */
 class MailLinkValidityTest extends TestCase
 {
     use RefreshDatabase;
@@ -33,8 +33,8 @@ class MailLinkValidityTest extends TestCase
         $this->travelTo(Carbon::parse('2027-01-10 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'locale' => 'en']);
-        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'is_primary' => true]);
+        $this->guardian = Person::factory()->create(['first_name' => 'Alex']);
+        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
         $this->person = self::loginAddress($this->guardian->id, 'alex@example.org');
         $this->child = Person::factory()->create(['first_name' => 'Kim', 'birth_date' => '2016-05-05']);
         $this->child->guardians()->attach($this->guardian->id);
@@ -65,16 +65,16 @@ class MailLinkValidityTest extends TestCase
     }
 
     /**
-     * Review after 0.52: the personal link of a queued mail is made when the mail is sent – also in the request of the web cron,
+     * The personal link of a queued mail is made when the mail is sent – also in the request of the web cron,
      * whose host and scheme the cron service chooses (e.g. http://): the link is on the address of the installation.
      */
     public function test_the_link_is_on_the_address_of_the_installation_whatever_host_the_request_named(): void
     {
-        config(['app.url' => 'https://camp.example.org']);
+        config(['app.url' => 'https://club.example.org']);
         app('url')->setRequest(Request::create('http://server.internal/system/cron'));
         [$html, $token] = $this->send(null);
         $this->assertNotSame('', $token);
-        $this->assertStringContainsString('https://camp.example.org/login/link/'.$token, $html);
+        $this->assertStringContainsString('https://club.example.org/login/link/'.$token, $html);
         $this->assertStringNotContainsString('server.internal', $html);
     }
 

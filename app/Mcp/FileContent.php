@@ -10,7 +10,7 @@ use Laravel\Mcp\Server\Resource;
 use Laravel\Mcp\Server\Tool;
 
 /**
- * A file in the answer of a tool (package 05): an embedded resource of MCP (content type "resource", in every protocol
+ * A file in the answer of a tool: an embedded resource of MCP (content type "resource", in every protocol
  * version the server speaks), with the address of the same file in the REST API as its uri, the media type and either the
  * text (CSV) or the bytes as base64 (blob). laravel/mcp offers no embedded resource for tools, so this is one of its own.
  * The content comes already encoded, so the bytes of the file are not kept twice while the answer is built.

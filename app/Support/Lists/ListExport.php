@@ -4,13 +4,14 @@ namespace App\Support\Lists;
 
 use App\Support\Install\Requirements;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Str;
 use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
 use RuntimeException;
 
 /**
- * Writes a list as XLSX, CSV or PDF (AD13). Text stays text: spreadsheet formulas from entered data are never executed.
+ * Writes a list as XLSX, CSV or PDF. Text stays text: spreadsheet formulas from entered data are never executed.
  */
 class ListExport
 {
@@ -25,7 +26,7 @@ class ListExport
         }
 
         return match ($format) {
-            // The attendance list (V12): one part per group, with a column to sign.
+            // The attendance list: one part per group, with a column to sign.
             'pdf' => $list instanceof AttendanceTable
                 ? Pdf::loadView('pdf.attendance', ['list' => $list])->setPaper('a4', count($list->sectionHeaders) > 5 ? 'landscape' : 'portrait')->output()
                 : Pdf::loadView('pdf.list', ['list' => $list, 'subtitle' => $subtitle])->setPaper('a4', count($list->headers) > 5 ? 'landscape' : 'portrait')->output(),
@@ -35,9 +36,10 @@ class ListExport
         };
     }
 
-    public static function fileName(string $name, string $format): string
+    /** A name every computer and every header takes: "Küche – Ferienlager 2027" as "Kueche-Ferienlager-2027.pdf". */
+    public static function fileName(string $name, string $extension): string
     {
-        return trim((string) preg_replace('/[^\pL\pN_.-]+/u', '-', $name), '-').'.'.$format;
+        return trim((string) preg_replace('/[^A-Za-z0-9_.]+/', '-', Str::ascii($name, 'de')), '-').'.'.$extension;
     }
 
     private function xlsx(ListTable $list): string
@@ -46,7 +48,9 @@ class ListExport
         try {
             $writer = new Writer;
             $writer->openToFile($path);
-            foreach ([$list->headers, ...$list->rows] as $row) {
+            // What stands below the list, e.g. how many have not answered yet, after an empty row. A CSV file has only the table: programs read it.
+            $notes = $list->notes === [] ? [] : [[''], ...array_map(fn (string $note): array => [$note], $list->notes)];
+            foreach ([$list->headers, ...$list->rows, ...$notes] as $row) {
                 // StringCell: a text starting with "=" must not become a formula.
                 $writer->addRow(new Row(array_map(fn (string $value) => new StringCell($value, null), $row)));
             }

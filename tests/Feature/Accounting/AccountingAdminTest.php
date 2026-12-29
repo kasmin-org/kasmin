@@ -3,7 +3,7 @@
 namespace Tests\Feature\Accounting;
 
 use App\Filament\Pages\AccountingReportsPage;
-use App\Filament\Pages\GlobalSettingsPage;
+use App\Filament\Pages\AccountingSettingsPage;
 use App\Filament\Resources\CostCenters\Pages\ManageCostCenters;
 use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
 use App\Filament\Resources\Periods\Pages\ManagePeriods;
@@ -11,8 +11,11 @@ use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Fund;
 use App\Models\JournalEntry;
+use App\Models\JournalLine;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Accounting\Accounting;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\CostCenters;
 use App\Support\Accounting\Journal;
@@ -24,7 +27,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** The admin pages of the accounting (E1): booking, periods, closing, cost centres, switches, reports. */
+/** The admin pages of the accounting: booking, periods, closing, cost centres, switches, reports. */
 class AccountingAdminTest extends TestCase
 {
     use RefreshDatabase;
@@ -35,10 +38,9 @@ class AccountingAdminTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->actingAs(self::loginAddress($person->id, 'admin@example.org'));
-        $this->withSession(['two_factor_passed' => true]);
     }
 
     public function test_every_page_opens(): void
@@ -46,12 +48,30 @@ class AccountingAdminTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         Settings::set('use_cost_centers', '1');
         Settings::set('use_funds', '1');
-        foreach (['/admin/journal-entries', '/admin/accounts', '/admin/cost-centers', '/admin/funds', '/admin/periods', '/admin/accounting/reports', '/admin/accounting/money'] as $page) {
+        foreach (['/admin/journal-entries', '/admin/accounts', '/admin/accounts/edit', '/admin/accounting/opening-balance', '/admin/cost-centers', '/admin/funds', '/admin/periods', '/admin/accounting/reports'] as $page) {
             $this->get($page)->assertOk();
         }
+        // The page "Bank and cash accounts" is gone; its old address leads to the bank import (incoming payments).
+        $this->get('/admin/accounting/money')->assertRedirect('/admin/payments');
+        $this->get('/admin/payments')->assertOk()->assertSeeHtml('data-money-accounts');
         foreach (array_keys(__('accounting.reports.kinds')) as $report) {
             Livewire::test(AccountingReportsPage::class)->set('report', $report)->set('account', Account::system('bank')->id)->assertOk();
         }
+    }
+
+    public function test_the_reports_open_with_the_income_and_expenditure_account_and_the_balance_sheet_needs_its_switch(): void
+    {
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $page = Livewire::test(AccountingReportsPage::class)->assertSet('report', 'cash')->instance();
+        $this->assertInstanceOf(AccountingReportsPage::class, $page);
+        $this->assertSame(['cash', 'assets', 'ledger', 'open_items', 'journal', 'payables'], array_keys($page->reports()));
+        Livewire::withQueryParams(['report' => 'balance'])->test(AccountingReportsPage::class)->assertSet('report', 'cash');
+        $page->report = 'income';
+        $this->assertNull($page->table(), 'not even typed into the request');
+
+        Settings::set('use_balance_sheet', '1');
+        $this->assertSame(['cash', 'assets', 'ledger', 'open_items', 'journal', 'payables', 'balance', 'income', 'fixed_assets'], array_keys($page->reports()));
+        Livewire::withQueryParams(['report' => 'balance'])->test(AccountingReportsPage::class)->assertSet('report', 'balance');
     }
 
     public function test_a_split_booking_typed_in_and_reversed(): void
@@ -81,39 +101,61 @@ class AccountingAdminTest extends TestCase
         $this->assertFalse($period->refresh()->isClosed());
     }
 
-    public function test_deleting_a_cost_centre_needs_the_sentence_and_only_manual_bookings(): void
+    public function test_a_cost_centre_with_bookings_is_only_deleted_by_moving_them(): void
     {
-        $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        Settings::set('use_cost_centers', '1'); // The page is there only while cost centres are on
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $camp = CostCenter::query()->create(['name' => 'Camp']);
-        $period->costCenters()->attach($camp->id);
+        $tours = CostCenter::query()->create(['name' => 'Tours']);
         app(Journal::class)->post(['date' => '2027-05-01', 'text' => 'Gift'], [['account' => 'bank', 'debit' => 500], ['account' => 'donations', 'credit' => 500, 'cost_center' => $camp]]);
-        Livewire::test(ManageCostCenters::class)->callTableAction('delete', $camp, ['mode' => 'delete', 'typed' => 'wrong']);
+        Livewire::test(ManageCostCenters::class)->mountTableAction('delete', $camp)->assertMountedActionModalSee('It has one booking.')
+            ->assertMountedActionModalDontSee('[2,*]');
+        Livewire::test(ManageCostCenters::class)->callTableAction('delete', $camp, ['target' => null])->assertHasTableActionErrors(['target' => 'required']);
         $this->assertTrue(CostCenter::query()->whereKey($camp->id)->exists());
-        // The sentence as the page shows it: the singular or the plural, never the choice syntax of the translation.
-        Livewire::test(ManageCostCenters::class)->mountTableAction('delete', $camp)->setTableActionData(['mode' => 'delete'])
-            ->assertMountedActionModalSee('To confirm, type: 1 booking shall be deleted for good.')->assertMountedActionModalDontSee('[2,*]');
-        Livewire::test(ManageCostCenters::class)->callTableAction('delete', $camp, ['mode' => 'delete', 'typed' => '1 booking shall be deleted for good.']);
+        Livewire::test(ManageCostCenters::class)->callTableAction('delete', $camp, ['target' => $tours->id])->assertHasNoTableActionErrors();
         $this->assertFalse(CostCenter::query()->whereKey($camp->id)->exists());
-        $this->assertSame(0, JournalEntry::query()->count());
-        $this->assertSame('3 bookings shall be deleted for good.', CostCenters::confirmation(3));
-        app()->setLocale('de');
-        $this->assertSame(['1 Buchung soll endgültig gelöscht werden.', '2 Buchungen sollen endgültig gelöscht werden.'], [CostCenters::confirmation(1), CostCenters::confirmation(2)]);
+        $this->assertSame(1, JournalEntry::query()->count(), 'bookings are never deleted');
+        $this->assertSame($tours->id, JournalLine::query()->where('credit_cents', 500)->value('cost_center_id'));
+    }
+
+    public function test_a_cost_centre_is_active_or_not(): void
+    {
+        Settings::set('use_cost_centers', '1');
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $camp = CostCenter::query()->create(['name' => 'Camp']);
+        Livewire::test(ManageCostCenters::class)->callTableAction('edit', $camp, ['name' => 'Camp', 'active' => false])->assertHasNoTableActionErrors();
+        $this->assertFalse($camp->refresh()->active);
+        $this->assertArrayNotHasKey($camp->id, CostCenter::options(), 'not offered any more');
+        $this->assertArrayHasKey($camp->id, CostCenter::options($camp->id), 'unless already chosen');
+        // Typed in: refused; a document that already names it still books on it.
+        try {
+            app(Journal::class)->post(['date' => '2027-05-01', 'text' => 'Gift'], [['account' => 'bank', 'debit' => 500], ['account' => 'donations', 'credit' => 500, 'cost_center' => $camp]]);
+            $this->fail('booked on an inactive cost centre');
+        } catch (AccountingException $e) {
+            $this->assertStringContainsString('Camp is not active', $e->getMessage());
+        }
+        $this->expectException(AccountingException::class); // the standard one is always active
+        app(CostCenters::class)->setActive(CostCenter::default(), false);
     }
 
     public function test_switches_follow_the_rules(): void
     {
-        Livewire::test(GlobalSettingsPage::class)->fillForm(['use_cost_centers' => false, 'use_funds' => true])->call('save')->assertHasFormErrors(['use_funds']);
-        // 0.42 (Q38): switched on with the dialog (preview first), not by saving the toggle – since 02e the toggle opens it.
+        // The switches are in the accounting settings and take effect at once.
+        $page = fn () => Livewire::test(AccountingSettingsPage::class);
         Settings::set('use_cost_centers', '0');
-        Livewire::test(GlobalSettingsPage::class)->assertFormFieldVisible('use_cost_centers')
-            ->fillForm(['use_cost_centers' => true, 'use_funds' => true])->call('save')->assertHasErrors(['data.use_cost_centers', 'data.use_funds']);
-        $this->assertFalse(Settings::bool('use_cost_centers'));
-        Livewire::test(GlobalSettingsPage::class)->callAction('switchOnCostCenters', ['create' => []])->assertHasNoActionErrors();
-        Livewire::test(GlobalSettingsPage::class)->fillForm(['use_cost_centers' => true, 'use_funds' => true])->call('save')->assertHasNoFormErrors();
-        $this->assertTrue(Settings::bool('use_funds'));
+        // Funds need cost centres: the switch is locked, and refused on the server too.
+        $page()->set('data.use_funds', true)->assertSet('data.use_funds', false);
+        $this->assertFalse(Settings::bool('use_funds'));
+        // Switched on after a confirmation that says a cost centre counts from now on; nothing is moved.
+        $page()->set('data.use_cost_centers', true)->assertActionMounted('confirmSwitch')->callMountedAction()->assertHasNoActionErrors();
+        $this->assertTrue(Accounting::costCenters());
+        $page()->set('data.use_funds', true)->assertNotified(__('switches.saved_on'))->assertRedirect(AccountingSettingsPage::getUrl());
+        $this->assertTrue(Accounting::funds());
         Fund::query()->create(['name' => 'Tents']);
-        Livewire::test(GlobalSettingsPage::class)->fillForm(['use_cost_centers' => true, 'use_funds' => false])->call('save')->assertHasFormErrors(['use_funds']);
+        $page()->set('data.use_funds', false)->assertNotified(__('switches.refused'))->assertSet('data.use_funds', true);
+        $this->assertTrue(Accounting::funds());
         CostCenter::query()->create(['name' => 'Camp']);
-        Livewire::test(GlobalSettingsPage::class)->fillForm(['use_cost_centers' => false, 'use_funds' => true])->call('save')->assertHasFormErrors();
+        $page()->set('data.use_cost_centers', false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertNotified(__('switches.refused'));
+        $this->assertTrue(Accounting::costCenters());
     }
 }

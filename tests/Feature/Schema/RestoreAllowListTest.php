@@ -6,7 +6,7 @@ use App\Support\Backup\DatabaseRestore;
 use Tests\TestCase;
 
 /**
- * P10 (0.46.2): the restore runs only the statements a backup of Kasmin consists of. Checked without a database here;
+ * The restore runs only the statements a backup of Kasmin consists of. Checked without a database here;
  * DatabaseRestoreTest restores real backups on MariaDB and MySQL.
  */
 class RestoreAllowListTest extends TestCase
@@ -17,7 +17,6 @@ class RestoreAllowListTest extends TestCase
             'SET NAMES utf8mb4;',
             'SET FOREIGN_KEY_CHECKS=0;',
             "SET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';",
-            "SET time_zone='+00:00';", // 0.64.2: a backup with TIMESTAMP columns says it was read in UTC
             'DROP TABLE IF EXISTS `people`;',
             "CREATE TABLE `people` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `first_name` varchar(255) NOT NULL COMMENT 'SELECT; DROP',\n  `data` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`data`)),\n  `created_at` timestamp NULL DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `people_family_id_foreign` (`family_id`),\n  CONSTRAINT `people_family_id_foreign` FOREIGN KEY (`family_id`) REFERENCES `families` (`id`) ON DELETE SET NULL\n) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
             'CREATE TABLE `legacy` (`id` int NOT NULL) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;',
@@ -47,8 +46,7 @@ class RestoreAllowListTest extends TestCase
             'DROP TABLE `people`;',
             'SET GLOBAL general_log = 1;',
             "SET @x = 'y';",
-            "SET time_zone='+03:00';",
-            "SET time_zone='+00:00', GLOBAL general_log = 1;",
+            "SET time_zone='+00:00';",
             'CREATE USER `x`;',
             'CREATE PROCEDURE `p`() SELECT 1;',
             'LOAD DATA INFILE "/etc/passwd" INTO TABLE `people`;',
@@ -59,7 +57,7 @@ class RestoreAllowListTest extends TestCase
     }
 
     /**
-     * Review of 0.46.2: the check has to read a statement exactly as the server does. Each of these passed it and ran the
+     * The check has to read a statement exactly as the server does. Each of these passed it and ran the
      * CREATE TABLE in the middle on MariaDB 10.11 (it could as well have been a GRANT): a text in double quotes or a comment
      * hid a quote from the check, NO_BACKSLASH_ESCAPES ended a text earlier for the server than for the check, and a second
      * ENGINE overrode the first.
@@ -84,7 +82,7 @@ class RestoreAllowListTest extends TestCase
     }
 
     /**
-     * Review after 0.46.2: the server takes the last engine named, and the second one may be written without "=", in
+     * The server takes the last engine named, and the second one may be written without "=", in
      * quotes or in backticks (on MariaDB 10.11 and MySQL 8.4 each of these created a table of the second engine – with
      * CONNECT, one that reads and writes files of the server). A NUL byte outside a text is refused, too.
      */

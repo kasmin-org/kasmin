@@ -6,7 +6,6 @@ use App\Models\Account;
 use App\Models\Event;
 use App\Models\FixedAsset;
 use App\Models\JournalEntry;
-use App\Models\JournalLine;
 use App\Models\Organisation;
 use App\Models\Period;
 use App\Models\Person;
@@ -17,6 +16,7 @@ use App\Support\Files\StoredFiles;
 use App\Support\Finance\Iban;
 use App\Support\LocalTime;
 use App\Support\Settings;
+use App\Support\System\DatabaseErrors;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -31,7 +31,7 @@ use Throwable;
  *   supplier;
  * - paid in one or more payments from a bank or cash account – several at once with a SEPA file, or recorded after a
  *   transfer elsewhere (online banking, direct debit): payables to the money account on the day of the payment. As for
- *   expense claims, a payment counts as made when it is recorded (R35); the bank import later confirms it;
+ *   expense claims, a payment counts as made when it is recorded; the bank import later confirms it;
  * - what is still open can be cancelled (a credit note or a cash discount of the supplier): payables back to the
  *   expense. That is final;
  * - a payment that did not happen is reversed (a counter-booking), while it is not confirmed by the bank statement.
@@ -59,7 +59,7 @@ class SupplierInvoices
      */
     public static function accounts(): Collection
     {
-        return ExpenseClaims::expenseAccounts()->concat(FixedAssets::assetAccounts())->values();
+        return ExpenseClaims::expenseAccounts()->concat(Accounting::balanceSheet() ? FixedAssets::assetAccounts() : [])->values();
     }
 
     /**
@@ -94,7 +94,7 @@ class SupplierInvoices
         }
         $account = $this->account($data['account_id'] ?? null);
         $event = filled($data['event_id'] ?? null) ? (Event::query()->find((int) $data['event_id']) ?? throw AccountingException::because('event')) : null;
-        $center = app(ExpenseClaims::class)->costCenterFor($event, $data['cost_center_id'] ?? null, $account);
+        $center = app(ExpenseClaims::class)->costCenterFor($event, $data['cost_center_id'] ?? null);
         $path = $this->storeReceipt($data['receipt'] ?? null);
 
         try {
@@ -109,7 +109,7 @@ class SupplierInvoices
                     throw AccountingException::because('supplier_twice', ['number' => $number, 'supplier' => $locked->name]);
                 }
                 if (! $locked->is_supplier) {
-                    $locked->forceFill(['is_supplier' => true])->save(); // an organisation of the address book that sends an invoice is a supplier (V11)
+                    $locked->forceFill(['is_supplier' => true])->save(); // an organisation of the address book that sends an invoice is a supplier
                 }
                 $invoice = SupplierInvoice::query()->create([
                     'supplier_id' => $locked->id, 'number' => $number, 'issued_on' => $issued->toDateString(), 'due_on' => $due->toDateString(),
@@ -169,6 +169,39 @@ class SupplierInvoices
         return $invoice;
     }
 
+    /**
+     * Why "Change several" gives an invoice no new due date (null: it gets it): only open invoices, and never a day before the
+     * invoice date.
+     */
+    public static function whyNoNewDueDate(SupplierInvoice $invoice, \DateTimeInterface|string|null $due): ?string
+    {
+        return match (true) {
+            ! in_array($invoice->status, SupplierInvoice::OPEN, true) => (string) __('accounting.suppliers.not_open'),
+            filled($due) && Carbon::parse($due)->startOfDay()->lt($invoice->issued_on) => (string) __('accounting.errors.supplier_due'),
+            default => null,
+        };
+    }
+
+    /**
+     * "Change several" (admin interface, REST and MCP): the due date of many open invoices at once, each through update() in a
+     * transaction of its own; the others stay as they are and are named.
+     *
+     * @param  list<int>  $ids
+     * @return array{changed: int, refused: array<string, list<int>>} with $dryRun: what would change
+     *
+     * @throws AccountingException for too many invoices
+     */
+    public function changeDueDates(array $ids, \DateTimeInterface|string $due, bool $dryRun = false): array
+    {
+        if (count(array_unique($ids)) > RowChanges::MAX) {
+            throw new AccountingException((string) __('admin.bulk_edit.too_many', ['max' => RowChanges::MAX]));
+        }
+        $invoices = SupplierInvoice::query()->whereKey(array_values(array_unique($ids)))->orderBy('id')->get();
+
+        return RowChanges::run($invoices, fn (SupplierInvoice $invoice) => self::whyNoNewDueDate($invoice, $due),
+            $dryRun ? null : fn (SupplierInvoice $invoice) => $this->update($invoice, ['due_on' => $due]));
+    }
+
     /** Whether a receipt file can be given now: always before the invoice is booked, afterwards only while it has none. */
     public function receiptReplaceable(SupplierInvoice $invoice): bool
     {
@@ -186,12 +219,12 @@ class SupplierInvoices
      * Pays open invoices from a bank or cash account on a day: payables of the supplier to the money account, one
      * payment and one booking per invoice. Every invoice is paid with what is still open – or, for one invoice, with
      * the amount given (a part). From a bank account with $sepa the answer holds the SEPA file (one transfer per
-     * invoice, or per supplier); every supplier then needs an IBAN, which is copied into the payment.
+     * invoice); every supplier then needs an IBAN, which is copied into the payment.
      *
      * @param  iterable<SupplierInvoice>  $invoices
      * @return array{payments: list<SupplierPayment>, sepa: string|null}
      */
-    public function pay(iterable $invoices, Account $from, \DateTimeInterface|string $on, bool $sepa = true, bool $perSupplier = false, ?Person $by = null, ?int $amount = null): array
+    public function pay(iterable $invoices, Account $from, \DateTimeInterface|string $on, bool $sepa = true, ?Person $by = null, ?int $amount = null): array
     {
         $list = collect($invoices)->values();
         if ($list->isEmpty()) {
@@ -213,7 +246,7 @@ class SupplierInvoices
             }
         }
 
-        $result = DB::transaction(function () use ($list, $from, $date, $sepa, $perSupplier, $by, $amount, $method) {
+        $result = DB::transaction(function () use ($list, $from, $date, $sepa, $by, $amount, $method) {
             // All invoices locked first, in the order of their ids, then checked and paid: two payments at once never wait
             // for each other in a circle, and the second one finds the invoices paid.
             foreach ($list->sortBy('id') as $invoice) {
@@ -245,7 +278,7 @@ class SupplierInvoices
                 $payments[] = $payment;
             }
 
-            return ['payments' => $payments, 'sepa' => $sepa ? $this->sepa(collect($payments), $from, $date, $perSupplier, $entries, $by) : null];
+            return ['payments' => $payments, 'sepa' => $sepa ? $this->sepa(collect($payments), $from, $date, $entries, $by) : null];
         });
         Audit::record('supplier_invoices.paid', null, null, ['count' => count($result['payments']), 'total' => array_sum(array_map(fn (SupplierPayment $p) => $p->amount_cents, $result['payments'])), 'account' => $from->id, 'method' => $method]);
 
@@ -281,8 +314,7 @@ class SupplierInvoices
             $original = Period::of($payment->paid_on);
             $date = $original !== null && ! $original->isClosed() ? $payment->paid_on->copy() : LocalTime::today();
             if ($entry !== null) {
-                $lines = array_values($entry->lines->map(fn (JournalLine $l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
-                    'supplier_id' => $l->supplier_id, 'text' => $l->text, 'event' => $l->event_id])->all());
+                $lines = Journal::mirror($entry);
                 $reversal = $this->journal->post([
                     'date' => $date, 'text' => self::text('entry.reversal', ['supplier' => $invoice->supplier->name, 'number' => $invoice->number, 'reason' => $reason]),
                     'receipt' => mb_substr($invoice->number, 0, 120), 'kind' => 'supplier_payment', 'source' => $payment, 'once' => false, 'reversal' => true,
@@ -302,7 +334,9 @@ class SupplierInvoices
 
     /**
      * Cancels what is still open of an invoice – a credit note or a cash discount of the supplier: payables of the
-     * supplier back to the account of the invoice, on its cost centre. Final: the invoice is settled afterwards.
+     * supplier back to the account of the invoice, on the cost centre its expense is on now (a series of the
+     * event that changed its cost centre since moved the expense; the series is locked first). Final: the invoice is
+     * settled afterwards.
      */
     public function cancel(SupplierInvoice $invoice, \DateTimeInterface|string $on, string $reason, ?Person $by = null): SupplierInvoice
     {
@@ -331,24 +365,26 @@ class SupplierInvoices
     }
 
     /**
-     * Books what is missing from $start on – after the first period was created or starts earlier. Safe to run again.
+     * Books what is missing from $start on – after the first period was created or starts earlier. Safe to run again. Three
+     * steps of the walk of the backfill (DocumentBookings::backfill()); without one, everything at once.
      *
      * @return int number of bookings made
      */
-    public function backfill(Carbon $start): int
+    public function backfill(Carbon $start, ?BackfillWalk $walk = null): int
     {
         $this->failures = [];
+        $walk ??= new BackfillWalk;
         $made = 0;
         $count = function (?JournalEntry $entry) use (&$made): void {
             $made += $entry !== null && $entry->wasRecentlyCreated ? 1 : 0;
         };
-        SupplierInvoice::query()->whereDate('issued_on', '>=', $start->toDateString())->oldest('issued_on')->orderBy('id')->with('supplier')->lazy(200)
-            ->each(fn (SupplierInvoice $i) => $count($this->safely(self::text('failed', ['number' => $i->number, 'supplier' => $i->supplier->name]), fn () => $this->bookInvoice($i, null))));
+        $walk->each(SupplierInvoice::query()->whereDate('issued_on', '>=', $start->toDateString())->with('supplier'), 'issued_on',
+            fn (SupplierInvoice $i) => $count($this->safely(self::text('failed', ['number' => $i->number, 'supplier' => $i->supplier->name]), fn () => $this->bookInvoice($i, null), $walk)));
         // A payment reversed later nets to nothing: neither it nor its reversal is booked afterwards.
-        SupplierPayment::query()->whereNull('reversed_on')->whereDate('paid_on', '>=', $start->toDateString())->oldest('paid_on')->orderBy('id')->with('invoice.supplier')->lazy(200)
-            ->each(fn (SupplierPayment $p) => $count($this->safely(self::text('failed_payment', ['date' => $p->paid_on->isoFormat('L'), 'supplier' => $p->invoice->supplier->name]), fn () => $this->bookPayment($p, null))));
-        SupplierInvoice::query()->where('cancelled_cents', '>', 0)->whereDate('cancelled_on', '>=', $start->toDateString())->oldest('cancelled_on')->orderBy('id')->with('supplier')->lazy(200)
-            ->each(fn (SupplierInvoice $i) => $count($this->safely(self::text('failed', ['number' => $i->number, 'supplier' => $i->supplier->name]), fn () => $this->bookCancellation($i, null))));
+        $walk->each(SupplierPayment::query()->whereNull('reversed_on')->whereDate('paid_on', '>=', $start->toDateString())->with('invoice.supplier'), 'paid_on',
+            fn (SupplierPayment $p) => $count($this->safely(self::text('failed_payment', ['date' => $p->paid_on->isoFormat('L'), 'supplier' => $p->invoice->supplier->name]), fn () => $this->bookPayment($p, null), $walk)));
+        $walk->each(SupplierInvoice::query()->where('cancelled_cents', '>', 0)->whereDate('cancelled_on', '>=', $start->toDateString())->with('supplier'), 'cancelled_on',
+            fn (SupplierInvoice $i) => $count($this->safely(self::text('failed', ['number' => $i->number, 'supplier' => $i->supplier->name]), fn () => $this->bookCancellation($i, null), $walk)));
 
         return $made;
     }
@@ -411,15 +447,32 @@ class SupplierInvoices
         if ($invoice->cancelled_on === null || $invoice->cancelled_cents <= 0 || ! $this->covers($invoice->cancelled_on)) {
             return null;
         }
-        $supplier = $invoice->supplier;
 
-        return $this->journal->post([
-            'date' => $invoice->cancelled_on, 'text' => self::text('entry.cancel', ['number' => $invoice->number, 'supplier' => $supplier->name, 'reason' => (string) $invoice->cancel_reason]),
-            'receipt' => mb_substr($invoice->number, 0, 120), 'kind' => 'supplier_cancel', 'source' => $invoice, 'created_by_id' => $this->userId($by),
-        ], [
-            ['account' => 'supplier_payables', 'debit' => $invoice->cancelled_cents, 'supplier_id' => $invoice->supplier_id, 'text' => $supplier->name, 'event' => $invoice->event_id],
-            ['account' => $invoice->account_id, 'credit' => $invoice->cancelled_cents, 'cost_center' => $invoice->cost_center_id, 'text' => $invoice->text, 'event' => $invoice->event_id],
-        ]);
+        // The cost centre the expense is on now is read and booked in one transaction.
+        return DB::transaction(function () use ($invoice, $by) {
+            $this->lock($invoice);
+            if ($invoice->cancelled_on === null || $invoice->cancelled_cents <= 0) {
+                return null;
+            }
+            $supplier = $invoice->supplier;
+
+            return $this->journal->post([
+                'date' => $invoice->cancelled_on, 'text' => self::text('entry.cancel', ['number' => $invoice->number, 'supplier' => $supplier->name, 'reason' => (string) $invoice->cancel_reason]),
+                'receipt' => mb_substr($invoice->number, 0, 120), 'kind' => 'supplier_cancel', 'source' => $invoice, 'created_by_id' => $this->userId($by),
+            ], [
+                ['account' => 'supplier_payables', 'debit' => $invoice->cancelled_cents, 'supplier_id' => $invoice->supplier_id, 'text' => $supplier->name, 'event' => $invoice->event_id],
+                ['account' => $invoice->account_id, 'credit' => $invoice->cancelled_cents, 'cost_center' => $this->costCenterNow($invoice), 'text' => $invoice->text, 'event' => $invoice->event_id],
+            ]);
+        });
+    }
+
+    /** The cost centre the expense of the invoice is on now: the one of its booking, else the invoice's. */
+    private function costCenterNow(SupplierInvoice $invoice): ?int
+    {
+        $entry = $this->booking($invoice);
+        $line = $entry?->lines()->where('debit_cents', '>', 0)->whereNotNull('cost_center_id')->orderBy('id')->first();
+
+        return $line !== null ? $line->cost_center_id : $invoice->cost_center_id;
     }
 
     /**
@@ -443,19 +496,17 @@ class SupplierInvoices
      * @param  Collection<int, SupplierPayment>  $payments
      * @param  list<JournalEntry>  $entries  the bookings of the payments, remembered with the file for the bank reconciliation
      */
-    private function sepa(Collection $payments, Account $from, Carbon $date, bool $perSupplier, array $entries, ?Person $by): string
+    private function sepa(Collection $payments, Account $from, Carbon $date, array $entries, ?Person $by): string
     {
-        $groups = $perSupplier ? $payments->groupBy(fn (SupplierPayment $p) => $p->invoice->supplier_id)->values() : $payments->map(fn (SupplierPayment $p) => collect([$p]));
-        $transfers = $groups->map(function (Collection $group) {
-            /** @var SupplierPayment $first */
-            $first = $group->first();
-            $supplier = $first->invoice->supplier;
-            $text = self::text('transfer_text', ['numbers' => $group->map(fn (SupplierPayment $p) => $p->invoice->number)->unique()->implode(', ')]);
+        // One transfer per invoice: the bank statement then shows every invoice on a line of its own.
+        $transfers = $payments->map(function (SupplierPayment $payment) {
+            $supplier = $payment->invoice->supplier;
+            $text = self::text('transfer_text', ['numbers' => $payment->invoice->number]);
             if (filled($supplier->customer_number)) {
                 $text .= ', '.self::text('transfer_customer', ['number' => (string) $supplier->customer_number]);
             }
 
-            return ['id' => SepaCreditTransfer::endToEndId('KASMIN-S', $group->pluck('id')), 'name' => $supplier->name, 'iban' => (string) $first->iban, 'cents' => (int) $group->sum('amount_cents'), 'text' => $text];
+            return ['id' => SepaCreditTransfer::endToEndId('KASMIN-S', [$payment->id]), 'name' => $supplier->name, 'iban' => (string) $payment->iban, 'cents' => $payment->amount_cents, 'text' => $text];
         })->values()->all();
 
         $messageId = SepaCreditTransfer::messageId();
@@ -504,16 +555,17 @@ class SupplierInvoices
 
     private function userId(?Person $by): ?int
     {
-        return $by->id ?? (auth()->id() !== null ? (int) auth()->id() : null);
+        return $by->id ?? Journal::author();
     }
 
     /** @param  \Closure(): ?JournalEntry  $book */
-    private function safely(string $document, \Closure $book): ?JournalEntry
+    private function safely(string $document, \Closure $book, ?BackfillWalk $walk = null): ?JournalEntry
     {
         try {
             return $book();
         } catch (Throwable $e) {
-            $this->failures[] = $document.': '.$e->getMessage();
+            $walk?->unlessBusy($e); // in a block of the backfill a locked database is no failure: the next block books it
+            $this->failures[] = $document.': '.DatabaseErrors::describe($e);
             if (! $e instanceof AccountingException) {
                 report($e);
             }

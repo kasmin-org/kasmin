@@ -3,27 +3,27 @@
 namespace App\Support\Accounting;
 
 use App\Models\AllocationRule;
-use App\Models\CostCenter;
 use App\Models\FixedAsset;
 use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Support\Audit\Audit;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Periods of the accounting (E1d.1, E1f.6, E1g): date ranges without gaps or overlaps. A new period takes over the
+ * Periods of the accounting: date ranges without gaps or overlaps. A new period takes over the
  * active cost centres and the allocation keys of the one before. The dates of open periods can change; bookings move
  * with them because they belong to a period by their date. Closed periods are changed only after reopening, and
  * reopening also reopens all later ones.
  *
- * Kasmin never creates a period by itself (R12): every booking needs an open period on its day. A document (invoice,
+ * Kasmin never creates a period by itself: every booking needs an open period on its day. A document (invoice,
  * payment, refund) whose day lies in no open period is saved anyway and waits, with a system notification; creating the
- * period, or moving one so that it covers the day, books what waits.
+ * period, moving one so that it covers the day, or reopening it books what waits (Backfill).
  *
  * The first day of the first period is the start of the accounting: what is open of the documents from before it is the
- * opening (Opening, R21). When the start moves – an earlier period is added, or the first one starts on another day –
+ * opening (Opening). When the start moves – an earlier period is added, or the first one starts on another day –
  * the opening is made anew for the new start.
  */
 class Periods
@@ -73,7 +73,7 @@ class Periods
 
     /**
      * Creates a period after the last or before the first one. It takes over the active cost centres and the allocation keys
-     * of the period before, and – only with $copyBudgets (Q3; the form's checkbox, off by default) – its budget.
+     * of the period before, and – only with $copyBudgets (the form's checkbox, off by default) – its budget.
      *
      * @throws AccountingException
      */
@@ -91,7 +91,7 @@ class Periods
         }
         $earliest = $first === null || $start->lt($first->starts_on);
         if ($first !== null && $earliest && $first->isClosed()) {
-            // Bookings before a closed period would change its opening values without reopening it (E1g).
+            // Bookings before a closed period would change its opening values without reopening it.
             throw AccountingException::because('before_closed', ['period' => $first->name]);
         }
         if ($first !== null && $earliest) {
@@ -107,27 +107,30 @@ class Periods
         $period = DB::transaction(function () use ($name, $start, $end, $last, $first, $earliest, $copyBudgets) {
             if ($first !== null && $earliest) {
                 app(Opening::class)->forget(); // the accounting starts earlier: the opening is made anew for the new start
+                self::moveOpeningBalance($first->starts_on, $start); // The opening balance sheet is that of the start day
             }
             $period = Period::query()->create(['name' => trim($name), 'starts_on' => $start->toDateString(), 'ends_on' => $end->toDateString(), 'status' => 'open']);
             $previous = $last !== null && $start->greaterThan($last->ends_on) ? $last : null;
-            // The active cost centres and the keys of the period before (as they were set, not as cut at the closing).
-            $active = $previous?->costCenters()->pluck('cost_centers.id')->all() ?? CostCenter::query()->pluck('id')->all();
-            $period->costCenters()->sync(array_values(array_unique([...$active, CostCenter::default()->id])));
+            // The keys of the period before (as they were set, not as cut at the closing).
             foreach ($previous === null ? [] : $previous->allocationRules as $rule) {
                 AllocationRule::query()->create(['period_id' => $period->id] + $rule->only(['source_cost_center_id', 'target_cost_center_id', 'kind', 'value']));
             }
             Audit::record('period.created', $period);
             if ($copyBudgets && $previous !== null) {
-                app(Budgets::class)->copy($previous, $period); // a new period starts without a budget unless asked (Q3)
+                app(Budgets::class)->copy($previous, $period); // a new period starts without a budget unless asked
             }
+            // The documents that waited for these days are booked now: the first period starts the accounting with the
+            // opening (an earlier one makes it start earlier), a next one takes the documents after the last. All that waits,
+            // from the first period on: also a move of an older payment dated on a day that had no period. The run is noted
+            // here, with the period: a period without its run would leave an older run going on behind the new days.
+            app(Backfill::class)->request(restart: true);
 
             return $period;
         });
-        // The documents that waited for these days are booked now: the first period starts the accounting with the opening
-        // (an earlier one makes it start earlier), a next one takes the documents after the last. After the commit, never
-        // inside a caller's transaction, so the many bookings do not hold locks for long or roll back with it.
-        // All that waits, from the first period on: also a move of an older payment dated on a day that had no period.
-        DB::afterCommit(fn () => app(DocumentBookings::class)->backfill());
+        // The bookings themselves after the commit, never inside a caller's transaction, so that they do not hold locks for
+        // long or roll back with it – in blocks (Backfill): the first one here, the rest by the pages of the accounting and
+        // the cron job.
+        DB::afterCommit(fn () => app(Backfill::class)->first());
 
         return $period;
     }
@@ -156,7 +159,7 @@ class Periods
         // The opening and what Kasmin booked from the start states do not count: they are made anew for the new start.
         $opening = app(Opening::class);
         $orphans = ($before === null && $start->gt($period->starts_on) && JournalEntry::query()->whereDate('date', '>=', $period->starts_on->toDateString())->whereDate('date', '<', $start->toDateString())
-            ->whereNot(fn ($query) => $opening->derived($query))->exists())
+            ->whereNot(fn ($query) => $opening->derived($query))->whereNot(fn ($query) => self::openingBalance($query, $period->starts_on))->exists())
             || ($after === null && $end->lt($period->ends_on) && JournalEntry::query()->whereDate('date', '>', $end->toDateString())->whereDate('date', '<=', $period->ends_on->toDateString())->exists());
         if ($orphans) {
             throw AccountingException::because('period_orphans');
@@ -174,9 +177,10 @@ class Periods
             default => null,
         };
 
-        DB::transaction(function () use ($period, $start, $end, $before, $after, $restart, $opening) {
+        DB::transaction(function () use ($period, $start, $end, $before, $after, $restart, $opening, $newDays) {
             if ($restart) {
                 $opening->forget();
+                self::moveOpeningBalance($period->starts_on, $start);
             }
             $old = [$period->starts_on->toDateString(), $period->ends_on->toDateString()];
             // Free the unique dates first, then set them in an order that never overlaps.
@@ -189,12 +193,43 @@ class Periods
             }
             $period->forceFill(['starts_on' => $start->toDateString(), 'ends_on' => $end->toDateString()])->save();
             Audit::record('period.moved', $period, null, ['from' => $old, 'to' => [$start->toDateString(), $end->toDateString()]]);
+            if ($newDays !== null) {
+                app(Backfill::class)->request(restart: true); // everything that waits, also before $newDays; noted with the move
+            }
         });
         if ($newDays !== null) {
-            DB::afterCommit(fn () => app(DocumentBookings::class)->backfill()); // everything that waits, also before $newDays
+            DB::afterCommit(fn () => app(Backfill::class)->first());
         }
 
         return ['moved' => $moved];
+    }
+
+    /**
+     * The opening balance sheet – the opening bookings typed in on the start day (OpeningBalance, or by hand), not
+     * those Kasmin makes from the documents (Opening::derived()).
+     *
+     * @param  Builder<JournalEntry>  $query
+     * @return Builder<JournalEntry>
+     */
+    public static function openingBalance(Builder $query, Carbon $start): Builder
+    {
+        return $query->where('kind', 'opening')->whereNull('source_type')->whereDate('date', $start->toDateString());
+    }
+
+    /**
+     * When the start of the accounting moves, the opening balance sheet moves with it – it holds what was there on
+     * the first day. The opening bookings typed in on the old start day get the new one (in the audit log).
+     */
+    private static function moveOpeningBalance(Carbon $from, Carbon $to): void
+    {
+        if ($from->isSameDay($to)) {
+            return;
+        }
+        $ids = self::openingBalance(JournalEntry::query(), $from)->lockForUpdate()->pluck('id')->all();
+        if ($ids !== []) {
+            JournalEntry::query()->whereIn('id', $ids)->update(['date' => $to->toDateString(), 'updated_at' => now()]);
+            Audit::record('accounting.opening_balance_moved', null, null, ['bookings' => $ids, 'from' => $from->toDateString(), 'to' => $to->toDateString()]);
+        }
     }
 
     /**
@@ -227,7 +262,7 @@ class Periods
     }
 
     /**
-     * Reopens the period and all later closed ones; their closing bookings are removed (E1f.6, E1g).
+     * Reopens the period and all later closed ones; their closing bookings are removed.
      *
      * @return Collection<int, Period>
      */
@@ -243,7 +278,10 @@ class Periods
                 $p->forceFill(['status' => 'open', 'closed_at' => null, 'closed_by_id' => null, 'reopened_reason' => trim($reason)])->save();
                 Audit::record('period.reopened', $p, null, ['reason' => trim($reason)]);
             }
+            // Documents that waited because their period was closed are booked now, as after a new period (noted with it).
+            app(Backfill::class)->request(restart: true);
         });
+        DB::afterCommit(fn () => app(Backfill::class)->first());
 
         return $periods;
     }

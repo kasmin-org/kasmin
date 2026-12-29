@@ -3,19 +3,19 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use App\Support\Events\Rounds;
 use App\Support\People\Children;
 use App\Support\People\EventMemberships;
 use App\Support\Records\Records;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * One participant role of an event (V4): a free name, its kind, price, places, reserve places and age rule (EE03, EE04,
- * WL04). The internal key is never shown: participations, prices and rounds refer to it, and copies and templates keep it,
+ * One participant role of an event: a free name, its kind, price, places, reserve places and age rule.
+ * The internal key is never shown: participations and prices refer to it, and copies and templates keep it,
  * so the same role is recognised across the events of a series (returning participants, selection, statistics). A new
  * role takes the key of a role of the same name elsewhere, else one made from its name.
  *
@@ -23,57 +23,60 @@ use Illuminate\Validation\ValidationException;
  * @property int $event_id
  * @property string $role_key
  * @property string $name
- * @property string $kind participant, care or team
+ * @property string $kind participant or team
  * @property int $sort
- * @property int $member_discount_cents member discount as an amount (V5), 0 = none
- * @property int $member_discount_percent member discount as a percentage of the price (V5), 0 = none
- * @property int|null $event_membership_type_id who is no member at the start becomes a member of this type for the duration (V3)
+ * @property int $member_discount_cents member discount as an amount, 0 = none
+ * @property int $member_discount_percent member discount as a percentage of the price, 0 = none
+ * @property int|null $event_membership_type_id who is no member at the start becomes a member of this type for the duration
+ * @property int $event_membership_fee_cents what that membership costs, a line of its own on the first invoice; 0 = nothing
  * @property int|null $capacity
  * @property int $reserve_places
+ * @property bool $waitlist_first new registrations go to the waitlist, also while places are free; the team gives the places
  * @property int|null $min_age
  * @property int|null $max_age
  * @property string $registered_by
- * @property list<string>|null $waitlist_order
  * @property int $price_cents
- * @property int $role_discount_cents
- * @property bool $counts_as_sibling
  * @property int|null $registration_form_id
  */
 class EventRole extends BaseModel
 {
     use Auditable;
 
-    /** Participants, care (e.g. junior counsellors) and the team of the event. */
-    public const KINDS = ['participant', 'care', 'team'];
-
-    /** Kinds that belong to the team of an event: access to it with "own events only", flat rates, spread first in divisions. */
-    public const TEAM_KINDS = ['care', 'team'];
+    /**
+     * Participants and the team of the event (also e.g. junior counsellors): access to the event with "own events only", spread
+     * first in divisions.
+     */
+    public const KINDS = ['participant', 'team'];
 
     /**
-     * The four roles of earlier versions, offered as templates for a new role (V4); their names are texts of the language.
+     * Templates for a new role; their names are texts of the language (events.roles).
      *
-     * @var array<string, array{kind: string, registered_by: string, counts_as_sibling: bool}>
+     * @var array<string, array{kind: string, registered_by: string}>
      */
     public const TEMPLATES = [
-        'child' => ['kind' => 'participant', 'registered_by' => 'guardian', 'counts_as_sibling' => true],
-        'junior_counsellor' => ['kind' => 'care', 'registered_by' => 'guardian', 'counts_as_sibling' => true],
-        'staff' => ['kind' => 'team', 'registered_by' => 'admin', 'counts_as_sibling' => false],
-        'guest' => ['kind' => 'participant', 'registered_by' => 'self', 'counts_as_sibling' => false],
+        'child' => ['kind' => 'participant', 'registered_by' => 'guardian'],
+        'junior_counsellor' => ['kind' => 'team', 'registered_by' => 'guardian'],
+        'staff' => ['kind' => 'team', 'registered_by' => 'admin'],
+        'guest' => ['kind' => 'participant', 'registered_by' => 'self'],
     ];
 
     /** Statuses that take a place. */
-    public const OCCUPYING = ['requested', 'registered', 'confirmed', 'offered', 'attended'];
+    public const OCCUPYING = ['registered', 'confirmed', 'offered', 'attended'];
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['reserve_places' => 0, 'registered_by' => 'guardian', 'price_cents' => 0, 'role_discount_cents' => 0, 'counts_as_sibling' => true, 'sort' => 0, 'member_discount_cents' => 0, 'member_discount_percent' => 0];
+    protected $attributes = ['kind' => 'participant', 'reserve_places' => 0, 'waitlist_first' => false, 'price_cents' => 0, 'sort' => 0, 'member_discount_cents' => 0, 'member_discount_percent' => 0, 'event_membership_fee_cents' => 0];
 
     protected static function booted(): void
     {
         static::saving(function (EventRole $role) {
             $role->name = trim((string) preg_replace('/\s+/u', ' ', (string) $role->getAttribute('name')));
+            // No fee without the membership it is for: it could not be seen in the form and would come back with the next type.
+            if ($role->event_membership_type_id === null) {
+                $role->event_membership_fee_cents = 0;
+            }
         });
-        // Registrations, prices and rounds refer to the key: a role with registrations is never removed and keeps its key (V4),
+        // Registrations and prices refer to the key: a role with registrations is never removed and keeps its key,
         // whatever the form or request sends.
         static::deleting(function (EventRole $role) {
             if ($role->hasRegistrations((string) $role->getOriginal('role_key'))) {
@@ -85,30 +88,36 @@ class EventRole extends BaseModel
                 $role->role_key = (string) $role->getOriginal('role_key');
             }
         });
-        // A new membership type for the duration of the event: the registrations of the role follow (V3).
+        // A new membership type for the duration of the event: the registrations of the role follow.
         static::saved(function (EventRole $role) {
             if (! $role->wasRecentlyCreated && $role->wasChanged('event_membership_type_id')) {
                 app(EventMemberships::class)->syncRole($role);
             }
         });
-        // A role made without a name or key (older clients, demo data, tests) gets them from its template or its name.
         static::creating(function (EventRole $role) {
-            $key = (string) $role->getAttribute('role_key');
-            if (trim((string) $role->getAttribute('name')) === '') {
-                $role->name = self::templateName($key) ?? $key;
+            if (($role->getAttributes()['registered_by'] ?? null) === null) {
+                $role->registered_by = self::usuallyRegisteredBy($role->kind);
             }
-            if ($key === '') {
+            // The internal key comes from the name, unless a copy of a role brings its own.
+            if ((string) $role->getAttribute('role_key') === '') {
                 $role->role_key = self::keyFor($role->name, (int) $role->event_id);
-            }
-            if ($role->getAttribute('kind') === null) {
-                $role->kind = self::TEMPLATES[$role->role_key]['kind'] ?? 'participant';
             }
         });
     }
 
     protected function casts(): array
     {
-        return ['counts_as_sibling' => 'boolean', 'waitlist_order' => 'array', 'member_discount_cents' => 'integer', 'member_discount_percent' => 'integer'];
+        return ['waitlist_first' => 'boolean', 'member_discount_cents' => 'integer', 'member_discount_percent' => 'integer', 'event_membership_fee_cents' => 'integer'];
+    }
+
+    /**
+     * Who registers for a role of this kind when nothing else is chosen, the same in the form, REST, MCP and templates: people of
+     * the team are entered by the administration; for participants the legal guardians register, without children and legal
+     * guardians the person itself.
+     */
+    public static function usuallyRegisteredBy(string $kind): string
+    {
+        return $kind !== 'participant' ? 'admin' : (Children::used() ? 'guardian' : 'self');
     }
 
     /** The name of a template in the language of the installation, or null for a key that is no template. */
@@ -117,21 +126,20 @@ class EventRole extends BaseModel
         return isset(self::TEMPLATES[$key]) ? (string) __('events.roles.'.$key) : null;
     }
 
+    /**
+     * The values of a new role made from a template.
+     *
+     * @return array{role_key: string, name: string, kind: string, registered_by: string}
+     */
+    public static function template(string $key): array
+    {
+        return ['role_key' => $key, 'name' => (string) self::templateName($key)] + self::TEMPLATES[$key];
+    }
+
     /** @return array<string, string> key => name of the templates */
     public static function templates(): array
     {
         return array_map(fn (string $key) => (string) self::templateName($key), array_combine(array_keys(self::TEMPLATES), array_keys(self::TEMPLATES)));
-    }
-
-    /**
-     * The templates offered for a new role (P42): without children and legal guardians (V6) not those a legal guardian
-     * registers ("Child", "Junior counsellor"). Older clients may still name every template by its key.
-     *
-     * @return array<string, string> key => name
-     */
-    public static function offeredTemplates(): array
-    {
-        return Children::used() ? self::templates() : array_diff_key(self::templates(), array_filter(self::TEMPLATES, fn (array $t) => $t['registered_by'] === 'guardian'));
     }
 
     /**
@@ -166,7 +174,7 @@ class EventRole extends BaseModel
     {
         $names = self::templates();
         foreach (DB::table('event_roles')->orderBy('id')->get(['role_key', 'name']) as $row) {
-            $names[(string) $row->role_key] = trim((string) $row->name) !== '' ? (string) $row->name : ($names[(string) $row->role_key] ?? (string) $row->role_key);
+            $names[(string) $row->role_key] = (string) $row->name;
         }
         // Two keys with one name: the later one is told apart by a number.
         $seen = [];
@@ -181,27 +189,20 @@ class EventRole extends BaseModel
         return $names;
     }
 
-    /**
-     * The keys of the catalogue a role reference means: a key (also of older versions) or a name, exactly (V4). Null when
-     * nothing fits.
-     */
+    /** The key of the role of the catalogue with this exact name, or null. */
     public static function catalogueKey(mixed $ref): ?string
     {
         if (! is_string($ref) || trim($ref) === '') {
             return null;
         }
-        $catalogue = self::catalogue();
-        if (isset($catalogue[$ref])) {
-            return $ref;
-        }
-        $key = array_search(Records::normalise($ref), array_map(Records::normalise(...), $catalogue), true);
+        $key = array_search(Records::normalise($ref), array_map(Records::normalise(...), self::catalogue()), true);
 
         return is_string($key) ? $key : null;
     }
 
     /**
-     * For the REST API and MCP: the role of the event by its id, exact name or internal key of older versions; a
-     * validation error on the field when the event has none.
+     * For the REST API and MCP: the role of the event by its id or exact name; a validation error on the field when the
+     * event has none.
      *
      * @throws ValidationException
      */
@@ -216,7 +217,7 @@ class EventRole extends BaseModel
         return $role;
     }
 
-    /** The name of a role of the event by its key; for a key the event does not have (any more) its template or the key. */
+    /** The name of a role of the event by its key; for a key the event does not have the name of the catalogue or the key. */
     public static function nameIn(?Event $event, string $key): string
     {
         $role = $event?->roles->firstWhere('role_key', $key);
@@ -241,13 +242,13 @@ class EventRole extends BaseModel
     /** The name as it is shown. */
     public function label(): string
     {
-        return trim($this->name) !== '' ? $this->name : (self::templateName($this->role_key) ?? $this->role_key);
+        return $this->name;
     }
 
-    /** The kind of a role of the event by its key; for a key the event does not have, that of its template (V4). */
+    /** The kind of a role of the event by its key. */
     public static function kindIn(?Event $event, string $key): string
     {
-        return $event?->roles->firstWhere('role_key', $key)->kind ?? self::TEMPLATES[$key]['kind'] ?? 'participant';
+        return $event?->roles->firstWhere('role_key', $key)->kind ?? 'participant';
     }
 
     /** Whether registrations of the event refer to the role (by its key as saved). */
@@ -256,37 +257,26 @@ class EventRole extends BaseModel
         return Participation::query()->where('event_id', $this->event_id)->where('role_key', $key ?? $this->role_key)->exists();
     }
 
-    /** Care and team: the team of the event. */
-    public function isTeam(): bool
-    {
-        return in_array($this->kind, self::TEAM_KINDS, true);
-    }
-
     /**
-     * Limits participations to those in roles of these kinds; a participation whose event lacks the role counts by its
-     * template (data of earlier versions).
+     * Limits participations to those in roles of this kind.
      *
      * @param  Builder<Participation>  $query
-     * @param  list<string>  $kinds
      * @return Builder<Participation>
      */
-    public static function whereKind(Builder $query, array $kinds): Builder
+    public static function whereKind(Builder $query, string $kind): Builder
     {
-        $role = fn ($q) => $q->from('event_roles')->whereColumn('event_roles.event_id', 'participations.event_id')->whereColumn('event_roles.role_key', 'participations.role_key');
-        $templates = array_keys(array_filter(self::TEMPLATES, fn (array $t) => in_array($t['kind'], $kinds, true)));
-
-        return $query->where(fn ($q) => $q->whereExists(fn ($s) => $role($s)->whereIn('event_roles.kind', $kinds))
-            ->orWhere(fn ($q) => $q->whereIn('participations.role_key', $templates)->whereNotExists($role)));
+        return $query->whereExists(fn (QueryBuilder $role) => $role->from('event_roles')->whereColumn('event_roles.event_id', 'participations.event_id')
+            ->whereColumn('event_roles.role_key', 'participations.role_key')->where('event_roles.kind', $kind));
     }
 
     /**
-     * The role of the event a reference means: its id, exact name or internal key (also of older versions, e.g. "child").
+     * The role of the event a reference means: its id or exact name.
      *
      * @throws ValidationException when a name fits several roles
      */
     public static function findIn(Event $event, mixed $ref, string $field = 'role'): ?self
     {
-        return Records::find(self::query()->where('event_id', $event->id), $ref, $field, 'name', 'role_key');
+        return Records::find(self::query()->where('event_id', $event->id), $ref, $field);
     }
 
     /** @return BelongsTo<Event, $this> */
@@ -295,42 +285,92 @@ class EventRole extends BaseModel
         return $this->belongsTo(Event::class);
     }
 
-    public function occupied(): int
+    /** @return array{regular: int, reserve: int, waiting: int} people with a place, with a reserve place and on the waitlist */
+    private function counts(): array
     {
-        return Participation::query()->where('event_id', $this->event_id)->where('role_key', $this->role_key)
-            ->whereIn('status', self::OCCUPYING)->count();
-    }
-
-    /** Places that can still be booked before the waitlist starts (capacity − reserve − occupied). */
-    public function bookableLeft(): ?int
-    {
-        if ($this->capacity === null) {
-            return null;
+        $counts = ['regular' => 0, 'reserve' => 0, 'waiting' => 0];
+        $rows = Participation::query()->where('event_id', $this->event_id)->where('role_key', $this->role_key)->whereIn('status', [...self::OCCUPYING, 'waitlist'])
+            ->toBase()->select('status', 'reserve_place')->selectRaw('count(*) as people')->groupBy('status', 'reserve_place')->get();
+        foreach ($rows as $row) {
+            $counts[$row->status === 'waitlist' ? 'waiting' : ((bool) $row->reserve_place ? 'reserve' : 'regular')] += is_numeric($row->people) ? (int) $row->people : 0;
         }
-        $reserveUsed = Participation::query()->where('event_id', $this->event_id)->where('role_key', $this->role_key)
-            ->whereIn('status', self::OCCUPYING)->where('reserve_place', true)->count();
-        $regular = $this->occupied() - $reserveUsed;
 
-        return max(0, $this->capacity - $this->reserve_places - $regular);
+        return $counts;
     }
 
-    /** Places somebody can take directly now: none before the open round (RR01). */
+    /**
+     * The same of many roles (of one event or of several) with one query, by the id of the role – for pages that show them
+     * all. Only for showing: before a place is given, the role is asked itself, at that moment.
+     *
+     * @param  iterable<self>  $roles
+     * @return array<int, array{regular: int, reserve: int, waiting: int}>
+     */
+    public static function countsOf(iterable $roles): array
+    {
+        $ids = $counts = $events = [];
+        foreach ($roles as $role) {
+            $events[$role->event_id] = $role->event_id;
+            $ids[$role->event_id.'|'.$role->role_key] = $role->id;
+            $counts[$role->id] = ['regular' => 0, 'reserve' => 0, 'waiting' => 0];
+        }
+        if ($ids === []) {
+            return [];
+        }
+        $rows = Participation::query()->whereIn('event_id', array_values($events))->whereIn('status', [...self::OCCUPYING, 'waitlist'])
+            ->toBase()->select('event_id', 'role_key', 'status', 'reserve_place')->selectRaw('count(*) as people')->groupBy('event_id', 'role_key', 'status', 'reserve_place')->get();
+        foreach ($rows as $row) {
+            $id = $ids[(is_scalar($row->event_id) ? $row->event_id : '').'|'.(is_scalar($row->role_key) ? $row->role_key : '')] ?? null;
+            if ($id !== null) {
+                $people = is_numeric($row->people) ? (int) $row->people : 0;
+                $counts[$id] = match (true) {
+                    $row->status === 'waitlist' => ['waiting' => $counts[$id]['waiting'] + $people] + $counts[$id],
+                    (bool) $row->reserve_place => ['reserve' => $counts[$id]['reserve'] + $people] + $counts[$id],
+                    default => ['regular' => $counts[$id]['regular'] + $people] + $counts[$id],
+                };
+            }
+        }
+
+        return $counts;
+    }
+
+    /** @param  array{regular: int, reserve: int, waiting: int}|null  $counts  from countsOf(), for a page that shows many roles */
+    public function occupied(?array $counts = null): int
+    {
+        $counts ??= $this->counts();
+
+        return $counts['regular'] + $counts['reserve'];
+    }
+
+    /**
+     * Regular places that nobody has (places − reserve places − people with a regular place), null = unlimited.
+     *
+     * @param  array{regular: int, reserve: int, waiting: int}|null  $counts
+     */
+    public function bookableLeft(?array $counts = null): ?int
+    {
+        return $this->capacity === null ? null : max(0, $this->capacity - $this->reserve_places - ($counts ?? $this->counts())['regular']);
+    }
+
+    /**
+     * Places a new registration takes directly, null = unlimited – the one rule for the registration, the public page, the portal,
+     * public forms, the calendar and the API: none where new registrations go to the waitlist (waitlist_first), and none while
+     * somebody waits for the role: free places go to who waits first. Only the team gives a place past the waitlist.
+     */
     public function directLeft(): ?int
     {
-        return $this->event !== null && ! Rounds::directRegistration($this->event, $this->role_key) ? 0 : $this->bookableLeft();
+        return $this->waitlist_first || $this->waitlistLength() > 0 ? 0 : $this->bookableLeft();
     }
 
-    public function reserveLeft(): int
+    /** @param  array{regular: int, reserve: int, waiting: int}|null  $counts */
+    public function reserveLeft(?array $counts = null): int
     {
-        $used = Participation::query()->where('event_id', $this->event_id)->where('role_key', $this->role_key)
-            ->whereIn('status', self::OCCUPYING)->where('reserve_place', true)->count();
-
-        return max(0, $this->reserve_places - $used);
+        return max(0, $this->reserve_places - ($counts ?? $this->counts())['reserve']);
     }
 
-    public function waitlistLength(): int
+    /** @param  array{regular: int, reserve: int, waiting: int}|null  $counts */
+    public function waitlistLength(?array $counts = null): int
     {
-        return Participation::query()->where('event_id', $this->event_id)->where('role_key', $this->role_key)->where('status', 'waitlist')->count();
+        return ($counts ?? $this->counts())['waiting'];
     }
 
     public function allowsAge(?int $age): bool

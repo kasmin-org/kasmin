@@ -5,9 +5,10 @@ namespace App\Filament\Resources\AutomationRuns;
 use App\Filament\Resources\AutomationRuns\Pages\ListAutomationRuns;
 use App\Filament\Resources\AutomationRuns\Pages\ViewAutomationRun;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\InArea;
-use App\Models\AutomationApproval;
 use App\Models\AutomationRun;
+use App\Support\RequestMemo;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -21,7 +22,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 /**
- * Approvals inbox and run history (AD52, AT05–AT08).
+ * Approvals inbox and run history.
  */
 class AutomationRunResource extends Resource
 {
@@ -47,9 +48,15 @@ class AutomationRunResource extends Resource
         return __('automations.runs');
     }
 
+    /** What the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('approvals', static::getNavigationBadge());
+    }
+
     public static function getNavigationBadge(): ?string
     {
-        $pending = AutomationRun::query()->where('status', 'pending_approval')->where('expires_at', '>', now())->count();
+        $pending = RequestMemo::count('badge|'.self::class, fn (): int => AutomationRun::query()->where('status', 'pending_approval')->where('expires_at', '>', now())->count());
 
         return $pending > 0 ? (string) $pending : null;
     }
@@ -101,8 +108,6 @@ class AutomationRunResource extends Resource
                 TextEntry::make('event.title')->label(__('automations.event'))->placeholder('–'),
                 TextEntry::make('created_at')->label(__('automations.created'))->dateTime(),
                 TextEntry::make('expires_at')->label(__('automations.expires'))->dateTime()->placeholder('–'),
-                TextEntry::make('approvals_so_far')->label(__('automations.approvals_so_far'))->visible(fn (AutomationRun $record) => ($record->automation->approvals_needed ?? 1) > 1)
-                    ->state(fn (AutomationRun $record) => $record->approvals()->count().' / '.$record->automation?->approvals_needed.($record->approvals()->exists() ? ': '.$record->approvals()->with('person')->get()->map(fn (AutomationApproval $a) => $a->person?->fullName())->implode(', ') : '')),
                 TextEntry::make('decidedBy.name')->label(__('automations.decided_by'))->placeholder('–'),
                 TextEntry::make('comment')->label(__('automations.comment'))->placeholder('–'),
             ]),
@@ -116,6 +121,12 @@ class AutomationRunResource extends Resource
                         TextEntry::make('label')->hiddenLabel()->columnSpan(2),
                         TextEntry::make('result')->hiddenLabel(),
                     ]),
+            ]),
+            // Who the run leaves out on purpose, e.g. a fee paid in the system used before.
+            Section::make(__('automations.skipped'))->columnSpanFull()->visible(fn (AutomationRun $record) => ($record->skipped ?? []) !== [])->schema([
+                RepeatableEntry::make('skipped_rows')->hiddenLabel()
+                    ->state(fn (AutomationRun $record) => array_map(fn (array $s) => ['label' => $s['label'].' – '.$s['details']], $record->skipped ?? []))
+                    ->schema([TextEntry::make('label')->hiddenLabel()]),
             ]),
         ]);
     }

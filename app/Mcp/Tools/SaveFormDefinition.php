@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('save_form_definition')]
-#[Description('Creates a form or replaces its definition (new version, answers stay). Fields are matched by their key; a field without a key is new, and fields that are missing in the definition are removed. Keep the keys of get_form_definition. A person form only for members of some groups has applies_to "groups" and "groups": names or ids of existing groups.')]
+#[Description('Creates a form or replaces its definition (new version, answers stay). Fields are matched by their key; a field without a key is new, and fields that are missing in the definition are removed. Keep the keys of get_form_definition. A person form only for members of some groups has applies_to "groups" and "groups": names or ids of existing groups. Person forms: max_age (included), health_data (confidential lists; switching it off needs health:write once there are answers), and track_missing (asked for for events: list "Still missing", dashboard, portal tasks and reminders; the reminders use the mail template "Reminder of a form" for all forms).')]
 class SaveFormDefinition extends ApiTool
 {
     public const ENDPOINT = ['PUT', '/forms/{form}/definition'];
@@ -31,7 +31,7 @@ class SaveFormDefinition extends ApiTool
     {
         return [
             'form' => $schema->string()->description('id or exact name of the form; a new form is created when no form has this name')->required(),
-            'definition' => $schema->object()->description('definition as returned by get_form_definition')->required(),
+            'definition' => $schema->object()->description('definition as returned by get_form_definition. choices of a field: the whole list, each a label or {id, label, with_text, means_none}; give the id to rename a choice, so that the answers stay; what is left out is deleted, or only no longer offered once there are answers')->required(),
         ];
     }
 }

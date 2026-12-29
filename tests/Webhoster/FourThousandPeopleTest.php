@@ -30,7 +30,7 @@ class FourThousandPeopleTest extends WebhosterTestCase
         DB::transaction(fn () => DB::table('group_memberships')->insert(array_map(fn (int $id) => ['group_id' => $manual->id, 'person_id' => $id, 'ended_id' => 0, 'source' => 'manual', 'starts_on' => '2026-01-01', 'created_at' => now(), 'updated_at' => now()],
             DB::table('people')->whereRaw('id % 4 = 0')->limit(800)->pluck('id')->map(fn ($id) => (int) $id)->all())));
         // Half of them are members, a quarter was at last year's camp: what the rules read for every person.
-        $type = MembershipType::query()->where('validity', 'year')->orderBy('id')->firstOrFail();
+        $type = MembershipType::query()->orderBy('id')->firstOrFail();
         $camp = Event::query()->create(['title' => 'Camp 2026', 'starts_at' => '2026-07-12 09:00', 'ends_at' => '2026-07-25 16:00', 'status' => 'closed']);
         DB::transaction(function () use ($type, $camp) {
             foreach (DB::table('people')->orderBy('id')->pluck('id') as $n => $id) {
@@ -50,7 +50,7 @@ class FourThousandPeopleTest extends WebhosterTestCase
         $this->assertGreaterThan(600, DB::table('group_memberships')->where('ended_id', 0)->where('group_id', '!=', $manual->id)->count());
         $this->measure('Groups with rules: hourly run without changes, 4,000 people (cron)', fn () => Artisan::call('kasmin:groups:update'));
 
-        // G3 (0.50): a request that changed people recalculates their groups with rules at its end, at most 5 s; the rest goes
+        // A request that changed people recalculates their groups with rules at its end, at most 5 s; the rest goes
         // to the next call of the cron job. 200 people (a mass action), then all 4,000 (as after a large import block), then all
         // 4,000 once more with every membership of the groups with rules to be made again (the worst case: everybody joins).
         $refresh = app(RuleGroupRefresh::class);

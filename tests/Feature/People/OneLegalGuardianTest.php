@@ -13,6 +13,8 @@ use App\Support\Finance\Billing;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
+use App\Support\Lists\ListColumns;
+use App\Support\People\CoreFields;
 use App\Support\People\Families;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
@@ -25,7 +27,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * P38 (0.44): every child has exactly one legal guardian, who registers it, pays for it, changes its data and sees it in
+ * Every child has exactly one legal guardian, who registers it, pays for it, changes its data and sees it in
  * the portal; the other legal guardian is an emergency contact of the child. A family is a legal guardian and its children. Only
  * the administration changes the legal guardian: the child and its future invoices go to the new person (the invoices
  * themselves: Tests\Feature\Finance\PayersTest).
@@ -45,9 +47,9 @@ class OneLegalGuardianTest extends TestCase
 
     private function person(string $first, ?string $born = '1985-01-01', ?string $email = null): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Ash', 'birth_date' => $born, 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Ash', 'birth_date' => $born]);
         if ($email !== null) {
-            $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login'], 'is_primary' => true]);
+            $person->contactPoints()->create(['type' => 'email', 'value' => $email]);
             self::loginAddress($person->id, $email);
         }
 
@@ -92,7 +94,6 @@ class OneLegalGuardianTest extends TestCase
         $this->assertFalse(Families::related($kim->id, $sam->id));
         $this->assertSame([$sam->id], Families::members($sam->id));
         $this->assertNull(Guardianships::guardianOf($sam));
-        $this->assertNull($sam->legalGuardian());
     }
 
     public function test_rules_of_a_guardianship(): void
@@ -129,7 +130,7 @@ class OneLegalGuardianTest extends TestCase
         $kim = $this->person('Kim', '2015-01-01');
         $this->link($kim, $alex);
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 10, 'price_cents' => 10000]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 10, 'price_cents' => 10000]);
         $participation = Participation::query()->create(['event_id' => $event->id, 'person_id' => $kim->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now(), 'registered_by_id' => $alex->id]);
         $this->assertSame($alex->id, Billing::payer($participation->load('person', 'event'))?->id);
 
@@ -211,7 +212,7 @@ class OneLegalGuardianTest extends TestCase
     public function test_the_second_parent_is_an_emergency_contact_of_the_child(): void
     {
         $alex = $this->person('Alex', '1985-01-01', 'alex@example.org');
-        $alex->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 1', 'is_primary' => true]);
+        $alex->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 1']);
         [$kim, $sam] = [$this->person('Kim', '2015-01-01'), $this->person('Sam', '2016-01-01')];
         $stranger = $this->person('Stranger', '2015-01-01');
         $this->link($kim, $alex);
@@ -228,12 +229,12 @@ class OneLegalGuardianTest extends TestCase
             ],
         ])->assertRedirect('/portal');
 
-        // Kim's sheet: the legal guardian, Kim's own contacts (the other legal guardian), then those of the legal guardian.
+        // Kim's form: the legal guardian, Kim's own contacts (the other legal guardian), then those of the legal guardian.
         $contacts = app(Forms::class)->emergencyContacts($kim->refresh());
         $this->assertSame(['Alex Ash', 'Robin Birch', 'Grandma'], array_column($contacts, 'name'));
         $this->assertSame(['+43 1 1', '+43 3', '+43 2'], array_column($contacts, 'phone'));
         $this->assertSame(['alex@example.org', 'robin@example.org', ''], array_column($contacts, 'email'));
-        $this->assertSame(['Alex Ash', 'Grandma'], array_column(app(Forms::class)->emergencyContacts($sam), 'name'), 'the other legal guardian of Kim is not on the sheet of Sam');
+        $this->assertSame(['Alex Ash', 'Grandma'], array_column(app(Forms::class)->emergencyContacts($sam), 'name'), 'the other legal guardian of Kim is not on the form of Sam');
         $this->assertSame(['Keep'], $stranger->emergencyContacts()->pluck('name')->all(), 'never the contacts of somebody else');
 
         // A row needs name and phone; the e-mail address must be one; at most ten.
@@ -244,7 +245,7 @@ class OneLegalGuardianTest extends TestCase
     }
 
     /**
-     * Nobody but an administrator makes itself the legal guardian of a child (it would see the safety sheet in the portal):
+     * Nobody but an administrator makes itself the legal guardian of a child (it would see the health form in the portal):
      * the admin interface, REST and MCP alike. In the portal a person still adds its own new child.
      */
     public function test_only_administrators_make_themselves_the_legal_guardian_of_a_child(): void
@@ -311,7 +312,7 @@ class OneLegalGuardianTest extends TestCase
         $this->withToken($token)->putJson('/api/v1/people/'.$kim->public_id.'/emergency-contacts', ['contacts' => [['name' => 'X', 'phone' => '1', 'email' => 'no']]])->assertStatus(422);
         $this->withToken($token)->putJson('/api/v1/people/'.$kim->public_id.'/emergency-contacts', ['contacts' => [['name' => 'No phone']]])->assertStatus(422);
         $this->withToken($read)->putJson('/api/v1/people/'.$kim->public_id.'/emergency-contacts', ['contacts' => []])->assertForbidden();
-        $this->withToken($this->token(['people:read', 'people:write']))->getJson('/api/v1/people/'.$kim->public_id.'/emergency-contacts')->assertForbidden(); // safety data
+        $this->withToken($this->token(['people:read', 'people:write']))->getJson('/api/v1/people/'.$kim->public_id.'/emergency-contacts')->assertForbidden(); // health data
 
         $this->withToken($token)->deleteJson('/api/v1/people/'.$kim->public_id.'/guardians/'.$robin->public_id)->assertOk()->assertJsonPath('data', null);
         $this->assertNull(Settings::get('max_guardians'), 'the setting is gone');
@@ -332,7 +333,7 @@ class OneLegalGuardianTest extends TestCase
 
     public function test_texts_name_the_one_legal_guardian_of_a_child(): void
     {
-        // Review after 0.44: texts of the interface and of MCP that still spoke of several legal guardians of one child, of
+        // Texts of the interface and of MCP that still spoke of several legal guardians of one child, of
         // their order or of a number of legal guardians per child.
         $phrases = ['legal guardians of a child', 'legal guardians as emergency contacts', 'legal guardians per child', 'A other legal guardian',
             'Has legal guardians', 'their legal guardians fill', 'keep seeing everything', 'hidden from the legal guardians',
@@ -345,13 +346,12 @@ class OneLegalGuardianTest extends TestCase
                 $this->assertStringNotContainsString($phrase, $text, basename(dirname($file)).'/'.basename($file));
             }
         }
-        $this->assertSame('Legal guardian', __('calendar.attendance.columns.guardians'));
-        $this->assertSame('Erziehungsberechtigte Person', __('calendar.attendance.columns.guardians', [], 'de'));
+        $this->assertSame('Legal guardian', ListColumns::label('guardians'), 'the column of own lists and of the attendance list');
     }
 
     public function test_the_emergency_list_reads_the_legal_guardians_once_and_by_an_index(): void
     {
-        // Review after 0.44: the list of emergency contacts of an event looked up the legal guardian, its e-mail address and the
+        // The list of emergency contacts of an event looked up the legal guardian, its e-mail address and the
         // contacts of every participant again (3 queries each; 2,000 children: 6,000 queries, 8.7 s on SQLite), although the
         // list loads them with the participants; on SQLite guardianships.child_id had no index.
         $this->assertTrue(Schema::hasIndex('guardianships', ['child_id']));
@@ -360,7 +360,7 @@ class OneLegalGuardianTest extends TestCase
         $add = function (int $n) use ($event): void {
             for ($i = 0; $i < $n; $i++) {
                 $guardian = $this->person('G'.$i.uniqid(), '1985-01-01', uniqid().'@example.org');
-                $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 '.$i, 'is_primary' => true]);
+                $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 '.$i]);
                 $child = $this->person('C'.$i.uniqid(), '2016-01-01');
                 $this->link($child, $guardian);
                 $child->emergencyContacts()->create(['name' => 'Other '.$i, 'relation' => 'legal guardian', 'phone' => '+43 2 '.$i, 'sort' => 0]);
@@ -377,6 +377,7 @@ class OneLegalGuardianTest extends TestCase
 
             return $queries;
         };
+        CoreFields::all(); // The names of the fixed fields, read once per request – not per participant
         $add(2);
         $two = $count();
         $add(4);

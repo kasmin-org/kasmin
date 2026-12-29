@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Lists;
 
-use App\Filament\Pages\EventListsPage;
 use App\Filament\Pages\StatisticsPage;
+use App\Filament\Resources\Events\Pages\EventListsPage;
 use App\Models\Event;
 use App\Models\Person;
 use App\Models\Role;
@@ -13,15 +13,17 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Blade;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Feedback round 02e, item 2: the filters at the top of the Lists page (event, list, role) – and the other selects that can
+ * The filters at the top of the Lists page (event, list, role) – and the other selects that can
  * have many entries – are searchable: typing filters the options, only existing entries can be chosen.
  */
 class SearchableFiltersTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Event $camp;
 
@@ -35,27 +37,24 @@ class SearchableFiltersTest extends TestCase
         app()->setLocale('en');
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->camp = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
-        $this->camp->roles()->create(['role_key' => 'child', 'capacity' => 40]);
-        $this->camp->roles()->create(['role_key' => 'team', 'capacity' => 8]);
+        $this->camp->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40]);
+        $this->camp->roles()->create(['role_key' => 'team', 'name' => 'team', 'capacity' => 8]);
         $this->trip = Event::query()->create(['title' => 'Weekend trip', 'starts_at' => '2027-09-01 09:00', 'ends_at' => '2027-09-03 16:00', 'status' => 'open']);
-        $this->trip->roles()->create(['role_key' => 'child', 'capacity' => 20]);
+        $this->trip->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 20]);
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(self::loginAddress($person->id, 'admin@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($person->id, 'admin@example.org'));
     }
 
     public function test_the_lists_page_shows_comboboxes_with_only_the_existing_entries(): void
     {
-        $page = Livewire::test(EventListsPage::class, ['event' => $this->camp->id])->assertOk()
-            ->assertSeeHtml('role="combobox"')->assertSeeHtml('role="listbox"')->assertSeeHtml('aria-controls="kasmin-combobox-event-list"')
-            ->assertSeeHtml('value="Camp 2027"')->assertDontSeeHtml('<select wire:model.live="event"');
-        $html = $page->html();
-        $this->assertStringContainsString('Weekend trip', $html);
-        $this->assertSame(3, substr_count($html, 'role="combobox"'), 'event, list and role');
+        $page = Livewire::test(EventListsPage::class, ['record' => $this->camp->id])->assertOk()
+            ->assertSeeHtml('role="combobox"')->assertSeeHtml('role="listbox"')->assertSeeHtml('aria-controls="kasmin-combobox-list-list"')
+            ->assertSeeHtml('value="Participants"')->assertDontSeeHtml('<select wire:model.live="list"');
+        $this->assertSame(2, substr_count($page->html(), 'role="combobox"'), 'list and role – the event is the one of the page');
 
-        // A role the new event does not have falls back to all roles.
-        $page->set('role', 'team')->assertSet('role', 'team')->set('event', $this->trip->id)->assertSet('role', '');
-        $page->set('role', 'nonsense')->assertSet('role', '');
+        // A role the event does not have falls back to all roles.
+        $page->set('role', 'team')->assertSet('role', 'team')->set('role', 'nonsense')->assertSet('role', '');
         $page->set('role', 'child')->assertSet('role', 'child');
     }
 
@@ -75,12 +74,12 @@ class SearchableFiltersTest extends TestCase
 
     /**
      * The rule: a select whose options are events, groups, series, templates, forms, membership types, accounts, cost
-     * centres, funds, periods or advances – lists that grow – is searchable. Checked in the code of the admin, so a new
+     * centres, funds or periods – lists that grow – is searchable. Checked in the code of the admin, so a new
      * select follows the rule as well. The few money accounts (bank, cash) stay a plain select.
      */
     public function test_the_selects_with_many_entries_are_searchable(): void
     {
-        $grows = '/(Event|EventTemplate|EventSeries|Group|CostCenter|Fund|MembershipType|MailTemplate|Form|PublicForm|Period|Advance|Account)::query\(|->relationship\(|FixedAssets::\w+Accounts\(/';
+        $grows = '/(Event|EventTemplate|EventSeries|Group|CostCenter|Fund|MembershipType|MailTemplate|Form|PublicForm|Period|Account)::query\(|->relationship\(|FixedAssets::\w+Accounts\(/';
         $plain = [];
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path('Filament')));
         foreach ($files as $file) {

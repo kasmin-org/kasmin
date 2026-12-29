@@ -6,13 +6,14 @@ use App\Models\Account;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Support\Audit\Audit;
+use App\Support\Finance\Currency;
 use App\Support\Lists\ListExport;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
- * The journal of a span for the tax adviser, as CSV in two documented layouts (docs/admin/accounting.md, "Export for the
+ * The journal of a span for the tax adviser, as CSV in two documented layouts (docs/accounting/reports.md, "Export for the
  * tax adviser"):
  * - "kasmin": one row per line of a booking with every column – stable, new columns only ever at the end;
  * - "bmd_datev": one row per account and counter account, as the imports of accounting software such as BMD and DATEV
@@ -141,7 +142,7 @@ class JournalExport
             $center = $debit->costCenter->name ?? $credit->costCenter->name ?? '';
             $person = $debit->person_id !== null ? $debit : $credit;
             $rows[] = [
-                number_format($amount / 100, 2, ',', ''), 'S', 'EUR', $this->account($debit->account), $this->account($credit->account), '',
+                number_format($amount / 100, 2, ',', ''), 'S', Currency::code(), $this->account($debit->account), $this->account($credit->account), '',
                 $entry->date->format('d.m.Y'), mb_substr((string) ($entry->receipt ?: $entry->number), 0, self::MAX['receipt']), mb_substr($entry->text, 0, self::MAX['text']),
                 mb_substr((string) $center, 0, self::MAX['cost_center']), (string) $debit->account?->name, (string) $credit->account?->name,
                 (string) ($debit->fund->name ?? $credit->fund->name ?? ''), $this->person($person, $names), (string) $entry->number, (string) ($kinds[$entry->kind] ?? $entry->kind),

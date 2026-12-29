@@ -2,12 +2,14 @@
 
 namespace App\Support\System;
 
+use App\Support\Places\PlaceUpdate;
+
 /**
- * Every task of the cron job (0.48; before in routes/console.php as events of Laravel's scheduler). docs/admin/hosting.md
+ * Every task of the cron job (0.48; before in routes/console.php as events of Laravel's scheduler). docs/installation/cron.md
  * lists them with their purpose and rhythm – a test makes sure that every one is named there.
  *
  * The locks: the tasks of every call keep to the shared time budget of the call (at most 5 minutes): their lock ends after 10
- * minutes; the others after an hour, the nightly backup and booking after a day (review after 0.45: if the hoster stops a
+ * minutes; the others after an hour, the nightly backup and booking after a day (if the hoster stops a
  * call in the middle, nobody removes the lock of the task that was running).
  */
 final class CronTasks
@@ -33,9 +35,10 @@ final class CronTasks
             new CronTask('kasmin:continue', lockMinutes: 10),
             new CronTask('kasmin:privacy:retention', due: fn () => DueOnce::day('kasmin:privacy:retention', '03:30')),
             new CronTask('kasmin:accounting:retention', due: fn () => DueOnce::day('kasmin:accounting:retention', '03:40'), lockMinutes: 1440),
-            new CronTask('kasmin:person-fields:remind', due: fn () => DueOnce::day('kasmin:person-fields:remind', '06:45')),
-            // 02g: the address list of Cloudflare (daily, after a failure again an hour later) and the nightly check of the proxy setting.
+            // The address list of Cloudflare (daily, after a failure again an hour later) and the nightly check of the proxy setting.
             new CronTask('kasmin:proxy:check', due: fn () => DueOnce::hour('kasmin:proxy:check'), lockMinutes: 60),
+            // The official lists of postal codes and places: each every 30 days, one per call.
+            new CronTask('kasmin:places:update', due: fn () => PlaceUpdate::due() !== null && DueOnce::hour('kasmin:places:update'), lockMinutes: 60),
         ];
     }
 

@@ -13,21 +13,23 @@ use App\Models\Membership;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\Chart;
 use App\Support\Accounting\Deferrals;
 use App\Support\Lists\ListTable;
 use App\Support\LocalTime;
+use App\Support\Schema\Tables;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Statistics (AD60–AD65). Only aggregated figures; the age groups list names because they are meant as group lists
+ * Statistics. Only aggregated figures; the age groups list names because they are meant as group lists
  * for activities.
  */
 class Statistics
 {
     /**
-     * The roles a choice of the statistics means (V4): "participants" (the default) the roles of the kind participant,
-     * "all" or empty every role, else one role of the event by its key, id or exact name.
+     * The roles a choice of the statistics means: "participants" (the default) the roles of the kind participant,
+     * "all" or empty every role, else one role of the event: the page gives its internal key, the API its id or exact name.
      *
      * @return list<string> keys; empty = every role
      */
@@ -57,7 +59,7 @@ class Statistics
     }
 
     /**
-     * Age distribution at the start of the event (AD62).
+     * Age distribution at the start of the event.
      *
      * @param  list<string>  $roles
      * @return array<int|string, int> age => count ("?" without date of birth)
@@ -77,7 +79,7 @@ class Statistics
     }
 
     /**
-     * Splits the participants into $count age groups of about equal size (AD63), youngest group first, with the
+     * Splits the participants into $count age groups of about equal size, youngest group first, with the
      * birth-date and age boundaries of each group.
      *
      * @param  list<string>  $roles
@@ -105,7 +107,7 @@ class Statistics
     public const AGE_GROUP_FIELDS = ['group', 'first_name', 'last_name', 'age', 'birth_date', 'gender', 'role'];
 
     /**
-     * The members of the age groups as a list for XLSX, CSV and PDF (AD63): one row per person with the chosen
+     * The members of the age groups as a list for XLSX, CSV and PDF: one row per person with the chosen
      * fields, in the order of the groups (youngest first).
      *
      * @param  list<string>  $roles
@@ -166,10 +168,10 @@ class Statistics
     }
 
     /**
-     * Income, costs and result per participant (AD64). Income: the invoices that are valid – a cancelled or corrected
+     * Income, costs and result per participant. Income: the invoices that are valid – a cancelled or corrected
      * invoice does not count, and neither does the credit note that cancels it (it would take its amount and its discounts
      * off a second time). Costs (0.33): from the bookings – every line on an expense account that names the event
-     * (expense claims, flat rates, supplier invoices, typed bookings, a deposit once it is moved into the period of the
+     * (expense claims, supplier invoices, typed bookings, a deposit once it is moved into the period of the
      * event), debit minus credit, so a refund or a cancellation takes its part back. Allocations are not in it: they go to
      * cost centres, not to events. Without the accounting there are no costs (null) and no result.
      *
@@ -181,7 +183,7 @@ class Statistics
     {
         $invoices = Invoice::query()->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected'])->get();
         $income = (int) $invoices->sum('total_cents');
-        $discounts = (int) InvoiceLine::query()->whereIn('invoice_id', $invoices->pluck('id'))->selectRaw('COALESCE(SUM(discount_cents + member_discount_cents), 0) AS cents')->value('cents'); // V5 too
+        $discounts = (int) InvoiceLine::query()->whereIn('invoice_id', $invoices->pluck('id'))->selectRaw('COALESCE(SUM(discount_cents + member_discount_cents), 0) AS cents')->value('cents');
         $participants = $this->participants($event)->count();
         $byAccount = Accounting::used() ? $this->costsByAccount($event) : null;
         $costs = $byAccount !== null ? (int) array_sum($byAccount) : null;
@@ -212,7 +214,7 @@ class Statistics
     {
         $rows = JournalLine::query()->where('event_id', $event->id)->join('accounts', 'accounts.id', '=', 'journal_lines.account_id')->where('accounts.type', 'expense')
             ->groupBy('accounts.id', 'accounts.name', 'accounts.number', 'accounts.sort')->orderBy('accounts.sort')->orderBy('accounts.name')
-            ->selectRaw('accounts.name, accounts.number, SUM(journal_lines.debit_cents) - SUM(journal_lines.credit_cents) AS cents')->get();
+            ->selectRaw(Tables::sql('{accounts.name}, {accounts.number}, SUM({journal_lines.debit_cents}) - SUM({journal_lines.credit_cents}) AS cents'))->get();
         $result = [];
         foreach ($rows as $row) {
             $cents = (int) $row->getAttribute('cents');
@@ -226,62 +228,71 @@ class Statistics
     }
 
     /**
-     * Sibling, role and member discounts of an event (AD65, V5): how many lines got which discount, and the sums.
+     * Sibling and member discounts of an event: how many participants got which discount, and the sums.
      *
-     * @return array{sibling: array<int, array{count: int, cents: int}>, role: array{count: int, cents: int}, member: array{count: int, cents: int}}
+     * @return array{sibling: array<int, array{count: int, cents: int}>, member: array{count: int, cents: int}}
      */
     public function discounts(Event $event): array
     {
         $valid = fn ($q) => $q->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected']);
         $members = InvoiceLine::query()->whereHas('invoice', $valid)->where('member_discount_cents', '>', 0)->get();
-        $lines = InvoiceLine::query()->whereHas('invoice', $valid)->where('discount_cents', '>', 0)->get();
         $sibling = [];
-        foreach ($lines->where('discount_kind', 'sibling') as $line) {
-            $position = $line->discount_position ?? (preg_match('/(\d+)\./', $line->description, $m) === 1 ? (int) $m[1] : (preg_match('/no\. (\d+)/', $line->description, $m) === 1 ? (int) $m[1] : 0));
-            $sibling[$position]['count'] = ($sibling[$position]['count'] ?? 0) + 1;
-            $sibling[$position]['cents'] = ($sibling[$position]['cents'] ?? 0) + $line->discount_cents;
+        // A discount shared by two instalments is two lines of one participant: counted once.
+        foreach (InvoiceLine::query()->whereHas('invoice', $valid)->where('discount_cents', '>', 0)->get()->groupBy('discount_position') as $position => $lines) {
+            $sibling[(int) $position] = ['count' => $lines->unique('participation_id')->count(), 'cents' => Chart::int($lines->sum('discount_cents'))];
         }
         ksort($sibling);
-        $role = $lines->where('discount_kind', 'role');
 
-        return ['sibling' => $sibling, 'role' => ['count' => $role->count(), 'cents' => (int) $role->sum('discount_cents')],
-            'member' => ['count' => $members->count(), 'cents' => (int) $members->sum('member_discount_cents')]];
+        return ['sibling' => $sibling, 'member' => ['count' => $members->unique('participation_id')->count(), 'cents' => (int) $members->sum('member_discount_cents')]];
     }
 
     /**
-     * Members on a day by membership type (V3): running memberships, each person once per type. Members for the duration of an
-     * event can be left out.
+     * Members by membership type on a day, or – with $until – in a period: everybody who was a member on at least one of its days
+     * ("who was a member in 2015?"). Each person once per row. Memberships for the duration of an event are rows of their own, so
+     * that they can be told apart, and only with $withEventMembers; the total counts the people with a lasting membership, and
+     * event_only those who were members for the duration of an event only.
      *
-     * @return array{on: string, types: list<array{type: string, validity: string, count: int}>, total: int}
+     * @return array{on: string, until: string|null, types: list<array{type: string, for_event: bool, count: int}>, total: int, event_only: int}
      */
-    public function members(?Carbon $on = null, bool $withEventMembers = false): array
+    public function members(?Carbon $on = null, bool $withEventMembers = false, ?Carbon $until = null): array
     {
-        $day = ($on ?? LocalTime::today())->toDateString();
-        $rows = Membership::query()->whereDate('starts_on', '<=', $day)->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $day))
+        $from = ($on ?? LocalTime::today())->toDateString();
+        $to = $until !== null ? max($from, $until->toDateString()) : $from;
+        $rows = Membership::query()->whereDate('starts_on', '<=', $to)
+            // Ended on the day before its first day: it never came into effect and runs on no day.
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhere(fn ($q) => $q->whereDate('ends_on', '>=', $from)->whereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})'))))
             ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))
-            ->when(! $withEventMembers, fn ($q) => $q->whereHas('type', fn ($t) => $t->where('validity', 'year')))->with('type')->get();
+            ->when(! $withEventMembers, fn ($q) => $q->lasting())->with('type')->get();
         $types = [];
-        foreach ($rows->groupBy('membership_type_id') as $group) {
-            $type = $group->first()?->type;
-            $types[] = ['type' => (string) $type?->label(), 'validity' => (string) ($type->validity ?? 'year'), 'count' => $group->unique('person_id')->count()];
+        foreach ($rows->groupBy(fn (Membership $m): string => $m->membership_type_id.'|'.(int) $m->isForEvent()) as $group) {
+            $first = $group->first();
+            $types[] = ['type' => (string) $first?->type?->label(), 'for_event' => $first?->isForEvent() === true, 'count' => $group->unique('person_id')->count()];
         }
-        usort($types, fn (array $a, array $b) => [$a['validity'] === 'event', $a['type']] <=> [$b['validity'] === 'event', $b['type']]);
+        usort($types, fn (array $a, array $b) => [$a['for_event'], $a['type']] <=> [$b['for_event'], $b['type']]);
+        $lasting = $rows->reject(fn (Membership $m): bool => $m->isForEvent())->pluck('person_id')->unique();
 
-        return ['on' => $day, 'types' => $types, 'total' => $rows->unique('person_id')->count()];
+        return ['on' => $from, 'until' => $until !== null ? $to : null, 'types' => $types, 'total' => $lasting->count(),
+            'event_only' => $rows->pluck('person_id')->unique()->diff($lasting)->count()];
     }
 
     /**
-     * Participants per year and series, returning vs. new (AD60).
+     * Participants per year and series, returning vs. new.
      *
      * @return list<array{series: string, year: int, title: string, participants: int, returning: int, new: int}>
      */
     public function years(): array
     {
         $rows = [];
+        $events = Event::query()->whereNotNull('event_series_id')->oldest('starts_at')->orderBy('id')->get()->groupBy('event_series_id');
+        $people = [];
+        foreach (Participation::query()->whereIn('event_id', Event::query()->whereNotNull('event_series_id')->select('id'))->whereIn('status', ['registered', 'confirmed', 'attended'])
+            ->distinct()->toBase()->get(['event_id', 'person_id']) as $row) {
+            $people[Chart::int($row->event_id)][] = Chart::int($row->person_id);
+        }
         foreach (EventSeries::query()->orderBy('name')->get() as $series) {
             $seen = [];
-            foreach (Event::query()->where('event_series_id', $series->id)->oldest('starts_at')->get() as $event) {
-                $ids = Participation::query()->where('event_id', $event->id)->whereIn('status', ['registered', 'confirmed', 'attended'])->pluck('person_id')->unique()->all();
+            foreach ($events[$series->id] ?? [] as $event) {
+                $ids = $people[$event->id] ?? [];
                 $returning = count(array_intersect($ids, $seen));
                 $rows[] = ['series' => $series->name, 'year' => (int) $event->starts_at->format('Y'), 'title' => $event->title, 'participants' => count($ids), 'returning' => $returning, 'new' => count($ids) - $returning];
                 $seen = array_values(array_unique(array_merge($seen, $ids)));

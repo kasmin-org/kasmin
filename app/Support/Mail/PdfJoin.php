@@ -33,7 +33,7 @@ class PdfJoin
         $written = false;
         try {
             $offset = 0;
-            // Every write is checked (review 0.46): a full disk or quota made an empty or cut file that counted as done.
+            // Every write is checked: a full disk or quota made an empty or cut file that counted as done.
             $put = function (string $text) use ($out): void {
                 if ($text !== '' && @fwrite($out, $text) !== strlen($text)) {
                     throw new RuntimeException('Cannot write the joined PDF (disk full?).');
@@ -193,7 +193,7 @@ class PdfJoin
 
     /**
      * One object at its offset: the part before its stream (or before "endobj") and the rest – the stream data unchanged,
-     * up to and with "endobj". The object there must be the one the cross-reference table names (review 0.46: a wrong
+     * up to and with "endobj". The object there must be the one the cross-reference table names (a wrong
      * offset copied another object and gave a broken file without an error).
      *
      * @return array{head: string, rest: string}

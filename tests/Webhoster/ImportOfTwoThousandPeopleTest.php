@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Artisan;
 /**
  * An import of 2,000 people (half of them children with a legal guardian), with groups and two custom fields: the dry
  * run in one request, the import in blocks over several requests – none of them over the limits. Three groups with rules
- * (G3, 0.50): every request recalculates them at its end for the people it imported (at most 5 s, the rest goes to the
+ * (0.50): every request recalculates them at its end for the people it imported (at most 5 s, the rest goes to the
  * next call of the cron job), within the same limits.
  */
 class ImportOfTwoThousandPeopleTest extends WebhosterTestCase

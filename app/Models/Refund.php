@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Finance\Currency;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Proposal to pay a credit back (RF02).
+ * Proposal to pay a credit back.
  *
  * @property int $id
  * @property int|null $payer_id
@@ -26,7 +27,12 @@ class Refund extends BaseModel
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['status' => 'proposed', 'currency' => 'EUR'];
+    protected static function booted(): void
+    {
+        static::creating(Currency::stamp(...));
+    }
+
+    protected $attributes = ['status' => 'proposed'];
 
     protected function casts(): array
     {
@@ -39,7 +45,7 @@ class Refund extends BaseModel
         return $this->belongsTo(Payment::class);
     }
 
-    /** @return BelongsTo<Person, $this> whose credit is paid back (R22) */
+    /** @return BelongsTo<Person, $this> whose credit is paid back */
     public function payer(): BelongsTo
     {
         return $this->belongsTo(Person::class, 'payer_id');

@@ -6,7 +6,7 @@
 @endphp
 <x-filament-panels::page>
     <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:end">
-        {{-- Feedback round 02e: searchable selects. --}}
+        {{-- Searchable selects. --}}
         <x-combobox wire:model.live="event" :options="$events" :current="$this->event" :label="__('reports.event')" />
         <x-combobox wire:model.live="role" :options="['participants' => __('participant_roles.participants'), '' => __('reports.all_roles')] + $roleOptions" :current="$this->role" :label="__('reports.role')" />
     </div>
@@ -27,7 +27,7 @@
 
             <x-filament::section :heading="__('reports.age_groups')">
                 <label class="text-sm">{{ __('reports.group_count') }}
-                    <select wire:model.live="groups" class="rounded-lg border-gray-300 dark:bg-white/5">@foreach ([2, 3, 4, 5] as $n)<option value="{{ $n }}">{{ $n }}</option>@endforeach</select>
+                    <select wire:model.live="groups" class="kasmin-input">@foreach ([2, 3, 4, 5] as $n)<option value="{{ $n }}">{{ $n }}</option>@endforeach</select>
                 </label>
                 @if ($mayExport && $ageGroups !== [])
                     {{-- Export of the members of the groups: choose the fields, then the format. --}}
@@ -43,7 +43,7 @@
                             <p class="font-medium" style="margin:.6rem 0 .35rem">{{ __('reports.export_as') }}</p>
                             <div style="display:flex;flex-wrap:wrap;gap:.4rem">
                                 @foreach (['xlsx' => 'Excel', 'csv' => 'CSV', 'pdf' => 'PDF'] as $format => $label)
-                                    <button type="submit" formaction="{{ route('admin.reports.age-groups', ['event' => $model->id, 'format' => $format]) }}" data-export-format="{{ $format }}" style="border:1px solid #1da029;color:#14501c;background:#eaf7ec;border-radius:.5rem;padding:.4rem .8rem;font-weight:600">{{ $label }}</button>
+                                    <button type="submit" formaction="{{ route('admin.reports.age-groups', ['event' => $model->id, 'format' => $format]) }}" data-export-format="{{ $format }}" style="border:1px solid #187f22;color:#0e5216;background:#f1f8f2;border-radius:.5rem;padding:.4rem .8rem;font-weight:600">{{ $label }}</button>
                                 @endforeach
                             </div>
                             <p class="text-gray-500" style="margin-top:.5rem;font-size:.75rem">{{ __('reports.export_note') }}</p>
@@ -69,7 +69,7 @@
                             @foreach ($costs['costs_by_account'] as $account => $cents)
                                 <tr><td class="py-1 pe-4 text-gray-500">– {{ $account }}</td><td class="py-1 ps-4 text-gray-500" style="text-align:right">{{ $money($cents) }}</td></tr>
                             @endforeach
-                            <tr><td class="py-1 pe-4"><strong>{{ __('reports.result') }}</strong></td><td class="py-1 ps-4" style="text-align:right"><strong @if ($costs['result'] < 0) style="color:#b91c1c" @endif>{{ $money((int) $costs['result']) }}</strong></td></tr>
+                            <tr><td class="py-1 pe-4"><strong>{{ __('reports.result') }}</strong></td><td class="py-1 ps-4" style="text-align:right"><strong @if ($costs['result'] < 0) style="color:var(--kasmin-bad)" @endif>{{ $money((int) $costs['result']) }}</strong></td></tr>
                             <tr><td class="py-1 pe-4">{{ __('reports.cost_per_participant', ['count' => $costs['participants']]) }}</td><td class="py-1 ps-4" style="text-align:right">{{ $costs['per_participant'] !== null ? $money($costs['per_participant']) : '–' }}</td></tr>
                         @endif
                     </table>
@@ -87,12 +87,10 @@
             @if ($discounts)
                 <x-filament::section :heading="__('reports.discounts')">
                     <ul class="text-sm">
-                        @forelse ($discounts['sibling'] as $position => $d)
+                        @foreach ($discounts['sibling'] as $position => $d)
                             <li>{{ __('reports.sibling_position', ['position' => $position]) }}: {{ $d['count'] }} × ({{ $money($d['cents']) }})</li>
-                        @empty
-                            <li>{{ __('reports.no_sibling') }}</li>
-                        @endforelse
-                        <li>{{ __('reports.role_discounts') }}: {{ $discounts['role']['count'] }} × ({{ $money($discounts['role']['cents']) }})</li>
+                        @endforeach
+                        @if ($discounts['sibling'] === [] && \App\Support\People\Children::used())<li>{{ __('reports.no_sibling') }}</li>@endif
                         <li>{{ __('event_memberships.member_discount') }}: {{ $discounts['member']['count'] }} × ({{ $money($discounts['member']['cents']) }})</li>
                     </ul>
                 </x-filament::section>
@@ -117,17 +115,26 @@
         </div>
     </x-filament::section>
     @if ($members !== null)
-        {{-- Members on a day (V3); members for the duration of an event only when asked for. --}}
-        <x-filament::section :heading="__('reports.members')">
+        {{-- Members on a day or in a period; who is a member only for the duration of an event has rows of its own. --}}
+        <x-filament::section :heading="__('reports.members')" :description="__('reports.members_hint')">
             <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:end" class="text-sm">
-                <label>{{ __('reports.members_on') }}<br><input type="date" wire:model.live="membersOn" class="rounded-lg border-gray-300 dark:bg-white/5"></label>
-                <label style="display:flex;align-items:center;gap:.4rem"><input type="checkbox" wire:model.live="eventMembers"> {{ __('reports.members_with_event') }}</label>
+                <div><label for="members-on">{{ __('reports.members_on') }}</label><x-admin-date wire:ignore id="members-on" :name="__('reports.members_on')" state="$wire.entangle('membersOn', true)" :message="\App\Support\Input\DateText::message()" /></div>
+                <div><label for="members-until">{{ __('reports.members_until') }}</label><x-admin-date wire:ignore id="members-until" :name="__('reports.members_until')" state="$wire.entangle('membersUntil', true)" :message="\App\Support\Input\DateText::message()" /></div>
+                <div><label for="members-year">{{ __('reports.members_year') }}</label>
+                    <x-filament::input.wrapper><x-filament::input.select id="members-year" x-on:change="$wire.membersInYear($event.target.value); $event.target.value = ''">
+                        <option value="">–</option>
+                        @foreach ($memberYears as $year)<option value="{{ $year }}">{{ $year }}</option>@endforeach
+                    </x-filament::input.select></x-filament::input.wrapper>
+                </div>
             </div>
             <table class="mt-2 w-full text-sm" data-members>
                 @foreach ($members['types'] as $t)
-                    <tr class="border-t border-gray-200 dark:border-white/10"><td class="py-1 pe-4">{{ $t['type'] }}@if ($t['validity'] === 'event') <span class="text-gray-500">({{ __('event_memberships.validities.event') }})</span>@endif</td><td class="py-1 ps-4" style="text-align:right">{{ $t['count'] }}</td></tr>
+                    <tr class="border-t border-gray-200 dark:border-white/10"><td class="py-1 pe-4">{{ $t['type'] }}@if ($t['for_event']) <span class="text-gray-500">({{ __('event_memberships.for_an_event') }})</span>@endif</td><td class="py-1 ps-4" style="text-align:right">{{ $t['count'] }}</td></tr>
                 @endforeach
                 <tr class="border-t border-gray-200 dark:border-white/10"><td class="py-1 pe-4"><strong>{{ __('reports.members_total') }}</strong></td><td class="py-1 ps-4" style="text-align:right"><strong>{{ $members['total'] }}</strong></td></tr>
+                @if ($members['event_only'] > 0)
+                    <tr><td class="py-1 pe-4">{{ __('reports.members_event_only') }}</td><td class="py-1 ps-4" style="text-align:right">{{ $members['event_only'] }}</td></tr>
+                @endif
             </table>
         </x-filament::section>
     @endif
@@ -136,6 +143,6 @@
         .kasmin-hint{position:relative;display:inline-flex;align-items:center;justify-content:center;width:1.15rem;height:1.15rem;border-radius:999px;border:1px solid currentColor;font-size:.75rem;font-weight:600;cursor:help;opacity:.75;vertical-align:middle;user-select:none}
         .kasmin-hint-text{display:none;position:absolute;right:0;top:1.5rem;z-index:20;width:min(20rem,75vw);padding:.6rem .75rem;border-radius:.5rem;background:#1f2937;color:#fff;font-weight:400;font-size:.8rem;line-height:1.35;text-align:left;white-space:normal;box-shadow:0 4px 12px rgba(0,0,0,.25)}
         .kasmin-hint:hover .kasmin-hint-text,.kasmin-hint:focus .kasmin-hint-text{display:block}
-        .kasmin-hint:focus{outline:2px solid #1da029;outline-offset:2px}
+        .kasmin-hint:focus{outline:3px solid var(--kasmin-focus);outline-offset:2px}
     </style>
 </x-filament-panels::page>

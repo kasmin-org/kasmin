@@ -11,15 +11,17 @@ use App\Support\Api\Amount;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Q40 (0.40): amounts with more than two decimal places are refused (422) in the REST API and via MCP instead of being
+ * Amounts with more than two decimal places are refused (422) in the REST API and via MCP instead of being
  * rounded to whole cents silently. One rule (App\Support\Api\Amount) for every field that takes money.
  */
 class AmountsApiTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     /** Names of fields that take money; percentages and quantities are no money. */
     private const string MONEY = '/(amount|price|fee|discount|cost|proceeds|debit|credit|returned|opening_value)$/';
@@ -53,21 +55,21 @@ class AmountsApiTest extends TestCase
                 $this->assertDoesNotMatchRegularExpression('/\(float\) \$[a-z]+\[[^\]]+\]\) \* 100/', $source, basename($file).' converts money itself: use Amount::cents()');
             }
         }
-        $this->assertGreaterThanOrEqual(25, $fields);
+        $this->assertGreaterThanOrEqual(23, $fields);
     }
 
     public function test_rest_and_mcp_refuse_more_than_two_decimal_places(): void
     {
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($person->id, 'alex@example.org');
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'birth_date' => '1990-01-01']);
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->travelTo('2027-06-15 10:00');
         Settings::set('ai_processing', 'non_confidential');
-        $rest = ApiToken::issue($admin, 'rest', ['finance:read', 'finance:write', 'people:read', 'approvals:decide'])['plain']; // an advance needs approvals:decide (PA2)
+        $rest = ApiToken::issue($admin, 'rest', ['finance:read', 'finance:write', 'people:read'])['plain'];
         $mcp = ApiToken::issue($admin, 'assistant', ['finance:read', 'finance:write', 'people:read'], true)['plain'];
 
         $invoice = ['payer' => $kim->public_id, 'lines' => [['description' => 'Camp', 'amount' => 120.005]]];
@@ -84,10 +86,8 @@ class AmountsApiTest extends TestCase
         $this->withToken($rest)->postJson('/api/v1/invoices', ['payer' => $kim->public_id, 'lines' => [['description' => 'Camp', 'amount' => '120.50']]])->assertCreated();
         $this->assertSame(12050, Invoice::query()->sole()->total_cents);
 
-        // More places elsewhere: an expense claim, an advance, a booking, a budget.
+        // More places elsewhere: an expense claim, a booking.
         $this->withToken($rest)->postJson('/api/v1/expense-claims', ['person' => $kim->public_id, 'date' => '2027-06-01', 'amount' => 9.999, 'purpose' => 'Paper'])
-            ->assertStatus(422)->assertJsonValidationErrors('amount');
-        $this->withToken($rest)->postJson('/api/v1/advances', ['person' => $kim->public_id, 'amount' => 50.001, 'account' => 'cash', 'date' => '2027-06-01'])
             ->assertStatus(422)->assertJsonValidationErrors('amount');
         $this->withToken($rest)->postJson('/api/v1/accounting/bookings', ['date' => '2027-06-01', 'text' => 'Opening', 'lines' => [
             ['account' => 'Bank', 'debit' => 10.555], ['account' => 'Donations', 'credit' => 10.555],

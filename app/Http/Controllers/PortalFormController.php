@@ -3,14 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Form;
-use App\Models\FormField;
 use App\Models\FormResponse;
 use App\Models\Person;
-use App\Support\Audit\Audit;
 use App\Support\Auth\PortalPerson;
 use App\Support\Forms\Audience;
 use App\Support\Forms\Forms;
-use App\Support\Mail\Composer;
 use App\Support\People\Children;
 use App\Support\People\EmergencyContacts;
 use Illuminate\Http\RedirectResponse;
@@ -19,9 +16,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * Legal guardians fill in and confirm the person forms of their children (SF13–SF16, SF22); adults – everybody without a
- * running legal guardian – fill in and confirm their own, the safety sheet included (V7). Everybody maintains its own
- * further emergency contacts, which apply to its children too (FD01–FD02, R2).
+ * Legal guardians fill in and confirm the person forms of their children; adults – everybody without a
+ * running legal guardian – fill in and confirm their own, the health form included. Everybody maintains its own
+ * further emergency contacts, which apply to its children too.
  */
 class PortalFormController extends Controller
 {
@@ -40,18 +37,17 @@ class PortalFormController extends Controller
             'child' => $person,
             'form' => $model,
             'values' => old('values', $this->forms->prefill($model, $person)),
-            'persons' => $model->fields->where('type', 'person')->mapWithKeys(fn (FormField $f) => [$f->key => $this->forms->personOptions($model, $f, $person, $this->guardian($request))])->all(),
             'status' => $this->forms->status($model, $person),
             'current' => $this->forms->current($model, $person),
             'filler' => $this->guardian($request),
-            'contacts' => $model->family_emergency_contacts ? old('contacts', app(EmergencyContacts::class)->sheetRows($person, $this->guardian($request))) : null,
+            'contacts' => $model->family_emergency_contacts ? old('contacts', app(EmergencyContacts::class)->formRows($person, $this->guardian($request))) : null,
             'contactRows' => (int) session('contact_rows', 0),
             'severalChildren' => ! $person->is($this->guardian($request)) && $this->guardian($request)->wards()->count() > 1,
             'history' => FormResponse::query()->where('form_id', $model->id)->where('person_id', $person->id)->latest('id')->limit(20)->get(),
         ]);
     }
 
-    /** Own forms: a child (with a running legal guardian) only reads them, an adult fills them in itself (SF20, V7). */
+    /** Own forms: a child (with a running legal guardian) only reads them, an adult fills them in itself. */
     private function readOnly(Person $person): bool
     {
         return ! Audience::fillsInOwn($person);
@@ -61,43 +57,32 @@ class PortalFormController extends Controller
     {
         [$person, $model] = [$this->child($request, $child), $this->form($form)];
         abort_if($this->forms->status($model, $person) === 'not_applicable', 404);
-        $request->merge(['values' => $this->forms->normalise($model, (array) $request->input('values', []), (array) $request->input('other', []))]);
+        $before = $this->forms->current($model, $person)->values ?? [];
+        $this->forms->fromPage($model, $request);
+        /** @var array<string, mixed> $values */
+        $values = (array) $request->input('values', []);
+        $request->merge(['values' => $this->forms->normalise($model, $values, $person, $before)]);
         $contacts = $model->family_emergency_contacts && $request->boolean('contacts_shown');
         // "Add another contact" without JavaScript: back to the form with everything entered and one more empty row.
         if ($contacts && $request->has('add_contact')) {
             return to_route('portal.form.edit', [$person->public_id, $model->id])->withInput()->with('contact_rows', min(2 * EmergencyContacts::MAX, $request->integer('contacts_visible') + 1));
         }
-        $rules = $this->forms->rules($model, $person) + ($contacts ? EmergencyContacts::rules('contacts', 2 * EmergencyContacts::MAX) + ['contacts.*.all' => ['nullable', 'boolean']] : []);
-        $data = $request->validate($rules, [], $contacts ? EmergencyContacts::attributes('contacts') : []);
-        // The form and its emergency contacts are confirmed together (package 02c).
-        $response = DB::transaction(function () use ($model, $person, $data, $request, $contacts) {
+        $rules = $this->forms->rules($model, $person, $before) + ($contacts ? EmergencyContacts::rules('contacts', 2 * EmergencyContacts::MAX) + ['contacts.*.all' => ['nullable', 'boolean']] : []);
+        $data = $request->validate($rules, [], $this->forms->attributes($model) + ($contacts ? EmergencyContacts::attributes('contacts') : []));
+        // The form and its emergency contacts are confirmed together.
+        DB::transaction(function () use ($model, $person, $data, $request, $contacts) {
             if ($contacts) {
-                app(EmergencyContacts::class)->saveSheetRows($person, $this->guardian($request), (array) ($data['contacts'] ?? []), 'portal');
+                app(EmergencyContacts::class)->saveFormRows($person, $this->guardian($request), (array) ($data['contacts'] ?? []), 'portal');
             }
 
-            return $this->forms->save($model, $person, (array) ($data['values'] ?? []), $this->guardian($request));
+            $this->forms->save($model, $person, (array) ($data['values'] ?? []), $this->guardian($request));
         });
-        $this->thank($request, $model, $person, $response);
 
         return to_route('portal.child', $person->public_id)->with('status', __('forms.saved', ['form' => $model->label()]));
     }
 
-    /** Thank-you mail for the safety sheet; the summary only if the legal guardian asks for it (SF18, SF19). */
-    private function thank(Request $request, Form $form, Person $child, FormResponse $response): void
-    {
-        $guardian = $this->guardian($request);
-        if (! $form->family_emergency_contacts || $guardian->is($child)) {
-            return;
-        }
-        $summary = $request->input('summary') === 'without_numbers';
-        $mail = app(Composer::class)->queue('safety_sheet_thanks', $guardian, ['children' => [$child]], attachments: $summary ? [['form_response_id' => $response->id]] : null);
-        if ($summary && $mail !== null) {
-            Audit::record('form.summary_sent', $child, null, ['form' => $form->key, 'confidential' => true]); // the safety sheet (Q6: safety data)
-        }
-    }
-
     /**
-     * The own further emergency contacts (they apply to the person and its children, R2) and those of each own child (P38:
+     * The own further emergency contacts (they apply to the person and its children) and those of each own child (
      * e.g. the other legal guardian, who is an emergency contact of the child, without access).
      */
     public function emergencyContacts(Request $request): View
@@ -147,7 +132,7 @@ class PortalFormController extends Controller
     {
         $person = $this->guardian($request);
 
-        // Children may see their forms but not change them (SF20); adults fill in their own (V7).
+        // Children may see their forms but not change them; adults fill in their own.
         if ($person->public_id === $publicId) {
             abort_if($this->readOnly($person) && ! $request->isMethod('GET'), 403);
 
@@ -157,7 +142,7 @@ class PortalFormController extends Controller
         return $person->wards()->where('public_id', $publicId)->firstOrFail();
     }
 
-    /** The address names the form by its number (R15), e.g. …/forms/12; the internal key is not part of addresses. */
+    /** The address names the form by its number, e.g. …/forms/12; the internal key is not part of addresses. */
     private function form(string $id): Form
     {
         abort_unless(ctype_digit($id), 404);

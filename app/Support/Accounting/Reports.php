@@ -3,9 +3,7 @@
 namespace App\Support\Accounting;
 
 use App\Models\Account;
-use App\Models\Advance;
 use App\Models\CostCenter;
-use App\Models\ExpenseClaim;
 use App\Models\FixedAsset;
 use App\Models\Fund;
 use App\Models\JournalLine;
@@ -16,8 +14,8 @@ use App\Support\Lists\ListTable;
 use Illuminate\Support\Carbon;
 
 /**
- * Reports of the accounting (E1): balance sheet, income statement, cost centres with budget, budget and actual per
- * account (R41), statement of funds ("Fondsspiegel", E1i), ledger of an account and open items. Every report is a
+ * Reports of the accounting: balance sheet, income statement, cost centres with budget, budget and actual per
+ * account, statement of funds ("Fondsspiegel"), ledger of an account and open items. Every report is a
  * ListTable, so it is shown on the page and exported as Excel, CSV or PDF the same way. Amounts as text in the currency
  * of the installation.
  */
@@ -25,36 +23,106 @@ class Reports
 {
     public function __construct(private readonly Balances $balances, private readonly Budgets $budgets) {}
 
+    /**
+     * Whether a report is offered: a part of the accounting that is switched off has no report – on the page, over REST and
+     * MCP alike. Balance sheet, income statement and fixed assets count open invoices and show another result than the
+     * income and expenditure account; only an organisation that keeps a balance sheet needs them.
+     */
+    public static function offered(string $report): bool
+    {
+        return match ($report) {
+            'cost_centers' => Accounting::costCenters(),
+            'balance', 'income', 'fixed_assets' => Accounting::balanceSheet(),
+            'budget' => Accounting::budgets(),
+            'funds' => Accounting::funds(),
+            default => true,
+        };
+    }
+
+    /** Why a report is not offered (offered()), in the words of the switch, for REST and MCP; null while it is. */
+    public static function switchedOff(string $report): ?string
+    {
+        if (self::offered($report)) {
+            return null;
+        }
+
+        return (string) __(match ($report) {
+            'cost_centers' => 'switches.off_api.cost_centers',
+            'funds' => 'switches.off_api.funds',
+            'budget' => 'accounting.switch.budgets_switched_off_api',
+            default => 'accounting.switch.balance_sheet_off_api',
+        });
+    }
+
+    /**
+     * The accounts of a type by the groups of the chart – per group a heading, its accounts and its total; groups whose
+     * accounts are all 0 are left out. $amounts gives the amounts of an account (one per column; null leaves the account out);
+     * $columns the number of amount columns. Two spaces in front of a label are one step in (the page indents by them).
+     *
+     * @param  callable(Account): (list<int>|null)  $amounts
+     * @return array{rows: list<list<string>>, totals: list<int>}
+     */
+    public static function grouped(string $type, callable $amounts, int $columns = 1, string $indent = '  '): array
+    {
+        $rows = [];
+        $totals = array_fill(0, $columns, 0);
+        foreach (Chart::groups($type) as $group) {
+            $lines = [];
+            $sum = array_fill(0, $columns, 0);
+            foreach ($group->accounts as $account) {
+                $values = $amounts($account);
+                if ($values === null || array_filter($values, fn (int $v) => $v !== 0) === []) {
+                    continue;
+                }
+                $lines[] = [$indent.'  '.$account->label(), ...array_map(Money::format(...), $values)];
+                $sum = array_map(fn (int $a, int $b) => $a + $b, $sum, $values);
+            }
+            if ($lines === []) {
+                continue;
+            }
+            $rows[] = [$indent.$group->name, ...array_fill(0, $columns, '')];
+            array_push($rows, ...$lines);
+            $rows[] = [$indent.__('chart.overview.total_group', ['group' => $group->name]), ...array_map(Money::format(...), $sum)];
+            $totals = array_map(fn (int $a, int $b) => $a + $b, $totals, $sum);
+        }
+
+        return ['rows' => $rows, 'totals' => $totals];
+    }
+
     /** Assets, liabilities and equity (funds and the result not yet closed) on a day. */
     public function balanceSheet(Carbon $day): ListTable
     {
         $rows = [];
         $sum = ['asset' => 0, 'liability' => 0, 'equity' => 0];
+        $balances = $this->balances->accounts($day);
+        $held = $this->balances->funds($day);
         foreach (['asset', 'liability'] as $type) {
             $rows[] = [(string) __('accounting.types.'.$type), ''];
-            foreach (Account::query()->where('type', $type)->orderBy('sort')->get() as $account) {
-                $balance = $this->balances->account($account, $day) * ($type === 'asset' ? 1 : -1);
-                if ($balance !== 0) {
-                    $rows[] = ['  '.$account->label(), Money::format($balance)];
-                    $sum[$type] += $balance;
-                }
-            }
+            $grouped = self::grouped($type, fn (Account $account) => [($balances[$account->id] ?? 0) * ($type === 'asset' ? 1 : -1)]);
+            array_push($rows, ...$grouped['rows']);
+            $sum[$type] = $grouped['totals'][0];
             $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.types.'.$type)]), Money::format($sum[$type])];
         }
         $rows[] = [(string) __('accounting.types.equity'), ''];
-        foreach (Fund::query()->orderByDesc('is_default')->orderBy('sort')->get() as $fund) {
-            $balance = $this->balances->fund($fund, $day);
-            if ($balance !== 0) {
-                $rows[] = ['  '.$fund->name, Money::format($balance)];
-                $sum['equity'] += $balance;
+        // The equity by its groups; the equity account of the funds shows the funds one by one.
+        $funds = Fund::query()->orderByDesc('is_default')->orderBy('sort')->get();
+        foreach (Chart::groups('equity') as $group) {
+            $lines = [];
+            $total = 0;
+            foreach ($group->accounts as $account) {
+                $parts = $account->system_key === 'funds' ? $funds->map(fn (Fund $f) => [$f->name, $held[$f->id] ?? 0])->all()
+                    : [[$account->label(), -($balances[$account->id] ?? 0)]];
+                foreach ($parts as [$label, $balance]) {
+                    if ($balance !== 0) {
+                        $lines[] = ['    '.$label, Money::format($balance)];
+                        $total += $balance;
+                    }
+                }
             }
-        }
-        // Other equity accounts (e.g. one typed in for an opening): everything but the funds account, which the funds show.
-        foreach (Account::query()->where('type', 'equity')->where(fn ($query) => $query->whereNull('system_key')->orWhere('system_key', '!=', 'funds'))->orderBy('sort')->get() as $account) {
-            $balance = -$this->balances->account($account, $day);
-            if ($balance !== 0) {
-                $rows[] = ['  '.$account->label(), Money::format($balance)];
-                $sum['equity'] += $balance;
+            if ($lines !== []) {
+                array_push($rows, ['  '.$group->name, ''], ...$lines);
+                $rows[] = ['  '.__('chart.overview.total_group', ['group' => $group->name]), Money::format($total)];
+                $sum['equity'] += $total;
             }
         }
         $open = $this->openResult($day);
@@ -77,25 +145,22 @@ class Reports
         return (int) $q->sum('credit_cents') - (int) $q->sum('debit_cents');
     }
 
-    /** Income and expenses per account in a period, optionally of one cost centre; internal allocations separate. */
+    /** Income and expenses per account in a period, by the groups of the chart, optionally of one cost centre. */
     public function incomeStatement(Period $period, ?CostCenter $center = null): ListTable
     {
         $rows = [];
         $total = 0;
+        $values = JournalLine::query()->when($center !== null, fn ($q) => $q->where('cost_center_id', $center?->id))
+            ->whereHas('entry', fn ($e) => $e->whereBetween('date', [$period->starts_on->toDateString(), $period->ends_on->toDateString()])->where('kind', '!=', 'closing'))
+            ->groupBy('account_id')->selectRaw('account_id, SUM(credit_cents) AS credit, SUM(debit_cents) AS debit')->get()
+            ->mapWithKeys(fn (JournalLine $l) => [$l->account_id => Chart::int($l->getAttribute('credit')) - Chart::int($l->getAttribute('debit'))]);
         foreach (['income', 'expense'] as $type) {
-            $sum = 0;
             $rows[] = [(string) __('accounting.types.'.$type), ''];
-            foreach (Account::query()->where('type', $type)->orderBy('sort')->get() as $account) {
-                $q = JournalLine::query()->where('account_id', $account->id)->when($center !== null, fn ($q) => $q->where('cost_center_id', $center?->id))
-                    ->whereHas('entry', fn ($e) => $e->whereBetween('date', [$period->starts_on->toDateString(), $period->ends_on->toDateString()])->where('kind', '!=', 'closing'));
-                $value = (int) $q->sum('credit_cents') - (int) $q->sum('debit_cents');
-                if ($value !== 0) {
-                    $rows[] = ['  '.$account->label(), Money::format($type === 'income' ? $value : -$value)];
-                    $sum += $value;
-                }
-            }
-            $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.types.'.$type)]), Money::format($type === 'income' ? $sum : -$sum)];
-            $total += $sum;
+            $grouped = self::grouped($type, fn (Account $account) => [($type === 'income' ? 1 : -1) * ($values[$account->id] ?? 0)]);
+            array_push($rows, ...$grouped['rows']);
+            $sum = $grouped['totals'][0];
+            $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.types.'.$type)]), Money::format($sum)];
+            $total += $type === 'income' ? $sum : -$sum;
         }
         $rows[] = [(string) __('accounting.reports.result'), Money::format($total)];
 
@@ -105,7 +170,7 @@ class Reports
 
     /**
      * Per cost centre: income, expenses, allocation, result, budget and difference. The budget is the planned result –
-     * the sum of the account budgets where the cost centre is planned per account (R41). While "Use budgets" is off (0.39)
+     * the sum of the account budgets of the cost centre. While "Use budgets" is off (0.39)
      * the columns budget and difference are left out, and so are cost centres that only have a budget.
      */
     public function costCenters(Period $period): ListTable
@@ -116,7 +181,7 @@ class Reports
         $withBudgets = Accounting::budgets();
         $budgets = $withBudgets ? $this->budgets->of($period) : [];
         $rows = [];
-        foreach (CostCenter::query()->orderBy('sort')->orderBy('name')->get() as $center) {
+        foreach (CostCenter::query()->orderBy('name')->get() as $center) {
             $in = $income[$center->id] ?? 0;
             $result = $without[$center->id] ?? 0;
             $allocation = ($withAllocation[$center->id] ?? 0) - $result;
@@ -134,11 +199,10 @@ class Reports
     }
 
     /**
-     * Budget and actual per account (R41): per cost centre the income and expense accounts with a budget or with bookings
+     * Budget and actual per account: per cost centre the income and expense accounts with a budget or with bookings
      * in the period – as the income statement shows them, income and costs positive, allocations included, the closing
      * left out –, their totals and the result. The difference is positive where it is better than planned (more income,
-     * fewer costs). A cost centre planned per account compares every account, one without a plan for it with 0; one with
-     * only a planned result compares the result.
+     * fewer costs). An account without a plan is compared with 0; a cost centre without any budget shows no plan.
      */
     public function budget(Period $period, ?CostCenter $only = null): ListTable
     {
@@ -148,8 +212,8 @@ class Reports
         foreach ($this->balances->resultLines($period) as $line) {
             $actual[$line['cost_center_id']][$line['account_id']] = $line['balance'];
         }
-        $accounts = Account::query()->whereIn('type', ['income', 'expense'])->orderBy('sort')->orderBy('name')->get();
-        $centers = CostCenter::query()->when($only !== null, fn ($query) => $query->whereKey($only?->id))->orderBy('sort')->orderBy('name')->get();
+        $groups = Chart::groups();
+        $centers = CostCenter::query()->when($only !== null, fn ($query) => $query->whereKey($only?->id))->orderBy('name')->get();
         // Without cost centres there is only the standard one: no heading of its own.
         $indent = Accounting::costCenters() ? '  ' : '';
         $rows = [];
@@ -167,15 +231,26 @@ class Reports
             $totals = ['income' => [0, 0], 'expense' => [0, 0]];
             foreach (['income', 'expense'] as $type) {
                 $lines = [];
-                foreach ($accounts->where('type', $type) as $account) {
-                    if (! isset($plan[$account->id]) && ! isset($booked[$account->id])) {
+                // By the groups of the chart, each with its totals.
+                foreach ($groups->where('type', $type) as $group) {
+                    $groupLines = [];
+                    $groupSum = [0, 0];
+                    foreach ($group->accounts as $account) {
+                        if (! isset($plan[$account->id]) && ! isset($booked[$account->id])) {
+                            continue;
+                        }
+                        $p = $plan[$account->id] ?? 0;
+                        $a = ($booked[$account->id] ?? 0) * ($type === 'income' ? 1 : -1); // credit minus debit: costs are negative
+                        $groupSum = [$groupSum[0] + $p, $groupSum[1] + $a];
+                        $groupLines[] = [$indent.'    '.$account->label(), $amount($p), Money::format($a), $amount($type === 'income' ? $a - $p : $p - $a)];
+                    }
+                    if ($groupLines === []) {
                         continue;
                     }
-                    $p = $plan[$account->id] ?? 0;
-                    $a = ($booked[$account->id] ?? 0) * ($type === 'income' ? 1 : -1); // credit minus debit: costs are negative
-                    $totals[$type][0] += $p;
-                    $totals[$type][1] += $a;
-                    $lines[] = [$indent.'  '.$account->label(), $amount($p), Money::format($a), $amount($type === 'income' ? $a - $p : $p - $a)];
+                    [$p, $a] = $groupSum;
+                    $totals[$type] = [$totals[$type][0] + $p, $totals[$type][1] + $a];
+                    array_push($lines, [$indent.'  '.$group->name, '', '', ''], ...$groupLines);
+                    $lines[] = [$indent.'  '.__('chart.overview.total_group', ['group' => $group->name]), $amount($p), Money::format($a), $amount($type === 'income' ? $a - $p : $p - $a)];
                 }
                 if ($lines === []) {
                     continue;
@@ -195,14 +270,15 @@ class Reports
         ]), $rows);
     }
 
-    /** Statement of funds (Fondsspiegel, E1i): opening, result, transfers, end – per fund. */
+    /** Statement of funds (Fondsspiegel): opening, result, transfers, end – per fund. */
     public function funds(Period $period): ListTable
     {
         $rows = [];
         $funds = Account::system('funds');
         $preview = $period->isClosed() ? null : collect(app(Closing::class)->preview($period)['funds']);
+        $before = $this->balances->funds($period->starts_on->copy()->subDay());
         foreach (Fund::query()->orderByDesc('is_default')->orderBy('sort')->get() as $fund) {
-            $opening = $this->balances->fund($fund, $period->starts_on->copy()->subDay());
+            $opening = $before[$fund->id] ?? 0;
             $lines = JournalLine::query()->where('account_id', $funds->id)->where('fund_id', $fund->id)
                 ->whereHas('entry', fn ($e) => $e->whereBetween('date', [$period->starts_on->toDateString(), $period->ends_on->toDateString()]))->with('entry')->get();
             $result = (int) $lines->filter(fn (JournalLine $l) => $l->entry?->kind === 'closing')->sum(fn (JournalLine $l) => $l->credit_cents - $l->debit_cents);
@@ -245,18 +321,18 @@ class Reports
     /**
      * What people and organisations owe (receivables) and what the organisation owes people (open expenses, credits), per person or organisation; what
      * it owes suppliers (payables), per supplier; and the payments that came in but are not assigned yet (unclear
-     * payments, R18), which belong to nobody yet.
+     * payments), which belong to nobody yet.
      */
     public function openItems(Carbon $day): ListTable
     {
         $rows = [];
-        foreach (['receivables' => 1, 'open_expenses' => -1, 'credits' => -1, 'advances' => 1, 'suspense' => -1] as $key => $sign) {
+        foreach (['receivables' => 1, 'open_expenses' => -1, 'credits' => -1, 'suspense' => -1] as $key => $sign) {
             $account = Account::query()->where('system_key', $key)->first();
             if ($account === null) {
                 continue;
             }
             if ($key === 'suspense') {
-                // Incoming payments not assigned yet (R18) and outgoing lines of the statement not matched yet (Q29), each on its own.
+                // Incoming payments not assigned yet and outgoing lines of the statement not matched yet, each on its own.
                 foreach (['not_assigned' => fn ($e) => $e->where('kind', '!=', BankReconciliation::UNCLEAR), 'not_matched_out' => fn ($e) => $e->where('kind', BankReconciliation::UNCLEAR)] as $label => $kind) {
                     // Sums first, then the difference: the columns are unsigned, "debit - credit" per line fails on MariaDB/MySQL
                     // as soon as one line is negative.
@@ -270,7 +346,7 @@ class Reports
 
                 continue;
             }
-            // Per person, and per organisation of the address book on the receivables and credits (V11).
+            // Per person, and per organisation of the address book on the receivables and credits.
             $perPerson = JournalLine::query()->where('account_id', $account->id)->whereHas('entry', fn ($e) => $e->whereDate('date', '<=', $day->toDateString()))
                 ->selectRaw('person_id, organisation_id, SUM(debit_cents) - SUM(credit_cents) AS balance')->groupBy('person_id', 'organisation_id')->with('person', 'organisation')->get();
             foreach ($perPerson as $row) {
@@ -293,43 +369,6 @@ class Reports
         }
 
         return new ListTable((string) __('accounting.reports.open_items', ['date' => $day->isoFormat('L')]), array_map(strval(...), [__('accounting.account'), __('organisations.person_or_organisation'), __('accounting.amount')]), $rows, confidential: true);
-    }
-
-    /**
-     * The advances open on a day (0.39): per advance handed out by then the person, the day, the purpose, the amount and what
-     * is open on that day – from the books (the advance, its receipts, returns and write-off up to the day), so the report of
-     * a past day stays the same. Oldest first, with the total; names are confidential.
-     */
-    public function advances(Carbon $day): ListTable
-    {
-        $account = Account::system('advances');
-        $date = $day->toDateString();
-        $advanceType = (new Advance)->getMorphClass();
-        $claimType = (new ExpenseClaim)->getMorphClass();
-        $claims = ExpenseClaim::query()->whereNotNull('advance_id')->pluck('advance_id', 'id')->map(fn ($id) => (int) $id)->all();
-        $open = [];
-        $lines = JournalLine::query()->where('journal_lines.account_id', $account->id)->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
-            ->whereDate('journal_entries.date', '<=', $date)->whereIn('journal_entries.source_type', [$advanceType, $claimType])
-            ->get(['journal_entries.source_type', 'journal_entries.source_id', 'journal_lines.debit_cents', 'journal_lines.credit_cents']);
-        foreach ($lines as $line) {
-            $source = (int) $line->getAttribute('source_id');
-            $advance = $line->getAttribute('source_type') === $advanceType ? $source : ($claims[$source] ?? null);
-            if ($advance !== null) {
-                $open[$advance] = ($open[$advance] ?? 0) + (int) $line->debit_cents - (int) $line->credit_cents;
-            }
-        }
-        $rows = [];
-        $total = 0;
-        foreach (Advance::query()->with('person')->whereIn('id', array_keys(array_filter($open)))->whereDate('paid_on', '<=', $date)->oldest('paid_on')->orderBy('id')->get() as $advance) {
-            $cents = $open[$advance->id];
-            $total += $cents;
-            $rows[] = [$advance->person->fullName(), $advance->paid_on->isoFormat('L'), (string) $advance->purpose, Money::format($advance->amount_cents), Money::format($cents)];
-        }
-        $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.reports.open')]), '', '', '', Money::format($total)];
-
-        return new ListTable((string) __('accounting.reports.advances', ['date' => $day->isoFormat('L')]), array_map(strval(...), [
-            __('accounting.reports.person'), __('accounting.reports.handed_out_on'), __('accounting.reports.purpose'), __('accounting.amount'), __('accounting.reports.open'),
-        ]), $rows, confidential: true);
     }
 
     /**

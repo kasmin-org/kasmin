@@ -5,7 +5,9 @@ namespace App\Filament\Resources\Events;
 use App\Filament\Resources\Events\Pages\CreateEvent;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\Pages\EventDivisions;
+use App\Filament\Resources\Events\Pages\EventListsPage;
 use App\Filament\Resources\Events\Pages\EventRecurrencePage;
+use App\Filament\Resources\Events\Pages\EventRegistrations;
 use App\Filament\Resources\Events\Pages\EventSchedule;
 use App\Filament\Resources\Events\Pages\ListEvents;
 use App\Filament\Resources\Events\Schemas\EventForm;
@@ -15,6 +17,8 @@ use App\Filament\Support\InArea;
 use App\Models\Event;
 use App\Support\Auth\Permissions;
 use BackedEnum;
+use Filament\Pages\Enums\SubNavigationPosition;
+use Filament\Resources\Pages\Page;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -32,20 +36,23 @@ class EventResource extends Resource
         return 'events';
     }
 
-    /** Finance roles open events for prices and reduced places; everything else is read-only for them. */
+    /**
+     * Finance roles open events for prices and reduced places; everything else is read-only for them. Who sees only the health data of events finds
+     * them in the list, to open their lists (EventListsPage).
+     */
     public static function canViewAny(): bool
     {
-        return Permissions::current('events') || Permissions::current('finance') || Permissions::restriction() !== [] || Permissions::currentCreatesEvents();
+        return Permissions::current('finance') || Permissions::restriction() !== [] || Permissions::restriction('health') !== [] || Permissions::currentCreatesEvents();
     }
 
-    /** With "Events: edit", or with the right "create own events" (V14): then with the person itself as organiser. */
+    /** With "Events: edit", or with the right "create own events": then with the person itself as organiser. */
     public static function canCreate(): bool
     {
         return Permissions::currentCreatesEvents();
     }
 
     /**
-     * Only the own events for roles that count for these (RO01).
+     * The events somebody may open: only the own ones for roles that count for these.
      *
      * @return Builder<Event>
      */
@@ -74,13 +81,13 @@ class EventResource extends Resource
             return false;
         }
 
-        // Who creates own events deletes the ones it organises while nobody is registered (V14).
+        // Who creates own events deletes the ones it organises while nobody is registered.
         return Permissions::current('events', 'edit') || (Permissions::currentCreatesEvents() && $record->organiser_id !== null && (int) $record->organiser_id === (int) auth()->id() && ! $record->participations()->exists());
     }
 
     protected static ?string $recordTitleAttribute = 'title';
 
-    /** Global search (AD10). */
+    /** Global search. */
     public static function getGloballySearchableAttributes(): array
     {
         return ['title', 'location'];
@@ -115,8 +122,21 @@ class EventResource extends Resource
         return [
             RelationManagers\ParticipationsRelationManager::class,
             RelationManagers\WaitlistRelationManager::class,
-            RelationManagers\FlatRatesRelationManager::class,
         ];
+    }
+
+    /** The pages of one event as tabs at the top – registrations, edit, schedule, groups, lists (and the dates of a recurrence). */
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
+
+    public static function getRecordSubNavigation(Page $page): array
+    {
+        $record = method_exists($page, 'getRecord') ? $page->getRecord() : null;
+        $pages = [EventRegistrations::class, EditEvent::class, EventSchedule::class, EventDivisions::class, EventListsPage::class];
+        if ($record instanceof Event && $record->getAttribute('recurrence_id') !== null) {
+            $pages[] = EventRecurrencePage::class;
+        }
+
+        return $page->generateNavigationItems($pages);
     }
 
     public static function getPages(): array
@@ -125,8 +145,10 @@ class EventResource extends Resource
             'index' => ListEvents::route('/'),
             'create' => CreateEvent::route('/create'),
             'edit' => EditEvent::route('/{record}/edit'),
+            'registrations' => EventRegistrations::route('/{record}/registrations'),
             'schedule' => EventSchedule::route('/{record}/schedule'),
             'groups' => EventDivisions::route('/{record}/groups'),
+            'lists' => EventListsPage::route('/{record}/lists'),
             'recurrence' => EventRecurrencePage::route('/{record}/recurrence'),
         ];
     }

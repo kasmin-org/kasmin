@@ -9,19 +9,40 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * The categories of the audit log (Q6): every entry has exactly one, derived from its action when it is written and
- * stored with it. The permission "Audit log" of a role counts for all categories or for the ones chosen; entries of other
- * categories are not shown – in the admin interface, its exports and REST/MCP.
+ * The categories of the audit log: every entry has exactly one, derived from its action when it is written and
+ * stored with it. The permission "Audit log" of a role counts for the categories of the areas the role may see (who sees
+ * the finance sees the log of the finance); entries of other categories are not shown – in the admin interface, its exports
+ * and REST/MCP.
  *
- * Everything about the categories is in this class, so that the list is easy to change: the keys in their order, which
- * category an action has (exact actions first, then the part before the first dot, then the model of the automatic
- * entries "Model.created/updated/deleted"), and the two refinements below. A test makes sure that every action written
- * anywhere in the code has a category here. An action that is unknown (e.g. of an older version) counts as "system".
+ * Everything about the categories is in this class, so that the list is easy to change: the keys in their order, the
+ * area of the permissions each belongs to, which category an action has (exact actions first, then the part before the
+ * first dot, then the model of the automatic entries "Model.created/updated/deleted"), and the two refinements below. A test
+ * makes sure that every action written anywhere in the code has a category here. An action that is unknown counts as
+ * "system".
  */
 final class AuditCategories
 {
     /** The categories in their order (shown 1–10). */
-    public const array CATEGORIES = ['security', 'people', 'events', 'forms', 'safety', 'finance', 'mail', 'automations', 'privacy', 'system'];
+    public const array CATEGORIES = ['security', 'people', 'events', 'forms', 'health', 'finance', 'mail', 'automations', 'privacy', 'system'];
+
+    /**
+     * The area of the permissions (Permissions::AREAS) whose log each category is. Logins, roles and API tokens go with the
+     * settings, like the rest of the system.
+     */
+    public const array AREA = [
+        'security' => 'settings', 'people' => 'people', 'events' => 'events', 'forms' => 'forms', 'health' => 'health', 'finance' => 'finance',
+        'mail' => 'mailings', 'automations' => 'automations', 'privacy' => 'privacy', 'system' => 'settings',
+    ];
+
+    /**
+     * The scope an API token needs, in addition to audit:read, to read the log of each category – the read scope of its area,
+     * as a role sees the log of the areas it may see. Logins, roles, tokens and the system go with the settings
+     * (settings:write); forms are read with people:read over the API.
+     */
+    public const array SCOPE = [
+        'security' => 'settings:write', 'people' => 'people:read', 'events' => 'events:read', 'forms' => 'people:read', 'health' => 'health:read',
+        'finance' => 'finance:read', 'mail' => 'mail:read', 'automations' => 'automations:read', 'privacy' => 'people:read', 'system' => 'settings:write',
+    ];
 
     /** Category of an action that is not known. */
     public const string FALLBACK = 'system';
@@ -30,20 +51,19 @@ final class AuditCategories
     private const array ACTIONS = [
         'logout' => 'security',
         'system.key_downloaded' => 'security', 'system.key_shown' => 'security',
-        // Reading and changing safety data: the views of forms and lists are only logged for those with confidential data.
-        'form.viewed' => 'safety', 'list.viewed' => 'safety', 'camp_folder.exported' => 'safety',
-        'person.emergency_contacts_changed' => 'safety', 'person.emergency_contacts_viewed' => 'safety', 'person.emergency_order' => 'safety',
+        // Reading and changing health data: the views of forms and lists are only logged for those with confidential data.
+        'form.viewed' => 'health', 'list.viewed' => 'health', 'event_folder.exported' => 'health',
+        'person.emergency_contacts_changed' => 'health', 'person.emergency_contacts_viewed' => 'health', 'person.emergency_order' => 'health',
     ];
 
     /** The part of the action before the first dot. */
     private const array PREFIXES = [
-        'login' => 'security', 'two_factor' => 'security', 'reconfirm' => 'security', 'api' => 'security', 'address' => 'security',
-        'child_login' => 'security', 'role' => 'security', 'portal' => 'security', 'calendar' => 'security',
+        'login' => 'security', 'reconfirm' => 'security', 'api' => 'security', 'address' => 'security',
+        'child_login' => 'security', 'role' => 'security', 'portal' => 'security',
         'person' => 'people', 'guardian' => 'people', 'guardianship' => 'people', 'group' => 'people', 'membership' => 'people',
         'import' => 'people', 'payer' => 'people',
         'event' => 'events', 'participation' => 'events', 'registration' => 'events', 'waitlist' => 'events', 'list' => 'events', 'statistics' => 'events',
         'form' => 'forms', 'public_form' => 'forms',
-        'safety_sheet' => 'safety',
         'accounting' => 'finance', 'bank_line' => 'finance', 'cost_center' => 'finance', 'deferral' => 'finance', 'expense_claim' => 'finance',
         'expense_claims' => 'finance', 'fixed_asset' => 'finance', 'invoice' => 'finance', 'invoice_archive' => 'finance', 'journal' => 'finance',
         'payment' => 'finance', 'period' => 'finance', 'refund' => 'finance', 'supplier_invoice' => 'finance', 'supplier_invoices' => 'finance',
@@ -51,38 +71,38 @@ final class AuditCategories
         'mail' => 'mail', 'newsletter' => 'mail', 'letters' => 'mail', 'labels' => 'people',
         'automation' => 'automations',
         'privacy' => 'privacy',
-        'settings' => 'system', 'system' => 'system', 'backup' => 'system', 'config' => 'system', 'table' => 'system',
+        'settings' => 'system', 'system' => 'system', 'backup' => 'system', 'table' => 'system',
     ];
 
     /** Models whose changes are logged by themselves (Auditable: "Invoice.created", "Invoice.updated", "Invoice.deleted"). */
     private const array MODELS = [
-        'Role' => 'security', 'RoleAssignment' => 'security', 'GroupRoleAssignment' => 'security', 'User' => 'security', // User: logins up to 0.33
+        'Role' => 'security', 'RoleAssignment' => 'security',
         'Person' => 'people', 'ContactPoint' => 'people', 'Membership' => 'people', 'MembershipType' => 'people', 'Group' => 'people',
         'GroupWaitlistEntry' => 'people', 'PersonField' => 'people', 'PersonFieldSection' => 'people',
         'Event' => 'events', 'EventSeries' => 'events', 'EventRole' => 'events', 'EventPrice' => 'events', 'EventInstallment' => 'events',
-        'EventDocument' => 'events', 'EventTemplate' => 'events', 'RegistrationRound' => 'events', 'Participation' => 'events', 'EventRecurrence' => 'events',
+        'EventDocument' => 'events', 'EventTemplate' => 'events', 'Participation' => 'events', 'EventRecurrence' => 'events', 'OwnList' => 'events',
         'Form' => 'forms', 'FormField' => 'forms', 'PublicForm' => 'forms',
-        'EmergencyContact' => 'safety',
-        'Invoice' => 'finance', 'Payment' => 'finance', 'Refund' => 'finance', 'Account' => 'finance', 'Budget' => 'finance', 'CostCenter' => 'finance',
-        'AllocationRule' => 'finance', 'Fund' => 'finance', 'Period' => 'finance', 'Advance' => 'finance', 'ExpenseClaim' => 'finance',
+        'EmergencyContact' => 'health',
+        'Invoice' => 'finance', 'Payment' => 'finance', 'Refund' => 'finance', 'Account' => 'finance', 'AccountGroup' => 'finance', 'Budget' => 'finance', 'CostCenter' => 'finance',
+        'AllocationRule' => 'finance', 'Fund' => 'finance', 'Period' => 'finance', 'ExpenseClaim' => 'finance',
         'FixedAsset' => 'finance', 'Supplier' => 'finance', 'Organisation' => 'finance', 'SupplierInvoice' => 'finance', 'SupplierPayment' => 'finance',
-        'OutgoingPayment' => 'finance', 'EventFlatRate' => 'finance',
-        'MailAccount' => 'mail', 'MailTemplate' => 'mail', 'Mailing' => 'mail', 'SenderProfile' => 'mail',
+        'OutgoingPayment' => 'finance', 'DocumentTemplate' => 'finance', // Templates of invoices and letters
+        'MailTemplate' => 'mail', 'Mailing' => 'mail',
         'Automation' => 'automations',
         'Consent' => 'privacy',
-        'Webhook' => 'system',
+        'Webhook' => 'system', 'MailAccount' => 'system', // the mail account (with its sender) belong to the settings
     ];
 
     /**
-     * Actions that are about safety data when their entry says so ('confidential' => true in the details): saving a form
-     * with confidential fields (the safety sheet), sending its summary, exporting a list with health data.
+     * Actions that are about health data when their entry says so ('confidential' => true in the details): saving a form
+     * with confidential fields (the health form), reminding of it, exporting a list with health data.
      */
-    public const array CONFIDENTIAL = ['form.saved', 'form.saved_by_api', 'form.confirmed_unchanged', 'form.summary_sent', 'list.exported'];
+    public const array CONFIDENTIAL = ['form.saved', 'form.saved_by_api', 'form.confirmed_unchanged', 'form.reminded', 'list.exported'];
 
     /** An export of a table of the admin interface belongs to the area of its page (details: 'area'). */
     private const array AREAS = [
-        'people' => 'people', 'events' => 'events', 'forms' => 'forms', 'finance' => 'finance', 'mailings' => 'mail', 'mail_settings' => 'mail',
-        'automations' => 'automations', 'settings' => 'system', 'privacy' => 'privacy', 'safety' => 'safety', 'audit' => 'system',
+        'people' => 'people', 'events' => 'events', 'forms' => 'forms', 'finance' => 'finance', 'mailings' => 'mail',
+        'automations' => 'automations', 'settings' => 'system', 'privacy' => 'privacy', 'health' => 'health', 'audit' => 'system',
     ];
 
     /**
@@ -93,7 +113,7 @@ final class AuditCategories
     public static function of(string $action, ?array $meta = null): string
     {
         if (($meta['confidential'] ?? false) === true && in_array($action, self::CONFIDENTIAL, true)) {
-            return 'safety';
+            return 'health';
         }
         if ($action === 'table.exported' && is_string($meta['area'] ?? null) && isset(self::AREAS[$meta['area']])) {
             return self::AREAS[$meta['area']];
@@ -116,29 +136,6 @@ final class AuditCategories
         return self::PREFIXES[$parts[0]] ?? null;
     }
 
-    /**
-     * Actions of each category, for the backfill of the migration: category => exact actions and prefixes ("login.").
-     *
-     * @return array<string, list<string>>
-     */
-    public static function patterns(): array
-    {
-        $patterns = [];
-        foreach (self::PREFIXES as $prefix => $category) {
-            $patterns[$category][] = $prefix.'.';
-        }
-        foreach (self::MODELS as $model => $category) {
-            foreach (['created', 'updated', 'deleted'] as $event) {
-                $patterns[$category][] = $model.'.'.$event;
-            }
-        }
-        foreach (self::ACTIONS as $action => $category) {
-            $patterns[$category][] = $action;
-        }
-
-        return $patterns;
-    }
-
     /** @return array<string, string> key => label, in their order */
     public static function options(): array
     {
@@ -156,10 +153,31 @@ final class AuditCategories
     }
 
     /**
-     * The categories a person sees in the audit log: null = all (administrators, and every role whose permission counts
-     * for all), else the ones its roles with the permission choose together; empty when none.
+     * The categories the permission "Audit log" of a role counts for: null = all (administrators), else those of the areas
+     * the role may see; none without the permission. A role for the own events only reads the log of the registrations of
+     * its events (the timeline of a person), so only "events".
      *
-     * With $ownEvents the roles for the own events count as well (P40): for entries the caller has already limited to the
+     * @return list<string>|null
+     */
+    public static function ofRole(Role $role): ?array
+    {
+        if ($role->key === 'administrator') {
+            return null;
+        }
+        $permissions = Permissions::ofRole($role);
+        if (! in_array($permissions['audit'] ?? null, ['view', 'edit'], true)) {
+            return [];
+        }
+        $categories = array_values(array_filter(self::CATEGORIES, fn (string $category) => in_array($permissions[self::AREA[$category]] ?? null, ['view', 'edit'], true)));
+
+        return $role->ownEventsOnly() ? array_values(array_intersect($categories, ['events'])) : $categories;
+    }
+
+    /**
+     * The categories a person sees in the audit log: null = all (administrators), else those its roles with the
+     * permission count for together; empty when none.
+     *
+     * With $ownEvents the roles for the own events count as well: for entries the caller has already limited to the
      * own events of the person, e.g. the registrations in the timeline of a person page.
      *
      * @return list<string>|null
@@ -172,10 +190,10 @@ final class AuditCategories
         $chosen = [];
         foreach (Role::query()->whereIn('key', $person->activeRoleKeys())->get() as $role) {
             // As Permissions::allows: a role that counts for the own events only does not open the audit log.
-            if (($role->ownEventsOnly() && ! $ownEvents) || ! in_array(Permissions::ofRole($role)['audit'] ?? null, ['view', 'edit'], true)) {
+            if ($role->ownEventsOnly() && ! $ownEvents) {
                 continue;
             }
-            $categories = $role->auditCategories();
+            $categories = self::ofRole($role);
             if ($categories === null) {
                 return null;
             }
@@ -183,6 +201,17 @@ final class AuditCategories
         }
 
         return array_values(array_intersect(self::CATEGORIES, $chosen));
+    }
+
+    /**
+     * The categories an API token reads: those whose scope (SCOPE) it has; health only while the token may read health data.
+     *
+     * @param  callable(string): bool  $allows  whether the token has a scope (ApiContext::allows)
+     * @return list<string>
+     */
+    public static function forScopes(callable $allows): array
+    {
+        return array_values(array_filter(self::CATEGORIES, fn (string $category): bool => $allows(self::SCOPE[$category])));
     }
 
     /**
@@ -204,16 +233,5 @@ final class AuditCategories
         }
 
         return $categories === [] ? $query->whereRaw('1 = 0') : $query->whereIn($query->qualifyColumn('category'), $categories);
-    }
-
-    /**
-     * The categories a role chooses for its permission "Audit log", from the form or a migration: null = all.
-     *
-     * @param  array<array-key, mixed>|null  $chosen
-     * @return list<string>|null
-     */
-    public static function clean(?array $chosen): ?array
-    {
-        return $chosen === null ? null : array_values(array_intersect(self::CATEGORIES, array_map(strval(...), $chosen)));
     }
 }

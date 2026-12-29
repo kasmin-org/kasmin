@@ -36,7 +36,12 @@ class CreateMailing extends ApiTool
             'groups' => $schema->array()->description('group ids'),
             'people' => $schema->array()->description('person ids'),
             'statuses' => $schema->array()->description('participation statuses'),
+            'documents' => $schema->array()->items($schema->integer())->description('documents of events to attach (ids from list_event_documents)'),
             'routing' => $schema->string()->description('guardians, person or both'),
+            'by_email' => $schema->boolean()->description('way e-mail (default true)'),
+            'by_post' => $schema->boolean()->description('way post (default true): letters on To print; both on: a mail, else a letter; only post: a letter to everybody with a complete postal address. At least one way; a newsletter only by e-mail'),
+            'one_per_family' => $schema->boolean()->description('siblings in one mail (default true): legal guardians with several children among the recipients get one mail; false: one per child'),
+            'scheduled_at' => $schema->string()->description('send from, ISO 8601; without offset in the time zone of the settings'),
             'newsletter' => $schema->boolean()->description('a newsletter: only to subscribed people (needs the newsletter switched on)'),
         ];
     }

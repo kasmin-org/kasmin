@@ -11,7 +11,7 @@ use Tests\TestCase;
 use ZipArchive;
 
 /**
- * Package 02f "simple install" of the set-up script installer/kasmin-setup.php: upload it into the empty folder of the domain,
+ * The "simple install" of the set-up script installer/kasmin-setup.php: upload it into the empty folder of the domain,
  * open it there, done. Without the access code only in the first 60 minutes after the upload and with a local database; Kasmin
  * is unpacked into the folder of the script, which deletes itself and hands the one-time token over to /install.
  */
@@ -31,7 +31,7 @@ class SimpleInstallTest extends TestCase
         'w0123.webhost.example' => ['198.51.100.20'],
         'w0123.webhost.example.both' => ['198.51.100.20', '2001:db8::77'],
         'webserver.local' => ['198.51.100.20'],
-        'camp.example.org' => ['198.51.100.20', '2001:db8::77'],
+        'club.example.org' => ['198.51.100.20', '2001:db8::77'],
         'evil.example' => ['203.0.113.66'],
         'evil-mixed.example' => ['198.51.100.20', '203.0.113.66'],
     ];
@@ -152,7 +152,7 @@ class SimpleInstallTest extends TestCase
 
     public function test_a_semicolon_cannot_add_a_host_to_the_connection(): void
     {
-        // Review after 0.52: PDO takes the last "host=" of its DSN. A local host with "kasmin;host=203.0.113.66" as the name of the
+        // PDO takes the last "host=" of its DSN. A local host with "kasmin;host=203.0.113.66" as the name of the
         // database (or a socket path with ";host=…", which counts as local) connected to 203.0.113.66 – without the access code.
         $base = ['port' => '3306', 'user' => 'kasmin', 'password' => 'pw'];
         $socket = '/var/run/mysqld/mysqld.sock;host=203.0.113.66;port=3306';
@@ -172,17 +172,17 @@ class SimpleInstallTest extends TestCase
     public function test_the_own_addresses_of_the_web_server(): void
     {
         $resolve = self::resolve(...);
-        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20'], $resolve, 'unknown.host'));
-        $this->assertSame(['198.51.100.20'], \ks_own_addresses([], $resolve, 'webserver.local'), 'the name of the computer');
-        $this->assertSame(['10.1.1.1', '198.51.100.20'], \ks_own_addresses(['LOCAL_ADDR' => '10.1.1.1'], $resolve, 'webserver.local'));
-        // The Host header proves nothing (review before 0.52): whoever calls the page chooses it, also a name of their own.
-        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'Camp.Example.org:443'], $resolve, ''));
-        $this->assertSame([], \ks_own_addresses(['HTTP_HOST' => 'camp.example.org'], $resolve, ''), 'without an address of the server itself, the Host header proves nothing');
-        $this->assertSame(['2001:db8::77'], \ks_own_addresses(['SERVER_ADDR' => '2001:0DB8:0:0::77'], $resolve, ''), 'one spelling of IPv6');
+        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20'], $resolve, 'unknown.host', fn () => []));
+        $this->assertSame(['198.51.100.20'], \ks_own_addresses([], $resolve, 'webserver.local', fn () => []), 'the name of the computer');
+        $this->assertSame(['10.1.1.1', '198.51.100.20'], \ks_own_addresses(['LOCAL_ADDR' => '10.1.1.1'], $resolve, 'webserver.local', fn () => []));
+        // The Host header proves nothing: whoever calls the page chooses it, also a name of their own.
+        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'Club.Example.org:443'], $resolve, '', fn () => []));
+        $this->assertSame([], \ks_own_addresses(['HTTP_HOST' => 'club.example.org'], $resolve, '', fn () => []), 'without an address of the server itself, the Host header proves nothing');
+        $this->assertSame(['2001:db8::77'], \ks_own_addresses(['SERVER_ADDR' => '2001:0DB8:0:0::77'], $resolve, '', fn () => []), 'one spelling of IPv6');
 
         // The attack: a name of the caller that leads to this server AND to their database, sent as Host header to a server that
         // answers for any host name (a VPS, a default virtual host). Their database must never count as an address of this server.
-        $own = \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'evil-mixed.example'], $resolve, '');
+        $own = \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'evil-mixed.example'], $resolve, '', fn () => []);
         $this->assertSame(['198.51.100.20'], $own);
         $this->assertFalse(\ks_database_locality('203.0.113.66', $own, $resolve)['local']);
         $this->assertFalse(\ks_database_locality('evil-mixed.example', $own, $resolve)['local']);
@@ -247,7 +247,7 @@ class SimpleInstallTest extends TestCase
     }
 
     /**
-     * Review after 0.52: an old .htaccess that delivers existing files as they are (left over from a CMS) came before Kasmin's rules
+     * An old .htaccess that delivers existing files as they are (left over from a CMS) came before Kasmin's rules
      * and delivered .env and the logs (checked with Apache: 200 with the content of .env). Kasmin's rules come first now, and the
      * rewrite lines of the old file are comments – also "RewriteEngine Off" and "RewriteBase", which would switch Kasmin's off.
      */
@@ -307,7 +307,7 @@ class SimpleInstallTest extends TestCase
         touch($target.'/.kasmin-setup-0123456789abcdef', time() - 3600);
         try {
             \ks_install('https://example.org/never.zip', 'x', $target, ['driver' => 'mariadb', 'host' => '127.0.0.1', 'port' => '1', 'name' => 'kasmin', 'user' => 'kasmin', 'password' => 'pw'],
-                'https://camp.example.org', null, true, ['kasmin-setup.php']);
+                'https://club.example.org', ['kasmin-setup.php']);
             $this->fail('installed without a database');
         } catch (\Throwable) {
             // expected: no database on port 1
@@ -326,42 +326,59 @@ class SimpleInstallTest extends TestCase
         $this->assertSame([], \ks_cleanup($this->dir, $this->dir.'/kasmin-setup.php'), 'nothing left, nothing to report');
 
         $token = str_repeat('ab', 16);
-        $form = \ks_handover_form('https://camp.example.org/', $token, 'en');
-        $this->assertStringContainsString('<form method="post" action="https://camp.example.org/install/handover" id="handover">', $form);
+        $form = \ks_handover_form('https://club.example.org/', $token, 'en');
+        $this->assertStringContainsString('<form method="post" action="https://club.example.org/install/handover" id="handover">', $form);
         $this->assertStringContainsString('<input type="hidden" name="token" value="'.$token.'">', $form);
         $this->assertSame(1, substr_count($form, $token), 'the token only in the body of the request, never in an address');
         $this->assertStringContainsString('name="lang" value="en"', $form);
-        $this->assertStringContainsString('document.getElementById("handover").submit();', $form, 'sent at once');
-        $this->assertStringContainsString('<button type="submit">Continue to the installation</button>', $form, 'and without JavaScript by the button');
-        $this->assertStringContainsString('Weiter zur Installation', \ks_handover_form('https://camp.example.org', $token, 'de'));
-        $this->assertStringContainsString('&quot;', \ks_handover_form('https://camp.example.org/"x', $token, 'de'), 'escaped');
+        $this->assertStringContainsString('document.getElementById("handover").submit();', $form, 'sent by itself after the countdown');
+        $this->assertStringContainsString('<button type="submit">Continue</button>', $form, 'at once by the button, also without JavaScript');
+        // A visible countdown; screen readers hear it once, not every second.
+        $german = \ks_handover_form('https://club.example.org', $token, 'de');
+        $this->assertStringContainsString('<p id="countdown" aria-hidden="true" data-seconds="5" data-many="Weiter zu Schritt 4 in :seconds Sekunden …"', $german);
+        $this->assertStringContainsString('role="status" data-text="Die Seite geht in 5 Sekunden von selbst weiter zu Schritt 4.', $german);
+        $this->assertStringContainsString('<button type="submit">Weiter</button>', $german);
+        $this->assertStringContainsString('&quot;', \ks_handover_form('https://club.example.org/"x', $token, 'de'), 'escaped');
     }
 
     public function test_the_web_page_installs_into_its_folder_checks_the_database_first_and_cleans_up(): void
     {
         $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
         $web = substr($script, (int) strpos($script, '// Web'));
-        $this->assertStringContainsString('$target = __DIR__;', $web);
+        $this->assertStringContainsString('$target = $packaged ? (string) KASMIN_SETUP_TARGET : __DIR__;', $web);
         $this->assertStringNotContainsString("\$_POST['target']", $web, 'no other target folder in the browser');
         $this->assertStringNotContainsString('install?token=', $web, 'the token is never shown or put into an address');
         $this->assertStringContainsString('<meta name="referrer" content="no-referrer">', $web);
-        // The database is checked before anything else of the installation, also before the list of GitHub is used.
+        // Step 2 checks the database ("Check and continue"); step 3 – the list of GitHub, the download – only after it.
         $locality = (int) strpos($web, 'ks_database_locality($db[\'host\'], ks_own_addresses($_SERVER))');
         $this->assertGreaterThan(0, $locality);
-        // 5B: without the code the database answers before the list of GitHub is loaded and used.
-        $tested = (int) strpos($web, 'ks_test_database($db, $address);');
-        // 86B: counted (and refused when used up) before the database is asked.
-        $this->assertLessThan($tested, (int) strpos($web, '$until = ks_database_test_allowed(__DIR__, ks_client_address($_SERVER, __DIR__), $accessCode);'));
-        $loaded = (int) strpos($web, '[$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang, $accessCode, null, null, true);');
+        $tested = (int) strpos($web, '$server = ks_test_database($db, $address);');
+        // Counted (and refused when used up) before the database is asked.
+        $this->assertLessThan($tested, (int) strpos($web, '$until = ks_database_test_allowed($dir, ks_client_address($_SERVER, $dir), $accessCode);'));
         $this->assertGreaterThan($locality, $tested);
+        $loaded = (int) strpos($web, '[$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang, $accessCode, null, null, $databaseChecked);');
         $this->assertGreaterThan($tested, $loaded);
-        $this->assertLessThan((int) strpos($web, 'ks_pick_release(ks_release_list($development, null, $githubReleases), $tag)'), $loaded);
-        $this->assertLessThan((int) strpos($web, 'ks_install('), $locality);
+        $this->assertLessThan((int) strpos($web, '$job = ks_job_new('), $loaded);
         $this->assertStringContainsString('$locality = $unlocked ? null :', $web);
-        // Package 10: the signature of the release follows the address.
-        $this->assertStringContainsString("ks_install(\$release['zip'], \$release['sha'], \$target, \$db, \$appUrl, \$mail, \$mailTest === 'passed', [basename(__FILE__)], \$address,\n                \$release['sig'], ", $web);
         $this->assertStringContainsString("\$address = \$locality !== null && \$locality['kind'] === 'name' ? (string) array_key_first(\$locality['addresses']) : null;", $web);
-        $this->assertMatchesRegularExpression('/ks_install\(.*?\$left = ks_cleanup\(__DIR__, __FILE__\);\s*\$handover = ks_handover_form\(\$appUrl, \$token, \$lang\);\s*\$_SESSION = \[\];\s*session_destroy\(\);/s', $web);
+        // Step 3 only for the browser that checked the database (its state file), and only after it answered.
+        $this->assertStringContainsString("if (! \$databaseChecked || ! \$owned) {\n            throw new RuntimeException(ks_t('steps.locked', \$lang));", $web);
+        // The signature of the release follows the package into the job.
+        $this->assertStringContainsString("['zip' => \$release['zip'], 'sha' => \$release['sha'], 'sig' => \$release['sig'],", $web);
+        // At the end: the files moved, .env with the token, the script and its files deleted, the token handed over in a POST.
+        $this->assertMatchesRegularExpression('/ks_move_unpacked\(\$job\[\'work\'\]\.\'\/unpack\', \$target\);.*?\$token = ks_write_env\(\$target, \$state\[\'db\'\], \(string\) \$state\[\'app_url\'\], true\);.*?\$left = ks_cleanup\(.*?ks_handover_form\(/s', $web);
+        $this->assertMatchesRegularExpression('/if \(\$result\[\'phase\'\] === \'done\'\) \{.*?\$_SESSION = \[\];\s*session_destroy\(\);/s', $web);
+    }
+
+    public function test_the_version_step_is_short_and_offers_the_development_versions_below_the_list(): void
+    {
+        $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
+        $this->assertLessThan((int) strpos($script, 'id="dev" name="development"'), (int) strpos($script, '<select id="release"'));
+        foreach (['de', 'en'] as $lang) {
+            $explain = \ks_t('step3.explain', $lang);
+            $this->assertLessThan(90, mb_strlen($explain), 'one short sentence; the rest is in the guide');
+            $this->assertStringNotContainsString('.env', $explain);
+        }
     }
 
     public function test_the_page_warns_about_a_subfolder_and_servers_that_ignore_htaccess(): void
@@ -382,7 +399,7 @@ class SimpleInstallTest extends TestCase
     public function test_a_unix_socket_is_written_as_db_socket(): void
     {
         copy(base_path('.env.example'), $this->dir.'/.env.example');
-        \ks_write_env($this->dir, ['driver' => 'mariadb', 'host' => '/var/run/mysqld/mysqld.sock', 'port' => '3306', 'name' => 'kasmin', 'user' => 'kasmin', 'password' => 'pw'], 'https://camp.example.org');
+        \ks_write_env($this->dir, ['driver' => 'mariadb', 'host' => '/var/run/mysqld/mysqld.sock', 'port' => '3306', 'name' => 'kasmin', 'user' => 'kasmin', 'password' => 'pw'], 'https://club.example.org');
         $env = (string) file_get_contents($this->dir.'/.env');
         $this->assertStringContainsString("\nDB_HOST=localhost\n", $env);
         $this->assertMatchesRegularExpression('#^DB_SOCKET=/var/run/mysqld/mysqld\.sock$#m', $env);
@@ -391,7 +408,7 @@ class SimpleInstallTest extends TestCase
 
     public function test_within_the_60_minutes_github_is_asked_only_after_the_database_answered(): void
     {
-        // 5B: the session remembers a database that answered for the rest of the 60 minutes – then, and only then, the list.
+        // The session remembers a database that answered for the rest of the 60 minutes – then, and only then, the list.
         $now = 1_800_000_000;
         $session = [];
         $this->assertFalse(\ks_database_checked($session, $now));
@@ -425,61 +442,52 @@ class SimpleInstallTest extends TestCase
     }
 
     /**
-     * The page in the 60 minutes after the upload (5B), served by the development server of PHP: it offers "Newest version"
-     * without asking GitHub, and a database that does not answer is refused before GitHub is asked (this test has no access
-     * to GitHub: a request would show "GitHub is not reachable").
+     * The page in the 60 minutes after the upload, served by the development server of PHP – in steps. Step 1 shows the
+     * requirements and the disclaimer, step 2 the database; a database that does not answer is refused before GitHub is asked
+     * (this test has no access to GitHub: a request would show "GitHub is not reachable"), and step 3 cannot be opened.
      */
     public function test_the_page_checks_the_database_before_it_asks_github(): void
     {
         $site = $this->dir.'/site';
         File::ensureDirectoryExists($site);
-        copy(base_path('installer/kasmin-setup.php'), $site.'/kasmin-setup.php');
-        $port = random_int(20000, 60000);
-        $server = new Process([PHP_BINARY, '-S', '127.0.0.1:'.$port, '-t', $site]);
-        $server->start();
+        self::build($site.'/kasmin-setup.php'); // the script of a release, with its texts built in
+        [$server, $port] = $this->serve($site);
         try {
-            $url = 'http://127.0.0.1:'.$port.'/kasmin-setup.php?lang=en';
-            $page = '';
-            $headers = [];
-            for ($i = 0; $i < 150 && $page === ''; $i++) { // up to 15 s: slow CI runners start the server late
-                Sleep::usleep(100_000);
-                // The headers from the meta data of the stream: $http_response_header is deprecated since PHP 8.5.
-                $stream = @fopen($url, 'r');
-                if ($stream !== false) {
-                    $page = (string) stream_get_contents($stream);
-                    $headers = array_filter((array) (stream_get_meta_data($stream)['wrapper_data'] ?? []), is_string(...));
-                    fclose($stream);
-                }
-            }
-            $this->assertStringContainsString('data-newest', $page);
-            $this->assertStringContainsString('data-releases-after-database', $page);
-            $this->assertStringContainsString('name="db_host"', $page);
-            $this->assertStringNotContainsString('GitHub is not reachable', $page);
-            $cookie = '';
-            foreach ($headers as $header) {
-                if (preg_match('/^Set-Cookie:\s*(kasmin_setup=[^;]+)/i', $header, $m) === 1) {
-                    $cookie = $m[1];
-                }
-            }
+            $url = 'http://127.0.0.1:'.$port.'/kasmin-setup.php';
+            [$page, $cookie] = $this->open($url.'?lang=en');
+            $this->assertStringContainsString('data-requirements', $page, $this->serverOutput($server));
+            $this->assertStringContainsString('data-disclaimer', $page, 'N2: the disclaimer in the very first installer');
+            $this->assertStringNotContainsString('name="db_host"', $page, 'step 2 comes after step 1');
             $this->assertNotSame('', $cookie);
             $this->assertSame(1, preg_match('/name="csrf" value="([0-9a-f]+)"/', $page, $csrf));
+            $send = fn (array $fields, string $query = '?step=1'): string => (string) @file_get_contents($url.$query, false, stream_context_create(['http' => ['method' => 'POST', 'ignore_errors' => true,
+                'header' => "Content-Type: application/x-www-form-urlencoded\r\nCookie: {$cookie}\r\n", 'content' => http_build_query(['csrf' => $csrf[1] ?? '', 'action' => 'next', ...$fields])]]));
+            $get = fn (string $query): string => (string) @file_get_contents($url.$query, false, stream_context_create(['http' => ['header' => "Cookie: {$cookie}\r\n"]]));
 
-            $post = http_build_query(['csrf' => $csrf[1] ?? '', 'step' => 'install', 'release' => '', 'db_driver' => 'mariadb', 'db_host' => '127.0.0.1', 'db_port' => '1',
-                'db_name' => 'kasmin', 'db_user' => 'kasmin', 'db_password' => 'wrong', 'app_url' => 'https://camp.example.org']);
-            $answer = (string) @file_get_contents($url, false, stream_context_create(['http' => ['method' => 'POST', 'ignore_errors' => true,
-                'header' => "Content-Type: application/x-www-form-urlencoded\r\nCookie: {$cookie}\r\n", 'content' => $post]]));
+            $this->assertStringNotContainsString('name="db_host"', $get('?step=2'), 'a step that is not unlocked cannot be opened');
+            $this->assertStringContainsString('Please confirm the disclaimer', $send(['step' => '1', 'server_configured' => '1']));
+            $send(['step' => '1', 'server_configured' => '1', 'disclaimer' => '1']);
+            $step2 = $get('?step=2');
+            $this->assertStringContainsString('name="db_host"', $step2);
+            $this->assertStringContainsString('data-db-tls', $step2, 'N2: encryption of the connection');
+            $this->assertMatchesRegularExpression('/<div id="db_ca_box" data-db-ca\s+hidden>/', $step2, 'the CA field only with TLS');
+            $this->assertStringContainsString('Check and continue', $step2);
+            $this->assertStringNotContainsString('data-code-needed', $step2, 'no access code for a local database in the 60 minutes');
+
+            $post = ['step' => '2', 'db_driver' => 'mariadb', 'db_host' => '127.0.0.1', 'db_port' => '1', 'db_name' => 'kasmin', 'db_user' => 'kasmin', 'db_password' => 'wrong'];
+            $answer = $send($post, '?step=2');
             $this->assertStringContainsString('class="error"', $answer);
-            $this->assertStringNotContainsString('GitHub', (string) preg_replace('/<small data-releases-after-database>.*?<\/small>/s', '', $answer), 'GitHub was not asked');
-            $this->assertStringContainsString('data-newest', $answer, 'still no list');
+            $this->assertStringContainsString('The database server does not answer.', $answer);
+            $this->assertStringNotContainsString('GitHub', $answer, 'GitHub was not asked');
+            $this->assertStringContainsString('name="db_host"', $answer, 'still step 2');
+            $this->assertStringNotContainsString('name="release"', $get('?step=3'), 'no version without a database that answered');
             $this->assertFileDoesNotExist($site.'/.env');
 
-            // 86B: 10 tests of the database in 5 minutes per address – the 11th is refused before the database is asked.
-            $send = fn (): string => (string) @file_get_contents($url, false, stream_context_create(['http' => ['method' => 'POST', 'ignore_errors' => true,
-                'header' => "Content-Type: application/x-www-form-urlencoded\r\nCookie: {$cookie}\r\n", 'content' => $post]]));
+            // 10 tests of the database in 5 minutes per address – the 11th is refused before the database is asked.
             for ($i = 2; $i <= 10; $i++) {
-                $this->assertStringNotContainsString('Too many tests of the database', $send(), "test {$i}");
+                $this->assertStringNotContainsString('Too many tests of the database', $send($post, '?step=2'), "test {$i}");
             }
-            $refused = $send();
+            $refused = $send($post, '?step=2');
             $this->assertStringContainsString('Too many tests of the database: at most 10 within 5 minutes without the access code', $refused);
             $this->assertMatchesRegularExpression('/try again from \d\d:\d\d \(in [1-5] min\.\)/', $refused);
             $this->assertFileExists($site.'/kasmin-setup-dbtests.php');
@@ -489,8 +497,45 @@ class SimpleInstallTest extends TestCase
         }
     }
 
+    /** The set-up script as the release builds it (installer/build-setup.php): its requirements and texts built in. */
+    private static function build(string $file): void
+    {
+        (new Process([PHP_BINARY, base_path('installer/build-setup.php'), $file]))->mustRun();
+    }
+
     /**
-     * 86B: tests of the database without the access code – at most 10 within 5 minutes per address, counted in a PHP file that
+     * The page and the session cookie of the script, waiting up to 15 s for the server (slow CI runners answer late).
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function open(string $url): array
+    {
+        $page = '';
+        $headers = [];
+        for ($i = 0; $i < 150 && $page === ''; $i++) {
+            if ($i > 0) {
+                Sleep::usleep(100_000);
+            }
+            // The headers from the meta data of the stream: $http_response_header is deprecated since PHP 8.5.
+            $stream = @fopen($url, 'r');
+            if ($stream !== false) {
+                $page = (string) stream_get_contents($stream);
+                $headers = array_filter((array) (stream_get_meta_data($stream)['wrapper_data'] ?? []), is_string(...));
+                fclose($stream);
+            }
+        }
+        $cookie = '';
+        foreach ($headers as $header) {
+            if (preg_match('/^Set-Cookie:\s*(kasmin_setup=[^;]+)/i', $header, $m) === 1) {
+                $cookie = $m[1];
+            }
+        }
+
+        return [$page, $cookie];
+    }
+
+    /**
+     * Tests of the database without the access code – at most 10 within 5 minutes per address, counted in a PHP file that
      * shows nothing over HTTP, with a hash of the address instead of the address.
      */
     public function test_the_tests_of_the_database_are_limited_per_address(): void
@@ -524,10 +569,10 @@ class SimpleInstallTest extends TestCase
     }
 
     /**
-     * Review before 0.65 (86B): an IPv6 network counts as one address (/64 – whoever has one can use 2^64 addresses), and all
+     * An IPv6 network counts as one address (/64 – whoever has one can use 2^64 addresses), and all
      * addresses together get at most 30 tests within 5 minutes; the access code lifts both limits.
      */
-    public function test_review_065_the_tests_of_the_database_count_an_ipv6_network_and_all_addresses_together(): void
+    public function test_the_tests_of_the_database_count_an_ipv6_network_and_all_addresses_together(): void
     {
         $this->assertSame('2001:db8:1:2::/64', \ks_rate_limit_client('2001:db8:1:2:aaaa:bbbb:cccc:dddd'));
         $this->assertSame('2001:db8:1:2::/64', \ks_rate_limit_client('[2001:DB8:1:2::1]'));
@@ -552,33 +597,72 @@ class SimpleInstallTest extends TestCase
         $this->assertStringContainsString('(30 von allen Adressen zusammen)', \ks_database_tests_message($now + 300, 'de', $now + 60));
     }
 
-    /**
-     * The page itself, served by the development server of PHP: after the 60 minutes it asks for the access code and says why;
-     * GitHub is not asked.
-     */
     public function test_after_the_60_minutes_the_page_asks_for_the_code_and_says_why(): void
     {
         $site = $this->dir.'/site';
         File::ensureDirectoryExists($site);
-        copy(base_path('installer/kasmin-setup.php'), $site.'/kasmin-setup.php');
+        self::build($site.'/kasmin-setup.php'); // the script of a release, with its texts built in
         touch($site.'/kasmin-setup.php', time() - 7200);
-        $port = random_int(20000, 60000);
-        $server = new Process([PHP_BINARY, '-S', '127.0.0.1:'.$port, '-t', $site]);
-        $server->start();
+        [$server, $port] = $this->serve($site);
         try {
-            $page = '';
-            for ($i = 0; $i < 150 && $page === ''; $i++) { // up to 15 s: slow CI runners start the server late
-                Sleep::usleep(100_000);
-                $page = (string) @file_get_contents('http://127.0.0.1:'.$port.'/kasmin-setup.php?lang=en');
-            }
-            $this->assertStringContainsString('This script was uploaded more than 60 minutes ago', $page);
-            $this->assertStringContainsString('name="step" value="code"', $page);
-            $this->assertStringNotContainsString('name="db_host"', $page, 'no form without the code');
+            $url = 'http://127.0.0.1:'.$port.'/kasmin-setup.php';
+            [$page, $cookie] = $this->open($url.'?lang=en');
             $this->assertStringContainsString('ignores .htaccess files', $page, 'the development server of PHP reads no .htaccess');
+            $this->assertSame(1, preg_match('/name="csrf" value="([0-9a-f]+)"/', $page, $csrf));
+            @file_get_contents($url.'?step=1', false, stream_context_create(['http' => ['method' => 'POST', 'ignore_errors' => true,
+                'header' => "Content-Type: application/x-www-form-urlencoded\r\nCookie: {$cookie}\r\n", 'content' => http_build_query(['csrf' => $csrf[1] ?? '', 'step' => '1', 'action' => 'next', 'disclaimer' => '1', 'server_configured' => '1'])]]));
+            $step2 = (string) @file_get_contents($url.'?step=2', false, stream_context_create(['http' => ['header' => "Cookie: {$cookie}\r\n"]]));
+            // The banner of step 2 says where the code is and that the file is fetched via FTP.
+            $this->assertStringContainsString('data-code-needed', $step2, $this->serverOutput($server));
+            $this->assertStringContainsString('This script was uploaded more than 60 minutes ago', $step2);
+            $this->assertStringContainsString('download the file kasmin-setup-code.php and open it with a text editor', $step2);
+            $this->assertMatchesRegularExpression('/<input id="code" name="code" autocomplete="off" required>/', $step2);
             $this->assertFileExists($site.'/kasmin-setup-code.php');
+            // The code file opened in the browser says that it can only be read via FTP – never the code.
+            $file = (string) @file_get_contents('http://127.0.0.1:'.$port.'/kasmin-setup-code.php', false, stream_context_create(['http' => ['ignore_errors' => true]]));
+            $this->assertStringContainsString('This file can only be read via FTP.', $file);
+            $this->assertStringNotContainsString(\ks_access_code($site)['code'], $file);
         } finally {
             $server->stop();
         }
+    }
+
+    /**
+     * The development server of PHP on a port the system gives (port 0: free for sure, not a random guess
+     * that another process – a parallel test, a service of the CI runner – may hold), started again on a new port if it stops,
+     * and returned once it accepts connections (up to 15 s on slow CI runners).
+     *
+     * @return array{0: Process, 1: int}
+     */
+    private function serve(string $site): array
+    {
+        $server = null;
+        $port = 0;
+        for ($try = 0; $try < 3; $try++) {
+            $probe = stream_socket_server('tcp://127.0.0.1:0', $code, $message);
+            $this->assertNotFalse($probe, "no free port: {$message}");
+            $port = (int) substr((string) strrchr((string) stream_socket_get_name($probe, false), ':'), 1);
+            fclose($probe);
+            $server = new Process([PHP_BINARY, '-S', '127.0.0.1:'.$port, '-t', $site]);
+            $server->start();
+            for ($i = 0; $i < 150 && $server->isRunning(); $i++) {
+                $socket = @fsockopen('127.0.0.1', $port, $code, $message, 0.2);
+                if ($socket !== false) {
+                    fclose($socket);
+
+                    return [$server, $port];
+                }
+                Sleep::usleep(100_000);
+            }
+            $server->stop();
+        }
+        $this->fail('The development server of PHP did not start. '.($server !== null ? $this->serverOutput($server) : ''));
+    }
+
+    /** What the development server wrote – shown when its page is not as expected. */
+    private function serverOutput(Process $server): string
+    {
+        return 'Server output: '.trim($server->getOutput()."\n".$server->getErrorOutput());
     }
 
     /** @param  array<string, string>  $files */

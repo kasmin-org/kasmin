@@ -13,14 +13,16 @@ use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * V8 in the REST API and MCP: the fields (people:read, settings:write), the values of a person (people:read/write plus
+ * Custom fields in the REST API and MCP: the fields (people:read, settings:write), the values of a person (people:read/write plus
  * the scope of the field's area), the filter of the list of people and the automatic numbers.
  */
 class PersonFieldsApiTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private Person $user;
@@ -29,6 +31,7 @@ class PersonFieldsApiTest extends TestCase
     {
         parent::setUp();
         app(Defaults::class)->install('en');
+        PersonField::query()->delete(); // The fields of the standard content (member number …); these tests make their own
         app()->setLocale('en');
         $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
@@ -71,10 +74,18 @@ class PersonFieldsApiTest extends TestCase
         $this->withToken($read)->postJson('/api/v1/person-fields', ['name' => 'Rank', 'type' => 'text'])->assertForbidden();
 
         $id = $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:3}', 'auto_assign' => 'manual'])
-            ->assertCreated()->assertJsonPath('data.number_format', 'M-{number:3}')->assertJsonPath('data.unique', true)->json('data.id');
-        $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Badge', 'type' => 'date', 'view_area' => 'safety', 'edit_area' => 'safety', 'reminder_days' => 14])
-            ->assertCreated()->assertJsonPath('data.scopes', ['read' => 'health:read', 'write' => 'health:write']);
-        $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Duties', 'type' => 'choices', 'choices' => ['Kitchen', 'Tents']])->assertCreated();
+            ->assertCreated()->assertJsonPath('data.number_format', 'M-{number:3}')->assertJsonMissingPath('data.unique')->json('data.id');
+        // Removed settings of older clients are refused as no longer supported, whatever the value: a reminder, uniqueness, an
+        // edit area (also the same as view_area); an area outside the three is refused.
+        foreach ([['reminder_days' => 14], ['unique' => true], ['unique' => false], ['edit_area' => 'people'], ['edit_area' => 'health'], ['edit_area' => 'settings']] as $old) {
+            $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Card', 'type' => 'text', 'view_area' => 'health'] + $old)->assertUnprocessable()
+                ->assertJsonValidationErrors([array_key_first($old) => 'no longer supported']);
+        }
+        $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Badge', 'type' => 'date', 'view_area' => 'health'])
+            ->assertCreated()->assertJsonPath('data.scopes', ['read' => 'health:read', 'write' => 'health:write'])->assertJsonMissingPath('data.reminder_days')->assertJsonMissingPath('data.edit_area');
+        $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Card', 'type' => 'text', 'view_area' => 'audit'])->assertUnprocessable()->assertJsonValidationErrors('view_area');
+        $this->assertFalse(PersonField::query()->where('name', 'Card')->exists());
+        $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Duties', 'type' => 'choice', 'multiple' => true, 'choices' => ['Kitchen', 'Tents']])->assertCreated()->assertJsonPath('data.multiple', true)->assertJsonPath('data.choices.1.label', 'Tents');
         $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'duties', 'type' => 'text'])->assertUnprocessable()->assertJsonValidationErrors('name');
         $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Rank', 'type' => 'choice'])->assertUnprocessable()->assertJsonValidationErrors('choices');
         $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Locker', 'type' => 'auto_number', 'number_format' => 'L'])->assertUnprocessable()->assertJsonValidationErrors('number_format');
@@ -93,8 +104,8 @@ class PersonFieldsApiTest extends TestCase
     public function test_values_need_the_scope_of_the_area_and_are_checked(): void
     {
         $spirit = PersonField::query()->create(['name' => 'Spirit name', 'type' => 'text']);
-        $badge = PersonField::query()->create(['name' => 'Badge', 'type' => 'date', 'view_area' => 'safety', 'edit_area' => 'safety']);
-        $duties = PersonField::query()->create(['name' => 'Duties', 'type' => 'choices', 'choices' => ['Kitchen', 'Tents']]);
+        $badge = PersonField::query()->create(['name' => 'Badge', 'type' => 'date', 'view_area' => 'health']);
+        $duties = PersonField::query()->create(['name' => 'Duties', 'type' => 'choice', 'multiple' => true, 'choices' => ['Kitchen', 'Tents']]);
         $person = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash']);
         $people = $this->token(['people:read', 'people:write']);
         $health = $this->token(['people:read', 'people:write', 'health:read', 'health:write']);
@@ -104,7 +115,7 @@ class PersonFieldsApiTest extends TestCase
         $this->assertSame(0, PersonFieldValue::query()->count(), 'nothing stored when one field is not allowed');
 
         $this->withToken($people)->patchJson("/api/v1/people/{$person->public_id}/fields", ['values' => [$spirit->id => 'Owl', 'duties' => ['Tents', 'kitchen']]])->assertOk()
-            ->assertJsonPath('data.0.value', 'Owl')->assertJsonPath('data.1.value', ['Kitchen', 'Tents'])->assertJsonPath('data.1.text', 'Kitchen, Tents')->assertJsonCount(2, 'data');
+            ->assertJsonPath('data.0.value', 'Owl')->assertJsonPath('data.1.value', [self::chosen($duties, 'Kitchen') + ['label' => 'Kitchen'], self::chosen($duties, 'Tents') + ['label' => 'Tents']])->assertJsonPath('data.1.text', 'Kitchen; Tents')->assertJsonCount(2, 'data');
         $this->withToken($people)->patchJson("/api/v1/people/{$person->public_id}/fields", ['values' => ['Duties' => ['Cooking']]])->assertUnprocessable()->assertJsonValidationErrors('values.Duties');
         $this->withToken($people)->patchJson("/api/v1/people/{$person->public_id}/fields", ['values' => ['Nope' => 1]])->assertUnprocessable()->assertJsonValidationErrors('values.Nope');
         $this->withToken($health)->patchJson("/api/v1/people/{$person->public_id}/fields", ['values' => ['Badge' => '2027-06-30']])->assertOk()->assertJsonCount(3, 'data');
@@ -122,12 +133,12 @@ class PersonFieldsApiTest extends TestCase
         $this->assertSame($badge->id, PersonFieldValue::query()->where('person_id', $person->id)->where('person_field_id', $badge->id)->value('person_field_id'));
     }
 
-    /** P43: POST /people (and create_person) takes custom fields and the country as PATCH does; a membership brings no fee. */
+    /** POST /people (and create_person) takes custom fields and the country as PATCH does; a membership brings no fee. */
     public function test_creating_a_person_takes_custom_fields_and_the_country(): void
     {
         PersonField::query()->create(['name' => 'Spirit name', 'type' => 'text']);
-        PersonField::query()->create(['name' => 'Badge', 'type' => 'date', 'view_area' => 'safety', 'edit_area' => 'safety']);
-        PersonField::query()->create(['name' => 'Duties', 'type' => 'choices', 'choices' => ['Kitchen', 'Tents']]);
+        PersonField::query()->create(['name' => 'Badge', 'type' => 'date', 'view_area' => 'health']);
+        PersonField::query()->create(['name' => 'Duties', 'type' => 'choice', 'multiple' => true, 'choices' => ['Kitchen', 'Tents']]);
         $people = $this->token(['people:read', 'people:write']);
 
         $created = $this->withToken($people)->postJson('/api/v1/people', ['first_name' => 'Kim', 'last_name' => 'Ash', 'country' => 'at',
@@ -135,7 +146,7 @@ class PersonFieldsApiTest extends TestCase
         $kim = Person::query()->where('public_id', $created->json('data.id'))->sole();
         $this->assertSame('AT', $kim->country);
         $this->withToken($people)->getJson("/api/v1/people/{$kim->public_id}/fields")->assertOk()
-            ->assertJsonPath('data.0.value', 'Owl')->assertJsonPath('data.1.value', ['Tents']);
+            ->assertJsonPath('data.0.value', 'Owl')->assertJsonPath('data.1.value.0.label', 'Tents')->assertJsonCount(1, 'data.1.value');
 
         // Checked as PATCH checks them: nothing is created for a wrong field, value, right or country.
         $before = Person::query()->count();
@@ -157,7 +168,7 @@ class PersonFieldsApiTest extends TestCase
     {
         $aid = PersonField::query()->create(['name' => 'First aid until', 'type' => 'date']);
         $rank = PersonField::query()->create(['name' => 'Rank', 'type' => 'choice', 'choices' => ['Private', 'Corporal']]);
-        PersonField::query()->create(['name' => 'Swimmer', 'type' => 'text', 'view_area' => 'safety']);
+        PersonField::query()->create(['name' => 'Swimmer', 'type' => 'text', 'view_area' => 'health']);
         $ann = Person::factory()->create(['last_name' => 'Ash']);
         $ben = Person::factory()->create(['last_name' => 'Birch']);
         app(PersonFields::class)->setMany($ann, [$aid->id => '2027-03-01', $rank->id => 'Private']);
@@ -174,7 +185,7 @@ class PersonFieldsApiTest extends TestCase
         $rank->update(['active' => false]);
         $this->withToken($token)->getJson('/api/v1/people?field='.$rank->id.'&field_value=corporal')->assertUnprocessable();
         $this->withToken($this->token(['people:read', 'people:write']))->patchJson("/api/v1/people/{$ann->public_id}/fields", ['values' => [$rank->id => 'Corporal']])->assertUnprocessable();
-        $this->assertSame('Private', app(PersonFields::class)->values($ann)[$rank->id] ?? null);
+        $this->assertSame(self::chosen($rank, 'Private'), app(PersonFields::class)->values($ann)[$rank->id] ?? null);
     }
 
     public function test_numbers_and_deleting_a_field(): void
@@ -204,7 +215,7 @@ class PersonFieldsApiTest extends TestCase
         Settings::set('ai_processing', 'non_confidential');
         $token = $this->token(['people:read', 'people:write', 'settings:write', 'health:read', 'health:write'], true);
         $created = $this->tool($token, 'create_person_field', ['name' => 'Spirit name', 'type' => 'text']);
-        $this->tool($token, 'create_person_field', ['name' => 'Badge', 'type' => 'date', 'view_area' => 'safety', 'edit_area' => 'safety']);
+        $this->tool($token, 'create_person_field', ['name' => 'Badge', 'type' => 'date', 'view_area' => 'health']);
         $this->tool($token, 'create_person_field', ['name' => 'Member number', 'type' => 'auto_number', 'auto_assign' => 'manual']);
         $this->assertCount(3, $this->tool($token, 'list_person_fields')['data'] ?? []);
         $this->tool($token, 'update_person_field', ['field' => 'Spirit name', 'help' => 'As used at the camp fire']);
@@ -216,7 +227,7 @@ class PersonFieldsApiTest extends TestCase
         $this->assertSame(['Ash'], array_column($this->tool($token, 'search_people', ['field' => 'Spirit name', 'field_value' => 'owl'])['data'] ?? [], 'last_name'));
         $this->assertSame(2, $this->tool($token, 'assign_person_numbers', ['field' => 'Member number'])['data']['assigned'] ?? null);
 
-        // A field of the area "safety" is health data: via MCP only when the organisation allows all data.
+        // A field of the area "health" is health data: via MCP only when the organisation allows all data.
         $this->assertTrue((bool) $this->mcp($token, 'set_person_field_values', ['id' => $person->public_id, 'values' => ['Badge' => '2027-06-30']])->json('result.isError'));
         $this->assertCount(2, $this->tool($token, 'get_person_field_values', ['id' => $person->public_id])['data'] ?? []);
         Settings::set('ai_processing', 'all');

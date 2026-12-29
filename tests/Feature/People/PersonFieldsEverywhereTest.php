@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\People;
 
-use App\Filament\Pages\EventListsPage;
 use App\Filament\Pages\ImportPeoplePage;
+use App\Filament\Resources\Events\Pages\EventListsPage;
 use App\Filament\Resources\Groups\Pages\CreateGroup;
 use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
 use App\Mail\ConfirmSubmissionMail;
@@ -37,14 +37,16 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * V8, second part: custom fields wherever people appear – in the portal, as columns of the list of participants, in the
+ * Custom fields wherever people appear – in the portal, as columns of the list of participants, in the
  * rules of groups, in the import and as questions of forms; the area of a field limits who sees it everywhere.
  */
 class PersonFieldsEverywhereTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private int $tokens = 0;
@@ -54,6 +56,7 @@ class PersonFieldsEverywhereTest extends TestCase
         parent::setUp();
         $this->travelTo(Carbon::parse('2027-03-01 10:00'));
         app(Defaults::class)->install('en');
+        PersonField::query()->delete(); // The fields of the standard content (member number …); these tests make their own
         app()->setLocale('en');
         $this->withoutMiddleware(AuthenticateSession::class);
     }
@@ -116,11 +119,11 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->actingAs($user)->get('/portal/profile')->assertOk()->assertSeeHtml('data-portal-fields')->assertSee('Spirit name')->assertSee('Corporal')->assertSeeHtml('data-field-value="'.$number->id.'">1<')->assertDontSee('Board note')->assertDontSee('internal');
 
         $this->post('/portal/people/'.$person->public_id.'/fields', ['fields' => [
-            $spirit->id => 'Swift Otter', $size->id => 'L', $rank->id => 'General', $secret->id => 'hacked', $number->id => '999',
+            $spirit->id => 'Swift Otter', $size->id => (string) self::chosen($size, 'L')['option'], $rank->id => 'General', $secret->id => 'hacked', $number->id => '999',
         ]])->assertRedirect()->assertSessionHasNoErrors();
         $values = app(PersonFields::class)->values($person);
         $this->assertSame('Swift Otter', $values[$spirit->id]);
-        $this->assertSame('L', $values[$size->id]);
+        $this->assertSame(self::chosen($size, 'L'), $values[$size->id]);
         $this->assertSame('Corporal', $values[$rank->id], 'only visible: not changed');
         $this->assertSame('internal', $values[$secret->id], 'hidden: not changed');
         $this->assertEquals('1', $values[$number->id], 'automatic numbers are never changed in the portal');
@@ -129,7 +132,7 @@ class PersonFieldsEverywhereTest extends TestCase
         // Checked like on the person page: a required field stays filled, a choice must be one of the choices.
         $this->post('/portal/people/'.$person->public_id.'/fields', ['fields' => [$size->id => '']])->assertSessionHasErrors('fields.'.$size->id);
         $this->post('/portal/people/'.$person->public_id.'/fields', ['fields' => [$size->id => 'XXL']])->assertSessionHasErrors('fields.'.$size->id);
-        $this->assertSame('L', app(PersonFields::class)->values($person)[$size->id]);
+        $this->assertSame(self::chosen($size, 'L'), app(PersonFields::class)->values($person)[$size->id]);
     }
 
     public function test_legal_guardians_change_the_fields_of_their_children_only(): void
@@ -164,7 +167,7 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->assertSame('visible', PersonField::query()->where('name', 'Kraft')->value('portal'));
 
         $this->actingAs($this->user('administrator', 'boss@example.org'));
-        Livewire::test(ManagePersonFields::class)->callAction('create', data: ['name' => 'Rank', 'type' => 'text', 'view_area' => 'people', 'edit_area' => 'people', 'portal' => 'editable', 'active' => true])->assertHasNoActionErrors();
+        Livewire::test(ManagePersonFields::class)->callAction('create', data: ['name' => 'Rank', 'type' => 'text', 'view_area' => 'people', 'portal' => 'editable', 'active' => true])->assertHasNoActionErrors();
         $this->assertSame('editable', PersonField::query()->where('name', 'Rank')->value('portal'));
     }
 
@@ -173,7 +176,7 @@ class PersonFieldsEverywhereTest extends TestCase
     private function event(): Event
     {
         $event = Event::query()->create(['title' => 'Summer 2027', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-08 16:00', 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'guest', 'registered_by' => 'self']);
+        $event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'registered_by' => 'self']);
 
         return $event;
     }
@@ -182,7 +185,7 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         $event = $this->event();
         $size = $this->field('Size', 'choice', ['choices' => ['S', 'M', 'L']]);
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health']);
         [, $sam] = $this->member();
         [, $pat] = $this->member('Pat');
         foreach ([$sam, $pat] as $person) {
@@ -191,21 +194,21 @@ class PersonFieldsEverywhereTest extends TestCase
         app(PersonFields::class)->setMany($sam, [$size->id => 'M', $badge->id => '2028-05-31']);
         $board = $this->user('board', 'board@example.org');
 
-        $this->actingAs($this->user('safety_officer', 'safety@example.org'));
+        $this->actingAs($this->user('health_officer', 'safety@example.org'));
         $list = app(EventLists::class)->build($event, 'participants', null, [$size->id, $badge->key]);
         $this->assertSame(['Size', 'Lifeguard badge until'], array_slice($list->headers, -2));
         $rows = array_column($list->rows, null, 2);
         $this->assertSame(['M', '31 May 2028'], array_slice($rows['Sam'], -2));
         $this->assertSame(['–', '–'], array_slice($rows['Pat'], -2));
 
-        // The board does not see a field of the area "safety": the column is left out, also in the export.
+        // The board does not see a field of the area "health": the column is left out, also in the export.
         $this->actingAs($board);
         $this->assertSame('Size', app(EventLists::class)->build($event, 'participants', null, [$size->id, $badge->id])->headers[9]);
         $this->assertCount(10, app(EventLists::class)->build($event, 'participants', null, [$size->id, $badge->id])->headers);
         $csv = (string) $this->get(route('admin.lists.export', ['event' => $event->id, 'key' => 'participants', 'format' => 'csv', 'fields' => [$size->id, $badge->id]]))->assertOk()->getContent();
         $this->assertStringContainsString('Size', $csv);
         $this->assertStringNotContainsString('Lifeguard', $csv);
-        Livewire::test(EventListsPage::class, ['event' => $event->id, 'list' => 'participants'])
+        Livewire::test(EventListsPage::class, ['record' => $event->id])
             ->assertSee('Size')->assertDontSee('Lifeguard badge until')->set('fields', [(string) $size->id])->assertSee('M');
     }
 
@@ -213,7 +216,7 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         $mine = $this->event();
         $other = $this->event();
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health']);
         [, $sam] = $this->member();
         foreach ([$mine, $other] as $event) {
             Participation::query()->create(['event_id' => $event->id, 'person_id' => $sam->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
@@ -221,7 +224,7 @@ class PersonFieldsEverywhereTest extends TestCase
         app(PersonFields::class)->setMany($sam, [$badge->id => '2028-05-31']);
         // The board (all people and events, no safety) leads one camp with a role for the own events that has safety.
         $board = $this->user('board', 'board@example.org');
-        $leader = Role::query()->create(['key' => 'camp_safety', 'name' => 'Camp safety', 'is_admin' => true, 'scope' => 'own', 'permissions' => ['events' => 'view', 'safety' => 'view']]);
+        $leader = Role::query()->create(['key' => 'camp_safety', 'name' => 'Camp safety', 'is_admin' => true, 'scope' => 'own', 'permissions' => ['events' => 'view', 'health' => 'view']]);
         $board->roleAssignments()->create(['role_id' => $leader->id, 'event_id' => $mine->id]);
         $this->actingAs($board);
 
@@ -237,12 +240,12 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         $event = $this->event();
         $size = $this->field('Size', 'choice', ['choices' => ['S', 'M', 'L']]);
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health']);
         [, $sam] = $this->member();
         Participation::query()->create(['event_id' => $event->id, 'person_id' => $sam->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
         app(PersonFields::class)->setMany($sam, [$size->id => 'S']);
 
-        // A custom field needs the scope of its area besides events:read: people:read, health:read for "safety".
+        // A custom field needs the scope of its area besides events:read: people:read, health:read for "health".
         $this->withToken($this->token(['events:read']))->getJson('/api/v1/events/'.$event->public_id.'/lists/participants?fields=Size')->assertForbidden();
         $token = $this->token(['events:read', 'people:read']);
         $data = $this->withToken($token)->getJson('/api/v1/events/'.$event->public_id.'/lists/participants?fields=Size')->assertOk()->json('data');
@@ -250,7 +253,7 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->assertSame('S', $data['rows'][0][9]);
         $this->withToken($token)->getJson('/api/v1/events/'.$event->public_id.'/lists/participants?fields='.$badge->id)->assertForbidden();
         $this->withToken($token)->getJson('/api/v1/events/'.$event->public_id.'/lists/participants?fields=Shoe size')->assertUnprocessable();
-        $this->withToken($token)->getJson('/api/v1/events/'.$event->public_id.'/lists/bus?fields=Size')->assertUnprocessable();
+        $this->withToken($token)->getJson('/api/v1/events/'.$event->public_id.'/lists/contacts?fields=Size')->assertUnprocessable();
         $health = $this->token(['events:read', 'people:read', 'health:read']);
         $this->withToken($health)->getJson('/api/v1/events/'.$event->public_id.'/lists/participants?fields[]=Size&fields[]='.$badge->id)->assertOk()->assertJsonPath('data.headers.10', 'Lifeguard badge until');
 
@@ -279,7 +282,7 @@ class PersonFieldsEverywhereTest extends TestCase
         $plot = $this->field('Plot', 'number');
         $course = $this->field('First aid course until', 'date');
         $spirit = $this->field('Spirit name', 'text');
-        $duties = $this->field('Duties', 'choices', ['choices' => ['Kitchen', 'Tents']]);
+        $duties = $this->field('Duties', 'choice', ['multiple' => true, 'choices' => ['Kitchen', 'Tents']]);
         $fields = app(PersonFields::class);
         foreach ([
             'Ann' => [$rank->id => 'Corporal', $plot->id => 17, $course->id => '2027-03-20', $spirit->id => 'Swift Otter', $duties->id => ['Kitchen', 'Tents']],
@@ -309,7 +312,7 @@ class PersonFieldsEverywhereTest extends TestCase
     public function test_rules_on_custom_fields_via_rest_mcp_and_the_page(): void
     {
         $rank = $this->field('Rank', 'text');
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health']);
         $fields = app(PersonFields::class);
         $fields->setMany(Person::factory()->create(['first_name' => 'Ann']), [$rank->id => 'Corporal']);
 
@@ -367,21 +370,21 @@ class PersonFieldsEverywhereTest extends TestCase
         $ann = Person::query()->where('first_name', 'Ann')->firstOrFail();
         $ben = Person::query()->where('first_name', 'Ben')->firstOrFail();
         $values = app(PersonFields::class);
-        $this->assertSame([$number->id => 'M-500', $rank->id => 'Corporal', $since->id => '2001-03-01'], $values->values($ann));
+        $this->assertSame([$number->id => 'M-500', $rank->id => self::chosen($rank, 'Corporal'), $since->id => '2001-03-01'], $values->values($ann));
         $this->assertSame([$number->id => 'M-001'], $values->values($ben), 'the number from the file is taken; others get the next one');
         $this->assertSame(2, $number->refresh()->next_number);
 
         // A number taken by Ben is refused; the custom fields of the row stay all as they were (all or none).
         $this->travel(1)->minutes();
         $refused = $importer->import([['source_id' => '1', 'first_name' => 'Ann', 'last_name' => 'Doe', 'field:Rank' => 'Private', 'field:member_number' => 'M-001']], 'old');
-        $this->assertSame(['Corporal', 'M-500'], [$values->values($ann)[$rank->id], $values->values($ann)[$number->id]]);
+        $this->assertSame([self::chosen($rank, 'Corporal'), 'M-500'], [$values->values($ann)[$rank->id], $values->values($ann)[$number->id]]);
         $this->assertStringContainsString('Member number', implode(' ', Arr::flatten($refused->refresh()->stats['errors'] ?? [])));
         // A second import changes a value; its rollback restores the value before.
         $second = $importer->import([['source_id' => '1', 'first_name' => 'Ann', 'last_name' => 'Doe', 'field:Rank' => 'Private']], 'old');
-        $this->assertSame('Private', $values->values($ann)[$rank->id]);
+        $this->assertSame(self::chosen($rank, 'Private'), $values->values($ann)[$rank->id]);
         $this->travel(1)->minutes();
         $importer->rollback($second);
-        $this->assertSame('Corporal', $values->values($ann)[$rank->id]);
+        $this->assertSame(self::chosen($rank, 'Corporal'), $values->values($ann)[$rank->id]);
         $importer->rollback($refused->refresh());
         $importer->rollback($batch->refresh());
         $this->assertSame(0, PersonFieldValue::query()->count());
@@ -390,8 +393,8 @@ class PersonFieldsEverywhereTest extends TestCase
 
     public function test_the_import_takes_only_fields_the_user_or_token_may_change(): void
     {
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
-        $rank = $this->field('Rank', 'text', ['edit_area' => 'settings']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health']);
+        $rank = $this->field('Rank', 'text', ['view_area' => 'finance']);
         $rows = [['first_name' => 'Ann', 'last_name' => 'Doe', 'field:'.$badge->name => '2028-01-01', 'field:Rank' => 'Corporal']];
 
         $import = $this->token(['import:write', 'people:read', 'people:write']);
@@ -399,7 +402,7 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->assertSame('error', $plan['action']);
         $this->assertContains('custom field Lifeguard badge until: no right to change it', $plan['messages']);
         $this->assertContains('custom field Rank: no right to change it', $plan['messages']);
-        $all = $this->token(['import:write', 'people:read', 'people:write', 'health:read', 'health:write', 'settings:write']);
+        $all = $this->token(['import:write', 'people:read', 'people:write', 'health:read', 'health:write', 'finance:read', 'finance:write']);
         $this->withToken($all)->postJson('/api/v1/imports/people', ['source' => 'api', 'rows' => $rows])->assertCreated()->assertJsonPath('data.stats.created', 1);
         $this->assertSame('Corporal', app(PersonFields::class)->values(Person::query()->where('first_name', 'Ann')->firstOrFail())[$rank->id]);
 
@@ -409,11 +412,11 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->actingAs($this->user('board', 'board@example.org'));
         Storage::fake('local');
         $list = UploadedFile::fake()->createWithContent('list.csv', "first_name;last_name;source_id;Rank;Lifeguard badge until\nUla;Vogt;7;Private;2029-01-01\n"); // an upload: a stored path in the state is refused
-        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => $list])->call('read');
-        $this->assertSame(['rank' => 'rank'], array_filter((array) $page->get('data.mapping.fields')), 'the board may change the rank (settings), not the badge (safety)');
+        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'file' => $list])->call('read');
+        $this->assertSame(['rank' => 'rank'], array_filter((array) $page->get('data.mapping.fields')), 'the board may change the rank (finance), not the badge (health data)');
         $this->actingAs($admin);
         $list = UploadedFile::fake()->createWithContent('list.csv', "first_name;last_name;source_id;Rank;Lifeguard badge until\nUla;Vogt;7;Private;2029-01-01\n"); // an upload: a stored path in the state is refused
-        Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => $list])->call('read')
+        Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'file' => $list])->call('read')
             ->assertSet('data.mapping.fields.rank', 'rank')->assertSet('data.mapping.fields.lifeguard_badge_until', 'lifeguard badge until')
             ->call('preview')->assertSet('plan.summary.create', 1)->call('import');
         $this->assertSame([$badge->id => '2029-01-01', $rank->id => 'Private'], app(PersonFields::class)->values(Person::query()->where('first_name', 'Ula')->firstOrFail()));
@@ -441,25 +444,26 @@ class PersonFieldsEverywhereTest extends TestCase
         PublicForm::query()->create(['slug' => 'join', 'kind' => 'application', 'title' => 'Join us', 'active' => true, 'needs_approval' => false, 'form_id' => $this->questions()->id]);
         $send = fn (array $values) => $this->post('/f/join', ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'birth_date' => '1990-05-05', 'privacy' => '1', 'values' => $values]);
 
-        $this->get('/f/join')->assertOk()->assertSee('Spirit name')->assertSeeHtml('<option value="Corporal"')->assertSeeHtml('type="date"');
+        $this->get('/f/join')->assertOk()->assertSee('Spirit name')->assertSeeHtml('type="radio" name="values[rank]" value="'.self::chosen($rank, 'Corporal')['option'].'"')->assertSeeHtml('data-date-field');
         $send(['spirit' => 'Swift Otter', 'rank' => 'General'])->assertSessionHasErrors('values.rank');
         $send(['spirit' => 'Swift Otter', 'since' => '2027-02-01', 'rank' => 'corporal'])->assertSessionHasNoErrors();
         $this->post('/confirm/'.$this->confirmToken())->assertOk();
         $robin = Person::query()->where('first_name', 'Robin')->sole();
-        $this->assertEquals([$spirit->id => 'Swift Otter', $since->id => '2027-02-01', $rank->id => 'Corporal'], app(PersonFields::class)->values($robin));
+        $this->assertEquals([$spirit->id => 'Swift Otter', $since->id => '2027-02-01', $rank->id => self::chosen($rank, 'Corporal')], app(PersonFields::class)->values($robin));
 
         // The same person again: known values stay, what is missing is filled.
         app(PersonFields::class)->setMany($robin, [$since->id => null]);
         Mail::fake();
         $send(['spirit' => 'Someone else', 'since' => '2020-01-01', 'rank' => 'Private'])->assertSessionHasNoErrors();
         $this->post('/confirm/'.$this->confirmToken())->assertOk();
-        $this->assertEquals([$spirit->id => 'Swift Otter', $since->id => '2020-01-01', $rank->id => 'Corporal'], app(PersonFields::class)->values($robin));
+        $this->assertEquals([$spirit->id => 'Swift Otter', $since->id => '2020-01-01', $rank->id => self::chosen($rank, 'Corporal')], app(PersonFields::class)->values($robin));
         $this->assertSame(1, Person::query()->where('first_name', 'Robin')->count());
 
         // The public API describes the question like one of its type.
         $fields = array_column((array) $this->getJson('/api/v1/public/forms/join')->assertOk()->json('data.fields'), null, 'key');
-        $this->assertSame(['select', ['Private' => 'Private', 'Corporal' => 'Corporal']], [$fields['rank']['type'], $fields['rank']['choices']]);
-        $this->assertSame('date', $fields['since']['type']);
+        $this->assertSame(['choice', false, ['Private', 'Corporal']], [data_get($fields, 'rank.type'), data_get($fields, 'rank.multiple'), data_get($fields, 'rank.choices.*.label')]);
+        $this->assertSame(self::chosen($rank, 'Private')['option'], data_get($fields, 'rank.choices.0.id'));
+        $this->assertSame('date', data_get($fields, 'since.type'));
     }
 
     /** 0.34.1: the API showed the answer to a question on a custom field of the area Safety to every token with people:read. */
@@ -467,7 +471,7 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         Mail::fake();
         $this->field('Spirit name', 'text');
-        $this->field('Member since', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $this->field('Member since', 'date', ['view_area' => 'health']);
         $this->field('Rank', 'choice', ['choices' => ['Private', 'Corporal']]);
         PublicForm::query()->create(['slug' => 'join', 'kind' => 'application', 'title' => 'Join us', 'active' => true, 'needs_approval' => true, 'form_id' => $this->questions()->id]);
         $this->post('/f/join', ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'birth_date' => '1990-05-05', 'privacy' => '1',
@@ -502,29 +506,28 @@ class PersonFieldsEverywhereTest extends TestCase
     public function test_questions_in_the_portal_replace_only_what_the_person_may_change(): void
     {
         $spirit = $this->field('Spirit name', 'text', ['portal' => 'editable']);
-        $since = $this->field('Member since', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $since = $this->field('Member since', 'date', ['view_area' => 'health']);
         $rank = $this->field('Rank', 'choice', ['choices' => ['Private', 'Corporal']]);
         $event = $this->event();
         $questions = $this->questions();
-        $questions->fields()->where('key', 'since')->update(['list_use' => json_encode(['medical'])]);
         $event->roles()->where('role_key', 'guest')->update(['registration_form_id' => $questions->id]);
         [$user, $person] = $this->member();
         app(PersonFields::class)->setMany($person, [$spirit->id => 'Old Name', $rank->id => 'Private']);
 
-        $this->actingAs($user)->get('/portal/children/'.$person->public_id.'/register/'.$event->public_id.'/guest')->assertOk()->assertSeeHtml('value="Old Name"')->assertDontSeeHtml('<option value="Private" selected'); // Rank is not shown in the portal
+        $this->actingAs($user)->get('/portal/children/'.$person->public_id.'/register/'.$event->public_id.'/guest')->assertOk()->assertSeeHtml('value="Old Name"')->assertDontSeeHtml('value="'.self::chosen($rank, 'Private')['option'].'" checked'); // Rank is not shown in the portal
         $this->post('/portal/children/'.$person->public_id.'/register', ['event' => $event->public_id, 'role' => 'guest', 'values' => ['spirit' => 'New Name', 'since' => '2026-05-01', 'rank' => 'Corporal']])
             ->assertSessionHasNoErrors()->assertRedirect();
         $values = app(PersonFields::class)->values($person);
         $this->assertSame('New Name', $values[$spirit->id], 'changed by the person: the answer replaces it');
-        $this->assertSame('Private', $values[$rank->id], 'not changeable in the portal: the value stays');
+        $this->assertSame(self::chosen($rank, 'Private'), $values[$rank->id], 'not changeable in the portal: the value stays');
         $this->assertSame('2026-05-01', $values[$since->id], 'empty: filled');
         $answers = RegistrationAnswer::query()->sole();
-        $this->assertSame('Corporal', $answers->allValues()['rank'], 'the answer itself is kept');
+        $this->assertSame(self::chosen($rank, 'Corporal'), $answers->allValues()['rank'], 'the answer itself is kept');
 
         // The answers list shows the answer only to who may see the field.
         auth()->forgetUser();
         $board = $this->user('board', 'board@example.org');
-        $this->actingAs($this->user('safety_officer', 'safety@example.org'));
+        $this->actingAs($this->user('health_officer', 'safety@example.org'));
         $this->assertContains('Member since', app(EventLists::class)->build($event, 'answers')->headers);
         $this->assertContains('1 May 2026', app(EventLists::class)->build($event, 'answers')->rows[0]);
         $this->actingAs($board);
@@ -536,8 +539,8 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         $rank = $this->field('Rank', 'text');
         $number = $this->field('Member number', 'auto_number');
-        $badge = $this->field('Badge', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
-        $definition = fn (string $kind, string $key) => ['format' => FormDefinitions::FORMAT, 'kind' => $kind, 'name' => 'Q '.$kind.$key, 'fields' => [['type' => 'person_field', 'label' => 'Rank', 'sensitivity' => 'normal', 'options' => ['person_field' => $key]]]];
+        $badge = $this->field('Badge', 'date', ['view_area' => 'health']);
+        $definition = fn (string $kind, string $key) => ['format' => FormDefinitions::FORMAT, 'kind' => $kind, 'name' => 'Q '.$kind.$key, 'fields' => [['type' => 'person_field', 'label' => 'Rank', 'confidential' => false, 'options' => ['person_field' => $key]]]];
         $token = $this->token(['people:read', 'people:write', 'settings:write']);
         $this->withToken($token)->putJson('/api/v1/forms/Q/definition', $definition('registration', $rank->key))->assertOk()->assertJsonPath('data.fields.0.options.person_field', 'rank');
         $this->withToken($token)->putJson('/api/v1/forms/Q2/definition', $definition('person', $rank->key))->assertUnprocessable();

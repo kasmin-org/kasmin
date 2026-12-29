@@ -2,13 +2,15 @@
 
 namespace App\Support\People;
 
+use App\Models\ApiToken;
+use App\Models\Consent;
 use App\Models\Group;
-use App\Models\GroupRoleAssignment;
 use App\Models\Membership;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PersonFieldValue;
 use App\Models\RoleAssignment;
+use App\Support\Api\ApiContext;
 use App\Support\LocalTime;
 use App\Support\System\DueOnce;
 use App\Support\System\TimeBudget;
@@ -18,7 +20,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Groups with rules at once (G3 / 3A, 0.50): every change that a rule can read – the person (birth date, anonymised), a
+ * Groups with rules at once (0.50): every change that a rule can read – the person (birth date, anonymised), a
  * membership, a registration, a role, a group kept by hand, a value of a custom field – marks the person. At the end of
  * the request (after the action of a page, after the response of REST and MCP, at the end of a command) the groups with
  * rules are recalculated for the marked people only, in the order of their dependencies (GroupMembers::ordered()), after
@@ -32,7 +34,7 @@ use Throwable;
  *                                                                          │ joins / leaves run their automations,
  *                                                                          ▼ which may mark more people
  *                                                   again for the newly marked (at most 3 rounds, then the
- *                                                   normal hourly run of the cron job – 14B)
+ *                                                   normal hourly run of the cron job)
  *
  * Within a request with a time limit the recalculation takes at most SECONDS (5 s: after an import block of 20 s the
  * request ends after 25 of the hoster's 30 s); what is left is handed over to the cron job: its hourly recalculation of all
@@ -46,7 +48,7 @@ class RuleGroupRefresh
 
     /**
      * Automations of groups that change other people: so many rounds at most, then the normal hourly run of the cron job
-     * takes over (14B) – not its next call, so automations that keep triggering each other (a mistake in their settings)
+     * takes over – not its next call, so automations that keep triggering each other (a mistake in their settings)
      * run and send their mails at most once an hour, not at every call of the cron job.
      *
      *   round 1: joins R ─► automation: into M     round 2: leaves R ─► automation: out of M
@@ -65,6 +67,9 @@ class RuleGroupRefresh
 
     private bool $running = false;
 
+    /** @var array{ApiToken, string}|null token and way of the request that changed the people: the automations at its end still act for it (HeldMails) */
+    private ?array $actor = null;
+
     /** Number of people handed over to the cron job in this process (tests, the message of the import). */
     public int $handedOver = 0;
 
@@ -75,9 +80,11 @@ class RuleGroupRefresh
      */
     public function mark(int|iterable $ids): void
     {
+        $token = ApiContext::token();
         foreach (is_int($ids) ? [$ids] : $ids as $id) {
             if ($id !== null && (int) $id > 0) {
                 $this->pending[(int) $id] = true;
+                $this->actor = $token !== null ? [$token, ApiContext::viaMcp() ? 'mcp' : 'api'] : $this->actor;
             }
         }
     }
@@ -115,6 +122,9 @@ class RuleGroupRefresh
         }
         $this->running = true;
         $changes = 0;
+        $previous = [ApiContext::token(), ApiContext::viaMcp() ? 'mcp' : 'api'];
+        [$token, $way] = $this->actor ?? $previous;
+        ApiContext::set($token, $way === 'mcp');
         try {
             $until = self::until();
             $members = app(GroupMembers::class);
@@ -148,6 +158,8 @@ class RuleGroupRefresh
         } finally {
             $this->pending = [];
             $this->running = false;
+            $this->actor = null;
+            ApiContext::set($previous[0], $previous[1] === 'mcp');
         }
 
         return $changes;
@@ -221,6 +233,11 @@ class RuleGroupRefresh
             $class::saved($mark);
             $class::deleted($mark);
         }
+        Consent::created(function (Consent $consent) use ($mark): void { // subscribed to the newsletter or unsubscribed
+            if ($consent->getAttribute('kind') === 'newsletter') {
+                $mark($consent);
+            }
+        });
         Person::created(function (Person $person): void {
             app(self::class)->mark((int) $person->id);
         });
@@ -229,12 +246,6 @@ class RuleGroupRefresh
                 app(self::class)->mark((int) $person->id);
             }
         });
-        // Roles through a group (V17): every member may now fit a rule "has role" or no longer.
-        $groupMembers = function (GroupRoleAssignment $assignment): void {
-            app(self::class)->mark(self::membersOf((int) $assignment->getAttribute('group_id')));
-        };
-        GroupRoleAssignment::saved($groupMembers);
-        GroupRoleAssignment::deleted($groupMembers);
         // A deleted group: its members leave it, groups with the rule "is in group X" follow.
         Group::deleting(function (Group $group): void {
             app(self::class)->mark(self::membersOf((int) $group->id));

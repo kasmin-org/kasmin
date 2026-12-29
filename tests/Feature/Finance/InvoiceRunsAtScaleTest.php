@@ -2,12 +2,10 @@
 
 namespace Tests\Feature\Finance;
 
-use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Invoice;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Support\Automations\Actions\InvoiceRun;
 use App\Support\Finance\Corrections;
 use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
@@ -36,15 +34,15 @@ class InvoiceRunsAtScaleTest extends TestCase
         app()->setLocale('en');
         $this->event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2000, 'sibling_cap_position' => 3]);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 100, 'price_cents' => 45000]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
-        $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'discounts_apply' => true, 'sort' => 2]);
-        // Eight pairs of children; in the last one the children have different legal guardians – two families (P38).
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 100, 'price_cents' => 45000]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
+        $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'discounts_apply' => true, 'sort' => 2]);
+        // Eight pairs of children; in the last one the children have different legal guardians – two families.
         for ($f = 0; $f < 8; $f++) {
-            $a = Person::factory()->create(['first_name' => 'A'.$f, 'last_name' => 'Family'.$f, 'birth_date' => '1985-01-01', 'locale' => 'en']);
-            $b = Person::factory()->create(['first_name' => 'B'.$f, 'last_name' => 'Family'.$f, 'birth_date' => '1986-01-01', 'locale' => 'en']);
+            $a = Person::factory()->create(['first_name' => 'A'.$f, 'last_name' => 'Family'.$f, 'birth_date' => '1985-01-01']);
+            $b = Person::factory()->create(['first_name' => 'B'.$f, 'last_name' => 'Family'.$f, 'birth_date' => '1986-01-01']);
             foreach (['2015-03-01', '2017-03-01'] as $n => $birth) {
-                $child = Person::factory()->create(['first_name' => 'C'.$f.$n, 'last_name' => 'Family'.$f, 'birth_date' => $birth, 'locale' => 'en']);
+                $child = Person::factory()->create(['first_name' => 'C'.$f.$n, 'last_name' => 'Family'.$f, 'birth_date' => $birth]);
                 app(Guardianships::class)->add($child, $f === 7 && $n === 1 ? $b : $a, 'admin');
                 Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
             }
@@ -56,7 +54,7 @@ class InvoiceRunsAtScaleTest extends TestCase
     {
         $loads = 0;
         DB::listen(function ($query) use (&$loads) {
-            if (preg_match('/^select \* from [`"]participations[`"] where [`"]event_id[`"] = \?/', $query->sql) === 1) {
+            if (preg_match('/^select \* from [`"]\w*participations[`"] where [`"]event_id[`"] = \?/', $query->sql) === 1) {
                 $loads++;
             }
         });
@@ -108,21 +106,5 @@ class InvoiceRunsAtScaleTest extends TestCase
         $first->update(['status' => 'cancelled', 'cancelled_at' => now()]);
         $this->assertSame(1, app(Corrections::class)->refreshDrafts($event));
         $this->assertSame(6 * 2000, Invoice::query()->where('installment_key', 'balance')->with('lines')->get()->flatMap->lines->sum('discount_cents'));
-    }
-
-    public function test_the_invoice_automation_works_out_the_pending_payers_once_per_run(): void
-    {
-        $automation = Automation::query()->create(['name' => 'Balance', 'action' => 'invoice_run', 'config' => ['installment' => 'pos:last', 'send' => false], 'trigger' => 'manual', 'mode' => 'confirm']);
-        $event = Event::query()->with('roles', 'installments')->findOrFail($this->event->id);
-        $action = app(InvoiceRun::class);
-        $items = $action->plan($automation, $event);
-        $this->assertCount(9, $items);
-
-        [$loads, $results] = $this->participationLoads(fn () => array_map(fn (array $item) => $action->execute($automation, $item, $event), $items));
-
-        $this->assertCount(9, array_filter($results, fn (string $r) => str_starts_with($r, 'invoice ')));
-        $this->assertLessThanOrEqual(2, $loads, 'not again for every item');
-        // Started a second time, the run invoices nobody twice.
-        $this->assertSame(['skipped: already invoiced'], array_values(array_unique(array_map(fn (array $item) => app(InvoiceRun::class)->execute($automation, $item, $event), $items))));
     }
 }

@@ -2,32 +2,40 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\InstallController;
+use App\Support\Countries;
+use App\Support\Finance\Currency;
 use App\Support\Install\Defaults;
+use App\Support\Install\InstallationRefused;
+use App\Support\Install\InstallationRequest;
 use App\Support\Install\Installer;
 use App\Support\Install\InstallMail;
-use App\Support\Install\InstallToken;
 use App\Support\Install\Requirements;
+use App\Support\Install\TablePrefix;
+use App\Support\Mail\MailEncryption;
 use App\Support\Mail\SmtpCheckFailed;
+use App\Support\Schema\Tables;
 use App\Support\System\Disclaimer;
 use Illuminate\Console\Command;
+use Illuminate\Support\Str;
 
 class InstallCommand extends Command
 {
     protected $signature = 'kasmin:install
         {--organisation= : Name of the organisation}
         {--locale=de : Default language (de, en)}
-        {--defaults=de : Default content to install: de, en or none (not recommended)}
-        {--template= : Template of the default content: camp (children\'s and youth camp) or club (club without children); asked if not given}
-        {--admin-name= : Name of the first administrator}
+        {--template= : What to begin with: club, children (a club with children), camp (children\'s and youth camp) or none (no standard content); asked if not given, camp without a terminal}
+        {--country= : Country of the organisation, e.g. AT, DE or CH; proposed for new people and says which currency is used}
+        {--currency= : Currency of every amount: EUR or CHF (default: the one of the country)}
+        {--place-directory=yes : Suggest the town for a postal code and the other way round wherever an address is typed (Austria, Germany, Switzerland, Liechtenstein): yes or no}
+        {--admin-first-name= : First name of the first administrator}
+        {--admin-last-name= : Last name of the first administrator}
         {--admin-email= : E-mail address of the first administrator}
         {--accept-disclaimer : Confirm the disclaimer (shown before installing) without being asked}
         {--accounting= : Use the accounting: yes or no; asked if not given, yes without a terminal}
-        {--budgets= : With the accounting, use budgets: yes or no; asked if not given, no without a terminal}
-        {--cost-centers= : With the accounting, use cost centres: yes or no; asked if not given, no without a terminal}
-        {--funds= : With the accounting, use funds (needs cost centres): yes or no; asked if not given, no without a terminal}
         {--smtp-host= : Mail server (SMTP) for the mails with login links; asked if not given (none without a terminal)}
-        {--smtp-port= : Port of the mail server (default 465 with ssl, 587 with tls)}
-        {--smtp-encryption= : ssl (TLS from the start, port 465) or tls (STARTTLS, port 587); never unencrypted}
+        {--smtp-port= : Port of the mail server (default 465 with ssl, 25 with tls or none)}
+        {--smtp-encryption= : ssl (TLS from the start, usually port 465), tls (STARTTLS, usually 25 or 587) or none (only a mail server of this machine or of the internal network)}
         {--smtp-username= : User name at the mail server}
         {--smtp-password= : Password at the mail server (better: asked, or KASMIN_MAIL_PASSWORD)}
         {--mail-from= : Sender address of the mails}
@@ -48,7 +56,7 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
         if (! $installer->databaseAnswers()) {
-            $this->error((string) __('system.schema.text.unreachable')); // 26B: no empty database – it does not answer
+            $this->error((string) __('system.schema.text.unreachable')); // No empty database – it does not answer
 
             return self::FAILURE;
         }
@@ -57,29 +65,59 @@ class InstallCommand extends Command
 
             return self::FAILURE;
         }
+        $country = Countries::normalise($this->option('country'));
+        $currency = is_string($this->option('currency')) ? Str::upper(trim($this->option('currency'))) : null;
+        if (($country !== null && ! Countries::valid($country)) || ($currency !== null && ! in_array($currency, Currency::CODES, true))) {
+            $this->error('--country must be the code of a country such as AT, --currency must be EUR or CHF.');
+
+            return self::FAILURE;
+        }
+        $places = filter_var($this->option('place-directory'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        if ($places === null) {
+            $this->error('--place-directory is yes or no.');
+
+            return self::FAILURE;
+        }
+        // The prefix comes from .env (DB_PREFIX); tables of other applications are left alone, a table Kasmin is about to
+        // create stops the installation before anything happens.
+        $tables = Tables::beforeInstallation();
+        $prefix = $tables['prefix'] === '' ? (string) __('install.prefix.none') : $tables['prefix'];
+        if ($tables['conflicting'] !== []) {
+            $this->error((string) __('install.tables.conflicting', ['count' => count($tables['conflicting']), 'tables' => InstallController::names($tables['conflicting']), 'prefix' => $prefix]));
+
+            return self::FAILURE;
+        }
+        if ($tables['foreign'] !== []) {
+            $advice = match (true) {
+                ! TablePrefix::usesPrefix() => '',
+                $tables['prefix'] === '' => ' '.__('install.tables.recommend', ['prefix' => Tables::PROPOSED_PREFIX]).' (DB_PREFIX in .env)',
+                default => ' '.__('install.tables.left_alone', ['prefix' => $tables['prefix']]),
+            };
+            $this->warn(__('install.tables.foreign', ['count' => count($tables['foreign']), 'tables' => InstallController::names($tables['foreign'])]).$advice);
+        }
 
         $organisation = (string) ($this->option('organisation') ?: $this->ask('Name of the organisation'));
-        $adminName = (string) ($this->option('admin-name') ?: $this->ask('Name of the first administrator'));
+        $adminFirstName = $this->answer('admin-first-name', 'First name of the first administrator');
+        $adminLastName = $this->answer('admin-last-name', 'Last name of the first administrator');
         $adminEmail = (string) ($this->option('admin-email') ?: $this->ask('E-mail address of the first administrator'));
         $locale = (string) $this->option('locale');
-        $defaults = (string) $this->option('defaults');
-        // V8: the installation template; a script without a terminal gets the camp, as before.
+        // What the installation begins with; a script without a terminal gets the camp, as before.
         $chosen = $this->option('template') ?: ($this->input->isInteractive()
-            ? $this->choice('Template (camp: children\'s and youth camp; club: club without children)', Defaults::TEMPLATES, 0) : 'camp');
+            ? $this->choice('What to begin with (club; children: a club with children; camp: children\'s and youth camp; none: no standard content)', Defaults::TEMPLATES, 'camp') : 'camp');
         $template = is_string($chosen) ? $chosen : 'camp';
         if (! in_array($template, Defaults::TEMPLATES, true)) {
-            $this->error('The template is camp or club.');
+            $this->error('The template is club, children, camp or none.');
 
             return self::FAILURE;
         }
 
-        if (! filter_var($adminEmail, FILTER_VALIDATE_EMAIL) || $organisation === '' || $adminName === '') {
-            $this->error('Organisation, administrator name and a valid e-mail address are required.');
+        if (! filter_var($adminEmail, FILTER_VALIDATE_EMAIL) || $organisation === '' || $adminFirstName === '' || $adminLastName === '') {
+            $this->error('Organisation, first and last name of the administrator and a valid e-mail address are required.');
 
             return self::FAILURE;
         }
 
-        // 0.39 (Q3b): the accounting and, with it, budgets, cost centres and funds; all can be changed later in the settings.
+        // Only whether the accounting is used; budgets, cost centres and funds are switched on later in the settings.
         $accounting = $this->accounting();
         if (is_string($accounting)) {
             $this->error($accounting);
@@ -87,7 +125,7 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        // 02b: the mail server for the mails with login links, tested like in the web installer (messages in the language chosen).
+        // The mail server for the mails with login links, tested like in the web installer (messages in the language chosen).
         app()->setLocale(in_array($locale, ['de', 'en'], true) ? $locale : 'en');
         $mail = $this->mail($organisation, mb_strtolower($adminEmail), in_array($locale, ['de', 'en'], true) ? $locale : 'en');
         if (is_string($mail)) {
@@ -96,7 +134,7 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        // N4: the disclaimer is shown before installing. Confirmed with the option or on the question; without either
+        // The disclaimer is shown before installing. Confirmed with the option or on the question; without either
         // (a script without a terminal) Kasmin is installed and an administrator confirms it on the system page.
         $this->newLine();
         $this->line('<comment>'.__('system.disclaimer.title').'</comment>');
@@ -112,12 +150,16 @@ class InstallCommand extends Command
             $accepted = true;
         }
 
-        $installer->install($organisation, $locale, $defaults, $adminName, $adminEmail, $template, $accounting, $mail === false ? null : $mail);
-        app(InstallToken::class)->forget(); // 0.47.1: as the web installer – the token of /install opens nothing any more
-        InstallMail::forgetEnv();
-        if ($accepted) {
-            app(Disclaimer::class)->accept('cli', $adminName.' <'.mb_strtolower($adminEmail).'>');
-        } else {
+        // The same service as the web installer and the start of a container.
+        try {
+            $installer->complete(new InstallationRequest($organisation, $locale, $adminFirstName, $adminLastName, $adminEmail, $template, $accounting, $mail === false ? null : $mail,
+                disclaimer: $accepted ? 'cli' : null, country: $country, currency: $currency, placeDirectory: $places));
+        } catch (InstallationRefused $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
+        if (! $accepted) {
             $this->warn('The disclaimer is not confirmed yet: an administrator confirms it on the system page (Administration → System status).');
         }
         if ($mail === false) {
@@ -128,8 +170,19 @@ class InstallCommand extends Command
         return self::SUCCESS;
     }
 
+    /** The value of an option, else asked in the terminal. */
+    private function answer(string $option, string $question): string
+    {
+        $value = $this->option($option);
+        if (! is_string($value) || $value === '') {
+            $value = $this->ask($question);
+        }
+
+        return is_string($value) ? trim($value) : '';
+    }
+
     /**
-     * The mail server (02b): from the options (or KASMIN_MAIL_* of the set-up script), else asked in a terminal; tested with a
+     * The mail server: from the options (or KASMIN_MAIL_* of the set-up script), else asked in a terminal; tested with a
      * login and a test mail to the first administrator. In a terminal a failed test offers to correct the data, to store
      * them without the test or to go on without a mail server. False: no mail server; a text is the error.
      *
@@ -158,8 +211,8 @@ class InstallCommand extends Command
             if ($interactive) {
                 $input = $this->askMail($input, $adminEmail);
             }
-            if (! in_array($input['smtp_encryption'], ['ssl', 'tls'], true)) {
-                return '--smtp-encryption is ssl (TLS, port 465) or tls (STARTTLS, port 587); Kasmin never sends unencrypted.';
+            if (! in_array($input['smtp_encryption'], MailEncryption::VALUES, true)) {
+                return '--smtp-encryption is ssl (TLS, port 465), tls (STARTTLS, port 25 or 587) or none (a mail server of this machine or of the internal network).';
             }
             if (($input['smtp_host'] ?? '') === '' || ! filter_var($input['mail_from_address'] ?? '', FILTER_VALIDATE_EMAIL)) {
                 return 'The mail server needs --smtp-host and a valid --mail-from (or --no-mail).';
@@ -176,7 +229,7 @@ class InstallCommand extends Command
 
                 return $smtp;
             } catch (SmtpCheckFailed $e) {
-                $message = InstallMail::failure($e, $adminEmail);
+                $message = $e->sentence().' ('.__('mail.technical_details').': '.$e->getMessage().')';
                 if (! $interactive) {
                     return $message.' (--skip-mail-test stores it without the test, --no-mail installs without a mail server.)';
                 }
@@ -201,8 +254,8 @@ class InstallCommand extends Command
     {
         $this->line('A login at the mail server and a test mail to '.$adminEmail.' check the data.');
         $input['smtp_host'] = $this->ask('Mail server (host), e.g. smtp.example.org', $input['smtp_host'] ?? null);
-        $encryption = $this->choice('Encryption', ['ssl' => 'TLS from the start, usually port 465', 'tls' => 'STARTTLS, usually port 587'], $input['smtp_encryption'] ?? 'ssl');
-        $input['smtp_encryption'] = $encryption === 'tls' ? 'tls' : 'ssl';
+        $encryption = $this->choice('Encryption', ['ssl' => 'TLS from the start, usually port 465', 'tls' => 'STARTTLS, usually port 25 or 587', 'none' => 'none – only a mail server of this machine or of the internal network'], $input['smtp_encryption'] ?? 'ssl');
+        $input['smtp_encryption'] = MailEncryption::normal($encryption);
         $input['smtp_port'] = $this->ask('Port', (string) ($input['smtp_port'] ?? InstallMail::PORTS[$input['smtp_encryption']]));
         $input['smtp_username'] = $this->ask('User name (often the mail address; empty: none)', $input['smtp_username'] ?? null);
         $password = $this->secret('Password'.(isset(InstallMail::given()['smtp_password_given']) ? ' (empty: the one of the set-up script)' : ''));
@@ -214,44 +267,21 @@ class InstallCommand extends Command
     }
 
     /**
-     * The answers about the accounting: from the options, else asked; a script without a terminal gets the defaults
-     * (accounting on as before, budgets, cost centres and funds off). A text is the error.
+     * The answer about the accounting: from the option, else asked; a script without a terminal gets the default (on).
+     * A text is the error.
      *
      * @return array<string, bool>|string
      */
     private function accounting(): array|string
     {
-        $questions = [
-            'accounting' => 'Use the accounting (periods, bookings, expense claims, reports)? No: Kasmin only invoices',
-            'budgets' => 'Use budgets (a plan per period and cost centre, compared with what was booked)?',
-            'cost_centers' => 'Use cost centres (what a booking was for, e.g. per event)?',
-            'funds' => 'Use funds (results of projects kept over the years; needs cost centres)?',
-        ];
-        $answers = Installer::ACCOUNTING;
-        foreach ($questions as $key => $question) {
-            if ($key !== 'accounting' && ! $answers['accounting']) {
-                break; // only with the accounting
-            }
-            $name = str_replace('_', '-', $key);
-            $option = $this->option($name);
-            if ($option === null && $key === 'funds' && ! $answers['cost_centers']) {
-                break; // funds need cost centres: not asked without them
-            }
-            if ($option === null) {
-                $answers[$key] = $this->input->isInteractive() ? (bool) $this->confirm($question, Installer::ACCOUNTING[$key]) : Installer::ACCOUNTING[$key];
+        $option = $this->option('accounting');
+        if ($option === null) {
+            $default = Installer::ACCOUNTING['accounting'];
 
-                continue;
-            }
-            $value = filter_var($option, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-            if ($value === null) {
-                return "--{$name} is yes or no.";
-            }
-            $answers[$key] = $value;
+            return ['accounting' => $this->input->isInteractive() ? (bool) $this->confirm('Use the accounting (periods, bookings, expense claims, reports)? No: Kasmin only invoices', $default) : $default];
         }
-        if ($answers['accounting'] && $answers['funds'] && ! $answers['cost_centers']) {
-            return 'Funds need cost centres: use --cost-centers=yes with --funds=yes.';
-        }
+        $value = filter_var($option, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
 
-        return $answers;
+        return $value === null ? '--accounting is yes or no.' : ['accounting' => $value];
     }
 }

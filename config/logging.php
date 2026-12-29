@@ -5,7 +5,7 @@ use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
 use Monolog\Processor\PsrLogMessageProcessor;
 
-// P08 (0.46.2): in production one file per day (kept for LOG_DAILY_DAYS days) and only warnings and errors, unless
+// Since 0.46.2: in production one file per day (kept for LOG_DAILY_DAYS days) and only warnings and errors, unless
 // .env says otherwise. The set-up script writes these values; development and tests keep one file with everything.
 $production = env('APP_ENV', 'production') === 'production';
 

@@ -17,11 +17,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
-use PragmaRX\Google2FAQRCode\Google2FA;
 use Tests\TestCase;
 
 /**
- * S1: saving the key of the installation on the system page – administrators only, after confirming again, shown once
+ * Saving the key of the installation on the system page – administrators only, after confirming again, shown once
  * or as a file encrypted with an own password; remembered, reminded while never saved, in the audit log, never via the
  * API.
  */
@@ -50,7 +49,7 @@ class KeyBackupTest extends TestCase
 
     private function as(Person $user): self
     {
-        return $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        return $this->actingAs($user);
     }
 
     /** Asks for a code by mail and returns it, as the administrator reads it in the mail. */
@@ -184,20 +183,7 @@ class KeyBackupTest extends TestCase
         $this->assertSame('APP_KEY='.config('app.key')."\nAPP_PREVIOUS_KEYS=base64:".base64_encode(str_repeat('a', 32))."\n", KeyBackup::envLines());
     }
 
-    public function test_with_a_second_factor_the_code_of_the_app_confirms(): void
-    {
-        $admin = $this->user('administrator', 'admin@example.org');
-        $google = new Google2FA;
-        $secret = $google->generateSecretKey(32);
-        $admin->forceFill(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => now()])->save();
-        $this->assertSame('totp', app(Reconfirm::class)->method($admin));
-
-        $this->as($admin)->get('/admin/backups')->assertOk()->assertSee('Code of your authenticator app')->assertDontSeeHtml('data-key-code');
-        $this->as($admin)->post('/admin/system/backups/key', ['how' => 'shown', 'code' => '000000'])->assertSessionHasErrors('code');
-        $this->as($admin)->post('/admin/system/backups/key', ['how' => 'shown', 'code' => $google->getCurrentOtp($secret)])->assertOk()->assertSee('APP_KEY=');
-    }
-
-    /** 02e: saving the key is on the backups page; the system status and the reminder keep the check and link there. */
+    /** Saving the key is on the backups page; the system status and the reminder keep the check and link there. */
     public function test_the_key_is_saved_on_the_backups_page_and_the_system_status_links_there(): void
     {
         $admin = $this->user('administrator', 'admin@example.org');

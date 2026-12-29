@@ -30,15 +30,17 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Package 11 (P07): points in time are stored in UTC, shown and entered in the time zone of the settings; changing it
+ * Points in time are stored in UTC, shown and entered in the time zone of the settings; changing it
  * changes only what is shown. Dates (DATE columns) have no time zone.
  */
 class UtcTimesTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private function zone(?string $zone): void
     {
@@ -125,17 +127,18 @@ class UtcTimesTest extends TestCase
     public function test_input_without_an_offset_is_local_time_also_at_the_change_of_summer_time(): void
     {
         $this->zone('Europe/Vienna');
-        $this->assertSame('2027-01-05 18:00:00', LocalTime::toDatabase('2027-01-05 19:00'));
-        $this->assertSame('2027-07-06 17:00:00', LocalTime::toDatabase('2027-07-06T19:00'));
-        $this->assertSame('2027-07-06 19:00:00', LocalTime::toDatabase('2027-07-06T19:00:00Z'), 'an offset is taken as it is');
-        $this->assertSame('2027-07-06 21:00:00', LocalTime::toDatabase('2027-07-06T19:00:00-02:00'));
+        $stored = fn (string $input): ?string => LocalTime::parse($input)?->format('Y-m-d H:i:s');
+        $this->assertSame('2027-01-05 18:00:00', $stored('2027-01-05 19:00'));
+        $this->assertSame('2027-07-06 17:00:00', $stored('2027-07-06T19:00'));
+        $this->assertSame('2027-07-06 19:00:00', $stored('2027-07-06T19:00:00Z'), 'an offset is taken as it is');
+        $this->assertSame('2027-07-06 21:00:00', $stored('2027-07-06T19:00:00-02:00'));
         // 31 October 2027: 02:30 happens twice – the second one (winter time) counts, as PHP reads it.
-        $this->assertSame('2027-10-31 01:30:00', LocalTime::toDatabase('2027-10-31 02:30'));
-        $this->assertSame('2027-10-31 00:59:00', LocalTime::toDatabase('2027-10-31 02:59:00+02:00'), 'send the offset for the first one');
-        $this->assertSame('2027-10-31 02:30:00', LocalTime::toDatabase('2027-10-31 03:30'));
+        $this->assertSame('2027-10-31 01:30:00', $stored('2027-10-31 02:30'));
+        $this->assertSame('2027-10-31 00:59:00', $stored('2027-10-31 02:59:00+02:00'), 'send the offset for the first one');
+        $this->assertSame('2027-10-31 02:30:00', $stored('2027-10-31 03:30'));
         // 28 March 2027: 02:30 does not exist; it is read as 03:30 summer time.
-        $this->assertSame('2027-03-28 01:30:00', LocalTime::toDatabase('2027-03-28 02:30'));
-        $this->assertNull(LocalTime::toDatabase(''));
+        $this->assertSame('2027-03-28 01:30:00', $stored('2027-03-28 02:30'));
+        $this->assertNull(LocalTime::parse(''));
         $this->assertSame('2027-03-28T03:30:00+02:00', LocalTime::iso(Carbon::parse('2027-03-28 01:30:00', 'UTC')));
     }
 
@@ -242,7 +245,7 @@ class UtcTimesTest extends TestCase
         $this->travelTo(Carbon::parse('2027-03-01 09:15:00', 'UTC'));
         $person = Person::factory()->create(['birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $token = ApiToken::issue(self::loginAddress($person->id, 'owner@example.org'), 'test', ['audit:read', 'events:read'])['plain'];
+        $token = ApiToken::issue(self::loginAddress($person->id, 'owner@example.org'), 'test', ['audit:read', 'events:read', 'settings:write'])['plain'];
         Audit::record('test.done', null, null, null, 'system');
         $this->event('2027-07-20 10:00', '2027-07-27 16:00');
 
@@ -251,7 +254,7 @@ class UtcTimesTest extends TestCase
     }
 
     /**
-     * 100B: "to" as a date alone (2027-08-01) includes that whole local day, as on the page of the admin interface; with a time
+     * "to" as a date alone (2027-08-01) includes that whole local day, as on the page of the admin interface; with a time
      * or an offset it stays the moment. REST and MCP answer alike.
      */
     public function test_the_audit_log_to_a_date_includes_that_local_day(): void
@@ -266,7 +269,7 @@ class UtcTimesTest extends TestCase
             $this->travelTo(Carbon::parse($utc, 'UTC'));
             Audit::record('test.'.$name, null, null, null, 'system');
         }
-        $token = ApiToken::issue($owner, 'test', ['audit:read'])['plain'];
+        $token = ApiToken::issue($owner, 'test', ['audit:read', 'settings:write'])['plain']; // entries of the category system
         $actions = fn (string $query) => collect((array) $this->withToken($token)->getJson('/api/v1/audit?action=test.&'.$query)->assertOk()->json('data'))
             ->pluck('action')->sort()->values()->all();
 
@@ -278,7 +281,7 @@ class UtcTimesTest extends TestCase
 
         // MCP passes the call on: the same answer.
         Settings::set('ai_processing', 'all');
-        $mcp = ApiToken::issue($owner, 'assistant', ['audit:read'], true)['plain'];
+        $mcp = ApiToken::issue($owner, 'assistant', ['audit:read', 'settings:write'], true)['plain'];
         $text = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'read_audit_log', 'arguments' => ['action' => 'test.', 'to' => '2027-08-01']]])
             ->assertOk()->json('result.content.0.text');

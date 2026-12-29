@@ -33,15 +33,16 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use RuntimeException;
+use Tests\Support\LaterVersion;
 use Tests\TestCase;
 
 /**
- * 0.48 (review 0.45 / 1A, 13B): one call of the cron job runs every due task within one shared time budget, in turns; the
+ * 0.48: one call of the cron job runs every due task within one shared time budget, in turns; the
  * budget is measured at the hoster once a day; without proc_open() the tasks run in the call itself.
  */
 class CronTest extends TestCase
 {
-    use RefreshDatabase;
+    use LaterVersion, RefreshDatabase;
 
     /** @var list<string> */
     private array $order = [];
@@ -120,10 +121,10 @@ class CronTest extends TestCase
         $this->assertSame(['update', 'b', 'c', 'd', 'a'], $this->order, 'nobody waits for ever');
     }
 
-    public function test_package_11_while_an_upgrade_waits_only_the_release_check_and_the_update_run(): void
+    public function test_while_an_upgrade_waits_only_the_release_check_and_the_update_run(): void
     {
         // The files of a new version are there, its migrations not yet (an update uploaded by hand, or one that broke off).
-        DB::table('migrations')->where('migration', '2028_02_10_000100_store_times_in_utc')->delete();
+        $this->newFilesInstalled();
         $cron = new Cron([$this->task('update', 1, true), $this->task('mails', 1), $this->task('backup', 1)]);
 
         $result = $cron->run(probeNow: false);
@@ -132,7 +133,7 @@ class CronTest extends TestCase
         $this->assertFalse($result['probe']);
 
         // After the upgrade the others run again.
-        DB::table('migrations')->insert(['migration' => '2028_02_10_000100_store_times_in_utc', 'batch' => 99]);
+        DB::table('migrations')->insert(['migration' => self::LATER_MIGRATION, 'batch' => 99]);
         $this->order = [];
         $this->travel(5)->minutes();
         $cron->run(probeNow: false);
@@ -191,23 +192,23 @@ class CronTest extends TestCase
         $this->assertSame(Cron::php() !== null ? 'processes' : 'in_process', Cron::mode());
     }
 
-    /** Review after 0.52: links built by tasks in the web cron are on the address of the installation, as on the command line. */
+    /** Links built by tasks in the web cron are on the address of the installation, as on the command line. */
     public function test_the_web_cron_builds_links_on_the_address_of_the_installation(): void
     {
-        config(['kasmin.cron_mode' => 'in_process', 'app.url' => 'https://camp.example.org']);
+        config(['kasmin.cron_mode' => 'in_process', 'app.url' => 'https://club.example.org']);
         Http::fake(['*' => Http::response([], 200)]);
         Storage::fake('local');
         $this->getJson('http://server.internal/system/cron?token='.str_repeat('t', 40))->assertOk();
-        $this->assertSame('https://camp.example.org/login', route('login'));
+        $this->assertSame('https://club.example.org/login', route('login'));
     }
 
-    /** Review after 0.52: on the command line the public address of the settings counts with its scheme (APP_URL said http). */
+    /** On the command line the public address of the settings counts with its scheme (APP_URL said http). */
     public function test_the_command_line_builds_links_with_the_scheme_of_the_public_address(): void
     {
         config(['app.url' => 'http://localhost']);
-        Settings::set('public_url', 'https://camp.example.org');
+        Settings::set('public_url', 'https://club.example.org');
         RuntimeSettings::apply();
-        $this->assertSame('https://camp.example.org/login', route('login'));
+        $this->assertSame('https://club.example.org/login', route('login'));
     }
 
     public function test_every_task_of_kasmin_is_in_the_list_and_the_scheduler_has_one_entry(): void
@@ -222,8 +223,8 @@ class CronTest extends TestCase
         $events = app(Schedule::class)->events();
         $this->assertCount(1, $events);
         $this->assertSame('kasmin-cron', $events[0]->description);
-        // The documentation lists every task (de/en).
-        foreach (['docs/admin/hosting.md', 'docs/de/admin/hosting.md'] as $doc) {
+        // The documentation lists every task (de/en) – in the page of the cron job under "Installation".
+        foreach (['docs/installation/cron.md', 'docs/de/installation/cron.md'] as $doc) {
             $text = (string) file_get_contents(base_path($doc));
             foreach ($names as $name) {
                 $this->assertStringContainsString('`'.$name.'`', $text, $doc.' names '.$name);
@@ -345,7 +346,7 @@ class CronTest extends TestCase
         app()->instance(Cron::class, new Cron([$this->task('a', 1)]));
         $answer = $this->getJson('/system/cron?token='.str_repeat('t', 40))->assertOk()->assertJson(['ok' => true, 'probe' => true]);
         $this->assertSame(240, CronBudget::state()['reached'] ?? null, 'measured after the answer was sent');
-        // Review before 0.48: Apache with mod_php has no fastcgi_finish_request() – the length of the answer and "Connection:
+        // Apache with mod_php has no fastcgi_finish_request() – the length of the answer and "Connection:
         // close" tell the cron service that the answer is complete, while the probe goes on.
         $this->assertSame((string) strlen((string) $answer->getContent()), $answer->headers->get('Content-Length'));
         $this->assertSame('close', $answer->headers->get('Connection'));
@@ -358,7 +359,7 @@ class CronTest extends TestCase
 
     public function test_a_web_cron_call_through_cloudflare_answers_within_its_hundred_seconds(): void
     {
-        // 02g: Cloudflare ends a request without an answer after 100 s; the tasks run before the answer.
+        // Cloudflare ends a request without an answer after 100 s; the tasks run before the answer.
         $this->calls(5);
         CronBudget::update(['reached' => 240, 'measured_at' => now()->toIso8601String()]);
         Settings::set(CloudflareIps::LIST, (string) json_encode(['173.245.48.0/20']));
@@ -370,7 +371,7 @@ class CronTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.4'])->getJson('/system/cron?token='.str_repeat('t', 40))->assertOk()->assertJson(['budget' => 240]);
     }
 
-    /** Review before 0.48: a probe ended by something else (a restart of PHP-FPM) right after it began. */
+    /** A probe ended by something else (a restart of PHP-FPM) right after it began. */
     public function test_a_probe_stopped_after_a_second_does_not_leave_a_budget_of_a_second(): void
     {
         $this->calls(5);
@@ -382,7 +383,7 @@ class CronTest extends TestCase
         $this->assertSame(['a'], $result['ran']);
     }
 
-    /** Review before 0.48: with a budget too small for every task, the daily measurement must still come (it set it right). */
+    /** With a budget too small for every task, the daily measurement must still come (it set it right). */
     public function test_the_daily_measurement_also_comes_when_tasks_wait_for_the_next_call(): void
     {
         $this->calls(5);
@@ -393,7 +394,7 @@ class CronTest extends TestCase
         $this->assertSame([240, 'cap'], [CronBudget::current()['seconds'], CronBudget::current()['source']]);
     }
 
-    /** Review before 0.48: calls that overlap a probe (a second cron service, many calls with the token) start no second one. */
+    /** Calls that overlap a probe (a second cron service, many calls with the token) start no second one. */
     public function test_only_one_probe_runs_at_a_time(): void
     {
         $this->calls(5);
@@ -411,7 +412,7 @@ class CronTest extends TestCase
         $this->assertTrue((new Cron([]))->run()['probe']);
     }
 
-    /** Review before 0.48: in the call itself, a task that fails inside its own transaction must not take the others along. */
+    /** In the call itself, a task that fails inside its own transaction must not take the others along. */
     public function test_a_task_that_fails_inside_a_transaction_leaves_none_open(): void
     {
         $level = DB::transactionLevel();
@@ -430,7 +431,7 @@ class CronTest extends TestCase
         $this->assertSame('y', DB::table('system_meta')->where('key', 'fine')->value('value'));
     }
 
-    /** Review before 0.48: in the call itself, the tasks after the first wait for a fresh call when half the memory is used. */
+    /** In the call itself, the tasks after the first wait for a fresh call when half the memory is used. */
     public function test_in_the_call_itself_tasks_wait_for_the_next_call_when_memory_runs_short(): void
     {
         $tasks = [$this->task('update', 0, true), $this->task('a', 1), $this->task('b', 1), $this->task('c', 1)];
@@ -460,7 +461,7 @@ class CronTest extends TestCase
         CronBudget::update(['measured' => 33, 'measured_at' => now()->toIso8601String(), 'max_execution_time' => 30, 'time_limit' => true, 'mode' => 'processes',
             'history' => [['at' => now()->toIso8601String(), 'seconds' => 33, 'stopped' => true, 'cap' => 240]]]);
         $admin = $this->admin();
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         Livewire::test(SystemStatusPage::class)
             ->assertSee('the hoster stops a call after 33 s → budget 29 s')->assertSee('Time between calls: 5 min. (cap 240 s)')
             ->assertSee('max_execution_time in the cron call: 30 s')->assertSee('Every task runs as its own PHP command.')
@@ -480,11 +481,11 @@ class CronTest extends TestCase
         $this->assertNull(CronBudget::report()['request']);
     }
 
-    /** Review 0.48 / 5B: the budget never goes below 20 s; a hoster that stops calls earlier gets a red notice to forward. */
+    /** The budget never goes below 20 s; a hoster that stops calls earlier gets a red notice to forward. */
     public function test_a_hoster_that_stops_calls_before_twenty_seconds_gets_a_red_notice_to_forward(): void
     {
         $this->calls(5);
-        // 9B: confirmed – two measurements in a row stopped below 20 s.
+        // Confirmed – two measurements in a row stopped below 20 s.
         $stop = fn (int $seconds, int $hoursAgo) => ['at' => now()->subHours($hoursAgo)->toIso8601String(), 'seconds' => $seconds, 'stopped' => true, 'cap' => 240];
         CronBudget::update(['measured' => 14, 'measured_at' => now()->toIso8601String(), 'history' => [$stop(14, 0), $stop(13, 1)]]);
         $this->assertSame(['seconds' => 20, 'source' => 'measured'], CronBudget::current(), '14 s minus 10 % would be 12 s');
@@ -504,7 +505,7 @@ class CronTest extends TestCase
         $this->assertStringContainsString('nach etwa 14 Sekunden ab', (string) ($notification->message['de'] ?? ''));
 
         $admin = $this->admin();
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         Livewire::test(SystemStatusPage::class)->assertSee('Text for the hoster')->assertSee('after about 14 seconds');
 
         // A measurement of 25 s meets the floor: no notice; PHP's own limit that cannot be lifted counts as well.
@@ -528,7 +529,7 @@ class CronTest extends TestCase
         CronBudget::readStoppedProbe();
     }
 
-    /** Decision 9B: a single measurement below 20 s is measured again an hour later; only a confirmation is red and mailed. */
+    /** A single measurement below 20 s is measured again an hour later; only a confirmation is red and mailed. */
     public function test_a_single_measurement_below_twenty_seconds_is_measured_again_after_an_hour(): void
     {
         Mail::fake();
@@ -580,7 +581,7 @@ class CronTest extends TestCase
     }
 
     /**
-     * Review after 0.61 (9B): a single short measurement stored by 0.60 has no request "confirm" and no confirm_at. It is
+     * A single short measurement stored by 0.60 has no request "confirm" and no confirm_at. It is
      * measured again an hour after it – not only with the first quiet call of the next day – and the page names that time,
      * not "now" over and over.
      */
@@ -601,7 +602,7 @@ class CronTest extends TestCase
         $this->assertTrue(CronBudget::measureNow(false), 'an hour after the measurement, the same day');
     }
 
-    /** Review 0.48 / 7A: "php" at the hoster is another version or php-cgi – the tasks run in the call itself, with a warning. */
+    /** "php" at the hoster is another version or php-cgi – the tasks run in the call itself, with a warning. */
     public function test_a_wrong_php_for_the_command_line_runs_the_tasks_in_the_call_itself(): void
     {
         config(['kasmin.cron_mode' => 'auto']);
@@ -649,7 +650,7 @@ class CronTest extends TestCase
         }
     }
 
-    /** Review 0.48 / 8A: a call busy with one long task gives signs of life – only a call that went silent counts as stopped. */
+    /** A call busy with one long task gives signs of life – only a call that went silent counts as stopped. */
     public function test_a_call_busy_with_a_long_task_is_no_stop_of_the_hoster(): void
     {
         $this->calls(5);

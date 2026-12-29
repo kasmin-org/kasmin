@@ -12,21 +12,21 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Saving the key of the installation (S1). Safety sheets, IBANs and the secrets of the settings are encrypted with the
+ * Saving the key of the installation. Health forms, IBANs and the secrets of the settings are encrypted with the
  * APP_KEY of the file .env, which is not part of the database and therefore not part of a backup. Without the key a
  * backup restores everything except these data – they stay unreadable for good. On the backups page administrators
  * show the key once or download it as a file encrypted with a password of their own, to keep it apart from the
  * backups (e.g. in a password safe). Kasmin remembers when the key was saved last (with a fingerprint of the key, so a
  * new key counts as not saved) and reminds the administrators with a system notification while it was never saved.
  *
- * The file is JSON and can be opened without Kasmin (docs/admin/system.md): the password is stretched with Argon2id
+ * The file is JSON and can be opened without Kasmin (docs/installation/backup.md): the password is stretched with Argon2id
  * (libsodium crypto_pwhash, 16 random bytes of salt) to a key of 32 bytes, which encrypts the lines for the file .env
  * with XChaCha20-Poly1305 (IETF, 24 random bytes of nonce; the tag of 16 bytes at the end of the ciphertext). A wrong
  * password or a changed file is noticed: decrypting fails.
  *
  * Deliberately not in the REST API or MCP: the key opens every encrypted value of the installation, also for whoever
  * only gets hold of the database. A token can be copied, is used by programs and assistants and never confirms anew;
- * the key is only shown to an administrator who has just confirmed with the second factor or a code by mail.
+ * the key is only shown to an administrator who has just confirmed with a code by mail.
  */
 class KeyBackup
 {
@@ -46,10 +46,10 @@ class KeyBackup
     /** The section of the documentation, in the language of the interface. */
     public static function docsUrl(): string
     {
-        return Docs::url('admin/system').(app()->getLocale() === 'de' ? '#schlüssel-sichern' : '#saving-the-key');
+        return Docs::url('installation/backup').(app()->getLocale() === 'de' ? '#schlüssel-sichern' : '#saving-the-key');
     }
 
-    /** The section on the backups page (02e; on the system page before), where administrators save the key. */
+    /** The section on the backups page (on the system page before), where administrators save the key. */
     public static function pageUrl(): string
     {
         return url('/admin/backups').'#key-backup';

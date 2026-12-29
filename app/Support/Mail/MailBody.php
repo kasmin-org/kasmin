@@ -3,7 +3,7 @@
 namespace App\Support\Mail;
 
 /**
- * The editable part of a finished mail inside the layout (MM06).
+ * The editable part of a finished mail inside the layout.
  */
 class MailBody
 {

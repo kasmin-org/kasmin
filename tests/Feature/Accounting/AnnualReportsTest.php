@@ -4,6 +4,7 @@ namespace Tests\Feature\Accounting;
 
 use App\Filament\Pages\AccountingReportsPage;
 use App\Models\Account;
+use App\Models\AccountGroup;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\CostCenter;
@@ -16,7 +17,6 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Refund;
 use App\Models\Role;
-use App\Support\Accounting\Advances;
 use App\Support\Accounting\AnnualReports;
 use App\Support\Accounting\CashFlows;
 use App\Support\Accounting\Closing;
@@ -36,16 +36,18 @@ use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
  * The income and expenditure account (cash basis) and the statement of assets (§ 21 VerG): derived from the bookings,
- * open items followed back to what they were for, and every report adds up. Every example of docs/admin/accounting.md,
+ * open items followed back to what they were for, and every report adds up. Every example of docs/accounting/reports.md,
  * "Income and expenditure account", is a test here.
  */
 class AnnualReportsTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $payer;
 
@@ -57,8 +59,8 @@ class AnnualReportsTest extends TestCase
         $this->travelTo(Carbon::parse('2027-01-01 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en']);
-        $person = Person::factory()->create(['first_name' => 'Terry', 'last_name' => 'Treasurer', 'locale' => 'en']);
+        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
+        $person = Person::factory()->create(['first_name' => 'Terry', 'last_name' => 'Treasurer']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'terry@example.org');
     }
@@ -85,7 +87,7 @@ class AnnualReportsTest extends TestCase
     }
 
     /**
-     * A single invoice. Its lines name their income account and cost centre (R20): with an event they are income of the
+     * A single invoice. Its lines name their income account and cost centre: with an event they are income of the
      * event on its cost centre, a line with a membership type is a membership fee, otherwise other income.
      *
      * @param  list<array{description: string, amount_cents: int, discount_cents?: int, membership_type_id?: int}>  $lines
@@ -103,6 +105,16 @@ class AnnualReportsTest extends TestCase
         }
 
         return $invoices->issue($draft);
+    }
+
+    /**
+     * The rows as [label, cents] in their order (the groups repeat names, e.g. "Events" of income and of expenses).
+     *
+     * @return list<array{0: string, 1: int|null}>
+     */
+    private function pairs(ListTable $table): array
+    {
+        return array_map(fn (array $row) => [trim($row[0]), ($row[1] ?? '') === '' ? null : (int) round(((float) str_replace(['.', ',', ' ', ' ', '€'], ['', '.', '', '', ''], $row[1])) * 100)], $table->rows);
     }
 
     /**
@@ -126,7 +138,7 @@ class AnnualReportsTest extends TestCase
         return app(AnnualReports::class)->incomeAndExpenditure($period->refresh(), $center);
     }
 
-    /** docs/admin/accounting.md: a year of a small association, cash basis against the income statement. */
+    /** docs/accounting/reports.md: a year of a small association, cash basis against the income statement. */
     public function test_the_example_of_the_documentation(): void
     {
         $period = $this->year();
@@ -149,38 +161,41 @@ class AnnualReportsTest extends TestCase
         $camp = $this->invoice([['description' => 'Summer camp', 'amount_cents' => 40000, 'discount_cents' => 5000]], null, $event);
         $this->on('2027-04-15');
         app(Payments::class)->record($camp, 40000, Carbon::now());
-        // 1 June: an advance of 300.00 by transfer; 20 August: receipts for food of 250.00, 50.00 back in cash.
-        $this->on('2027-06-01');
-        $lead = Person::factory()->create();
-        $advance = app(Advances::class)->handOut($lead, 30000, Account::system('bank'), '2027-06-01', 'Camp food', $this->treasurer);
-        $this->on('2027-08-20');
-        $food = $claims->submit($lead, ['date' => '2027-08-18', 'amount_cents' => 25000, 'purpose' => 'Food', 'account_id' => Account::query()->where('name', 'Food')->value('id'), 'advance_id' => $advance->id]);
-        $claims->approve($food, $this->treasurer);
-        app(Advances::class)->settle($advance->refresh(), 5000, Account::system('cash'), '2027-08-20', $this->treasurer);
+        // 1 June: 300.00 from the bank into the cash box; 20 August: food of 250.00 paid from it.
+        $this->book('2027-06-01', ['cash' => 30000, 'bank' => -30000]);
+        $this->book('2027-08-20', ['Food' => 25000, 'cash' => -25000]);
         // 10 July: a donation of 200.00.
         $this->book('2027-07-10', ['bank' => 20000, 'donations' => -20000]);
         // 1 December: material for 80.00 approved, paid back only in January.
         $this->on('2027-12-01');
+        $lead = Person::factory()->create();
         $material = $claims->submit($lead, ['date' => '2027-12-01', 'amount_cents' => 8000, 'purpose' => 'Material', 'account_id' => Account::query()->where('name', 'Material')->value('id')]);
         $claims->approve($material, $this->treasurer);
 
-        $income = $this->rows(app(Reports::class)->incomeStatement($period));
-        $this->assertSame(['Membership fees' => 15000, 'Income from events' => 45000, 'Donations' => 20000, 'Discounts given' => -5000, 'Total Income' => 75000,
-            'Food' => 25000, 'Material' => 8000, 'Insurance' => 12000, 'Total Expenses' => 45000, 'Result' => 30000], array_filter($income, fn ($v) => $v !== null));
+        // By the groups of the chart, each with its total.
+        $this->assertSame([
+            ['Income', null], ['Members and donations', null], ['Membership fees', 15000], ['Donations', 20000], ['Total Members and donations', 35000],
+            ['Events', null], ['Income from events', 45000], ['Discounts given', -5000], ['Total Events', 40000], ['Total Income', 75000],
+            ['Expenses', null], ['Events', null], ['Food', 25000], ['Material', 8000], ['Total Events', 33000], ['Administration', null], ['Insurance', 12000],
+            ['Total Administration', 12000], ['Total Expenses', 45000], ['Result', 30000],
+        ], $this->pairs(app(Reports::class)->incomeStatement($period)));
 
         $cash = $this->rows($this->cash($period));
         $this->assertSame([
-            'Membership fees' => 10000, 'Income from events' => 45000, 'Donations' => 20000, 'Discounts given' => -5000, 'Total income' => 70000,
-            'Food' => 25000, 'Insurance' => 12000, 'Total expenditure' => 37000, 'Surplus (+) or deficit (−)' => 33000,
-            'Bank' => 128000, 'Cash' => 5000, 'Total at the start' => 100000, 'Total at the end' => 133000, 'Check (must be 0)' => 0,
-        ], array_filter($cash, fn ($v) => $v !== null));
+            ['Income', null], ['Members and donations', null], ['Membership fees', 10000], ['Donations', 20000], ['Total Members and donations', 30000],
+            ['Events', null], ['Income from events', 45000], ['Discounts given', -5000], ['Total Events', 40000], ['Total income', 70000],
+            ['Expenditure', null], ['Events', null], ['Food', 25000], ['Total Events', 25000], ['Administration', null], ['Insurance', 12000], ['Total Administration', 12000],
+            ['Total expenditure', 37000], ['Surplus (+) or deficit (−)', 33000],
+        ], array_slice($this->pairs($this->cash($period)), 0, 19));
+        $this->assertSame(['Bank' => 128000, 'Cash' => 5000, 'Total at the start' => 100000, 'Total at the end' => 133000, 'Check (must be 0)' => 0],
+            array_intersect_key($cash, array_flip(['Bank', 'Cash', 'Total at the start', 'Total at the end', 'Check (must be 0)'])));
         // The difference: 300.00 − 50.00 (fee not paid yet) + 80.00 (material not paid back yet) = 330.00.
         $this->assertSame(30000 - 5000 + 8000, $cash['Surplus (+) or deficit (−)']);
 
         $assets = $this->rows(app(AnnualReports::class)->assets(Carbon::parse('2027-12-31')));
         $this->assertSame([
-            'Bank' => 128000, 'Cash' => 5000, 'Total money' => 133000, 'Receivables' => 5000, 'Total receivables and other assets' => 5000, 'Total assets' => 138000,
-            'Expenses to pay back' => 8000, 'Total debts' => 8000, 'Net assets (assets − debts)' => 130000,
+            'Bank' => 128000, 'Cash' => 5000, 'Total Cash and bank' => 133000, 'Receivables' => 5000, 'Total Current assets' => 5000, 'Total assets' => 138000,
+            'Expenses to pay back' => 8000, 'Total Current liabilities' => 8000, 'Total debts' => 8000, 'Net assets (assets − debts)' => 130000,
             'General fund' => 100000, 'Result not yet closed' => 30000, 'Total funds and equity' => 130000, 'Check (must be 0)' => 0,
         ], array_filter($assets, fn ($v) => $v !== null));
 
@@ -189,35 +204,34 @@ class AnnualReportsTest extends TestCase
         $this->on('2028-01-15');
         $lead->forceFill(['payout_iban' => 'AT611904300234573201'])->save();
         Account::system('bank')->update(['iban' => 'AT483200000012345864']);
-        $claims->pay([$material->refresh()], Account::system('bank'), '2028-01-15', false, $this->treasurer);
+        $claims->pay([$material->refresh()], Account::system('bank'), '2028-01-15', $this->treasurer);
         $this->assertSame(8000, $this->rows($this->cash(Period::query()->where('name', '2028')->firstOrFail()))['Material'] ?? null);
         $this->assertSame($cash, $this->rows($this->cash($period)), 'the year before does not change');
     }
 
-    /** docs/admin/expenses.md, "Bookings, step by step": in the income and expenditure account only money counts. */
-    public function test_the_example_of_expense_claims_and_an_advance(): void
+    /** docs/money/expenses.md, "Bookings, step by step": in the income and expenditure account only money counts. */
+    public function test_the_example_of_expense_claims_and_a_cash_box_for_the_kitchen(): void
     {
         $period = $this->year();
         Settings::set('use_cost_centers', '1');
         $camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        $period->costCenters()->attach($camp->id);
         $this->book('2027-01-01', ['bank' => 100000, 'cash' => 50000, 'funds' => -150000], 'opening');
         Account::system('bank')->update(['iban' => 'AT483200000012345864']);
         $claims = app(ExpenseClaims::class);
         $account = fn (string $name) => Account::query()->where('name', $name)->value('id');
-        [$kim, $robin, $sam] = [Person::factory()->create(['payout_iban' => 'AT611904300234573201']), Person::factory()->create(), Person::factory()->create()];
+        [$kim, $robin] = [Person::factory()->create(['payout_iban' => 'AT611904300234573201']), Person::factory()->create()];
         $this->on('2027-06-10');
         $material = $claims->submit($kim, ['date' => '2027-06-09', 'amount_cents' => 6170, 'purpose' => 'Craft material', 'account_id' => $account('Material'), 'cost_center_id' => $camp->id]);
         $claims->approve($material, $this->treasurer);
-        $claims->pay([$material->refresh()], Account::system('bank'), '2027-06-10', false, $this->treasurer);
+        $claims->pay([$material->refresh()], Account::system('bank'), '2027-06-10', $this->treasurer);
         $postage = $claims->submit($robin, ['date' => '2027-06-09', 'amount_cents' => 1830, 'purpose' => 'Postage', 'account_id' => $account('Postage'), 'cost_center_id' => $camp->id]);
         $claims->approve($postage, $this->treasurer);
         $claims->donate($postage->refresh(), $this->treasurer);
-        $advance = app(Advances::class)->handOut($sam, 30000, Account::system('cash'), '2027-06-10', 'Shopping', $this->treasurer);
-        foreach ([[18450, 'Food'], [4300, 'Travel']] as [$cents, $name]) {
-            $claims->approve($claims->submit($sam, ['date' => '2027-06-10', 'amount_cents' => $cents, 'purpose' => $name, 'account_id' => $account($name), 'cost_center_id' => $camp->id, 'advance_id' => $advance->id]), $this->treasurer);
-        }
-        app(Advances::class)->settle($advance->refresh(), 7250, Account::system('cash'), '2027-06-10', $this->treasurer);
+        Account::query()->create(['name' => 'Cash box kitchen', 'type' => 'asset', 'money' => 'cash', 'sort' => 6]);
+        $this->book('2027-06-10', ['Cash box kitchen' => 30000, 'cash' => -30000]);
+        $this->book('2027-06-11', ['Food' => 18450, 'Cash box kitchen' => -18450], center: $camp);
+        $this->book('2027-06-12', ['Travel' => 4300, 'Cash box kitchen' => -4300], center: $camp);
+        $this->book('2027-06-20', ['cash' => 7250, 'Cash box kitchen' => -7250]);
 
         $this->assertSame(-28920, $this->rows(app(Reports::class)->incomeStatement($period->refresh()))['Result'], 'costs 307.50, donation 18.30');
         $cash = $this->rows($this->cash($period));
@@ -225,46 +239,39 @@ class AnnualReportsTest extends TestCase
             array_intersect_key($cash, array_flip(['Food', 'Travel', 'Material', 'Total expenditure', 'Surplus (+) or deficit (−)'])));
         $this->assertSame([0, 0], [$cash['Total income'], $cash['Check (must be 0)']]);
         $this->assertArrayNotHasKey('Postage', $cash, 'the waived postage moved no money');
-        $this->assertArrayNotHasKey('Advances', $cash, 'settled in the same period');
+        $this->assertArrayNotHasKey('Other receipts and payments (no income or expenditure)', $cash, 'money between the own cash boxes is no receipt or payment');
+        $this->assertSame([150000, 121080], [$cash['Total at the start'], $cash['Total at the end']], '−289.20');
     }
 
     /**
-     * Example B of docs/admin/expenses.md, "Advances: returns in parts and a write-off": 300.00 handed out, receipts of
-     * 227.50, 50.00 given back and the last 22.50 written off – the 250.00 that are gone are expenditure of the receipts
-     * and of the write-off, nothing stays under advances.
+     * The cash box for the kitchen over the end of the year, and coins missing in it (docs/money/expenses.md): what is in the box
+     * on the last day is money of the organisation; what is missing is an expense.
      */
-    public function test_an_advance_given_back_in_parts_and_written_off(): void
+    public function test_a_cash_box_for_the_kitchen_over_the_end_of_the_year(): void
     {
-        $period = $this->year();
-        Settings::set('use_cost_centers', '1');
-        $camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        $period->costCenters()->attach($camp->id);
+        $first = $this->year();
+        $second = $this->year('2028', '2028-01-01', '2028-12-31');
+        Account::query()->create(['name' => 'Cash box kitchen', 'type' => 'asset', 'money' => 'cash', 'sort' => 6]);
         $this->book('2027-01-01', ['cash' => 50000, 'funds' => -50000], 'opening');
-        $claims = app(ExpenseClaims::class);
-        $advances = app(Advances::class);
-        $sam = Person::factory()->create();
-        $this->on('2027-07-01');
-        $advance = $advances->handOut($sam, 30000, Account::system('cash'), '2027-07-01', 'Shopping', $this->treasurer);
-        $this->on('2027-07-08');
-        foreach ([[18450, 'Food'], [4300, 'Travel']] as [$cents, $name]) {
-            $claims->approve($claims->submit($sam, ['date' => '2027-07-08', 'amount_cents' => $cents, 'purpose' => $name, 'account_id' => Account::query()->where('name', $name)->value('id'),
-                'cost_center_id' => $camp->id, 'advance_id' => $advance->id]), $this->treasurer);
-        }
-        $this->on('2027-07-20');
-        $advances->giveBack($advance->refresh(), 5000, Account::system('cash'), '2027-07-20', $this->treasurer);
-        $this->on('2027-07-27');
-        $advances->settle($advance->refresh(), 0, null, '2027-07-27', $this->treasurer, ['reason' => 'Receipt for drinks lost']);
+        $this->book('2027-12-20', ['Cash box kitchen' => 30000, 'cash' => -30000]);
+        $this->book('2027-12-28', ['Food' => 18450, 'Cash box kitchen' => -18450]);
 
-        $cash = $this->rows($this->cash($period));
-        $this->assertSame(['Food' => 18450, 'Travel' => 4300, 'Other expenses' => 2250, 'Total expenditure' => 25000],
-            array_intersect_key($cash, array_flip(['Food', 'Travel', 'Other expenses', 'Total expenditure'])));
-        $this->assertArrayNotHasKey('Advances', $cash, 'given back and written off in the same period');
-        $this->assertSame([50000, 25000, 0], [$cash['Total at the start'], $cash['Total at the end'], $cash['Check (must be 0)']]);
-        $this->assertSame(['Other expenses' => 2250], array_intersect_key($this->rows($this->cash($period, $camp)), ['Other expenses' => true]), 'on the cost centre of the receipts');
+        $before = $this->rows($this->cash($first));
+        $this->assertSame([18450, 20000, 11550, 31550, 0], [$before['Total expenditure'], $before['Cash'], $before['Cash box kitchen'], $before['Total at the end'], $before['Check (must be 0)']]);
+        $assets = $this->rows(app(AnnualReports::class)->assets(Carbon::parse('2027-12-31')));
+        $this->assertSame([11550, 31550], [$assets['Cash box kitchen'], $assets['Total assets']]);
+
+        // January: the bus for 43.00, 70.00 back into the cash, 2.50 in coins are missing.
+        $this->book('2028-01-05', ['Travel' => 4300, 'Cash box kitchen' => -4300]);
+        $this->book('2028-01-10', ['cash' => 7000, 'Other expenses' => 250, 'Cash box kitchen' => -7250]);
+        $next = $this->rows($this->cash($second));
+        $this->assertSame([4300, 250, 4550, 0], [$next['Travel'], $next['Other expenses'], $next['Total expenditure'], $next['Check (must be 0)']]);
+        $this->assertSame([31550, 27000], [$next['Total at the start'], $next['Total at the end']], '500.00 − 184.50 − 43.00 − 2.50');
+        $this->assertSame($before, $this->rows($this->cash($first)), 'the year before does not change');
     }
 
     /**
-     * Unclear payments (R18): money of the bank import that is not assigned yet waits on "Unclear payments"; assigned to an
+     * Unclear payments: money of the bank import that is not assigned yet waits on "Unclear payments"; assigned to an
      * invoice it is income of that invoice, still unclear at the end it is another receipt – the account adds up either way.
      */
     public function test_an_unclear_payment_is_income_of_the_invoice_it_is_assigned_to(): void
@@ -347,28 +354,25 @@ class AnnualReportsTest extends TestCase
         $this->assertSame([13000, 13000, 0], [$cash['Income from events'], $cash['Total income'], $cash['Check (must be 0)']]);
     }
 
-    /** An advance settled in a later period stays an advance in the year it was paid out; that year never changes. */
-    public function test_an_advance_settled_in_the_next_period_stays_an_advance_and_the_closed_year_does_not_change(): void
+    /** A credit used in a later period stays a credit in the year the money came in; that year never changes. */
+    public function test_a_credit_used_in_the_next_period_stays_a_credit_and_the_closed_year_does_not_change(): void
     {
         $first = $this->year('2027', '2027-01-01', '2027-12-31');
-        $this->book('2027-01-01', ['bank' => 100000, 'funds' => -100000], 'opening');
-        $lead = Person::factory()->create();
+        $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-07-01 10:00', 'ends_at' => '2027-07-08 16:00', 'status' => 'open']);
         $this->on('2027-12-20');
-        $advance = app(Advances::class)->handOut($lead, 30000, Account::system('cash'), '2027-12-20', 'Winter camp', $this->treasurer);
+        app(Payments::class)->record($this->invoice([['description' => 'Camp', 'amount_cents' => 10000]], null, $event), 13000, Carbon::now()); // 30.00 too much
         $before = $this->rows($this->cash($first));
-        $this->assertSame([-30000, -30000, 0], [$before['Advances'], $before['Total other receipts and payments'], $before['Check (must be 0)']]);
+        $this->assertSame([10000, 3000, 3000, 0], [$before['Income from events'], $before['Credits'], $before['Total other receipts and payments'], $before['Check (must be 0)']]);
         app(Closing::class)->close($first->refresh());
 
         $second = $this->year('2028', '2028-01-01', '2028-12-31');
         $this->on('2028-01-10');
-        $claims = app(ExpenseClaims::class);
-        $food = $claims->submit($lead, ['date' => '2028-01-08', 'amount_cents' => 28000, 'purpose' => 'Food', 'account_id' => Account::query()->where('name', 'Food')->value('id'), 'advance_id' => $advance->id]);
-        $claims->approve($food, $this->treasurer);
-        app(Advances::class)->settle($advance->refresh(), 2000, Account::system('cash'), '2028-01-10', $this->treasurer);
+        app(Credits::class)->useFor(Payment::query()->where('match', 'credit')->sole(), $this->invoice([['description' => 'Weekend', 'amount_cents' => 3000]], null, $event));
 
         $this->assertSame($before, $this->rows($this->cash($first)), 'the report of a closed period never changes');
         $next = $this->rows($this->cash($second));
-        $this->assertSame([2000, 0, 0], [$next['Advances'], $next['Total expenditure'], $next['Check (must be 0)']], 'only the 20.00 that came back moved money in 2028');
+        $this->assertSame([0, 0, 13000], [$next['Total income'], $next['Check (must be 0)'], $next['Total at the end']], 'no money moved in 2028');
+        $this->assertArrayNotHasKey('Credits', $next);
     }
 
     /** With a cost centre: only its income and expenditure, the money is not kept per cost centre. */
@@ -377,7 +381,6 @@ class AnnualReportsTest extends TestCase
         Settings::set('use_cost_centers', '1');
         $period = $this->year();
         $camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        $period->costCenters()->attach($camp->id);
         $series = EventSeries::query()->create(['name' => 'Summer camps', 'cost_center_id' => $camp->id]);
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-07-01 10:00', 'ends_at' => '2027-07-08 16:00', 'status' => 'open', 'event_series_id' => $series->id]);
         app(Payments::class)->record($this->invoice([['description' => 'Camp', 'amount_cents' => 40000]], null, $event), 40000, Carbon::now());
@@ -386,8 +389,8 @@ class AnnualReportsTest extends TestCase
 
         $table = $this->cash($period, $camp);
         $this->assertSame('Income and expenditure account 2027 – Summer camp (provisional, not closed)', $table->title);
-        $this->assertSame(['Income' => null, 'Income from events' => 40000, 'Total income' => 40000, 'Expenditure' => null, 'Food' => 10000, 'Total expenditure' => 10000,
-            'Surplus (+) or deficit (−)' => 30000], $this->rows($table));
+        $this->assertSame([['Income', null], ['Events', null], ['Income from events', 40000], ['Total Events', 40000], ['Total income', 40000],
+            ['Expenditure', null], ['Events', null], ['Food', 10000], ['Total Events', 10000], ['Total expenditure', 10000], ['Surplus (+) or deficit (−)', 30000]], $this->pairs($table));
         $this->assertSame(25000, $this->rows($this->cash($period))['Surplus (+) or deficit (−)'], 'all cost centres: 400 − 100 − 50');
     }
 
@@ -408,7 +411,8 @@ class AnnualReportsTest extends TestCase
     public function test_equipment_stays_a_payment_and_its_depreciation_is_no_expenditure(): void
     {
         $period = $this->year();
-        Account::query()->create(['name' => 'Tents', 'type' => 'asset', 'sort' => 45]); // depreciation on the standard account *Depreciation*
+        // Depreciation on the standard account *Depreciation*; the tents in the group of the fixed assets.
+        Account::query()->create(['name' => 'Tents', 'type' => 'asset', 'account_group_id' => AccountGroup::query()->where('system_key', 'fixed_assets')->value('id')]);
         $this->book('2027-01-01', ['bank' => 200000, 'funds' => -200000], 'opening');
         $this->book('2027-04-01', ['Tents' => 120000, 'bank' => -120000]);
         $this->book('2027-12-31', ['Depreciation' => 24000, 'Tents' => -24000]);
@@ -416,7 +420,7 @@ class AnnualReportsTest extends TestCase
         $cash = $this->rows($this->cash($period));
         $this->assertSame([-120000, 0, 0], [$cash['Tents'], $cash['Total expenditure'], $cash['Check (must be 0)']]);
         $assets = $this->rows(app(AnnualReports::class)->assets(Carbon::parse('2027-12-31')));
-        $this->assertSame([96000, 80000, 176000], [$assets['Tents'], $assets['Total money'], $assets['Net assets (assets − debts)']]);
+        $this->assertSame([96000, 80000, 176000], [$assets['Tents'], $assets['Total Cash and bank'], $assets['Net assets (assets − debts)']]);
     }
 
     /**
@@ -432,7 +436,7 @@ class AnnualReportsTest extends TestCase
         $house = app(SupplierInvoices::class)->enter($lodge, ['number' => '2027-118', 'issued_on' => '2027-03-01', 'amount_cents' => 50000, 'text' => 'Food for the camp',
             'account_id' => Account::query()->where('name', 'Food')->value('id')]);
         $this->on('2027-03-10');
-        app(SupplierInvoices::class)->pay([$house], Account::system('bank'), '2027-03-10', false, false, null, 30000);
+        app(SupplierInvoices::class)->pay([$house], Account::system('bank'), '2027-03-10', false, null, 30000);
 
         $cash = $this->rows($this->cash($period));
         $this->assertSame([30000, 30000, 0], [$cash['Food'], $cash['Total expenditure'], $cash['Check (must be 0)']]);
@@ -469,18 +473,18 @@ class AnnualReportsTest extends TestCase
         $period = $this->year();
         $this->book('2027-01-01', ['bank' => 100000, 'funds' => -100000], 'opening');
         $this->book('2027-03-01', ['bank' => 5000, 'donations' => -5000]);
-        $admin = Person::factory()->create(['locale' => 'en']);
+        $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($admin->id, 'admin@example.org');
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         Livewire::test(AccountingReportsPage::class)->set('report', 'cash')->set('period', $period->id)
             ->assertSee('Income and expenditure account 2027 (provisional, not closed)')->assertSee('Surplus (+) or deficit (−)')->assertSee('50,00 €');
         Livewire::test(AccountingReportsPage::class)->set('report', 'assets')->set('day', '2027-12-31')->set('compare', '2027-01-01')
             ->assertSee('Statement of assets on 31/12/2027 (compared with 01/01/2027)')->assertSee('Net assets (assets − debts)');
         Livewire::test(AccountingReportsPage::class)->set('report', 'journal')->set('period', $period->id)->assertSee('Journal 2027')->assertSee('Donations')
-            ->call('export', 'pdf')->assertFileDownloaded();
-        $this->assertEqualsCanonicalizing(['report' => 'journal', 'format' => 'pdf'], AuditEvent::query()->where('action', 'accounting.report_exported')->latest('id')->firstOrFail()->meta);
+            ->call('export', 'xlsx')->assertFileDownloaded();
+        $this->assertEqualsCanonicalizing(['report' => 'journal', 'format' => 'xlsx'], AuditEvent::query()->where('action', 'accounting.report_exported')->latest('id')->firstOrFail()->meta);
 
         $token = ApiToken::issue($user, 'test', ['finance:read'], true)['plain'];
         $answer = $this->withToken($token)->getJson('/api/v1/accounting/reports/cash?period=2027')->assertOk()->assertJsonPath('data.report', 'cash');
@@ -505,7 +509,7 @@ class AnnualReportsTest extends TestCase
         $people = [$this->payer->id, Person::factory()->create()->id, Person::factory()->create()->id];
         $money = ['bank', 'cash'];
         $results = ['Food', 'Material', 'donations', 'event_income', 'membership_fees', 'discounts'];
-        $pools = ['receivables', 'credits', 'open_expenses', 'advances', 'Tents', 'Loan', 'Liabilities'];
+        $pools = ['receivables', 'credits', 'open_expenses', 'other_receivables', 'Tents', 'Loan', 'Liabilities'];
         $this->book('2027-01-01', ['bank' => 500000, 'cash' => 20000, 'funds' => -520000], 'opening');
         mt_srand(20271);
         for ($i = 0; $i < 160; $i++) {

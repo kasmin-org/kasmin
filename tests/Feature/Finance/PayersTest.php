@@ -25,7 +25,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * R2 (0.34), P38 (0.44): one invoice per paying person and instalment; the legal guardian of a child pays for it, and the
+ * One invoice per paying person and instalment; the legal guardian of a child pays for it, and the
  * sibling discount counts the children of the same legal guardian (the family). Price 450, deposit 100 (not refundable), balance 350 (refundable until 30 days
  * before) with a sibling discount of 20 per position (cap 3).
  */
@@ -47,10 +47,10 @@ class PayersTest extends TestCase
         app()->setLocale('en');
         $this->event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2000, 'sibling_cap_position' => 3]);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 45000]);
-        $this->event->roles()->create(['role_key' => 'helper', 'capacity' => 10, 'price_cents' => 20000, 'counts_as_sibling' => false]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
-        $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'refund_until_days' => 30, 'discounts_apply' => true, 'sort' => 2]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40, 'price_cents' => 45000]);
+        $this->event->roles()->create(['role_key' => 'helper', 'name' => 'helper', 'capacity' => 10, 'price_cents' => 20000, 'registered_by' => 'self']);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
+        $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'refund_until_days' => 30, 'discounts_apply' => true, 'sort' => 2]);
         $this->alex = $this->adult('Alex', 'Ash', ['street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'AT']);
         $this->robin = $this->adult('Robin', 'Birch', ['street' => 'Side street 2', 'postal_code' => '8010', 'city' => 'Graz', 'country' => 'AT']);
     }
@@ -58,16 +58,16 @@ class PayersTest extends TestCase
     /** @param  array<string, string>  $address */
     private function adult(string $first, string $last, array $address): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => '1985-01-01', 'locale' => 'en'] + $address);
-        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org', 'is_primary' => true]);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => '1985-01-01'] + $address);
+        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org']);
 
         return $person;
     }
 
-    /** A child registered by the administration; its legal guardian pays (P38). */
+    /** A child registered by the administration; its legal guardian pays. */
     private function child(string $name, string $birth, Person $guardian, bool $register = true): Person
     {
-        $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $birth, 'locale' => 'en']);
+        $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $birth]);
         app(Guardianships::class)->add($child, $guardian, 'admin');
         if ($register) {
             $this->register($child);
@@ -155,7 +155,7 @@ class PayersTest extends TestCase
 
     public function test_children_of_different_legal_guardians_are_different_families(): void
     {
-        // P38: the family is a legal guardian and its children – no patchwork across legal guardians any more.
+        // The family is a legal guardian and its children – no patchwork across legal guardians any more.
         $kim = $this->child('Kim', '2014-01-01', $this->alex);
         $sam = $this->child('Sam', '2016-01-01', $this->robin);
         $lou = $this->child('Lou', '2017-01-01', $this->robin);
@@ -168,7 +168,7 @@ class PayersTest extends TestCase
         $this->assertSame(['Alex' => ['Kim' => 35000], 'Robin' => ['Lou' => 33000, 'Sam' => 35000]], $this->billed('balance'));
         $robins = $this->invoiceOf($this->robin, 'balance') ?? throw new RuntimeException('no invoice');
         $line = $robins->lines->firstWhere('person_id', $lou->id);
-        $this->assertSame([2000, 'sibling', 2], [$line?->discount_cents, $line?->discount_kind, $line?->discount_position]);
+        $this->assertSame([2000, 2], [$line?->discount_cents, $line?->discount_position]);
         $this->assertSame("Side street 2\n8010 Graz", $robins->payer_address, 'the address of the payer');
 
         // Sam cancels: Lou is the first child of Robin now – the correction is proposed; Alex's invoice stays.
@@ -185,7 +185,7 @@ class PayersTest extends TestCase
         $this->issueAll('deposit');
         $deposit = $this->invoiceOf($this->alex, 'deposit') ?? throw new RuntimeException('no invoice');
 
-        // P38: the administration changes the legal guardian; issued invoices stay, the next ones go to the new one.
+        // The administration changes the legal guardian; issued invoices stay, the next ones go to the new one.
         $this->assertTrue(app(Guardianships::class)->change($sam, $this->robin, 'admin'));
         $this->assertSame(0, $this->invoiceRun('deposit'), 'Sam is on a valid invoice of the instalment already');
         $this->assertSame([], $this->proposals(), 'no change of the invoice that was sent: no splitting');
@@ -255,7 +255,7 @@ class PayersTest extends TestCase
         } catch (RuntimeException) {
             $this->assertTrue(Children::used());
         }
-        // Set directly (V6): even with links left from before, nobody is a sibling while the switch is off.
+        // Set directly: even with links left from before, nobody is a sibling while the switch is off.
         Settings::set('use_children', '0');
 
         $this->assertSame(1, $this->invoiceRun('balance'));
@@ -279,7 +279,7 @@ class PayersTest extends TestCase
         app(Payments::class)->record($balance, 68000, Carbon::now());
         $this->assertSame([$this->alex->id], Payment::query()->pluck('payer_id')->all());
 
-        // Robin is the legal guardian of Sam from now on (P38); Sam cancels. What Alex paid for Sam is Alex's credit.
+        // Robin is the legal guardian of Sam from now on; Sam cancels. What Alex paid for Sam is Alex's credit.
         app(Guardianships::class)->change($sam, $this->robin, 'admin');
         app(Registrations::class)->cancel(Participation::query()->where('person_id', $sam->id)->firstOrFail()->load('event'), 'ill');
         $new = app(Corrections::class)->correct($this->fresh(), $balance, 'Sam cancelled') ?? throw new RuntimeException('no new invoice');
@@ -298,7 +298,7 @@ class PayersTest extends TestCase
 
     public function test_membership_fees_are_one_invoice_per_payer(): void
     {
-        $type = MembershipType::query()->where('key', 'child')->firstOrFail();
+        $type = MembershipType::query()->where('key', 'associate')->firstOrFail();
         $type->update(['fee_cents' => 5000]);
         $kim = $this->child('Kim', '2014-01-01', $this->alex, register: false);
         $sam = $this->child('Sam', '2016-01-01', $this->alex, register: false);

@@ -15,7 +15,6 @@ use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Support\Accounting\FlatRates;
 use App\Support\Calendar\RecurrenceRule;
 use App\Support\Calendar\Recurrences;
 use App\Support\Events\EventCopier;
@@ -39,7 +38,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Recurring dates (V14): the rule, the dates as copies with everything configured, single dates moved or cancelled alone,
+ * Recurring dates: the rule, the dates as copies with everything configured, single dates moved or cancelled alone,
  * changes for the following or all dates, a new rule from a day on, single events again – in the admin interface, the
  * REST API and MCP, with the rights of the person.
  */
@@ -62,10 +61,9 @@ class RecurrencesTest extends TestCase
         // The first Tuesday of January 2027, 19:00–21:30, with roles, a price, a payment plan, questions and a document.
         $this->evening = Event::query()->create(['title' => 'Open evening', 'status' => 'open', 'starts_at' => '2027-01-05 19:00', 'ends_at' => '2027-01-05 21:30',
             'location' => 'Club house', 'public_page' => true, 'registration_closes_at' => '2027-01-04 12:00']);
-        $this->evening->roles()->create(['role_key' => 'guest', 'capacity' => 6, 'registered_by' => 'self', 'price_cents' => 500, 'registration_form_id' => $form->id]);
+        $this->evening->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 6, 'registered_by' => 'self', 'price_cents' => 500, 'registration_form_id' => $form->id]);
         $this->evening->installments()->create(['key' => 'price', 'label' => 'Fee', 'kind' => 'rest', 'due_days' => 7, 'sort' => 1]);
         $this->evening->documents()->create(['title' => 'Way to the house', 'path' => 'event-documents/way.pdf', 'visibility' => 'public']);
-        $this->evening->flatRates()->create(['name' => 'Mileage', 'amount_cents' => 42, 'unit' => 'km']);
     }
 
     private function admin(): Person
@@ -73,7 +71,7 @@ class RecurrencesTest extends TestCase
         $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($person->id, 'ada@example.org');
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         return $user;
     }
@@ -138,7 +136,6 @@ class RecurrencesTest extends TestCase
         $this->assertSame([6, 500, $this->evening->roles()->value('registration_form_id')], [$second->roles()->value('capacity'), $second->roles()->value('price_cents'), $second->roles()->value('registration_form_id')]);
         $this->assertSame(['Fee'], $second->installments()->pluck('label')->all());
         $this->assertSame(['event-documents/way.pdf'], $second->documents()->pluck('path')->all());
-        $this->assertSame(['Mileage'], $second->flatRates()->pluck('name')->all());
         $this->assertSame($this->evening->id, $recurrence->source_event_id);
         $this->assertSame(1, AuditEvent::query()->where('action', 'event.recurrence_created')->count());
         $this->assertSame('events', AuditEvent::query()->where('action', 'event.recurrence_created')->value('category'));
@@ -154,15 +151,15 @@ class RecurrencesTest extends TestCase
     public function test_the_dates_keep_the_own_roles_the_membership_for_the_duration_and_the_member_discount(): void
     {
         $this->admin();
-        // Own roles (V4), a membership for the duration of the event (V3) and a member discount (V5) on the first date.
-        $type = MembershipType::query()->create(['name' => 'Evening member', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 100]);
+        // Own roles, a membership for the duration of the event and a member discount on the first date.
+        $type = MembershipType::query()->create(['name' => 'Evening member', 'pays_fee' => true, 'fee_cents' => 100]);
         $yearly = MembershipType::query()->create(['name' => 'Member', 'pays_fee' => true, 'fee_cents' => 3000]);
         $this->evening->update(['membership_fee' => 'extra']);
-        $this->evening->roles()->update(['name' => 'Visitor', 'sort' => 2, 'member_discount_percent' => 10, 'event_membership_type_id' => $type->id]);
-        $this->evening->roles()->create(['name' => 'Hosts', 'kind' => 'care', 'registered_by' => 'self', 'sort' => 1, 'member_discount_cents' => 200]);
+        $this->evening->roles()->update(['name' => 'Visitor', 'sort' => 2, 'member_discount_percent' => 10, 'event_membership_type_id' => $type->id, 'event_membership_fee_cents' => 100]);
+        $this->evening->roles()->create(['name' => 'Hosts', 'kind' => 'team', 'registered_by' => 'self', 'sort' => 1, 'member_discount_cents' => 200]);
         $dates = app(Recurrences::class)->create($this->evening, ['frequency' => 'monthly', 'count' => 3])->events()->get()->all();
         $roles = fn (Event $e) => $e->roles()->get()->map(fn (EventRole $r) => [$r->role_key, $r->name, $r->kind, $r->member_discount_cents, $r->member_discount_percent, $r->event_membership_type_id])->all();
-        $this->assertSame([['hosts', 'Hosts', 'care', 200, 0, null], ['guest', 'Visitor', 'participant', 0, 10, $type->id]], $roles($dates[1]), 'names, kinds, order and keys');
+        $this->assertSame([['hosts', 'Hosts', 'team', 200, 0, null], ['guest', 'Visitor', 'participant', 0, 10, $type->id]], $roles($dates[1]), 'names, kinds, order and keys');
         $this->assertSame('extra', $dates[1]->refresh()->membership_fee);
 
         // A registration for a date makes a member for that date, not for the first one.
@@ -313,28 +310,6 @@ class RecurrencesTest extends TestCase
         $this->assertSame([], $result['changed']);
     }
 
-    /**
-     * A flat rate somebody has is never removed (R39): carrying the configuration over leaves a date alone whose flat rates
-     * are assigned – also to somebody who is not registered (e.g. a driver), whose claim keeps its rate.
-     */
-    public function test_a_date_whose_flat_rates_are_assigned_keeps_its_configuration(): void
-    {
-        $admin = $this->admin();
-        $recurrence = app(Recurrences::class)->create($this->evening, ['frequency' => 'monthly', 'count' => 2]);
-        [$first, $second] = $recurrence->events()->get()->all();
-        $driver = Person::factory()->create(['first_name' => 'Dana', 'last_name' => 'Driver', 'birth_date' => '1985-01-01']);
-        $rate = $second->flatRates()->sole();
-        $claim = app(FlatRates::class)->assign($rate, $driver, 120, $admin);
-        $first->roles()->update(['price_cents' => 900]);
-
-        $result = app(Recurrences::class)->apply($first->refresh(), 'following', [], configuration: true);
-        $this->assertSame($rate->id, $second->flatRates()->sole()->id, 'the assigned rate stays');
-        $this->assertSame($rate->id, (int) $claim->refresh()->event_flat_rate_id);
-        $this->assertSame(500, $second->roles()->value('price_cents'));
-        $this->assertSame([$second->starts_at->toDateString()], array_column($result['configuration_kept'], 'date'));
-        $this->assertSame('flat rates are assigned', $result['configuration_kept'][0]['reason']);
-    }
-
     public function test_the_dates_page_of_an_event_without_recurrence_leads_to_the_event(): void
     {
         $this->admin();
@@ -393,9 +368,11 @@ class RecurrencesTest extends TestCase
         $dates = Event::query()->where('title', 'Open evening')->oldest('starts_at')->get()->all();
         $this->assertCount(3, $dates);
 
+        // One question instead of three: "Also for the following dates?"
+        Livewire::test(EditEvent::class, ['record' => $dates[1]->getRouteKey()])->mountAction('apply_recurrence')->assertMountedActionModalSee('Also for the following dates?')->assertMountedActionModalDontSee(['All details of this date', 'Also roles, prices']);
         Livewire::test(EditEvent::class, ['record' => $dates[1]->getRouteKey()])->assertActionHidden('repeat')
             ->fillForm(['location' => 'Library'])
-            ->callAction('apply_recurrence', data: ['scope' => 'following', 'what' => 'changed', 'configuration' => false])->assertHasNoActionErrors()
+            ->callAction('apply_recurrence')->assertHasNoActionErrors()
             ->assertNotified('One more date was changed.');
         $this->assertSame(['Club house', 'Library', 'Library'], collect($dates)->map(fn (Event $e) => $e->refresh()->location)->all());
 
@@ -418,7 +395,7 @@ class RecurrencesTest extends TestCase
         // The treasurer opens every event for its prices, but may not change its status: neither cancel nor reinstate it.
         $treasurer = Person::factory()->create(['first_name' => 'Tess', 'birth_date' => '1990-01-01']);
         $treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->actingAs(self::loginAddress($treasurer->id, 'tess@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($treasurer->id, 'tess@example.org'));
         Livewire::test(EditEvent::class, ['record' => $this->evening->getRouteKey()])->assertOk()->assertActionHidden('cancel_event');
         $this->evening->forceFill(['status' => 'cancelled'])->saveQuietly();
         Livewire::test(EditEvent::class, ['record' => $this->evening->getRouteKey()])->assertActionHidden('reinstate_event');
@@ -434,7 +411,7 @@ class RecurrencesTest extends TestCase
         $organiser = Person::factory()->create(['first_name' => 'Olli', 'birth_date' => '1990-01-01']);
         $organiser->roleAssignments()->create(['role_id' => Role::query()->where('key', 'event_organiser')->value('id')]);
         $this->evening->update(['organiser_id' => $organiser->id]);
-        $this->actingAs(self::loginAddress($organiser->id, 'olli@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($organiser->id, 'olli@example.org'));
         app(Recurrences::class)->create($this->evening, ['frequency' => 'weekly', 'count' => 40]);
         $queries = 0;
         DB::listen(function () use (&$queries): void {
@@ -449,12 +426,12 @@ class RecurrencesTest extends TestCase
         $organiser = Person::factory()->create(['first_name' => 'Olli', 'birth_date' => '1990-01-01']);
         $organiser->roleAssignments()->create(['role_id' => Role::query()->where('key', 'event_organiser')->value('id')]);
         $leader = Person::factory()->create(['first_name' => 'Lee', 'birth_date' => '1990-01-01']);
-        $leader->roleAssignments()->create(['role_id' => Role::query()->where('key', 'camp_leader')->value('id'), 'event_id' => $this->evening->id]);
+        $leader->roleAssignments()->create(['role_id' => Role::query()->where('key', 'leader')->value('id'), 'event_id' => $this->evening->id]);
         $this->evening->update(['organiser_id' => $organiser->id]);
-        $this->actingAs(self::loginAddress($leader->id, 'lee@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($leader->id, 'lee@example.org'));
         Livewire::test(EditEvent::class, ['record' => $this->evening->getRouteKey()])->assertActionHidden('repeat');
 
-        $this->actingAs(self::loginAddress($organiser->id, 'olli@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($organiser->id, 'olli@example.org'));
         Livewire::test(EditEvent::class, ['record' => $this->evening->getRouteKey()])->assertActionVisible('repeat');
         $recurrence = app(Recurrences::class)->create($this->evening, ['frequency' => 'weekly', 'count' => 3]);
         $dates = $recurrence->events()->get()->all();
@@ -462,7 +439,7 @@ class RecurrencesTest extends TestCase
         // A date somebody else organises now is not changed by the organiser.
         auth()->forgetUser();
         $dates[2]->update(['organiser_id' => $leader->id]);
-        $this->actingAs($organiser)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($organiser);
         $dates[0]->update(['location' => 'Hall']);
         $result = app(Recurrences::class)->apply($dates[0]->refresh(), 'all', ['location', 'organiser_id']);
         $this->assertSame([['date' => $dates[2]->starts_at->toDateString(), 'title' => 'Open evening', 'reason' => 'you may not edit it']], $result['skipped']);

@@ -5,13 +5,13 @@ namespace App\Support\Api;
 use App\Models\ApiToken;
 
 /**
- * The scopes of an API token by area (feedback round 02e, item 7): the grid of the dialog "Create token" shows them in rows
+ * The scopes of an API token by area: the grid of the dialog "Create token" shows them in rows
  * (areas) and columns (read, write, admin), with presets and a summary in plain words. Tokens still store single scopes
  * (ApiToken::SCOPES); every one of them belongs to exactly one cell (a test keeps it so).
  *
  * Rules: writing needs reading, admin needs reading and writing – a tick of a column of an area also ticks the columns to
  * its left, unticking one removes those to its right. "Global / everything" sets a column in every area except the
- * protected scopes (health data and SEPA files): those are only ticked on their own, with a warning.
+ * protected scopes (health data, SEPA files, the own notes): those are only ticked on their own, with a warning.
  */
 final class TokenScopes
 {
@@ -26,16 +26,17 @@ final class TokenScopes
         'finance' => ['read' => ['finance:read'], 'write' => ['finance:write'], 'admin' => ['finance:sepa']],
         'automations' => ['read' => ['automations:read'], 'write' => ['automations:write', 'automations:run'], 'admin' => ['approvals:decide']],
         'administration' => ['read' => ['audit:read'], 'write' => [], 'admin' => ['settings:write', 'roles:write']],
+        'notes' => ['read' => ['notes:read'], 'write' => ['notes:write'], 'admin' => []],
     ];
 
     /** Never set by "Global / everything" or the box of a whole area – only by their own tick, with a warning. */
-    public const array PROTECTED = ['health:read', 'health:write', 'finance:sepa'];
+    public const array PROTECTED = ['health:read', 'health:write', 'finance:sepa', 'notes:read', 'notes:write'];
 
     /** The areas whose rows show a warning (all of their scopes or one are protected). */
-    public const array WARNINGS = ['health', 'finance'];
+    public const array WARNINGS = ['health', 'finance', 'notes'];
 
     /**
-     * Presets that fill in the ticks (they can be changed afterwards); none has health data or SEPA. The assistant also
+     * Presets that fill in the ticks (they can be changed afterwards); none has health data, SEPA or the own notes. The assistant also
      * switches "May be used by AI assistants (MCP)" on.
      *
      * @var array<string, list<string>>

@@ -15,7 +15,6 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Automations\Engine;
-use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
@@ -25,8 +24,8 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Q2: the step "Create invoice draft" of an own automation books on an income account and a cost centre of its own, as a
- * line of a single invoice (R20) – suggested "Other income" and its standard cost centre; in the form, REST and MCP. What
+ * The step "Create invoice draft" of an own automation books on an income account and a cost centre of its own, as a
+ * line of a single invoice – suggested "Other income" and its standard cost centre; in the form, REST and MCP. What
  * the form hides is not in effect, and an account switched off since stops the step.
  */
 class InvoiceStepAccountsTest extends TestCase
@@ -51,8 +50,8 @@ class InvoiceStepAccountsTest extends TestCase
         Automation::query()->update(['active' => false]);
         Settings::set('use_cost_centers', '1');
         $this->event = Event::query()->create(['title' => 'Camp', 'status' => 'open', 'starts_at' => now()->addDays(60), 'ends_at' => now()->addDays(67)]);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 10]);
-        $person = Person::factory()->create(['locale' => 'en']);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 10]);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
@@ -61,7 +60,7 @@ class InvoiceStepAccountsTest extends TestCase
 
     private function participant(string $name): Person
     {
-        $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => now()->subYears(10), 'locale' => 'en']);
+        $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => now()->subYears(10)]);
         Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
 
         return $child;
@@ -70,7 +69,7 @@ class InvoiceStepAccountsTest extends TestCase
     /** @param  array<string, mixed>  $step */
     private function own(array $step): Automation
     {
-        return Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => ['de' => 'T-Shirts', 'en' => 'T-shirts'], 'action' => 'custom', 'trigger' => 'manual', 'mode' => 'automatic', 'active' => true,
+        return Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => 'T-shirts', 'action' => 'custom', 'trigger' => 'manual', 'mode' => 'automatic', 'active' => true,
             'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'invoice', 'description' => 'T-shirt', 'amount' => '15'] + $step]]]);
     }
 
@@ -98,21 +97,20 @@ class InvoiceStepAccountsTest extends TestCase
         $kim = $this->participant('Kim');
         $this->start($this->own([]));
         $line = $this->line($kim);
-        $this->assertSame([Account::system('other_income')->id, Invoices::defaultCostCenter(null)], [$line->revenue_account_id, $line->cost_center_id]);
+        $this->assertSame([Account::system('other_income')->id, CostCenter::default()->id], [$line->revenue_account_id, $line->cost_center_id]);
 
-        // The cost centre follows the account: its standard cost centre.
-        $this->shirts->update(['default_cost_center_id' => $this->camp->id]);
+        // The cost centre does not follow the account: the standard one.
         $sam = $this->participant('Sam');
         $this->start($this->own(['revenue_account_id' => $this->shirts->id]));
-        $this->assertSame([$this->shirts->id, $this->camp->id], [$this->line($sam)->revenue_account_id, $this->line($sam)->cost_center_id]);
+        $this->assertSame([$this->shirts->id, CostCenter::default()->id], [$this->line($sam)->revenue_account_id, $this->line($sam)->cost_center_id]);
     }
 
-    /** 0.34.1: the draft goes to the one who pays for the child – since 0.44 its legal guardian, also after a change (P38). */
+    /** 0.34.1: the draft goes to the one who pays for the child – since 0.44 its legal guardian, also after a change. */
     public function test_the_draft_goes_to_the_legal_guardian(): void
     {
         $kim = $this->participant('Kim');
-        $alex = Person::factory()->create(['first_name' => 'Alex', 'locale' => 'en']);
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'locale' => 'en']);
+        $alex = Person::factory()->create(['first_name' => 'Alex']);
+        $robin = Person::factory()->create(['first_name' => 'Robin']);
         app(Guardianships::class)->add($kim, $alex, 'admin');
         app(Guardianships::class)->change($kim, $robin, 'admin');
 
@@ -124,11 +122,11 @@ class InvoiceStepAccountsTest extends TestCase
     public function test_what_the_form_hides_is_not_in_effect(): void
     {
         $own = $this->own(['revenue_account_id' => $this->shirts->id, 'cost_center_id' => $this->camp->id]);
-        // Without cost centres: the standard cost centre of the account (here none: the standard cost centre).
+        // Without cost centres: the standard cost centre.
         Settings::set('use_cost_centers', '0');
         $kim = $this->participant('Kim');
         $this->start($own);
-        $this->assertSame([$this->shirts->id, Invoices::defaultCostCenter($this->shirts->id)], [$this->line($kim)->revenue_account_id, $this->line($kim)->cost_center_id]);
+        $this->assertSame([$this->shirts->id, CostCenter::default()->id], [$this->line($kim)->revenue_account_id, $this->line($kim)->cost_center_id]);
         // Without the accounting: Other income.
         Settings::set('use_accounting', '0');
         $sam = $this->participant('Sam');
@@ -158,7 +156,7 @@ class InvoiceStepAccountsTest extends TestCase
     {
         $this->participant('Kim');
         $plan = app(Engine::class)->preview($this->own(['revenue_account_id' => $this->shirts->id, 'cost_center_id' => $this->camp->id]), $this->event);
-        $this->assertStringContainsString('T-shirt 15 € (T-shirts · Summer camp)', (string) ($plan[0]['details'] ?? ''));
+        $this->assertStringContainsString('T-shirt 15,00 € (T-shirts · Summer camp)', (string) ($plan[0]['details'] ?? ''));
         Settings::set('use_accounting', '0');
         $plan = app(Engine::class)->preview($this->own(['revenue_account_id' => $this->shirts->id]), $this->event);
         $this->assertStringNotContainsString('T-shirts', (string) ($plan[0]['details'] ?? ''));
@@ -166,8 +164,8 @@ class InvoiceStepAccountsTest extends TestCase
 
     public function test_the_form_stores_both_fields_and_hides_them_without_accounting(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        $form = ['name' => 'Shirts', 'mode' => 'confirm', 'max_items' => 50, 'approvals_needed' => 1, 'trigger' => 'manual',
+        $this->actingAs($this->admin);
+        $form = ['name' => 'Shirts', 'mode' => 'confirm', 'trigger' => 'manual',
             'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'invoice', 'description' => 'T-shirt', 'amount' => '15', 'revenue_account_id' => $this->shirts->id, 'cost_center_id' => $this->camp->id]]]];
         Livewire::test(CreateAutomation::class)->fillForm($form)->call('create')->assertHasNoFormErrors();
         $step = Automation::query()->where('name', 'like', '%Shirts%')->sole()->config['steps'][0] ?? [];

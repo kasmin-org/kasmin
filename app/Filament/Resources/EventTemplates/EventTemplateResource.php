@@ -18,7 +18,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
 /**
- * Event types (ET01): everything a new event starts with.
+ * Event types: everything a new event starts with.
  */
 class EventTemplateResource extends Resource
 {

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
- * Spam protection without third parties (RG08): the browser has to find a number so that the hash starts with zero bits. For
+ * Spam protection without third parties: the browser has to find a number so that the hash starts with zero bits. For
  * people it takes about a second, for mass mailings it gets expensive. Every challenge works once.
  */
 class ProofOfWork

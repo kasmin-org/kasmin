@@ -9,14 +9,15 @@ use App\Models\Event;
 use App\Models\Invoice;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
+use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Events\ParticipationConfirmation;
+use App\Support\Finance\AmountText;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
 use App\Support\Finance\Reminders;
-use App\Support\Finance\SiblingDiscounts;
 use App\Support\Install\Defaults;
 use App\Support\Install\MailTemplateDefaults;
 use App\Support\People\Guardianships;
@@ -49,57 +50,21 @@ class InvoicesTest extends TestCase
             'title' => 'Summer camp 2027', 'starts_at' => now()->addMonths(6), 'ends_at' => now()->addMonths(6)->addWeek(), 'status' => 'open',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2000, 'sibling_cap_position' => 3,
         ]);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 45000, 'counts_as_sibling' => true]);
-        $this->event->roles()->create(['role_key' => 'junior_counsellor', 'capacity' => 6, 'price_cents' => 45000, 'role_discount_cents' => 15000, 'counts_as_sibling' => true]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit', 'de' => 'Anzahlung'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
-        $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance', 'de' => 'Restbetrag'], 'kind' => 'rest', 'due_date' => now()->addMonths(4)->toDateString(), 'discounts_apply' => true]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40, 'price_cents' => 45000]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
+        $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => now()->addMonths(4)->toDateString(), 'discounts_apply' => true]);
 
-        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1985-01-01', 'locale' => 'en',
+        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1985-01-01',
             'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna']);
-        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'is_primary' => true]);
+        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
     }
 
-    private function child(string $name, string $birth, string $role = 'child'): Participation
+    private function child(string $name, string $birth): Participation
     {
         $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => $birth]);
         app(Guardianships::class)->add($child, $this->guardian, 'admin');
 
-        return Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => $role, 'status' => 'registered', 'registered_at' => now()]);
-    }
-
-    public function test_staggered_sibling_discount_oldest_pays_full_and_cap(): void
-    {
-        $a = $this->child('Ann', '2014-01-01');
-        $b = $this->child('Ben', '2016-01-01');
-        $c = $this->child('Cat', '2017-01-01');
-        $d = $this->child('Dan', '2018-01-01');
-        $result = app(SiblingDiscounts::class)->compute($this->event->load('roles'), collect([$d, $b, $a, $c])->each->load('person'));
-
-        $this->assertSame([0, 2000, 4000, 4000], [$result[$a->id]['discount'], $result[$b->id]['discount'], $result[$c->id]['discount'], $result[$d->id]['discount']]);
-    }
-
-    public function test_role_discount_replaces_sibling_discount_but_counts_as_sibling(): void
-    {
-        $a = $this->child('Ann', '2010-01-01', 'junior_counsellor');
-        $b = $this->child('Ben', '2015-01-01');
-        $result = app(SiblingDiscounts::class)->compute($this->event->load('roles'), collect([$a, $b])->each->load('person'));
-
-        $this->assertSame(['role', 15000], [$result[$a->id]['kind'], $result[$a->id]['discount']]);
-        $this->assertSame(['sibling', 2000, 2], [$result[$b->id]['kind'], $result[$b->id]['discount'], $result[$b->id]['position']]);
-    }
-
-    public function test_all_siblings_mode_needs_minimum(): void
-    {
-        $this->event->update(['sibling_mode' => 'all', 'sibling_amount_cents' => 1500, 'sibling_min_children' => 3]);
-        $this->event->refresh();
-        $a = $this->child('Ann', '2014-01-01');
-        $b = $this->child('Ben', '2016-01-01');
-        $two = app(SiblingDiscounts::class)->compute($this->event->load('roles'), collect([$a, $b])->each->load('person'));
-        $this->assertSame([0, 0], array_column($two, 'discount'));
-
-        $c = $this->child('Cat', '2017-01-01');
-        $three = app(SiblingDiscounts::class)->compute($this->event->load('roles'), collect([$a, $b, $c])->each->load('person'));
-        $this->assertSame([1500, 1500, 1500], (array_column($three, 'discount')));
+        return Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
     }
 
     public function test_invoice_run_deposit_then_balance_with_discounts_only_on_balance(): void
@@ -128,34 +93,17 @@ class InvoicesTest extends TestCase
         $balance = Invoice::query()->where('installment_key', 'balance')->with('lines')->firstOrFail();
         $line = $balance->lines->firstWhere('participation_id', $ben->id);
         $this->assertNotNull($line);
-        // The line says what is charged; the discount has its own text, kind and position.
+        // The line says what is charged; the discount has its own text and position.
         $this->assertStringNotContainsString('discount', strtolower($line->description));
-        $this->assertSame([35000, 33000, 2000, 'sibling', 2], [$line->grossCents(), $line->amount_cents, $line->discount_cents, $line->discount_kind, $line->discount_position]);
+        $this->assertSame([35000, 33000, 2000, 2], [$line->grossCents(), $line->amount_cents, $line->discount_cents, $line->discount_position]);
         $this->assertSame(trans('finance.discount_sibling', ['position' => 2]), $line->discount_label);
-        $this->assertTrue($line->hasOwnDiscountLine());
+        $this->assertTrue($line->hasDiscountLine());
 
-        $html = view('pdf.invoice', ['invoice' => $balance, 'paid' => false, 'qr' => null, 'org' => InvoicePdf::organisation(), 'locale' => 'en'])->render();
+        $html = app(InvoicePdf::class)->html($balance);
         $this->assertStringContainsString('<tr class="discount">', $html);
         $this->assertStringContainsString(e((string) $line->discount_label), $html);
         $this->assertStringContainsString('−'.Invoice::money(2000), $html);
         $this->assertStringContainsString(Invoice::money(35000), $html);
-
-        // Lines of invoices made before keep their old look: discount in the same line.
-        $old = $balance->replicate(['number', 'reference']);
-        $old->save();
-        $old->lines()->create(['description' => 'Balance Ben – Sibling discount (2nd child)', 'amount_cents' => 33000, 'discount_cents' => 2000, 'discount_kind' => 'sibling', 'sort' => 0]);
-        $html = view('pdf.invoice', ['invoice' => $old->fresh('lines'), 'paid' => false, 'qr' => null, 'org' => InvoicePdf::organisation(), 'locale' => 'en'])->render();
-        $this->assertStringNotContainsString('<tr class="discount">', $html);
-        $this->assertStringContainsString(e(__('finance.discount')), $html);
-
-        // Also without any discount: every invoice made before the update keeps the column it was issued with.
-        $plain = $balance->replicate(['number', 'reference']);
-        $plain->save();
-        $plain->lines()->create(['description' => 'Balance Ann', 'amount_cents' => 35000, 'discount_cents' => 0, 'sort' => 0]);
-        $render = fn () => view('pdf.invoice', ['invoice' => $plain->fresh('lines'), 'paid' => false, 'qr' => null, 'org' => InvoicePdf::organisation(), 'locale' => 'en'])->render();
-        $this->assertStringNotContainsString('<th class="r">'.e(__('finance.discount')).'</th>', $render());
-        Settings::set('invoice_discount_lines_from', (string) ($plain->id + 1)); // as if the update came after it
-        $this->assertStringContainsString('<th class="r">'.e(__('finance.discount')).'</th>', $render());
     }
 
     public function test_the_confirmation_of_participation_counts_what_was_paid_after_the_discount(): void
@@ -223,6 +171,32 @@ class InvoicesTest extends TestCase
         $this->assertEquals([['invoice_id' => $invoice->id, 'paid' => false]], $mail->attachments); // MySQL sorts JSON keys
     }
 
+    /** A line of the bank file with an ambiguous amount (0.125) is counted and not imported; 1.234 is a thousand. */
+    public function test_n1_bank_import_refuses_ambiguous_amounts(): void
+    {
+        $csv = tempnam(sys_get_temp_dir(), 'bank');
+        file_put_contents($csv, "Date;Amount;Text;Name;IBAN\n"
+            .now()->format('d.m.Y').";0.125;ambiguous;Someone;\n"
+            .now()->format('d.m.Y').";1.234;a thousand;Someone;\n"
+            .now()->format('d.m.Y').";12,5;twelve fifty;Someone;\n");
+        $result = app(Payments::class)->import($csv, 'bank.csv', ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'iban' => 4]);
+        $this->assertSame([2, 1], [$result['imported'], $result['ambiguous']], 'the heading is no number and not counted');
+        $this->assertEqualsCanonicalizing([123400, 1250], Payment::query()->pluck('amount_cents')->all());
+    }
+
+    /** The one reading of typed amounts. */
+    public function test_n1_amount_text(): void
+    {
+        $cases = ['1234' => 123400, '1.234,5' => 123450, '1,234.50' => 123450, '-20' => -2000, '+12,50' => 1250, '250,00 €' => 25000, '1.234' => 123400,
+            '12,345' => 1234500, '1.234.567' => 123456700, '12.' => 1200, '0.125' => null, ',125' => null, '0,500' => null, '00.125' => null, '1.2345' => null,
+            '1.234,567' => null, '1,234.567' => null, 'abc' => null, '' => null, '1.2.3' => null];
+        foreach ($cases as $text => $cents) {
+            $this->assertSame($cents, AmountText::cents((string) $text), 'text '.$text);
+        }
+        $this->assertTrue(AmountText::looksLikeNumber('0.125'));
+        $this->assertFalse(AmountText::looksLikeNumber('Amount'));
+    }
+
     public function test_bank_import_matches_by_reference_and_confirms_payment(): void
     {
         $this->child('Ann', '2014-01-01');
@@ -237,7 +211,7 @@ class InvoicesTest extends TestCase
         $mapping = ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'iban' => 4];
         $result = app(Payments::class)->import($csv, 'bank.csv', $mapping);
 
-        $this->assertSame(['imported' => 2, 'matched' => 1, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 1, 'outgoing_matched' => 0, 'remaining' => 0], $result, 'the fee goes to the outgoing payments (0.33)');
+        $this->assertSame(['imported' => 2, 'matched' => 1, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 1, 'outgoing_matched' => 0, 'remaining' => 0, 'ambiguous' => 0], $result, 'the fee goes to the outgoing payments (0.33)');
         $this->assertSame('paid', $invoice->fresh()?->status);
         $confirmation = OutgoingMail::query()->where('subject', 'like', 'Payment received%')->firstOrFail();
         $this->assertEquals([['invoice_id' => $invoice->id, 'paid' => true]], $confirmation->attachments); // MySQL sorts JSON keys
@@ -275,6 +249,12 @@ class InvoicesTest extends TestCase
         $this->assertSame('cancelled', $invoice->fresh()?->status);
     }
 
+    /** Queues every reminder that is due, as the automation "Payment reminders" does after its approval. */
+    private function remind(Reminders $reminders): int
+    {
+        return collect($reminders->pending())->filter(fn (array $r) => $reminders->send($r['invoice'], $r['kind'], $r['days']))->count();
+    }
+
     public function test_reminders_before_due_and_overdue_are_sent_once(): void
     {
         $this->child('Ann', '2014-01-01');
@@ -282,19 +262,19 @@ class InvoicesTest extends TestCase
         $invoice = $this->issuedDeposit();
         $reminders = app(Reminders::class);
 
-        $this->assertSame(0, $reminders->run(), 'nothing due yet');
+        $this->assertSame(0, $this->remind($reminders), 'nothing due yet');
         $this->travel(12)->days();
-        $this->assertSame(1, $reminders->run());
-        $this->assertSame(0, $reminders->run(), 'only once');
+        $this->assertSame(1, $this->remind($reminders));
+        $this->assertSame(0, $this->remind($reminders), 'only once');
         $this->assertSame(1, OutgoingMail::query()->where('subject', 'like', 'Friendly reminder%')->count());
 
         $this->travel(10)->days(); // 8 days overdue
-        $this->assertSame(1, $reminders->run());
+        $this->assertSame(1, $this->remind($reminders));
         $this->assertSame(1, OutgoingMail::query()->where('subject', 'like', 'Payment reminder%')->count());
 
         app(Payments::class)->record($invoice->fresh() ?? $invoice, 10000, Carbon::now());
         $this->travel(20)->days();
-        $this->assertSame(0, $reminders->run(), 'paid invoices get no reminders');
+        $this->assertSame(0, $this->remind($reminders), 'paid invoices get no reminders');
     }
 
     public function test_admin_pages_respect_finance_roles(): void
@@ -309,15 +289,15 @@ class InvoicesTest extends TestCase
             return self::loginAddress($person->id, $role.'@example.org');
         };
         $treasurer = $make('treasurer');
-        $leader = $make('camp_leader');
+        $leader = $make('leader');
 
         foreach (['/admin/invoices', '/admin/invoices/'.$invoice->id, '/admin/payments', '/admin/settings/invoices', '/admin/events/'.$this->event->id.'/edit'] as $page) {
-            $this->actingAs($treasurer)->withSession(['two_factor_passed' => true])->get($page)->assertOk();
+            $this->actingAs($treasurer)->get($page)->assertOk();
         }
-        $this->actingAs($treasurer)->withSession(['two_factor_passed' => true])->get('/admin/invoices/'.$invoice->id.'/pdf')
+        $this->actingAs($treasurer)->get('/admin/invoices/'.$invoice->id.'/pdf')
             ->assertOk()->assertHeader('Content-Type', 'application/pdf');
-        $this->actingAs($leader)->withSession(['two_factor_passed' => true])->get('/admin/invoices')->assertForbidden();
-        $this->actingAs($leader)->withSession(['two_factor_passed' => true])->get('/admin/invoices/'.$invoice->id.'/pdf')->assertForbidden();
+        $this->actingAs($leader)->get('/admin/invoices')->assertForbidden();
+        $this->actingAs($leader)->get('/admin/invoices/'.$invoice->id.'/pdf')->assertForbidden();
     }
 
     public function test_invoice_run_issue_payment_and_settings_through_the_admin_interface(): void
@@ -349,8 +329,8 @@ class InvoicesTest extends TestCase
         $ann = $this->child('Ann', '2014-01-01');
         $invoice = $this->issuedDeposit();
         $this->assertSame($this->guardian->id, $invoice->payer_id);
-        // Ann gets another legal guardian afterwards (P38, by the administration): the issued invoice stays with its payer.
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1984-01-01', 'locale' => 'en']);
+        // Ann gets another legal guardian afterwards (by the administration): the issued invoice stays with its payer.
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1984-01-01']);
         app(Guardianships::class)->change(Person::query()->findOrFail($ann->person_id), $robin, 'admin');
         $this->assertSame($this->guardian->id, $invoice->refresh()->payer_id);
         $user = self::loginAddress($this->guardian->id, 'alex@example.org');

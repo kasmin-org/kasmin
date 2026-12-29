@@ -33,16 +33,18 @@ use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Q36 (0.42): cancelling an event asks "Book deposits into the result now?" – the deposits deferred for it, each with a tick.
+ * Cancelling an event asks "Book deposits into the result now?" – the deposits deferred for it, each with a tick.
  * The ticked ones go into the result on their account and cost centre, the others stay deferred and held; "Take place after
- * all" takes the hold back. The example of docs/admin/calendar.md and accounting.md.
+ * all" takes the hold back. The example of docs/events/events.md and docs/accounting/advanced.md.
  */
 class EventCancellationTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $admin;
 
@@ -58,12 +60,11 @@ class EventCancellationTest extends TestCase
         app()->setLocale('en');
         Settings::set('use_accounting', '1');
         Settings::set('use_cost_centers', '1');
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->center = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        Period::query()->each(fn (Period $p) => $p->costCenters()->syncWithoutDetaching([$this->center->id]));
         $series = EventSeries::query()->create(['name' => 'Summer camps', 'cost_center_id' => $this->center->id]);
         $this->camp = Event::query()->create(['title' => 'Summer camp 2028', 'starts_at' => '2028-07-17 10:00', 'ends_at' => '2028-07-24 16:00', 'event_series_id' => $series->id, 'status' => 'open']);
         // A deposit of 1,000.00 for the camp house and 400.00 invoiced to a payer – both for the camp of 2028.
@@ -99,7 +100,7 @@ class EventCancellationTest extends TestCase
 
     public function test_cancelling_books_the_ticked_deposits_into_the_result_and_holds_the_others(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $deposits = app(Cancellation::class)->deposits($this->camp);
         $this->assertSame([[$this->key($this->accommodation()), 100000], [$this->key(Account::system('event_income')), -40000]],
             array_map(fn (array $d) => [$d['key'], $d['balance']], $deposits));
@@ -138,7 +139,7 @@ class EventCancellationTest extends TestCase
 
     public function test_without_a_tick_the_deposits_stay_held_and_a_day_without_an_open_period_changes_nothing(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         // A day after the last period: refused, the event is not cancelled either.
         $this->assertThrows(fn () => app(Cancellation::class)->cancel($this->camp, [$this->key($this->accommodation())], '2028-02-01', 'Lost'), AccountingException::class);
         $this->assertSame(['open', false], [$this->camp->refresh()->status, $this->camp->deferrals_held]);
@@ -156,20 +157,20 @@ class EventCancellationTest extends TestCase
         $organiser = Person::factory()->create(['first_name' => 'Olli', 'birth_date' => '1990-01-01']);
         $organiser->roleAssignments()->create(['role_id' => Role::query()->where('key', 'event_organiser')->value('id')]);
         $this->camp->forceFill(['organiser_id' => $organiser->id])->saveQuietly();
-        $this->actingAs(self::loginAddress($organiser->id, 'olli@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($organiser->id, 'olli@example.org'));
         Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->mountAction('cancel_event')
             ->setActionData(['deposits' => [$this->key($this->accommodation())], 'confirm' => 'Cancel '])->callMountedAction()->assertHasNoActionErrors();
         $this->assertSame(['cancelled', true, 0], [$this->camp->refresh()->status, $this->camp->deferrals_held, JournalEntry::query()->where('kind', 'deferral_manual')->count()]);
     }
 
     /**
-     * Review 0.35, K2: with cancel_registrations the registrations still in the event are cancelled too (no mail "Cancellation
+     * With cancel_registrations the registrations still in the event are cancelled too (no mail "Cancellation
      * confirmed", no place offered) and its open invoices are cancelled with a credit note; with open invoices that needs
      * finance:write (REST, MCP) or Finance: edit (the dialog). Without the option nothing of it changes.
      */
     public function test_cancelling_can_cancel_the_registrations_and_the_open_invoices(): void
     {
-        $this->camp->roles()->create(['role_key' => 'child', 'capacity' => 1]);
+        $this->camp->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 1]);
         $kim = Person::factory()->create(['first_name' => 'Kim', 'birth_date' => '2016-01-01']);
         $lou = Person::factory()->create(['first_name' => 'Lou', 'birth_date' => '2016-01-01']);
         $registered = Participation::query()->create(['event_id' => $this->camp->id, 'person_id' => $kim->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
@@ -194,7 +195,7 @@ class EventCancellationTest extends TestCase
 
     public function test_without_the_option_registrations_and_invoices_stay(): void
     {
-        $this->camp->roles()->create(['role_key' => 'child', 'capacity' => 5]);
+        $this->camp->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 5]);
         $kim = Participation::query()->create(['event_id' => $this->camp->id, 'person_id' => Person::factory()->create()->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
         $done = app(Cancellation::class)->cancel($this->camp);
         $this->assertSame([0, 0, 'registered', 'issued'], [$done['registrations_cancelled'], $done['invoices_cancelled'], $kim->refresh()->status,
@@ -202,7 +203,7 @@ class EventCancellationTest extends TestCase
     }
 
     /**
-     * Review 0.42 (F4): the deposits are named as GET /accounting/deferrals lists them – a line sent as it is (its "account" is
+     * The deposits are named as GET /accounting/deferrals lists them – a line sent as it is (its "account" is
      * the deferral account, "real_account" the one that counts), or {real_account, cost_center} with ids, also via MCP.
      */
     public function test_rest_and_mcp_take_the_deposits_as_the_list_names_them(): void
@@ -248,8 +249,8 @@ class EventCancellationTest extends TestCase
         $done->assertJsonPath('data.event.status', 'cancelled')->assertJsonPath('data.deposits_held', true)->assertJsonPath('data.booking.kind', 'deferral_manual')->assertJsonPath('data.booking.date', '2027-03-20');
         $this->withToken($both)->postJson($url, ['confirm' => true])->assertStatus(422);
 
-        // Taking place again (POST reinstate, 88B – never a PATCH of the status) takes the hold back; cancelling is never a PATCH
-        // of the status (45B).
+        // Taking place again (POST reinstate – never a PATCH of the status) takes the hold back; cancelling is never a PATCH
+        // of the status.
         $this->withToken($events)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'open'])->assertStatus(422);
         $this->assertTrue($this->camp->refresh()->deferrals_held);
         $this->withToken($events)->postJson("/api/v1/events/{$this->camp->public_id}/reinstate", ['status' => 'open'])->assertOk()->assertJsonPath('data.status', 'open');

@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The rule of recurring dates (V14): every n days; every n weeks on chosen weekdays; every n months on a day of the month or
+ * The rule of recurring dates: every n days; every n weeks on chosen weekdays; every n months on a day of the month or
  * on the first, second, third, fourth or last weekday – from a first day until a day or for a number of dates. The first day
  * is always a date of the recurrence, also when it does not fit the pattern (the event it was made from). A day that a month
  * does not have (the 31st in April) is left out, as calendars do (RFC 5545).

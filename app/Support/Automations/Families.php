@@ -8,8 +8,8 @@ use App\Support\People\Families as PeopleFamilies;
 use Illuminate\Support\Collection;
 
 /**
- * Groups participations by family (a legal guardian and its children, P38), so a family gets one mail per recipient
- * listing its children (MM03), sent to the legal guardian, or to the person itself if it has none (adults, MM02). Each
+ * Groups participations by family (a legal guardian and its children), so a family gets one mail per recipient
+ * listing its children, sent to the legal guardian, or to the person itself if it has none (adults). Each
  * recipient only hears about the children it gets mails for (with "both", a child hears about itself only).
  *
  * @phpstan-type Family array{key: string, children: list<Person>, recipients: list<Person>, participations: list<Participation>, for: array<int, list<Person>>}
@@ -31,15 +31,16 @@ class Families
             if ($person === null) {
                 continue;
             }
-            // Own registrations are private (PE05a): never together with the family.
+            // Own registrations are private: never together with the family.
             $key = $p->isOwn() ? 'person:'.$person->id : 'family:'.($keys[$person->id] ?? $person->id);
             $entry = $result->get($key, ['key' => $key, 'children' => [], 'recipients' => [], 'participations' => [], 'for' => []]);
             $entry['children'][] = $person;
             $entry['participations'][] = $p;
             $recipients = match ($to) {
                 'person' => [$person],
-                'both' => $p->isOwn() ? [$person] : array_merge($person->guardians->all(), [$person]),
-                default => $p->isOwn() ? [$person] : ($person->guardians->all() ?: [$person]),
+                // What a minor registered itself goes to its legal guardians as well (Participation::ownRecipients).
+                'both' => $p->isOwn() ? $p->ownRecipients($person->guardians->all()) : array_merge($person->guardians->all(), [$person]),
+                default => $p->isOwn() ? $p->ownRecipients($person->guardians->all()) : ($person->guardians->all() ?: [$person]),
             };
             foreach ($recipients as $r) {
                 if (collect($entry['recipients'])->doesntContain('id', $r->id)) {

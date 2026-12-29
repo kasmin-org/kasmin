@@ -26,8 +26,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * Audit log viewer (AD70, AU05): read only, filters by category, action, actor, object and date. A role whose permission
- * "Audit log" counts for some categories only sees the entries of these – in the list, the details and the exports (Q6).
+ * Audit log viewer: read only, filters by category, action, actor, object and date. A role whose permission
+ * "Audit log" counts for some categories only sees the entries of these – in the list, the details and the exports.
  */
 class AuditEventResource extends Resource
 {
@@ -95,13 +95,19 @@ class AuditEventResource extends Resource
         ])->filters([
             SelectFilter::make('category')->label(__('privacy.category'))->multiple()->options(fn () => self::categories()),
             Filter::make('action')->schema([TextInput::make('prefix')->label(__('privacy.action_prefix'))->placeholder('login.')])
-                ->query(fn (Builder $query, array $data) => $query->when($data['prefix'] ?? null, fn ($q, $p) => $q->where('action', 'like', $p.'%'))),
+                ->query(fn (Builder $query, array $data) => $query->when($data['prefix'] ?? null, fn ($q, $p) => $q->where('action', 'like', $p.'%')))
+                // An active filter is a chip above the list that removes it.
+                ->indicateUsing(fn (array $data) => is_string($data['prefix'] ?? null) && $data['prefix'] !== '' ? __('privacy.action_prefix').': '.$data['prefix'] : null),
             SelectFilter::make('actor_type')->label(__('privacy.actor'))->options(['person' => 'person', 'system' => 'system', 'api' => 'api', 'mcp' => 'mcp', 'automation' => 'automation']),
             Filter::make('date')->schema([DatePicker::make('from')->label(__('privacy.from')), DatePicker::make('to')->label(__('privacy.to'))])
-                // Package 11: the local days of the settings (the connection compares them in UTC, as the times are stored). The
+                // The local days of the settings (the connection compares them in UTC, as the times are stored). The
                 // parameter must be called $query: Filament hands a closure its arguments by name.
                 ->query(fn (Builder $query, array $data) => $query->when($data['from'] ?? null, fn ($q, $d) => $q->where('occurred_at', '>=', Carbon::parse(substr(is_string($d) ? $d : '', 0, 10), LocalTime::timezone())))
-                    ->when($data['to'] ?? null, fn ($q, $d) => $q->where('occurred_at', '<', Carbon::parse(substr(is_string($d) ? $d : '', 0, 10), LocalTime::timezone())->addDay()))),
+                    ->when($data['to'] ?? null, fn ($q, $d) => $q->where('occurred_at', '<', Carbon::parse(substr(is_string($d) ? $d : '', 0, 10), LocalTime::timezone())->addDay())))
+                ->indicateUsing(fn (array $data) => array_filter([
+                    'from' => is_string($data['from'] ?? null) && $data['from'] !== '' ? __('privacy.from').': '.Carbon::parse(substr($data['from'], 0, 10))->isoFormat('L') : null,
+                    'to' => is_string($data['to'] ?? null) && $data['to'] !== '' ? __('privacy.to').': '.Carbon::parse(substr($data['to'], 0, 10))->isoFormat('L') : null,
+                ])),
         ])->recordActions([ViewAction::make()]);
     }
 
@@ -114,7 +120,7 @@ class AuditEventResource extends Resource
             TextEntry::make('actor_type')->label(__('privacy.actor'))->state(fn (AuditEvent $r) => $r->actor_type.($r->actor_id ? ' #'.$r->actor_id : '')),
             TextEntry::make('subject_type')->label(__('privacy.object'))->state(fn (AuditEvent $r) => $r->subject_type ? class_basename($r->subject_type).' #'.$r->subject_id : '–'),
             TextEntry::make('ip')->label('IP')->placeholder('–'),
-            TextEntry::make('request_id')->label('Request')->placeholder('–'),
+            TextEntry::make('request_id')->label(__('privacy.request'))->placeholder('–'),
             TextEntry::make('changes')->label(__('privacy.changes'))->columnSpanFull()->state(fn (AuditEvent $r) => $r->changes ? json_encode($r->changes, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) : '–')->extraAttributes(['style' => 'white-space:pre-wrap;font-family:monospace']),
             TextEntry::make('meta')->label(__('privacy.details'))->columnSpanFull()->state(fn (AuditEvent $r) => $r->meta ? json_encode($r->meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) : '–')->extraAttributes(['style' => 'white-space:pre-wrap;font-family:monospace']),
         ]);

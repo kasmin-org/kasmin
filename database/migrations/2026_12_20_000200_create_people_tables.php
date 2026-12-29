@@ -1,0 +1,143 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/*
+ * People: their data, legal guardians, emergency contacts, consents and the own fields of the organisation (the values of these fields
+ * come with the choices of fields, after the forms).
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('people', function (Blueprint $table) {
+            $table->id();
+            $table->ulid('public_id')->unique();
+            $table->string('first_name');
+            $table->string('last_name');
+            $table->date('birth_date')->nullable();
+            $table->string('gender', 32)->nullable();
+            $table->dateTime('anonymised_at')->nullable();
+            $table->text('payout_iban')->nullable(); // encrypted; for refunds of expenses
+            $table->string('street', 200)->nullable();
+            $table->string('postal_code', 16)->nullable();
+            $table->string('city', 120)->nullable();
+            $table->string('country', 2)->nullable();
+            $table->dateTime('last_login_at')->nullable();
+            $table->dateTime('login_locked_at')->nullable();
+            $table->string('login_locked_reason', 500)->nullable();
+            $table->foreignId('login_locked_by_id')->nullable()->constrained('people')->nullOnDelete();
+            $table->dateTime('logins_valid_from')->nullable();
+            $table->boolean('postal_mail')->default(false);
+            $table->text('notes')->nullable();
+            $table->datetimes();
+            $table->index(['last_name', 'first_name']);
+        });
+
+        Schema::create('contact_points', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('person_id')->constrained()->cascadeOnDelete();
+            $table->string('type', 16); // email, phone
+            $table->string('value');
+            $table->dateTime('verified_at')->nullable();
+            $table->dateTime('bounced_at')->nullable()->index();
+            $table->string('bounce_reason', 500)->nullable();
+            $table->datetimes();
+            $table->unique(['person_id', 'type']);
+            $table->index(['type', 'value']);
+        });
+
+        // The dashboard of the admin interface: the blocks of the general area (without a person) and of the personal areas.
+        Schema::create('dashboard_layouts', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('person_id')->nullable()->unique()->constrained()->cascadeOnDelete(); // null: the general area
+            $table->json('blocks');
+            $table->datetimes();
+        });
+
+        Schema::create('guardianships', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('guardian_id')->constrained('people')->cascadeOnDelete();
+            $table->foreignId('child_id')->constrained('people')->cascadeOnDelete();
+            $table->date('starts_on')->nullable();
+            $table->date('ends_on')->nullable();
+            $table->datetimes();
+            $table->unique(['guardian_id', 'child_id']);
+        });
+
+        Schema::create('emergency_contacts', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('person_id')->constrained()->cascadeOnDelete(); // who entered them; they apply to the person and its children
+            $table->string('name', 120);
+            $table->string('relation', 60)->nullable();
+            $table->string('phone', 40);
+            $table->string('note', 250)->nullable();
+            $table->unsignedInteger('sort')->default(0);
+            $table->string('email', 254)->nullable();
+            $table->datetimes();
+        });
+
+        Schema::create('consents', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('person_id')->constrained()->cascadeOnDelete();
+            $table->string('kind', 32); // newsletter, optout_all, deletion_request, deletion_done
+            $table->boolean('granted');
+            $table->string('source', 64)->nullable(); // portal, admin, api, mail_link, one_click, public_form, sign_up
+            $table->text('text')->nullable();
+            $table->datetimes();
+            $table->index(['person_id', 'kind']);
+        });
+
+        Schema::create('duplicate_dismissals', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('first_id')->constrained('people')->cascadeOnDelete();
+            $table->foreignId('second_id')->constrained('people')->cascadeOnDelete();
+            $table->datetimes();
+            $table->unique(['first_id', 'second_id']);
+        });
+
+        Schema::create('archived_invoices', function (Blueprint $table) {
+            $table->id();
+            $table->string('number', 60)->unique();
+            $table->date('issued_on')->nullable();
+            $table->string('payer_name', 200)->nullable();
+            $table->foreignId('person_id')->nullable()->constrained()->nullOnDelete();
+            $table->bigInteger('total_cents')->default(0);
+            $table->string('currency', 3)->default('EUR');
+            $table->string('status', 16)->default('paid'); // paid, open, cancelled
+            $table->date('paid_on')->nullable();
+            $table->string('note', 250)->nullable();
+            $table->string('pdf_path')->nullable();
+            $table->datetimes();
+        });
+
+        Schema::create('person_field_sections', function (Blueprint $table) {
+            $table->id();
+            $table->string('name', 150);
+            $table->unsignedInteger('sort')->default(0);
+            $table->datetimes();
+        });
+
+        Schema::create('person_fields', function (Blueprint $table) {
+            $table->id();
+            $table->string('key', 64)->unique(); // internal: placeholders of mails, never shown
+            $table->string('name', 150);
+            $table->string('type', 16); // text, number, date, choice, auto_number
+            $table->boolean('multiple')->default(false); // choice: several at once
+            $table->string('help')->nullable();
+            $table->boolean('required')->default(false);
+            $table->boolean('active')->default(true);
+            $table->unsignedInteger('sort')->default(0);
+            $table->string('view_area', 32)->default('people'); // people, health or finance: who sees and edits it
+            $table->string('number_format', 64)->nullable(); // auto_number, e.g. M-{number:4}
+            $table->unsignedBigInteger('next_number')->default(1);
+            $table->json('numbers_pending')->nullable();
+            $table->string('auto_assign', 16)->nullable(); // when a number or a date fills itself in: PersonField::AUTO_ASSIGN
+            $table->string('portal', 16)->default('hidden');
+            $table->foreignId('section_id')->nullable()->constrained('person_field_sections')->nullOnDelete();
+            $table->datetimes();
+        });
+    }
+};

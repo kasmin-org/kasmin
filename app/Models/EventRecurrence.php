@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * Recurring dates of an event (V14): the rule, and the event the dates are copied from. Every date is an event of its own.
+ * Recurring dates of an event: the rule, and the event the dates are copied from. Every date is an event of its own.
  *
  * @property int $id
  * @property string $frequency daily, weekly, monthly

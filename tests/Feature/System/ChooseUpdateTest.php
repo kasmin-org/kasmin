@@ -21,7 +21,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Choosing the version to update to, the changes up to it, and the update started by a deployment pipeline (UP01).
+ * Choosing the version to update to, the changes up to it, and the update started by a deployment pipeline.
  */
 class ChooseUpdateTest extends TestCase
 {
@@ -121,12 +121,24 @@ class ChooseUpdateTest extends TestCase
         $this->assertSame('', Changelog::between('no changelog', '1.0.0', '2.0.0'));
     }
 
+    /** The lines of the file are wrapped: what goes on in the next line stays one bullet or paragraph. */
+    public function test_wrapped_lines_of_the_changelog_stay_together(): void
+    {
+        $markdown = "## [2.0.0] - 2027-04-01\n\n### New\n\n**People and\nmemberships:**\n\n- One bullet that **goes\n  on** in [the docs](docs/x.md).\n- Another one.\n\nThe end\nof it.\n";
+        $this->assertSame('<h3>New</h3><p><strong>People and memberships:</strong></p><ul><li>One bullet that <strong>goes on</strong> in the docs.</li><li>Another one.</li></ul><p>The end of it.</p>',
+            Changelog::of($markdown, '2.0.0'));
+    }
+
     public function test_an_administrator_chooses_the_version_and_reads_the_changes_before_updating(): void
     {
         $this->actingAs($this->admin());
         $updater = Mockery::mock(Updater::class)->makePartial();
-        $updater->shouldReceive('precheck')->andReturnUsing(fn (?string $version = null) => ['release' => app(Releases::class)->find((string) $version), 'checks' => [['label' => 'PHP', 'ok' => true]], 'passes' => true]);
-        $updater->shouldReceive('run')->once()->with('1.1.1')->andReturn('https://kasmin.test/system/update/finish?token=x');
+        $updater->shouldReceive('precheck')->andReturnUsing(fn (?string $version = null) => ['release' => app(Releases::class)->find((string) $version), 'checks' => [['label' => 'PHP', 'ok' => true]], 'passes' => true, 'problem' => null, 'reason' => null]);
+        // The page runs the stages one per request (begin, advance …, install) with a progress bar.
+        $updater->shouldReceive('checked')->once()->with('1.1.1')->andReturn(['version' => '1.1.1', 'tag' => 'v1.1.1']);
+        $updater->shouldReceive('begin')->once();
+        $updater->shouldReceive('advance')->twice()->andReturn(['phase' => 'download', 'offset' => 5242880, 'total' => 20971520, 'percent' => 15], ['phase' => 'unpacked', 'percent' => 100]);
+        $updater->shouldReceive('install')->once()->andReturn('https://kasmin.test/system/update/finish?token=x');
         $this->app->instance(Updater::class, $updater);
 
         $page = Livewire::test(SystemUpdate::class)->assertSee('Check for updates')->call('check')
@@ -134,7 +146,9 @@ class ChooseUpdateTest extends TestCase
             ->assertSee('What changes from 1.0.0 to 1.2.0')->assertSee('Reminder mails were sent twice.')->assertSee('Bus lists')->assertSee('Update to 1.2.0 now');
         $page->set('target', '1.1.1')->assertSee('What changes from 1.0.0 to 1.1.1')->assertSee('Reminder mails were sent twice.')->assertDontSee('Bus lists')->assertSee('Update to 1.1.1 now');
         $page->set('target', '0.9.0')->assertSet('target', '1.2.0'); // only what is offered can be chosen
-        $page->set('target', '1.1.1')->call('update')->assertRedirect('https://kasmin.test/system/update/finish?token=x');
+        $page->set('target', '1.1.1')->call('update')->assertSet('progress.phase', 'download')->assertSeeHtml('data-update-progress')
+            ->call('advance')->assertSet('progress.percent', 15)->assertSee('Downloading: 5.0 MB of 20.0 MB')
+            ->call('advance')->assertRedirect('https://kasmin.test/system/update/finish?token=x');
         $this->assertSame('1.1.1', AuditEvent::query()->where('action', 'system.update_started')->latest('id')->firstOrFail()->meta['to'] ?? null);
 
         auth()->forgetUser();
@@ -144,7 +158,7 @@ class ChooseUpdateTest extends TestCase
 
     public function test_an_old_database_server_shows_the_message_for_the_hoster_instead_of_the_update_button(): void
     {
-        // 0.47.1 (review 0.46.2 / 6A): a red box to forward or to show as a screenshot.
+        // 0.47.1: a red box to forward or to show as a screenshot.
         $this->app->instance(DatabaseServer::class, new class extends DatabaseServer
         {
             /** @return array{kind: string, version: string} */
@@ -154,7 +168,7 @@ class ChooseUpdateTest extends TestCase
             }
         });
         $this->actingAs($this->admin());
-        Livewire::test(SystemUpdate::class)->call('check')->assertSeeHtml('data-update-database')
+        Livewire::test(SystemUpdate::class)->call('check')->assertSeeHtml('data-update-problem="database"')
             ->assertSee('The update is not possible: the database server is too old')
             ->assertSee(DatabaseServer::tooOldMessage(['kind' => 'MariaDB', 'version' => '10.6.28']))
             ->assertSee('✗ MariaDB 10.6.28 >= 10.11')->assertDontSee('Update to 1.2.0 now');
@@ -170,7 +184,7 @@ class ChooseUpdateTest extends TestCase
     }
 
     /**
-     * Review after 0.46.2: the self-update takes the package, its checksum and the requirements only from the releases of
+     * The self-update takes the package, its checksum and the requirements only from the releases of
      * the Kasmin repository over HTTPS – the rule the set-up script has had since 0.46.2. A release list that points
      * anywhere else (another repository, plain HTTP, another release) offers no package, and nothing is downloaded.
      */

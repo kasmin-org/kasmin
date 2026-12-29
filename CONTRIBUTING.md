@@ -2,9 +2,9 @@
 
 Thank you for helping! Kasmin is free software under the AGPL-3.0.
 
-Please read the [development guidelines](docs/development/guidelines.md) (German:
-[docs/de/development/guidelines.md](docs/de/development/guidelines.md)) first: principles, standards, code structure,
+Please read the [development guidelines](docs/development/guidelines.md) first: principles, standards, code structure,
 database, security, tests, branches and releases.
+For changes to the user interface, also follow the [user interface guidelines](docs/development/ui-guidelines.md) and their checklist.
 
 ## Language
 
@@ -28,28 +28,25 @@ developed with heavy use of AI (see the README).
 ## Branches and pull requests
 
 - Branch from `develop`: `feature/<topic>` or `issue-<number>-<topic>`. Pull requests go to `develop`.
-- Until 1.0 the maintainers release from `main` (their own pull requests go to `main` and are tagged after the merge);
-  a maintainer brings accepted contributions from `develop` into the next release, and `develop` is updated after every
-  release. From 1.0 every change goes through `develop` and its development releases before a release to `main`. Details:
-  [docs/development/versioning.md](docs/development/versioning.md).
+- Maintainers push to `develop` directly; a release goes from `develop` to `main`
+  ([versioning](docs/development/versioning.md)). Branches are deleted after the merge.
 - Give the pull request a clear title and describe **what** changes, **why**, and **how you tested** it; add
   screenshots (phone and desktop) for UI changes and link the issue.
-- Update the documentation in `docs/`, the `CHANGELOG.md` (section "Unreleased") and translations (German and
-  English) in the same pull request.
+- Update the `CHANGELOG.md` (section "Unreleased"), the translations (German and English) and, where it helps the reader, the
+  documentation in `docs/` in the same pull request.
 - The CI runs for the pull request, not for pushes to your branch: open a pull request (a draft is enough) to get it.
   Pull requests are tested with PHP 8.3 and 8.5 (the oldest supported version and the one of the Docker image; MariaDB
   and MySQL); `develop` and the weekly run test every supported version and the experimental PHP 8.6
   ([docs/development/ci.md](docs/development/ci.md)).
 - A pull request that changes only documentation (Markdown under `docs/` and at the root, images of the docs, issue and
   pull request templates) skips the tests and gets a documentation check of about a minute instead: Markdown lint,
-  relative links and anchors, the German counterpart of every page in `docs/admin`. Run it before pushing:
+  relative links and anchors, the German counterpart of every page of the user documentation. Run it before pushing:
   `npx markdownlint-cli2@0.24.1` and `php tests/ci/check-docs.php`
   ([fast path](docs/development/ci.md#fast-path-only-documentation-changed)).
 
 ## Product rules
 
-- Kasmin is generic: no organisation-specific names, prices or texts in code or docs – use configuration and demo
-  data.
+- Kasmin is for every association and simple to use: no organisation-specific names, prices or texts, and what only few need is hidden behind *Add more functions* or left out.
 - Use "legal guardians" (German: "Erziehungsberechtigte"), never "parents"; prefer gender-neutral wording.
 - Every page must work on phones and desktops.
 

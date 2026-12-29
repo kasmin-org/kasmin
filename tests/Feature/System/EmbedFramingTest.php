@@ -14,14 +14,13 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * Feedback round 02e, item 12: no list of websites that may embed any more. The public pages in embed mode (?embed=1 on
+ * No list of websites that may embed any more. The public pages in embed mode (?embed=1 on
  * public event pages, public forms and the list of dates) may be shown in a frame of any website (frame-ancestors *);
  * every other page – and the same pages without ?embed – only by Kasmin itself. An embedded page acts as a guest: the
  * session cookie is SameSite=Lax (never "none"), and the public forms work without it (no CSRF token, proof of work and
@@ -40,8 +39,8 @@ class EmbedFramingTest extends TestCase
         app()->setLocale('en');
         Mail::fake();
         Settings::set('newsletter_enabled', '1');
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
-        PublicForm::query()->create(['slug' => 'join', 'kind' => 'signup', 'title' => ['en' => 'Join us'], 'active' => true]);
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true]);
+        PublicForm::query()->create(['slug' => 'join', 'kind' => 'signup', 'title' => 'Join us', 'active' => true]);
         $this->event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-07-20 10:00', 'ends_at' => '2027-07-27 16:00', 'status' => 'open', 'public_page' => true]);
     }
 
@@ -83,23 +82,11 @@ class EmbedFramingTest extends TestCase
 
     public function test_every_other_page_stays_with_kasmin_also_with_embed(): void
     {
-        $pages = ['/login', '/register', '/portal', '/admin', '/admin/login', '/install', '/system/cron', '/up', '/calendar.ics',
+        $pages = ['/login', '/portal', '/admin', '/admin/login', '/install', '/system/cron', '/up', '/calendar.ics',
             '/events/'.$this->event->public_id.'/image', '/no-such-page', '/api/v1/public/events'];
         foreach ($pages as $page) {
             $this->assertOnlyKasmin($this->get($page.'?embed=1'), $page);
         }
-    }
-
-    public function test_the_setting_and_its_field_are_gone(): void
-    {
-        $this->assertArrayNotHasKey('embed_origins', Settings::DEFAULTS);
-        DB::table('system_meta')->insert(['key' => 'embed_origins', 'value' => 'https://www.example.org', 'created_at' => now(), 'updated_at' => now()]);
-        $migration = require database_path('migrations/2028_01_05_000400_forget_the_websites_that_may_embed_public_pages.php');
-        $migration->up();
-        $migration->up(); // safe to run again
-        $this->assertFalse(DB::table('system_meta')->where('key', 'embed_origins')->exists());
-        $this->assertStringNotContainsString('embed_origins', (string) file_get_contents(app_path('Filament/Pages/GlobalSettingsPage.php')));
-        $this->assertSame('Any website can embed the list with the code below – no setting needed. Embedded, Kasmin always shows it as to a guest, without a login.', __('calendar.admin.embed_any'));
     }
 
     public function test_the_session_cookie_never_reaches_a_frame_of_another_website(): void

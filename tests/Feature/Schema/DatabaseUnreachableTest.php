@@ -14,7 +14,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Decision 26B: a database that does not answer (connection refused, wrong password, a file that is missing) is no empty
+ * A database that does not answer (connection refused, wrong password, a file that is missing) is no empty
  * database. SchemaGuard::status() tells the two apart: only a database that answers and is empty leads to the installer; one
  * that does not answer shows a page of its own with 503 – without a mail to the administrators.
  */
@@ -90,11 +90,11 @@ class DatabaseUnreachableTest extends TestCase
         $this->assertFalse($installer->databaseAnswers());
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage((string) __('system.schema.text.unreachable'));
-        $installer->install('Camp', 'en', 'none', 'Ada Admin', 'ada@example.org');
+        $installer->install('Camp', 'en', 'Ada', 'Admin', 'ada@example.org', 'none');
     }
 
     /**
-     * 85B: the reason goes into the error log – class, SQLSTATE and error number of the driver, never host, port, user or
+     * The reason goes into the error log – class, SQLSTATE and error number of the driver, never host, port, user or
      * password – at most one line every 10 minutes.
      */
     public function test_the_reason_is_logged_without_the_access_data_at_most_every_ten_minutes(): void
@@ -128,8 +128,8 @@ class DatabaseUnreachableTest extends TestCase
         $this->assertCount(2, $lines);
     }
 
-    /** Review before 0.65 (85B): requests at the same moment – only the one that holds the lock checks and writes. */
-    public function test_review_065_only_one_request_at_a_time_writes_the_line(): void
+    /** Requests at the same moment – only the one that holds the lock checks and writes. */
+    public function test_only_one_request_at_a_time_writes_the_line(): void
     {
         $count = 0;
         Log::listen(function (MessageLogged $message) use (&$count): void {

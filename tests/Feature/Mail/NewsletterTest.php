@@ -31,7 +31,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * The newsletter (R26): switched on with a sign-up form, subscribing and unsubscribing everywhere, newsletter mailings only to
+ * The newsletter: switched on with a sign-up form, subscribing and unsubscribing everywhere, newsletter mailings only to
  * the subscribed people with a link to unsubscribe in every mail.
  */
 class NewsletterTest extends TestCase
@@ -57,8 +57,8 @@ class NewsletterTest extends TestCase
 
     private function person(string $first, ?string $email = null): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Reader', 'birth_date' => '1990-01-01', 'locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $email ?? strtolower($first).'@example.org', 'is_primary' => true]);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Reader', 'birth_date' => '1990-01-01']);
+        $person->contactPoints()->create(['type' => 'email', 'value' => $email ?? strtolower($first).'@example.org']);
 
         return $person;
     }
@@ -69,7 +69,7 @@ class NewsletterTest extends TestCase
         $person = $this->person(ucfirst($role), $role.'.office@example.org');
         $user = self::loginAddress($person->id, $role.'.office@example.org');
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         return $user;
     }
@@ -102,9 +102,13 @@ class NewsletterTest extends TestCase
     public function test_settings_page(): void
     {
         $this->login('administrator');
-        Livewire::test(NewsletterSettingsPage::class)->fillForm([Newsletter::ENABLED => true, Newsletter::FORM => null])->call('save')->assertHasFormErrors([Newsletter::FORM]);
+        // Switches that take effect at once; the sign-up form is the value of the switch (its dialog).
+        $page = Livewire::test(NewsletterSettingsPage::class)->set('data.'.Newsletter::ENABLED, true)->assertActionMounted('switchValues')
+            ->setActionData([Newsletter::FORM => null])->callMountedAction()->assertHasActionErrors([Newsletter::FORM]);
         $this->assertFalse(Newsletter::enabled());
-        Livewire::test(NewsletterSettingsPage::class)->fillForm([Newsletter::ENABLED => true, Newsletter::FORM => $this->form->id, 'newsletter_ask' => false])->call('save')->assertHasNoFormErrors();
+        $page->setActionData([Newsletter::FORM => $this->form->id])->callMountedAction()->assertHasNoActionErrors()->assertSee('sign-up form');
+        Settings::set('newsletter_ask', '1');
+        Livewire::test(NewsletterSettingsPage::class)->set('data.newsletter_ask', false)->assertNotified(__('switches.saved_off'));
         $this->assertTrue(Newsletter::enabled());
         $this->assertSame($this->form->id, Newsletter::form()?->id);
         $this->assertFalse(Settings::bool('newsletter_ask'));
@@ -182,7 +186,7 @@ class NewsletterTest extends TestCase
         $ann = $this->person('Ann');
         $ben = $this->person('Ben');
         $child = Person::factory()->create(['first_name' => 'Cleo', 'last_name' => 'Reader', 'birth_date' => '2014-01-01']);
-        $child->contactPoints()->create(['type' => 'email', 'value' => 'cleo@example.org', 'is_primary' => true]);
+        $child->contactPoints()->create(['type' => 'email', 'value' => 'cleo@example.org']);
         $child->guardians()->attach($ben->id);
         Newsletter::set($ann, true, 'test');
         Newsletter::set($child, true, 'test');
@@ -197,7 +201,7 @@ class NewsletterTest extends TestCase
         $this->assertSame('newsletter', $mail->kind);
         $this->assertStringContainsString('/newsletter/unsubscribe/'.$ann->public_id, $mail->html);
         $this->assertStringContainsString('/newsletter/unsubscribe/'.$ann->public_id, $mail->text);
-        $email = app(Sender::class)->build($mail, null, null);
+        $email = app(Sender::class)->build($mail, null);
         $this->assertStringContainsString('/newsletter/unsubscribe/'.$ann->public_id, (string) $email->getHeaders()->get('List-Unsubscribe')?->getBodyAsString());
 
         // With a group: only the subscribed members.

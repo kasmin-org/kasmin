@@ -20,7 +20,7 @@ class PaySupplierInvoice extends ApiTool
 
     protected string $scope = 'finance:write';
 
-    /** Releasing money needs approvals:decide (Q43), as in the REST API. */
+    /** Releasing money needs approvals:decide, as in the REST API. */
     protected array $alsoNeeds = ['approvals:decide'];
 
     public function handle(Request $request): Response

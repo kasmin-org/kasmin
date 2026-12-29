@@ -17,7 +17,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
 /**
- * Import batches with statistics and rollback (MI06).
+ * Import batches with statistics and rollback.
  */
 class ImportBatchResource extends Resource
 {

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 /**
- * Feedback round 02e, item 4: the search field of the settings pages finds matches on the other settings pages – read from
+ * The search field of the settings pages finds matches on the other settings pages – read from
  * the page schemas once per language and version, only the pages a person may open.
  */
 class SettingsSearchTest extends TestCase
@@ -33,7 +33,7 @@ class SettingsSearchTest extends TestCase
 
     private function person(string $role, string $email): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, $email);
@@ -85,6 +85,16 @@ class SettingsSearchTest extends TestCase
         $this->assertSame([], SettingsSearch::search(SettingsSearch::forBrowser(InvoiceSettingsPage::class), __('admin.settings.public_url')));
     }
 
+    public function test_the_board_edits_the_settings_but_not_the_mail_accounts(): void
+    {
+        // Whoever edits a mail account could point its server elsewhere and get the stored password: administrators only.
+        $this->actingAs($this->person('board', 'board@example.org'));
+        $this->get(OrganisationSettingsPage::getUrl())->assertOk();
+        $this->get(MailAccountResource::getUrl())->assertForbidden();
+        $this->get(MailAccountResource::getUrl('create'))->assertForbidden();
+        $this->assertNotContains(MailAccountResource::getUrl(), array_column(SettingsSearch::forBrowser(OrganisationSettingsPage::class), 'url'));
+    }
+
     public function test_a_search_finds_the_field_with_its_page_and_section(): void
     {
         $this->actingAs($this->person('administrator', 'admin@example.org'));
@@ -102,7 +112,7 @@ class SettingsSearchTest extends TestCase
 
     public function test_the_settings_pages_show_the_field_with_the_index_of_the_other_pages(): void
     {
-        $this->actingAs($this->person('administrator', 'admin@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->person('administrator', 'admin@example.org'));
         $this->get('/admin/settings/organisation')->assertOk()->assertSeeHtml('data-settings-search')->assertSeeHtml(__('admin.settings.search_elsewhere'));
         // The mail sending (a resource) has the field, the data-protection page only reads the link to a section.
         $this->get(MailAccountResource::getUrl('create'))->assertOk()->assertSeeHtml('data-settings-search');

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Events of the same kind over the years, e.g. the camp series or the alumni-event series (ET03).
+ * Events of the same kind over the years, e.g. the camp series or the alumni-event series.
  *
  * @property int $id
  * @property string $name
@@ -48,10 +48,5 @@ class EventSeries extends BaseModel
     public function events(): HasMany
     {
         return $this->hasMany(Event::class);
-    }
-
-    public function nextEvent(): ?Event
-    {
-        return $this->events()->where('ends_at', '>=', now())->oldest('starts_at')->first();
     }
 }

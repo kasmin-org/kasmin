@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('request_automation_run')]
-#[Description('Starts an automation. Without the permission approvals:decide this only creates an approval request: the approvers get an e-mail and decide.')]
+#[Description('Starts an automation. Without the permission approvals:decide this only creates an approval request: whoever has the right *Automations: Edit* gets an e-mail and decides after logging in.')]
 class RequestAutomationRun extends ApiTool
 {
     public const ENDPOINT = ['POST', '/automations/{automation}/run'];

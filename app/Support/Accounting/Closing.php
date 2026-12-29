@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Closing of a period (E1d.8, E1e–E1h): first the deposits for events of the period are moved into it and the
+ * Closing of a period: first the deposits for events of the period are moved into it and the
  * depreciation of the fixed assets is booked (0.33), then every cost centre that is allocated is spread over others by
  * the key of the period; then the result of every cost centre goes into its fund and income and expense accounts start
  * again at 0. The preview shows everything before – the results already with the deposits and the depreciation, and the
@@ -30,7 +30,7 @@ class Closing
      *   allocations: array<int, array{cost: int, amounts: array<int, int>, cut: array<int, array{0: int, 1: int}>}>,
      *   funds: list<array{fund: Fund, before: int, result: int, after: int}>,
      *   depreciation: list<array{asset: FixedAsset, cents: int, account_id: int, asset_account_id: int, cost_center_id: int}>,
-     *   deferrals: array{moved: list<array{event: Event, date: Carbon, account_id: int, cost_center_id: int|null, cents: int, booked: bool}>, carried: list<array{event: Event, held: bool, due: Carbon|null, prepaid: int, deferred_income: int}>},
+     *   deferrals: array{moved: list<array{event: Event, date: Carbon, account_id: int, cost_center_id: int|null, cents: int, booked: bool}>, carried: list<array{event: Event, held: bool, due: Carbon|null, prepaid: int, deferred_income: int}>, fees: list<array{day: Carbon, due: Carbon|null, prepaid: int, deferred_income: int}>},
      *   errors: list<string>, warnings: list<string>
      * }
      */
@@ -43,6 +43,11 @@ class Closing
         }
         if (Period::query()->where('ends_on', '<', $period->starts_on)->where('status', 'open')->exists()) {
             $errors[] = __('accounting.errors.close_in_order');
+        }
+        // While documents are still being booked the results are not final: no period is closed until the run is done.
+        $backfill = app(Backfill::class)->pending() ? app(Backfill::class)->status() : null;
+        if ($backfill !== null) {
+            $errors[] = __('accounting.backfill.no_closing', ['done' => $backfill['done'], 'total' => $backfill['total']]);
         }
         $results = $this->balances->results($period, false);
         // The depreciation the closing books first counts in the results, so it is allocated and carried into the funds.
@@ -63,7 +68,7 @@ class Closing
             }
         }
         $warnings = [...$warnings, ...$deferrals['warnings']];
-        $centers = CostCenter::query()->orderBy('sort')->orderBy('name')->get()->keyBy('id');
+        $centers = CostCenter::query()->orderBy('name')->get()->keyBy('id');
         $allocated = array_fill_keys($centers->keys()->all(), 0);
         $allocations = [];
         $inKeys = [];
@@ -133,7 +138,7 @@ class Closing
         }
 
         return ['rows' => $rows, 'allocations' => $allocations, 'funds' => $funds, 'depreciation' => $depreciation,
-            'deferrals' => ['moved' => $deferrals['moved'], 'carried' => $deferrals['carried']], 'errors' => array_values(array_unique($errors)), 'warnings' => $warnings];
+            'deferrals' => ['moved' => $deferrals['moved'], 'carried' => $deferrals['carried'], 'fees' => $deferrals['fees']], 'errors' => array_values(array_unique($errors)), 'warnings' => $warnings];
     }
 
     /**

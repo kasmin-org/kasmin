@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * A line of a booking: account, debit or credit, and for income and expenses the cost centre; for the equity the fund.
@@ -16,16 +17,22 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $fund_id
  * @property int|null $person_id
  * @property int|null $supplier_id
- * @property int|null $organisation_id the organisation of the address book on the receivables and credits (V11)
+ * @property int|null $organisation_id the organisation of the address book on the receivables and credits
  * @property string|null $text
  * @property int|null $event_id the event the line is for (0.33)
  * @property int|null $deferred_account_id for a line on prepaid expenses or deferred income: the real account it is moved to (0.33)
+ * @property Carbon|null $deferred_until a deferred line without an event: the first day of the period of a membership fee it belongs to
  */
 class JournalLine extends BaseModel
 {
     public $timestamps = false;
 
     protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['deferred_until' => 'date'];
+    }
 
     /** @return BelongsTo<JournalEntry, $this> */
     public function entry(): BelongsTo
@@ -75,7 +82,7 @@ class JournalLine extends BaseModel
         return $this->belongsTo(Organisation::class, 'supplier_id');
     }
 
-    /** @return BelongsTo<Organisation, $this> the organisation (customer) of a line on the receivables or credits (V11) */
+    /** @return BelongsTo<Organisation, $this> the organisation (customer) of a line on the receivables or credits */
     public function organisation(): BelongsTo
     {
         return $this->belongsTo(Organisation::class);

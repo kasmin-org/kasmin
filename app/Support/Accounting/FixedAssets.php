@@ -3,6 +3,7 @@
 namespace App\Support\Accounting;
 
 use App\Models\Account;
+use App\Models\CostCenter;
 use App\Models\FixedAsset;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
@@ -240,8 +241,7 @@ class FixedAssets
                 ->whereIn('kind', ['depreciation', 'asset_disposal'])->whereNull('period_closing_id')->whereNull('reverses_id')->whereDoesntHave('reversal')
                 ->whereDate('date', $asset->disposed_on->toDateString())->get();
             foreach ($entries as $entry) {
-                $lines = array_values($entry->lines->map(fn (JournalLine $l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
-                    'cost_center' => $l->cost_center_id, 'text' => $l->text])->all());
+                $lines = Journal::mirror($entry);
                 $reversal = $this->journal->post(['date' => $entry->date, 'text' => self::text('entry.disposal_undone', ['name' => $asset->name]), 'kind' => $entry->kind,
                     'source' => $asset, 'once' => false, 'reversal' => true, 'created_by_id' => $by->id ?? null], $lines);
                 $reversal->forceFill(['reverses_id' => $entry->id])->save();
@@ -272,7 +272,7 @@ class FixedAssets
             $cents = $this->due($asset, $period->ends_on) - $this->due($asset, $before) - $this->bookedWithin($asset, $start, $period->ends_on);
             if ($cents > 0) {
                 $rows[] = ['asset' => $asset, 'cents' => $cents, 'account_id' => $asset->depreciation_account_id, 'asset_account_id' => $asset->account_id,
-                    'cost_center_id' => $asset->cost_center_id ?? $this->costCenterOf($asset)];
+                    'cost_center_id' => $asset->cost_center_id ?? CostCenter::default()->id];
             }
         }
 
@@ -396,14 +396,9 @@ class FixedAssets
     private function depreciationLines(FixedAsset $asset, int $cents): array
     {
         return [
-            ['account' => $asset->depreciation_account_id, 'debit' => $cents, 'cost_center' => $asset->cost_center_id ?? $this->costCenterOf($asset), 'text' => $asset->name],
+            ['account' => $asset->depreciation_account_id, 'debit' => $cents, 'cost_center' => $asset->cost_center_id ?? CostCenter::default()->id, 'text' => $asset->name],
             ['account' => $asset->account_id, 'credit' => $cents, 'text' => $asset->name],
         ];
-    }
-
-    private function costCenterOf(FixedAsset $asset): int
-    {
-        return app(ExpenseClaims::class)->costCenterFor(null, null, Account::query()->find($asset->depreciation_account_id));
     }
 
     /**
@@ -445,7 +440,7 @@ class FixedAssets
 
         return [
             'name' => $name, 'acquired_on' => $acquired->toDateString(), 'cost_cents' => $cost, 'useful_life_years' => $years, 'account_id' => $account->id,
-            'depreciation_account_id' => $depreciation->id, 'cost_center_id' => app(ExpenseClaims::class)->costCenterFor(null, $data['cost_center_id'] ?? null, $depreciation),
+            'depreciation_account_id' => $depreciation->id, 'cost_center_id' => app(ExpenseClaims::class)->costCenterFor(null, $data['cost_center_id'] ?? null),
             'opening_value_cents' => $opening, 'note' => $note === '' ? null : mb_substr($note, 0, 2000),
         ];
     }

@@ -2,11 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\NormalisesEmails;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * New address of a person until it is confirmed (F03).
+ * New address of a person until it is confirmed.
  *
  * @property int $id
  * @property int $person_id
@@ -16,6 +17,8 @@ use Illuminate\Support\Carbon;
  */
 class EmailChange extends BaseModel
 {
+    use NormalisesEmails;
+
     protected $guarded = ['id'];
 
     protected function casts(): array
@@ -27,5 +30,11 @@ class EmailChange extends BaseModel
     public function person(): BelongsTo
     {
         return $this->belongsTo(Person::class);
+    }
+
+    /** @return list<string> */
+    public function emailAttributes(): array
+    {
+        return ['email'];
     }
 }

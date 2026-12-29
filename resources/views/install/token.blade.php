@@ -21,14 +21,14 @@
             <li>{{ __('install.token.from_docker') }}</li>
         </ul>
     </div>
-    {{-- 02f: POST, so that the token is not part of an address (access log, history of the browser, Referer). --}}
+    {{-- POST, so that the token is not part of an address (access log, history of the browser, Referer). --}}
     <form method="post" action="{{ url('/install/handover') }}" class="space-y-3">
         <input type="hidden" name="lang" value="{{ app()->getLocale() }}">
         <label class="block">
             <span class="mb-1 block text-sm font-medium">{{ __('install.token.label') }}</span>
-            <input name="token" required autocomplete="off" class="w-full rounded-lg border border-kasmin-200 px-3 py-2">
+            <input name="token" required autocomplete="off" class="w-full rounded-lg border border-kasmin-field px-3 py-2">
         </label>
         <button type="submit" class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white hover:bg-kasmin-700">{{ __('install.token.submit') }}</button>
     </form>
-    <p class="mt-4 text-sm"><a class="underline" href="{{ \App\Support\System\Docs::url('admin/installation') }}" target="_blank" rel="noopener">{{ __('install.token.docs') }}</a></p>
+    <p class="mt-4 text-sm"><a class="underline" href="{{ \App\Support\System\Docs::url('installation/technical/installer') }}" target="_blank" rel="noopener">{{ __('install.token.docs') }}</a></p>
 @endsection

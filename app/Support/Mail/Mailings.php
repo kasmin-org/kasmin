@@ -6,21 +6,43 @@ use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Mailing;
+use App\Models\MailTemplate;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Automations\Engine;
+use App\Support\Files\StoredFiles;
 use App\Support\People\GroupMembers;
-use App\Support\Settings;
+use Closure;
+use Illuminate\Cache\Lock;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
- * Mailings (MM01–MM08): recipients from groups, event participants and single persons; routing to legal guardians,
+ * Mailings: recipients from groups, event participants and single persons; routing to legal guardians,
  * the person or both; one mail per family; opt-outs respected; prepared mails are held for review and released.
  */
 class Mailings
 {
     /** Folder of the attachments of mail templates and mailings; a mail carries only files of it or documents of events. */
     public const ATTACHMENTS = 'mail-attachments';
+
+    /** Files of a mailing or template: how many, and the largest in kilobytes. */
+    public const int MAX_FILES = 5;
+
+    public const int MAX_FILE_KB = 5120;
+
+    /** The name an attachment is stored under: readable for the recipients, never the name of another file. */
+    public static function fileName(string $original, ?string $extension): string
+    {
+        $name = Str::limit(Str::slug(pathinfo($original, PATHINFO_FILENAME)), 80, '');
+
+        return Str::lower(Str::random(6)).'-'.($name !== '' ? $name : 'file').'.'.$extension;
+    }
+
+    /** Registrations whose people get mailings to their event although they chose "no further information". */
+    private const array SIGNED_UP = ['registered', 'confirmed', 'waitlist', 'offered', 'attended'];
 
     public function __construct(private readonly Composer $composer, private readonly GroupMembers $groups) {}
 
@@ -32,144 +54,296 @@ class Mailings
     public function subjects(Mailing $mailing): Collection
     {
         $r = $mailing->recipients;
-        // A newsletter without chosen recipients goes to everybody subscribed (R26).
+        // A newsletter without chosen recipients goes to everybody subscribed.
         if ($mailing->is_newsletter && empty($r['person_ids']) && empty($r['group_ids']) && empty($r['event_id'])) {
             return Person::query()->whereIn('id', Newsletter::subscribers())->with(['guardians'])->get();
         }
         $ids = collect($r['person_ids'] ?? []);
+        $members = collect();
         if (! empty($r['group_ids'])) {
             foreach (Group::query()->whereIn('id', $r['group_ids'])->get() as $group) {
                 $this->groups->update($group);
-                $ids = $ids->merge($this->groups->withSubgroups($group));
+                $members = $members->merge($this->groups->withSubgroups($group));
             }
         }
+        $participants = collect();
         if (! empty($r['event_id'])) {
-            $ids = $ids->merge(Participation::query()->where('event_id', $r['event_id'])
-                ->unless(empty($r['statuses'] ?? []), fn ($q) => $q->whereIn('status', $r['statuses'] ?? []))->pluck('person_id'));
+            $participants = Participation::query()->where('event_id', $r['event_id'])
+                ->unless(empty($r['statuses'] ?? []), fn ($q) => $q->whereIn('status', $r['statuses'] ?? []))->pluck('person_id');
         }
+        $members = $members->map(fn ($id) => is_numeric($id) ? (int) $id : 0)->unique();
+        $participants = $participants->map(fn ($id) => is_numeric($id) ? (int) $id : 0)->unique();
+        // Groups and event add up; single people (person_ids) come in addition.
+        $ids = $ids->merge($members)->merge($participants);
 
         return Person::query()->whereIn('id', $ids->unique())->with(['guardians'])->get();
     }
 
+    /** A letter needs a complete postal address: street, postal code and town. */
+    public static function hasPostalAddress(Person $person): bool
+    {
+        return $person->getAttribute('anonymised_at') === null && trim((string) $person->street) !== ''
+            && trim((string) $person->postal_code) !== '' && trim((string) $person->city) !== '';
+    }
+
     /**
-     * Final recipients with what each mail is about; excluded people with the reason (MM04, MM05).
+     * The numbers for the preview of the form and the review: mails, letters, people left out, and the
+     * families with two or more children among the recipients (only then "siblings in one mail" means something).
      *
-     * @return array{mails: list<array{to: Person, children: list<Person>}>, excluded: list<array{person: Person, reason: string}>}
+     * @return array{mails: int, letters: int, excluded: int, families: int}
+     */
+    public function summary(Mailing $mailing): array
+    {
+        $plan = $this->plan($mailing);
+        $letters = count(array_filter($plan['mails'], fn (array $m) => $m['channel'] === 'post'));
+
+        return ['mails' => count($plan['mails']) - $letters, 'letters' => $letters, 'excluded' => count($plan['excluded']), 'families' => $plan['families']];
+    }
+
+    /**
+     * Final recipients with what each mail is about and its way (mail or post); excluded people with the reason; the number of families with two or more children among the recipients.
+     *
+     * @return array{mails: list<array{to: Person, children: list<Person>, subjects: list<int>, channel: 'mail'|'post'}>, excluded: list<array{person: Person, reason: string}>, families: int}
      */
     public function plan(Mailing $mailing): array
     {
         $mails = [];
         $excluded = [];
         $template = $mailing->template;
-        // The latest choice counts: somebody who subscribed again gets the newsletter again (MM04). Opt-outs per event series and
-        // per group count for the mailings to exactly these (CO03).
+        // The latest choice counts: somebody who subscribed again gets the newsletter again.
         $optedOut = $mailing->is_newsletter ? [] : Optouts::people('optout_all');
-        // A template of the category newsletter in an ordinary mailing (e.g. while the newsletter is off): who refused the
-        // newsletter does not get it, as before 0.34.
-        if (! $mailing->is_newsletter && $template?->category === 'newsletter') {
+        // A template of the group newsletter in an ordinary mailing (e.g. while the newsletter is off): who refused the
+        // newsletter does not get it.
+        if (! $mailing->is_newsletter && $template?->groupKey() === 'newsletter') {
             $optedOut = [...$optedOut, ...Optouts::people('newsletter')];
         }
-        // A newsletter (R26) goes only to subscribed people, each to the person itself.
+        // Who chose "no further information" still gets a mailing to an event it is signed up for – itself or a child of
+        // its: the meeting point of the own camp is not "further information". Cancelled and declined registrations do not count.
+        $eventId = $mailing->recipients['event_id'] ?? null;
+        $signedUp = ! $mailing->is_newsletter && $eventId !== null
+            ? Participation::query()->where('event_id', $eventId)->whereIn('status', self::SIGNED_UP)->pluck('person_id')->map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0)->all() : [];
+        // A newsletter goes only to subscribed people, each to the person itself.
         $subscribed = $mailing->is_newsletter ? Newsletter::subscribers() : null;
-        $seriesId = ! empty($mailing->recipients['event_id']) ? Event::query()->whereKey($mailing->recipients['event_id'])->value('event_series_id') : null;
-        if ($seriesId !== null) {
-            $optedOut = [...$optedOut, ...Optouts::people('optout_series', (int) $seriesId)];
+        // The ways: a newsletter is only e-mail; otherwise e-mail, post or both (both: a mail, else a letter).
+        $byEmail = $subscribed !== null || $mailing->by_email !== false;
+        $byPost = $subscribed === null && $mailing->by_post !== false && Letters::used();
+        if (! $byEmail && ! $byPost) {
+            $byEmail = true; // never nothing at all: the form, REST and MCP refuse it anyway, and letters may be switched off since
         }
-        $groupIds = array_map(intval(...), $mailing->recipients['group_ids'] ?? []);
-        if (count($groupIds) === 1 && empty($mailing->recipients['event_id'])) {
-            $optedOut = [...$optedOut, ...Optouts::people('optout_group', $groupIds[0])];
-        }
-        $private = $this->privateSubjects($mailing);
 
+        $deliveries = [];
+        $children = [];
         foreach ($this->subjects($mailing) as $subject) {
             if ($subscribed !== null && ! in_array($subject->id, $subscribed, true)) {
                 $excluded[] = ['person' => $subject, 'reason' => 'not_subscribed'];
 
                 continue;
             }
-            $route = $subscribed !== null || in_array($subject->id, $private, true) ? 'person' : $mailing->routing;
+            $route = $subscribed !== null ? 'person' : $mailing->routing;
             $targets = match ($route) {
                 'person' => [$subject],
                 'both' => array_merge([$subject], $subject->guardians->all()),
                 default => $subject->guardians->isNotEmpty() ? $subject->guardians->all() : [$subject],
             };
             foreach ($targets as $target) {
-                if (in_array($target->id, $optedOut, true)) {
+                if (in_array($target->id, $optedOut, true) && ! in_array($subject->id, $signedUp, true)) {
                     $excluded[] = ['person' => $target, 'reason' => 'opt_out'];
 
                     continue;
                 }
-                // By post (V10): a letter of the print queue; a newsletter is never a letter. To "person and legal guardians" a
-                // person without e-mail address gets no letter of its own while its legal guardians get the mailing (as Routing,
-                // F4): a child entered without e-mail address is suggested "by post".
-                $guardiansGetIt = $route === 'both' && $target->id === $subject->id && $subject->guardians->isNotEmpty() && $target->primaryEmail() === null;
-                $letter = $target->postal_mail && $subscribed === null && ! $guardiansGetIt;
-                if ($target->primaryEmail() === null && ! $letter) {
+                $email = $target->primaryEmail();
+                // To "person and legal guardians" a person without e-mail address gets nothing of its own while its legal
+                // guardians get the mailing (as Routing): a child entered without e-mail address is suggested "by post".
+                if ($route === 'both' && $target->id === $subject->id && $subject->guardians->isNotEmpty() && $email === null) {
                     $excluded[] = ['person' => $target, 'reason' => 'no_email'];
 
                     continue;
                 }
-                if (! $letter && $target->contactPoints()->where('type', 'email')->where('value', $target->primaryEmail())->whereNotNull('bounced_at')->exists()) {
-                    $excluded[] = ['person' => $target, 'reason' => 'bad_address'];
+                $channel = $this->channel($target, $email, $byEmail, $byPost, $subscribed !== null);
+                if (! in_array($channel, ['mail', 'post'], true)) {
+                    $excluded[] = ['person' => $target, 'reason' => $channel];
 
                     continue;
                 }
-                $key = $mailing->one_per_family || $subscribed !== null ? 'p'.$target->id : 'p'.$target->id.'-'.$subject->id;
-                $mails[$key] ??= ['to' => $target, 'children' => []];
+                $deliveries[] = [$target, $subject, $channel];
                 if ($target->id !== $subject->id) {
-                    $mails[$key]['children'][] = $subject;
+                    $children[$target->id][$subject->id] = true;
                 }
             }
         }
+        $families = count(array_filter($children, fn (array $of) => count($of) >= 2));
+        // One mail per person. Only where a family has two or more children among the recipients may the mailing ask for
+        // one mail per child ("siblings in one mail" off, 127); otherwise the switch is hidden and does nothing.
+        $perChild = ! $mailing->one_per_family && $subscribed === null && $families > 0;
+        foreach ($deliveries as [$target, $subject, $channel]) {
+            $key = $perChild ? 'p'.$target->id.'-'.$subject->id : 'p'.$target->id;
+            $mails[$key] ??= ['to' => $target, 'children' => [], 'subjects' => [], 'channel' => $channel];
+            $mails[$key]['subjects'][] = $subject->id;
+            if ($target->id !== $subject->id) {
+                $mails[$key]['children'][] = $subject;
+            }
+        }
 
-        return ['mails' => array_values($mails), 'excluded' => $excluded];
+        return ['mails' => array_values($mails), 'excluded' => $excluded, 'families' => $families];
     }
 
     /**
-     * People who are only recipients because of registrations they made themselves: their legal guardians must not learn of
-     * them (PE05a).
+     * The way to one recipient, or the reason it is left out:
      *
-     * @return list<int>
+     * - e-mail and post (the default): a mail; a letter instead for people "by post" or without e-mail address; without a
+     *   complete postal address no letter – a mail if there is an address, else left out ("no_address").
+     * - only e-mail: a mail; who has no address or is "by post" is left out ("only_email").
+     * - only post: a letter to everybody with a complete postal address, also with an e-mail address; else "no_address".
+     * - a newsletter: only e-mail; without address "no_email".
      */
-    private function privateSubjects(Mailing $mailing): array
+    private function channel(Person $target, ?string $email, bool $byEmail, bool $byPost, bool $newsletter): string
     {
-        $r = $mailing->recipients;
-        if (empty($r['event_id']) || Settings::get('own_registrations') === 'visible') {
-            return [];
+        $letter = $byPost && (! $byEmail || $target->postal_mail || $email === null);
+        if ($letter && self::hasPostalAddress($target)) {
+            return 'post';
         }
-        $own = Participation::query()->where('event_id', $r['event_id'])->unless(empty($r['statuses'] ?? []), fn ($q) => $q->whereIn('status', $r['statuses'] ?? []))->get()
-            ->groupBy('person_id')->filter(fn ($rows) => $rows->every(fn (Participation $p) => $p->isOwn()))->keys()->map(fn ($id) => (int) $id);
-        $other = collect($r['person_ids'] ?? []);
-        foreach (empty($r['group_ids']) ? [] : Group::query()->whereIn('id', $r['group_ids'])->get() as $group) {
-            $other = $other->merge($this->groups->withSubgroups($group));
+        if ($letter && ($email === null || ! $byEmail)) {
+            return 'no_address';
+        }
+        if ($email === null) {
+            return $newsletter || ! Letters::used() ? 'no_email' : 'only_email';
+        }
+        if (! $byPost && ! $newsletter && $target->postal_mail && Letters::used()) {
+            return 'only_email';
+        }
+        if ($target->contactPoints()->where('type', 'email')->where('value', $email)->whereNotNull('bounced_at')->exists()) {
+            return 'bad_address';
         }
 
-        return array_values($own->diff($other)->all());
+        return 'mail';
     }
 
-    /** Renders all mails and holds them for review (MM05, MM06). */
+    /**
+     * Renders all mails and holds them for review. Only one request does it at a time: two would write to everybody twice. Until it is
+     * done the mailing is a draft, also when it was prepared before: nobody sends the half of it.
+     *
+     * @throws MailException while the mailing is being prepared already, or when it was changed or sent meanwhile
+     */
     public function prepare(Mailing $mailing): int
     {
         if ($mailing->is_newsletter && ! Newsletter::enabled()) {
             throw new MailException((string) __('newsletter.off'));
         }
+
+        return $this->alone($mailing, function (Closure $still) use ($mailing): int {
+            self::refuseUnless($mailing, ['draft', 'prepared']);
+            $mailing->forceFill(['status' => 'draft'])->save();
+            $count = $this->render($mailing, $still);
+            // The mails are for the mailing as it was when they were written: would it be another one now?
+            if ($mailing->fresh()?->fill($mailing->only(Mailing::CONTENT))->contentChanged(...Mailing::CONTENT) !== false) {
+                $mailing->mails()->where('status', 'held')->delete();
+                throw new MailException((string) __('admin.mail.prepare_changed'));
+            }
+            $mailing->forceFill(['status' => 'prepared', 'prepared_at' => now()])->save();
+
+            return $count;
+        });
+    }
+
+    /**
+     * Runs $work while no other request prepares or sends this mailing. $work calls what it is given again and again when it takes long.
+     *
+     * @template T
+     *
+     * @param  Closure(Closure(): void): T  $work
+     * @return T
+     *
+     * @throws MailException while another one is at it
+     */
+    private function alone(Mailing $mailing, Closure $work): mixed
+    {
+        // A request that the server has ended leaves its lock behind: it runs out soon after the longest time a request can take.
+        $limit = (int) ini_get('max_execution_time');
+        $seconds = $limit > 0 ? min(600, max(120, 3 * $limit)) : 600;
+        $lock = Cache::lock('mailing-'.$mailing->id, $seconds);
+        if ($lock->get() !== true) {
+            throw new MailException((string) __('admin.mail.prepare_running'));
+        }
+        try {
+            // The limit of PHP does not count the time the database takes: hundreds of mails can need longer than the lock lives.
+            return $work(fn () => $lock instanceof Lock && ! $lock->refresh($seconds) ? throw new MailException((string) __('admin.mail.changed_meanwhile')) : null);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * The mailing as it is now, not as the page knew it.
+     *
+     * @param  list<string>  $statuses
+     *
+     * @throws MailException when it has another status by now: sent, cancelled or prepared again by somebody else
+     */
+    private static function refuseUnless(Mailing $mailing, array $statuses): void
+    {
+        if (! in_array($mailing->refresh()->status, $statuses, true)) {
+            throw new MailException((string) __('admin.mail.changed_meanwhile'));
+        }
+    }
+
+    /** @param  Closure(): void  $still  keeps the mailing for this request (alone()) */
+    private function render(Mailing $mailing, Closure $still): int
+    {
         $mailing->mails()->where('status', 'held')->delete();
         $template = $mailing->template;
         if ($template === null) {
             return 0;
         }
         $count = 0;
-        foreach ($this->plan($mailing)['mails'] as $mail) {
-            $created = $this->composer->queue($template, $mail['to'], ['children' => $mail['children']],
-                $mailing->is_newsletter ? 'newsletter' : 'mailing', 'held', $mailing->id, $this->attachments($mailing) ?: null);
-            if ($created !== null && $mailing->sender_profile_id !== null) {
-                $created->forceFill(['sender_profile_id' => $mailing->sender_profile_id])->save();
+        // A mailing to an event is about the event and the registrations of its recipients.
+        $eventId = $mailing->recipients['event_id'] ?? null;
+        $event = $eventId === null ? null : Event::query()->whereKey($eventId)->first();
+        $registrations = $event === null ? [] : $this->registrations($event, $mailing, $template);
+        foreach ($this->plan($mailing)['mails'] as $i => $mail) {
+            if ($i % 50 === 49) {
+                $still();
             }
+            $created = $this->composer->queue($template, $mail['to'], ['children' => $mail['children'], 'event' => $event, 'participations' => array_values(array_intersect_key($registrations, array_flip($mail['subjects'])))],
+                $mailing->is_newsletter ? 'newsletter' : 'mailing', 'held', $mailing->id, $this->attachments($mailing) ?: null, $mail['channel'] === 'post');
             $count += $created !== null ? 1 : 0;
         }
-        $mailing->forceFill(['status' => 'prepared', 'prepared_at' => now()])->save();
 
         return $count;
+    }
+
+    /**
+     * Deletes files that were taken off a mailing, or of a mailing that is deleted. A mailing that was sent keeps them: its mails can be
+     * sent again.
+     *
+     * @param  array<array-key, mixed>  $paths
+     */
+    public static function dropFiles(Mailing $mailing, array $paths): void
+    {
+        if ($paths === [] || $mailing->mails()->where('status', '!=', 'held')->exists()) {
+            return;
+        }
+        DB::afterCommit(fn () => array_map(fn (mixed $path): bool => StoredFiles::delete($path, self::ATTACHMENTS), $paths));
+    }
+
+    /**
+     * The registration of each person for the event of the mailing, with the chosen statuses; of several the one that still counts,
+     * else the latest. Only for a template that can say something about it.
+     *
+     * @return array<int, Participation> by person
+     */
+    private function registrations(Event $event, Mailing $mailing, MailTemplate $template): array
+    {
+        if (! in_array('registration', MailTemplate::GROUP_FIELDS[$template->groupKey()], true)) {
+            return [];
+        }
+        $result = [];
+        $statuses = $mailing->recipients['statuses'] ?? [];
+        $all = Participation::query()->where('event_id', $event->id)->with(['person', 'event'])->orderBy('id')->when($statuses !== [], fn ($q) => $q->whereIn('status', $statuses))->get();
+        foreach ($all->sortBy(fn (Participation $p): int => in_array($p->status, ['cancelled', 'declined'], true) ? 0 : 1) as $participation) {
+            $result[$participation->person_id] = $participation; // the last one wins
+        }
+
+        return $result;
     }
 
     /** @return list<array{file?: string, name?: string, document_id?: int}> */
@@ -180,33 +354,46 @@ class Mailings
         return [...$files, ...array_map(fn ($id) => ['document_id' => (int) $id], array_values($mailing->document_ids ?? []))];
     }
 
-    /** Does this mailing need an approval (MM07)? */
-    public function needsApproval(Mailing $mailing): bool
-    {
-        $limit = Settings::int('mailing_approval_above');
-
-        return $limit > 0 && $mailing->mails()->where('status', 'held')->count() > $limit;
-    }
-
-    /** Sends now, or asks for the approval of large mailings. Returns the number of mails, or null while waiting. */
+    /**
+     * Sends now, or asks for an approval when an AI assistant without the right to approve started it. Returns the number of mails, or null while waiting.
+     *
+     * @throws MailException while the mailing is being prepared, or when it is not prepared (any more)
+     */
     public function release(Mailing $mailing, ?Person $by = null, bool $forceApproval = false): ?int
     {
-        $automation = $forceApproval || $this->needsApproval($mailing) ? Automation::query()->where('key', 'mailing_release')->first() : null;
-        if ($automation === null && $forceApproval) {
-            throw new \RuntimeException('The automation mailing_release is missing.'); // never send without a decision
-        }
-        if ($automation === null) {
-            return $this->send($mailing);
-        }
-        $mailing->forceFill(['status' => 'waiting'])->save();
-        app(Engine::class)->trigger($automation, 'manual', null, null, $by ?? new Person, forceApproval: true);
+        return $this->alone($mailing, function () use ($mailing, $by, $forceApproval): ?int {
+            self::refuseUnless($mailing, ['prepared']);
+            $automation = $forceApproval ? Automation::query()->where('key', 'mailing_release')->first() : null;
+            if ($automation === null && $forceApproval) {
+                throw new \RuntimeException('The automation mailing_release is missing.'); // never send without a decision
+            }
+            if ($automation === null) {
+                return $this->handOver($mailing);
+            }
+            $mailing->forceFill(['status' => 'waiting'])->save();
+            app(Engine::class)->trigger($automation, 'manual', null, null, $by ?? new Person, forceApproval: true);
 
-        return null;
+            return null;
+        });
     }
 
+    /**
+     * Sends a prepared mailing, or one whose approval has come.
+     *
+     * @throws MailException while the mailing is being prepared, or when it is not prepared (any more)
+     */
     public function send(Mailing $mailing): int
     {
-        // Letters go to the print queue (V10), mails to the queue of the mail account.
+        return $this->alone($mailing, function () use ($mailing): int {
+            self::refuseUnless($mailing, ['prepared', 'waiting']);
+
+            return $this->handOver($mailing);
+        });
+    }
+
+    private function handOver(Mailing $mailing): int
+    {
+        // Letters go to the print queue, mails to the queue of the mail account.
         $letters = $mailing->mails()->where('status', 'held')->where('channel', 'post')->update(['status' => 'print']);
         $count = $letters + $mailing->mails()->where('status', 'held')->update(['status' => 'queued', 'send_after' => $mailing->getAttribute('scheduled_at')]);
         $mailing->forceFill(['status' => 'sending', 'sent_at' => now()])->save();
@@ -214,7 +401,7 @@ class Mailings
         return $count;
     }
 
-    /** Stops the mails that are not sent yet (MM08). */
+    /** Stops the mails that are not sent yet. */
     public function pause(Mailing $mailing): int
     {
         $count = $mailing->mails()->where('status', 'queued')->update(['status' => 'paused']);
@@ -231,7 +418,7 @@ class Mailings
         return $count;
     }
 
-    /** Stops what is not out yet: the mails, and the letters not printed yet (V10, F3) – they never go into the post. */
+    /** Stops what is not out yet: the mails, and the letters not printed yet – they never go into the post. */
     public function cancel(Mailing $mailing): void
     {
         $mailing->mails()->where(fn ($q) => $q->whereIn('status', ['held', 'queued', 'paused'])->orWhere(fn ($q) => $q->where('channel', 'post')->where('status', 'print')))

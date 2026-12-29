@@ -18,16 +18,17 @@ use App\Support\Calendar\Recurrences;
 use App\Support\Events\Cancellation;
 use App\Support\Finance\Reminders;
 use App\Support\LocalTime;
+use App\Support\People\Children;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
@@ -36,7 +37,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The actions of recurring dates (V14) on the page of an event and on the page of its recurrence: repeat, save for other
+ * The actions of recurring dates on the page of an event and on the page of its recurrence: repeat, save for other
  * dates, change the rule, make single events, cancel a date and let it take place after all.
  */
 final class RecurrenceActions
@@ -73,7 +74,8 @@ final class RecurrenceActions
     }
 
     /**
-     * Saves the date and carries the changes – or all details – over to the following or all dates.
+     * Saves the date and, after one question – "Also for the following dates?" –, carries what was changed over to the following
+     * dates. (Roles, prices and the other dates or all details are for REST and MCP: Recurrences::apply().)
      *
      * @param  \Closure(): Event  $event
      */
@@ -81,13 +83,9 @@ final class RecurrenceActions
     {
         return Action::make('apply_recurrence')->label(__('calendar.recurrence.apply'))->icon('heroicon-o-document-duplicate')->color('gray')
             ->visible(fn () => $event()->getAttribute('recurrence_id') !== null && EventResource::canEdit($event()))
-            ->modalDescription(__('calendar.recurrence.apply_hint'))
-            ->schema([
-                Radio::make('scope')->label(__('calendar.recurrence.scope'))->options(__('calendar.recurrence.scopes'))->default('following')->required(),
-                Radio::make('what')->label(__('calendar.recurrence.what'))->options(__('calendar.recurrence.whats'))->default('changed')->required(),
-                Toggle::make('configuration')->label(__('calendar.recurrence.configuration'))->helperText(__('calendar.recurrence.configuration_hint')),
-            ])
-            ->action(function (array $data) use ($page, $event) {
+            ->requiresConfirmation()->modalHeading(__('calendar.recurrence.apply_question'))->modalDescription(__('calendar.recurrence.apply_hint'))
+            ->modalSubmitActionLabel(__('calendar.recurrence.apply_yes'))
+            ->action(function () use ($page, $event) {
                 $before = $event()->getAttributes();
                 $page->save(shouldRedirect: false, shouldSendSavedNotification: false);
                 $record = $event()->refresh();
@@ -100,18 +98,17 @@ final class RecurrenceActions
                 if (array_intersect($changed, ['starts_at', 'ends_at']) !== []) {
                     $changed[] = 'time';
                 }
-                $fields = ($data['what'] ?? 'changed') === 'all' ? ['*'] : $changed;
-                $result = app(Recurrences::class)->apply($record, (string) $data['scope'], $fields, (bool) ($data['configuration'] ?? false));
+                $result = app(Recurrences::class)->apply($record, 'following', $changed);
                 self::report($result['changed'], [...$result['skipped'], ...$result['configuration_kept']]);
             });
     }
 
     /**
-     * Cancelling (feedback round 02e): the dialog names the consequences with the real numbers, the button says how many mails
+     * Cancelling: the dialog names the consequences with the real numbers, the button says how many mails
      * go out ("Yes, cancel the event and send 38 e-mails"), and it is only active once the confirmation word is typed – the
      * field checks it on the server as well.
      *
-     * The numbers are counted once, when the dialog opens, and kept in the arguments of the mounted action (package 09): the
+     * The numbers are counted once, when the dialog opens, and kept in the arguments of the mounted action: the
      * confirmation field is live, and every keystroke renders the dialog again – with several hundred registrations counting
      * the mails and letters each time would make typing slow. The action itself counts again when it sends.
      *
@@ -140,18 +137,18 @@ final class RecurrenceActions
 
                 return __('calendar.recurrence.cancel_hint').' '.self::consequenceText($c);
             })
-            // 0.42 (Q36): "Book deposits into the result now?" – the deposits deferred for the event with a tick each (finance:
+            // 0.42: "Book deposits into the result now?" – the deposits deferred for the event with a tick each (finance:
             // edit); the others stay deferred and held.
             ->schema(function () use ($event, $consequences) {
                 $c = $consequences();
                 $fields = self::depositFields($event());
                 if ($c['mails'] + $c['letters'] > 0) {
-                    $fields[] = Toggle::make('notify')->label(__('calendar.recurrence.cancel_notify'))->helperText(__('calendar.recurrence.cancel_notify_hint'))->default(true)->live();
+                    $fields[] = Checkbox::make('notify')->label(__('calendar.recurrence.cancel_notify'))->helperText(__('calendar.recurrence.cancel_notify_hint'))->default(true)->live();
                 }
-                // Review 0.35, K2: also cancel the registrations and the open invoices (with a credit note); off by default.
+                // Also cancel the registrations and the open invoices (with a credit note); off by default.
                 if ($c['registrations'] + $c['open_invoices'] > 0) {
                     $allowed = $c['open_invoices'] === 0 || Permissions::current('finance', 'edit');
-                    $fields[] = Toggle::make('cancel_registrations')->label(__('calendar.recurrence.cancel_with_registrations'))->default(false)->disabled(! $allowed)
+                    $fields[] = Checkbox::make('cancel_registrations')->label(__('calendar.recurrence.cancel_with_registrations'))->default(false)->disabled(! $allowed)
                         ->helperText(__('calendar.recurrence.cancel_with_registrations_hint').($allowed ? '' : ' '.__('calendar.recurrence.cancel_with_registrations_no_right')));
                 }
                 $fields[] = TextInput::make('confirm')->label(__('calendar.recurrence.cancel_confirm', ['word' => __('calendar.recurrence.cancel_word')]))
@@ -236,7 +233,7 @@ final class RecurrenceActions
         if ($c['registrations'] > 0) {
             $text[] = trans_choice('calendar.recurrence.cancel_registrations', $c['registrations'], ['count' => $c['registrations']]);
             $text[] = $c['mails'] + $c['letters'] > 0
-                ? trans_choice('calendar.recurrence.cancel_notices', $c['mails'] + $c['letters'], ['count' => $c['mails'] + $c['letters']])
+                ? Children::choice('calendar.recurrence.cancel_notices', $c['mails'] + $c['letters'])
                 : (string) __('calendar.recurrence.cancel_no_notices');
         }
         if ($c['open_invoices'] > 0) {
@@ -303,7 +300,7 @@ final class RecurrenceActions
             ->action(function (array $data) use ($event) {
                 abort_unless(self::mayEdit($event()), 403);
                 try {
-                    app(Cancellation::class)->reinstate($event(), (string) $data['status']); // 88B: with an audit entry
+                    app(Cancellation::class)->reinstate($event(), (string) $data['status']); // With an audit entry
                 } catch (ValidationException $e) {
                     Notification::make()->title($e->validator->errors()->first())->danger()->send();
 

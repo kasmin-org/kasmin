@@ -18,19 +18,18 @@ use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
- * AP01: what the REST API offers is also available as MCP tools – contact data, legal guardians, membership types,
- * automations, events and the travel of a participation. An AI assistant cannot switch an approval off.
+ * What the REST API offers is also available as MCP tools – contact data, legal guardians, membership types,
+ * automations, events and the bus of a participation. An AI assistant cannot switch an approval off.
  */
 class McpGapsTest extends TestCase
 {
     use RefreshDatabase;
 
     private const array TOOLS = [
-        'list_contact_points' => 'people:read', 'add_contact_point' => 'people:write', 'remove_contact_point' => 'people:write',
         'list_guardians' => 'people:read', 'add_guardian' => 'people:write', 'end_guardianship' => 'people:write',
         'list_membership_types' => 'people:read', 'create_membership_type' => 'people:write', 'update_membership_type' => 'people:write',
         'get_automation' => 'automations:read', 'update_automation' => 'automations:write',
-        'create_event' => 'events:write', 'update_event' => 'events:write', 'set_participation_travel' => 'events:write',
+        'create_event' => 'events:write', 'update_event' => 'events:write', 'update_participation' => 'events:write',
     ];
 
     private Person $user;
@@ -124,7 +123,7 @@ class McpGapsTest extends TestCase
         $child = $this->child();
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek()]);
         $arguments = ['person' => $child->public_id, 'guardian' => $child->public_id, 'id' => $event->public_id, 'key' => 'member', 'type' => 'email', 'value' => 'ann@example.org',
-            'name' => 'B', 'title' => 'X', 'starts_at' => now()->toIso8601String(), 'ends_at' => now()->toIso8601String(), 'travel' => 'bus', 'active' => true];
+            'name' => 'B', 'title' => 'X', 'starts_at' => now()->toIso8601String(), 'ends_at' => now()->toIso8601String(), 'bus' => true, 'active' => true];
         $events = Event::query()->count();
         foreach (array_keys(self::TOOLS) as $name) {
             $this->assertContains($name, $all, "{$name} is offered with its scope");
@@ -142,24 +141,19 @@ class McpGapsTest extends TestCase
         $this->assertSame(0, $child->guardians()->count());
     }
 
-    public function test_contact_points(): void
+    public function test_email_address_and_mobile_number(): void
     {
         $token = $this->token(['people:read', 'people:write']);
         $child = $this->child();
-        $added = $this->tool($token, 'add_contact_point', ['person' => $child->public_id, 'type' => 'email', 'value' => ' Ann@Example.org ', 'purposes' => ['information']]);
-        $this->assertSame('ann@example.org', $added['data'][0]['value'] ?? null);
-        $this->assertTrue($added['data'][0]['primary']);
+        $this->tool($token, 'update_person', ['id' => $child->public_id, 'email' => ' Ann@Example.org ', 'mobile' => '+43 1 234 56']);
         $this->assertSame('mcp', AuditEvent::query()->where('action', 'ContactPoint.created')->latest('id')->firstOrFail()->actor_type);
-        $this->tool($token, 'add_contact_point', ['person' => $child->public_id, 'type' => 'phone', 'value' => '+43 1 234 56']);
+        $person = $this->tool($token, 'get_person', ['id' => $child->public_id]);
+        $this->assertEquals(['email' => 'ann@example.org', 'mobile' => '+43 1 234 56'], array_intersect_key((array) ($person['data'] ?? []), ['email' => 1, 'mobile' => 1]));
 
-        $list = $this->tool($token, 'list_contact_points', ['person' => $child->public_id]);
-        $this->assertCount(2, $list['data'] ?? []);
-
-        $error = $this->refused($token, 'add_contact_point', ['person' => $child->public_id, 'type' => 'email', 'value' => 'not an address'], 'the checks of the REST API apply');
+        $error = $this->refused($token, 'update_person', ['id' => $child->public_id, 'email' => 'not an address'], 'the checks of the REST API apply');
         $this->assertStringContainsString('HTTP 422', $error);
 
-        $left = $this->tool($token, 'remove_contact_point', ['person' => $child->public_id, 'id' => $list['data'][1]['id']]);
-        $this->assertCount(1, $left['data'] ?? []);
+        $this->tool($token, 'update_person', ['id' => $child->public_id, 'clear' => ['mobile']]);
         $this->assertSame(1, $child->contactPoints()->count());
     }
 
@@ -202,27 +196,27 @@ class McpGapsTest extends TestCase
         $this->assertFalse($updated['data']['pays_fee']);
         $this->assertSame('Supporter', $updated['data']['name']);
         $this->assertEquals(31, $this->tool($token, 'update_membership_type', ['type' => 'supporter', 'fee' => 31])['data']['fee'] ?? null); // by name
-        $this->assertEquals(32, $this->tool($token, 'update_membership_type', ['key' => 'own_supporter', 'fee' => 32])['data']['fee'] ?? null); // the argument of older versions
+        $this->assertEquals(32, $this->tool($token, 'update_membership_type', ['type' => 'Supporter', 'fee' => 32])['data']['fee'] ?? null);
 
         $error = $this->refused($token, 'create_membership_type', ['name' => 'SUPPORTER'], 'the name is taken');
         $this->assertStringContainsString('HTTP 422', $error);
     }
 
-    public function test_events_and_travel(): void
+    public function test_events_and_the_bus(): void
     {
         $token = $this->token(['events:read', 'events:write']);
         $start = now()->addMonths(4)->startOfDay();
         $created = $this->tool($token, 'create_event', ['title' => 'Summer camp', 'starts_at' => $start->toIso8601String(), 'ends_at' => $start->copy()->addWeek()->toIso8601String(), 'location' => 'Lake',
-            'roles' => [['role' => 'child', 'capacity' => 30, 'min_age' => 8, 'max_age' => 13, 'price' => 420.5], ['role' => 'staff', 'registered_by' => 'self']]]);
+            'roles' => [['name' => 'Child', 'capacity' => 30, 'min_age' => 8, 'max_age' => 13, 'price' => 420.5], ['name' => 'Team', 'registered_by' => 'self']]]);
         $this->assertSame('Summer camp', $created['data']['title'] ?? null);
         $this->assertCount(2, $created['data']['roles']);
         $id = (string) $created['data']['id'];
         $event = Event::query()->where('public_id', $id)->firstOrFail();
         $this->assertSame('mcp', AuditEvent::query()->where('action', 'Event.created')->latest('id')->firstOrFail()->actor_type);
 
-        $updated = $this->tool($token, 'update_event', ['id' => $id, 'status' => 'open', 'meeting_point' => 'Station', 'public_page' => false, 'clear' => ['location']]);
+        $updated = $this->tool($token, 'update_event', ['id' => $id, 'status' => 'open', 'address' => 'Lake Road 1', 'public_page' => false, 'clear' => ['location']]);
         $this->assertSame('open', $updated['data']['status'] ?? null);
-        $this->assertSame('Station', $updated['data']['meeting_point']);
+        $this->assertSame('Lake Road 1', data_get($updated, 'data.address'));
         $this->assertNull($updated['data']['location'], 'emptied by name');
         $this->assertCount(2, $updated['data']['roles'], 'roles stay without "roles"');
         $this->assertSame('Summer camp', $event->refresh()->title);
@@ -234,75 +228,76 @@ class McpGapsTest extends TestCase
 
         $adult = Participation::query()->create(['event_id' => $event->id, 'person_id' => $this->user->id, 'role_key' => 'staff', 'status' => 'confirmed', 'registered_at' => now()]);
         $child = Participation::query()->create(['event_id' => $event->id, 'person_id' => $this->child()->id, 'role_key' => 'child', 'status' => 'confirmed', 'registered_at' => now()]);
-        $travel = $this->tool($token, 'set_participation_travel', ['id' => $adult->id, 'travel' => 'car']);
-        $this->assertSame('car', $travel['data']['travel'] ?? null);
-        $this->assertSame('confirmed', $travel['data']['status'], 'the status is not touched');
-        $this->assertSame('car', $this->tool($token, 'set_participation_travel', ['id' => $child->id, 'travel' => 'car'])['data']['travel'] ?? null, 'a child that is brought by its legal guardians');
-        $this->assertSame('bus', $this->tool($token, 'set_participation_travel', ['id' => $adult->id, 'travel' => 'bus'])['data']['travel'] ?? null);
+        $this->assertStringContainsString('No bus is booked', $this->refused($token, 'update_participation', ['id' => $adult->id, 'bus' => false]));
+        $this->tool($token, 'update_event', ['id' => $id, 'bus_seats' => 50]);
+        $off = $this->tool($token, 'update_participation', ['id' => $adult->id, 'bus' => false]);
+        $this->assertSame([false, 'confirmed'], [data_get($off, 'data.bus'), data_get($off, 'data.status')], 'the status is not touched');
+        $this->assertTrue($child->refresh()->bus);
+        $this->assertTrue(data_get($this->tool($token, 'update_participation', ['id' => $adult->id, 'bus' => true]), 'data.bus'));
     }
 
     public function test_automation_can_be_read_and_changed(): void
     {
         $token = $this->token(['automations:read', 'automations:write']);
-        $automation = Automation::query()->where('action', 'invoice_run')->where('trigger', 'before_event')->firstOrFail();
-        $automation->update(['mode' => 'confirm', 'active' => false]);
+        $automation = Automation::query()->create(['name' => 'Before the event', 'action' => 'custom', 'trigger' => 'before_event', 'trigger_config' => ['days' => 90], 'mode' => 'confirm', 'active' => false,
+            'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'notify_team', 'text' => 'Say hello']]]]);
 
-        $read = $this->tool($token, 'get_automation', ['key' => $automation->key]);
-        $this->assertSame('invoice_run', $read['data']['action'] ?? null);
-        $this->assertTrue($read['data']['approver_roles_default']);
+        $read = $this->tool($token, 'get_automation', ['automation' => $automation->id]);
+        $this->assertSame('custom', data_get($read, 'data.action'));
+        $this->assertSame('confirm', data_get($read, 'data.mode'));
+        $this->assertNull(data_get($read, 'data.approver_roles'));
 
-        // Same values for the approval settings are not a change.
-        $changed = $this->tool($token, 'update_automation', ['key' => $automation->key, 'active' => true, 'trigger_config' => ['days' => 60], 'mode' => 'confirm', 'approver_roles' => []]);
+        // The same mode is not a change.
+        $changed = $this->tool($token, 'update_automation', ['automation' => $automation->id, 'active' => true, 'trigger_config' => ['days' => 60], 'mode' => 'confirm']);
         $this->assertTrue($changed['data']['active'] ?? null);
         $this->assertSame(60, $changed['data']['trigger_config']['days']);
         $this->assertSame('mcp', AuditEvent::query()->where('action', 'Automation.updated')->latest('id')->firstOrFail()->actor_type);
 
-        $error = $this->refused($token, 'update_automation', ['key' => $automation->key, 'trigger_config' => ['days' => -1]], 'checked like in the REST API');
+        $error = $this->refused($token, 'update_automation', ['automation' => $automation->id, 'trigger_config' => ['days' => -1]], 'checked like in the REST API');
         $this->assertStringContainsString('HTTP 422', $error);
+        // What the approval no longer has is refused, not ignored.
+        foreach ([['mode' => 'manual'], ['max_items' => 5], ['approvals_needed' => 2], ['approver_roles' => ['administrator']]] as $removed) {
+            $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_automation', ['automation' => $automation->id] + $removed, json_encode($removed).' is refused'));
+        }
     }
 
     public function test_an_assistant_cannot_switch_an_approval_off(): void
     {
         $token = $this->token(['automations:read', 'automations:write']);
-        $automation = Automation::query()->where('action', 'invoice_run')->where('trigger', 'before_event')->firstOrFail();
-        $automation->update(['mode' => 'confirm', 'active' => true, 'max_items' => 20, 'approvals_needed' => 2, 'approver_roles' => ['treasurer']]);
-        $key = $automation->key;
+        $automation = Automation::query()->create(['name' => 'Before the event', 'action' => 'custom', 'trigger' => 'before_event', 'trigger_config' => ['days' => 90], 'mode' => 'confirm', 'active' => false,
+            'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'notify_team', 'text' => 'Say hello']]]]);
+        $automation->update(['active' => true]);
 
-        foreach ([['mode' => 'automatic'], ['mode' => 'manual'], ['max_items' => 5000], ['approvals_needed' => 1], ['approver_roles' => ['administrator']], ['approver_roles' => []],
-            ['active' => false, 'mode' => 'automatic']] as $change) {
-            $error = $this->refused($token, 'update_automation', ['key' => $key] + $change, json_encode($change).' is refused');
+        foreach ([['mode' => 'automatic'], ['active' => false, 'mode' => 'automatic']] as $change) {
+            $error = $this->refused($token, 'update_automation', ['automation' => $automation->id] + $change, json_encode($change).' is refused');
             $this->assertStringContainsString('HTTP 403', $error);
             $this->assertStringContainsString('approvals:decide', $error);
         }
         $automation->refresh();
-        $this->assertSame(['confirm', true, 20, 2, ['treasurer']], [$automation->mode, $automation->active, $automation->max_items, $automation->approvals_needed, $automation->approver_roles]);
+        $this->assertSame(['confirm', true], [$automation->mode, $automation->active]);
 
         // An automation that runs without approval: what it does cannot be changed, and it cannot be switched on.
         $automation->update(['mode' => 'automatic', 'active' => false]);
-        foreach ([['trigger_config' => ['days' => 1]], ['config' => ['installment' => 'balance', 'send' => false]], ['trigger' => 'weekly', 'trigger_config' => ['weekday' => 1]], ['active' => true]] as $change) {
-            $error = $this->refused($token, 'update_automation', ['key' => $key] + $change, json_encode($change).' is refused');
+        foreach ([['trigger_config' => ['days' => 1]], ['config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'notify_team', 'text' => 'Something else']]]], ['trigger' => 'after_event', 'trigger_config' => ['days' => 3]], ['active' => true]] as $change) {
+            $error = $this->refused($token, 'update_automation', ['automation' => $automation->id] + $change, json_encode($change).' is refused');
             $this->assertStringContainsString('HTTP 403', $error);
         }
         $automation->refresh();
         $this->assertSame([false, 'before_event', 90], [$automation->active, $automation->trigger, $automation->trigger_config['days'] ?? null]);
         // The name can be changed, and it stays switched off when asked.
-        $renamed = $this->tool($token, 'update_automation', ['key' => $key, 'name' => 'Run', 'active' => false]);
+        $renamed = $this->tool($token, 'update_automation', ['automation' => $automation->id, 'name' => 'Run', 'active' => false]);
         $this->assertSame('automatic', $renamed['data']['mode'] ?? null);
         $automation->update(['active' => true]);
-        $this->assertFalse($this->tool($token, 'update_automation', ['key' => $key, 'active' => false])['data']['active'] ?? null, 'switching off is always possible');
+        $this->assertFalse($this->tool($token, 'update_automation', ['automation' => $automation->id, 'active' => false])['data']['active'] ?? null, 'switching off is always possible');
 
-        // With approvals:decide, the token of a person who may decide can change the approval.
+        // With approvals:decide, the token of a person who may decide can change the mode.
         $decider = $this->token(['automations:read', 'automations:write', 'approvals:decide']);
-        $administrator = Role::query()->where('key', 'administrator')->firstOrFail();
-        $changed = $this->tool($decider, 'update_automation', ['automation' => (string) $automation->id, 'mode' => 'confirm', 'approver_roles' => [$administrator->label()], 'approvals_needed' => 1, 'trigger_config' => ['days' => 30]]);
-        $this->assertSame('confirm', $changed['data']['mode'] ?? null);
-        $this->assertSame([$administrator->id], $changed['data']['approver_roles']);
-        $this->assertSame(['administrator'], $automation->refresh()->approver_roles);
-        $this->assertFalse($changed['data']['approver_roles_default']);
+        $changed = $this->tool($decider, 'update_automation', ['automation' => (string) $automation->id, 'mode' => 'confirm', 'trigger_config' => ['days' => 30]]);
+        $this->assertSame('confirm', data_get($changed, 'data.mode'));
 
         // The REST API keeps the scope automations:write as it is.
         $rest = ApiToken::issue($this->user, 'integration', ['automations:write'])['plain'];
-        $this->withToken($rest)->patchJson('/api/v1/automations/'.$key, ['mode' => 'automatic'])->assertOk()->assertJsonPath('data.mode', 'automatic');
+        $this->withToken($rest)->patchJson('/api/v1/automations/'.$automation->id, ['mode' => 'automatic'])->assertOk()->assertJsonPath('data.mode', 'automatic');
     }
 
     public function test_lists_come_in_pages(): void

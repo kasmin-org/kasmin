@@ -6,13 +6,11 @@ use App\Models\Automation;
 use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\EventInstallment;
-use App\Models\EventRole;
-use App\Models\RegistrationRound;
 use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 
 /**
- * When what happens: the schedule of one event (EC02) and the next runs of all automations (AD05).
+ * When what happens: the schedule of one event and the next runs of all automations.
  */
 class Schedule
 {
@@ -29,17 +27,11 @@ class Schedule
                 $items[] = ['at' => $at, 'what' => $what, 'kind' => $kind, 'state' => $state, 'automation' => $automation, 'run' => $run];
             }
         };
-        $add($event->announce_at, (string) __('automations.schedule.announce'));
         $add($event->registration_opens_at, (string) __('automations.schedule.opens'));
         $add($event->registration_closes_at, (string) __('automations.schedule.closes'));
         $add($event->answers_until, (string) __('automations.schedule.answers'));
-        $add($event->reserve_reminder_on, (string) __($event->reserve_auto_release ? 'automations.schedule.reserve_release' : 'automations.schedule.reserve'));
         $add($event->starts_at, (string) __('automations.schedule.start'));
         $add($event->ends_at, (string) __('automations.schedule.end'));
-        foreach ($event->rounds()->get() as $round) {
-            /** @var RegistrationRound $round */
-            $add($round->opens_at, __('automations.schedule.round').': '.__('admin.event.round_kinds.'.$round->kind).' ('.EventRole::nameIn($event, $round->role_key).')');
-        }
         foreach ($event->installments()->get() as $installment) {
             /** @var EventInstallment $installment */
             $add($installment->due_date, __('automations.schedule.due').': '.$installment->labelText());
@@ -48,7 +40,7 @@ class Schedule
         foreach (Automation::query()->whereIn('trigger', ['before_event', 'after_event'])->get() as $automation) {
             $at = $this->at($automation, $event);
             if ($at !== null && $runs->doesntContain(fn (AutomationRun $r) => $r->automation_id === $automation->id && $r->dedupe_key === 'event:'.$event->id)) {
-                $add($at, $automation->label(), 'automation', $automation->active ? ($automation->mode === 'manual' ? 'manual' : 'planned') : 'off', $automation->id);
+                $add($at, $automation->label(), 'automation', $automation->active ? 'planned' : 'off', $automation->id);
             }
         }
         foreach ($runs as $run) {
@@ -69,7 +61,7 @@ class Schedule
     {
         $until = now()->addDays($days);
         $items = [];
-        foreach (Automation::query()->where('active', true)->where('mode', '!=', 'manual')->get() as $automation) {
+        foreach (Automation::query()->where('active', true)->get() as $automation) {
             if (in_array($automation->trigger, ['daily', 'weekly', 'monthly', 'once'], true)) {
                 $at = $this->next($automation);
                 if ($at !== null && $at->lte($until)) {

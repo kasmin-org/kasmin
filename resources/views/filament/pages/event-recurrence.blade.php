@@ -8,7 +8,7 @@
                     <span style="min-width:11rem;{{ $e->status === 'cancelled' ? 'text-decoration:line-through' : '' }}">{{ $e->starts_at->isoFormat('dd L LT') }}</span>
                     <span style="flex:1 1 14rem;overflow-wrap:anywhere">
                         @if ($date['url'])<a class="underline" href="{{ $date['url'] }}">{{ $e->title }}</a>@else{{ $e->title }}@endif
-                        @if ($date['moved']) <span style="color:#b45309">· {{ __('calendar.recurrence.moved', ['date' => \Illuminate\Support\Carbon::parse($date['day'])->isoFormat('L')]) }}</span>@endif
+                        @if ($date['moved']) <span style="color:var(--kasmin-warn)">· {{ __('calendar.recurrence.moved', ['date' => \Illuminate\Support\Carbon::parse($date['day'])->isoFormat('L')]) }}</span>@endif
                     </span>
                     <span>{{ __('events.event_status.'.$e->status) }}</span>
                     <span style="min-width:9rem">{{ trans_choice('calendar.recurrence.registrations', (int) $e->participations_count, ['count' => (int) $e->participations_count]) }}</span>

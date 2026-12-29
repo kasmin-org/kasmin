@@ -5,20 +5,17 @@ namespace App\Support\Automations;
 use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Group;
+use App\Models\Membership;
 use App\Models\Participation;
 use App\Models\Person;
 
 /**
- * Starts automations when something changes (AT01): status of a registration, member of a group, new person, changed
- * field. A problem in an automation never stops the change itself.
+ * Starts automations when something changes: status of a registration, member of a group, new person, new membership. A problem in an automation never stops the change itself.
  */
 class Triggers
 {
     /** Automations that start other automations: deeper chains are cut, so they cannot run in circles. */
     private const int MAX_DEPTH = 3;
-
-    /** Fields of a person that can start an automation. */
-    public const FIELDS = ['birth_date', 'first_name', 'last_name', 'gender'];
 
     private static int $depth = 0;
 
@@ -67,14 +64,12 @@ class Triggers
         self::fire('on_person_created', $person, null, [], fn () => true);
     }
 
-    public static function personChanged(Person $person): void
+    /** A membership was added (person page, REST/MCP, application form) – e.g. to invoice the joining fee at once. */
+    public static function membershipAdded(Membership $membership): void
     {
-        if ($person->wasChanged('anonymised_at') || $person->getAttribute('anonymised_at') !== null) {
-            return;
-        }
-        $changed = array_intersect(self::FIELDS, array_keys($person->getChanges()));
-        if ($changed !== []) {
-            self::fire('on_person_changed', $person, null, [], fn (Automation $a) => array_intersect($changed, (array) $a->triggerSetting('fields', [])) !== []);
+        $person = $membership->person;
+        if ($person !== null) {
+            self::fire('on_membership_added', $person, null, ['membership_id' => $membership->id], fn () => true);
         }
     }
 

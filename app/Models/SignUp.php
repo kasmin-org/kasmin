@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Support\Carbon;
 
 /**
- * Sign-up of a legal guardian until the address is confirmed (RG02).
+ * Sign-up of a legal guardian until the address is confirmed.
  *
  * @property int $id
  * @property array<string, mixed> $data

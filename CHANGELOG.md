@@ -6,6 +6,258 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.66.0] - 2026-12-29
+
+### Important: version 0.66 needs a new installation
+
+**Version 0.66 cannot take over the database or a backup of version 0.65 or older.** From 0.66 on, updates work as usual.
+
+- **What you see:** the old version refuses the update before anything changes. If the files were replaced by hand or by a newer Docker image,
+  Kasmin says that the database is too old and leaves it alone; with the old files it works again. Restoring an older backup is refused too.
+- **What to do:** export the people of the old installation and make a last backup. Install 0.66 next to it, in a folder of its own and an empty
+  database (or the same database with another *Prefix of the tables*), and import the people there. Forms, templates and settings are set up
+  anew; invoices, bookings and registrations stay in the old installation.
+- **Do not forget:** switch off *Install new versions automatically* in the old installation. Otherwise it reports every night that the update
+  did not work. Step by step: [Upgrading](docs/installation/upgrading.md#important-version-066-needs-a-new-installation).
+
+### Highlights
+
+- **Simpler everywhere.** Forms show what everybody needs; the rest comes with *Add more functions*. What a club does not use is off and hidden.
+- **Membership fees by themselves:** monthly, quarterly, half-yearly or yearly, with an approval if you want one.
+- **Income and expenses without debit and credit.** Kasmin asks what for, how much and from which account, and makes the booking.
+- **Your own invoice and letter templates**, built from blocks with a live preview, also with the Swiss QR-bill. Swiss francs are possible.
+- **Own lists for events,** e.g. *Driving licence* or *Instruments*, from the details of the people and the answers to your questions.
+- **Take participants along** when you copy an event, and offer places to many people at once.
+- **Change several at once:** tick rows, choose what shall change, and see before saving what happens.
+- **A dashboard you arrange yourself,** with notes, to-dos, birthdays and quick links.
+- **A guided installation** in seven steps in the browser, and a new, shorter documentation with five example clubs.
+- **Signed releases:** from 0.66.0 on, Kasmin installs updates only if they really come from the project.
+
+### New
+
+**People and memberships:**
+
+- Fee interval, payment term and rules for joining in the middle of a year per membership type
+  ([Memberships](docs/people/memberships.md#membership-types-and-fees)).
+- The joining fee is independent of the membership fee and invoiced at once when somebody joins. *End on non-payment* proposes ending a
+  membership some days after the last reminder, always with an approval.
+- “Who was a member in 2015?” The filter *Membership* and the statistics take a period; the filter *Member for at least … years* finds
+  anniversaries. *Fee paid until* leaves out years paid in the system used before.
+- Rules of groups in blocks with AND, OR and *Not*, shown in words with the number of people who fit; new rules for years of membership and
+  newsletter. Groups are shown as a tree ([Groups](docs/people/groups.md#rules)).
+- The fixed fields (date of birth, gender, address …) can be renamed, hidden and made required
+  ([Custom fields](docs/people/person-fields.md#fixed-fields-of-kasmin)).
+- Postcode and town fill each other in for Austria, Germany, Switzerland and Liechtenstein
+  ([Postcode and town](docs/people/people.md#postcode-and-town)).
+- An import can be repeated and done in parts without duplicates, and takes a history of memberships ([Importing](docs/people/import.md)). One
+  field to choose people everywhere takes whole groups and events at once.
+
+**Events:**
+
+- *New own list* in the tab *Lists* of an event; the kitchen list and others are such lists now
+  ([Lists](docs/events/lists.md#create-an-own-list)).
+- Copying an event asks who comes along and shows who gets a place and who waits ([Copying](docs/events/templates.md#take-over-participants)).
+- *Offer a place* for all selected people; the list of people filters by *Participations* and *Age on* a day. With
+  *New registrations go to the waitlist* at a role the team gives all places ([Waitlist](docs/events/registration.md#keep-the-waitlist)).
+
+**Money and accounting:**
+
+- Invoice and letter templates with GiroCode, Swiss QR-bill or Austrian payment slip ([Templates](docs/communication/templates.md)).
+- *Take over open invoice* keeps the number of the system used before ([Invoices](docs/money/invoices.md#taking-over-open-invoices)).
+- One currency per installation, euro or Swiss franc. The franc transfer file has not been tried with a bank yet: test it with a small payment.
+- *Record a booking* offers every kind of booking in one place ([Booking](docs/accounting/bookings.md#recording-a-booking)).
+- Groups of accounts, an overview in two columns, and *Edit opening balance sheet* ([Chart of accounts](docs/accounting/chart-of-accounts.md)).
+- Bookings can get another cost centre or account afterwards, with a lasting note. A membership fee can be waived when its invoice is cancelled.
+  Expense claims without a receipt, e.g. for mileage, are possible with a tick.
+
+**Mail and administration:**
+
+- Mailings go by e-mail, by post or both, to groups, an event and single people, with a preview of who gets them and who does not.
+- Mails that an AI assistant sets off wait under *Mails to approve* ([Mails](docs/communication/mail.md#mails-that-an-ai-assistant-sets-off)).
+- All mails have one clean frame with logo, colour and a real button, readable in the classic Outlook and in dark mode.
+- *Arrange dashboard* has a general and a personal area ([Dashboard](docs/administration/dashboard.md#arrange-the-dashboard)).
+- A history of all updates, and an *Address of the privacy policy* that public forms link. A *Save* button follows unsaved changes.
+
+**Installation and updates:**
+
+- One wizard for the whole installation, with a download that goes on after an interruption ([Web space](docs/installation/web-hosting.md)).
+- With a prefix of the tables Kasmin can share a database with other applications ([Database](docs/installation/technical/database.md)).
+- The mail server is checked at once, and the commands for the cron job are ready to copy. You begin with the content for a *Club*,
+  *Club with children* or *Camp*, or with none.
+
+### Changed
+
+**People and memberships:**
+
+- A person has one e-mail address, which is also the login, and one mobile number. Further numbers belong to the emergency contacts.
+- A membership type no longer has a duration. A membership is for the duration of an event when a registration made it, and lasting otherwise.
+- The dates of joining and leaving are worked out from the memberships and no longer typed in. The standard content has three membership types:
+  *Regular member*, *Associate member* and *Honorary member*.
+- A custom field is for everybody and has one choice *Who sees and edits it*. Questions for some people belong in a form.
+- People who only get the newsletter are left out of the list of people until you show them. People have no language of their own.
+
+**Events:**
+
+- Every registration is binding. Who waits comes first: as long as somebody is on the waitlist, a new registration goes behind.
+- One order for every waitlist: priority first, then the date. Waitlist, offer and cancellation have their own actions.
+- The lists are a tab of the event, and a list appears only when it has something to show. The registration closes at the start of the event
+  unless you enter another time. Everybody with a place takes the bus until *Takes the bus* is unticked.
+- Forms have simpler types of fields and one tick *Confidential* instead of three levels. *None* and *not answered* are told apart on every list.
+- The safety sheet is called health form. Any form can ask for health data, be asked for before events and be reminded of.
+
+**Money and accounting:**
+
+- The area *Accounting* is called *Finance*. Expense claims, budgets, cost centres, funds and fixed assets are switched on when needed.
+- The reports open with the income and expenditure account. Balance sheet and income statement need *Fixed assets and deferrals*.
+- A new cost centre counts from now on: Kasmin no longer moves or deletes old bookings.
+- With `{year}` in the *Number format*, the invoice numbers start with 1 every year; the switch for it is gone.
+- A payout of expense claims makes one transfer per person, a payment of supplier invoices one per invoice.
+- Existing documents are booked in blocks in the background, with the progress shown; reopening a period books the documents that waited for it.
+
+**Mail, newsletter and portal:**
+
+- Letters by post are off until *Use letters by post* is switched on. Without them Kasmin says whom it does not reach.
+- A mailing to an event reaches everybody registered, also those who want no more information. *Send* sends a large mailing at once.
+- One logo and one footer serve portal, mails, invoices and letters. The mail account sends through a mail server or directly to the recipients.
+  *View standard text* shows the shipped text of a mail template, and the greeting is normal text of the template.
+- The portal begins with *Please do*, all that is open for the family. Public forms name each mistake at its field.
+- Legal guardians always see what their minor child registers itself and get the mails about it. A guardianship ends at 18 for everybody.
+
+**Administration:**
+
+- An automation has a name, *Active* and one mode: *Runs by itself* or *Asks first*. Whoever may edit automations decides.
+- Roles are given to people only, no longer to groups. *Safety officer* is now *Health officer*. A role sees the audit log of its areas.
+- Switches take effect at once, with *Undo*. Lists keep search and filters during the session and are easier to use on a phone.
+- *Remind me later* hides a system notice for seven days, and each notice has a button to the place where it is fixed. Colours, focus, field
+  frames and touch targets were reworked for accessibility (WCAG 2.2 AA).
+
+**Installation and updates:**
+
+- The set-up script only asks for the database and the version; everything else follows in the wizard. `kasmin:install` takes
+  `--admin-first-name` and `--admin-last-name` instead of `--admin-name`, and `--template` with `club`, `children`, `camp` or `none`.
+- The Docker container reads only what is needed before the first login. A removed variable that is still set is named in the log
+  ([Docker](docs/installation/docker.md#good-to-know)). The administrator is `KASMIN_ADMIN_FIRST_NAME` and `KASMIN_ADMIN_LAST_NAME`.
+- Reverse proxy: *Cloudflare* or *Own proxy*. Apache needs `ProxyPreserveHost On` ([Proxies](docs/installation/technical/proxies.md)).
+
+### Removed
+
+- **Events:** registration rounds, flat rates, role discounts, meeting point and place of return, *Announce on*, the map link, automatic release
+  of reserve places, skipping somebody on the waitlist, and *New season* (copy the event instead).
+- **Money:** advances (use a cash box of its own), reminder fees, budgets as one planned result per cost centre, a bank account per fund, the
+  standard cost centre per account, the page *Bank and cash accounts* and the journal as PDF (use Excel or CSV).
+- **Forms:** repeatable groups, the choice of a person, questions asked once per family, and the mails after a form was filled in.
+- **People:** reminders of expiring dates in custom fields, *Unique* for custom fields, and the login of a single child before the minimum age.
+- **Mail:** unsubscribing from single event series or groups, the relay that Kasmin signs for, the approval of large mailings, the plain-text
+  version of templates, and storing replies from the mailbox.
+- **Automations:** *Manual only*, several approvals, approving with a link from the mail, the trigger for a changed field, and shipped
+  automations that repeated a button (closing an event, deposit and balance invoices, information before the event and others).
+- **Administration:** the second factor, saved views of lists, the page *Consents and opt-outs* (see the person), and import and export of forms.
+- **Portal and website:** the secret calendar address of a person and the page `/register`. The public calendar stays.
+- **Commands:** `kasmin:config:export`, `kasmin:config:import`, `kasmin:import:people`, `kasmin:invoices:remind`, `kasmin:person-fields:remind`.
+
+### Fixed
+
+- Several registrations at the same moment could take more places than there are, and an offer that had run out could still be accepted.
+- An offered place stayed taken after its deadline unless an automation was switched on.
+- A sibling or member discount was taken off by every instalment with *Apply discounts* instead of once per person.
+- An event set back from *Finished* or *Archived* lost its new status at the next run of the cron job.
+- Dates of a copied event could be a day off when it starts soon after midnight.
+- Two people issuing an invoice at the same moment could give it two numbers; issuing could also get stuck on a number that was taken.
+- The first period of a club with many invoices and payments did not finish within the time limit of web hosting.
+- The same bank statement could come in twice when its columns were assigned differently. An amount like `0,125` was read as 125.00.
+- A mailing prepared twice at the same moment could miss some people. A mailing to an event could not use the details of the event.
+- A mail server that did not answer held up a page for a minute.
+- Two people working at the same moment could get an error page (*database is locked*, *Record has changed since last read*).
+- A form changed in another window was overwritten without a word. Anonymising a person left the reasons of offers and reserve places.
+- Without children and legal guardians, some pages still spoke of them. The page `/docs/api` kept the server busy for seconds.
+
+### Security
+
+- **Releases are signed.** The package, the set-up script and `requirements.json` carry a [minisign](docs/installation/technical/signature.md)
+  signature that is checked before anything is installed. This needs the PHP extension sodium.
+- Backups and restores touch only the tables of Kasmin. Before, a restore in a shared database also replaced those of other applications.
+- Only administrators edit mail accounts, so that nobody else can send the stored password to another server.
+- Nothing is approved by a link in a mail any more, and no mail carries the answers of a health form.
+- Rules of groups on health data no longer show their content to people and tokens without that right.
+- The web cron has a token of its own (`KASMIN_CRON_TOKEN`), which cannot start updates.
+- Mail and document templates have limits for time and memory. The security updates of 0.65.5 to 0.65.7 are included.
+
+### REST and MCP
+
+The full description is at `/docs/api` of your installation, the rules are in [REST API](docs/api/rest.md), the gaps in
+[Missing](docs/api/missing.md).
+
+**Breaking changes:**
+
+- A request with a removed field is refused with `422`; the answer names the field and what to do instead. Nothing of the request is done.
+  The same goes for renamed fields such as `phone`, `travel`, `applies_until_age` and `safety_confirm_days`.
+- Records are named by id or exact name only. Internal keys such as `deposit` or `safety_sheet`, `role` in the `roles` of an event and `key` in
+  its `installments` are no longer accepted. Texts per language (`{"de": …, "en": …}`) are plain text.
+- Parts that are switched off answer `409`: expense claims, fixed assets and deferrals, letters, cost centres, funds and the reports about them.
+- The audit log shows only the categories whose area the token reads; `GET /people/{id}/export` with invoices also needs `finance:read`.
+- `GET /me` has `health_data` instead of `safety_data`; the area `safety` of custom fields and the audit log is `health`.
+- **Removed endpoints:** `/advances…`, `/people/{id}/contact-points`, `/people/{id}/calendar-link`, `/people/{id}/login/early`,
+  `/groups/{id}/roles`, `/events/{id}/rounds`, `/events/{id}/flat-rates`, `/flat-rates/{id}/assign`, `/event-series/{id}/deletion`,
+  `/sender-profiles` (read `GET /mail-sender`), `/accounting/cost-centers/switch-on`, `/accounting/cost-centers/{id}/default` and
+  `/accounting/cost-centers/{id}/periods/{period}`.
+- **Renamed endpoints:** `/events/{id}/camp-folder` is `/events/{id}/folder`, `/camp-folder/jobs` is `/event-folder/jobs`.
+- **People:** `email`, `mobile` and `notes` replace `contacts` and `phone`; `guardian1_mobile` and `guardian2_mobile` replace `…_phone`. `locale`
+  is gone. `gender` is `female`, `male`, `diverse` or `unspecified`, `country` a valid ISO code. `second_factor` and `early_login_allowed_at` of
+  a login and `roles` of a group are gone. `GET /imports` comes in pages.
+- **Memberships:** types have no `validity`; a role of an event has `event_membership_type` and `event_membership_fee`. In `GET /statistics`,
+  `members.total` counts lasting members, `members.event_only` those of an event only, and `members.types[]` has `for_event`.
+- **Custom fields:** `choice` with `multiple` replaces the type `choices`; `view_area` is `people`, `health` or `finance`; `edit_area`,
+  `applies_to`, `groups`, `unique` and `reminder_days` are gone. A choice, also in forms, is `{"option": 12, "label": "Vegan"}`
+  ([Choices](docs/api/rest.md#choices-in-forms-and-custom-fields)).
+- **Form definitions:** the types are `text`, `choice`, `number`, `date`, `year_since_birth`, `phone`, `email`, `consent` and `person_field`.
+  `confidential` replaces `sensitivity`, `max_age` (inclusive) replaces `applies_until_age`; `carry_over`, `scope`, `list_use` and
+  `mail_templates` are gone.
+- **Events:** `registration_binding`, `reminder_days_before`, `announce_at`, `map_url`, `meeting_point`, `return_point`, `waitlist_order`,
+  `reserve_reminder_on` and `reserve_auto_release` are gone, in roles `role_discount`, `counts_as_sibling` and `sibling_order`, in instalments
+  `cost_center`, `paid_add_group` and `paid_remove_group`. The kind of a role is `participant` or `team`. `forms_confirm_days` replaces
+  `safety_confirm_days`. A new instalment has `discounts_apply` on unless you send `false`.
+- **Registrations:** `PATCH /participations/{number}` takes `registered`, `confirmed`, `attended`, `no_show` or `cancelled`, and `bus` (`true`,
+  `false`) instead of `travel`; `requested` and `skip_reason` are gone. `POST /events/{id}/offers` takes a list `people` instead of `person`.
+- **Lists and dashboard:** the list `cars` is `not_on_bus`; `kitchen`, `medical`, `medication`, `consents`, `insurance` and `swimmers` are own
+  lists, named by id or name. `safety_sheets` of `GET /dashboard` is `forms`.
+- **Money:** `advance`, `flat_rate` and `quantity` of expense claims, `discount_kind` of invoice lines, `per_person`, `per_supplier`, `account`
+  of a fund, `default_cost_center` of an account and `person` of `overpaid` outgoing payments are gone.
+- **Accounting:** cost centres have `active` instead of `active_periods` and `sort`; `DELETE` takes only `move_to`. `PATCH /event-series/{id}`
+  has no `confirm`. `POST /accounting/accounts` needs `group`. Budgets need `account` in every item and are copied only into a period without
+  one. `POST /accounting/book-documents` answers `202` while documents are left: send it again. Reports list the accounts under their groups; the
+  journal as JSON comes in pages (`page`), no longer as PDF.
+- **Mail and settings:** mail templates have `group` instead of `category` and no `text` or `contents`. `organisation_footer` replaces
+  `organisation_legal_footer`; `mailing_approval_above` is gone.
+- **Automations:** the modes are `automatic` and `confirm`; `manual`, `max_items`, `approvals_needed`, `approver_roles`, the trigger
+  `on_person_changed` and the actions of the removed automations are gone.
+- **MCP:** `update_participation` replaces `update_participation_status` and `set_participation_travel`, `offer_places` replaces `offer_place`;
+  the tools for the camp folder are now `download_event_folder` and `start_`, `get_`, `continue_` and `download_event_folder_job`. Tools of parts
+  that are switched off are not listed.
+
+**New:**
+
+- Change many at once, with `dry_run`: `/people/change`, `/events/{id}/participations/change`, `/expense-claims/change`,
+  `/accounting/bookings/change`, `/accounting/supplier-invoices/change`.
+- Taking over a club: `POST /invoices/opening`, `POST /bank-statements`, `quiet` for registrations and payments of the past, `preview_id` and
+  `GET /imports/{number}/people` for imports ([AI assistants](docs/api/ai-assistants.md)).
+- People and events: `/own-lists`, `/person-core-fields`, `/places`, many filters of `GET /people`, `take_over` when copying an event.
+- Accounting: `/accounting/bookings/simple`, `/accounting/account-groups`, `/accounting/opening-balance`, `GET /document-templates`.
+- Mail and administration: `/held-mails`, `POST /mail-templates`, changing and deleting mailings and their files, `/dashboard/layout` (scopes
+  `notes:read` and `notes:write` for private notes), `GET /system/updates`, more keys in `PATCH /settings`.
+- MCP: tools for all of this, an `idempotency_key` for writing tools, and `whoami` names the functions that are on.
+
+### For developers
+
+- Releases are signed with the minisign key `6B8D7709B3A27C96` from 0.66.0 on ([Signing releases](docs/development/signing.md)).
+- A nightly workflow updates and tests the dependencies and releases security updates as patch versions
+  ([Dependency updates](docs/development/dependency-automation.md)).
+- A push to `develop` gets a quick CI run, every night a full one with MariaDB and MySQL ([CI](docs/development/ci.md)).
+- The documentation is written anew, the API pages in English only. New: [user interface guidelines](docs/development/ui-guidelines.md); the
+  [development guidelines](docs/development/guidelines.md) are shorter.
+- The database has a new set of migrations. New dependency: `sprain/swiss-qr-bill`; gone: `laravel/tinker` and the tables of a job queue.
+
+The detailed notes of the development are in the [history of this file](https://github.com/kasmin-org/kasmin/blob/32da8b7d/CHANGELOG.md).
+
 ## [0.65.7] - 2026-12-29
 
 ### Security
@@ -103,11 +355,135 @@ Security review of all ways to upload a file (12/2026).
   last check was from before the cancellation: the dates that passed meanwhile (e.g. *Registration opens*) acted at the next run
   of the cron job and overrode the status chosen – an event taking place after all as *Announced* had its registration opened
   a few minutes later. Since 0.65.1 the action (admin interface, `POST /events/{id}/reinstate`, MCP `reinstate_event`) counts as
-  the check of the dates; later dates act as always ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+  the check of the dates; later dates act as always ([calendar.md](docs/events/events.md#cancel-an-event)).
 - **CI: a branch can no longer overwrite a release image (review after 0.65).** The pull request of a branch of the repository
   publishes its image as `:<branch>`; a branch named `latest`, `main`, `develop`, `0.65.0`, `0.65`, `1`, `1.0.0-rc.1` or
   `sha-…` overwrote that image with code no review had accepted (unsigned, but pulled by `docker pull` without cosign). Since
   0.65.1 such a branch gets `branch-` in front ([ci.md](docs/development/ci.md)).
+
+<!-- package N3 -->
+
+Contact data and country (package N3, decision 200B).
+
+### Changed (package N3)
+
+- **BREAKING: one e-mail address and one mobile number per person (200B).** A person had any number of addresses and numbers,
+  each with purposes (login, information, invoices, emergency) and a primary one. Now every person has exactly one e-mail
+  address and one mobile number; the address is used for the login, information and invoices and is the login of this one
+  person (one person per address, as before for login addresses). Special cases need no second address: invoices go to the
+  paying person or the legal guardian, a child gets an own address, further numbers are emergency contacts. Person form
+  (*E-mail*, *Mobile number*, *Notes*; the contact data over the full width, one below the other on a phone), person page,
+  portal (*My data*: change the address with a confirmation link, which then replaces it; one mobile number), sign-up, public
+  forms, import, merging duplicates (the address and the number are chosen like the name; what is not kept goes into the
+  notes; an address of the duplicate never comes along by itself; a confirmed address of the kept person is never replaced),
+  lists, letters and the data export follow ([technical details](docs/people/people.md)).
+- **BREAKING REST and MCP:** `GET|POST /people/{id}/contact-points`, `DELETE /people/{id}/contact-points/{number}` and the MCP
+  tools `list_contact_points`, `add_contact_point`, `remove_contact_point` are gone. `POST /people` and `PATCH /people/{id}`
+  (`create_person`, `update_person`) take `email`, `mobile` and – with `PATCH` – `notes`; `GET /people/{id}` shows `email`,
+  `email_confirmed`, `mobile` and `notes` instead of `contacts`; `phone`, `guardian1_phone`, `guardian2_phone` are now `mobile`,
+  `guardian1_mobile`, `guardian2_mobile`. A confirmed address is changed by the person in the portal (`422`; administrators
+  while the login is locked); the address of another person answers `422` ([api.md](docs/api/rest.md)).
+- **BREAKING import:** the columns `phone`, `guardian1_phone`, `guardian2_phone` are now `mobile`, `guardian1_mobile`,
+  `guardian2_mobile` (the old names are still read, also in saved Webling assignments); the Webling connector reads *E-Mail* and
+  *Mobile*. A different address replaces one that is not confirmed yet; a confirmed address or the address of another person
+  stays, and the row says so ([import.md](docs/people/import.md)).
+- **Countries are valid ISO 3166-1 codes everywhere.** The person form has a searchable choice "AT – Austria" / "AT – Österreich"
+  for every country (names from `symfony/intl`, the data of the Unicode CLDR); the portal and the public forms a list of the
+  same codes (typing the code jumps to it, also without JavaScript). REST, MCP and the import refuse anything else (`422`, error
+  of the row, with a hint) ([technical details](docs/people/people.md#contact-data-and-country)).
+- A person with a new role for the admin interface no longer gets "its primary address as login address": every address is a
+  login address.
+
+### Removed (package N3)
+
+- The notice "Logging in is not possible with this address" (P27): since every address is the login of its person, there is no
+  known address without a login any more.
+
+### Upgrade (package N3)
+
+- The update keeps per person the address with the purpose *Login* (the confirmed one first), otherwise the primary or the
+  first address that no other person keeps, and the primary or first number. Every other address and number is written into
+  the new **notes** of the person (with its purposes) and into the audit log (`person.contacts_reduced`), then removed; the
+  report of the update says how many. Then the purposes and the primary flag go, and the database allows one address and one
+  number per person.
+- Countries: stored values are written in capitals ("at" → "AT"); a value that is no valid code is kept and reported (count and
+  the first people) until somebody chooses the right country.
+- The report of the update names the people whose kept address had no purpose *Login* (an address for information, one from a
+  merged duplicate, one whose login had been taken away): they can log in with it from now on – please check them.
+
+### Fixed (review of package N3)
+
+- **The merge dialog took the other record's address by default.** Its defaults (first record, or the one with a value) chose
+  the address of the duplicate whenever the first record had none or the second was kept – a sign-up with the name of a person,
+  made by somebody else, became that person's login with one click. The address now has no default; without a choice the kept
+  person keeps its own ([contact-details.md](docs/people/people.md#merge-duplicate-entries)).
+- **A person changed its own confirmed address in the person form** without a confirmation and without a message to the old
+  address (a session in wrong hands could move the login to another mailbox). It does so in the portal only, like everybody
+  else ([login.md](docs/administration/login.md#change-an-address)).
+- **While the update to N3 is pending**, every address of a person logged in: an administrator whose login address was also the
+  information address of another person (with a smaller number) got no login mail and could not start the update. Until the
+  update has run, only addresses with the purpose *Login* count, as before.
+- **A refused address left half a change:** `PATCH /people/{id}` (also `update_person`) with a new name and an address a token
+  may not give answered `403` but kept the name. The person and its contact data are now saved together.
+- **Unicode:** an address with a decomposed umlaut (u + combining diaeresis) was another address than the same one with "ü" and
+  could be given to a second person. Addresses are stored and looked up in NFC.
+- **A stored invalid country** (e.g. "UK" from before N3) blocked saving anything else of the person in the form and via REST.
+  It may stay unchanged now; it still cannot be chosen anew.
+
+<!-- package N4 -->
+
+Forms without a fixed safety sheet (package N4).
+
+### Changed (package N4)
+
+- **What the safety sheet did by its key are settings of every person form.** Section *Behaviour* of a form: *Contains health
+  data* (lists of the safety team, notification *Safety sheets*, a child sees the form only once it is filled in), *Ask for it
+  for events* (list *Forms still missing*, dashboard box *Forms for events*, task in the portal, confirmation period of an event)
+  and *Send reminders* (automation *Form reminders*, button *Remind*). Any form can now be asked for and reminded of like the
+  safety sheet. Confidential fields stay encrypted and protected either way; switching *Contains health data* off once there are
+  answers needs the right to see health data (REST/MCP: `health:write`)
+  ([forms.md](docs/events/forms.md#fill-in-confirm-remind), [technical details](docs/events/forms.md)).
+- **Mail templates per form.** *Mail template for reminders*, *for the first request*, *for the yearly confirmation* and the
+  *thank-you mail* are chosen at the form; empty = the new general standard templates *Fill in a form*, *Yearly confirmation of
+  a form*, *Form reminder* (empty thank-you mail = none). New placeholders `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}`
+  in the new group *Forms*. **BREAKING:** the category *Safety sheet* of the mail templates is *Forms* (`forms` in the API); the
+  group *Event and forms* is *Event*, and the four templates of the safety sheet are in the group *Forms* (no longer offered for
+  mailings). Their texts are unchanged.
+- **Minimum and maximum age per form.** **BREAKING:** *Applies until age* (`applies_until_age`, exclusive) is replaced by
+  `min_age` and `max_age` (both included); the update writes *until 16* as *maximum age 15*. Older definition files with
+  `applies_until_age` are still read.
+- **The person page shows only forms that apply.** A form that does not apply (e.g. the safety sheet of an adult older than
+  its maximum age) is no longer shown; answers to it are under *Earlier forms*, collapsed.
+- **After saving, an edit page returns to the view page** of the record where the resource has one (people); all edit pages
+  behave alike.
+- **Form editor:** the fields start collapsed; the version is no field any more (it is in the history of the person and
+  remains in every answer); in public forms *Active* is the first setting.
+- **Create event** is one button with a choice: *Start empty*, *From a template …*, *Use an existing event as the template …*
+  (as *Copy*). The form *Create event* has *Template (optional)* on top: it fills the form (dates move with the start) and
+  the roles, prices, payment plan, rounds and documents come with the new event. The separate button *From template* is gone.
+- The automation *Safety sheet reminders* is *Form reminders*; without a chosen form it reminds of every form with *Send
+  reminders*, one mail per family and form. Its counters keep their count across the update.
+- REST/MCP: the form definition carries `min_age`, `max_age`, `health_data`, `send_reminders`, `track_missing` and
+  `mail_templates` (internal keys); `GET /forms` shows them; the dashboard (`GET /dashboard`) names the form of each
+  row of `safety_sheets`.
+
+### Fixed (package N4)
+
+- **A form that no longer applied stayed on the person page.** An administrator who entered the birth date of an adult still
+  saw its safety sheet ("No longer needed"): the person page listed every active form without asking whether it applies. The
+  status was right; the page now hides such forms.
+
+### Fixed (review of package N4)
+
+- **The button *Remind* skipped the second form** when two missing forms used the same reminder template (e.g. the general
+  *Form reminder*): the 12-hour pause found the mail just sent for the first form. The pause counts the mails of earlier
+  clicks only; one mail per recipient and form.
+- **Switching off *Send reminders* did not stop the automation** when it names its form, as every automation does after the
+  update (`form: safety_sheet`). A chosen form is reminded of only while it has *Send reminders*. The update gives a form that a
+  reminder automation names (other than the safety sheet) *Send reminders* and the templates it used so far.
+- **A safety sheet from a definition file of an older version** (with `applies_until_age` and emergency contacts) was imported
+  without *Contains health data*: its answers were missing from the lists of the safety team. It gets the three settings, as
+  the update gives them. A new form showed its settings as `null` instead of `false` in REST/MCP.
 
 ## [0.65.0] - 2026-12-06
 
@@ -120,17 +496,17 @@ Security, installation, audit log and documentation (package 13).
 - **The set-up script is attached to every stable release with its own signature (101B).** `kasmin-setup.php` and
   `kasmin-setup.php.minisig` (trusted comment `file:kasmin-setup.php` and the tag), taken from the tag, signed and verified in
   the job *publish*. The installation guide shows how to check it with minisign before uploading it – optional without a command
-  line ([installation.md](docs/admin/installation.md#check-the-set-up-script-optional),
-  [signing.md](docs/development/signing.md#the-set-up-script-is-signed-too-101b-since-065)).
+  line ([installation.md](docs/installation/technical/signature.md#verify-a-package-or-the-set-up-script),
+  [signing.md](docs/development/signing.md#what-is-signed)).
 - **Downloads in the admin interface are in the audit log, too (91B).** The PDF of an invoice, a document of an event and the
   letters PDF (at once and from the background, also labels) were logged only over REST and MCP (15B). The admin interface now
   writes the same actions with `channel` `admin` – without name, address or amount
-  ([api.md](docs/admin/api.md#files-over-mcp-package-05)).
+  ([api.md](docs/api/ai-assistants.md#files-over-mcp)).
 - **Set-up script: at most 10 tests of the database in 5 minutes without the access code (86B).** In the 60 minutes after the
   upload the page tests a local database without the code; a stranger could try passwords of the local database server through
   it. Each address now gets 10 tests within 5 minutes (sliding window, counted in `kasmin-setup-dbtests.php` next to the script
   with a hash of the address); the 11th is refused before the database is asked, with a message that says from when it works
-  again. The access code lifts the limit ([installation.md](docs/admin/installation.md#the-access-code-of-the-set-up-script)).
+  again. The access code lifts the limit ([installation.md](docs/installation/technical/installer.md#the-access-code-of-the-set-up-script)).
 
 ### Changed
 
@@ -138,60 +514,60 @@ Security, installation, audit log and documentation (package 13).
   are published by a job without the environment *release* and without a signature; the set-up script installs them only with
   `--allow-unsigned` (or the box in the form). A stable tag `vX.Y.Z` on `main` is signed without an approval click; the job with
   the key checks once more that the tag is on `main`. The environment *release* now only needs the tag pattern `v*`
-  ([signing.md](docs/development/signing.md#only-stable-releases-are-signed-97b-since-065),
-  [installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+  ([signing.md](docs/development/signing.md#what-is-signed),
+  [installation.md](docs/installation/technical/signature.md)).
 - **Docker: the image is signed in a job of its own (98B).** `id-token: write` only in the new job *Sign the Docker image*,
   which runs after the build, only for published images and never for a pull request; the job *Docker image* no longer has it
   ([signing.md](docs/development/signing.md#docker-images-cosign)).
 - **BREAKING: `GET /api/v1/audit?to=<date>` includes that local day (100B).** A date without a time in `to` meant 00:00 of the
   day, so the day itself was missing, while the page *Audit log* includes it. It now means the end of that day in the time zone of
   the settings; with a time or an offset `to` is the moment as before. MCP `read_audit_log` the same
-  ([api.md](docs/admin/api.md#import-settings-and-audit-log)).
+  ([api.md](docs/api/rest.md#people-peopleread--peoplewrite)).
 - **Webling: a group with rules is skipped, the person is imported (93B).** A Webling group with the name of a group with rules
   or of the participants of an event refused the whole row (62B) – the column cannot be left out of a Webling import. From
   Webling only this group is now skipped, with a note in the row; files, REST and MCP still refuse the row
-  ([import.md](docs/admin/import.md#groups-with-rules-in-the-column-groups)).
+  ([import.md](docs/people/import.md#groups-with-rules-in-the-column-groups)).
 - **BREAKING: back from "Cancelled" only with the action *Take place after all* (88B).** Like cancelling (45B), taking place
   again is now an action of its own – in the admin interface, `POST /api/v1/events/{id}/reinstate` (new) and MCP
   `reinstate_event` (new) – with the audit entry *event.reinstated*. The form of a cancelled event offers only *Cancelled*, and
   `PATCH /api/v1/events/{id}` (MCP `update_event`) with another status for it answers 422
-  ([calendar.md](docs/admin/calendar.md#cancelling-an-event), [api.md](docs/admin/api.md#events-and-participants)).
+  ([calendar.md](docs/events/events.md#cancel-an-event), [api.md](docs/api/rest.md#events-eventsread--eventswrite)).
 - **"Database currently not reachable": the reason in the error log (85B).** The page names no reason (26B); the error log
   now gets one line with the class of the error, the SQLSTATE and the error number of the driver (e.g. 2002, 1045) – never host,
   port, user or password – at most every 10 minutes, throttled with a file because the cache may be in the database
-  ([installation-problems.md](docs/admin/installation-problems.md#database-currently-not-reachable)).
+  ([installation-problems.md](docs/installation/troubleshooting.md#database-not-reachable-right-now)).
 - **A membership for the duration of an event follows also while the event is running (84B).** Another membership that
   begins during the event ends the one for the duration on the day before (4B). When that other membership went away or began
   later, only an event that had not begun followed; a running event kept the cut, and the person took part without a membership
   for the rest of it. Now the cut is taken back also while the event is running – only a cut: an end set by hand, a cancellation
   and events that are over stay as they are (audit log *membership.cut_taken_back*,
-  [event-memberships.md](docs/admin/event-memberships.md#when-the-membership-comes-moves-and-goes)).
+  [event-memberships.md](docs/people/memberships.md#when-it-comes-about-and-goes)).
 - **The notice "no login with this address" goes through the mail queue (79B).** A login asked for with an address Kasmin
   knows but that opens no login (P27) was answered by sending the notice during the request – the page answered measurably more
   slowly for such an address than for an unknown one, so the time showed whether Kasmin knows an address. The notice is now
   put into the mail queue and sent by the cron job with its next run (usually within 1–5 minutes)
-  ([login.md](docs/admin/login.md#confirmed-addresses)).
+  ([login.md](docs/administration/login.md#change-an-address)).
 
 ### Fixed (review before 0.65)
 
 - **Set-up script: the limit of the tests of the database could be bypassed with many addresses (86B).** Each IPv6 address
   counted on its own – whoever has a `/64` network has 2^64 of them. An IPv6 address now counts by its `/64` network, and all
   addresses together get at most 30 tests within 5 minutes; the access code still lifts the limits
-  ([installation.md](docs/admin/installation.md#the-access-code-of-the-set-up-script)).
+  ([installation.md](docs/installation/technical/installer.md#the-access-code-of-the-set-up-script)).
 - **Set-up script: a release with a suffix without the pre-release flag of GitHub was offered (97B).** Outside the development
   mode the list now takes only stable tags `vX.Y.Z` (as the self-update): a pre-release is not signed and could otherwise be
   installed, unsigned, as the newest version after the warning. To test a pre-release, install its ZIP as a local package
-  ([installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+  ([installation.md](docs/installation/technical/signature.md)).
 
 - **Release workflow: a signature from the artifact of the build could be published (97B, 101B).** The job *publish* took
   the `.minisig` files from the artifact of the job *package* (which runs Composer, npm and Vite) when it signed nothing itself
   – without the secret, while no public key is in the code. It now removes them before signing
-  ([signing.md](docs/development/signing.md#only-stable-releases-are-signed-97b-since-065)).
+  ([signing.md](docs/development/signing.md#what-is-signed)).
 
 - **Admin interface: the letters PDF downloaded with the click that made its last block was not logged (91B).** A selection
   of more than 40 letters goes to the background; the click that finishes it downloads the file at once – without the audit
   entry the later download of the job writes. It now writes `letters.pdf_downloaded` / `labels.pdf_downloaded` with `channel`
-  `admin` as well ([api.md](docs/admin/api.md#files-over-mcp-package-05)).
+  `admin` as well ([api.md](docs/api/ai-assistants.md#files-over-mcp)).
 
 - **Membership for the duration: an event ending shortly after local midnight counted as over (84B).** Whether an event is
   still running compared its end with midnight UTC of the local day – east of UTC an event ending at 00:30 in Vienna on its
@@ -199,24 +575,24 @@ Security, installation, audit log and documentation (package 13).
 
 - **"Database not reachable": requests at the same moment each wrote a line (85B).** The 10 minutes were checked by the time
   of the file without a lock – many requests at once all saw the old time. Now only the request that holds the lock of the file
-  checks and writes ([installation-problems.md](docs/admin/installation-problems.md#database-currently-not-reachable)).
+  checks and writes ([installation-problems.md](docs/installation/troubleshooting.md#database-not-reachable-right-now)).
 
 ### Documentation
 
-- **Login: what 79B does not cover (review before 0.65).** [login.md](docs/admin/login.md#confirmed-addresses) no longer says
+- **Login: what 79B does not cover (review before 0.65).** [login.md](docs/administration/login.md#change-an-address) no longer says
   that the answer takes the same time for every address: the notice of 79B differs by one row in the queue (milliseconds), and
   the login mail of a real login address is still sent during the request – its time still shows that the address logs in.
 
 - **New section "Data migration and import" / "Datenmigration / Import" (Felix, 06.12.2026).** `docs/data-migration/` (de/en)
   bundles every way of taking data over: an overview with a table and a decision diagram (import wizard, Webling, invoices of
   the system used before, AI assistant, REST API, command line), **Import with an AI assistant** – step by step with local files
-  and Excel tables, a complete example prompt, the token only linked ([api.md → API tokens](docs/admin/api.md#api-tokens)) – and
+  and Excel tables, a complete example prompt, the token only linked ([api.md → API tokens](docs/api/tokens.md#create-a-token)) – and
   **Taking over from Webling** (read-only key, fields, groups, repeated imports over the Webling id, one direction, started by
   hand). `docs/admin/migrate-with-ai.md` moved to `docs/data-migration/with-ai.md`; `import.md` stays the reference of the
-  wizard and points to the section ([overview](docs/data-migration/overview.md)).
+  wizard and points to the section ([overview](docs/people/import.md)).
 - **"Year since birth": the different ranges are marked clearly (89A).** Without a birth date the portal and the admin
   interface offer the last 100 years, the REST API and MCP accept every year from 1900 (old data of an import) – now a box with
-  a table and an example in [forms.md](docs/admin/forms.md#year-since-birth).
+  a table and an example in [forms.md](docs/events/forms.md).
 
 ## [0.64.2] - 2026-12-06
 
@@ -229,7 +605,7 @@ Security, installation, audit log and documentation (package 13).
   server. The restore now writes a backup of an older version (its first line shows the local time of the settings) in the
   time zone of the server, and a backup that still has `TIMESTAMP` columns (the one `kasmin:upgrade` makes just before the
   change) says `SET time_zone='+00:00'`, so that `mysql` and phpMyAdmin keep its times as well
-  ([system.md](docs/admin/system.md#the-change-to-utc-update-to-package-11)).
+  ([system.md](docs/administration/system.md#change-the-basic-settings)).
 
 ## [0.64.1] - 2026-12-06
 
@@ -240,19 +616,19 @@ Security, installation, audit log and documentation (package 13).
   into the same file `storage/app/updates/kasmin-<tag>.zip`: the second download could replace the package the first run had
   already verified (checksum and signature) before the first run unpacked it, and both replaced the files at once. An update
   now holds a lock – a second one stops with *Another update is running right now* and changes nothing – and keeps its
-  package in a folder of its own that is removed at the end ([upgrading.md](docs/admin/upgrading.md#signature-of-the-packages)).
+  package in a folder of its own that is removed at the end ([upgrading.md](docs/installation/technical/signature.md)).
 - **Set-up script: a local package must have the name its signature gives.** With `--source=` the name in the signature
   (`file:kasmin-v1.2.0.zip`) was not checked, so the signed package of an older version, renamed to `kasmin-v1.3.0.zip` (for
   example in a release on GitHub that somebody changed), was installed as 1.3.0. The script now requires the file name of the
-  package, as `kasmin:release:verify` does ([installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+  package, as `kasmin:release:verify` does ([installation.md](docs/installation/technical/signature.md)).
 - **Release workflow: the job *publish* checks what the job *package* hands over.** The name of the release, the version and
   the pre-release flag came from the job that runs third-party code and were pasted into scripts of the job with write access
   as `${{ … }}`. They now reach every script through `env:` only, the job *publish* compares the name with the ref of the run
   and checks the version before it downloads the artifact, and the release gets only the files of a release
-  ([signing.md](docs/development/signing.md#two-jobs)).
+  ([signing.md](docs/development/signing.md#how-the-release-workflow-protects-the-key)).
 - **`php artisan kasmin:release:verify` ends with code 1 when it verified nothing.** In a version without a public key it
   ended with code 0 and a warning, so a script that checks the code took an unverified package for a signed one
-  ([upgrading.md](docs/admin/upgrading.md#signature-of-the-packages)).
+  ([upgrading.md](docs/installation/technical/signature.md)).
 
 ## [0.64.0] - 2026-12-06
 
@@ -267,15 +643,15 @@ zone of the settings, which can now be changed at any time.
   `time_zone = '+00:00'`) and the stored values work in UTC; the admin interface, the portal, mails, PDFs, iCal and the API show
   and take times in the time zone of *Global settings → Time zone*, and daily jobs (05:00 update, digest, daily automations,
   "today" for due dates, ages and booking dates) follow it. Changing the time zone no longer moves stored times – before, open
-  login links and offers could expire up to two hours earlier or later ([system.md](docs/admin/system.md#time-zone)).
+  login links and offers could expire up to two hours earlier or later ([system.md](docs/administration/system.md#change-the-basic-settings)).
 - **The update converts what is stored once**: every `TIMESTAMP` column becomes `DATETIME` on MariaDB/MySQL (no limit in 2038;
   read with the time zone the server gave the connections, NULL and defaults stay; big tables take about a minute per million
   rows), then every date-time value moves from the time zone of the settings to UTC by the offset of its own day, in blocks, safe
   to run again and resumed after a break; dates are not touched. The report of the update gives the numbers
-  ([system.md](docs/admin/system.md#the-change-to-utc-update-to-package-11)).
+  ([system.md](docs/administration/system.md#change-the-basic-settings)).
 - **REST/MCP: date and time format documented** – answers in ISO 8601 with the offset of the time zone
   (`2027-07-06T19:00:00+02:00`, as before), requests with an offset or `Z` as sent, without an offset as local time (as before)
-  ([api.md](docs/admin/api.md#dates-and-times)).
+  ([api.md](docs/api/rest.md#amounts-dates-and-times)).
 - **BREAKING: `occurred_at` of webhooks and `exported_at` of the data export carry the offset of the time zone** (e.g.
   `+01:00`) instead of `+00:00` – the same moment; programs that compare the text instead of the moment need a change.
 
@@ -300,7 +676,7 @@ zone of the settings, which can now be changed at any time.
   for deletion. Weekly digests go out on the local Monday; the mail about a new administrator login names the local
   time and time zone instead of UTC.
 - **REST/MCP: the audit log and the dashboard answer with the offset of the time zone** (`occurred_at`, `starts_at` and the
-  times of the to-dos were UTC with `Z`), as every other answer ([api.md](docs/admin/api.md#dates-and-times)).
+  times of the to-dos were UTC with `Z`), as every other answer ([api.md](docs/api/rest.md#amounts-dates-and-times)).
 - **The age at the start of an event counts the local day.** The start of an event was compared with the birthday as a
   moment in UTC: an event at 20:00 in New York made a child one year older on the day before its birthday, one at 00:30 in
   Vienna one year younger on its birthday (age limits of the roles, prices by age, divisions, bus list, statistics).
@@ -311,7 +687,7 @@ zone of the settings, which can now be changed at any time.
   uploaded by hand (or an update that broke off) let mails, reminders, automations and the other tasks write with the new code
   into the database of the old version: times in UTC into existing rows that the UTC conversion then moved by the offset once
   more, on MariaDB/MySQL also into `TIMESTAMP` columns read afterwards in the time zone of the server
-  ([hosting.md](docs/admin/hosting.md#one-call-one-time-budget-for-all-tasks-since-048), [system.md](docs/admin/system.md#the-change-to-utc-update-to-package-11)).
+  ([hosting.md](docs/installation/cron.md#how-kasmin-measures-the-budget), [system.md](docs/administration/system.md#change-the-basic-settings)).
 
 ### For developers (package 11)
 
@@ -334,16 +710,16 @@ zone of the settings, which can now be changed at any time.
 - **The self-update checks the signature** with ext-sodium (both formats of minisign, `ED` and `Ed`) against the public keys in
   `config/kasmin.php` (`release_keys`, a list for key rotation). A release without `.minisig` is not offered, a package whose
   signature does not verify is deleted, nothing is changed, and the audit log has `system.update_signature_failed`
-  ([upgrading.md](docs/admin/upgrading.md#signature-of-the-packages)).
+  ([upgrading.md](docs/installation/technical/signature.md)).
 - **The set-up script checks the signature as well** (`KASMIN_RELEASE_KEYS`, the same list): new options `--signature=` and
   `--allow-unsigned`; a release older than `KASMIN_SIGNED_SINCE` (published before the signatures) only after a warning (box in
   the form), a local package (`--source`) only with `--allow-unsigned`; sodium is listed as a requirement. A release offers only
   the files named after its tag (`kasmin-<tag>.zip`, `.sha256`, `.minisig`), so the signed package of an older version cannot be
-  installed under a newer tag ([installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+  installed under a newer tag ([installation.md](docs/installation/technical/signature.md)).
 - **System status *Signature of updates*:** *not checked yet* while the code has no public key (the checksum alone decides, as
   before), green with the key id, red when sodium is missing or the key in the code is broken.
 - **Docker images are signed with cosign** (keyless, GitHub OIDC, Sigstore): every image published from `main`, `develop` or a tag,
-  by its digest. How to verify: [docker.md](docs/admin/docker.md#verify-the-image).
+  by its digest. How to verify: [docker.md](docs/installation/technical/signature.md#verify-the-image).
 
 ### Changed
 
@@ -363,11 +739,11 @@ zone of the settings, which can now be changed at any time.
 - **Cancel approval after a series changed its cost centre.** A claim of an event approved by hand on cost centre B while its
   series booked on A was taken back on A once the series moved from A to B (73B) – the move of the other lines of the event onto
   B was taken for a move of this line: A ended at −61.70 and B with the claim twice after the new approval. The reversal now
-  follows only moves away from the cost centre the line is on ([expenses.md](docs/admin/expenses.md)).
+  follows only moves away from the cost centre the line is on ([expenses.md](docs/money/expenses.md)).
 - **Cancel approval of a deposit that is in the result already.** A claim approved for an event of a later period (a deposit on
   *Prepaid expenses*) whose event has begun since (the deposit moved into the result) was taken back on its first cost centre
   even when its series had moved the expense onto another one since (73B). The reversal now follows the deposit into the result
-  and the moves there ([expenses.md](docs/admin/expenses.md)).
+  and the moves there ([expenses.md](docs/money/expenses.md)).
 
 ## [0.62.0] - 2026-12-05
 
@@ -376,78 +752,78 @@ zone of the settings, which can now be changed at any time.
 - **The age as of today next to the birth date.** The form and the page of a person in the administration, *Add a child* and the
   page of a child in the portal and the public forms that ask for the date of birth show *Age today: 10 years* below the date –
   at once while it is chosen (a small script; Alpine in the administration), without JavaScript after sending the form. A date in
-  the future shows *This date is in the future – please check it.* instead ([registration.md](docs/admin/registration.md#person-page)).
+  the future shows *This date is in the future – please check it.* instead ([registration.md](docs/events/registration.md)).
 
 - **"Done" at the bell entry "Bank import … incomplete" (65B).** At the bell and on *Notifications*: removes the own entry – e.g.
   when the bank's export was made again and imported completely, so the first file is never finished. The entries of others stay;
   a later incomplete upload of the same file brings it back
-  ([bank-reconciliation.md](docs/admin/bank-reconciliation.md#2-importing-the-statement)).
+  ([bank-reconciliation.md](docs/money/payments.md#import-a-bank-statement)).
 
 ### Changed
 
 - **The safety sheet mails lose the promise of "one click" where they are unchanged (11B).** The update gives the templates *Fill in
   the safety sheet* and *Yearly confirmation of the safety sheet* the current standard text (check and confirm the prefilled
   sheet) where their text is still exactly the old standard of up to 0.52 (German or English); the old text stays as a version.
-  A changed template stays ([mail.md](docs/admin/mail.md#templates)).
+  A changed template stays ([mail.md](docs/communication/mail.md#change-a-template)).
 - **The prefill of a note "only for this year" follows the last confirmed version of the safety sheet (12B).** A change without a
   confirmation (person page, REST/MCP) no longer brings last year's note – a field without *Carry over*, or a note *for this year*
   from before package 02c – back into the prefilled form; a value changed after the last confirmation stays
-  ([forms.md](docs/admin/forms.md#confirmation-and-history)).
+  ([forms.md](docs/events/forms.md#fill-in-confirm-remind)).
 - **Automations that keep triggering each other wait for the hourly run after 3 rounds (14B).** The recalculation of the groups
   with rules no longer asks the next call of the cron job to go on, which ran such automations (and sent their mails) at every
   call; the normal hourly run goes on. What does not fit into the time of a request still goes to the next call
-  ([groups.md](docs/admin/groups.md#when-groups-with-rules-are-recalculated)).
+  ([groups.md](docs/people/groups.md#when-groups-with-rules-are-recalculated)).
 - **"Year since birth" without a birth date offers the last 100 years (40B)** instead of 30, so a vaccination of an adult can be
-  chosen, too ([forms.md](docs/admin/forms.md#year-since-birth)).
+  chosen, too ([forms.md](docs/events/forms.md)).
 - **BREAKING: the status *Cancelled* of an event only with the action *Cancel the event* (45B).** The form of the event no longer
   offers it (a hint names the action), `PATCH /api/v1/events/{id}` and `POST /api/v1/events` with `status` `cancelled` answer 422
   with a hint to `POST /api/v1/events/{id}/cancel`, MCP `update_event` the same (`cancel_event`) – so the people registered are
   told and the deposits asked about. A cancelled event keeps its status when saved; another status reinstates it as before
-  ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+  ([calendar.md](docs/events/events.md#cancel-an-event)).
 - **The mail test mode remembers its address when it is switched off (46B).** Switched on again, the field shows the address used
   last (new setting `mail_test_address_last`, administrators only); while off no mail goes there
-  ([mail.md](docs/admin/mail.md#test-mode)).
+  ([mail.md](docs/communication/mail.md#use-the-test-mode)).
 - **"Does not apply" also for forms only for children or only for adults (61B).** The person page and the API (`status_text`) say
   *Does not apply* when such a form never was meant for the person (an adult never with a legal guardian, a child for a form for
   adults) and *No longer needed* when it was once (an ended guardianship, or answers to the form)
-  ([forms.md](docs/admin/forms.md#for-children-for-adults-or-for-everybody)).
+  ([forms.md](docs/events/forms.md#decide-who-a-form-is-for)).
 - **Downloads of invoices, documents and letters through REST and MCP are in the audit log (15B).** `GET /invoices/{id}/pdf`
   (`invoice.pdf_downloaded`), `GET /event-documents/{id}/download` (`event.document_downloaded`), `GET /letters/pdf` and
   `GET /letters/jobs/{id}/download` (`letters.pdf_downloaded`, address labels `labels.pdf_downloaded`) and their MCP tools write an
   entry with `channel` `api` or `mcp` – no name, address or amount; over MCP the file goes to the provider of the AI assistant
-  ([api.md](docs/admin/api.md#files-over-mcp-package-05)).
+  ([api.md](docs/api/ai-assistants.md#files-over-mcp)).
 - **The bell entry "Bank import … incomplete" becomes unread again when its number changes (16B)** – at the bell of everybody who
   has it, so the new number is counted; the same number keeps it read
-  ([bank-reconciliation.md](docs/admin/bank-reconciliation.md#2-importing-the-statement)).
+  ([bank-reconciliation.md](docs/money/payments.md#import-a-bank-statement)).
 - **The import refuses a row that names a group with rules in `groups` (62B).** A group *by rules* or of the *participants of an
   event* is calculated; before, the import put the person in by hand until the next recalculation. Now the row is refused with
   the message *group "Juniors" is a group with rules …* – in the preview, the import, REST and MCP alike; groups by hand and new
-  groups as before ([import.md](docs/admin/import.md#groups-with-rules-in-the-column-groups)).
+  groups as before ([import.md](docs/people/import.md#groups-with-rules-in-the-column-groups)).
 - **The API key of Webling is trimmed (71B).** A key copied with a space, a no-break space or a line break at its beginning or end
   works in the import wizard and on the command line; before, Webling refused it with 401
-  ([privacy.md](docs/admin/privacy.md#spaces-at-the-beginning-and-end-of-input)).
+  ([privacy.md](docs/administration/privacy.md)).
 - **A series that changes its cost centre from A to B moves its lines too (73B).** As a series that gets its first cost centre
   (PR2): its booking lines with an event in open periods on A move onto B after the preview (form: box; REST `PATCH
   /event-series/{id}` and MCP `update_event_series`: `422` with `moved` until `confirm` `true`); before, nothing moved. The audit
-  entry `event.series_cost_center_assigned` names `from` ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
+  entry `event.series_cost_center_assigned` names `from` ([accounting.md](docs/accounting/chart-of-accounts.md#a-new-cost-centre-counts-from-now-on)).
 - **A short mail when an approval or a cash payout of an expense claim is cancelled (74B).** *Cancel approval* (BH4) sends *Your
   expense claim is being checked again*, *Cancel cash payout* (BK8) *Your cash payout has been cancelled* – as the mails of the
   approval and the payout (German and English, in the language of the person), with date, amount and purpose; never the reason or
-  an IBAN. Also through REST and MCP ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
+  an IBAN. Also through REST and MCP ([expenses.md](docs/money/expenses.md#approve-or-reject-a-claim)).
 - **The name and the cost centre of a series are saved in one transaction (76B).** *Event series → Edit* and `PATCH
   /event-series/{id}` (MCP `update_event_series`): when the moves of a series that gets a cost centre are refused, the new name and a
   new cost centre *with the name of the series* are not saved either; before, the name was saved first
-  ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
+  ([accounting.md](docs/accounting/chart-of-accounts.md#a-new-cost-centre-counts-from-now-on)).
 - **After *Cancel approval* a claim of an event follows its series again (78B).** The cost centre of the first approval is cleared
   (the account stays), so the new approval books on the cost centre of the series as it is now – e.g. after the series got its own;
-  a claim without an event keeps its cost centre ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
+  a claim without an event keeps its cost centre ([expenses.md](docs/money/expenses.md#approve-or-reject-a-claim)).
 
 ### Fixed
 
 - **Cancel approval after the series moved the lines.** When the series of the event got (another) cost centre after the approval,
   its preview moved the expense line onto it; *Cancel approval* booked the reversal on the old cost centre, so the old one stayed
   below zero and the new approval (78B) put the amount onto the new one twice. The reversal now follows the moves and books on the
-  cost centre the line is on now ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
+  cost centre the line is on now ([expenses.md](docs/money/expenses.md#approve-or-reject-a-claim)).
 - **Cancel approval keeps a cost centre chosen by hand when the series has none (78B).** A claim of an event whose series has no
   cost centre was entered on a cost centre of its own; *Cancel approval* cleared it and the new approval fell back to the cost centre
   of the account or the standard one. It is now cleared only when there is a cost centre of the series to follow.
@@ -458,18 +834,18 @@ zone of the settings, which can now be changed at any time.
   `mail_accounts` and its columns (`smtp_host`, `smtp_port`, `smtp_encryption`, `smtp_username`), the sender in `sender_profiles`,
   what to do with a wrong (encrypted) password, when installing again with the set-up script works (empty folder and empty
   database) and `kasmin:login-link` for a command line
-  ([installation.md](docs/admin/installation.md#a-mail-server-stored-without-the-test-is-wrong)).
+  ([installation.md](docs/installation/technical/installer.md#mail-server)).
 - **New page *Proxy configurations* (35A).** For every kind of proxy Kasmin knows (Cloudflare, nginx, Apache, Caddy, Traefik,
   HAProxy, another one): what to set in Kasmin (kind, addresses, `KASMIN_TRUSTED_PROXIES`) and a configuration to start from; in
   detail Cloudflare → own nginx → Kasmin – kind *Cloudflare*, `KASMIN_TRUSTED_PROXIES` with the address of nginx, a complete nginx
   configuration (`real_ip` from `CF-Connecting-IP` only from the ranges of Cloudflare, `X-Forwarded-For` ending with
   `$realip_remote_addr`, `X-Forwarded-Proto`, `Host`/`X-Forwarded-Host`, timeouts, a job that keeps the ranges up to date) and how to
-  check it in the system status and the audit log. Linked from [hosting.md](docs/admin/hosting.md#reverse-proxy) and below the kind
-  of proxy in *Global settings → Proxy* ([proxies.md](docs/admin/proxies.md)).
+  check it in the system status and the audit log. Linked from [hosting.md](docs/installation/technical/requirements.md#reverse-proxy) and below the kind
+  of proxy in *Global settings → Proxy* ([proxies.md](docs/installation/technical/proxies.md)).
 - **The documentation check is prepared as a required check (69A).** `docs/development/ci.md` lists *Documentation (Markdown lint,
   links, languages)* among the required checks of the rule sets of `main` and `develop` and explains why it reports in every pull
   request run (stable name, no matrix, no `needs`, runs in the fast path and the full run); the workflow says so at the job. The
-  rule sets themselves are changed by a maintainer ([ci.md](docs/development/ci.md#the-documentation-check-as-a-required-check)).
+  rule sets themselves are changed by a maintainer ([ci.md](docs/development/ci.md#required-checks)).
 
 ## [0.61.1] - 2026-12-05
 
@@ -478,11 +854,11 @@ zone of the settings, which can now be changed at any time.
 - **A membership for the duration of an event follows when the membership of another event goes or moves (4B).** A camp
   whose membership ended the day before the one of a course during the camp kept that last day when the course was cancelled
   or moved – the person took part in the rest of the camp without a membership. The memberships of events that have not begun
-  now follow, as after a change of a yearly membership ([event-memberships.md](docs/admin/event-memberships.md#when-the-membership-comes-moves-and-goes)).
+  now follow, as after a change of a yearly membership ([event-memberships.md](docs/people/memberships.md#when-it-comes-about-and-goes)).
 - **A short measurement of the cron budget from before 0.61 is measured again an hour after it (9B).** After the update from
   0.60, a single measurement below 20 seconds lost its red line but had no new measurement planned: it waited for the daily one
   (up to a day), and the system status said *Kasmin measures again at* the current time on every call. It is now measured an
-  hour after it, and the page names that time ([hosting.md](docs/admin/hosting.md)).
+  hour after it, and the page names that time ([hosting.md](docs/installation/overview.md)).
 
 ## [0.61.0] - 2026-12-05
 
@@ -492,37 +868,37 @@ zone of the settings, which can now be changed at any time.
   first day – the one that ends now, or one that ended that day – the new membership owes no joining fee, whatever the form,
   REST `joining_fee` or MCP say; the person page says so. Same on every way in (person page, REST/MCP, application form, import,
   automations). A new entry (no yearly membership on the day before) owes it as before
-  ([memberships.md](docs/admin/memberships.md#a-change-of-the-type)).
+  ([memberships.md](docs/people/memberships.md#a-change-of-the-type)).
 - **A membership for the duration of an event ends the day before another membership begins during the event (4B).** When it is
   made, when the event is moved and when the other membership is added – with the audit entry `membership.ended_before_other`;
   without the other membership it runs to the last day again. Before, it was not made at all, or (event moved) overlapped. The
   update ends the older overlaps of this kind the same way and names the number in the report of the update; the system status
-  lists only the remaining other overlaps ([event-memberships.md](docs/admin/event-memberships.md#when-the-membership-comes-moves-and-goes)).
+  lists only the remaining other overlaps ([event-memberships.md](docs/people/memberships.md#when-it-comes-about-and-goes)).
 - **The set-up script checks the database before it asks GitHub (5B).** In the 60 minutes after the upload (no access code)
   the page no longer loads the release list when it is opened: it offers *Newest version*, checks the database first (local,
   it answers, InnoDB, version) and only then loads the list – a wrong password or a database that does not answer never leads
   to a request to GitHub, so a stranger cannot use up the 60 requests per hour of the shared IP address. Once the database has
   answered, the session keeps it for the rest of the 60 minutes and shows the full list
-  ([installation.md](docs/admin/installation.md#the-release-list-and-the-limit-of-github)).
+  ([installation.md](docs/installation/upgrading.md#asking-for-new-versions)).
 - **One measurement of the cron job below 20 s is measured again an hour later (9B).** Only when the second measurement is below
   20 s too does the system status show the red line *the hoster stops calls too early* and the administrators get the
   notification with its mail; until then the line *Cron job: time budget* names the short measurement and the time of the next
   one (audit `system.cron_budget_short_once`). The daily measurement does not come earlier
-  ([hosting.md](docs/admin/hosting.md#a-hoster-that-stops-calls-before-20-seconds)).
+  ([hosting.md](docs/installation/cron.md#how-kasmin-measures-the-budget)).
 - **"Log in here instead" only in the browser that asked for the login (19B).** A login link opened where somebody else is logged
   in offers the switch only when the login mail was requested (or the sign-up made) in this very browser; a link asked for in
   another browser, one made by the administration and the long links of other mails (limited logins) never switch – the page says
   *Log out first*, and a POST of the switch is refused (audit `login.switch_refused`)
-  ([login.md](docs/admin/login.md#a-link-in-a-browser-where-somebody-else-is-logged-in)).
+  ([login.md](docs/administration/login.md#what-kasmin-does-to-protect-it)).
 - **A database that does not answer is no empty database (26B).** A connection error or a wrong password no longer sends every
   visitor to `/install`: the pages show *Database currently not reachable* (status 503, `Retry-After: 60`, German and English,
   reloads every minute), the API answers 503; only a database that answers and is empty leads to the installer.
   `SchemaGuard::status()` has the new state `unreachable` (also in `kasmin:status`); `kasmin:install`, `kasmin:upgrade` and the
   start of the container stop with a message. No mail to the administrators
-  ([installation-problems.md](docs/admin/installation-problems.md#database-currently-not-reachable)).
+  ([installation-problems.md](docs/installation/troubleshooting.md#database-not-reachable-right-now)).
 - **The confirmation mail of a sign-up through the API names the host (30B).** Without a code its subject is now *Confirmation
   link for demo.example.org* / *Bestätigungs-Link für demo.example.org* (before: *Please confirm your registration –
-  &lt;organisation&gt;*), like the mail with a code ([registration.md](docs/admin/registration.md#confirming-a-sign-up-legal-guardians)).
+  &lt;organisation&gt;*), like the mail with a code ([registration.md](docs/events/registration.md)).
 
 ## [0.60.0] - 2026-12-05
 
@@ -533,67 +909,67 @@ zone of the settings, which can now be changed at any time.
   *Confirmation of the cancellation*, no place offered), its open invoices are cancelled with a credit note, what was paid becomes
   a credit with a refund proposal; with open invoices it needs *Finance: edit*. REST/MCP: `cancel_registrations` (with open
   invoices also `finance:write`), the answer names `registrations_cancelled` and `invoices_cancelled`
-  ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+  ([calendar.md](docs/events/events.md#cancel-an-event)).
 - **Address labels: one per address (review 0.36, B3).** New switch *Merge address labels – one per address* (with a help button
   to the docs) for the labels of people and groups: people at the same address share one label with all names, a child's label
   goes to its legal guardian. REST `GET /labels` and MCP `download_labels` take `merge`; labels of letters stay one per letter
-  ([letters.md](docs/admin/letters.md#4-address-labels)).
+  ([letters.md](docs/communication/letters.md#print-address-labels)).
 - **"Consent missing" in the list of members for the duration (RL8, first part).** A membership for the duration without a
   consent is marked *Consent missing*; the consent given later is recorded with *Record the consent* at the registration, REST
   `PATCH /participations/{id}` with `membership_consent: true` or MCP `update_participation_status`. The request for the consent
-  in the portal and by mail is not built yet ([event-memberships.md](docs/admin/event-memberships.md#the-consent)).
+  in the portal and by mail is not built yet ([event-memberships.md](docs/people/memberships.md#the-consent)).
 
 ### Changed
 
 - **Safety sheet mails for adults and for the club (P20).** An adult who fills in its own sheet reads "your safety sheet"
   instead of "the safety sheet of" and the own name (new placeholder `{{ recipient.about_self }}`); with the installation template
   *Club without children* the four templates speak of the form *Emergency contact and health*. Existing templates show the new
-  text as *New standard* ([mail.md](docs/admin/mail.md#templates)).
+  text as *New standard* ([mail.md](docs/communication/mail.md#change-a-template)).
 - **A login with a known address that opens no login gets a notice (P27).** E.g. an address of a merged duplicate (it never
   brings *Login* along): a short mail to this address only, at most once a day, without the right address – "Logging in is not
   possible with this address …". Unknown addresses get nothing; the page answers the same for all
-  ([login.md](docs/admin/login.md#confirmed-addresses)).
+  ([login.md](docs/administration/login.md#change-an-address)).
 - **The camp leader sees the changes of the registrations of its events again (P40).** The standard role *Camp leader* has the
   permission *Audit log* for *Events and registrations*; for a role of the own events it counts in the timeline of a person page
   for the registrations of its own events only, never on the page *Audit log*. Existing installations get it where the role still
-  has its standard permissions ([privacy.md](docs/admin/privacy.md#audit-log)).
+  has its standard permissions ([privacy.md](docs/administration/privacy.md#the-audit-log)).
 - **No "family account" and fewer "families" in the interface (P41).** Families are not stored since 0.34: the sign-up form is of
   the kind *Sign-up (legal guardians)*, titled *Sign up as a legal guardian* (an unchanged title *Create a family account* is
   renamed by the update); the lists remind *the selected (or their legal guardians)*, the bell says "safety sheets still missing
   for Ann, Ben"; the texts of the waitlist, the new season and the page explanations speak of legal guardians, participants and the people
   concerned. "Family" stays only for the automatic family (a legal guardian and its children)
-  ([registration.md](docs/admin/registration.md#public-forms)).
+  ([registration.md](docs/events/registration.md#set-up-public-forms)).
 - **Without children no templates *Child* and *Junior counsellor* for a new role (P42).** While *Use children and legal guardians*
   is off, the event form offers only *Team* and *Guest*; REST and MCP still accept every template key
-  ([participant-roles.md](docs/admin/participant-roles.md)).
+  ([participant-roles.md](docs/events/events.md)).
 - **`POST /people` takes custom fields and the country (P43)** – `fields` (field id or exact name => value, checked as by
   `PATCH /people/{id}/fields`, with the scope of the field's area) and `country`; MCP `create_person` the same. A `membership_type`
   still creates the membership without a joining fee, as an import; the fee comes with `POST /people/{id}/memberships`
-  ([api.md](docs/admin/api.md#people)).
+  ([api.md](docs/api/rest.md#people-peopleread--peoplewrite)).
 - **The note of an emergency contact is for the administration only (P44).** The portal no longer shows or takes it (page
   *Emergency contacts* and the safety sheet); saving the contacts in the portal keeps the note of each stored contact (same name
-  and phone, else name, else phone) ([families.md](docs/admin/families.md#emergency-contacts)).
-- **Docs: the role *Event organiser* in the table of permissions (K3).** [roles.md](docs/admin/roles.md#permissions) has a column
+  and phone, else name, else phone) ([families.md](docs/people/families.md#emergency-contacts)).
+- **Docs: the role *Event organiser* in the table of permissions (K3).** [roles.md](docs/administration/roles.md#the-roles-at-a-glance) has a column
   *Event organiser* ("own events only", may create them) and an example: the leader of a drama group sees her rehearsal
   weekend with its participants, not the summer camp, and needs *Safety* and the role for the event for health data.
 - **Cancelled before the first day, the fee of the membership for the duration goes too (RL7).** The membership was already
   deleted; its line now also goes from a first instalment that is not paid back – the correction of a deposit of 50.00 + 5.00
   holds 50.00. Cancelled on or after the first day the fee stays as before
-  ([event-memberships.md](docs/admin/event-memberships.md#the-fee-on-the-invoice)).
+  ([event-memberships.md](docs/people/memberships.md#the-fee-on-the-invoice)).
 - **A legal guardian of children is not anonymised (review 0.44, 4B).** The children would have no legal guardian afterwards:
   the privacy page, REST and MCP refuse it (also in the preview, `refused`) and name the children and the way – first *Change
   the legal guardian* on the page of each child. A guardianship ends by itself at the age set for it
-  ([privacy.md](docs/admin/privacy.md#deletion-requests)).
+  ([privacy.md](docs/administration/privacy.md#handle-a-deletion-request)).
 - **Emergency contacts without a phone number are asked for it (review 0.44, 10A).** The portal shows the task "Please add the
   phone number of the emergency contact …" and a hint at the field; saving requires the number
-  ([families.md](docs/admin/families.md#emergency-contacts)).
+  ([families.md](docs/people/families.md#emergency-contacts)).
 - **The import keeps the legal guardian of a family when the rows name them in another order (review 0.44, 12A).** Row 1 *Alex,
   Sam*, row 2 *Sam, Alex*: an e-mail address or phone of a legal guardian joins the rows whichever column it is in, both children
-  get Alex, Sam becomes the emergency contact of both ([import.md](docs/admin/import.md#recognising-families)).
+  get Alex, Sam becomes the emergency contact of both ([import.md](docs/people/import.md#recognise-families)).
 - **An emergency contact made from a person stays linked to it (review 0.44, 8B).** New column
   `emergency_contacts.from_person_id`; the update links the contacts made by the change to one legal guardian. The copy of the data
   of the person lists them (`emergency_contact_of`); anonymising the person removes them from the children and tells the
-  administration without naming the person ([families.md](docs/admin/families.md#emergency-contacts)).
+  administration without naming the person ([families.md](docs/people/families.md#emergency-contacts)).
 
 ### Fixed
 
@@ -605,7 +981,7 @@ zone of the settings, which can now be changed at any time.
   also in the login, confirmation and approval mails. The update replaces a stored #1da029, a colour of one's own stays; the
   settings page names the 4.5:1. The highlighted borders of the cards and choices of the portal, the mail settings and the
   newsletter page (`kasmin-500`, **2.7:1** against white) use `kasmin-600` (**5.1:1**; AA for components: 3:1). The logo and the
-  brand green elsewhere stay ([mail.md](docs/admin/mail.md#look)).
+  brand green elsewhere stay ([mail.md](docs/communication/mail.md#set-logo-footer-and-colour)).
 - **Typing the confirmation word in *Cancel event* no longer counts again.** The dialog counts the registrations, mails, letters
   and open invoices once, when it opens, and keeps the numbers with the dialog; before, every keystroke in the live field
   counted them again (slow with several hundred registrations). Cancelling still counts again and tells who is registered
@@ -618,7 +994,7 @@ zone of the settings, which can now be changed at any time.
 - **Payout came back from a SEPA file booked as its total (BK6)** – when the bank books a SEPA file as one line with its total,
   *Payout came back* took the claims of all people in the file as one transfer and asked for the sum of the file, so the
   bounced transfer of one person could not be booked back any more. A transfer goes to one person: only the claims of the same
-  person in the line come back together, the payouts of the others stay ([expenses.md](docs/admin/expenses.md)).
+  person in the line come back together, the payouts of the others stay ([expenses.md](docs/money/expenses.md)).
 
 ## [0.59.0] - 2026-12-05
 
@@ -627,16 +1003,16 @@ zone of the settings, which can now be changed at any time.
 - **System account *Other receivables* (BH5)** – an asset for money others owe back that is no invoice of Kasmin, e.g. a supplier
   paid twice: the second statement line is booked on it and the return as well. Existing installations get it with the migration
   `2028_01_25_000100_add_other_receivables`; an own asset account named *Other receivables* / *Sonstige Forderungen* becomes the
-  system account instead of a second one ([correcting-mistakes.md](docs/admin/correcting-mistakes.md#paid-twice-to-a-supplier-other-receivables)).
+  system account instead of a second one ([correcting-mistakes.md](docs/money/correcting-mistakes.md#paid-a-supplier-twice)).
 - **Cancel approval of an expense claim (BH4)** – for an approved claim that is not paid out yet: the expense is booked back
   today and the claim is submitted again, to be approved anew (e.g. on another account) or rejected. The four-eyes rule of the
   approval applies; a double click cancels once. REST `POST /expense-claims/{id}/cancel-approval`, MCP
-  `cancel_expense_claim_approval` – both need `approvals:decide`, as approving ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
+  `cancel_expense_claim_approval` – both need `approvals:decide`, as approving ([expenses.md](docs/money/expenses.md#approve-or-reject-a-claim)).
 - **Cancel cash payout (BK8)** – for a payout in cash recorded by mistake: booked back today, the claim is open (approved) again.
   Only from a cash account (a bank payout is *Payout came back*); with the four-eyes principle on, a second person – not the person
   the claim is for, not the one who recorded the payout; a double click cancels once. REST
   `POST /expense-claims/{id}/cancel-cash-payout`, MCP `cancel_cash_payout`, with `approvals:decide` as paying out
-  ([expenses.md](docs/admin/expenses.md#a-cash-payout-recorded-by-mistake)).
+  ([expenses.md](docs/money/expenses.md#take-a-payout-back)).
 
 ### Changed
 
@@ -644,39 +1020,39 @@ zone of the settings, which can now be changed at any time.
   any of its claims books all claims of the statement line back together, and the incoming payment is their sum (before, it had
   to be the amount of one claim, so there was no way). The dialog lists the claims and the sum; a line that confirms other
   bookings as well is refused until it is reset. REST `POST /expense-claims/{id}/return` (`return_expense_payout`) answers with
-  `returned`, a refusal with `claims` ([expenses.md](docs/admin/expenses.md#a-payout-that-came-back)).
+  `returned`, a refusal with `claims` ([expenses.md](docs/money/expenses.md#take-a-payout-back)).
 - A *Payout came back* on a cash payout now points to *Cancel cash payout* (BK8).
 - **Expense claims from before the start paid out afterwards are expenditure of the year of the payout (BH3)** – in the income and
   expenditure account on the expense account and cost centre of each claim, the same cash basis as invoices from before the start
   (Q9); before, they were *Expenses to pay back from before the start* under other payments. The income statement is unchanged
-  ([accounting.md](docs/admin/accounting.md#income-and-expenditure-account-money-in-money-out)).
+  ([accounting.md](docs/accounting/reports.md#income-and-expenditure-account-money-in-money-out)).
 - **A series that gets a cost centre later moves the lines of its events (PR2).** A series without a cost centre (not ticked when
   cost centres were switched on) that gets one: its booking lines with an event in open periods move from the standard cost centre
   onto it, after a preview (*N booking lines, income/expenses/deposits*) and a box in the form; closed periods stay. REST
   `PATCH /event-series/{id}` answers `422` with `moved` until `confirm` is `true`; MCP `update_event_series` with `confirm`
-  ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
+  ([accounting.md](docs/accounting/chart-of-accounts.md#a-new-cost-centre-counts-from-now-on)).
 - **The income and expenditure account per cost centre follows the moves of event lines (PR5).** Money with an event follows the
   cost centre of its series: when lines of events move onto another cost centre (switching cost centres on, a series that gets a
   cost centre, deleting a series), what was paid or received in the period of the move and what is still open move along – before,
   money paid before the move stayed on the old cost centre. The total and closed periods do not change
-  ([accounting.md](docs/admin/accounting.md#income-and-expenditure-per-cost-centre-follows-the-moves)).
+  ([accounting.md](docs/accounting/chart-of-accounts.md#a-new-cost-centre-counts-from-now-on)).
 - **BREAKING (API): more ways of money need `approvals:decide` (PA2)** – for every token, on REST as on MCP, like releasing money
   (0.40): handing out an advance (`POST /advances`, `create_advance` – offered only with it), writing off the rest of an advance
   (`POST /advances/{id}/settle` with `write_off_reason`, `settle_advance`), marking a refund as done (`POST /refunds/{id}/done`,
   `mark_refund_done` – offered only with it), and booking an outgoing line as `refund` or `overpaid` (money paid too much as an
   advance; `book_outgoing_payment`). Without it: `403`. Booking deposits into the result needed it already (0.42)
-  ([api.md](docs/admin/api.md#parity-of-rest-and-mcp-special-rights)).
+  ([api.md](docs/api/tokens.md#what-needs-more-than-the-scope-of-the-area)).
 - **BREAKING: the budget of a closed period is locked (P30).** It stays as the period was closed: the dialog *Budget* shows it
   read only, `PUT /accounting/periods/{id}/budgets` (`save_budgets`) answers `422`, and a cost centre with a budget in a closed
   period cannot be deleted (its budget would move along). To correct it, reopen the period
-  ([accounting.md](docs/admin/accounting.md#budget)).
+  ([accounting.md](docs/accounting/chart-of-accounts.md#budget)).
 - **Taking over the budget of the previous period counts only the values that change (P31).** It still replaces the whole budget;
   the dialog appears only when values of the period change or go, lists them as *cost centre / account: old → new* (up to five,
   the others behind *… and N more*, which opens on a tap) and asks for *Yes, I want to overwrite N values* with N = the values
   that change. Taking over the same or only new values happens at once. **BREAKING (API):** `POST
   /accounting/periods/{id}/budgets/copy` (`copy_budgets`) answers `422` with `values` = the values that change and their list
   `changes`; `replaced` counts the values overwritten
-  ([accounting.md](docs/admin/accounting.md#taking-over-the-budget-of-the-previous-period)).
+  ([accounting.md](docs/accounting/chart-of-accounts.md#budget)).
 
 ## [0.58.0] - 2026-12-05
 
@@ -695,7 +1071,7 @@ zone of the settings, which can now be changed at any time.
   requests, so the admin interface did not trim: every `TextInput`, `Textarea` and `TagsInput` of Filament now trims what it
   hands over and validates (nothing changes while typing). Portal, public forms, sign-up, REST and MCP keep `TrimStrings`; the
   people import (also Webling), the bank import (name, purpose) and custom field values trim with the same rule. One place
-  describes it: `App\Support\Input\TrimInput` ([privacy.md](docs/admin/privacy.md#spaces-at-the-beginning-and-end-of-input)).
+  describes it: `App\Support\Input\TrimInput` ([privacy.md](docs/administration/privacy.md)).
 - **Exceptions:** password fields of the admin interface, the HTTP fields `passphrase`, `smtp_password`, `imap_password`,
   `backup_passphrase`, `backup_remote_password` (besides Laravel's `password*`), the texts *then/otherwise* of a template
   condition, and the rich text/Markdown editors.
@@ -756,12 +1132,12 @@ zone of the settings, which can now be changed at any time.
   (a CSV as text, everything else as base64) after a text with `file_name`, `content_type`, `size`, `encoding` and `uri` (the
   REST address); at most 8 MB – a larger file is refused before it is read into memory, with a hint to REST (an 8 MB document
   over MCP: about 42 MB peak). The routes are gone from `NOT_FOR_MCP` (277 tools). Docs: the file goes to the provider of the
-  assistant ([Files over MCP](docs/admin/api.md#files-over-mcp-package-05)).
+  assistant ([Files over MCP](docs/api/ai-assistants.md#files-over-mcp)).
 - **Bell entry of an incomplete bank import.** A bank import stopped at the time limit leaves *Bank import of … incomplete, N
   rows missing* at the bell of who uploaded it; every further upload of the same file updates the number, and the entry is
   removed for everybody when the file is complete. Stored are only the number and a hash of the file with its bank account
   (migration `2028_01_15_000100`, column `notification_events.ref`)
-  ([Bank reconciliation](docs/admin/bank-reconciliation.md#2-importing-the-statement)).
+  ([Bank reconciliation](docs/money/payments.md#import-a-bank-statement)).
 
 ### Changed
 
@@ -803,10 +1179,10 @@ zone of the settings, which can now be changed at any time.
   early. The hourly run stays for dates (birthdays, memberships and roles from/until a date, `today+30`, ended events) and as a
   safety net, and now also goes through the groups in their order. A new group with rules has its members when it is created
   in the admin interface; saving or *Recalculate* takes the dependent groups along
-  ([groups.md](docs/admin/groups.md#when-groups-with-rules-are-recalculated)).
+  ([groups.md](docs/people/groups.md#when-groups-with-rules-are-recalculated)).
 - **A group that custom fields or person forms are only for can be deleted (G2).** It drops out of their setting; a field or
   form whose last group it was applies to everybody. The delete dialog (also in bulk) names the fields and forms, marks those
-  that then apply to everybody and links to the documentation ([groups.md](docs/admin/groups.md#deleting-a-group)). Each change
+  that then apply to everybody and links to the documentation ([groups.md](docs/people/groups.md#deleting-a-group)). Each change
   is logged (`group.deleted_from_settings`).
 - **Forms only for groups: "Does not apply" (G9).** A person who was never in the groups of such a form sees *Does not apply*
   (*Gilt nicht*) instead of *No longer needed*, which stays for people who left the groups or reached the age limit.
@@ -818,7 +1194,7 @@ zone of the settings, which can now be changed at any time.
   route `POST /portal/children/{child}/participations/{participation}/guests` (`portal.child.guest`) and the invitation mail
   (*Invitation – organisation*, views `mail.public-guest*`) are removed. External guests register themselves through a public
   form of the kind *Event* in a role meant for them and, when the role names a membership type for the duration of an event,
-  are members for the duration of the event ([registration.md](docs/admin/registration.md#adults-and-guests)).
+  are members for the duration of the event ([registration.md](docs/events/registration.md)).
 - **BREAKING: the setting *Guests per registration* of an event and the switch *Guests register in this role* of a role are
   removed** – in the event form, in REST (`max_guests` of `GET|POST|PATCH /events` and `/event-templates`, `roles.*.for_guests`)
   and in MCP (`create_event`, `update_event`, the event schema). Clients that still send the fields are not refused; the fields
@@ -899,8 +1275,8 @@ zone of the settings, which can now be changed at any time.
   with last, else `APP_URL`), a red line *Public URL* in the system status and one notification (mailed once) until the
   global settings are saved; until then links of commands and the web cron job use the proposal. The public address wins
   over `APP_URL`; the system status names `APP_URL` when it differs. The web cron job now makes the links of its mails with
-  the public address instead of the address the cron service called ([system.md](docs/admin/system.md#public-address),
-  [installation.md](docs/admin/installation.md#on-ordinary-web-hosting-recommended-way)).
+  the public address instead of the address the cron service called ([system.md](docs/administration/system.md#change-the-basic-settings),
+  [installation.md](docs/installation/technical/installer.md#on-ordinary-web-hosting-recommended-way)).
 - **The dialog *Create token* has no box *Health and safety data* any more** (item 7): the switch of the token is on exactly
   when `health:read` or `health:write` is ticked; the reading of every area with a write or admin scope is added when the
   token is created (e.g. `finance:sepa` alone becomes `finance:read`, `finance:sepa`).
@@ -911,20 +1287,20 @@ zone of the settings, which can now be changed at any time.
 - **Cost centres are switched on with a toggle** (item 3): *Use cost centres* is a toggle in the section *Accounting* of the
   global settings like budgets and funds (the button *Switch on cost centres …* at the top is gone); switching it on opens the
   set-up dialog, and only finishing it saves – cancelled, the toggle springs back. Switching off is saved with the page as
-  before ([accounting.md](docs/admin/accounting.md#switching-cost-centres-on-later)).
+  before ([accounting.md](docs/accounting/chart-of-accounts.md#a-new-cost-centre-counts-from-now-on)).
 - **Mail test mode on the page *E-mail sending*** (item 6), as a toggle: the address appears only while it is on and is then
   required and a valid e-mail address. An address set before is the toggle switched on; switching off clears it. The yellow
-  bar and the warning of the system status stay; changes are in the audit log ([mail.md](docs/admin/mail.md#test-mode)).
+  bar and the warning of the system status stay; changes are in the audit log ([mail.md](docs/communication/mail.md#use-the-test-mode)).
 - **Camp folders in the background** (item 8, review 0.49 / 7B, 8B, 9B): a job keeps the ids of its people only while it is
   made, then only their number (a migration clears jobs that ended before); *Make it again* deletes the file of the folder
   before as soon as the new one is ready; deleting an event deletes the files of its camp folders at once
-  ([lists.md](docs/admin/lists.md#camp-folder)).
+  ([lists.md](docs/events/lists.md#make-the-event-folder)).
 - **Saving the key of the installation is on the page *Backups*** (item 9), next to what it is needed for: a backup opens
   safety sheets, IBANs and the passwords of the settings only together with the key. Permissions, the confirmation (second
   factor or code by mail) and the audit log are unchanged; its form posts to `/admin/system/backups/key` (before
   `/admin/system/key`). The system status keeps the line *Save the key* with a link *Save it on the Backups page*, and the
   reminder *Save the key of the installation* says and links the same (open reminders are updated by the next system check)
-  ([system.md](docs/admin/system.md#saving-the-key)).
+  ([system.md](docs/installation/backup.md#saving-the-key)).
 - **BREAKING: any website may embed the public pages in embed mode; the setting *Websites that may embed public pages* is
   gone** (item 12). Public event pages, public forms (also the answer after sending) and the list of dates with `?embed=1`
   send `Content-Security-Policy: frame-ancestors *` and no `X-Frame-Options`; every other page – administration, portal,
@@ -936,7 +1312,7 @@ zone of the settings, which can now be changed at any time.
   honeypot and 5 per minute protect them); a sign-up form in a frame is now sent in the whole window (`target="_top"`)
   because its next page needs the session, and documents linked on an embedded event page open in the whole window. *Events
   → Calendar and website* says that any website may embed the list
-  ([event-planning.md](docs/admin/event-planning.md#public-page-and-embedding), [calendar.md](docs/admin/calendar.md#list-of-dates-on-the-website)).
+  ([event-planning.md](docs/events/templates.md#embed-pages-on-a-website), [calendar.md](docs/events/calendar.md#show-the-list-of-dates-on-the-website)).
 - **DKIM only where Kasmin signs** (item 10): the mail account chooses *Send through*: *Mail server of the provider (with
   login)*, *SMTP relay without signature* or *direct delivery*. Only the relay and direct delivery show the DKIM fields and
   *Generate DKIM key*, sign the mails and get a DKIM line in the system status, which now reads exactly
@@ -945,7 +1321,7 @@ zone of the settings, which can now be changed at any time.
   by Kasmin – also not with a key from before – and no DKIM line; the guessing of common selectors of providers is gone. SPF
   and DMARC stay for every way. A migration makes SMTP accounts with a key generated in Kasmin *SMTP relay without
   signature*; the others stay with the provider, their DKIM data kept but unused. Mail accounts are not in the REST API
-  ([mail.md](docs/admin/mail.md#who-signs-with-dkim), [system.md](docs/admin/system.md#system-status)).
+  ([mail.md](docs/installation/mail-server.md#two-ways-of-sending), [system.md](docs/administration/system.md#read-the-system-status)).
 - *Communication → To print*: its introduction is now the explanation of the page (the key `letters.intro` is gone).
 
 ### Fixed
@@ -994,33 +1370,33 @@ Every page of the navigation says under its heading what it is for.
   mail template *Event cancelled* / *Absage der Veranstaltung* (group *Registration*, routed like every registration mail; a
   migration adds it to installations with the standard texts); a switch in the dialog sends nothing, e.g. when everybody was
   told already. Changing the status in the form or with `PATCH` still sends nothing
-  ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+  ([calendar.md](docs/events/events.md#cancel-an-event)).
 - **Searchable selects** (item 2): the filters *Event*, *List* and *Role* of *Events → Lists* are a combobox – typing filters,
   only an existing entry can be chosen, arrow keys/Enter/Escape and tapping on the phone; the same on *Statistics*, *New
   season*, the preview of a mail template and *Accounting → Reports*. Every select of the administration with growing lists
   (events, groups, series, event and mail templates, forms, public forms, membership types, accounts, cost centres, funds,
-  periods, advances) is searchable; a test keeps the rule for new selects ([lists.md](docs/admin/lists.md#choosing-event-list-and-role-searchable)).
+  periods, advances) is searchable; a test keeps the rule for new selects ([lists.md](docs/events/lists.md#open-a-list)).
 - **The settings search looks on all settings pages** (item 4): the field *Search in the settings* first filters the open
   page as before; when nothing matches there, it lists the matches on the other settings pages (global settings,
   organisation, e-mail sending, newsletter, invoice and accounting settings, deletion and retention) as *Found in: Global
   settings → System – Public URL*, at most 8, each a link that scrolls to the section and highlights the field. The index is
   read from the page schemas (headings, labels, hints, helper texts) once per language and version and cached; only pages the
   person may open are listed. The page *E-mail sending* has the search field now as well
-  ([system.md](docs/admin/system.md#finding-a-setting)).
+  ([system.md](docs/administration/system.md#find-a-setting)).
 - **API tokens: scopes in a grid by area** (item 7): the dialog *Create token* shows the scopes in rows (People, Events, Safety
   sheet / health data, Communication, Accounting, Automations, Administration) and columns Read / Write / Admin, with a row
   *Global / everything*, single scopes to expand, partly set boxes and presets *Read only*, *Website (public dates and forms)*
   and *AI assistant* (the last one also switches MCP on). Writing ticks reading, admin ticks both; unticking reading removes
   the others. Health data and `finance:sepa` are never set by *Global* or the box of a whole area – only on their own, with a
   warning. A summary in plain words follows every tick (*This token may: … It may not see any health data.*). Tokens still
-  store single scopes; the REST API is unchanged ([api.md](docs/admin/api.md#choosing-the-scopes-the-grid-by-area-since-package-02e)).
+  store single scopes; the REST API is unchanged ([api.md](docs/api/tokens.md#choose-the-scopes)).
 - **Explanations under the heading** (feedback round of 2 December 2026, item 11): the list page of every resource and every
   page of its own in the navigation (57 pages) and the dashboard show under their title, in one to three sentences, what the
   page is for, with two examples from different areas – e.g. *Event series*: “A series brings together events that repeat –
   e.g. the summer camp every year or the weekly choir rehearsal.” The link *Help for this page* follows right after it. Pages
   to create, edit or view a record show none. One place for all of them: `PageExplanation` reads
   `admin.explanations.<key>` (the class name without *Resource*/*Page* in snake case) through the render hook of the page
-  heading; a page without a text shows none ([system.md](docs/admin/system.md#help)).
+  heading; a page without a text shows none ([system.md](docs/administration/system.md#find-a-setting)).
 
 ## [0.53.0] - 2026-12-03
 
@@ -1069,9 +1445,9 @@ Every page of the navigation says under its heading what it is for.
 - Mail templates *Fill in the safety sheet* and *Yearly confirmation of the safety sheet*: the standard text no longer
   promises one click but asks to check and confirm the prefilled information (standard version 11; existing templates are
   not changed, the template editor offers the new standard).
-- Documentation: [Forms](docs/admin/forms.md) (year since birth, emergency contacts on the safety sheet, confirmation, update
-  to package 02c), [Children and their legal guardian](docs/admin/families.md#emergency-contacts),
-  [Data protection](docs/admin/privacy.md) (de/en).
+- Documentation: [Forms](docs/events/forms.md) (year since birth, emergency contacts on the safety sheet, confirmation, update
+  to package 02c), [Children and their legal guardian](docs/people/families.md#emergency-contacts),
+  [Data protection](docs/administration/privacy.md) (de/en).
 
 ## [0.52.0] - 2026-12-03
 
@@ -1110,7 +1486,7 @@ Every page of the navigation says under its heading what it is for.
   link-local (fe80::/10) address, an address of the web server itself, or a host name whose every IPv4 and IPv6 address is one
   of these. Otherwise – later, another public address, a mixed or an unresolvable name – the code is needed as before (with its
   delays), and the page explains in plain words which host and addresses, why that is a risk, what counts as local and where the
-  code is ([Common installation problems](docs/admin/installation-problems.md)). Without the code a host name is tested at the
+  code is ([Common installation problems](docs/installation/troubleshooting.md)). Without the code a host name is tested at the
   address that was found local (no second DNS answer).
 - **The one-time token is handed over to /install by itself:** the script sends it in a POST request to the new route
   `/install/handover`, which keeps it in the session and opens `/install` – never in an address (access log, history,
@@ -1196,9 +1572,9 @@ the headers of the chosen kind of proxy, and only from its addresses.
   now read through `config('kasmin.trusted_proxies')` and accepts `PRIVATE_SUBNETS`; entries that are no addresses are ignored
   and named in the system status. The settings are compiled into `storage/framework/kasmin-proxy.php`, so a request needs no
   database query for them.
-- Documentation: new section *Reverse proxies and Cloudflare* in [Hosting](docs/admin/hosting.md#reverse-proxy) (de/en);
-  [Docker](docs/admin/docker.md#behind-a-reverse-proxy): the image has no web server in front of PHP, how to name the proxy;
-  [System](docs/admin/system.md#system-status): the new status line and warnings.
+- Documentation: new section *Reverse proxies and Cloudflare* in [Hosting](docs/installation/technical/requirements.md#reverse-proxy) (de/en);
+  [Docker](docs/installation/docker.md#good-to-know): the image has no web server in front of PHP, how to name the proxy;
+  [System](docs/administration/system.md#read-the-system-status): the new status line and warnings.
 
 ### Fixed (review before the release)
 
@@ -1227,7 +1603,7 @@ Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
 - **Tests: a snapshot of the schema per test process.** The first `migrate:fresh` of a process runs the migrations, every later
   one replays what they built (statements of every table and index, every row) – 2.6 s instead of about 26 s on MySQL. The
   installer, upgrade and hook tests keep the real migrations. Whole suite on MySQL 8.4: 25 min 42 s → 23 min 1 s; MariaDB 11:
-  11 min 33 s → 10 min 47 s ([ci.md](docs/development/ci.md#a-snapshot-of-the-schema-per-test-process-051)).
+  11 min 33 s → 10 min 47 s ([ci.md](docs/development/ci.md#tests)).
 
 Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
 
@@ -3872,7 +4248,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.7...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.0...develop
+[0.66.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.0
 [0.65.7]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.7
 [0.65.6]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.6
 [0.65.5]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.5

@@ -16,19 +16,20 @@ return [
     ],
     'assets' => [
         'title' => 'Vermögensübersicht am :date', 'compared' => 'im Vergleich mit :date', 'compare' => 'Vergleichen mit',
-        'money' => 'Geld', 'total_money' => 'Summe Geld',
+        'assets' => 'Vermögen', 'money' => 'Geld', 'total_money' => 'Summe Geld',
         'other' => 'Forderungen und sonstiges Vermögen', 'total_other' => 'Summe Forderungen und sonstiges Vermögen', 'total_assets' => 'Summe Vermögen',
         'debts' => 'Schulden', 'total_debts' => 'Summe Schulden', 'net' => 'Reinvermögen (Vermögen − Schulden)',
         'funds' => 'Fonds und Eigenkapital (wofür das Reinvermögen da ist)', 'total_funds' => 'Summe Fonds und Eigenkapital',
     ],
     'journal' => [
         'title' => 'Journal :from – :to', 'of_period' => 'Journal :period', 'total' => 'Summe', 'where' => 'Kostenstelle / Fonds',
-        // 0.45: a long journal is printed in parts
-        'part' => ':title, Teil :part von :parts (:from – :to)', 'no_part' => 'Das Journal hat :parts Teile: Wählen Sie einen davon.',
-        'in_parts' => 'Das Journal dieser Periode ist lang: Es wird in :count Teilen nach Datum gedruckt, jeder als eigenes PDF (Berichte → Journal → PDF, Teil). Die Teile:',
-        'part_label' => 'Teil :part: :from – :to',
-        // review 0.45: sums of a journal in parts
-        'brought_forward' => 'Übertrag aus den Teilen davor', 'part_total' => 'Summe dieses Teils', 'carried_forward' => 'Übertrag auf den nächsten Teil',
+        // The report pack names the number of bookings; the journal itself is too long for a PDF.
+        'in_pack' => '{0} Die Periode hat keine Buchungen.|{1} Die Periode hat eine Buchung. Das Journal gibt es als Excel oder CSV unter Finanzen → Berichte → Journal.|[2,*] Die Periode hat :count Buchungen. Das Journal gibt es als Excel oder CSV unter Finanzen → Berichte → Journal.',
+        'no_pdf' => 'Das Journal gibt es als Excel oder CSV (format xlsx oder csv), nicht als PDF: Ein Jahr an Buchungen ist für ein PDF zu lang.',
+        // the journal on the reports page comes in pages
+        'pages' => ['label' => 'Seiten des Journals', 'previous' => 'Zurück', 'next' => 'Weiter', 'page' => 'Seite', 'of' => 'von :pages',
+            'brought' => 'Übertrag von den Seiten davor', 'carried' => 'Übertrag auf die nächste Seite',
+            'hint' => 'Excel und CSV enthalten das ganze Journal.'],
     ],
     'pack' => [
         'action' => 'Berichtspaket (PDF)', 'heading' => 'Berichtspaket für die Rechnungsprüfung',
@@ -46,7 +47,7 @@ return [
             'cash' => 'Einnahmen-Ausgaben-Rechnung: Anfang + Überschuss + Sonstiges = Ende', 'assets' => 'Vermögensübersicht: Reinvermögen = Fonds und Eigenkapital',
             'balance' => 'Bilanz: Vermögen = Verbindlichkeiten + Eigenkapital', 'journal' => 'Journal: Soll = Haben',
         ],
-        'confidential' => 'Vertraulich: enthält Namen von Personen (offene Posten, Journal).', 'page' => 'Seite',
+        'confidential' => 'Vertraulich: enthält Namen von Personen (offene Posten).', 'page' => 'Seite',
         'not_closed' => 'Die Periode ist nicht abgeschlossen: Alle Zahlen sind vorläufig.',
     ],
     'export' => [
@@ -57,7 +58,7 @@ return [
             'bmd_datev' => 'Buchhaltungsprogramm – eine Zeile je Konto und Gegenkonto (nahe an BMD und DATEV)',
         ],
         'names' => 'Mit Namen von Personen', 'names_hint' => 'Ohne: In der Spalte Person steht die öffentliche ID der Person, und die Notizen der Zeilen (z. B. Namen von Teilnehmenden auf Rechnungen) fehlen. Buchungstexte bleiben, wie sie gebucht wurden.',
-        'no_number' => ':count Konten, die in dieser Periode vorkommen, haben keine Nummer: Der Aufbau für Buchhaltungsprogramme zeigt dann den Namen. Geben Sie ihnen die Nummern aus dem Kontenplan Ihrer Steuerberatung (Einstellungen → Kontenplan).',
+        'no_number' => ':count Konten, die in dieser Periode vorkommen, haben keine Nummer: Der Aufbau für Buchhaltungsprogramme zeigt dann den Namen. Geben Sie ihnen die Nummern aus dem Kontenplan Ihrer Steuerberatung (Finanzen → Kontenplan).',
         'columns' => [
             'date' => 'Datum', 'number' => 'Buchungsnummer', 'receipt' => 'Beleg', 'account_number' => 'Kontonummer', 'account' => 'Konto',
             'counter_number' => 'Gegenkontonummer', 'counter' => 'Gegenkonto', 'debit' => 'Soll', 'credit' => 'Haben', 'cost_center' => 'Kostenstelle',

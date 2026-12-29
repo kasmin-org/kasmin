@@ -34,6 +34,7 @@ class GetFormDefinition extends ApiTool
     {
         return [
             'form' => $schema->string()->description('id or exact name of the form, see list_forms')->required(),
+            'ids' => $schema->boolean()->description('false: without the ids of the choices, for another installation'),
         ];
     }
 }

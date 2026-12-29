@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Credits (overpayments, cancelled invoices) and refunds (PY05, RF02). A credit is a payment without invoice that belongs to
- * the paying person of its invoice (R22, 0.34); it is used for another invoice or paid back.
+ * Credits (overpayments, cancelled invoices) and refunds. A credit is a payment without invoice that belongs to
+ * the paying person of its invoice (0.34); it is used for another invoice or paid back.
  */
 class Credits
 {

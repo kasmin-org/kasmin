@@ -19,7 +19,7 @@ test('start page shows the logo, fits the screen and leads to the login and to t
     await expect(page.locator('input[type=email]')).toBeVisible();
     await page.goto('/');
     await page.locator('[data-start] a').nth(1).click();
-    // The sign-up is a public form (B16); the demo data switches it on.
+    // The sign-up is a public form; the demo data switches it on.
     await expect(page).toHaveURL(/\/f\/[a-z0-9-]+$/);
     await expect(page.locator('input[name=first_name]')).toBeVisible();
 });
@@ -41,7 +41,7 @@ test('requesting a link leads to the code page without revealing whether the add
 });
 
 test('public sign-up form for legal guardians fits the screen', async ({ page }) => {
-    await page.goto('/register');
+    await page.goto('/f/sign-up');
     await expect(page.locator('input[name=first_name]')).toBeVisible();
     await expect(page.locator('input[name=privacy]')).toBeVisible();
     await noHorizontalScroll(page);

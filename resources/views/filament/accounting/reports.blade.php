@@ -1,33 +1,27 @@
 <x-filament-panels::page>
-    @php($field = 'border:1px solid rgba(128,128,128,.45);border-radius:.5rem;padding:.4rem .6rem;background:transparent')
     <div class="flex flex-wrap items-end gap-3 text-sm" data-reports>
         <label class="grid gap-1">{{ __('accounting.reports.report') }}
-            <select wire:model.live="report" style="{{ $field }}">@foreach ($this->reports() as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></label>
+            <select wire:model.live="report" class="kasmin-input">@foreach ($this->reports() as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></label>
         @if (in_array($report, ['income', 'cash', 'cost_centers', 'budget', 'funds', 'fixed_assets', 'journal'], true))
-            <x-combobox wire:model.live="period" :options="$periods" :current="$this->period" :label="__('accounting.period')" :input-style="$field" />
+            <x-combobox wire:model.live="period" :options="$periods" :current="$this->period" :label="__('accounting.period')" />
         @endif
         @if (in_array($report, ['income', 'cash', 'budget'], true) && $centers !== [])
-            <x-combobox wire:model.live="costCenter" :options="['' => __('accounting.reports.all')] + $centers" :current="$this->costCenter" :label="__('accounting.cost_center')" :input-style="$field" />
+            <x-combobox wire:model.live="costCenter" :options="['' => __('accounting.reports.all')] + $centers" :current="$this->costCenter" :label="__('accounting.cost_center')" />
         @endif
-        @if (in_array($report, ['balance', 'assets', 'open_items', 'advances', 'payables'], true))
-            <label class="grid gap-1">{{ __('accounting.reports.on_day') }}<input type="date" wire:model.live="day" style="{{ $field }}"></label>
+        @if (in_array($report, ['balance', 'assets', 'open_items', 'payables'], true))
+            <div class="grid gap-1"><label for="report-day">{{ __('accounting.reports.on_day') }}</label><x-admin-date wire:ignore id="report-day" :name="__('accounting.reports.on_day')" state="$wire.entangle('day', true)" :message="\App\Support\Input\DateText::message()" /></div>
         @endif
         @if ($report === 'assets')
-            <label class="grid gap-1">{{ __('statements.assets.compare') }}<input type="date" wire:model.live="compare" style="{{ $field }}"></label>
+            <div class="grid gap-1"><label for="report-compare">{{ __('statements.assets.compare') }}</label><x-admin-date wire:ignore id="report-compare" :name="__('statements.assets.compare')" state="$wire.entangle('compare', true)" :message="\App\Support\Input\DateText::message()" /></div>
         @endif
         @if ($report === 'ledger')
-            <x-combobox wire:model.live="account" :options="['' => '–'] + $accounts" :current="$this->account" :label="__('accounting.account')" :input-style="$field" />
-            <label class="grid gap-1">{{ __('accounting.periods.from') }}<input type="date" wire:model.live="from" style="{{ $field }}"></label>
-            <label class="grid gap-1">{{ __('accounting.periods.to') }}<input type="date" wire:model.live="to" style="{{ $field }}"></label>
-        @endif
-        @if ($table && count($journalParts) > 1)
-            {{-- A long journal is printed in parts by date (0.45). --}}
-            <label class="grid gap-1">{{ __('letters.part') }}
-                <select wire:model="part" style="{{ $field }}" data-journal-part>@foreach ($journalParts as $n => $label)<option value="{{ $n }}">{{ $label }}</option>@endforeach</select></label>
+            <x-combobox wire:model.live="account" :options="['' => '–'] + $accounts" :current="$this->account" :label="__('accounting.account')" />
+            <div class="grid gap-1"><label for="report-from">{{ __('accounting.periods.from') }}</label><x-admin-date wire:ignore id="report-from" :name="__('accounting.periods.from')" state="$wire.entangle('from', true)" :message="\App\Support\Input\DateText::message()" /></div>
+            <div class="grid gap-1"><label for="report-to">{{ __('accounting.periods.to') }}</label><x-admin-date wire:ignore id="report-to" :name="__('accounting.periods.to')" state="$wire.entangle('to', true)" :message="\App\Support\Input\DateText::message()" /></div>
         @endif
         @if ($table)
             <div class="flex gap-2">
-                @foreach (['xlsx' => 'Excel', 'csv' => 'CSV', 'pdf' => 'PDF'] as $format => $label)
+                @foreach (array_intersect_key(['xlsx' => 'Excel', 'csv' => 'CSV', 'pdf' => 'PDF'], array_flip($this->formats())) as $format => $label)
                     <x-filament::button color="gray" size="sm" wire:click="export('{{ $format }}')" icon="heroicon-o-arrow-down-tray">{{ $label }}</x-filament::button>
                 @endforeach
             </div>
@@ -37,12 +31,16 @@
         <p class="text-sm text-gray-500">{{ __('accounting.reports.choose') }}</p>
     @else
         <x-filament::section :heading="$table->title">
+            {{-- The journal in pages: a year at once was a megabyte of HTML. Above and below the table, so that nobody scrolls back on a phone. --}}
+            @includeWhen($report === 'journal' && $journalPages > 1, 'filament.accounting.journal-pages')
             <div class="overflow-x-auto"><table class="w-full text-sm" data-report-table>
                 <thead><tr>@foreach ($table->headers as $i => $header)<th class="py-1" style="text-align:{{ $i === 0 ? 'start' : 'end' }}">{{ $header }}</th>@endforeach</tr></thead>
                 <tbody>
-                {{-- At most SCREEN_ROWS rows on the page (0.45): a journal of 10,000 bookings as HTML needs more than the 128 MB of a
-                     web hoster; the exports have every row. --}}
-                @forelse (array_slice($table->rows, 0, \App\Filament\Pages\AccountingReportsPage::SCREEN_ROWS) as $row)
+                {{-- At most SCREEN_ROWS rows on the page (0.45): a ledger of 10,000 lines as HTML needs more than the 128 MB of a
+                     web hoster; the exports have every row. The journal comes in pages of whole bookings instead and is never
+                     cut: the rows behind the cut would be on no page, and the page would lose its row "carried forward". --}}
+                @php($cut = $report !== 'journal' && count($table->rows) > \App\Filament\Pages\AccountingReportsPage::SCREEN_ROWS)
+                @forelse ($cut ? array_slice($table->rows, 0, \App\Filament\Pages\AccountingReportsPage::SCREEN_ROWS) : $table->rows as $row)
                     {{-- Two spaces in front of the first cell are one step in; a row with nothing but its first cell is a heading. --}}
                     @php($first = (string) ($row[0] ?? ''))
                     @php($level = intdiv(strlen($first) - strlen(ltrim($first, ' ')), 2))
@@ -54,7 +52,8 @@
                 @endforelse
                 </tbody>
             </table></div>
-            @if (count($table->rows) > \App\Filament\Pages\AccountingReportsPage::SCREEN_ROWS)
+            @includeWhen($report === 'journal' && $journalPages > 1, 'filament.accounting.journal-pages')
+            @if ($cut)
                 <p class="mt-3 text-sm text-gray-500" data-report-cut>{{ __('accounting.reports.cut', ['shown' => \App\Filament\Pages\AccountingReportsPage::SCREEN_ROWS, 'rows' => count($table->rows)]) }}</p>
             @endif
         </x-filament::section>

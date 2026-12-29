@@ -15,6 +15,8 @@ use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Auth\ProofOfWork;
 use App\Support\Events\PublicForms;
+use App\Support\Input\EmailAddress;
+use App\Support\Input\EmailWithDomain;
 use App\Support\Language;
 use App\Support\Mail\MailLinks;
 use App\Support\Mail\Newsletter;
@@ -27,9 +29,9 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 /**
- * Sign-up of legal guardians (RG01–RG03): nothing is created before the address is confirmed; unconfirmed sign-ups expire.
+ * Sign-up of legal guardians: nothing is created before the address is confirmed; unconfirmed sign-ups expire.
  *
- * 02b: the confirmation mail carries a link and – for a sign-up made in a browser – a code, like the login mail: the code is
+ * The confirmation mail carries a link and – for a sign-up made in a browser – a code, like the login mail: the code is
  * in the subject and only works in the browser that signed up (its hash is kept in the encrypted data of the sign-up); the
  * link works anywhere. Confirming with either logs the person in (LoginController::confirmed). The page after the form
  * notes the sign-up in the session (SESSION_KEY) – the same page and text whether or not the address was known.
@@ -50,7 +52,7 @@ class SignUps
     public function __construct(private readonly LoginLinks $links) {}
 
     /**
-     * The sign-up form (B16): name, address, consent; then a link to confirm. The answer is the
+     * The sign-up form: name, address, consent; then a link to confirm. The answer is the
      * same whether or not the address is known.
      */
     public function fromRequest(PublicForm $form, Request $request): RedirectResponse
@@ -63,23 +65,23 @@ class SignUps
             return to_route('login.code');
         }
         abort_unless($form->state() === 'open', 403);
-        // The minimum age of the form (B1): the form has no date of birth, so a tick confirms it.
+        // The minimum age of the form: the form has no date of birth, so a tick confirms it.
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:254'],
+            'email' => ['required', 'email', new EmailWithDomain, 'max:254'],
             'privacy' => ['accepted'],
-        ] + (PublicForms::asksAgeConfirmation($form) ? ['age_confirmed' => ['accepted']] : []), ['age_confirmed.accepted' => PublicForms::tooYoungMessage($form)]);
+        ] + (PublicForms::asksAgeConfirmation($form) ? ['age_confirmed' => ['accepted']] : []), PublicForms::messages($form), PublicForms::attributes());
         if (! ProofOfWork::valid($request->input('pow'))) {
             return back()->withInput()->withErrors(['pow' => __('public.check_failed')]);
         }
         $id = $this->request([
-            'first_name' => (string) $data['first_name'], 'last_name' => (string) $data['last_name'], 'email' => (string) $data['email'], 'locale' => Language::current(),
+            'first_name' => (string) $data['first_name'], 'last_name' => (string) $data['last_name'], 'email' => (string) $data['email'],
             'newsletter' => Newsletter::asks($form) && $request->boolean('newsletter') ? (string) __('public.newsletter_consent') : null,
             'public_form_id' => $form->id,
         ]);
         // The page of the code asks to confirm the address – also when it was known and a login mail went out instead.
-        $request->session()->put(self::SESSION_KEY, ['id' => $id, 'email' => Str::lower(trim((string) $data['email']))]);
+        $request->session()->put(self::SESSION_KEY, ['id' => $id, 'email' => EmailAddress::normalise((string) $data['email'])]);
 
         return to_route('login.code')->with('email', $data['email']);
     }
@@ -87,15 +89,15 @@ class SignUps
     /**
      * Sends the confirmation mail (or a login mail to a known address). Returns the sign-up, if one was made.
      *
-     * @param  array{first_name: string, last_name: string, email: string, locale: string, newsletter?: string|null, public_form_id?: int}  $data
+     * @param  array{first_name: string, last_name: string, email: string, newsletter?: string|null, public_form_id?: int}  $data
      */
     public function request(array $data): ?int
     {
-        $email = Str::lower(trim($data['email']));
+        $email = EmailAddress::normalise($data['email']);
         if (! $this->links->mayMail($email)) {
             return null; // Same answer as always; the address gets no further mail for a while.
         }
-        // A code only for the browser that filled in the form; through the API only the link (02b).
+        // A code only for the browser that filled in the form; through the API only the link.
         $browser = request()->hasSession() && ! request()->is('api/*') ? LoginLinks::browser(request()->session()) : null;
         // Somebody who already logs in with the address gets a login mail instead (0.34: the person is the login).
         $known = Logins::find($email);
@@ -119,13 +121,13 @@ class SignUps
     /**
      * The code of the confirmation mail, typed in this browser ($browser: its secret). Five wrong codes for an address close
      * the code entry of all its sign-ups for 30 minutes – counted per address like the login codes per person, so that more
-     * sign-ups (each with a code of its own) give no more guesses (review before 0.52); the right code in another browser is
+     * sign-ups (each with a code of its own) give no more guesses; the right code in another browser is
      * refused without counting ($refusal).
      */
     public function redeemCode(SignUp $signUp, string $code, #[\SensitiveParameter] ?string $browser): bool
     {
         $this->refusal = null;
-        $key = 'sign-up-code-failures|'.hash('sha256', Str::lower(trim((string) ($signUp->data['email'] ?? ''))));
+        $key = 'sign-up-code-failures|'.hash('sha256', EmailAddress::normalise((string) ($signUp->data['email'] ?? '')));
         $hash = $signUp->data['code_hash'] ?? null;
         if (! is_string($hash) || RateLimiter::tooManyAttempts($key, self::CODE_FAILURES)) {
             return false;
@@ -161,7 +163,7 @@ class SignUps
 
     /**
      * Whether the sign-up may still be confirmed: its form (or, for sign-ups requested before there were sign-up forms,
-     * any sign-up form) is switched on. Switching the form off stops pending confirmations too (B16).
+     * any sign-up form) is switched on. Switching the form off stops pending confirmations too.
      */
     public function stillOpen(SignUp $signUp): bool
     {
@@ -174,7 +176,7 @@ class SignUps
 
     /**
      * Whether the person may add children in the portal: a legal guardian of children already, or anybody with a sign-up
-     * form switched on (B16); never without children and legal guardians (V6).
+     * form switched on; never without children and legal guardians.
      */
     public static function mayAddChildren(?Person $guardian): bool
     {
@@ -183,8 +185,8 @@ class SignUps
 
     /**
      * Creates the person with the confirmed address as its login address; returns a login token, because the link or code has
-     * proved the address (RG02). Null if the person may not log in (e.g. the address was taken and locked meanwhile). The
-     * token has a code for the browser that signed up, should the confirmation happen in another one (02b).
+     * proved the address. Null if the person may not log in (e.g. the address was taken and locked meanwhile). The
+     * token has a code for the browser that signed up, should the confirmation happen in another one.
      *
      * @return array{token: string, code: string|null, model: LoginToken}|null
      */
@@ -200,15 +202,15 @@ class SignUps
                 return $existing; // signed up twice before confirming
             }
             $person = Person::query()->create(['first_name' => $data['first_name'], 'last_name' => $data['last_name']]);
-            $person->contactPoints()->create(['type' => 'email', 'value' => $data['email'], 'purposes' => ['login', 'information', 'invoices'], 'is_primary' => true, 'verified_at' => now()]);
+            $person->contactPoints()->create(['type' => 'email', 'value' => $data['email'], 'verified_at' => now()]);
             if (($data['newsletter'] ?? null) !== null && Newsletter::enabled()) {
                 Newsletter::set($person, true, 'sign_up', $data['newsletter']);
             }
-            // The group of the sign-up form, if it has one (B16).
+            // The group of the sign-up form, if it has one.
             $groupId = isset($data['public_form_id']) ? PublicForm::query()->whereKey($data['public_form_id'])->value('group_id') : null;
             $group = $groupId !== null ? Group::query()->whereKey($groupId)->where('kind', 'manual')->first() : null;
             if ($group !== null) {
-                GroupMembers::join($group, $person->id, 'public_form', trigger: false); // never into a group with roles (V17)
+                GroupMembers::join($group, $person->id, 'public_form', trigger: false);
             }
             Audit::record('registration.guardian', $person, null, ['source' => 'public_form'], 'system');
             app(Notifier::class)->event('registrations', __('portal.notify_signup', ['name' => $person->fullName()]), url('/admin/people/'.$person->id));

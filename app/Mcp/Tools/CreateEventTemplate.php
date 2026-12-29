@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_event_template')]
-#[Description('Creates an event template: an event that is never shown or registered for, only the source of new events. With event (id of an event) and title, the template is a copy of that event with everything that is configured (roles, prices, payment plan, rounds, documents). Without event it is created from the given fields, like create_event; title, starts_at and ends_at are then required.')]
+#[Description('Creates an event template: an event that is never shown or registered for, only the source of new events. With event (id of an event) and title, the template is a copy of that event with everything that is configured (roles, prices, payment plan, documents). Without event it is created from the given fields, like create_event; title, starts_at and ends_at are then required.')]
 class CreateEventTemplate extends ApiTool
 {
     public const ENDPOINT = ['POST', '/event-templates'];

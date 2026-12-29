@@ -6,18 +6,18 @@ use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\Group;
 use App\Models\Person;
-use App\Support\Auth\GroupRoles;
 use App\Support\People\GroupDeletion;
 use App\Support\People\GroupMembers;
-use Illuminate\Auth\Access\AuthorizationException;
+use App\Support\People\GroupTree;
+use App\Support\People\RuleInput;
+use App\Support\Records\Records;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Groups and their members. Scopes: people:read, people:write. The members of a group with roles (V17) are changed only
- * with a token of an administrator that also has roles:write (a token for AI assistants also approvals:decide), else 403.
+ * Groups and their members. Scopes: people:read, people:write.
  */
 class GroupsController extends ApiController
 {
@@ -26,7 +26,7 @@ class GroupsController extends ApiController
     {
         $this->scope('people:read');
 
-        return response()->json(['data' => Group::query()->withCount('people')->with('event', 'roleAssignments.role', 'roleAssignments.event')->orderBy('name')->get()->map(fn (Group $g) => $this->present($g))->values()]);
+        return response()->json(['data' => Group::query()->withCount('people')->with('event')->orderBy('name')->get()->map(fn (Group $g) => $this->present($g))->values()]);
     }
 
     /** One group with its members. */
@@ -54,17 +54,16 @@ class GroupsController extends ApiController
     {
         $this->scope('people:write');
         $model = Group::query()->findOrFail($group);
-        $model->update($this->data($request, false));
+        $model->update($this->data($request, false, $model));
         app(GroupMembers::class)->updateWithDependents($model);
 
         return response()->json(['data' => $this->present($model->loadCount('people')->load('event'))]);
     }
 
     /**
-     * Deletes a group; its members leave it, groups with the rule "is in group X" follow at once. A group with roles (V17)
-     * only with a token of an administrator that also has roles:write (a token for AI assistants also approvals:decide).
+     * Deletes a group; its members leave it, groups with the rule "is in group X" follow at once.
      *
-     * A group that custom fields or person forms are only for (G2): 409 with these fields and forms – "last": the group is
+     * A group that person forms are only for: 409 with these forms – "last": the group is
      * their only one, so they apply to everybody afterwards – until the request is sent again with confirm=true; then the
      * group drops out of their setting and the answer names them the same way.
      */
@@ -72,14 +71,11 @@ class GroupsController extends ApiController
     {
         $this->scope('people:write');
         $model = Group::query()->findOrFail($group);
-        if (GroupRoles::grantsRoles($model) && ! GroupRoles::decides()) {
-            throw new AuthorizationException('A group with roles is deleted only with a token of an administrator with roles:write (a token for AI assistants also approvals:decide).');
-        }
         $confirm = $request->boolean('confirm');
         $affected = GroupDeletion::affected($model);
-        if (! $confirm && ($affected['fields'] !== [] || $affected['forms'] !== [])) {
+        if (! $confirm && $affected['forms'] !== []) {
             return response()->json([
-                'message' => 'The group is used by custom fields or forms (only for members of chosen groups). Send the request again with confirm=true to delete it: it drops out of their setting, and those without another group apply to everybody.',
+                'message' => 'The group is used by forms (only for members of chosen groups). Send the request again with confirm=true to delete it: it drops out of their setting, and those without another group apply to everybody.',
                 'data' => ['affected' => $affected, 'documentation' => GroupDeletion::docsUrl()],
             ], 409);
         }
@@ -88,12 +84,26 @@ class GroupsController extends ApiController
         return response()->json(['data' => ['deleted' => true, 'id' => $group, 'affected' => $affected]]);
     }
 
-    /** Adds a person to a manual group: 201 when the person was added, 200 when it already was a member. */
+    /**
+     * Adds a person (person) or up to 1000 people (people: ids) to a manual group: 201 when somebody was added, 200 when all
+     * were members already. With people the answer also says how many were added and which ids are unknown; as "Add to a
+     * group" in the list of people, it starts no automations.
+     */
     public function addMember(Request $request, int $group): JsonResponse
     {
         $this->scope('people:write');
         $model = $this->manual($group);
-        $added = GroupMembers::join($model, $this->person((string) $request->validate(['person' => ['required', 'string']])['person'])->id, 'api');
+        $data = $request->validate(['person' => ['required_without:people', 'string'], 'people' => ['required_without:person', 'prohibits:person', 'array', 'min:1', 'max:1000'], 'people.*' => ['string', 'max:40']]);
+        if (isset($data['people'])) {
+            $text = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
+            $ids = array_values(array_unique(array_map($text, (array) $data['people'])));
+            $found = Person::query()->whereIn('public_id', $ids)->whereNull('anonymised_at')->pluck('id', 'public_id');
+            $added = GroupMembers::addMany($model, array_values(array_map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, $found->all())), 'api');
+
+            return response()->json(['data' => $this->present($model->loadCount('people')), 'added' => $added,
+                'unknown' => array_values(array_diff($ids, array_map($text, $found->keys()->all())))], $added > 0 ? 201 : 200);
+        }
+        $added = GroupMembers::join($model, $this->person((string) $data['person'])->id, 'api');
 
         return response()->json(['data' => $this->present($model->loadCount('people'))], $added ? 201 : 200);
     }
@@ -103,7 +113,7 @@ class GroupsController extends ApiController
     {
         $this->scope('people:write');
         $model = $this->manual($group);
-        GroupMembers::leave($model, $this->person($person)->id, 'api');
+        GroupMembers::leave($model, $this->person($person)->id);
 
         return response()->json(['data' => $this->present($model->loadCount('people'))]);
     }
@@ -117,7 +127,7 @@ class GroupsController extends ApiController
     }
 
     /** @return array<string, mixed> */
-    private function data(Request $request, bool $new): array
+    private function data(Request $request, bool $new, ?Group $group = null): array
     {
         $need = $new ? 'required' : 'sometimes';
         $data = $request->validate([
@@ -125,46 +135,39 @@ class GroupsController extends ApiController
             'kind' => [$need, Rule::in(['manual', 'dynamic', 'event'])],
             'description' => ['nullable', 'string', 'max:2000'],
             'event' => ['nullable', 'string'],
-            'parent' => ['nullable', 'integer', 'exists:groups,id'],
+            'parent' => ['nullable'],
             'filter' => ['nullable', 'array'],
-            'filter.match' => ['nullable', Rule::in(['all', 'any'])],
-            'filter.rules' => ['nullable', 'array', 'max:20'],
-            'filter.rules.*.field' => ['required', Rule::in(GroupMembers::FIELDS)],
-            'filter.rules.*.value' => ['nullable'],
-            'filter.rules.*.min' => ['nullable', 'integer'],
-            'filter.rules.*.max' => ['nullable', 'integer'],
-            'filter.rules.*.not' => ['nullable', 'boolean'],
-            ...GroupMembers::fieldRuleValidation('filter.rules'),
             'filter.statuses' => ['nullable', 'array'],
             'filter.statuses.*' => ['string', 'max:20'],
             'filter.roles' => ['nullable', 'array'],
-            'filter.roles.*' => ['max:100'], // id or exact name of a role of the event (V4)
+            'filter.roles.*' => ['max:100'], // id or exact name of a role of the event
         ]);
-        app(GroupMembers::class)->checkFieldRules((array) ($data['filter']['rules'] ?? []), 'filter.rules');
+        // The rules in blocks; the statuses and roles of a group of an event are checked here.
+        $filter = $request->input('filter');
+        if (is_array($filter)) {
+            $data['filter'] = array_intersect_key((array) ($data['filter'] ?? []), ['statuses' => true, 'roles' => true])
+                + (($rules = array_diff_key($filter, ['statuses' => true, 'roles' => true])) === [] ? [] : RuleInput::check($rules, 'filter', $group));
+        }
         if (array_key_exists('event', $data)) {
             $data['event_id'] = $data['event'] !== null ? Event::query()->where('public_id', $data['event'])->firstOrFail()->id : null;
         }
-        // Participant roles (V4): of the event by id or name; in the rule "number of past events" of all events by name.
+        // Participant roles: of the event by id or name; in the rule "number of past events" of all events by name.
         $event = isset($data['event_id']) ? Event::query()->whereKey((int) $data['event_id'])->first() : null;
         foreach ((array) ($data['filter']['roles'] ?? []) as $i => $ref) {
-            $data['filter']['roles'][$i] = $event !== null ? EventRole::requireIn($event, $ref, "filter.roles.{$i}")->role_key : (EventRole::catalogueKey($ref) ?? $ref);
+            $data['filter']['roles'][$i] = $event !== null ? EventRole::requireIn($event, $ref, "filter.roles.{$i}")->role_key
+                : EventRole::catalogueKey($ref) ?? throw ValidationException::withMessages(["filter.roles.{$i}" => 'Unknown role: give its exact name.']);
         }
-        foreach ((array) ($data['filter']['rules'] ?? []) as $i => $rule) {
-            if (is_array($rule) && ($rule['field'] ?? null) === 'events' && is_string($rule['value'] ?? null) && $rule['value'] !== '') {
-                $data['filter']['rules'][$i]['value'] = EventRole::catalogueKey($rule['value']) ?? throw ValidationException::withMessages(["filter.rules.{$i}.value" => 'Unknown role: give its exact name.']);
-            }
-        }
-        if (array_key_exists('parent', $data)) {
-            $data['parent_id'] = $data['parent'];
+        if (array_key_exists('parent', $data)) { // its id or exact name; a circle is refused by the group itself (GroupTree)
+            $data['parent_id'] = filled($data['parent']) ? Records::require(Group::query(), $data['parent'], 'parent')->id : null;
         }
 
         return array_diff_key($data, array_flip(['event', 'parent']));
     }
 
     /**
-     * The filter with the names of participant roles instead of their internal keys (V4).
+     * The filter with the names of participant roles instead of their internal keys, and without the values the token may not see.
      *
-     * @return array<string, mixed>|null
+     * @return array<array-key, mixed>|null
      */
     private static function filterWithNames(Group $g): ?array
     {
@@ -172,25 +175,18 @@ class GroupsController extends ApiController
         if (! is_array($filter)) {
             return $filter;
         }
-        $catalogue = EventRole::catalogue();
         $event = is_array($filter['roles'] ?? null) && $g->event_id !== null ? Event::query()->with('roles')->find($g->event_id) : null;
         if (is_array($filter['roles'] ?? null)) {
             $filter['roles'] = array_map(fn ($k) => is_string($k) ? EventRole::nameIn($event, $k) : $k, $filter['roles']);
         }
-        foreach ((array) ($filter['rules'] ?? []) as $i => $rule) {
-            if (is_array($rule) && ($rule['field'] ?? null) === 'events' && is_string($rule['value'] ?? null)) {
-                $filter['rules'][$i]['value'] = $catalogue[$rule['value']] ?? $rule['value'];
-            }
-        }
 
-        return $filter;
+        return isset($filter['rules']) ? RuleInput::shown($filter) : $filter;
     }
 
     /** @return array<string, mixed> */
     private function present(Group $g): array
     {
-        return ['id' => $g->id, 'name' => $g->name, 'kind' => $g->kind, 'parent' => $g->getAttribute('parent_id'), 'event' => $g->event?->public_id,
-            'filter' => self::filterWithNames($g), 'description' => $g->getAttribute('description'), 'members_count' => (int) $g->getAttribute('people_count'),
-            'roles' => GroupRolesController::present($g)]; // V17: roles everybody in the group has
+        return ['id' => $g->id, 'name' => $g->name, 'kind' => $g->kind, 'parent' => $g->parent_id, 'path' => GroupTree::path($g), 'event' => $g->event?->public_id,
+            'filter' => self::filterWithNames($g), 'description' => $g->getAttribute('description'), 'members_count' => (int) $g->getAttribute('people_count')];
     }
 }

@@ -11,12 +11,11 @@
 [![Docker image](https://img.shields.io/badge/docker-ghcr.io%2Fkasmin--org%2Fkasmin-2496ED?logo=docker&logoColor=white)](https://github.com/kasmin-org/kasmin/pkgs/container/kasmin)
 [![Built with AI](https://img.shields.io/badge/built%20with-AI%20(Claude)-F5A524)](#built-with-ai--on-purpose)
 
-**Open-source association management for organisations with events, especially children's and youth camps:**
-people, legal guardians and children, memberships, events with registrations, waitlists and safety sheets, invoices, accounting and
-mailings, with a strong focus on automation. Clubs without children's camps use it too – the camp is its strength,
-not a condition.
+**Free and simple management for every association** – sports clubs, bands, parents' associations, allotment clubs and holiday camps:
+members, groups, events with registration and waitlist, invoices, accounting and mail. Made for volunteers with little technical
+knowledge. Children with legal guardians and whole holiday camps are supported as well; who does not need that does not see it.
 
-*Deutsch:* Open-Source-Vereinsverwaltung für Vereine mit Veranstaltungen, besonders Kinder- und Jugendlager.
+*Deutsch:* Freie, einfache Vereinsverwaltung für jeden Verein, auch für Ferienlager.
 
 > [!WARNING]
 > **Kasmin is under development and should not be used yet.** A first version that is suitable for tests and for real
@@ -26,15 +25,15 @@ not a condition.
 
 ## What Kasmin is meant to do
 
-- **Legal guardians and children:** every child has one legal guardian, who manages it and its data; a legal guardian and
-  its children are one family for the sibling discount (switch off for clubs without children).
+- **Members and groups:** who is a member, since when and in which group, with membership fees and fields of your own.
 - **Login without passwords:** sign-in with the e-mail address and one-time login links.
 - **Registrations and waitlist:** automatic waitlist positions, moving up when a place becomes free, reserve places.
-- **Safety sheet:** emergency contacts, allergies, medication and consents, confirmed once a year instead of filled in again.
+- **Children and holiday camps:** legal guardians register their children; siblings, rooms and instalments. Health sheet with emergency contacts, allergies, medication and consents, confirmed once a year
+  instead of filled in again. Can be switched off.
 - **Invoices per paying person:** sibling discounts, deposit and balance, payment matching from bank exports.
 - **Mailings:** templates, rate-limited sending via SMTP, optional copy in an IMAP mailbox.
-- **Automation:** the camp year runs largely by itself – with previews and approval for anything important.
-- **API first:** REST API (OpenAPI), webhooks and an MCP endpoint for AI assistants.
+- **Automation:** the year of an association runs largely by itself – with previews and approval for anything important.
+- **REST API**, webhooks and an MCP endpoint for AI assistants.
 - **Audit log** for every change and every login.
 
 ## Technology

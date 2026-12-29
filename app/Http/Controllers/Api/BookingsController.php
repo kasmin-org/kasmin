@@ -12,6 +12,9 @@ use App\Models\Organisation;
 use App\Models\Period;
 use App\Models\Person;
 use App\Support\Accounting\Journal;
+use App\Support\Accounting\LineChanges;
+use App\Support\Accounting\Origins;
+use App\Support\Accounting\SimpleBooking;
 use App\Support\Api\AccountingPresenter;
 use App\Support\Api\Amount;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,21 +25,26 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * The journal (E1): every booking with its lines. Scopes: finance:read, finance:write. Bookings are typed in with any
- * number of lines and are never changed or deleted, only reversed. Numbers run over all years.
+ * The journal: every booking with its lines. Scopes: finance:read, finance:write. Bookings are typed in with any
+ * number of lines, or simply as income, an expense or money between own money accounts. They are never deleted, only
+ * reversed; afterwards only the cost centre or an account of their income and expense lines changes (with a reason that stays
+ * at the booking). Numbers run over all years.
  */
 class BookingsController extends AccountingController
 {
     /**
-     * Bookings, newest first, with their lines. Filter by date (from, to), period, account (bookings with a line on
-     * it), cost_center, event (public id: bookings with a line for it), kind and search (in the text). In pages.
+     * Bookings, newest first, with their lines, their origin, the document behind them and the accounts on each side (package
+     * 19b). Filter by date (from, to), period, account (bookings with a line on it), cost_center, event (public id: bookings with
+     * a line for it), kind, origin (manual, invoice, payment, refund, expense, supplier_invoice, bank, asset, deferral,
+     * opening, closing) and search (in the text and the receipt number). In pages.
      */
     public function index(Request $request): JsonResponse
     {
         $this->scope('finance:read');
         $data = $request->validate([
             'from' => ['sometimes', 'nullable', 'date'], 'to' => ['sometimes', 'nullable', 'date'], 'period' => ['sometimes', 'nullable'], 'account' => ['sometimes', 'nullable'],
-            'cost_center' => ['sometimes', 'nullable'], 'kind' => ['sometimes', 'nullable', Rule::in(JournalEntry::KINDS)], 'search' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'cost_center' => ['sometimes', 'nullable'], 'kind' => ['sometimes', 'nullable', Rule::in(JournalEntry::KINDS)],
+            'origin' => ['sometimes', 'nullable', Rule::in(array_keys(Origins::KINDS))], 'search' => ['sometimes', 'nullable', 'string', 'max:100'],
             'event' => ['sometimes', 'nullable', 'string', 'max:40'],
         ]);
         $event = filled($data['event'] ?? null) ? $this->lineEvent($data['event'], 'event') : null;
@@ -51,7 +59,8 @@ class BookingsController extends AccountingController
             ->when($center, fn (Builder $q, CostCenter $c) => $q->whereHas('lines', fn ($l) => $l->where('cost_center_id', $c->id)))
             ->when($event, fn (Builder $q, Event $e) => $q->whereHas('lines', fn ($l) => $l->where('event_id', $e->id)))
             ->when($data['kind'] ?? null, fn (Builder $q, $kind) => $q->where('kind', $kind))
-            ->when($data['search'] ?? null, fn (Builder $q, $search) => $q->where('text', 'like', '%'.$search.'%'))
+            ->when(is_string($origin = $request->input('origin')) ? $origin : null, fn (Builder $q, string $origin) => Origins::filter($q, $origin))
+            ->when(is_string($data['search'] ?? null) ? $data['search'] : null, fn (Builder $q, string $search) => $q->where(fn (Builder $s) => $s->where('text', 'like', '%'.$search.'%')->orWhere('receipt', 'like', '%'.$search.'%')))
             ->orderByDesc('number')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (JournalEntry $e) => AccountingPresenter::booking($e))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
@@ -76,8 +85,8 @@ class BookingsController extends AccountingController
     /**
      * Books a typed-in booking: date (in an open period), text, receipt number and at least two lines with account
      * and debit or credit (amounts as decimals). Debit and credit must add up to the same amount. Lines on income
-     * and expenses get a cost centre (else the standard one of the account, else the standard cost centre; it must
-     * be active in the period), lines on the equity of the funds a fund (else the general fund); lines on accounts kept per
+     * and expenses get a cost centre (else the one of their event, else the standard cost centre; only an active
+     * one), lines on the equity of the funds a fund (else the general fund); lines on accounts kept per
      * person a person (public id) – on receivables and credits instead an organisation of the address book (id or exact
      * name) –, lines on the payables to suppliers a supplier (id or exact name). A line of income or
      * expenses can name its event (public id): only an event of the cost centre of the line; without a cost centre the one
@@ -112,6 +121,101 @@ class BookingsController extends AccountingController
         return response()->json(['data' => AccountingPresenter::booking($entry->load(AccountingPresenter::BOOKING_WITH), true)], 201);
     }
 
+    /**
+     * Books income, an expense or money between own money accounts without debit and credit, as Record a booking → Income or
+     * expense in the admin interface; Kasmin makes the two lines. kind: income, expense or transfer. amount (decimal).
+     * account: what it was for – an active income account (income) or expense account (expense), not one Kasmin keeps itself
+     * (discounts, depreciation, allocations …); for a transfer the bank or cash account the money goes to (id, exact name or
+     * account number). money_account: the bank or cash account the money came in on or went out of, for a transfer the one it
+     * comes from (id, exact name, account number, or "bank" / "cash"). cost_center: income and expenses only, while cost
+     * centres are used (409 else; default the standard cost centre). date (in an open period), text, receipt (its number).
+     */
+    public function simple(Request $request): JsonResponse
+    {
+        $this->scope('finance:write');
+        $data = $request->validate([
+            'kind' => ['required', Rule::in(SimpleBooking::KINDS)], 'amount' => ['required', 'numeric', Amount::rule(), 'min:0.01', 'max:100000000'],
+            'account' => ['required'], 'money_account' => ['required'], 'cost_center' => ['sometimes', 'nullable'],
+            'date' => ['required', 'date'], 'text' => ['required', 'string', 'max:250'], 'receipt' => ['sometimes', 'nullable', 'string', 'max:120'],
+        ]);
+        $kind = $request->string('kind')->toString();
+        $account = $this->find(Account::class, $data['account'], 'account');
+        if (! array_key_exists($account->id, SimpleBooking::accounts($kind))) {
+            throw ValidationException::withMessages(['account' => [match ($kind) {
+                'transfer' => 'For money between own money accounts: the active bank or cash account the money goes to.',
+                'income' => 'An active income account that Kasmin does not keep itself (not discounts, fees or allocations).',
+                default => 'An active expense account that Kasmin does not keep itself (not depreciation or allocations).',
+            }]]);
+        }
+        $money = $this->moneyAccount($data['money_account'], 'money_account');
+        if ($money->is($account)) {
+            throw ValidationException::withMessages(['money_account' => ['The money cannot go from an account to the same account.']]);
+        }
+        $center = null;
+        if (filled($data['cost_center'] ?? null)) {
+            if ($kind === 'transfer') {
+                throw ValidationException::withMessages(['cost_center' => ['Money between own money accounts has no cost centre.']]);
+            }
+            $this->requireSwitch('cost_centers');
+            $center = $this->find(CostCenter::class, $data['cost_center'], 'cost_center')->id;
+        }
+        $entry = app(SimpleBooking::class)->book([
+            'kind' => $kind, 'amount' => $this->cents($data['amount']), 'account' => $account->id, 'money' => $money->id, 'cost_center' => $center,
+            'date' => $request->string('date')->toString(), 'text' => $request->string('text')->toString(), 'receipt' => $data['receipt'] ?? null,
+        ]);
+
+        return response()->json(['data' => AccountingPresenter::booking($entry->load(AccountingPresenter::BOOKING_WITH), true)], 201);
+    }
+
+    /**
+     * Changes the cost centre or an account of booked income and expense lines of many bookings at once, as Change several in
+     * the journal of the admin interface (at most 500): bookings (their ids), cost_center (id or exact name; only while cost
+     * centres are used, 409 else) and/or account_from with account_to (an income or expense account replaced by another active
+     * one of the same type; id, exact name or account number), reason (required, kept at every booking for good). dry_run true:
+     * only what would happen. Amount, date, text and the money side never change; all bookings of the same document change
+     * together. A booking in a closed period, reversed, a counter-booking or one Kasmin makes by its rules stays as it is, and
+     * so does a line of an event (it keeps the cost centre of the series of the event). The answer: changed (with dry_run what
+     * would change), refused (per reason the numbers of the bookings left as they are), dry_run.
+     */
+    public function change(Request $request): JsonResponse
+    {
+        $this->scope('finance:write');
+        $data = $request->validate([
+            'bookings' => ['required', 'array', 'min:1', 'max:'.LineChanges::MAX], 'bookings.*' => ['integer'],
+            'cost_center' => ['sometimes', 'nullable'], 'account_from' => ['nullable', 'required_with:account_to'], 'account_to' => ['nullable', 'required_with:account_from'],
+            'reason' => ['required', 'string', 'max:250'], 'dry_run' => ['sometimes', 'boolean'],
+        ]);
+        if (filled($data['cost_center'] ?? null)) {
+            $this->requireSwitch('cost_centers');
+        }
+        $change = [
+            'cost_center' => $this->findOptional(CostCenter::class, $data['cost_center'] ?? null, 'cost_center')?->id,
+            'account_from' => $this->findOptional(Account::class, $data['account_from'] ?? null, 'account_from')?->id,
+            'account_to' => $this->findOptional(Account::class, $data['account_to'] ?? null, 'account_to')?->id,
+        ];
+        $ids = $this->uniqueIds($data['bookings']);
+        $entries = JournalEntry::query()->whereKey($ids)->orderBy('id')->get();
+        abort_unless($entries->count() === count($ids), 404, 'Unknown booking.');
+        $changes = app(LineChanges::class);
+        $changes->check($change); // a change that is not possible at all: 422 with the reason
+        $dryRun = $request->boolean('dry_run');
+        if ($dryRun) {
+            $preview = $changes->preview($entries, $change);
+            $result = ['changed' => count($preview['ok']), 'refused' => $preview['refused']];
+        } else {
+            $result = $changes->apply($ids, $change, $request->string('reason')->toString(), $this->user());
+        }
+
+        return response()->json(['changed' => $result['changed'], 'refused' => (object) $result['refused'], 'dry_run' => $dryRun]);
+    }
+
+    private function user(): Person
+    {
+        $person = auth()->user();
+
+        return $person instanceof Person ? $person : abort(401);
+    }
+
     /** The person of a line (its public id), only on accounts kept per person; a 422 on the field when it does not fit. */
     private function linePerson(mixed $ref, mixed $account, int $i): ?int
     {
@@ -123,7 +227,7 @@ class BookingsController extends AccountingController
         if ($person === null) {
             throw ValidationException::withMessages(["lines.{$i}.person" => [$personal
                 ? 'No person with this id.'
-                : 'A person goes only on receivables, credits, expenses to pay back and advances.']]);
+                : 'A person goes only on receivables, credits and expenses to pay back.']]);
         }
 
         return $person->id;
@@ -148,7 +252,7 @@ class BookingsController extends AccountingController
         return $this->find(Organisation::class, $ref, "lines.{$i}.supplier")->id;
     }
 
-    /** The organisation of a line (id or exact name), only on receivables and credits (V11); a 422 on the field when it does not fit. */
+    /** The organisation of a line (id or exact name), only on receivables and credits; a 422 on the field when it does not fit. */
     private function lineOrganisation(mixed $ref, mixed $account, int $i): ?int
     {
         if (blank($ref)) {

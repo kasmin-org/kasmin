@@ -11,7 +11,7 @@ return [
     'mail_confirm_subject' => 'Please confirm – :organisation', 'mail_confirm_text' => 'Hello :name, please confirm your entry in the form ":form".', 'mail_confirm_button' => 'Confirm',
     'mail_confirm_validity' => 'The link is valid for :days days. If this was not you, simply ignore this mail.',
     'own' => 'My registrations',
-    'form' => 'Public form', 'forms' => 'Public forms', 'kind' => 'Kind', 'kinds' => ['event' => 'Register for an event', 'application' => 'Application (team, membership)', 'newsletter' => 'Newsletter', 'signup' => 'Sign-up (legal guardians)'],
+    'form' => 'Public form', 'forms' => 'Public forms', 'kind' => 'Kind', 'kinds' => ['event' => 'Register for an event', 'application' => 'Application (team, membership)', 'newsletter' => 'Newsletter', 'signup' => 'Sign-up for the portal'],
     'slug' => 'Address', 'slug_hint' => 'Part of the address: /f/…', 'title' => 'Title', 'intro' => 'Text', 'needs_approval' => 'Needs approval', 'opens_at' => 'Opens', 'closes_at' => 'Closes', 'open_page' => 'Open',
     'slug_preview' => 'Address of the form:', 'slug_empty' => 'Please enter an address made of letters or digits.',
     'slug_taken' => 'Another form already has the address “:slug”.',
@@ -24,14 +24,23 @@ return [
     'signup_active_hint' => 'Only while this form is switched on and open can legal guardians sign up themselves; then the start page also shows “Sign up for the first time”.',
     'signup_group_hint' => 'The person who signs up joins this group after the confirmation.',
     'on_start_page' => 'Show on the start page', 'no_signup_title' => 'Sign-up not possible at the moment', 'no_signup' => 'At the moment new legal guardians cannot sign up themselves. Please contact us directly.',
-    // Minimum age of a public form (B1, 0.44).
+    // Minimum age of a public form (0.44).
     'min_age' => 'Minimum age', 'years' => 'years', 'from_age' => 'from :age', 'everybody' => 'everybody',
     'min_age_help' => 'Younger people are not taken; their legal guardian registers them in the portal. Forms without a date of birth (newsletter, sign-up) ask for a tick “I am at least … years old”. 0: everybody.',
     'min_age_hint' => 'This form is for people aged :age or older. Children are registered by their legal guardian in the portal.',
     'too_young' => 'This form is for people aged :age or older. Please let your legal guardian register you.',
     'too_young_link' => 'To the login of the portal (for your legal guardian)',
     'age_confirmation' => 'I am at least :age years old.',
-    // Without children and legal guardians (V6): only the minimum age (review after 0.44).
+    // Without children and legal guardians: only the minimum age.
     'for_age' => 'This form is for people aged :age or older.',
     'min_age_help_adults' => 'Younger people are not taken. Forms without a date of birth (newsletter, sign-up) ask for a tick “I am at least … years old”. 0: everybody.',
+    // Messages at the field, required fields, check when a field is left.
+    'age_confirmation_required' => 'Please confirm that you are at least :age years old.',
+    'email_invalid' => 'Please enter a valid e-mail address, e.g. name@example.org.',
+    'privacy_required' => 'Please confirm that you have read the privacy policy.',
+    'field_required' => 'Please fill in this field.',
+    'date_invalid' => 'Please enter a valid date.',
+    'required_note' => 'Fields marked * are required.',
+    'errors_summary' => 'Please check the marked fields.',
+    'attributes' => ['privacy' => 'privacy policy', 'age_confirmed' => 'confirmation of age', 'membership_consent' => 'membership', 'newsletter' => 'newsletter'],
 ];

@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The newsletter (R26): its settings (scope settings:write to change), who is subscribed (people:read) and subscribing or
+ * The newsletter: its settings (scope settings:write to change), who is subscribed (people:read) and subscribing or
  * unsubscribing a person (people:write, saved as consent with the source api). Subscribing somebody needs the consent of the
  * person; the API cannot check it, the organisation must have it (e.g. on paper).
  */
@@ -58,7 +58,7 @@ class NewsletterController extends ApiController
         $since = Consent::query()->whereIn('person_id', $ids)->where('kind', 'newsletter')->where('granted', true)->selectRaw('person_id, max(created_at) as since')->groupBy('person_id')->pluck('since', 'person_id');
 
         return response()->json(['data' => Person::query()->whereIn('id', $ids)->orderBy('last_name')->orderBy('first_name')->get()->map(fn (Person $p) => [
-            'id' => $p->public_id, 'name' => $p->fullName(), 'since' => LocalTime::fromDatabase($since[$p->id] ?? null)?->toDateString(), // package 11: the local day of the UTC time
+            'id' => $p->public_id, 'name' => $p->fullName(), 'since' => LocalTime::fromDatabase($since[$p->id] ?? null)?->toDateString(), // The local day of the UTC time
         ])->values()]);
     }
 

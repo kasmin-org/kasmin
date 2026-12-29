@@ -2,24 +2,25 @@
 
 namespace App\Filament\Resources\People\RelationManagers;
 
+use App\Filament\Support\PersonPicker;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\People\Children;
 use App\Support\People\Guardianships;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * The legal guardian of a person (P38, 0.44: exactly one; it registers, pays and sees the child in the portal): add, change,
+ * The legal guardian of a person (0.44: exactly one; it registers, pays and sees the child in the portal): add, change,
  * end. Only the administration changes it – the child and its future invoices go to the new person, issued invoices stay.
- * The same rules as the API (Guardianships). Hidden without children and legal guardians (V6).
+ * The same rules as the API (Guardianships). Hidden without children and legal guardians.
  */
 class GuardiansRelationManager extends RelationManager
 {
@@ -50,11 +51,9 @@ class GuardiansRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        $search = fn () => Select::make('guardian')->label(__('people.guardianship.title'))->required()->searchable()
-            ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->whereKeyNot($this->child()->id)
-                ->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()
-                ->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName().($p->birth_date ? ' ('.$p->birth_date->isoFormat('L').')' : '')])->all())
-            ->getOptionLabelUsing(fn ($value) => Person::query()->find((int) $value)?->fullName());
+        $search = fn () => PersonPicker::make('guardian')->label(__('people.guardianship.title'))->required()
+            ->modifyPeopleQueryUsing(fn (Builder $query) => $query->whereKeyNot($this->child()->id))
+            ->detailUsing(fn (Person $p) => $p->birth_date ? '('.$p->birth_date->isoFormat('L').')' : null);
         $has = fn () => Guardianships::guardianId($this->child()->id) !== null;
 
         return $table->recordTitleAttribute('last_name')->columns([
@@ -71,7 +70,7 @@ class GuardiansRelationManager extends RelationManager
                     $guardian = Person::query()->findOrFail((int) $data['guardian']);
                     $this->attempt(fn () => app(Guardianships::class)->add($this->child(), $guardian, 'admin'));
                 }),
-            // P38: only the administration changes the legal guardian; the next invoices go to the new one.
+            // Only the administration changes the legal guardian; the next invoices go to the new one.
             Action::make('change_guardian')->label(__('people.guardianship.change'))->icon('heroicon-o-arrows-right-left')->color('gray')
                 ->visible(fn () => Permissions::current('people', 'edit') && $has())
                 ->modalDescription(__('people.guardianship.change_hint'))

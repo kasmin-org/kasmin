@@ -9,7 +9,7 @@ use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
 
 /**
- * Timeline of a person (AD21).
+ * Timeline of a person.
  */
 class PersonTimeline extends Page
 {

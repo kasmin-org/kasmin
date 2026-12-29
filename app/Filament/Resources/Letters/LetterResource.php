@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Letters;
 
 use App\Filament\Resources\Letters\Pages\ListLetters;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\InArea;
 use App\Models\OutgoingMail;
 use App\Models\Person;
@@ -14,15 +15,17 @@ use App\Support\LocalTime;
 use App\Support\Mail\Labels;
 use App\Support\Mail\Letters;
 use App\Support\Mail\PrintJobs;
+use App\Support\People\Children;
+use App\Support\RequestMemo;
 use App\Support\System\Docs;
 use App\Support\System\TimeBudget;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -38,7 +41,7 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * "To print" (V10): the letters of the people and organisations that get their mails by post – invoices, reminders,
+ * "To print": the letters of the people and organisations that get their mails by post – invoices, reminders,
  * invitations, mailings, mails of automations. Printed together as one PDF for window envelopes, with address labels if
  * wanted, then marked as printed. Seen by who may see the mail log or the finance (the treasurer prints the invoices),
  * marked as printed by who may change one of them.
@@ -71,7 +74,7 @@ class LetterResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Permissions::current('mailings') || Permissions::current('finance');
+        return Letters::used() && (Permissions::current('mailings') || Permissions::current('finance'));
     }
 
     /** Marking letters as printed: who may change mailings or the finance. */
@@ -80,7 +83,7 @@ class LetterResource extends Resource
         return Permissions::current('mailings', 'edit') || Permissions::current('finance', 'edit');
     }
 
-    /** Whether the person sees every letter (mailings), or only those of the finance (F2). */
+    /** Whether the person sees every letter (mailings), or only those of the finance. */
     public static function seesAll(): bool
     {
         return Permissions::current('mailings');
@@ -96,9 +99,15 @@ class LetterResource extends Resource
         return Letters::visible(Letters::waiting(), self::seesAll());
     }
 
+    /** What the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('letters', static::getNavigationBadge());
+    }
+
     public static function getNavigationBadge(): ?string
     {
-        $count = self::waiting()->count();
+        $count = RequestMemo::count('badge|'.self::class, fn (): int => self::waiting()->count());
 
         return $count > 0 ? (string) $count : null;
     }
@@ -136,7 +145,7 @@ class LetterResource extends Resource
             $person = auth()->user();
             app(Letters::class)->markPrinted($printable->pluck('id')->map(fn ($id) => (int) $id)->values()->all(), $person instanceof Person ? $person : null);
         }
-        // 91B: in the admin interface as over REST and MCP (15B) – the number of letters, no address.
+        // In the admin interface as over REST and MCP – the number of letters, no address.
         Audit::record('letters.pdf_downloaded', null, null, ['letters' => $letters->count(), 'part' => 1, 'channel' => 'admin']);
         $skipped = $letters->count() - $printable->count();
         if ($skipped > 0) {
@@ -196,13 +205,13 @@ class LetterResource extends Resource
         $file = $job->file;
         if ($job->status === 'done' && $file !== null) {
             self::skippedNotice($job); // marked as printed with the button next to the job (0.46.1), not by the download
-            // 91B (review before 0.65): done within the click and downloaded at once – logged like the download of the job later.
+            // Done within the click and downloaded at once – logged like the download of the job later.
             Audit::record($job->kind === 'labels' ? 'labels.pdf_downloaded' : 'letters.pdf_downloaded', null, null, ['job' => $job->id,
                 'pages' => $job->stats['pages'] ?? null, 'channel' => 'admin']);
 
             return Storage::disk('local')->download($file, PrintJobs::fileName($job), ['Content-Type' => 'application/pdf']);
         }
-        // Not persistent (review after 0.46.0): it stayed until closed and covered the bell it points to (phone and desktop);
+        // Not persistent: it stayed until closed and covered the bell it points to (phone and desktop);
         // the section "PDFs in the background" shows the same.
         Notification::make()->title(__('letters.jobs.started_'.$kind, ['count' => count($job->mail_ids), 'blocks' => $job->blocks]))
             ->body(__('letters.jobs.started_hint'))->info()->duration(10000)->send();
@@ -214,11 +223,11 @@ class LetterResource extends Resource
      * "Then mark them as printed" for a PDF made at once (up to 40 letters, a Livewire action: POST with its token). More
      * letters are made in the background and marked with the button next to their download (0.46.1) – the hint says so.
      */
-    public static function markToggle(?int $count = null): Toggle
+    public static function markToggle(?int $count = null): Checkbox
     {
-        return Toggle::make('mark')->label(__('letters.mark_after'))->default(true)
+        return Checkbox::make('mark')->label(__('letters.mark_after'))->default(true)
             ->visible(fn () => self::mayMark() && ($count === null || ! PrintJobs::inBackground($count)))
-            ->helperText(fn () => $count === null ? __('letters.jobs.mark_background', ['max' => Letters::$perPdf]) : null);
+            ->helperText(fn () => $count === null ? __('letters.jobs.mark_background', ['max' => Letters::perPdf()]) : null);
     }
 
     /** How many letters of a finished job had no address (they stay in the queue). */
@@ -231,7 +240,7 @@ class LetterResource extends Resource
     }
 
     /**
-     * The choice of the part when there are more than fit in one PDF (F10): "1–200", "201–400" …
+     * The choice of the part when there are more than fit in one PDF: "1–200", "201–400" …
      *
      * @return list<Field>
      */
@@ -239,7 +248,7 @@ class LetterResource extends Resource
     {
         $parts = Letters::parts($count, $per);
 
-        return count($parts) > 1 ? [Select::make('part')->label(__('letters.part'))->helperText(__('letters.part_hint', ['max' => $per ?? Letters::$perPdf]))
+        return count($parts) > 1 ? [Select::make('part')->label(__('letters.part'))->helperText(__('letters.part_hint', ['max' => $per ?? Letters::perPdf()]))
             ->options($parts)->default(1)->required()] : [];
     }
 
@@ -249,10 +258,10 @@ class LetterResource extends Resource
         return [...self::partField($count, $per),
             Select::make('layout')->label(__('letters.labels.sheet'))->options(Labels::options())->default('3x8')->required(),
             TextInput::make('start')->label(__('letters.labels.start'))->helperText(__('letters.labels.start_hint'))->integer()->minValue(1)->maxValue(24)->default(1),
-            // Review 0.36, B3: one label per address (labels of people only; a letter needs its own envelope).
-            ...($people ? [Toggle::make('merge')->label(__('letters.labels.merge'))->helperText(__('letters.labels.merge_hint'))->default(false)
+            // One label per address (labels of people only; a letter needs its own envelope).
+            ...($people ? [Checkbox::make('merge')->label(__('letters.labels.merge'))->helperText(Children::text('letters.labels.merge_hint'))->default(false)
                 ->hintAction(Action::make('merge_help')->label(__('letters.labels.merge_help'))->icon('heroicon-m-question-mark-circle')
-                    ->url(Docs::url('admin/letters').(app()->getLocale() === 'de' ? '#4-adressetiketten' : '#4-address-labels'), shouldOpenInNewTab: true))] : []),
+                    ->url(Docs::url('communication/letters').(app()->getLocale() === 'de' ? '#adressetiketten-drucken' : '#print-address-labels'), shouldOpenInNewTab: true))] : []),
         ];
     }
 
@@ -289,10 +298,10 @@ class LetterResource extends Resource
             Action::make('pdf')->label(__('letters.pdf_one'))->icon('heroicon-o-document-arrow-down')
                 ->action(fn (OutgoingMail $record) => self::download(collect([$record]), false)),
         ])->toolbarActions([
-            BulkAction::make('print')->label(__('letters.pdf'))->icon('heroicon-o-printer')
+            BulkAction::make('print')->label(__('letters.pdf'))->modalSubmitActionLabel(__('admin.do.pdf'))->icon('heroicon-o-printer')
                 ->schema([self::markToggle()])
                 ->action(fn (Collection $records, array $data, Component $livewire) => self::download(self::ordered($records), (bool) ($data['mark'] ?? false), $livewire)),
-            BulkAction::make('labels')->label(__('letters.labels.action'))->icon('heroicon-o-tag')->schema(self::labelFields())
+            BulkAction::make('labels')->label(__('letters.labels.action'))->modalSubmitActionLabel(__('admin.do.pdf'))->icon('heroicon-o-tag')->schema(self::labelFields())
                 ->action(fn (Collection $records, array $data, Component $livewire) => self::labels(self::ordered($records), $data, $livewire)),
             BulkAction::make('printed')->label(__('letters.mark'))->icon('heroicon-o-check')->visible(fn () => self::mayMark())->requiresConfirmation()
                 ->action(function (Collection $records) {

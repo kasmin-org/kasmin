@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 /**
- * Package 10: minisign signatures for the tests, made with ext-sodium at run time. Every key pair is created for one test
+ * Minisign signatures for the tests, made with ext-sodium at run time. Every key pair is created for one test
  * and lives only in memory – no secret key is ever written anywhere.
  */
 final class Minisign

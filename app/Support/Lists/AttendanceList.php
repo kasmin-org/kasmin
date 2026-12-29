@@ -3,16 +3,10 @@
 namespace App\Support\Lists;
 
 use App\Models\Event;
-use App\Models\EventRole;
-use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Group;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Models\PersonField;
-use App\Models\PersonFieldValue;
-use App\Support\Api\ApiContext;
-use App\Support\Auth\Permissions;
 use App\Support\Events\Organisers;
 use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
@@ -21,11 +15,11 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The attendance list of an event (V12): everybody who takes part, with a column to sign – as a PDF to print, and as
+ * The attendance list of an event: everybody who takes part, with a column to sign – as a PDF to print, and as
  * XLSX/CSV. The columns are chosen: details of the person (role, status, date of birth, age, gender, legal guardians,
- * phone, e-mail, address), custom fields the user may see (V8) and questions of the event – e.g. a proxy ("I authorise …
- * to vote for me"). Questions marked "Attendance list" in the form are columns by default. Confidential questions (health,
- * identity) are never on it: the list goes round the room. Optionally one part per group of people (e.g. the groups of
+ * phone, e-mail, address), custom fields the user may see and questions of the event – e.g. a proxy ("I authorise …
+ * to vote for me"); they are the columns of own lists (ListColumns). Confidential questions (health, identity) are never on
+ * it: the list goes round the room. Optionally one part per group of people (e.g. the groups of
  * a garden colony), with the members of the groups who are not registered, and empty rows for people who come unannounced.
  */
 final readonly class AttendanceList
@@ -46,14 +40,13 @@ final readonly class AttendanceList
     {
         $columns = [];
         foreach (self::STANDARD as $key) {
-            // The address is on the person page, not on the lists of an event: only with the area People for this event.
-            if ($key !== 'address' || self::mayPeople($event)) {
-                $columns[$key] = (string) __('calendar.attendance.columns.'.$key);
+            if (ListColumns::shown($key, $event)) {
+                $columns[$key] = ListColumns::label($key);
             }
         }
         foreach ($this->personFields->fields() as $field) {
             if (PersonFields::visibleNow($field, $event->id)) {
-                $columns['field:'.$field->id] = $field->name;
+                $columns[ListColumns::ownField($field)] = $field->name;
             }
         }
         foreach ($this->questions($event) as $key => $question) {
@@ -63,41 +56,22 @@ final readonly class AttendanceList
         return $columns;
     }
 
-    /** Whether whoever asks now may see the people of the event (People: view, also for the own events; via the API people:read). */
-    private static function mayPeople(Event $event): bool
-    {
-        if (ApiContext::token() !== null) {
-            return ApiContext::allows('people:read');
-        }
-        $user = auth()->user();
-
-        return ! $user instanceof Person || Permissions::allowsEvent($user, $event->id, 'view', 'people');
-    }
-
-    /** @return list<string> the role and the questions marked for the attendance list (e.g. the proxy) */
-    public function defaults(Event $event): array
-    {
-        $marked = array_keys(array_filter($this->questions($event), fn (FormField $f) => in_array('attendance', $f->list_use ?? [], true)));
-
-        return ['role', ...$marked];
-    }
-
     /**
-     * @param  array{columns?: list<string>|null, groups?: list<int>, members?: bool, blank?: int}  $options  columns null or [] = the defaults
+     * @param  array{columns?: list<string>|null, groups?: list<int>, members?: bool, blank?: int}  $options  columns null or [] = only the role
      */
     public function build(Event $event, ?string $role = null, array $options = []): AttendanceTable
     {
         $available = $this->columns($event);
-        $chosen = array_values(array_filter(array_unique($options['columns'] ?? []) ?: $this->defaults($event), fn (string $c) => isset($available[$c])));
+        $chosen = array_values(array_filter(array_unique($options['columns'] ?? []) ?: ['role'], fn (string $c) => isset($available[$c])));
         $groups = Group::query()->whereKey($options['groups'] ?? [])->orderBy('name')->get();
         $blank = max(0, min(self::MAX_BLANK, (int) ($options['blank'] ?? 0)));
         $participants = app(EventLists::class)->participants($event, $role);
         $headers = [(string) __('lists.no'), (string) __('lists.name'), ...array_map(fn (string $c) => $available[$c], $chosen), (string) __('calendar.attendance.signature')];
-        $cells = $this->cells($event, $chosen);
 
-        $sections = [];
+        /** @var list<array{title: string, registered: array<int, Participation>, others: list<Person>, blank: int}> $parts */
+        $parts = [];
         if ($groups->isEmpty()) {
-            $sections[] = ['title' => '', 'rows' => $this->rows($participants->all(), [], $cells, $blank)];
+            $parts[] = ['title' => '', 'registered' => $participants->all(), 'others' => [], 'blank' => $blank];
         } else {
             $day = $event->starts_at->toDateString();
             $members = DB::table('group_memberships')->whereIn('group_id', $groups->modelKeys())
@@ -109,13 +83,15 @@ final readonly class AttendanceList
                 $in = $participants->filter(fn (Participation $p) => in_array($p->person_id, $ids, true))->values()->all();
                 $others = ($options['members'] ?? false) ? $this->notRegistered($event, $ids) : [];
                 $placed = [...$placed, ...$ids];
-                $sections[] = ['title' => $group->name, 'rows' => $this->rows($in, $others, $cells, $blank)];
+                $parts[] = ['title' => $group->name, 'registered' => $in, 'others' => $others, 'blank' => $blank];
             }
             $rest = $participants->reject(fn (Participation $p) => in_array($p->person_id, $placed, true))->values()->all();
             if ($rest !== []) {
-                $sections[] = ['title' => (string) __('calendar.attendance.other'), 'rows' => $this->rows($rest, [], $cells, 0)];
+                $parts[] = ['title' => (string) __('calendar.attendance.other'), 'registered' => $rest, 'others' => [], 'blank' => 0];
             }
         }
+        $cells = $this->cells(new ListPeople($event, $participants, array_merge(...array_column($parts, 'others'))), $chosen);
+        $sections = array_map(fn (array $part): array => ['title' => $part['title'], 'rows' => $this->rows($part['registered'], $part['others'], $cells, $part['blank'])], $parts);
         $grouped = $groups->isNotEmpty();
         $flat = [];
         foreach ($sections as $section) {
@@ -128,7 +104,7 @@ final readonly class AttendanceList
     }
 
     /**
-     * The questions of the event that may be on the list: not confidential, not a list of entries, visible to the user.
+     * The questions of the event that may be on the list: not confidential, visible to the user.
      *
      * @return array<string, FormField>
      */
@@ -137,8 +113,8 @@ final readonly class AttendanceList
         $questions = [];
         foreach ($event->roles()->pluck('role_key')->unique() as $role) {
             foreach ($this->answers->form($event, (string) $role)->fields ?? [] as $field) {
-                if (! $field->isConfidential() && $field->type !== 'repeater' && EventLists::visibleQuestion($field, $event->id)) {
-                    $questions['question:'.$field->form_id.':'.$field->key] = $field;
+                if (! $field->isConfidential() && EventLists::visibleQuestion($field, $event->id)) {
+                    $questions[ListColumns::question($field)] = $field;
                 }
             }
         }
@@ -152,60 +128,25 @@ final readonly class AttendanceList
      * @param  list<string>  $chosen
      * @return list<\Closure(Person, Participation|null): string>
      */
-    private function cells(Event $event, array $chosen): array
+    private function cells(ListPeople $people, array $chosen): array
     {
+        $event = $people->event;
         $questions = $this->questions($event);
         $fields = $this->personFields->fields()->keyBy('id');
-        $points = fn (Person $p, string $type) => $p->contactPoints->where('type', $type)->sortByDesc('is_primary')->pluck('value')->implode(', ');
-        $values = [];
-        $stored = $all = $registered = null;
-        $fieldValue = function (Person $person, PersonField $field) use (&$values, &$stored, &$all, &$registered, $event): string {
-            // The stored values of everybody of the event at once, not one query per person (0.39.1).
-            $registered ??= Participation::query()->where('event_id', $event->id)->pluck('person_id')->map(fn ($id) => (int) $id)->flip();
-            $stored ??= PersonFieldValue::query()->whereIn('person_id', Participation::query()->where('event_id', $event->id)->select('person_id'))->applying()->orderBy('id')->get()->groupBy('person_id');
-            $all ??= $this->personFields->fields(true)->keyBy('id');
-            if (! isset($values[$person->id])) {
-                $rows = $registered->has($person->id) ? $stored->get($person->id, collect()) : PersonFieldValue::query()->where('person_id', $person->id)->applying()->orderBy('id')->get();
-                $values[$person->id] = $this->personFields->values($person, $rows, $all);
-            }
-
-            return PersonFields::display($field, $values[$person->id][$field->id] ?? null);
-        };
-        // Shared by the closures of all question columns: objects, as the arrow function below copies arrays.
-        /** @var \ArrayObject<string, Form|null> $forms */
-        $forms = new \ArrayObject;
-        /** @var \ArrayObject<int, array<string, mixed>> $answers */
-        $answers = new \ArrayObject;
 
         return array_map(fn (string $column) => match (true) {
-            $column === 'role' => fn (Person $p, ?Participation $r) => $r !== null ? EventRole::nameIn($event, $r->role_key) : '', // its name (V4)
-            $column === 'status' => fn (Person $p, ?Participation $r) => $r !== null ? (string) __('events.status.'.$r->status) : (string) __('calendar.attendance.not_registered'),
-            $column === 'birth_date' => fn (Person $p) => $p->birth_date?->isoFormat('L') ?? '',
-            $column === 'age' => fn (Person $p) => (string) ($p->ageAt($event->ageReferenceDate()) ?? ''),
-            $column === 'gender' => fn (Person $p) => ($g = (string) $p->getAttribute('gender')) !== '' ? (string) __('admin.genders.'.$g) : '',
-            $column === 'guardians' => fn (Person $p) => $p->guardians->map->fullName()->implode(', '),
-            $column === 'phone' => fn (Person $p) => $points($p, 'phone'),
-            $column === 'email' => fn (Person $p) => $points($p, 'email'),
-            $column === 'address' => fn (Person $p) => str_replace("\n", ', ', $p->addressLines()),
+            isset(ListColumns::fixed()[$column]) => fn (Person $p, ?Participation $r): string => ListColumns::text($column, $people, $p, $r),
             // For the participants with the rights for this event; for members of a group who are not registered (they are
             // no people of the event) only with the rights for everybody.
             str_starts_with($column, 'field:') => fn (Person $p, ?Participation $r) => ($f = $fields->get((int) substr($column, 6))) !== null && ($r !== null || PersonFields::visibleNow($f))
-                ? $fieldValue($p, $f) : '',
-            default => function (Person $p, ?Participation $r) use ($column, $questions, $event, $forms, $answers): string {
+                ? PersonFields::display($f, $people->value($f, $p)) : '',
+            default => function (Person $p, ?Participation $r) use ($column, $questions, $people): string {
                 $question = $questions[$column] ?? null;
-                if ($question === null || $r === null) {
+                if ($question === null || $r === null || $people->questions($r->role_key)?->id !== $question->form_id) {
                     return '';
                 }
-                $forms[$r->role_key] ??= $this->answers->form($event, $r->role_key);
-                $form = $forms[$r->role_key];
 
-                if ($form === null || $form->id !== $question->form_id) {
-                    return '';
-                }
-                // The answers of a registration once for all its question columns, not once per column (0.39.1).
-                $answers[$r->id] ??= $this->answers->values($r, $form);
-
-                return FormValue::text($question, $answers[$r->id][$question->key] ?? null) ?? '';
+                return FormValue::text($question, $people->answers($r)[$question->key] ?? null) ?? '';
             },
         }, $chosen);
     }

@@ -5,22 +5,27 @@ namespace App\Support\Proxy;
 use App\Models\Person;
 use App\Models\SystemNotification;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use App\Support\System\Docs;
 use App\Support\System\SystemNotifications;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpFoundation\IpUtils;
 
 /**
- * Whether the proxy setting fits the requests (02g). Not on every request: once a night the cron job compares the addresses
+ * Whether the proxy setting fits the requests. Not on every request: once a night the cron job compares the addresses
  * Kasmin recorded during the last day (sessions, audit log) with the list of Cloudflare, and the login of an administrator
  * checks the address of its own request.
  *
  *   requests from Cloudflare, setting not "Cloudflare"  → warning UNSET  (limits count per Cloudflare server)
- *   setting "Cloudflare", no request through it a day   → warning UNUSED (headers trusted needlessly)
+ *   setting "Cloudflare", during the last day
+ *     a request through Cloudflare                       → nothing (a request also directly: a quiet hint in the status)
+ *     no request at all                                  → nothing (Kasmin is used seldom)
+ *     no request through it, but requests directly       → warning DIRECT (the site no longer behind Cloudflare?)
  *   setting "Cloudflare", list missing or 3 days old     → warning STALE
  *
  * Each warning is a system notification (mailed once to the administrators) and a yellow notice on every page of the admin
@@ -30,7 +35,8 @@ final readonly class ProxyMonitor
 {
     public const string UNSET = 'proxy_cloudflare_unset';
 
-    public const string UNUSED = 'proxy_cloudflare_unused';
+    /** Cloudflare chosen, requests came directly during the last day, none through Cloudflare. */
+    public const string DIRECT = 'proxy_cloudflare_direct';
 
     public const string STALE = 'proxy_cloudflare_list';
 
@@ -56,20 +62,20 @@ final readonly class ProxyMonitor
     /** The section of the documentation (an anchor in both languages). */
     public static function docsUrl(?string $locale = null): string
     {
-        return Docs::url('admin/hosting', $locale).'#reverse-proxy';
+        return Docs::url('installation/technical/requirements', $locale).'#reverse-proxy';
     }
 
-    /** The page with a configuration of every kind of proxy (package 12c, 35A), linked below the choice in the settings. */
+    /** The page with a configuration of every kind of proxy, linked below the choice in the settings. */
     public static function configurationsUrl(?string $locale = null): string
     {
-        return Docs::url('admin/proxies', $locale);
+        return Docs::url('installation/technical/proxies', $locale);
     }
 
     /** Once a night (cron job): the three checks. */
     public function nightly(): void
     {
         $this->checkRecorded();
-        $this->checkUnused();
+        $this->checkDirect();
         $this->checkList();
     }
 
@@ -85,24 +91,57 @@ final readonly class ProxyMonitor
         $found === [] ? $this->notifications->resolve(self::UNSET) : $this->raiseUnset(count($found));
     }
 
-    /** Cloudflare chosen a day ago or longer, and no request or login through it during the last day. */
-    public function checkUnused(): void
+    /**
+     * Cloudflare chosen, and during the last day (since the setting was changed, if that is later) requests came
+     * directly from outside but none through Cloudflare – the site may no longer be behind Cloudflare. No request at all is no
+     * fault (Kasmin is used seldom), a request through Cloudflare settles it.
+     */
+    public function checkDirect(): void
     {
         if (! self::cloudflareChosen() || CloudflareIps::ranges() === []) {
-            $this->notifications->resolve(self::UNUSED);
+            $this->notifications->resolve(self::DIRECT);
 
             return;
         }
-        $changed = Settings::get(Proxy::CHANGED_AT);
-        if ($changed !== null && $changed !== '' && now()->subDay()->lt($changed)) {
-            return; // chosen less than a day ago
-        }
-        $seen = Proxy::cloudflareSeenAt();
-        if ($seen !== null && $seen->gt(now()->subDay())) {
-            $this->notifications->resolve(self::UNUSED);
+        $since = self::windowStart();
+        $through = Proxy::cloudflareSeenAt();
+        $direct = Proxy::directSeenAt();
+        if (($through !== null && $through->gte($since)) || $direct === null || $direct->lt($since)) {
+            $this->notifications->resolve(self::DIRECT);
         } else {
-            $this->raise(self::UNUSED, 'unused', []);
+            $this->raise(self::DIRECT, 'direct', []);
         }
+    }
+
+    /** The start of the day the checks look at: a day ago, or the last change of the setting when that is later. */
+    private static function windowStart(): Carbon
+    {
+        $since = now()->subDay();
+        $changed = Settings::get(Proxy::CHANGED_AT);
+        if (is_string($changed) && $changed !== '') {
+            $at = LocalTime::fromDatabase($changed);
+            if ($at !== null && $at->gt($since)) {
+                return $at;
+            }
+        }
+
+        return $since;
+    }
+
+    /**
+     * With Cloudflare chosen, during the last day requests came both through Cloudflare and directly – the server is
+     * reachable past Cloudflare. Only a quiet hint in the system status, no notification.
+     */
+    public static function reachablePastCloudflare(): bool
+    {
+        if (! self::cloudflareChosen()) {
+            return false;
+        }
+        $since = self::windowStart();
+        $through = Proxy::cloudflareSeenAt();
+        $direct = Proxy::directSeenAt();
+
+        return $through !== null && $through->gte($since) && $direct !== null && $direct->gte($since);
     }
 
     /** Cloudflare chosen, but its list is missing or older than CloudflareIps::STALE_DAYS days. */
@@ -130,7 +169,7 @@ final readonly class ProxyMonitor
         }
         if (self::cloudflareChosen()) {
             Settings::set(Proxy::SEEN_AT, now()->toIso8601String());
-            $this->notifications->resolve(self::UNUSED);
+            $this->notifications->resolve(self::DIRECT);
         } else {
             $this->raiseUnset(1);
         }
@@ -138,7 +177,7 @@ final readonly class ProxyMonitor
 
     /**
      * Whether a request came through Cloudflare: from one of its addresses (also without the setting), or – with the setting – from
-     * a proxy of KASMIN_TRUSTED_PROXIES behind it whose CF-Connecting-IP was used (Proxy::apply() decided that, review before
+     * a proxy of KASMIN_TRUSTED_PROXIES behind it whose CF-Connecting-IP was used (Proxy::apply() decided that, before
      * 0.52: a CF-Connecting-IP sent to that proxy past Cloudflare does not count).
      */
     public static function throughCloudflare(Request $request): bool
@@ -174,7 +213,7 @@ final readonly class ProxyMonitor
             }
             $this->notifications->resolve(self::UNSET);
         } else {
-            $this->notifications->resolve(self::UNUSED);
+            $this->notifications->resolve(self::DIRECT);
         }
         app(Proxy::class)->refresh();
         $this->checkList();
@@ -217,7 +256,25 @@ final readonly class ProxyMonitor
     /** @return Collection<int, SystemNotification> the warnings that are open now */
     public static function open(): Collection
     {
-        return SystemNotification::query()->whereIn('key', [self::UNSET, self::UNUSED, self::STALE])->whereNull('resolved_at')->orderBy('id')->get();
+        return SystemNotification::query()->whereIn('key', [self::UNSET, self::DIRECT, self::STALE])->whereNull('resolved_at')->orderBy('id')->get();
+    }
+
+    /**
+     * The warnings of the yellow band on the pages of the admin interface. On the dashboard without those the person
+     * sees there as a card (not dismissed) – the same message twice; on the other pages the band stays.
+     *
+     * @return Collection<int, SystemNotification>
+     */
+    public static function band(bool $dashboard): Collection
+    {
+        $open = self::open();
+        $person = auth()->user();
+        if (! $dashboard || ! $person instanceof Person || $open->isEmpty()) {
+            return $open;
+        }
+        $cards = app(SystemNotifications::class)->openFor($person)->pluck('id');
+
+        return $open->reject(fn (SystemNotification $warning) => $cards->contains($warning->id))->values();
     }
 
     private function raiseUnset(int $count): void
@@ -230,8 +287,7 @@ final readonly class ProxyMonitor
     {
         $this->notifications->raise($key, 'warning',
             ['de' => (string) __('proxy.warning.'.$text.'_title', $replace, 'de'), 'en' => (string) __('proxy.warning.'.$text.'_title', $replace, 'en')],
-            ['de' => (string) __('proxy.warning.'.$text, $replace, 'de'), 'en' => (string) __('proxy.warning.'.$text, $replace, 'en')],
-            self::settingsUrl());
+            ['de' => (string) __('proxy.warning.'.$text, $replace, 'de'), 'en' => (string) __('proxy.warning.'.$text, $replace, 'en')]);
     }
 
     /**
@@ -274,8 +330,14 @@ final readonly class ProxyMonitor
             $parts[] = __('proxy.status.env_invalid', ['entries' => implode(', ', $env['invalid'])]);
         }
         $checks = [['key' => 'proxy', 'label' => __('proxy.status.label'), 'status' => $status, 'detail' => implode(' ', $parts), 'url' => self::docsUrl()]];
+        // Through Cloudflare and directly during the last day – a quiet hint, no notification.
+        if ($type === 'cloudflare' && self::reachablePastCloudflare()) {
+            $checks[] = ['key' => 'proxy_past_cloudflare', 'label' => __('proxy.status.past_cloudflare_label'), 'status' => 'info',
+                'detail' => __('proxy.status.past_cloudflare', ['time' => Proxy::directSeenAt()?->diffForHumans() ?? '–']), 'url' => self::docsUrl()];
+        }
         foreach (self::open() as $warning) {
-            $checks[] = ['key' => 'proxy_warning', 'label' => $warning->text('title'), 'status' => 'warning', 'detail' => $warning->text('message'), 'url' => self::settingsUrl()];
+            $checks[] = ['key' => 'proxy_warning', 'label' => $warning->text('title'), 'status' => 'warning', 'detail' => $warning->text('message'), 'url' => self::docsUrl(),
+                'page' => ['url' => self::settingsUrl(), 'label' => __('proxy.warning_link')]];
         }
 
         return $checks;

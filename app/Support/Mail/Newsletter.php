@@ -7,12 +7,13 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Support\Audit\Audit;
 use App\Support\Settings;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The newsletter (R26, formerly "stay informed"). Switched on and off for the whole installation; switched on, a public form
+ * The newsletter (formerly "stay informed"). Switched on and off for the whole installation; switched on, a public form
  * of the kind newsletter is the sign-up for it (double opt-in by the link in the mail, as for every public form). Every
  * person – also members and participants – subscribes and unsubscribes: in the portal profile, on the person page, and by the
  * link in every newsletter mail. Who is subscribed is the latest newsletter consent of the person (granted or not); a mailing
@@ -23,6 +24,9 @@ final class Newsletter
     public const string ENABLED = 'newsletter_enabled';
 
     public const string FORM = 'newsletter_form_id';
+
+    /** By what limit() narrows people down; a rule of a group knows the first and the last (and "not"). */
+    public const array STATES = ['subscribed', 'not', 'only'];
 
     public static function enabled(): bool
     {
@@ -96,13 +100,59 @@ final class Newsletter
     }
 
     /**
+     * Narrows people down by the newsletter: subscribed, not, or "only" – subscribed and nothing else: never a member, never
+     * registered for an event, no role and no family. These are people from outside who only want to read the newsletter.
+     *
+     * @param  Builder<Person>  $people
+     * @return Builder<Person>
+     */
+    public static function limit(Builder $people, string $state): Builder
+    {
+        $latest = DB::table('consents')->selectRaw('max(id)')->where('kind', 'newsletter')->groupBy('person_id');
+        $subscribed = DB::table('consents')->select('person_id')->where('granted', true)->whereIn('id', $latest);
+
+        return match ($state) {
+            'subscribed' => $people->whereIn($people->qualifyColumn('id'), $subscribed),
+            'not' => $people->whereNotIn($people->qualifyColumn('id'), $subscribed),
+            'only' => $people->whereIn($people->qualifyColumn('id'), $subscribed)
+                ->whereDoesntHave('memberships')->whereDoesntHave('participations')->whereDoesntHave('guardians')->whereDoesntHave('wards')
+                ->whereDoesntHave('roleAssignments'),
+            default => $people,
+        };
+    }
+
+    /**
+     * The ids of the people limit() leaves, of everybody or among some.
+     *
+     * @param  int|list<int>|null  $among
+     * @return list<int>
+     */
+    public static function ids(string $state, int|array|null $among = null): array
+    {
+        $people = self::limit(Person::query(), $state)->when($among !== null, fn (Builder $query) => $query->whereKey((array) $among));
+
+        return array_values($people->toBase()->pluck('people.id')->map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0)->all());
+    }
+
+    /**
+     * Everybody but the people who only get the newsletter.
+     *
+     * @param  Builder<Person>  $people
+     * @return Builder<Person>
+     */
+    public static function without(Builder $people): Builder
+    {
+        return $people->whereNot(fn (Builder $query) => self::limit($query, 'only'));
+    }
+
+    /**
      * Ids of the people subscribed today (latest newsletter consent granted), not anonymised.
      *
      * @return list<int>
      */
     public static function subscribers(): array
     {
-        $latest = DB::table('consents')->selectRaw('max(id) as id')->where('kind', 'newsletter')->whereNull('subject_id')->groupBy('person_id');
+        $latest = DB::table('consents')->selectRaw('max(id) as id')->where('kind', 'newsletter')->groupBy('person_id');
 
         return array_values(Consent::query()->whereIn('id', $latest)->where('granted', true)
             ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->orderBy('person_id')->pluck('person_id')->map(fn ($id) => (int) $id)->all());

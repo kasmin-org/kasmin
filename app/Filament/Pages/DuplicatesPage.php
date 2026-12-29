@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Support\InArea;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
+use App\Support\People\Children;
 use App\Support\People\Duplicates;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -15,7 +16,7 @@ use Filament\Support\Icons\Heroicon;
 use RuntimeException;
 
 /**
- * Probable duplicates: merge with a choice per field, or mark as different people (PE10, AD23).
+ * Probable duplicates: merge with a choice per field, or mark as different people.
  */
 class DuplicatesPage extends Page
 {
@@ -58,7 +59,7 @@ class DuplicatesPage extends Page
 
     public function mergeAction(): Action
     {
-        return Action::make('merge')->label(__('people.merge'))->size('sm')->modalDescription(__('people.merge_hint').' '.__('people.merge_login_hint'))
+        return Action::make('merge')->label(__('people.merge'))->size('sm')->modalDescription(Children::text('people.merge_hint').' '.__('people.merge_contacts_hint'))
             ->schema(function (array $arguments) {
                 $first = $this->person($arguments, 'first');
                 $second = $this->person($arguments, 'second');
@@ -66,7 +67,12 @@ class DuplicatesPage extends Page
                     ->options(['first' => $first->fullName().' (#'.$first->id.')', 'second' => $second->fullName().' (#'.$second->id.')'])];
                 foreach (Duplicates::FIELDS as $field) {
                     [$a, $b] = [$this->text($first, $field), $this->text($second, $field)];
-                    if ($a !== $b) {
+                    if ($a !== $b && $field === 'email') {
+                        // The address is the login. Nothing is chosen in advance – the default of the other fields would take
+                        // the address of the other record whenever the first has none or the second is kept, and a sign-up with
+                        // the name of the person would become its login. Without a choice the kept person keeps its own.
+                        $fields[] = Radio::make('field_email')->label(__('admin.person.email'))->helperText(__('people.merge_email_hint'))->options(['first' => $a, 'second' => $b]);
+                    } elseif ($a !== $b) {
                         $fields[] = Radio::make('field_'.$field)->label(__('admin.person.'.$field))->required()->default($a === '–' ? 'second' : 'first')->options(['first' => $a, 'second' => $b]);
                     }
                 }

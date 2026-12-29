@@ -21,6 +21,7 @@ use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -38,15 +39,15 @@ class EventTemplatesTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open',
-            'registration_closes_at' => '2027-06-01 23:59', 'answers_until' => '2027-07-01', 'cancellation_text' => ['en' => 'Conditions'], 'reminder_days_before' => [3, 14]]);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 2, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]);
+            'registration_closes_at' => '2027-06-01 23:59', 'answers_until' => '2027-07-01', 'cancellation_text' => 'Conditions']);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 2, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]);
         $this->event->prices()->create(['role_key' => 'child', 'until_date' => '2027-02-01', 'price_cents' => 39000]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit', 'de' => 'Anzahlung'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_date' => '2027-04-01', 'sort' => 1]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_date' => '2027-04-01', 'sort' => 1]);
     }
 
     private function actAs(string $role): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
         $user = self::loginAddress($person->id, $role.'@example.org');
         $this->actingAs($user);
@@ -64,7 +65,6 @@ class EventTemplatesTest extends TestCase
         $this->assertSame('2028-03-30', $copy->installments()->sole()->due_date?->toDateString());
         $this->assertSame('2028-01-31', $copy->prices()->sole()->until_date?->toDateString());
         $this->assertSame('Conditions', $copy->cancellation_text);
-        $this->assertSame([3, 14], $copy->reminder_days_before);
         $this->assertSame('Deposit', $copy->installments()->sole()->label);
         $this->assertSame('draft', $copy->status);
         $this->assertNotSame($this->event->public_id, $copy->public_id);
@@ -73,7 +73,7 @@ class EventTemplatesTest extends TestCase
 
     public function test_templates_are_never_events(): void
     {
-        $this->assertSame(3, EventTemplate::query()->count(), 'default types');
+        $this->assertSame(5, EventTemplate::query()->count(), 'the ones of a club, of children and of a camp (N11, S20)');
         $this->assertSame(1, Event::query()->count());
         $template = EventTemplate::query()->where('title', 'like', 'Camp%')->sole();
         $this->assertSame(3, $template->roles()->count());
@@ -83,7 +83,7 @@ class EventTemplatesTest extends TestCase
         $this->assertFalse($event->refresh()->is_template);
         $this->assertSame(3, $event->roles()->count());
         app(Defaults::class)->install('en');
-        $this->assertSame(3, EventTemplate::query()->count(), 'installed once');
+        $this->assertSame(5, EventTemplate::query()->count(), 'installed once');
     }
 
     public function test_admin_interface_copy_template_and_create(): void
@@ -96,14 +96,14 @@ class EventTemplatesTest extends TestCase
         $this->assertSame('2029-07-30', Event::query()->where('title', 'New camp')->sole()->starts_at->toDateString());
         Livewire::test(EditEventTemplate::class, ['record' => $template->id])->assertOk()->fillForm(['title' => 'Our camp 2'])->call('save')->assertHasNoFormErrors();
         $this->assertSame(1, $template->refresh()->roles()->count());
-        Livewire::test(CreateEventTemplate::class)->fillForm(['title' => 'Day trip', 'status' => 'draft', 'starts_at' => '2027-05-01 09:00', 'ends_at' => '2027-05-01 18:00', 'sibling_mode' => 'none', 'sibling_order' => 'oldest', 'roles' => [['name' => 'Child', 'kind' => 'participant', 'role_key' => 'child', 'registered_by' => 'guardian']]])
+        Livewire::test(CreateEventTemplate::class)->fillForm(['title' => 'Day trip', 'status' => 'draft', 'starts_at' => '2027-05-01 09:00', 'ends_at' => '2027-05-01 18:00', 'sibling_mode' => 'none', 'roles' => [['name' => 'Child', 'kind' => 'participant', 'role_key' => 'child', 'registered_by' => 'guardian']]])
             ->call('create')->assertHasNoFormErrors();
         $this->assertSame(1, EventTemplate::query()->where('title', 'Day trip')->sole()->roles()->count());
     }
 
     public function test_status_changes_by_date_once(): void
     {
-        $this->event->forceFill(['status' => 'draft', 'announce_at' => '2027-03-02 08:00', 'registration_opens_at' => '2027-03-03 08:00'])->save();
+        $this->event->forceFill(['status' => 'announced', 'registration_opens_at' => '2027-03-03 08:00'])->save();
         $status = app(EventStatus::class);
         $step = function (string $time) use ($status): string {
             $this->travelTo(Carbon::parse($time));
@@ -111,25 +111,25 @@ class EventTemplatesTest extends TestCase
 
             return (string) Event::query()->findOrFail($this->event->id)->status;
         };
-        $this->assertSame('draft', $step('2027-03-02 07:59'));
-        $this->assertSame('announced', $step('2027-03-02 08:00'));
+        $this->assertSame('announced', $step('2027-03-02 08:00'), 'announced by hand; nothing announces it by date');
+        $this->assertFalse(Schema::hasColumn('events', 'announce_at'));
         $this->assertSame('open', $step('2027-03-03 08:01'));
         $this->assertSame('closed', $step('2027-06-02 00:00'));
         $this->event->refresh()->update(['status' => 'open']); // by hand
         $this->assertSame('open', $step('2027-06-02 00:05'));
         $this->assertSame('running', $step('2027-08-01 09:00'));
         $this->assertSame('finished', $step('2027-08-08 16:01'));
-        $this->assertSame(5, AuditEvent::query()->where('action', 'event.status_by_date')->count());
+        $this->assertSame(4, AuditEvent::query()->where('action', 'event.status_by_date')->count());
     }
 
     public function test_public_page_and_headers(): void
     {
         $url = '/events/'.$this->event->public_id;
         $this->get($url)->assertNotFound();
-        $this->event->update(['public_page' => true, 'map_url' => 'https://example.org/map']);
+        $this->event->update(['public_page' => true]);
         $this->get($url)->assertOk()->assertSee('Camp 2027')->assertSee('Places left: 2')->assertHeader('X-Frame-Options', 'SAMEORIGIN');
         $this->assertStringEndsWith("; frame-ancestors 'self'", (string) $this->get($url)->headers->get('Content-Security-Policy'));
-        // 02e: in embed mode any website may show the page – no list of websites to set up any more.
+        // In embed mode any website may show the page – no list of websites to set up any more.
         $embedded = $this->get($url.'?embed=1')->assertOk()->assertHeaderMissing('X-Frame-Options');
         $this->assertStringEndsWith('; frame-ancestors *', (string) $embedded->headers->get('Content-Security-Policy'));
         foreach (['/login?embed=1', '/admin?embed=1', '/portal?embed=1', $url] as $other) {
@@ -142,8 +142,8 @@ class EventTemplatesTest extends TestCase
     public function test_embedded_form_works_without_cookies_and_shows_errors(): void
     {
         Mail::fake();
-        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true]);
         $this->post('/f/news?embed=1', ['first_name' => '', 'locale' => 'en'])->assertOk()->assertSee('first name')->assertDontSee('Thank you');
         $this->assertSame(0, PublicSubmission::query()->count());
         $this->post('/f/news?embed=1', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1'])->assertOk()->assertSee('Thank you');

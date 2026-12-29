@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\CostCenters\Pages;
 
 use App\Filament\Resources\CostCenters\CostCenterResource;
-use App\Models\Period;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRecords;
 
@@ -13,7 +12,6 @@ class ManageCostCenters extends ManageRecords
 
     protected function getHeaderActions(): array
     {
-        // A new cost centre is active in all open periods.
-        return [CreateAction::make()->after(fn ($record) => $record->periods()->syncWithoutDetaching(Period::query()->where('status', 'open')->pluck('id')->all()))];
+        return [CreateAction::make()];
     }
 }

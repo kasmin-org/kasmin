@@ -15,6 +15,7 @@ use App\Models\PublicSubmission;
 use App\Models\Role;
 use App\Support\Install\Defaults;
 use App\Support\People\Children;
+use App\Support\People\CoreFields;
 use App\Support\People\EventMemberships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,11 +29,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * B1 (0.44): every public form has a minimum age – new forms the age at which guardianships end (18 by default). Who is
+ * Every public form has a minimum age – new forms the age at which guardianships end (18 by default). Who is
  * younger is not taken: "Please let your legal guardian register you", with a link to the login of the portal. Forms
  * without a date of birth (newsletter, sign-up) ask for a tick "I am at least … years old". The way of 0.37 (minors name a
- * legal guardian, who confirms by mail) is gone. V9: the address of the form becomes the address of the person.
- * The example of docs/admin/registration.md: Mia (12) and Alex (36) send the form of the vision quest.
+ * legal guardian, who confirms by mail) is gone. The address of the form becomes the address of the person.
+ * The example of docs/events/registration.md: Mia (12) and Alex (36) send the form of the vision quest.
  */
 class PublicFormMinimumAgeTest extends TestCase
 {
@@ -49,13 +50,13 @@ class PublicFormMinimumAgeTest extends TestCase
         Mail::fake();
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->event = Event::query()->create(['title' => 'Vision quest', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-04 16:00', 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'guest', 'capacity' => 20, 'min_age' => 10, 'registered_by' => 'self']);
+        $this->event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 20, 'min_age' => 10, 'registered_by' => 'self']);
     }
 
     /** @param  array<string, mixed>  $more */
     private function form(string $address = 'no', array $more = []): PublicForm
     {
-        return PublicForm::query()->create(['slug' => 'quest', 'kind' => 'event', 'event_id' => $this->event->id, 'role_key' => 'guest', 'title' => ['en' => 'Vision quest'],
+        return PublicForm::query()->create(['slug' => 'quest', 'kind' => 'event', 'event_id' => $this->event->id, 'role_key' => 'guest', 'title' => 'Vision quest',
             'active' => true, 'ask_address' => $address] + $more);
     }
 
@@ -110,7 +111,7 @@ class PublicFormMinimumAgeTest extends TestCase
 
     public function test_without_children_and_legal_guardians_nobody_is_sent_to_a_legal_guardian(): void
     {
-        // Review after 0.44: a club without children (switch off) has no legal guardians who could register anybody in the
+        // A club without children (switch off) has no legal guardians who could register anybody in the
         // portal; the form said "Children are registered by their legal guardian in the portal" and sent a 16-year-old there.
         Children::set(false, 'test');
         $this->form();
@@ -120,7 +121,7 @@ class PublicFormMinimumAgeTest extends TestCase
         Settings::set('newsletter_enabled', '1');
         PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true, 'min_age' => 16]);
         $this->from('/f/news')->post('/f/news', ['first_name' => 'Mia', 'last_name' => 'Lee', 'email' => 'mia@example.org', 'locale' => 'en', 'privacy' => '1'])
-            ->assertSessionHasErrors(['age_confirmed' => 'This form is for people aged 16 or older.']);
+            ->assertSessionHasErrors(['age_confirmed' => 'Please confirm that you are at least 16 years old.']);
     }
 
     public function test_the_minimum_age_is_chosen_per_form_and_0_takes_everybody(): void
@@ -160,7 +161,7 @@ class PublicFormMinimumAgeTest extends TestCase
     {
         $this->form(more: ['min_age' => 16]);
         $mia = Person::factory()->create(['first_name' => 'Mia', 'last_name' => 'Lee', 'birth_date' => '2014-05-05']);
-        $mia->contactPoints()->create(['type' => 'email', 'value' => 'mia@example.org', 'purposes' => ['login'], 'is_primary' => true, 'verified_at' => now()]);
+        $mia->contactPoints()->create(['type' => 'email', 'value' => 'mia@example.org', 'verified_at' => now()]);
         $this->submit(['birth_date' => '1990-05-05'])->assertSessionHasNoErrors(); // the page cannot know her
         $this->confirmSubmission();
 
@@ -178,12 +179,15 @@ class PublicFormMinimumAgeTest extends TestCase
         PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true, 'min_age' => 16]);
         $this->get('/f/news')->assertOk()->assertSee('I am at least 16 years old.')->assertSeeHtml('name="age_confirmed"')->assertDontSeeHtml('name="birth_date"');
         $mail = ['first_name' => 'Mia', 'last_name' => 'Lee', 'email' => 'mia@example.org', 'locale' => 'en', 'privacy' => '1'];
-        $this->from('/f/news')->post('/f/news', $mail)->assertSessionHasErrors(['age_confirmed' => 'This form is for people aged 16 or older. Please let your legal guardian register you.']);
+        // A tick left empty asks to confirm – it does not assume a child (that text comes only with a date of birth).
+        $this->from('/f/news')->post('/f/news', $mail)->assertSessionHasErrors(['age_confirmed' => 'Please confirm that you are at least 16 years old.']);
+        $this->followingRedirects()->from('/f/news')->post('/f/news', $mail)->assertDontSee('Please let your legal guardian register you')
+            ->assertDontSee('To the login of the portal')->assertSeeHtml('id="age_confirmed-error"');
         $this->from('/f/news')->post('/f/news', $mail + ['age_confirmed' => '1'])->assertSessionHasNoErrors();
         PublicForm::query()->where('slug', 'news')->update(['min_age' => 0]);
         $this->get('/f/news')->assertOk()->assertDontSeeHtml('name="age_confirmed"');
 
-        // The sign-up form (B16): the same tick.
+        // The sign-up form: the same tick.
         $signup = PublicForm::query()->where('kind', 'signup')->sole();
         $signup->update(['active' => true]);
         $this->assertSame(18, $signup->min_age);
@@ -211,11 +215,31 @@ class PublicFormMinimumAgeTest extends TestCase
         $this->assertFalse($form->refresh()->asksAddress());
     }
 
+    /** The form names the fixed fields by their own names and leaves out those hidden in the portal. */
+    public function test_the_form_follows_the_names_and_the_hiding_of_the_fixed_fields(): void
+    {
+        $form = $this->form('required');
+        CoreFields::update('first_name', ['name' => 'Given name']);
+        CoreFields::update('mobile', ['portal' => 'hidden']);
+        CoreFields::update('country', ['portal' => 'hidden']);
+        $this->get('/f/quest')->assertOk()->assertSee('Given name')->assertDontSeeHtml('name="phone"')->assertSeeHtml('name="street"')->assertDontSeeHtml('name="country"');
+        $this->getJson('/api/v1/public/forms/quest')->assertOk()->assertJsonPath('data.asks_phone', false)->assertJsonPath('data.asks_country', false)->assertJsonPath('data.ask_address', 'required');
+
+        CoreFields::update('address', ['portal' => 'hidden']);
+        CoreFields::update('birth_date', ['portal' => 'hidden']);
+        $this->assertFalse($form->refresh()->asksAddress());
+        $this->get('/f/quest')->assertOk()->assertDontSeeHtml('name="street"')->assertDontSeeHtml('name="birth_date"')->assertSeeHtml('name="age_confirmed"');
+        $this->submit(['first_name' => 'Alex', 'email' => 'alex@example.org', 'age_confirmed' => '1', 'phone' => '+43 664 1234567', 'country' => 'de'])->assertSessionHasNoErrors();
+        $this->confirmSubmission();
+        $alex = Person::query()->where('first_name', 'Alex')->sole();
+        $this->assertSame([null, null, null], [$alex->birth_date, $alex->mobile, $alex->country], 'what is not asked is not taken');
+    }
+
     public function test_the_consent_to_a_membership_for_the_duration_comes_with_the_address(): void
     {
-        // A role that makes non-members members for the duration of the event (V3), in a form with the address (V9).
-        $type = MembershipType::query()->create(['name' => 'Quest member', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 500]);
-        $this->event->roles()->update(['event_membership_type_id' => $type->id]);
+        // A role that makes non-members members for the duration of the event, in a form with the address.
+        $type = MembershipType::query()->create(['name' => 'Quest member', 'pays_fee' => true, 'fee_cents' => 500]);
+        $this->event->roles()->update(['event_membership_type_id' => $type->id, 'event_membership_fee_cents' => 500]);
         $this->form('required', ['min_age' => 10]);
         $this->get('/f/quest')->assertOk()->assertSeeHtml('name="membership_consent"')->assertSeeHtml('name="street"');
         $address = ['street' => 'Garden lane 4', 'postal_code' => '1234', 'city' => 'Hilltown'];
@@ -232,10 +256,10 @@ class PublicFormMinimumAgeTest extends TestCase
 
     public function test_the_admin_interface_and_the_api_show_the_minimum_age(): void
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($person->id, 'admin@example.org');
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         Livewire::test(ListPublicForms::class)->callAction('create', ['kind' => 'event', 'slug' => 'camp', 'title' => 'Camp', 'event_id' => $this->event->id, 'role_key' => 'guest',
             'ask_address' => 'required', 'min_age' => 14, 'active' => true])->assertHasNoActionErrors();
         $this->assertSame(['required', 14], [PublicForm::query()->where('slug', 'camp')->value('ask_address'), (int) PublicForm::query()->where('slug', 'camp')->value('min_age')]);

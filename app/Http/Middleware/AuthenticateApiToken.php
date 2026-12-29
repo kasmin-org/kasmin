@@ -5,16 +5,18 @@ namespace App\Http\Middleware;
 use App\Models\ApiToken;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\Mail\HeldMails;
 use App\Support\Settings;
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Bearer token authentication for the REST API and the MCP endpoint (X03, X04). The request acts on behalf of the
- * token's person (an administrator who may log in), limited to the token's scopes. MCP needs a token marked for MCP and the AI setting not "none" (MI12).
- * A token for AI assistants follows the AI setting on both ways (parity, Q41): while it is "none" the token is refused via REST as well.
+ * Bearer token authentication for the REST API and the MCP endpoint. The request acts on behalf of the
+ * token's person (an administrator who may log in), limited to the token's scopes. MCP needs a token marked for MCP and the AI setting not "none".
+ * A token for AI assistants follows the AI setting on both ways (parity): while it is "none" the token is refused via REST as well.
  */
 class AuthenticateApiToken
 {
@@ -45,9 +47,20 @@ class AuthenticateApiToken
         }
 
         try {
-            return $next($request);
+            return self::withHeldMails($next($request));
         } finally {
             ApiContext::set(...$previous);
         }
+    }
+
+    /** Says in the answer that mails wait for an approval: whoever asked must not believe that they are sent. */
+    private static function withHeldMails(mixed $response): mixed
+    {
+        $held = HeldMails::take();
+        if ($held > 0 && $response instanceof JsonResponse && is_array($data = $response->getData(true)) && ! array_is_list($data)) {
+            $response->setData($data + ['mails_held' => $held, 'mails_held_note' => trans_choice('mail.held.api', $held, ['count' => $held], 'en')]);
+        }
+
+        return $response;
     }
 }

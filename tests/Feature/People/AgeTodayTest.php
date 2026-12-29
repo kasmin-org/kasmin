@@ -17,7 +17,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package 12b: next to the birth date of the master data the age as of today – in the administration, the portal and the
+ * Next to the birth date of the master data the age as of today – in the administration, the portal and the
  * public forms; at once by a small script, without JavaScript once the page comes back from the server. A date in the
  * future gets a hint instead of an age.
  */
@@ -52,10 +52,10 @@ class AgeTodayTest extends TestCase
     public function test_the_public_form_shows_the_age_and_after_sending_without_javascript(): void
     {
         $event = Event::query()->create(['title' => 'Alumni', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-03 16:00', 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'staff', 'capacity' => 10, 'registered_by' => 'self']);
-        PublicForm::query()->create(['slug' => 'event', 'kind' => 'event', 'event_id' => $event->id, 'role_key' => 'staff', 'title' => ['en' => 'Alumni', 'de' => 'x'], 'active' => true]);
+        $event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => 10, 'registered_by' => 'self']);
+        PublicForm::query()->create(['slug' => 'event', 'kind' => 'event', 'event_id' => $event->id, 'role_key' => 'staff', 'title' => 'Alumni', 'active' => true]);
 
-        $this->get('/f/event')->assertOk()->assertSeeHtml('data-age-today')->assertSeeHtml('aria-describedby="birth_date-age"')->assertSeeHtml('data-texts=');
+        $this->get('/f/event')->assertOk()->assertSeeHtml('data-age-today')->assertSeeHtml('aria-describedby="birth_date-age birth_date-error"')->assertSeeHtml('data-texts=');
         // Sent with a mistake: the page comes back with the date and its age (no JavaScript needed).
         $this->from('/f/event')->post('/f/event', ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'birth_date' => '1990-05-05', 'locale' => 'en'])
             ->assertRedirect('/f/event')->assertSessionHasErrors('privacy');
@@ -64,8 +64,8 @@ class AgeTodayTest extends TestCase
 
     public function test_the_portal_shows_the_age_for_a_new_child_and_on_the_page_of_the_child(): void
     {
-        $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en', 'birth_date' => '1985-01-01']);
-        $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => '2016-05-01', 'locale' => 'en']);
+        $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
+        $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => '2016-05-01']);
         app(Guardianships::class)->add($child, $guardian, 'test');
         $login = self::loginAddress($guardian->id, 'alex@example.org');
 
@@ -77,7 +77,7 @@ class AgeTodayTest extends TestCase
     {
         $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(self::loginAddress($admin->id, 'admin@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($admin->id, 'admin@example.org'));
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => '2016-05-01']);
 
         Livewire::test(EditPerson::class, ['record' => $kim->getRouteKey()])->assertOk()

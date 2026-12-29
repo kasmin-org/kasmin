@@ -3,10 +3,13 @@
 namespace App\Filament\Resources\EventTemplates\Pages;
 
 use App\Filament\Resources\EventTemplates\EventTemplateResource;
+use App\Filament\Support\NamedCreateButton;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateEventTemplate extends CreateRecord
 {
+    use NamedCreateButton;
+
     protected static string $resource = EventTemplateResource::class;
 
     /**

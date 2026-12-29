@@ -2,6 +2,7 @@
 
 namespace App\Support\System;
 
+use App\Support\Proxy\Proxy;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
 use Illuminate\Http\Client\Response;
@@ -11,7 +12,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Protection when the domain points to the folder of Kasmin instead of its folder public/ (P02, 0.46.2) – since 02f the normal
+ * Protection when the domain points to the folder of Kasmin instead of its folder public/ (0.46.2) – the normal
  * way on web hosting (the set-up script unpacks Kasmin into the folder of the domain), and some hosters cannot choose a
  * subfolder anyway. Without it .env (key and database password), the logs, the backups and the uploads in storage/ would be
  * delivered by the web server.
@@ -32,7 +33,7 @@ class WebProtection
 
     /** The .htaccess of the folder of Kasmin (the same as the file .htaccess of the package). */
     public const ROOT = <<<'HTACCESS'
-        # Kasmin: the domain points to this folder (docs/admin/installation.md). Every request is passed to public/ inside –
+        # Kasmin: the domain points to this folder (docs/installation/overview.md). Every request is passed to public/ inside –
         # no address contains "/public", nothing else is delivered – and hidden files such as .env are refused. Without
         # mod_rewrite everything is refused (Apache 2.4 and 2.2). Pointing the domain to public/ itself works as well.
         # kasmin-managed: an update replaces this file as long as this line is in it.
@@ -62,7 +63,7 @@ class WebProtection
      */
     public const DENY = <<<'HTACCESS'
         # Kasmin: the web server delivers nothing from this folder – a second line of defence when the domain points to the
-        # folder of Kasmin instead of its folder public/. See docs/admin/hosting.md.
+        # folder of Kasmin instead of its folder public/. See docs/installation/overview.md.
         # kasmin-managed: Kasmin replaces this file with a newer version as long as this line is in it.
         <IfModule mod_rewrite.c>
             RewriteEngine On
@@ -77,9 +78,6 @@ class WebProtection
         </IfModule>
 
         HTACCESS;
-
-    /** The first line of the deny files of 0.46.2, which had no MARKER: they are replaced as well. */
-    private const string DENY_0462 = '# Kasmin (0.46.2): the web server delivers nothing from this folder';
 
     private const string CACHE_KEY = 'kasmin.web_protection';
 
@@ -107,7 +105,7 @@ class WebProtection
         return $written;
     }
 
-    /** Missing, or written by Kasmin and not $content (MARKER, or a deny file of 0.46.2). */
+    /** Missing, or written by Kasmin (MARKER) and not $content. */
     private static function outdated(string $file, string $content): bool
     {
         if (! is_file($file)) {
@@ -115,7 +113,7 @@ class WebProtection
         }
         $now = @file_get_contents($file);
 
-        return is_string($now) && $now !== $content && (str_contains($now, self::MARKER) || str_starts_with($now, self::DENY_0462));
+        return is_string($now) && $now !== $content && str_contains($now, self::MARKER);
     }
 
     /**
@@ -203,7 +201,7 @@ class WebProtection
     {
         $host = self::site((string) parse_url($url, PHP_URL_HOST));
         for ($redirects = 0; ; $redirects++) {
-            $response = Http::connectTimeout(3)->timeout(5)->withoutRedirecting()->withHeaders(['User-Agent' => 'kasmin-self-check'])->get($url);
+            $response = Http::connectTimeout(3)->timeout(5)->withoutRedirecting()->withHeaders(['User-Agent' => Proxy::SELF_CHECK])->get($url);
             $location = trim((string) $response->header('Location'));
             if (! $response->redirect() || $location === '' || $redirects >= 3) {
                 return $response;

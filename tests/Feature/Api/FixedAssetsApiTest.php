@@ -12,12 +12,14 @@ use App\Support\Accounting\Periods;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /** Fixed assets via REST and MCP (0.33), with the rules of the admin interface. */
 class FixedAssetsApiTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $user;
 
@@ -29,7 +31,7 @@ class FixedAssetsApiTest extends TestCase
         app()->setLocale('en');
         Settings::set('ai_processing', 'non_confidential');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'owner@example.org');
     }

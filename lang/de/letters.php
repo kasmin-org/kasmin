@@ -1,6 +1,6 @@
 <?php
 
-// Briefe für Personen ohne E-Mail (V10): „per Post“, der Druckstapel „Zu drucken“, das Brief-PDF und Adressetiketten.
+// Briefe für Personen ohne E-Mail: „per Post“, der Druckstapel „Zu drucken“, das Brief-PDF und Adressetiketten.
 return [
     'singular' => 'Brief',
     'plural' => 'Zu drucken',
@@ -10,6 +10,16 @@ return [
     'unreachable' => 'keine E-Mail-Adresse – per Post?',
     'postal_mail' => 'Briefe per Post',
     'postal_mail_hint' => 'Was Kasmin der Person mailen würde, kommt stattdessen unter Kommunikation → Zu drucken. Für eine neue Person vorgeschlagen, solange keine E-Mail-Adresse eingetragen ist.',
+    'reachable' => 'Erreichbar',
+    'not_reachable' => 'nicht erreichbar: keine E-Mail-Adresse',
+    'switch' => [
+        'use' => 'Briefe per Post verwenden',
+        'use_hint' => 'Für Personen und Organisationen ohne E-Mail-Adresse: Was Kasmin ihnen mailen würde, kommt als Brief unter Kommunikation → Zu drucken, dazu Adressetiketten. Aus: Kasmin schreibt nur E-Mails und sagt, wen es nicht erreicht.',
+        'off' => '„Zu drucken“, Adressetiketten und alles zu Briefen per Post verschwinden. Wer keine E-Mail-Adresse hat, ist dann nicht erreichbar; Rechnungen lassen sich weiter als PDF ausdrucken.',
+        'people' => '{1} Eine Person bekommt Briefe per Post, davon ohne E-Mail-Adresse: :without. Das Kennzeichen bleibt gespeichert.|[2,*] :count Personen bekommen Briefe per Post, davon ohne E-Mail-Adresse: :without. Die Kennzeichen bleiben gespeichert.',
+        'waiting' => '{1} Ein Brief wartet noch unter Zu drucken oder in einer vorbereiteten Aussendung. Bitte zuerst drucken oder die Aussendung abbrechen.|[2,*] :count Briefe warten noch unter Zu drucken oder in einer vorbereiteten Aussendung. Bitte zuerst drucken oder die Aussendung abbrechen.',
+        'off_api' => 'Briefe per Post sind ausgeschaltet (Globale Einstellungen: „Briefe per Post verwenden“).',
+    ],
     'channel' => 'Weg',
     'channels' => ['mail' => 'E-Mail', 'post' => 'Per Post'],
     'recipient' => 'Empfänger:in',
@@ -32,8 +42,6 @@ return [
     'part' => 'Teil',
     'part_hint' => 'Höchstens :max in einem PDF: drucken Sie die Teile nacheinander.',
     'nothing' => 'Kein Brief mit Anschrift zu drucken.',
-    'bulk_postal' => 'Briefe per Post ein/aus',
-    'bulk_postal_done' => '{0} Nichts geändert|{1} Für 1 Person geändert|[2,*] Für :count Personen geändert',
     'filter' => 'Post',
     'filter_post' => 'per Post',
     'filter_unreachable' => 'ohne E-Mail-Adresse und nicht per Post',
@@ -45,7 +53,7 @@ return [
         'start' => 'Beginnen bei Etikett',
         'start_hint' => 'Für einen angebrauchten Bogen: das erste freie Etikett, zeilenweise von links oben gezählt.',
         'merge' => 'Adressetiketten zusammenführen – eines je Anschrift',
-        'merge_hint' => 'Personen mit derselben Anschrift bekommen ein Etikett mit allen Namen; ein Kind bekommt keines – das Etikett geht an seine erziehungsberechtigte Person.',
+        'merge_hint' => 'Personen mit derselben Anschrift bekommen ein Etikett mit allen Namen; ein Kind bekommt keines – das Etikett geht an seine erziehungsberechtigte Person.', 'merge_hint_without_children' => 'Personen mit derselben Anschrift bekommen ein Etikett mit allen Namen.',
         'merge_help' => 'Hilfe',
         'and' => 'und',
         'none' => 'Niemand mit Anschrift.',

@@ -16,16 +16,18 @@ use App\Support\Install\Defaults;
 use App\Support\Lists\ListTable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Q9 (0.39): an invoice from before the start of the accounting that is paid afterwards is income in the income and
+ * An invoice from before the start of the accounting that is paid afterwards is income in the income and
  * expenditure account of the year the money comes in (cash basis), on the income account of its line – not "receivables
  * from before the start" among the other receipts. The income statement is unchanged (the income lies before the start).
  */
 class OpeningCashBasisTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $alex;
 
@@ -35,7 +37,7 @@ class OpeningCashBasisTest extends TestCase
         $this->travelTo(Carbon::parse('2026-09-01 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $this->alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
+        $this->alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
     }
 
     /** @param  list<array{string, int}>  $lines  account name, amount */
@@ -120,12 +122,12 @@ class OpeningCashBasisTest extends TestCase
 
     public function test_an_expense_claim_from_before_the_start_paid_afterwards_is_expenditure_of_its_account(): void
     {
-        // BH3 (package 08): Kim bought craft material for 61.70 on 10 September 2026 and food for 40.00 on 20 September;
+        // BH3: Kim bought craft material for 61.70 on 10 September 2026 and food for 40.00 on 20 September;
         // both are still owed when the accounting starts on 19 October. Paid out in November (the food is rejected after all),
         // the 61.70 is expenditure on "Material" in the year of the payout – not "Expenses to pay back from before the start".
         $claims = app(ExpenseClaims::class);
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
-        $treasurer = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
+        $treasurer = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller']);
         $treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->travelTo(Carbon::parse('2026-09-25 10:00'));
         $craft = $claims->submit($kim, ['date' => '2026-09-10', 'amount_cents' => 6170, 'purpose' => 'Craft material', 'account_id' => Account::query()->where('name', 'Material')->firstOrFail()->id], $treasurer);
@@ -136,7 +138,7 @@ class OpeningCashBasisTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-05 10:00'));
         $claims->approve($craft, $treasurer);
         $claims->reject($food, $treasurer, 'No receipt');
-        $claims->payOut([$craft->refresh()], Account::system('bank'), '2026-11-05', 'transferred', false, $treasurer);
+        $claims->payOut([$craft->refresh()], Account::system('bank'), '2026-11-05', 'transferred', $treasurer);
 
         $cash = $this->cash();
         $this->assertSame([6170, 6170], [$cash['Material'] ?? null, $cash['Total expenditure'] ?? null]);

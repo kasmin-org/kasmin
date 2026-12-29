@@ -5,7 +5,6 @@ namespace App\Filament\Resources\MailTemplates\Pages;
 use App\Filament\Resources\MailTemplates\MailTemplateResource;
 use App\Models\Event;
 use App\Models\MailTemplate;
-use App\Models\MailTemplateContent;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
@@ -23,7 +22,7 @@ use Illuminate\Support\HtmlString;
 
 /**
  * Preview of a template with the data of a real recipient, chosen from a list, for desktop and phone, and a test
- * mail to oneself (MT09, TP08).
+ * mail to oneself.
  */
 class PreviewMailTemplate extends Page
 {
@@ -98,12 +97,7 @@ class PreviewMailTemplate extends Page
     /** @return array{subject: string, html: string, text: string} */
     private function renderedMail(): array
     {
-        $content = $this->template()->contents()->first();
-        if (! $content instanceof MailTemplateContent) {
-            throw new MailException('No content.');
-        }
-
-        return app(TemplateRenderer::class)->renderStrings($content->subject, $content->html, $content->text, $this->context(Language::current()));
+        return app(TemplateRenderer::class)->render($this->template(), $this->context(Language::current()));
     }
 
     /**
@@ -119,13 +113,10 @@ class PreviewMailTemplate extends Page
         if ($person === null && $event === null) {
             return $sample;
         }
-        $recipient = $person ?? new Person(['first_name' => 'Alex', 'last_name' => 'Example', 'locale' => $locale]);
         $children = $person !== null ? array_values($person->wards()->get()->all()) : [];
-        $participation = $event === null ? null : Participation::query()->where('event_id', $event->id)->whereIn('person_id', [$person?->id, ...array_map(fn (Person $c) => $c->id, $children)])->first();
-        $real = $person === null ? ['event' => null] : app(Placeholders::class)->for($recipient, $locale, ['event' => $event, 'participation' => $participation, 'children' => $children, 'login' => false]);
-        if ($person === null) {
-            $real = ['event' => app(Placeholders::class)->eventValues($event, $locale)];
-        }
+        $participations = $event === null ? [] : array_values(Participation::query()->where('event_id', $event->id)->whereIn('person_id', [$person?->id, ...array_map(fn (Person $c) => $c->id, $children)])->get()->all());
+        $real = $person === null ? ['event' => app(Placeholders::class)->eventValues($event, $locale)]
+            : app(Placeholders::class)->for($person, $locale, ['event' => $event, 'participations' => $participations, 'children' => $children, 'login' => false]);
 
         // The links of other people are never shown or sent.
         return ['links' => $sample['links']] + array_filter($real, fn ($value) => $value !== null && $value !== []) + $sample;

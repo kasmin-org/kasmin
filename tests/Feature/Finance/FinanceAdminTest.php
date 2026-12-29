@@ -5,6 +5,7 @@ namespace Tests\Feature\Finance;
 use App\Filament\Pages\InvoiceSettingsPage;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\RelationManagers\ParticipationsRelationManager;
+use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Filament\Resources\MembershipTypes\Pages\ManageMembershipTypes;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Filament\Resources\Refunds\Pages\ListRefunds;
@@ -23,9 +24,11 @@ use App\Support\Finance\Reminders;
 use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
+use App\Support\System\CronTasks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -46,12 +49,12 @@ class FinanceAdminTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open',
-            'cancellation_fee_cents' => 1500, 'cancellation_text' => ['en' => 'Our conditions']]);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 45000]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'sort' => 1]);
-        $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'refund_until_days' => 30, 'sort' => 2]);
-        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en']);
-        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'is_primary' => true]);
+            'cancellation_fee_cents' => 1500, 'cancellation_text' => 'Our conditions']);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40, 'price_cents' => 45000]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'sort' => 1]);
+        $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'refund_until_days' => 30, 'sort' => 2]);
+        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
+        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
         $child = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => '2015-01-01']);
         app(Guardianships::class)->add($child, $this->guardian, 'admin');
         $this->participation = app(Registrations::class)->register($this->event, $child, 'child');
@@ -81,15 +84,15 @@ class FinanceAdminTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->actAs('treasurer');
         foreach (['/admin/refunds', '/admin/membership-types', '/admin/events/'.$this->event->id.'/edit', '/admin/payments'] as $page) {
-            $this->withSession(['two_factor_passed' => true])->get($page)->assertOk();
+            $this->get($page)->assertOk();
         }
     }
 
-    public function test_pages_are_closed_for_camp_leaders(): void
+    public function test_pages_are_closed_for_leaders(): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actAs('camp_leader');
-        $this->withSession(['two_factor_passed' => true])->get('/admin')->assertOk();
+        $this->actAs('leader');
+        $this->get('/admin')->assertOk();
         foreach (['/admin/refunds', '/admin/membership-types', '/admin/payments'] as $page) {
             $this->get($page)->assertForbidden();
         }
@@ -108,8 +111,24 @@ class FinanceAdminTest extends TestCase
         $component()->callTableAction('price', $this->participation, data: ['price' => '', 'reason' => ''])->assertHasNoTableActionErrors();
         $this->assertNull($this->participation->fresh()?->price_cents);
 
-        $this->actAs('camp_leader');
+        $this->actAs('leader');
         $component()->assertTableActionHidden('price', $this->participation);
+    }
+
+    /** An amount with three decimal places is refused in the forms, as over REST – not rounded. */
+    public function test_n1_ambiguous_amounts_are_refused_in_the_forms(): void
+    {
+        $component = fn () => Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EditEvent::class]);
+        $this->actAs('treasurer');
+        $component()->callTableAction('price', $this->participation, data: ['price' => '0.125', 'reason' => 'social reasons'])->assertHasTableActionErrors(['price']);
+        $this->assertNull($this->participation->fresh()?->price_cents);
+        $invoice = $this->issued('deposit');
+        Livewire::test(ViewInvoice::class, ['record' => $invoice->id])->callAction('payment', data: ['amount' => '12.345', 'paid_on' => '2027-01-15', 'method' => 'bank'])
+            ->assertHasActionErrors(['amount']);
+        $this->assertSame(0, $invoice->refresh()->paid_cents);
+        Livewire::test(ViewInvoice::class, ['record' => $invoice->id])->callAction('payment', data: ['amount' => '12.30', 'paid_on' => '2027-01-15', 'method' => 'bank'])
+            ->assertHasNoActionErrors();
+        $this->assertSame(1230, $invoice->refresh()->paid_cents);
     }
 
     public function test_cancelling_needs_a_reason_and_is_not_possible_through_the_status_form(): void
@@ -166,52 +185,56 @@ class FinanceAdminTest extends TestCase
         $this->assertSame(2550, $type->fresh()?->fee_cents);
     }
 
-    public function test_numbers_per_year_need_the_year_in_the_format(): void
+    public function test_the_year_in_the_number_format_starts_the_numbers_anew_every_year(): void
     {
         $this->actAs('treasurer');
-        Livewire::test(InvoiceSettingsPage::class)->fillForm(['invoice_number_per_year' => true, 'invoice_number_format' => 'R{number}'])->call('save')->assertHasFormErrors(['invoice_number_format']);
-        Livewire::test(InvoiceSettingsPage::class)->fillForm(['invoice_number_per_year' => true, 'invoice_number_format' => '{year}-{number}'])->call('save')->assertHasNoFormErrors();
+        Settings::set('invoice_number_format', 'R{number}');
+        $page = Livewire::test(InvoiceSettingsPage::class)->assertFormFieldDoesNotExist('invoice_number_per_year');
+        $page->set('data.invoice_number_format', 'R-{year}')->call('save', 'section-1')->assertHasFormErrors(['invoice_number_format']);
+        $page->set('data.invoice_number_format', '{year}-{number}')->call('save', 'section-1')->assertHasNoFormErrors();
+        $this->assertTrue(Invoices::perYear());
         $this->assertSame('2027-1', $this->issued('deposit')->number);
     }
 
-    public function test_reminder_fee_is_off_by_default_and_an_own_invoice_otherwise(): void
+    public function test_a_reminder_is_sent_once_per_level_and_adds_no_invoice(): void
     {
         Settings::set('invoice_overdue_days', '7,21');
         $invoice = $this->issued('deposit');
         $reminders = app(Reminders::class);
         $this->travelTo(Carbon::parse('2027-02-06 12:00'));
         $this->assertTrue($reminders->send($invoice, 'overdue', -7));
-        $this->assertSame(1, Invoice::query()->count());
-
-        Settings::set('invoice_overdue_fees', '0;5,50');
-        $this->assertSame(0, $reminders->feeCents(7));
-        $this->assertSame(550, $reminders->feeCents(21));
+        $this->travelTo(Carbon::parse('2027-02-20 12:00'));
         $this->assertTrue($reminders->send($invoice, 'overdue', -21));
-        $fee = Invoice::query()->where('fee_for_id', $invoice->id)->sole();
-        $this->assertSame([550, 'issued'], [$fee->total_cents, $fee->status]);
         $this->assertFalse($reminders->send($invoice, 'overdue', -21), 'each reminder only once');
-        $this->assertTrue($reminders->send($fee, 'overdue', -21));
-        $this->assertSame(2, Invoice::query()->count(), 'no fee on a fee');
+        $this->assertSame(1, Invoice::query()->count());
         $this->assertSame(10000, $invoice->fresh()?->total_cents);
+    }
+
+    /** Reminders go out only through the automation "Payment reminders" and its approval: no command queues them without it. */
+    public function test_no_command_sends_reminders_past_the_approval(): void
+    {
+        $commands = array_keys(Artisan::all());
+        foreach (['kasmin:invoices:remind', 'kasmin:config:export', 'kasmin:config:import', 'kasmin:import:people'] as $gone) {
+            $this->assertNotContains($gone, $commands);
+        }
+        $this->assertNull(CronTasks::find('kasmin:invoices:remind'));
     }
 
     public function test_no_reminders_while_the_event_is_cancelled(): void
     {
         Settings::set('invoice_overdue_days', '7,21');
-        Settings::set('invoice_overdue_fees', '0;5,50');
         $invoice = $this->issued('deposit');
         $reminders = app(Reminders::class);
         $this->travelTo(Carbon::parse('2027-02-20 12:00'));
         $this->assertCount(1, $reminders->pending());
 
-        // Cancelled: the dialog names the open invoice, and neither reminders nor reminder fees go out; the invoice stays.
+        // Cancelled: the dialog names the open invoice, and no reminders go out; the invoice stays.
         $this->actAs('board');
         Livewire::test(EditEvent::class, ['record' => $this->event->getRouteKey()])->mountAction('cancel_event')->assertMountedActionModalSee('one open invoice')
             ->setActionData(['confirm' => 'cancel'])->callMountedAction()->assertHasNoActionErrors();
         $this->assertSame('cancelled', $this->event->refresh()->status);
         $this->assertSame([], $reminders->pending());
         $this->assertFalse($reminders->send($invoice->refresh(), 'overdue', -21));
-        $this->assertSame(1, Invoice::query()->count(), 'no reminder fee');
         $this->assertSame('issued', $invoice->refresh()->status);
 
         // It takes place after all: the reminders go on.

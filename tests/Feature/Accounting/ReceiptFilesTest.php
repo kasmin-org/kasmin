@@ -43,7 +43,7 @@ class ReceiptFilesTest extends TestCase
         Storage::fake('local');
         Storage::disk('local')->put('backups/kasmin.sql.gz', 'secret dump');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'treasurer@example.org');
     }
@@ -73,12 +73,10 @@ class ReceiptFilesTest extends TestCase
 
     public function test_a_path_typed_into_the_form_is_refused(): void
     {
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
-        Livewire::test(ManageJournalEntries::class)->callAction('book', [
-            'date' => '2027-02-01', 'text' => 'Shop', 'receipt_path' => ['tampered' => 'backups/kasmin.sql.gz'], 'lines' => [
-                ['account' => Account::query()->where('name', 'Food')->value('id'), 'debit' => '10.00', 'credit' => null],
-                ['account' => Account::system('cash')->id, 'debit' => null, 'credit' => '10.00'],
-            ],
+        $this->actingAs($this->treasurer);
+        Livewire::test(ManageJournalEntries::class)->callAction('simple', [
+            'kind' => 'expense', 'amount' => '10.00', 'account' => Account::query()->where('name', 'Food')->value('id'), 'money' => Account::system('cash')->id,
+            'date' => '2027-02-01', 'text' => 'Shop', 'receipt_path' => ['tampered' => 'backups/kasmin.sql.gz'],
         ])->assertHasActionErrors(['receipt_path']);
         $this->assertSame(0, JournalEntry::query()->count());
     }
@@ -88,7 +86,7 @@ class ReceiptFilesTest extends TestCase
         $admin = self::loginAddress(Person::factory()->create()->id, 'ada@example.org');
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $token = ApiToken::issue($admin, 'books', ['finance:read'])['plain'];
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $path = (string) UploadedFile::fake()->create('shop.pdf', 20, 'application/pdf')->store('receipts', 'local');
         $entry = app(Journal::class)->post(['date' => '2027-02-01', 'text' => 'Shop', 'receipt_path' => $path], $this->lines());
         $this->get(route('admin.journal-entries.receipt', $entry->id))->assertOk();

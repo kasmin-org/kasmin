@@ -64,7 +64,7 @@ class HookTest extends TestCase
         $this->app['env'] = 'demo';
         $this->postJson('/system/hooks/demo', [], $headers)->assertOk()->assertJson(['installed' => true]);
         $this->assertTrue(self::canLogIn('admin@demo.example.org'));
-        // Families of the demo: children with exactly one legal guardian, who pays (P38); every person has its own address.
+        // Families of the demo: children with exactly one legal guardian, who pays; every person has its own address.
         $child = Person::query()->whereHas('guardians')->firstOrFail();
         $this->assertSame(1, $child->guardians()->count());
         $this->assertTrue($child->hasAddress());
@@ -83,5 +83,25 @@ class HookTest extends TestCase
         $this->assertSame([[30, 15], [30, 15]], $demo->asked, 'the real demo: 30 families and 15 staff, made twice');
         $this->postJson('/system/hooks/upgrade', [], $headers)->assertOk()->assertJson(['ok' => true]);
         $this->getJson('/system/cron?token='.$this->token)->assertOk()->assertJson(['ok' => true]);
+    }
+
+    /**
+     * The installation wrote KASMIN_HOOK_TOKEN for the web cron – the address a cron service gets then also started
+     * updates and upgrades, and the hooks were on in every installation. The token of the web cron opens only the web cron.
+     */
+    public function test_the_token_of_the_web_cron_opens_only_the_web_cron(): void
+    {
+        $cron = str_repeat('c', 40);
+        config(['kasmin.hook_token' => null, 'kasmin.cron_token' => $cron]);
+        $headers = ['Authorization' => 'Bearer '.$cron];
+        $this->postJson('/system/hooks/upgrade', [], $headers)->assertNotFound();
+        $this->postJson('/system/hooks/update', [], $headers)->assertNotFound();
+        $this->postJson('/system/hooks/demo', [], $headers)->assertNotFound();
+        $this->getJson('/system/cron?token=wrong'.$cron)->assertNotFound();
+        $this->getJson('/system/cron?token='.$cron)->assertStatus(503)->assertJson(['message' => 'Not installed.']); // opened (nothing installed here)
+        config(['kasmin.hook_token' => $this->token]);
+        $this->getJson('/system/cron?token='.$this->token)->assertStatus(503); // the hook token opens it as well, as before
+        config(['kasmin.cron_token' => 'short']);
+        $this->getJson('/system/cron?token=short')->assertNotFound();
     }
 }

@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 
 /**
  * The person whose portal is shown: the logged-in person, or – for administrators in the read-only preview
- * "view as legal guardian" (AD25) – the chosen person.
+ * "view as legal guardian" – the chosen person.
  */
 class PortalPerson
 {
@@ -27,7 +27,7 @@ class PortalPerson
         return $person;
     }
 
-    /** Only the administrator role: the preview shows everything the family sees, including safety sheets. */
+    /** Only the administrator role: the preview shows everything the family sees, including health forms. */
     public static function mayPreview(Person $person): bool
     {
         return $person->isAdministrator();

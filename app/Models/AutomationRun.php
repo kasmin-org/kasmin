@@ -3,11 +3,10 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * One execution of an automation: the plan (what would happen), the decision and the result (AT03–AT08).
+ * One execution of an automation: the plan (what would happen), the decision and the result.
  *
  * @property int $id
  * @property int $automation_id
@@ -18,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property list<array{key: string, label: string, details?: string|null}> $plan
  * @property array<string, int>|null $context
  * @property list<string>|null $excluded
+ * @property list<array{label: string, details: string}>|null $skipped who the run leaves out on purpose and why (ExplainsSkipped)
  * @property array<string, mixed>|null $result
  * @property string|null $error
  * @property Carbon|null $expires_at
@@ -36,7 +36,7 @@ class AutomationRun extends BaseModel
     protected function casts(): array
     {
         return [
-            'plan' => 'array', 'context' => 'array', 'excluded' => 'array', 'result' => 'array', 'expires_at' => 'datetime', 'reminded_at' => 'datetime',
+            'plan' => 'array', 'context' => 'array', 'excluded' => 'array', 'skipped' => 'array', 'result' => 'array', 'expires_at' => 'datetime', 'reminded_at' => 'datetime',
             'decided_at' => 'datetime', 'executed_at' => 'datetime',
         ];
     }
@@ -57,18 +57,6 @@ class AutomationRun extends BaseModel
     public function decidedBy(): BelongsTo
     {
         return $this->belongsTo(Person::class, 'decided_by_id');
-    }
-
-    /** @return HasMany<AutomationApproval, $this> */
-    public function approvals(): HasMany
-    {
-        return $this->hasMany(AutomationApproval::class);
-    }
-
-    /** @return HasMany<AutomationApprovalToken, $this> */
-    public function tokens(): HasMany
-    {
-        return $this->hasMany(AutomationApprovalToken::class);
     }
 
     public function isPending(): bool

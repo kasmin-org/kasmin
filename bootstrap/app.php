@@ -36,24 +36,24 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // 02g: behind a reverse proxy or Cloudflare – the setting of the global settings and KASMIN_TRUSTED_PROXIES decide which
+        // Behind a reverse proxy or Cloudflare – the setting of the global settings and KASMIN_TRUSTED_PROXIES decide which
         // addresses and headers are trusted (App\Support\Proxy\Proxy).
         $middleware->replace(Illuminate\Http\Middleware\TrustProxies::class, TrustProxies::class);
         // For every request, also the admin interface, the API and Livewire.
         $middleware->prepend(EnsureSchemaIsCompatible::class);
         $middleware->append(SetLocale::class); // web, API and hooks: the language of the installation
         $middleware->append(SecurityHeaders::class);
-        // Package 07: spaces at the beginning and end of every field are removed – except in secrets (TrimInput).
+        // Spaces at the beginning and end of every field are removed – except in secrets (TrimInput).
         $middleware->trimStrings(except: TrimInput::HTTP_EXCEPT);
         // Public forms work in frames of other websites, where browsers send no cookies. They change nothing before the
         // address is confirmed by mail, and they never use a login.
         // Unsubscribing uses signed links, and mail programs send no form token (one-click, RFC 8058).
-        // The set-up script hands the one-time token of /install over from its own page, before Kasmin has a session (02f); the
+        // The set-up script hands the one-time token of /install over from its own page, before Kasmin has a session; the
         // token itself is the secret – without the right one the request changes nothing.
         $middleware->validateCsrfTokens(except: ['f/*', 'mail/preferences/*', 'newsletter/unsubscribe/*', 'install/handover']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // A wrong field of the installer brings the form back with what was entered – never with the password of the mail server (02b).
+        // A wrong field of the installer brings the form back with what was entered – never with the password of the mail server.
         $exceptions->dontFlash(['smtp_password']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
@@ -61,7 +61,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // A booking or change of the accounting that is not allowed: in the API 422 with the reason the admin
         // interface shows as a message.
         $exceptions->render(fn (AccountingException $e, Request $request) => $request->is('api/*') ? response()->json(['message' => $e->getMessage()], 422) : null);
-        // P08: a database error is logged without the values of the query (names, addresses, dates of birth) – also when
+        // A database error is logged without the values of the query (names, addresses, dates of birth) – also when
         // another exception wraps it (an error in a template, after 0.46.2).
         $exceptions->report(function (Throwable $e): ?bool {
             $query = DatabaseErrors::inChain($e);

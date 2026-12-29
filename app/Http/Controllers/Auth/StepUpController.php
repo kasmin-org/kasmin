@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * From a limited session (link in a mail) to a full login: sends a fresh link and code to the person's own address (L03).
+ * From a limited session (link in a mail) to a full login: sends a fresh link and code to the person's own address.
  */
 class StepUpController extends Controller
 {

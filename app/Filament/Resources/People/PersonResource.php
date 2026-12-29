@@ -21,6 +21,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -41,12 +42,17 @@ class PersonResource extends Resource
 
     public static function canView(Model $record): bool
     {
-        return self::canViewAny() && self::getEloquentQuery()->whereKey($record->getKey())->exists();
+        if (! self::canViewAny()) {
+            return false;
+        }
+
+        // Who may see everybody needs no question per row of the list.
+        return Permissions::restriction('people') === null ? $record->exists : self::getEloquentQuery()->whereKey($record->getKey())->exists();
     }
 
     /**
-     * Roles for the own events only see the people of these events and their legal guardians (RO01). What somebody
-     * registered without the legal guardians stays private, also for them (PE05a).
+     * Roles for the own events only see the people of these events and their legal guardians. What somebody
+     * registered without the legal guardians stays private, also for them.
      *
      * @return Builder<Person>
      */
@@ -68,7 +74,13 @@ class PersonResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'last_name';
 
-    /** Global search (AD10): names and e-mail addresses. */
+    /** The title, the breadcrumbs and the dialogs name the whole person ("Julian Baumgartner"), not only the last name. */
+    public static function getRecordTitle(?Model $record): string|Htmlable|null
+    {
+        return $record instanceof Person ? $record->fullName() : parent::getRecordTitle($record);
+    }
+
+    /** Global search: names and e-mail addresses. */
     public static function getGloballySearchableAttributes(): array
     {
         return ['first_name', 'last_name', 'contactPoints.value'];
@@ -103,7 +115,7 @@ class PersonResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return PersonFieldsTable::apply(PeopleTable::configure($table)); // own fields (V8): columns, filters, numbers
+        return PersonFieldsTable::apply(PeopleTable::configure($table)); // own fields: columns, filters, numbers
     }
 
     public static function getRelations(): array

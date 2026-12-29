@@ -1,4 +1,4 @@
-@php($colours = ['done' => '#15803d', 'failed' => '#b91c1c', 'denied' => '#b91c1c', 'pending_approval' => '#b45309', 'planned' => '#15803d', 'off' => '#6b7280', 'manual' => '#6b7280'])
+@php($colours = ['done' => '#15803d', 'failed' => '#b91c1c', 'denied' => '#b91c1c', 'pending_approval' => '#b45309', 'planned' => '#15803d', 'off' => '#6b7280'])
 <x-filament-panels::page>
     <x-filament::section>
         <ol class="text-sm">

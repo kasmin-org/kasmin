@@ -2,104 +2,122 @@
 
 namespace App\Support;
 
+use App\Support\Audit\Audit;
+use App\Support\Input\EmailAddress;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Global settings (S01) stored as key/value pairs in `system_meta`. Values are strings; helpers convert.
+ * Global settings stored as key/value pairs in `system_meta`. Values are strings; helpers convert.
  */
 class Settings
 {
+    /** The settings with an e-mail address: stored in one spelling (App\Support\Input\EmailAddress). */
+    public const array EMAILS = ['organisation_email', 'mail_test_address', 'mail_test_address_last', 'initial_admin_email'];
+
     /** Organisation and invoice settings with their defaults. */
     public const DEFAULTS = [
         'organisation_name' => null,
         'organisation_address' => '',
         'organisation_email' => '',
         'organisation_website' => '',
+        'privacy_policy_url' => '',       // The privacy policy, linked at the consent of the public forms
+        'organisation_country' => '',     // The country of the organisation, proposed for a new person (ISO code)
+        'currency' => 'EUR',              // The currency of every amount, EUR or CHF (Currency)
+        'logo' => '',                     // The logo (path in its folder): portal, public forms, mails, documents
         'organisation_iban' => '',
         'organisation_bic' => '',
         'organisation_bank' => '',
-        'organisation_legal_footer' => '',
+        'organisation_footer' => '',      // Every mail and the documents whose template shows it (legal notice)
         'invoice_number_format' => 'R{number}',
         'invoice_next_number' => '1',
-        'invoice_number_per_year' => '0',
         'invoice_due_days' => '14',
         'invoice_attach_paid' => '1',
         'invoice_reminder_days_before' => '3',
         'invoice_overdue_days' => '7,21',
-        'own_event_days' => '180',        // RO01: roles for the own events count this long after the end
-        'use_children' => '1',             // V6 (0.34): off = no legal guardians, no children in the portal, no sibling discount
-        'min_login_age' => '14',           // PE04
-        'guardian_until_age' => '18',      // PE05
-        'own_registrations' => 'hidden',   // PE05a: hidden, informed, visible
-        'newsletter_ask' => '1',           // CO02
-        'gender_note_female' => '',        // PE09: text below the choice of the gender of a child
-        'gender_note_male' => '',
-        'gender_note_diverse' => null,     // null = the text of the language files (in both languages)
-        'retention_safety_years' => '7', // CO01
+        'own_event_days' => '180',        // Roles for the own events count this long after the end
+        'use_place_directory' => '1',      // Postal code and place offer each other in every address (Places)
+        'use_children' => '1',             // Off = no legal guardians, no children in the portal, no sibling discount
+        'use_letters' => '0',              // Letters by post for people without e-mail (Letters)
+        'min_login_age' => '14',
+        'newsletter_ask' => '1',
+        'retention_health_years' => '7',
         'retention_invoice_years' => '7',
         'public_url' => '',
         'backup_keep' => '7',
-        'backup_remote_url' => '',      // N07: WebDAV folder (https)
+        'backup_remote_url' => '',      // WebDAV folder (https)
         'backup_remote_user' => '',
-        'mail_logo' => '',
-        'mail_color' => '#187f22',       // MT06; package 09: darker than the logo green, white text 5.1:1 (WCAG AA)
-        'mail_footer' => '',
-        'audit_ip_days' => '30',         // AU03; 0 = never shortened
-        'retention_audit_years' => '10', // AU05; 0 = kept for good
-        'retention_mail_years' => '0',   // ML05; 0 = as long as the person exists
-        'auto_update' => '1',            // UP03
+        'mail_color' => '#187f22',       // Darker than the logo green, white text 5.1:1 (WCAG AA)
+        'audit_ip_days' => '30',         // 0 = never shortened
+        'retention_audit_years' => '10', // 0 = kept for good
+        'retention_mail_years' => '0',   // 0 = as long as the person exists
+        'auto_update' => '1',
         'auto_update_days' => '10',
-        'auto_update_time' => '05:00',  // 0.47.2: new installations (before 04:00, kept by 2027_12_10_000100); the check of GitHub runs a few minutes before
-        'mail_test_address' => '',       // MS08: all mails go here
-        'mail_test_address_last' => '',  // 46B: the address of the test mode last used, offered when it is switched on again
-        'mailing_approval_above' => '50', // MM07; 0 = never
-        'timezone' => null, // UTC; times are shown and entered in this time zone and stored in UTC (package 11): it can be changed at any time
+        'auto_update_time' => '05:00',  // 0.47.2: the check of GitHub runs a few minutes before
+        'mail_test_address' => '',       // All mails go here
+        'mail_test_address_last' => '',  // The address of the test mode last used, offered when it is switched on again
+        'timezone' => null, // UTC; times are shown and entered in this time zone and stored in UTC: it can be changed at any time
         'digest_time' => null,
         'approval_days' => null,
-        'approval_summary_time' => '07:00', // AT06: one mail with all open approvals at this time; several times with commas; empty = each request at once
-        'ai_processing' => 'none', // none, non_confidential, all (MI12)
+        'approval_summary_time' => '07:00', // One mail with all open approvals at this time; several times with commas; empty = each request at once
+        'ai_processing' => 'none', // none, non_confidential, all
         'use_accounting' => '1', // 0.33: off = only invoicing (invoices, payments, refunds), no periods, bookings, expense claims, reports
-        'use_budgets' => '0', // 0.39 (Q3b): budgets of the periods; the installer asks, existing installations with budgets keep them on
-        'expense_four_eyes' => '0', // E1d.3: a second person approves expense claims
-        'retention_receipt_years' => '7', // R38: receipt files of expense claims and typed bookings; "never" = kept for good
-        'retention_iban_days' => '60', // R38, Q17: IBAN copies of paid expense claims, deleted once the bank statement confirms the payout, at the latest these days after it; "never" = kept for good
-        'proxy_enabled' => '0', // 02g: behind a reverse proxy or Cloudflare (App\Support\Proxy\Proxy)
-        'proxy_type' => null, // cloudflare, nginx, apache, caddy, traefik, haproxy, other
+        'use_budgets' => '0', // 0.39: budgets of the periods; switched on in the accounting settings
+        'use_expenses' => '0', // Expense claims of the team, in the portal and in the accounting
+        'use_balance_sheet' => '0', // Fixed assets with depreciation, and amounts for later periods wait for them
+        'expense_four_eyes' => '0', // A second person approves expense claims
+        'retention_receipt_years' => '7', // Receipt files of expense claims and typed bookings; "never" = kept for good
+        'retention_iban_days' => '60', // IBAN copies of paid expense claims, deleted once the bank statement confirms the payout, at the latest these days after it; "never" = kept for good
+        'proxy_enabled' => '0', // Behind a reverse proxy or Cloudflare (App\Support\Proxy\Proxy)
+        'proxy_type' => null, // cloudflare or own (a proxy of its own, with proxy_addresses)
         'proxy_addresses' => '', // the addresses of a proxy of the server (IP addresses and ranges)
     ];
 
-    /** @var array<string, string|null> */
-    private static array $cache = [];
+    /** Values up to this length are read together; the few long ones (lists of releases, states of the cron job) only when asked for. */
+    private const int SHORT = 500;
+
+    /**
+     * What this request has read: every short value of the table with one query (a page asks for ten to forty of them),
+     * a long one when it is asked for. Never kept longer than a request, and read again after every change of the table
+     * (RequestMemo).
+     *
+     * @var array<string, string|null>|null
+     */
+    private static ?array $cache = null;
+
+    /** @var array<string, true> the keys with a long value, which the query for all has left out */
+    private static array $long = [];
 
     public static function get(string $key, ?string $default = null): ?string
     {
-        if (! array_key_exists($key, self::$cache)) {
-            try {
-                self::$cache[$key] = DB::table('system_meta')->where('key', $key)->value('value');
-            } catch (\Throwable) {
-                return $default ?? self::DEFAULTS[$key] ?? null;
+        try {
+            if (self::$cache === null) {
+                self::readShort();
             }
+            if (isset(self::$long[$key])) {
+                $value = DB::table('system_meta')->where('key', $key)->value('value');
+                self::$cache[$key] = is_scalar($value) ? (string) $value : null;
+                unset(self::$long[$key]);
+            }
+        } catch (\Throwable) {
+            return $default ?? self::DEFAULTS[$key] ?? null;
         }
 
         return self::$cache[$key] ?? $default ?? self::DEFAULTS[$key] ?? null;
     }
 
-    /**
-     * PE09: the note shown below the gender of a child, per gender; an empty text shows nothing.
-     *
-     * @return array<string, string>
-     */
-    public static function genderNotes(): array
+    private static function readShort(): void
     {
-        $notes = [];
-        foreach (['female', 'male', 'diverse'] as $gender) {
-            $text = trim((string) (self::get('gender_note_'.$gender) ?? ($gender === 'diverse' ? __('portal.gender_note_diverse') : '')));
-            if ($text !== '') {
-                $notes[$gender] = $text;
+        $cache = $long = [];
+        // "value" needs no quotes in SQLite, MariaDB and MySQL; "key" does, and the query builder quotes it.
+        foreach (DB::table('system_meta')->select('key')->selectRaw('case when length(value) <= ? then value end as short_value, length(value) as value_length', [self::SHORT])->get() as $row) {
+            $key = is_scalar($row->key) ? (string) $row->key : '';
+            if (is_numeric($row->value_length) && (int) $row->value_length > self::SHORT) {
+                $long[$key] = true;
+            } else {
+                $cache[$key] = is_scalar($row->short_value) ? (string) $row->short_value : null;
             }
         }
-
-        return $notes;
+        [self::$cache, self::$long] = [$cache, $long];
     }
 
     public static function int(string $key): int
@@ -120,12 +138,34 @@ class Settings
 
     public static function set(string $key, ?string $value): void
     {
-        DB::table('system_meta')->updateOrInsert(['key' => $key], ['value' => $value, 'updated_at' => now(), 'created_at' => now()]);
-        self::$cache[$key] = $value;
+        if (in_array($key, self::EMAILS, true) && $value !== null) {
+            $value = EmailAddress::normalise($value);
+        }
+        [$known, $long] = [self::$cache, self::$long];
+        // In one statement: looking for the row first would miss one that somebody else has just added.
+        DB::table('system_meta')->upsert([['key' => $key, 'value' => $value, 'created_at' => now(), 'updated_at' => now()]], ['key'], ['value', 'updated_at']);
+        // The statement above made this request forget what it had read; what was read before is still right, with this value.
+        if ($known !== null) {
+            [self::$cache, self::$long] = [[$key => $value] + $known, array_diff_key($long, [$key => true])];
+        }
+    }
+
+    /**
+     * Switches a setting that is on or off (a switch that takes effect at once), with the old and the new value in the
+     * audit log when it changes.
+     */
+    public static function setSwitch(string $key, bool $on, string $section): void
+    {
+        $before = self::bool($key);
+        self::set($key, $on ? '1' : '0');
+        if ($before !== $on) {
+            Audit::record('settings.switch_changed', null, [$key => ['old' => $before, 'new' => $on]], ['section' => $section]);
+        }
     }
 
     public static function flush(): void
     {
-        self::$cache = [];
+        self::$cache = null;
+        self::$long = [];
     }
 }

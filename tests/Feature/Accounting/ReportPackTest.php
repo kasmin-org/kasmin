@@ -24,12 +24,14 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /** The report pack of a period for the audit: cover page, every report, checks, one PDF, logged. */
 class ReportPackTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $auditor;
 
@@ -41,7 +43,7 @@ class ReportPackTest extends TestCase
         app()->setLocale('en');
         $this->withoutMiddleware(AuthenticateSession::class);
         Settings::set('organisation_name', 'Example Holiday Camps');
-        $person = Person::factory()->create(['first_name' => 'Audrey', 'last_name' => 'Auditor', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Audrey', 'last_name' => 'Auditor']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'auditor')->value('id')]);
         $this->auditor = self::loginAddress($person->id, 'audrey@example.org');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
@@ -53,17 +55,19 @@ class ReportPackTest extends TestCase
 
     public function test_the_pack_has_a_cover_every_report_and_checks_that_add_up(): void
     {
+        Settings::set('use_balance_sheet', '0');
         $period = Period::query()->where('name', '2027')->firstOrFail();
         $this->actingAs($this->auditor);
         $pack = app(ReportPack::class)->build($period);
-        $this->assertSame(['cash', 'assets', 'balance', 'income', 'open_items', 'journal'], array_keys($pack['tables']), 'without cost centres and funds');
+        $this->assertSame(['cash', 'assets', 'open_items', 'journal'], array_keys($pack['tables']), 'without cost centres, funds and balance sheet');
         $this->assertSame(['Example Holiday Camps', 'Audrey Auditor'], [$pack['organisation'], $pack['created_by']]);
-        $this->assertSame(['income' => 25000, 'expense' => 4250, 'surplus' => 20750, 'result' => 20750, 'money_start' => 100000, 'money_end' => 120750, 'net' => 120750, 'bookings' => 3], $pack['figures']);
+        $this->assertSame(['income' => 25000, 'expense' => 4250, 'surplus' => 20750, 'money_start' => 100000, 'money_end' => 120750, 'net' => 120750, 'bookings' => 3], $pack['figures']);
         $this->assertSame(['cash' => 0, 'assets' => 0, 'journal' => 0], $pack['checks']);
         $this->assertStringContainsString('open', $pack['status']);
 
         Settings::set('use_cost_centers', '1');
         Settings::set('use_funds', '1');
+        Settings::set('use_balance_sheet', '1'); // balance sheet and income statement only for an association that keeps a balance sheet
         CostCenter::query()->create(['name' => 'Camp', 'carries' => true]);
         $closer = self::loginAddress(Person::factory()->create(['first_name' => 'Terry', 'last_name' => 'Treasurer'])->id, 'terry@example.org');
         $this->actingAs($closer);
@@ -113,7 +117,7 @@ class ReportPackTest extends TestCase
         $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($admin->id, 'ada@example.org');
-        $this->actingAs($this->auditor)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->auditor);
         $period = Period::query()->where('name', '2027')->firstOrFail();
         Livewire::test(AccountingReportsPage::class)->assertActionVisible('pack')->callAction('pack', ['period' => $period->id])->assertFileDownloaded('Report-pack-2027.pdf');
         $this->assertSame($this->auditor->id, AuditEvent::query()->where('action', 'accounting.report_pack_created')->sole()->actor_id);

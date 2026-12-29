@@ -8,19 +8,18 @@ use App\Models\Period;
 use App\Support\Audit\Audit;
 use App\Support\LocalTime;
 use App\Support\Settings;
-use App\Support\System\SystemNotifications;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Retention of receipt files and IBAN copies (R38), in the accounting settings:
- * - receipt files – the photos and PDFs of expense claims that are done (paid, donated, settled with an advance or
- *   rejected) and of typed bookings – are kept for a number of years (default 7), counted from the end of the calendar
+ * Retention of receipt files and IBAN copies, in the accounting settings:
+ * - receipt files – the photos and PDFs of expense claims that are done (paid, donated or rejected)
+ *   and of typed bookings – are kept for a number of years (default 7), counted from the end of the calendar
  *   year in which the accounting period of their booking ends (as the legal retention of accounting documents);
  * - the IBAN copied into a claim at a bank payout is deleted once the bank statement confirms the payout (the bank
- *   reconciliation matched a line with it), at the latest a number of days after the payout (default 60; Q17, 0.39);
+ *   reconciliation matched a line with it), at the latest a number of days after the payout (default 60);
  * - each can be switched off: kept for good.
  * Only the files and the IBAN copies are deleted, never bookings, amounts or texts. The nightly run deletes; a change
  * that lets it delete more than before needs a confirmation (the typed sentence, or confirm via REST and MCP).
@@ -35,13 +34,10 @@ final class Retention
     public const string NEVER = 'never';
 
     /** Claims whose receipt is no longer needed for a decision or a payout. */
-    public const array DONE = ['paid', 'donated', 'settled', 'rejected'];
+    public const array DONE = ['paid', 'donated', 'rejected'];
 
     /** The folders of receipt files (expense claims, typed bookings): nothing outside them is ever deleted. */
     public const array FOLDERS = [ExpenseClaims::RECEIPTS, 'receipts'];
-
-    /** The system notification of an installation that had receipts before the retention existed. */
-    public const string CHOOSE = 'retention_choose';
 
     /** Whether a stored path lies in one of the folders of receipt files (no way out of them). */
     public static function inFolders(string $path): bool
@@ -123,12 +119,12 @@ final class Retention
         ];
     }
 
-    /** The days IBAN copies are kept at the latest when nothing else is chosen (Q17). */
+    /** The days IBAN copies are kept at the latest when nothing else is chosen. */
     public const int IBAN_DEFAULT_DAYS = 60;
 
     /**
      * The IBAN copies the nightly run deletes with this number of days (null: none): those whose payout a line of the bank
-     * statement confirms (Q17: the money has arrived, the copy is no longer needed to check it), and at the latest those
+     * statement confirms (the money has arrived, the copy is no longer needed to check it), and at the latest those
      * paid out more than the days ago – counted from the day the payout was recorded, not from the day of the payout typed
      * in, which can lie in the past: 0 deletes it in the night after.
      *
@@ -146,7 +142,7 @@ final class Retention
             ->where(fn ($q) => $q->where('paid_at', '<', $today->copy()->subDays($days))
                 ->orWhereExists(fn ($e) => $e->selectRaw('1')->from('journal_entries')->join('outgoing_payment_entries', 'outgoing_payment_entries.journal_entry_id', '=', 'journal_entries.id')
                     ->where('journal_entries.kind', 'expense_payout')->where('journal_entries.source_type', $claim)->whereColumn('journal_entries.source_id', 'expense_claims.id')
-                    // The payout of now: one that came back (Q33) stays confirmed by its line, but it did not pay this IBAN.
+                    // The payout of now: one that came back stays confirmed by its line, but it did not pay this IBAN.
                     ->whereNull('journal_entries.reverses_id')
                     ->whereNotExists(fn ($r) => $r->selectRaw('1')->from('journal_entries as reversals')->whereColumn('reversals.reverses_id', 'journal_entries.id'))))
             ->orderBy('id')->get();
@@ -210,7 +206,6 @@ final class Retention
             Audit::record('accounting.retention_changed', null, ['receipt_years' => ['old' => $before[0], 'new' => $years], 'iban_days' => ['old' => $before[1], 'new' => $days]],
                 $confirmed !== null ? ['confirmed' => ['receipt_files' => $confirmed['receipts'], 'iban_copies' => $confirmed['ibans']]] : null);
         }
-        app(SystemNotifications::class)->resolve(self::CHOOSE); // the periods are chosen now
     }
 
     /**

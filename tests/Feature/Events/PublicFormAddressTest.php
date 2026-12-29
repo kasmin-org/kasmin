@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** The address of a public form (B15): normalised, shown in full while typing, earlier addresses forward. */
+/** The address of a public form: normalised, shown in full while typing, earlier addresses forward. */
 class PublicFormAddressTest extends TestCase
 {
     use RefreshDatabase;
@@ -26,7 +26,7 @@ class PublicFormAddressTest extends TestCase
 
     private function admin(): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($person->id, 'admin@example.org');
         $this->actingAs($user);

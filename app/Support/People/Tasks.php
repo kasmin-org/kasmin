@@ -13,7 +13,7 @@ use App\Support\Forms\RegistrationAnswers;
 use Illuminate\Support\Collection;
 
 /**
- * Open tasks on the start page of the portal (GP13), most urgent first.
+ * Open tasks on the start page of the portal, most urgent first.
  */
 class Tasks
 {
@@ -26,13 +26,15 @@ class Tasks
     public function for(Person $person, Collection $invoices): array
     {
         $tasks = [];
-        $forms = Form::query()->where('kind', 'person')->where('active', true)->where('family_emergency_contacts', true)->with('fields')->get();
+        $forms = Form::withSetting('track_missing')->with('fields')->get(); // The forms asked for for events
+        // The other forms of a person (e.g. "Travel details") are asked for always, not only for an event.
+        $other = Form::query()->where('kind', 'person')->where('active', true)->where('track_missing', false)->orderBy('sort')->get();
         foreach ([$person, ...$person->wards()->get()->all()] as $member) {
-            $active = $member->participations()->with('event')->get()->filter(fn (Participation $p) => $p->visibleInPortal($person) && $p->event !== null && $p->event->ends_at->isFuture());
+            $active = $member->participations()->with('event')->get()->filter(fn (Participation $p) => $p->shownInPortal() && $p->event !== null && $p->event->ends_at->isFuture());
             foreach ($active->where('status', 'offered') as $p) {
                 $tasks[] = ['text' => (string) __('portal.task_offer', ['name' => $member->first_name, 'event' => $p->event?->title, 'date' => $p->offer_expires_at?->isoFormat('LL') ?? '–']), 'url' => route('portal.child', $member->public_id), 'urgent' => true];
             }
-            $taking = $active->whereIn('status', ['registered', 'confirmed', 'requested']);
+            $taking = $active->whereIn('status', ['registered', 'confirmed']);
             foreach ($taking as $p) {
                 if ($p->event === null) {
                     continue;
@@ -42,12 +44,17 @@ class Tasks
                     $tasks[] = ['text' => (string) __('portal.task_answers', ['name' => $member->first_name, 'event' => $p->event->title]), 'url' => route('portal.child.answers', [$member->public_id, $p->id]), 'urgent' => false];
                 }
             }
-            // The safety sheets of the children, and the own one of an adult (V7).
+            // The forms asked for for events (e.g. the health form) of the children, and the own ones of an adult.
             $own = $member->is($person);
-            if ($taking->isNotEmpty() && (! $own || Audience::fillsInOwn($person))) {
-                foreach ($forms as $form) {
+            if (! $own || Audience::fillsInOwn($person)) {
+                foreach ($taking->isNotEmpty() ? $forms : [] as $form) {
                     if (in_array($this->forms->status($form, $member), ['missing', 'expired'], true)) {
                         $tasks[] = ['text' => (string) __($own ? 'portal.task_own_form' : 'portal.task_form', ['name' => $member->first_name, 'form' => $form->label()]), 'url' => route('portal.form.edit', [$member->public_id, $form->id]), 'urgent' => true];
+                    }
+                }
+                foreach ($other as $form) {
+                    if (in_array($this->forms->status($form, $member), ['missing', 'expired'], true)) {
+                        $tasks[] = ['text' => (string) __($own ? 'portal.task_own_form' : 'portal.task_form', ['name' => $member->first_name, 'form' => $form->label()]), 'url' => route('portal.form.edit', [$member->public_id, $form->id]), 'urgent' => false];
                     }
                 }
             }
@@ -55,14 +62,14 @@ class Tasks
         foreach ($invoices->whereIn('status', ['issued', 'partially_paid'])->where('type', 'invoice') as $invoice) {
             $tasks[] = ['text' => (string) __('portal.task_invoice', ['number' => $invoice->number, 'amount' => Invoice::money($invoice->openCents(), $invoice->currency), 'date' => $invoice->due_on?->isoFormat('LL') ?? '–']), 'url' => route('portal').'#invoices', 'urgent' => $invoice->isOverdue()];
         }
-        // Review 0.44, 10A: an emergency contact has a phone number. Older ones without (e.g. the other legal guardian with an
+        // An emergency contact has a phone number. Older ones without (e.g. the other legal guardian with an
         // e-mail address only, from the change to one legal guardian) ask for it here and on the page, which requires it.
         $missing = EmergencyContact::query()->whereIn('person_id', [$person->id, ...$person->wards()->pluck('people.id')->all()])
             ->where(fn ($q) => $q->whereNull('phone')->orWhere('phone', ''))->orderBy('name')->pluck('name')->unique()->values();
         if ($missing->isNotEmpty()) {
             $tasks[] = ['text' => trans_choice('portal.task_contact_phone', $missing->count(), ['names' => $missing->implode(', ')]), 'url' => route('portal.emergency'), 'urgent' => false];
         }
-        // The address goes on the invoices of the person and of the children it pays for (R2).
+        // The address goes on the invoices of the person and of the children it pays for.
         if (! $person->hasAddress() && ($invoices->isNotEmpty() || $person->wards()->exists())) {
             $tasks[] = ['text' => (string) __('portal.task_address'), 'url' => route('portal.profile'), 'urgent' => false];
         }

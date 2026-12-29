@@ -5,7 +5,7 @@ namespace Tests\Unit\System;
 use PHPUnit\Framework\TestCase;
 
 /**
- * P11 (0.46.2): composer.json describes Kasmin, not the skeleton of Laravel – SBOM and licence tools (Trivy, composer
+ * composer.json describes Kasmin, not the skeleton of Laravel – SBOM and licence tools (Trivy, composer
  * licenses) read the licence from it. The CI checks the file with "composer validate --strict".
  */
 class ComposerMetadataTest extends TestCase

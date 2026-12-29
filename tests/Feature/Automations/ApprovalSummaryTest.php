@@ -19,7 +19,7 @@ use Tests\TestCase;
 
 /**
  * Approvers get one mail with everything that waits for them, at a time that can be set, instead of one mail per
- * request (AT06). Wanted after the replay of two years showed 95 single mails for one approver.
+ * request. Wanted after the replay of two years showed 95 single mails for one approver.
  */
 class ApprovalSummaryTest extends TestCase
 {
@@ -38,7 +38,7 @@ class ApprovalSummaryTest extends TestCase
 
     private function approver(string $email): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
 
         return self::loginAddress($person->id, $email);
@@ -76,13 +76,12 @@ class ApprovalSummaryTest extends TestCase
         $this->assertStringContainsString('Offer a place to Bay Birch', $mail->html);
         $this->assertStringNotContainsString('Still open from earlier', $mail->html);
 
-        // Every request has its own personal link, made when the mail is sent.
+        // Every request has its own button to its page in the administration, which asks for the login.
         $sent = MailLinks::resolve($mail)['html'];
         $this->assertStringNotContainsString(MailLinks::PLACEHOLDER, $sent);
-        preg_match_all('#/approvals/([A-Za-z0-9]{48})#', $sent, $m);
-        $tokens = array_values(array_unique($m[1]));
-        $this->assertCount(2, $tokens);
-        $this->assertSame([$first->id, $second->id], array_map(fn (string $t) => app(Approvals::class)->findByToken($t)?->automation_run_id, $tokens));
+        $this->assertStringContainsString('/admin/automation-runs/'.$first->id.'"', $sent);
+        $this->assertStringContainsString('/admin/automation-runs/'.$second->id.'"', $sent);
+        $this->assertStringNotContainsString('/approvals/', $sent);
 
         // Later the same day and the next morning: nothing new, no mail.
         app(Engine::class)->tick();
@@ -92,7 +91,7 @@ class ApprovalSummaryTest extends TestCase
 
         // A new request and one decided in between: only what is new and open.
         app(Engine::class)->decide($first, $this->board, false);
-        $this->request('safety_sheet_reminders', 'Remind family Cedar');
+        $this->request('form_reminders', 'Remind family Cedar');
         $this->travelTo(Carbon::parse('2027-03-04 07:05'));
         app(Engine::class)->tick();
         $latest = $this->mails()->last() ?? throw new \RuntimeException('no mail');
@@ -130,20 +129,8 @@ class ApprovalSummaryTest extends TestCase
 
         // Switched off: every request is a mail of its own, at once, as before.
         Settings::set('approval_summary_time', '');
-        $this->request('safety_sheet_reminders', 'Remind family Cedar');
-        $this->assertSame('Approval needed: Safety sheet reminders', $this->mails()->last()?->subject);
+        $this->request('form_reminders', 'Remind family Cedar');
+        $this->assertSame('Approval needed: Form reminders', $this->mails()->last()?->subject);
         $this->assertSame(0, app(Approvals::class)->sendSummaries());
-    }
-
-    public function test_every_approver_gets_only_what_is_open_for_them(): void
-    {
-        $other = $this->approver('second@example.org');
-        $run = $this->request('payment_reminders', 'Remind family Ash');
-        $run->approvals()->create(['person_id' => $other->id]); // several approvals needed, this one has given theirs
-        app(Approvals::class)->sendSummaries(); // the first look only notes the time
-        $this->travelTo(Carbon::parse('2027-03-02 07:05'));
-        $this->assertSame(1, app(Approvals::class)->sendSummaries());
-        $this->assertCount(1, $this->mails());
-        $this->assertCount(0, $this->mails('second@example.org'));
     }
 }

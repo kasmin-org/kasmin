@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_mailing')]
-#[Description('One mailing with recipients and excluded people.')]
+#[Description('One mailing with recipients (each with its channel mail or post) and excluded people with the reason (opt_out, no_email, no_address, only_email, bad_address, not_subscribed); counts: mails, letters, excluded, families with two or more children.')]
 #[IsReadOnly]
 class GetMailing extends ApiTool
 {

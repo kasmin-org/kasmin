@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Payments;
 
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Payments\Pages\ListPayments;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money;
@@ -13,9 +14,12 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Period;
 use App\Support\Accounting\Accounting;
+use App\Support\Api\Amount;
 use App\Support\Finance\Credits;
+use App\Support\Finance\Currency;
 use App\Support\Finance\Payments;
 use App\Support\LocalTime;
+use App\Support\RequestMemo;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -33,7 +37,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Payments and bank import (AD41, PY01–PY04): certain matches are booked automatically, suggestions are
+ * Payments and bank import: certain matches are booked automatically, suggestions are
  * confirmed with one click, the rest is assigned by hand.
  */
 class PaymentResource extends Resource
@@ -54,9 +58,15 @@ class PaymentResource extends Resource
         return __('admin.finance.payments');
     }
 
+    /** What the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('payments', static::getNavigationBadge());
+    }
+
     public static function getNavigationBadge(): ?string
     {
-        $open = Payment::query()->whereIn('match', ['suggested', 'unmatched'])->count();
+        $open = RequestMemo::count('badge|'.self::class, fn (): int => Payment::query()->whereIn('match', ['suggested', 'unmatched'])->count());
 
         return $open > 0 ? (string) $open : null;
     }
@@ -120,7 +130,7 @@ class PaymentResource extends Resource
                         ->schema([
                             Repeater::make('parts')->label('')->columns(2)->minItems(1)->defaultItems(2)->schema([
                                 Select::make('invoice_id')->label(__('finance.invoice'))->required()->searchable()->distinct()->options(fn () => self::openInvoices()),
-                                TextInput::make('amount')->label(__('finance.amount'))->numeric()->minValue(0.01)->suffix('€')->required(),
+                                TextInput::make('amount')->label(__('finance.amount'))->numeric()->minValue(0.01)->suffix(fn (): string => Currency::symbol())->rule(Amount::rule())->required(),
                             ]),
                         ])
                         ->action(function (Payment $record, array $data) {
@@ -182,7 +192,7 @@ class PaymentResource extends Resource
 
     /**
      * A payment that is no invoice payment – a donation, a grant, a transfer from an own account – booked from "Unclear
-     * payments" to the account it belongs to (R18), on a day with an open period.
+     * payments" to the account it belongs to, on a day with an open period.
      */
     private static function elsewhereAction(): Action
     {
@@ -198,7 +208,7 @@ class PaymentResource extends Resource
                     ->options(fn (Payment $record) => Payments::elsewhereAccounts($record)->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
                 Select::make('cost_center_id')->searchable()->label(__('accounting.cost_center'))->placeholder(__('accounting.cost_centers.default_placeholder'))
                     ->visible(fn ($get) => Accounting::costCenters() && Account::query()->whereKey((int) $get('account_id'))->first()?->isResult() === true)
-                    ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
+                    ->options(fn (?string $state) => CostCenter::options(filled($state) ? (int) $state : null)),
                 TextInput::make('text')->label(__('accounting.text'))->maxLength(250),
                 BookingDate::make('date', __('accounting.date'))->required(),
             ])

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * Contract check (Q06): the generated OpenAPI document covers every route of the REST API v1.
+ * Contract check: the generated OpenAPI document covers every route of the REST API v1.
  * With its own migrated database: without one the page leads to the installer (SQLite), and in parallel runs the shared
  * database can be emptied by DatabaseRestoreTest in another process at the same moment.
  */

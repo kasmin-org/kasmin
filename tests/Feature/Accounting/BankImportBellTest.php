@@ -23,7 +23,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package 05 (review 0.43, G7): a bank import that stops at the time limit of the server leaves an entry at the bell of who
+ * A bank import that stops at the time limit of the server leaves an entry at the bell of who
  * uploaded it – "Bank import of … incomplete, N rows missing" – that stays until the same file has been imported completely,
  * by anyone. Only the number is stored, no bank data.
  */
@@ -60,7 +60,7 @@ class BankImportBellTest extends TestCase
 
     private function administrator(string $name): Person
     {
-        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Admin', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
 
         return self::loginAddress($person->id, strtolower($name).'@example.org');
@@ -102,7 +102,7 @@ class BankImportBellTest extends TestCase
         foreach (['Donation', 'Friend', 'AT61', '3201', '11,00', 'statement'] as $bankData) {
             $this->assertStringNotContainsString($bankData, (string) $stored);
         }
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(NotificationBell::class)->assertSee('Bank import of 15/07/2027 incomplete, 3 rows missing');
 
         // The next day another person goes on with the same file: the number changes, the date stays that of the first upload,
@@ -158,10 +158,10 @@ class BankImportBellTest extends TestCase
 
     public function test_a_changed_number_makes_the_entry_unread_again(): void
     {
-        // 16B (package 12c): Ada saw "3 rows missing"; the next upload leaves 2 – news, so the bell counts it again.
+        // Ada saw "3 rows missing"; the next upload leaves 2 – news, so the bell counts it again.
         $file = $this->statement(4);
         $this->upload($this->admin, $file);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(NotificationBell::class)->call('markRead');
         $this->assertNotNull(NotificationEvent::query()->sole()->read_at);
 
@@ -181,7 +181,7 @@ class BankImportBellTest extends TestCase
 
     public function test_done_removes_the_own_entry_only(): void
     {
-        // 65B (package 12c): the bank's export was made again (another file) and imported completely – the first file will never
+        // The bank's export was made again (another file) and imported completely – the first file will never
         // be done, so Ada removes its entry with "Done". Toni's entry of the same file stays; nobody removes another's entry.
         $file = $this->statement(4);
         $this->upload($this->admin, $file);
@@ -190,7 +190,7 @@ class BankImportBellTest extends TestCase
         [$ada, $toni] = NotificationEvent::query()->orderBy('id')->get()->all();
         $other = app(Notifier::class)->personal($this->admin, 'letters_pdf', 'Your letters PDF is ready');
 
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(NotificationBell::class)->assertSeeHtml('Done: remove the entry')
             ->call('dismiss', $toni->id)->call('dismiss', $other->id); // not its own, or not of a bank import: nothing happens
         $this->assertSame(3, NotificationEvent::query()->count());

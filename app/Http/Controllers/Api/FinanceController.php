@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Models\Account;
 use App\Models\ArchivedInvoice;
 use App\Models\Invoice;
+use App\Models\MembershipType;
 use App\Models\Organisation;
 use App\Models\Payment;
+use App\Models\Person;
 use App\Models\Refund;
 use App\Support\Api\Amount;
 use App\Support\Api\ApiContext;
@@ -15,12 +17,18 @@ use App\Support\Audit\Audit;
 use App\Support\Finance\Credits;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
+use App\Support\Finance\NoDraft;
+use App\Support\Finance\OpeningInvoices;
 use App\Support\Finance\Payments;
 use App\Support\LocalTime;
+use App\Support\Records\Records;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -31,21 +39,29 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class FinanceController extends ApiController
 {
-    /** Invoices; filter by status (issued, partially_paid, paid, overdue …), event and organisation (id, V11). */
+    /**
+     * Invoices, newest first; filter by status (issued, partially_paid, paid, overdue …), event, organisation (id), payer (public
+     * id of the person) and search (in the number and the name of the payer, as the search of the list in the admin interface).
+     */
     public function index(Request $request): JsonResponse
     {
         $this->scope('finance:read');
+        $data = $request->validate(['payer' => ['sometimes', 'nullable', 'string', 'max:40'], 'search' => ['sometimes', 'nullable', 'string', 'max:100']]);
+        $search = is_string($data['search'] ?? null) ? trim($data['search']) : '';
         $page = Invoice::query()->with('event')
             ->when($request->query('status'), fn ($q, $s) => $s === 'overdue'
                 ? $q->whereIn('status', ['issued', 'partially_paid'])->whereDate('due_on', '<', LocalTime::today()->toDateString())
                 : $q->where('status', $s))
             ->when($request->query('event'), fn ($q, $e) => $q->whereHas('event', fn ($q) => $q->where('public_id', $e)))
             ->when($request->query('organisation'), fn ($q, $o) => $q->where('organisation_id', is_numeric($o) ? (int) $o : 0))
+            ->when($data['payer'] ?? null, fn ($q, $p) => $q->whereHas('payer', fn ($q) => $q->where('public_id', $p)))
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('number', 'like', '%'.$search.'%')->orWhere('payer_name', 'like', '%'.$search.'%')))
             ->orderByDesc('id')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (Invoice $i) => Presenter::invoice($i))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
+    /** One invoice with its lines, payments and state. */
     public function show(int $invoice): JsonResponse
     {
         $this->scope('finance:read');
@@ -54,11 +70,11 @@ class FinanceController extends ApiController
     }
 
     /**
-     * A single invoice (AD24, R20), as "Single invoice" in the admin interface: a draft for one person (payer = public
-     * id) or for one organisation of the address book (organisation = id or exact name, V11; it becomes a customer),
+     * A single invoice, as "Single invoice" in the admin interface: a draft for one person (payer = public
+     * id) or for one organisation of the address book (organisation = id or exact name; it becomes a customer),
      * independent of events – exactly one of the two. Every line has a description, an amount and what it is booked on:
      * revenue_account (id or exact name of an income account; default "Other income") and cost_center (id or exact name;
-     * default the standard cost centre of the account, else the standard cost centre). Check it, then
+     * default the standard cost centre). Check it, then
      * POST /invoices/{id}/issue.
      */
     public function store(Request $request): JsonResponse
@@ -94,6 +110,77 @@ class FinanceController extends ApiController
         return response()->json(['data' => Presenter::invoice($invoice->refresh()->load('event', 'lines', 'payments'), true)], 201);
     }
 
+    /**
+     * Takes over an open invoice of the system used before (an opening invoice), as "Take over open invoice" in the admin
+     * interface: it keeps its old number (refused when an invoice has it; one of the invoice archive is replaced, its PDF kept), its date and due date, is not
+     * sent and books no income – its open amount (total minus `paid`, what was paid in the old system) belongs to the
+     * receivables of the opening. Afterwards it is like any invoice: open in the list and the portal, matched by the bank import
+     * by its number, reminded and dunned by its due date, paid with POST /invoices/{id}/payments. The payer is a person (payer:
+     * public id, or source and source_id of the people import) or an organisation of the address book. A line can name the
+     * membership fee of a year (membership_type and year): the fee run does not invoice that year again. The PDF of the old
+     * invoice can come along as `pdf` (multipart file or base64 in JSON).
+     */
+    #[BodyParameter('pdf', 'The PDF of the old invoice, optional: a multipart file, or base64 in JSON; at most 20 MB.', type: 'string')]
+    public function takeOver(Request $request): JsonResponse
+    {
+        $this->scope('finance:write');
+        $data = $request->validate([
+            'payer' => ['nullable', 'string', 'max:40'], 'organisation' => ['nullable'],
+            'source' => ['nullable', 'string', 'max:60', 'required_with:source_id'], 'source_id' => ['nullable', 'string', 'max:191', 'required_with:source'],
+            'number' => ['required', 'string', 'max:60'], 'issued_on' => ['required', 'date'], 'due_on' => ['nullable', 'date', 'after_or_equal:issued_on'],
+            'paid' => ['sometimes', 'nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
+            'lines' => ['required', 'array', 'min:1', 'max:50'],
+            'lines.*.description' => ['required', 'string', 'max:250'], 'lines.*.amount' => ['required', 'numeric', Amount::rule(), 'min:0.01', 'max:1000000'],
+            'lines.*.person' => ['sometimes', 'nullable', 'string', 'max:40'], 'lines.*.membership_type' => ['sometimes', 'nullable'],
+            'lines.*.year' => ['sometimes', 'nullable', 'integer', 'min:1900', 'max:'.(LocalTime::today()->year + 1)],
+            'lines.*.revenue_account' => ['sometimes', 'nullable'], 'lines.*.cost_center' => ['sometimes', 'nullable'],
+        ]);
+        $text = fn (mixed $value): string => is_scalar($value) ? trim((string) $value) : '';
+        $given = array_filter([$text($data['payer'] ?? null), $text($data['organisation'] ?? null), $text($data['source_id'] ?? null)], fn (string $v) => $v !== '');
+        if (count($given) !== 1) {
+            throw ValidationException::withMessages(['payer' => 'Give exactly one of payer, organisation, or source with source_id.']);
+        }
+        $payer = match (true) {
+            $text($data['payer'] ?? null) !== '' => $this->person($text($data['payer'])),
+            $text($data['organisation'] ?? null) !== '' => $this->organisation($data['organisation']),
+            default => $this->imported($text($data['source'] ?? null), $text($data['source_id'] ?? null)),
+        };
+        $lines = [];
+        foreach (is_array($data['lines']) ? array_values($data['lines']) : [] as $i => $line) {
+            $line = is_array($line) ? $line : [];
+            $type = filled($line['membership_type'] ?? null) ? Records::require(MembershipType::query(), $line['membership_type'], "lines.{$i}.membership_type")->id : null;
+            $lines[] = [
+                'description' => $text($line['description'] ?? null), 'amount_cents' => Amount::cents($line['amount'] ?? 0),
+                'person_id' => $text($line['person'] ?? null) !== '' ? $this->person($text($line['person']))->id : null,
+                'membership_type_id' => $type, 'year' => is_numeric($line['year'] ?? null) ? (int) $line['year'] : null,
+                'revenue_account_id' => $this->revenueAccountRef($line['revenue_account'] ?? null, "lines.{$i}.revenue_account"),
+                'cost_center_id' => $this->costCenterRef($line['cost_center'] ?? null, "lines.{$i}.cost_center"),
+            ];
+        }
+        $upload = $request->file('pdf');
+        $content = $request->input('pdf');
+        $pdf = $upload instanceof UploadedFile ? (string) $upload->get() : (is_string($content) && $content !== '' ? base64_decode($content, true) : null);
+        if ($pdf === false) {
+            throw ValidationException::withMessages(['pdf' => 'A PDF file of at most 20 MB, in JSON as base64.']);
+        }
+        $due = $text($data['due_on'] ?? null);
+        $invoice = app(OpeningInvoices::class)->takeOver($payer, [
+            'number' => $text($data['number']), 'issued_on' => $text($data['issued_on']), 'due_on' => $due !== '' ? $due : null,
+            'paid_cents' => is_numeric($data['paid'] ?? null) ? Amount::cents($data['paid']) : 0, 'lines' => $lines,
+        ], $pdf);
+
+        return response()->json(['data' => Presenter::invoice($invoice->load('event', 'lines', 'payments'), true)], 201);
+    }
+
+    /** The person of the people import with this source and source_id; 422 on the field "source_id" when there is none. */
+    private function imported(string $source, string $sourceId): Person
+    {
+        $id = DB::table('external_ids')->where('source', $source)->where('source_id', $sourceId)->where('model_type', (new Person)->getMorphClass())->value('model_id');
+        $person = is_numeric($id) ? Person::query()->whereNull('anonymised_at')->find((int) $id) : null;
+
+        return $person ?? throw ValidationException::withMessages(['source_id' => ['No person of the import has this source and source_id.']]);
+    }
+
     /** An organisation of the address book by its id or exact name; 422 on the field "organisation" when there is none. */
     private function organisation(mixed $reference): Organisation
     {
@@ -113,22 +200,25 @@ class FinanceController extends ApiController
         $model = Invoice::query()->findOrFail($invoice);
         $service = app(InvoicePdf::class);
         $pdf = $service->render($model);
-        // 15B (package 12c): every download over REST and MCP is in the audit log – over MCP the file goes to the AI provider.
+        // Every download over REST and MCP is in the audit log – over MCP the file goes to the AI provider.
         Audit::record('invoice.pdf_downloaded', $model, null, ['number' => $model->number, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$service->fileName($model).'"']);
     }
 
-    /** Record a payment; a fully paid invoice sends the payment confirmation. */
+    /**
+     * Record a payment; a fully paid invoice sends the payment confirmation – not with quiet true (a payment of the past, e.g. taken
+     * over from another system).
+     */
     public function pay(Request $request, int $invoice): JsonResponse
     {
         $this->scope('finance:write');
         $model = Invoice::query()->whereIn('status', ['issued', 'partially_paid'])->findOrFail($invoice);
         $data = $request->validate([
             'amount' => ['required', 'numeric', Amount::rule(), 'min:0.01'], 'paid_on' => ['required', 'date'],
-            'method' => ['nullable', Rule::in(['bank', 'cash', 'other'])], 'note' => ['nullable', 'string', 'max:250'],
+            'method' => ['nullable', Rule::in(['bank', 'cash', 'other'])], 'note' => ['nullable', 'string', 'max:250'], 'quiet' => ['sometimes', 'boolean'],
         ]);
-        app(Payments::class)->record($model, Amount::cents($data['amount']), Carbon::parse($data['paid_on']), $data['method'] ?? 'bank', $data['note'] ?? null);
+        app(Payments::class)->record($model, Amount::cents($data['amount']), Carbon::parse($data['paid_on']), $data['method'] ?? 'bank', $data['note'] ?? null, quiet: $request->boolean('quiet'));
 
         return response()->json(['data' => Presenter::invoice($model->refresh()->load('event', 'lines', 'payments'), true)], 201);
     }
@@ -145,9 +235,7 @@ class FinanceController extends ApiController
         $service = app(Invoices::class);
         try {
             $service->issue($model);
-        } catch (QueryException $e) {
-            throw $e; // a failure of the database is not a refusal, and its message is not for the client
-        } catch (RuntimeException $e) {
+        } catch (NoDraft $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
         $sent = $send && $service->send($model);
@@ -168,15 +256,17 @@ class FinanceController extends ApiController
 
     /**
      * Cancels an issued invoice with a credit note; the reason is required and printed on the credit note. Payments
-     * of the invoice become a credit of its payer with a refund proposal. The answer is the credit note.
+     * of the invoice become a credit of its payer with a refund proposal. The answer is the credit note. An
+     * invoice of membership fees can waive the fee with `waive` true – its periods count as paid and are not invoiced again;
+     * without it they are owed again and invoiced again. `waive` on another invoice answers 422.
      */
     public function cancel(Request $request, int $invoice): JsonResponse
     {
         $this->scope('finance:write');
         $model = Invoice::query()->findOrFail($invoice);
-        $data = $request->validate(['reason' => ['required', 'string', 'max:120']]);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:120'], 'waive' => ['sometimes', 'boolean']]);
         try {
-            $credit = app(Invoices::class)->cancel($model, $data['reason']);
+            $credit = app(Invoices::class)->cancel($model, $data['reason'], waive: $request->boolean('waive'));
         } catch (QueryException $e) {
             throw $e; // a failure of the database is not a refusal, and its message is not for the client
         } catch (RuntimeException $e) {
@@ -292,12 +382,12 @@ class FinanceController extends ApiController
             'reference' => $p->reference, 'note' => $p->note, 'match' => $p->match, 'unclear' => $p->invoice_id === null && in_array($p->match, Payment::UNCLEAR, true),
             'invoice' => $p->invoice_id, 'invoice_number' => $p->invoice?->number,
             'suggested_invoice' => $p->suggested_invoice_id, 'suggested_invoice_number' => $p->suggestedInvoice?->number, 'credit_of' => $p->payer?->public_id,
-            'credit_of_organisation' => $p->organisation_id, // the organisation of the address book whose credit it is (V11)
+            'credit_of_organisation' => $p->organisation_id, // the organisation of the address book whose credit it is
             'booked_elsewhere' => $p->match === 'other' && $p->bookedAccount !== null ? [
                 'account' => ['id' => $p->bookedAccount->id, 'name' => $p->bookedAccount->name], 'cost_center' => $p->booked_cost_center_id,
                 'date' => $p->booked_on?->toDateString(), 'text' => $p->booked_text,
             ] : null,
-            // 0.42 (Q28): a move of its money that waits for its period is booked with this day once the period exists.
+            // 0.42: a move of its money that waits for its period is booked with this day once the period exists.
             'move_due_on' => $p->move_due_on?->toDateString(),
         ];
     }

@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use App\Console\Commands\ImportPeopleCommand;
 use App\Filament\Resources\ImportBatches\ImportBatchResource;
 use App\Filament\Support\InArea;
 use App\Models\ImportBatch;
@@ -10,10 +9,13 @@ use App\Models\Person;
 use App\Models\PersonField;
 use App\Support\Auth\Permissions;
 use App\Support\Files\StoredFiles;
+use App\Support\Import\ImportFile;
 use App\Support\Import\ImportRunning;
 use App\Support\Import\PeopleImporter;
 use App\Support\Import\WeblingConnector;
+use App\Support\Mail\Letters;
 use App\Support\People\Children;
+use App\Support\People\CoreFields;
 use App\Support\People\PersonFields;
 use BackedEnum;
 use Filament\Forms\Components\FileUpload;
@@ -32,7 +34,7 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 
 /**
- * Import wizard (MI01–MI04): source (CSV/XLSX file or Webling), field assignment, dry run with errors and family
+ * Import wizard: source (CSV/XLSX file or Webling), field assignment, dry run with errors and family
  * suggestions, import as batch (rollback in the list of import batches).
  *
  * @property-read Schema $form
@@ -59,13 +61,22 @@ class ImportPeoplePage extends Page
     #[Locked]
     public string $cacheKey = '';
 
-    /** 93B: the rows read come from Webling (its groups with the name of a group with rules are skipped, not refused). */
+    /** The rows read come from Webling (its groups with the name of a group with rules are skipped, not refused). */
     #[Locked]
     public bool $webling = false;
 
     /** The batch that is being imported in blocks (0.45): the page goes on with it request by request, showing the progress. */
     #[Locked]
     public ?int $running = null;
+
+    /** Columns of a file that are recognised by another usual name than that of the field. */
+    private const array COMMON_NAMES = ['mobile' => ['phone'], 'guardian1_mobile' => ['guardian1_phone'], 'guardian2_mobile' => ['guardian2_phone'],
+        'street' => ['straße und hausnummer', 'straße', 'strasse', 'anschrift', 'street and number', 'address'],
+        // The days of joining and leaving are no fields of a person: they become a membership.
+        'membership_type' => ['mitgliedsart', 'mitgliedschaft', 'membership type', 'membership'],
+        'membership_start' => ['eintrittsdatum', 'eintritt', 'mitglied seit', 'date of joining', 'joining date', 'joined', 'member since'],
+        'membership_end' => ['austrittsdatum', 'austritt', 'date of leaving', 'leaving date', 'left'],
+        'fee_paid_until' => ['beitrag bezahlt bis', 'bezahlt bis', 'fee paid until', 'paid until']];
 
     /** How long the page waits before it asks again while another request imports the block (milliseconds). */
     public const WAIT_MS = 5000;
@@ -83,6 +94,12 @@ class ImportPeoplePage extends Page
     /** Folder of the uploaded files, deleted once read. */
     public const UPLOADS = 'imports';
 
+    /**
+     * The source of every file: importing a file again updates the people of its rows (by source_id) instead of adding them
+     * again, whatever the file is called. Webling has its own ("webling"), REST and MCP name theirs.
+     */
+    public const string FILE_SOURCE = 'datei';
+
     public static function canAccess(): bool
     {
         $person = auth()->user();
@@ -97,26 +114,41 @@ class ImportPeoplePage extends Page
     }
 
     /**
-     * The fields a column can be mapped to. Without children and legal guardians (V6) not the columns of legal guardians and
+     * The fields a column can be mapped to. Without children and legal guardians not the columns of legal guardians and
      * the family: they are neither offered nor guessed (the import would refuse such rows).
      *
      * @return list<string>
      */
     private static function fields(): array
     {
-        return Children::used() ? PeopleImporter::FIELDS : array_values(array_filter(PeopleImporter::FIELDS, fn (string $f) => $f !== 'family' && ! str_starts_with($f, 'guardian')));
+        return array_values(array_filter(PeopleImporter::FIELDS, fn (string $f) => (Children::used() || ($f !== 'family' && ! str_starts_with($f, 'guardian'))) && (Letters::used() || $f !== 'postal_mail')));
+    }
+
+    /**
+     * The fields offered for the assignment – without the columns of a fixed field hidden in the administration.
+     * A column of the file named like such a field is still assigned (read()) and imported, but not offered.
+     *
+     * @return list<string>
+     */
+    private static function offered(): array
+    {
+        return array_values(array_filter(self::fields(), fn (string $f) => ($core = CoreFields::fieldOf($f)) === null || CoreFields::shownInAdmin($core)));
+    }
+
+    /** A field of the assignment by its name – the own name of a fixed field, with the technical name after it. */
+    private static function fieldLabel(string $field): string
+    {
+        return CoreFields::fieldOf($field) !== null ? CoreFields::columnLabel($field).' ('.$field.')' : $field;
     }
 
     public function form(Schema $schema): Schema
     {
-        $fieldSelects = array_map(fn (string $field) => Select::make('mapping.'.$field)->label($field)->options(fn () => array_combine($this->columns, $this->columns))
-            ->placeholder('–'), self::fields());
+        $fieldSelects = array_map(fn (string $field) => Select::make('mapping.'.$field)->label(self::fieldLabel($field))->options(fn () => array_combine($this->columns, $this->columns))
+            ->placeholder('–'), self::offered());
 
         return $schema->statePath('data')->components([
             Section::make(__('import.step_source'))->columns(2)->schema([
                 Radio::make('type')->label(__('import.source_type'))->options(['file' => __('import.type_file'), 'webling' => 'Webling'])->live()->required(),
-                TextInput::make('source')->label(__('import.source'))->helperText(__('import.source_hint'))->regex('/^[a-z0-9_.-]+$/')->maxLength(60)
-                    ->visible(fn (Get $get) => $get('type') === 'file'),
                 FileUpload::make('file')->label(__('import.file'))->disk('local')->directory(self::UPLOADS)->maxSize(20480)
                     ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
                     ->visible(fn (Get $get) => $get('type') === 'file'),
@@ -127,7 +159,7 @@ class ImportPeoplePage extends Page
             ]),
             Section::make(__('import.step_mapping'))->description(__('import.mapping_hint'))->columns(3)->schema($fieldSelects)
                 ->visible(fn () => $this->columns !== []),
-            // Custom fields (V8): only those the user may change.
+            // Custom fields: only those the user may change.
             Section::make(__('import.custom_fields'))->description(__('import.custom_fields_hint'))->columns(3)
                 ->schema(array_map(fn (PersonField $f) => Select::make('mapping.fields.'.$f->key)->label($f->name)->options(fn () => array_combine($this->columns, $this->columns))->placeholder('–'), $this->customFields()))
                 ->visible(fn () => $this->columns !== [] && $this->customFields() !== []),
@@ -146,15 +178,16 @@ class ImportPeoplePage extends Page
                 Cache::put($this->cacheKey, $this->weblingRaw((string) $data['webling_url'], (string) $data['webling_key']), now()->addHour());
             } else {
                 $path = (string) ($data['file'] ?? '');
-                // Only the file uploaded here (security review of the uploads, 12/2026): never another file to read and delete.
-                if (! StoredFiles::isIn($path, self::UPLOADS) || ($data['source'] ?? '') === '') {
+                // Only the file uploaded here: never another file to read and delete.
+                if (! StoredFiles::isIn($path, self::UPLOADS)) {
                     Notification::make()->title(__('import.need_file'))->danger()->send();
 
                     return;
                 }
                 $this->webling = false;
-                $raw = ImportPeopleCommand::readFile(Storage::disk('local')->path($path), $path);
-                StoredFiles::delete($path, self::UPLOADS); // personal data are not kept as a file (MI09)
+                $this->data['source'] = self::FILE_SOURCE;
+                $raw = ImportFile::rows(Storage::disk('local')->path($path), $path);
+                StoredFiles::delete($path, self::UPLOADS); // personal data are not kept as a file
                 $this->columns = array_keys($raw[0] ?? []);
                 Cache::put($this->cacheKey, $raw, now()->addHour());
             }
@@ -163,11 +196,13 @@ class ImportPeoplePage extends Page
 
             return;
         }
-        // Guess: a column named like a field, or like the Webling standard property.
+        // Guess: a column named like a field (also by the own name of a fixed field), or like the Webling standard property.
         /** @var array<string, mixed> $mapping */
         $mapping = [];
         foreach (self::fields() as $field) {
-            $guess = collect($this->columns)->first(fn (string $c) => Str::lower($c) === $field || $c === (WeblingConnector::DEFAULT_MAPPING[$field] ?? null));
+            $own = CoreFields::fieldOf($field) !== null ? Str::lower(CoreFields::columnLabel($field)) : null;
+            $guess = collect($this->columns)->first(fn (string $c) => Str::lower($c) === $field || in_array(Str::lower(trim($c)), self::COMMON_NAMES[$field] ?? [], true) || $c === (WeblingConnector::DEFAULT_MAPPING[$field] ?? null)
+                || ($own !== null && Str::lower(trim($c)) === $own));
             $mapping[$field] = $guess;
         }
         foreach ($this->customFields() as $field) {
@@ -195,7 +230,7 @@ class ImportPeoplePage extends Page
         try {
             $batch = app(PeopleImporter::class)->fromWebling($this->webling)->start($this->mappedRows(), (string) $this->data['source']);
         } catch (ImportRunning $e) {
-            // One import at a time (0.48, 14B): somebody else started one since the page was shown. The page shows it now.
+            // One import at a time (0.48): somebody else started one since the page was shown. The page shows it now.
             Notification::make()->title(__('import.already_running', ['batch' => $e->batch->id] + PeopleImporter::progress($e->batch)))->warning()->send();
 
             return;
@@ -218,7 +253,7 @@ class ImportPeoplePage extends Page
         $done = (int) ($batch->stats['done'] ?? 0);
         $batch = $batch->status === PeopleImporter::RUNNING ? app(PeopleImporter::class)->continue($batch) : $batch;
         // Nothing done: the cron job (or another tab) is on it right now. Ask again in a few seconds, not at once – otherwise
-        // the browser sends request after request for as long as the other one works (review 0.45).
+        // the browser sends request after request for as long as the other one works.
         $this->progress($batch, (int) ($batch->stats['done'] ?? 0) === $done);
     }
 
@@ -245,7 +280,7 @@ class ImportPeoplePage extends Page
     }
 
     /**
-     * How far the running import is: the one this page started, or (0.48, review 0.45 / 14B) one that somebody else, the API
+     * How far the running import is: the one this page started, or one that somebody else, the API
      * or the command line started – then the page shows it instead of the form, until it is done ($own false).
      *
      * @return array{done: int, rows: int, block: int, blocks: int, own: bool}|null

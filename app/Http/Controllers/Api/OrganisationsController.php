@@ -6,13 +6,15 @@ use App\Models\Organisation;
 use App\Support\Api\ApiContext;
 use App\Support\Finance\Iban;
 use App\Support\Finance\Organisations;
+use App\Support\Mail\Letters;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * The address book of organisations (V11, 0.37; before: /accounting/suppliers): firms, organisers and municipalities, each
+ * The address book of organisations (0.37; before: /accounting/suppliers): firms, organisers and municipalities, each
  * a supplier of supplier invoices, a customer of invoices and credit notes, or both. Referenced by id or exact name. The
  * IBAN is only shown masked; an organisation with documents or bookings is switched off (active false) instead of deleted.
  * Also without the accounting. Scopes: finance:read, finance:write. A token for AI assistants needs approvals:decide to give
@@ -55,6 +57,7 @@ class OrganisationsController extends AccountingController
      * Creates an organisation: name (unique), is_supplier and/or is_customer (at least one), contact_person, address (several
      * lines), email, postal_mail (invoices by letter), vat_id, iban, bic, customer_number, note, active.
      */
+    #[BodyParameter('active', 'false: the organisation is kept but no longer offered (default true).', type: 'boolean')]
     public function store(Request $request): JsonResponse
     {
         $this->scope('finance:write');
@@ -62,7 +65,7 @@ class OrganisationsController extends AccountingController
         $data = self::values($request->validate([
             'name' => ['required', 'string', 'max:120'], 'is_supplier' => ['sometimes', 'boolean'], 'is_customer' => ['sometimes', 'boolean'],
             'contact_person' => ['nullable', 'string', 'max:120'], 'address' => ['nullable', 'string', 'max:500'], 'email' => ['nullable', 'email', 'max:190'],
-            'postal_mail' => ['sometimes', 'boolean'], 'vat_id' => ['nullable', 'string', 'max:20'],
+            'postal_mail' => ['sometimes', 'boolean', Letters::markRule()], 'vat_id' => ['nullable', 'string', 'max:20'],
             'iban' => ['nullable', 'string', 'max:42'], 'bic' => ['nullable', 'string', 'max:11'], 'customer_number' => ['nullable', 'string', 'max:60'],
             'note' => ['nullable', 'string', 'max:2000'], 'active' => ['sometimes', 'boolean'],
         ]));
@@ -80,7 +83,7 @@ class OrganisationsController extends AccountingController
         $data = self::values($request->validate([
             'name' => ['sometimes', 'string', 'max:120'], 'is_supplier' => ['sometimes', 'boolean'], 'is_customer' => ['sometimes', 'boolean'],
             'contact_person' => ['sometimes', 'nullable', 'string', 'max:120'], 'address' => ['sometimes', 'nullable', 'string', 'max:500'],
-            'email' => ['sometimes', 'nullable', 'email', 'max:190'], 'postal_mail' => ['sometimes', 'boolean'], 'vat_id' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:190'], 'postal_mail' => ['sometimes', 'boolean', Letters::markRule()], 'vat_id' => ['sometimes', 'nullable', 'string', 'max:20'],
             'iban' => ['sometimes', 'nullable', 'string', 'max:42'], 'bic' => ['sometimes', 'nullable', 'string', 'max:11'],
             'customer_number' => ['sometimes', 'nullable', 'string', 'max:60'], 'note' => ['sometimes', 'nullable', 'string', 'max:2000'], 'active' => ['sometimes', 'boolean'],
         ]));

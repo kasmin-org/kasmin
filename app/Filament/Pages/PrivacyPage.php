@@ -13,7 +13,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Data protection (AD71, AD72): deletion requests with a preview of what is deleted and what must be kept, and the
+ * Data protection: deletion requests with a preview of what is deleted and what must be kept, and the
  * retention run for confidential form answers.
  */
 class PrivacyPage extends Page
@@ -87,7 +87,7 @@ class PrivacyPage extends Page
             'plan' => $person !== null ? $privacy->plan($person) : null,
             'refused' => $person !== null ? $privacy->refusals($person) : [],
             'retention' => $privacy->retentionPlan(),
-            'years' => Settings::get('retention_safety_years'),
+            'years' => Settings::get('retention_health_years'),
         ];
     }
 }

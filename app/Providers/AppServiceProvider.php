@@ -2,16 +2,20 @@
 
 namespace App\Providers;
 
+use App\Filament\Support\DateField;
+use App\Filament\Support\ListDefaults;
+use App\Filament\Support\PrimaryButtons;
+use App\Filament\Support\RevealablePasswords;
+use App\Filament\Support\Switches\TimedNotification;
 use App\Filament\Support\Uploads;
 use App\Http\Middleware\RequiresAccounting;
-use App\Models\GroupRoleAssignment;
+use App\Http\Middleware\RequiresLetters;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Models\Role;
-use App\Models\RoleAssignment;
+use App\Support\Api\Fields\ApiFields;
+use App\Support\Api\GoneFields;
 use App\Support\Api\Presenter;
-use App\Support\Audit\Audit;
-use App\Support\Auth\Permissions;
+use App\Support\Api\ToolDescriptions;
 use App\Support\Auth\PersonGuard;
 use App\Support\Auth\PersonProvider;
 use App\Support\Automations\Triggers;
@@ -19,41 +23,53 @@ use App\Support\Database\MariaDbConnection;
 use App\Support\Database\MySqlConnection;
 use App\Support\Database\SQLiteConnection;
 use App\Support\Input\TrimInput;
-use App\Support\Install\AfterMigrations;
 use App\Support\Language;
 use App\Support\LocalTime;
+use App\Support\Mail\MailImages;
 use App\Support\People\PersonFields;
 use App\Support\People\RuleGroupRefresh;
 use App\Support\Proxy\Proxy;
+use App\Support\RequestMemo;
 use App\Support\RuntimeSettings;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
+use App\Support\Schema\TableBlueprint;
 use App\Support\Webhooks\Webhooks;
 use Dedoc\Scramble\Scramble;
+use Dedoc\Scramble\Support\Generator\MediaType;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\Operation;
+use Dedoc\Scramble\Support\Generator\RequestBodyObject;
 use Dedoc\Scramble\Support\Generator\Response as ScrambleResponse;
+use Dedoc\Scramble\Support\Generator\Schema as OpenApiSchema;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
+use Dedoc\Scramble\Support\Generator\Types\ObjectType;
+use Dedoc\Scramble\Support\Generator\Types\Type as OpenApiType;
 use Dedoc\Scramble\Support\RouteInfo;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Facades\FilamentTimezone;
+use Filament\Support\View\Components\ButtonComponent;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Connection;
-use Illuminate\Database\Events\MigrationsEnded;
-use Illuminate\Database\Events\MigrationStarted;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
@@ -70,13 +86,21 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SchemaGuard::class);
-        // 02g: the compiled proxy settings, read once per request.
+        // With a prefix of the tables, generated names of indexes stay within the 64 characters of MariaDB and MySQL.
+        $this->app->bind(Blueprint::class, TableBlueprint::class);
+        // The compiled proxy settings, read once per request.
         $this->app->singleton(Proxy::class);
-        // The own events of the people asked about in this request or job (Permissions::ownEvents).
-        $this->app->scoped(Permissions::CACHE, fn () => new \ArrayObject);
-        // G3 (0.50): the people whose groups with rules are recalculated at the end of this request or command.
+        // What this request or job has asked the database about rights and counters, until something is written (RequestMemo).
+        $this->app->scoped(RequestMemo::STORE, fn () => new \ArrayObject);
+        // The people whose groups with rules are recalculated at the end of this request or command.
         $this->app->singleton(RuleGroupRefresh::class);
-        // Package 11: points in time go to the database in UTC, whatever time zone the Carbon has (BindsTimesInUtc).
+        // "Saved" for about five seconds, errors until they are closed (TimedNotification).
+        $this->app->bind(Notification::class, TimedNotification::class);
+        // Filled primary buttons dark green with white text, darker on hover (PrimaryButtons).
+        $this->app->bind(ButtonComponent::class, PrimaryButtons::class);
+        // The pages of the API description are our own (ApiDescription): those of the package work it out anew for every visitor.
+        Scramble::ignoreDefaultRoutes();
+        // Points in time go to the database in UTC, whatever time zone the Carbon has (BindsTimesInUtc).
         Connection::resolverFor('mysql', fn (\PDO|\Closure $pdo, string $database, string $prefix, array $config) => new MySqlConnection($pdo, $database, $prefix, $config));
         Connection::resolverFor('mariadb', fn (\PDO|\Closure $pdo, string $database, string $prefix, array $config) => new MariaDbConnection($pdo, $database, $prefix, $config));
         Connection::resolverFor('sqlite', fn (\PDO|\Closure $pdo, string $database, string $prefix, array $config) => new SQLiteConnection($pdo, $database, $prefix, $config));
@@ -85,8 +109,10 @@ class AppServiceProvider extends ServiceProvider
     /** Also called again when the limiter is re-created before installation (EnsureSchemaIsCompatible). */
     public static function defineRateLimiters(): void
     {
-        app(RateLimiter::class)->for('api', fn (Request $request) => Limit::perMinute(120)->by('api|'.($request->bearerToken() !== null ? hash('sha256', (string) $request->bearerToken()) : $request->ip())));
-        foreach (['install' => 10, 'preferences' => 10, 'register' => 5, 'public-form' => 5, 'login-send' => 5, 'login-code' => 10, 'login-link' => 10, 'approvals' => 10, 'two-factor' => 10] as $name => $perMinute) {
+        // A call of an MCP tool to the REST API inside the server is not counted a second time: /mcp has counted it already.
+        app(RateLimiter::class)->for('api', fn (Request $request) => $request->attributes->get('kasmin_call_counted') === true ? Limit::none()
+            : Limit::perMinute(120)->by('api|'.($request->bearerToken() !== null ? hash('sha256', (string) $request->bearerToken()) : $request->ip())));
+        foreach (['install' => 10, 'install-run' => 60, 'places' => 120, 'preferences' => 10, 'public-form' => 5, 'login-send' => 5, 'login-code' => 10, 'login-link' => 10, 'confirm-code' => 10] as $name => $perMinute) {
             app(RateLimiter::class)->for($name, fn (Request $request) => Limit::perMinute($perMinute)->by($name.'|'.$request->ip()));
         }
         // Unsubscribing from the newsletter (signed links): the one-click of mail programs comes from the servers of the mail
@@ -113,7 +139,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * 02e: every website may embed the public pages in embed mode. The session cookie must never reach such a frame, so an
+     * Every website may embed the public pages in embed mode. The session cookie must never reach such a frame, so an
      * embedded page always acts as a guest: SameSite is "lax" or "strict", never "none" (or unset) from .env.
      */
     public static function keepTheSessionOutOfFrames(): void
@@ -126,11 +152,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         self::defineLogin();
-        // What the own events of a person depend on (Permissions::ownEvents): a change forgets those worked out so far.
-        foreach ([\App\Models\Event::class, Participation::class, Role::class, RoleAssignment::class, GroupRoleAssignment::class] as $model) {
-            $model::saved(fn () => Permissions::forget());
-            $model::deleted(fn () => Permissions::forget());
-        }
+        RequestMemo::watch();
         // PDFs carry only the characters they use, not the whole font: an invoice was 880 KB, every mail with one 1.2 MB.
         config(['dompdf.options.enable_font_subsetting' => true]);
         self::keepTheSessionOutOfFrames();
@@ -139,32 +161,33 @@ class AppServiceProvider extends ServiceProvider
         self::defineRateLimiters();
         RuntimeSettings::apply();
 
-        // Webhook events of participations and people (AD81).
-        Participation::created(fn (Participation $p) => app(Webhooks::class)->emit('participation.created', Presenter::participation($p->loadMissing('event', 'person'))));
+        // Webhook events of participations and people.
+        Participation::created(fn (Participation $p) => app(Webhooks::class)->emit('participation.created', fn (): array => Presenter::participation($p->loadMissing('event', 'person'))));
         Participation::created(fn (Participation $p) => Triggers::status($p));
-        Person::updated(fn (Person $p) => Triggers::personChanged($p));
         Participation::updated(function (Participation $p): void {
             if ($p->wasChanged('status')) {
                 Triggers::status($p);
-                app(Webhooks::class)->emit('participation.status_changed', Presenter::participation($p->loadMissing('event', 'person')) + ['previous_status' => $p->getOriginal('status')]);
+                app(Webhooks::class)->emit('participation.status_changed', fn (): array => Presenter::participation($p->loadMissing('event', 'person')) + ['previous_status' => $p->getOriginal('status')]);
             }
         });
         Person::created(fn (Person $p) => Triggers::personCreated($p));
         Person::created(fn (Person $p) => app(Webhooks::class)->emit('person.created', Presenter::person($p)));
-        PersonFields::listen(); // own fields of people (V8): values relation, automatic numbers
-        // G3 (0.50): groups with rules at once – changes mark people; after every action of a page (so the page shows the new
+        PersonFields::listen(); // own fields of people: values relation, automatic numbers
+        // Groups with rules at once – changes mark people; after every action of a page (so the page shows the new
         // groups) and at the end of every request and command their groups are recalculated, after the commit.
         RuleGroupRefresh::listen();
         \Livewire\on('call', fn () => fn () => app(RuleGroupRefresh::class)->flush());
         $this->app->terminating(fn () => app(RuleGroupRefresh::class)->flush());
 
-        Event::listen(MigrationsEnded::class, fn (MigrationsEnded $event) => $event->method === 'up' ? AfterMigrations::run() : null);
-        // Each migration can change the tables (also a fresh database): the audit log asks again whether it has its categories (Q6).
-        Event::listen(MigrationStarted::class, fn () => Audit::forgetSchema());
-
         // English dates day first ("8 December 2026"), never the ambiguous American order.
         $dates = fn (string $locale) => Date::setLocale($locale === 'en' ? 'en_GB' : $locale);
         $dates(app()->getLocale());
+        // The logo in a mail about a login or an address is part of the mail, as in all others (Sender embeds theirs itself).
+        Event::listen(MessageSending::class, function (MessageSending $event): void {
+            if (is_string($html = $event->message->getHtmlBody())) {
+                $event->message->html(MailImages::embed($event->message, $html));
+            }
+        });
         Event::listen(LocaleUpdated::class, fn (LocaleUpdated $event) => $dates($event->locale));
 
         // Admin interface: dates in the format of the language, labels as written (no title case).
@@ -173,27 +196,68 @@ class AppServiceProvider extends ServiceProvider
             ->defaultDateDisplayFormat(fn (): string => app()->getLocale() === 'de' ? 'd.m.Y' : 'j M Y')
             ->defaultDateTimeDisplayFormat(fn (): string => app()->getLocale() === 'de' ? 'd.m.Y H:i' : 'j M Y H:i');
         Table::configureUsing($formats);
+        // An empty list is no error – a neutral symbol instead of Filament's "X".
+        Table::configureUsing(fn (Table $table) => $table->emptyStateIcon('heroicon-o-inbox'));
+        // The button of a dialog says what happens: the name of the action, never "Submit" or "Confirm" (ui-guidelines.md, section 2).
+        // Filament's own actions (create, edit, delete …) bring their names along.
+        Action::configureUsing(fn (Action $action): Action => in_array($action::class, [Action::class, BulkAction::class], true)
+            ? $action->modalSubmitActionLabel(fn (Action $action): ?string => ($label = $action->getLabel()) instanceof Htmlable ? null : $label) : $action);
+        // Every list keeps search, filters and sorting for the session; neutral reset; bulk actions name the count.
+        ListDefaults::configure();
         Schema::configureUsing($formats);
-        // Package 11: times are stored in UTC; date-time fields and columns show and take them in the time zone of the settings.
+        // Dates of the administration are typed or picked, in the format of the language (31.12.2026).
+        DateField::configure();
+        // Times are stored in UTC; date-time fields and columns show and take them in the time zone of the settings.
         FilamentTimezone::set(fn (): string => LocalTime::timezone());
-        // Package 07: text fields hand over their value without spaces at its beginning and end (Livewire skips TrimStrings).
+        // Text fields hand over their value without spaces at its beginning and end (Livewire skips TrimStrings).
         TrimInput::configureAdmin();
-        // Security review of the uploads (12/2026): every upload field takes only a new upload or a file of its record.
+        // Opening a form with a password field is no change (no "unsaved changes").
+        RevealablePasswords::configure();
+        // Every upload field takes only a new upload or a file of its record.
         Uploads::configure();
         // An empty cell of a clickable row is a link without text (axe-core link-name, WCAG 2.2 AA): show a dash instead.
-        // Package 11: a time of a model is in the local time zone already and stays in it, also where only its date is shown
+        // A time of a model is in the local time zone already and stays in it, also where only its date is shown
         // (a date column would otherwise show the day in UTC); dates (midnight UTC) and other values follow Filament's defaults.
         $ownZone = fn (mixed $state): ?string => LocalTime::zoneOf($state);
         TextColumn::configureUsing(fn (TextColumn $column) => $column->placeholder('–')->timezone($ownZone));
         TextEntry::configureUsing(fn (TextEntry $entry) => $entry->timezone($ownZone));
 
-        // OpenAPI documentation of the REST API (X02): public, contains no data.
-        Gate::define('viewApiDocs', fn (?Person $person = null) => true);
+        // OpenAPI description of the REST API: what it says beyond the code. ApiDescription hands it out.
         Scramble::configure()->withDocumentTransformers(fn (OpenApi $openApi) => $openApi->secure(SecurityScheme::http('bearer')))
-            // The endpoints of the accounting answer 409 while "Use accounting" is off (0.33).
+            // The endpoints of the accounting and of its parts (0.33), and those of the letters, answer 409 while they are switched off.
             ->withOperationTransformers(function (Operation $operation, RouteInfo $route): void {
-                if (in_array(RequiresAccounting::class, $route->route->gatherMiddleware(), true)) {
-                    $operation->addResponse(ScrambleResponse::make(409)->setDescription('The accounting is not used ("Use accounting" is off); the message says so.'));
+                // The body of creating and changing: described once (ApiFields), the MCP tools read the same description.
+                $action = $route->route->getActionName();
+                if (str_contains($action, '@') && method_exists(Str::before($action, '@'), Str::after($action, '@'))) {
+                    $attribute = (new \ReflectionMethod(Str::before($action, '@'), Str::after($action, '@')))->getAttributes(ApiFields::class)[0] ?? null;
+                    if ($attribute !== null) {
+                        $fields = $attribute->newInstance();
+                        $operation->addRequestBodyObject(RequestBodyObject::make()->setContent('application/json', $fields->fields::openApi($fields->create)));
+                    }
+                }
+                // A field of a body without a description of its own takes the one of the MCP tool for the same endpoint.
+                $body = $operation->requestBodyObject;
+                $json = $body instanceof RequestBodyObject ? ($body->content['application/json'] ?? null) : null;
+                $json = $json instanceof MediaType ? $json->schema : $json;
+                if ($json instanceof OpenApiSchema && $json->type instanceof ObjectType) {
+                    $described = ToolDescriptions::for($operation->method, Str::after($route->route->uri(), 'api/v1'));
+                    foreach ($json->type->properties as $name => $property) {
+                        if ($property instanceof OpenApiType && trim($property->description) === '' && isset($described[$name])) {
+                            $property->setDescription($described[$name]);
+                        }
+                    }
+                }
+                // Fields the admin interface no longer has: refused with 422 (RefuseGoneFields).
+                if (($gone = GoneFields::of($route->route->getActionName())) !== []) {
+                    $operation->description(trim($operation->description."\n\nNo longer supported (answers 422): ".implode(', ', array_map(fn (string $path): string => '`'.$path.'`', array_keys($gone))).'.'));
+                    $operation->addResponse(ScrambleResponse::make(422)->setDescription('Invalid input, or a field that is no longer supported (named in errors, with what to do instead).'));
+                }
+                foreach ($route->route->gatherMiddleware() as $middleware) {
+                    if (is_string($middleware) && in_array(Str::before($middleware, ':'), [RequiresAccounting::class, RequiresLetters::class], true)) {
+                        $operation->addResponse(ScrambleResponse::make(409)->setDescription('The function these endpoints belong to is switched off; the message says which, and where it is switched on.'));
+
+                        return;
+                    }
                 }
             });
 
@@ -208,8 +272,9 @@ class AppServiceProvider extends ServiceProvider
                 return;
             }
 
-            if ($this->app->make(SchemaGuard::class)->status() === SchemaStatus::DatabaseNewer) {
-                throw new RuntimeException((string) __('system.schema.text.database_newer'));
+            $status = $this->app->make(SchemaGuard::class)->status();
+            if ($status === SchemaStatus::DatabaseNewer || $status === SchemaStatus::DatabaseTooOld) {
+                throw new RuntimeException((string) __('system.schema.text.'.$status->value));
             }
             Language::apply(); // cron and commands write mails and texts in the language of the installation
         });

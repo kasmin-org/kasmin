@@ -32,9 +32,9 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * R5: a credit note mirrors the invoice it cancels – every line with its amount before the discount and the reason, the
+ * A credit note mirrors the invoice it cancels – every line with its amount before the discount and the reason, the
  * discount as its own position with the opposite sign – so it reads like the invoice and has the same total. The example
- * of docs/admin/invoices.md: price 450, deposit 100, balance 350, sibling discount 25 for the second child.
+ * of docs/money/invoices.md: price 450, deposit 100, balance 350, sibling discount 25 for the second child.
  */
 class CreditNotesTest extends TestCase
 {
@@ -54,10 +54,10 @@ class CreditNotesTest extends TestCase
         Settings::set('organisation_iban', 'AT61 1904 3002 3457 3201');
         $this->event = Event::query()->create(['title' => 'Summer camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2500, 'sibling_cap_position' => 3]);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 45000]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40, 'price_cents' => 45000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false, 'sort' => 1]);
         $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'discounts_apply' => true, 'refundable' => true, 'sort' => 2]);
-        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1985-01-01', 'locale' => 'en']);
+        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1985-01-01']);
     }
 
     private function child(string $name, string $birth): Participation
@@ -80,8 +80,7 @@ class CreditNotesTest extends TestCase
     {
         $invoice = Invoice::query()->with('lines', 'event')->findOrFail($invoice->id);
 
-        return view('pdf.invoice', ['invoice' => $invoice, 'paid' => ! $invoice->isMirroringCreditNote() && $invoice->status === 'paid', 'qr' => null,
-            'org' => InvoicePdf::organisation(), 'locale' => 'en'])->render();
+        return app(InvoicePdf::class)->html($invoice);
     }
 
     /** @return list<array{0: string, 1: int, 2: int, 3: string|null}> description, amount before the discount, discount position, its text */
@@ -112,7 +111,7 @@ class CreditNotesTest extends TestCase
         $credit = app(Invoices::class)->cancel($invoice, 'Camp cancelled');
         $this->assertSame([['Balance – Ann Example (Camp cancelled)', -35000, 0, null], ['Balance – Ben Example (Camp cancelled)', -35000, 2500, 'sibling discount (child no. 2)']], $this->shown($credit));
         $this->assertSame([-67500, -67500], [$credit->total_cents, (int) $credit->lines()->sum('amount_cents')], 'the same total as before');
-        $this->assertSame(['sibling', 2], [$credit->lines()->where('discount_cents', '!=', 0)->value('discount_kind'), $credit->lines()->where('discount_cents', '!=', 0)->value('discount_position')]);
+        $this->assertSame(2, $credit->lines()->where('discount_cents', '!=', 0)->value('discount_position'));
 
         // The PDF: gross amounts, the discount as its own position with a plus, the cancelled invoice, no "paid" stamp.
         $html = $this->html($credit);
@@ -130,59 +129,15 @@ class CreditNotesTest extends TestCase
 
         // The admin interface and the API show the same.
         $this->withoutMiddleware(AuthenticateSession::class);
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($person->id, 'admin@example.org');
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($admin);
         Livewire::test(ViewInvoice::class, ['record' => $credit->getRouteKey()])->assertSee('+'.Invoice::money(2500))->assertSee('sibling discount (child no. 2)');
         $token = ApiToken::issue($admin, 'read', ['finance:read'])['plain'];
         $this->withToken($token)->getJson('/api/v1/invoices/'.$credit->id)->assertOk()->assertJsonPath('data.total', -675)
             ->assertJsonPath('data.lines.1.gross', -350)->assertJsonPath('data.lines.1.discount', -25)->assertJsonPath('data.lines.1.amount', -325)
             ->assertJsonPath('data.lines.1.discount_label', 'sibling discount (child no. 2)');
-    }
-
-    public function test_credit_notes_issued_before_keep_their_look(): void
-    {
-        $this->child('Ann', '2014-01-01');
-        $this->child('Ben', '2016-01-01');
-        $invoice = $this->balance();
-        // As Kasmin made them up to 0.32: the amount after the discount, no discount line.
-        $old = $invoice->replicate(['number', 'reference', 'issued_on', 'due_on', 'paid_cents']);
-        $old->fill(['type' => 'credit_note', 'status' => 'draft', 'total_cents' => -67500, 'corrects_id' => $invoice->id])->save();
-        $old->lines()->create(['description' => 'Balance – Ann Example (Camp cancelled)', 'amount_cents' => -35000, 'sort' => 0]);
-        $old->lines()->create(['description' => 'Balance – Ben Example (Camp cancelled)', 'amount_cents' => -32500, 'sort' => 1]);
-        app(Invoices::class)->issue($old);
-        Settings::set('credit_note_mirror_from', (string) ($old->id + 1)); // as if the update came after it
-
-        $html = $this->html($old);
-        $this->assertStringContainsString(Invoice::money(-32500), $html);
-        $this->assertStringNotContainsString('<tr class="discount">', $html);
-        $this->assertStringNotContainsString(e(__('finance.cancels_invoice')), $html);
-        $this->assertStringContainsString('class="stamp"', $html, 'the look it was issued with');
-
-        // A new one mirrors the invoice.
-        $html = $this->html(app(Invoices::class)->cancel($invoice, 'Camp cancelled'));
-        $this->assertStringContainsString('+'.Invoice::money(2500), $html);
-        $this->assertStringNotContainsString('class="stamp"', $html);
-    }
-
-    public function test_a_credit_note_of_an_invoice_in_the_old_look_has_the_old_look(): void
-    {
-        $ben = $this->child('Ben', '2016-01-01');
-        // An invoice from before discounts were their own position (0.30): the discount in the line, without a text of its own.
-        $old = Invoice::query()->create(['event_id' => $this->event->id, 'installment_key' => 'balance', 'payer_id' => $this->guardian->id,
-            'payer_name' => 'Alex Example', 'total_cents' => 32500]);
-        $old->lines()->create(['participation_id' => $ben->id, 'person_id' => $ben->person_id, 'description' => 'Balance Ben – Sibling discount (2nd child)', 'amount_cents' => 32500,
-            'discount_cents' => 2500, 'discount_kind' => 'sibling', 'sort' => 0]);
-        app(Invoices::class)->issue($old);
-
-        $credit = app(Invoices::class)->cancel($old, 'Moved away');
-        $this->assertTrue($credit->refresh()->showsDiscountsInLine(), 'it looks like the invoice it cancels');
-        $html = $this->html($credit);
-        $this->assertStringContainsString('<th class="r">'.e(__('finance.discount')).'</th>', $html);
-        $this->assertStringContainsString('+'.Invoice::money(2500), $html);
-        $this->assertStringContainsString(Invoice::money(-32500), $html);
-        $this->assertStringNotContainsString('<tr class="discount">', $html);
     }
 
     /** The booking of the credit note is the mirror of the booked invoice – and so are the credit note's own lines. */

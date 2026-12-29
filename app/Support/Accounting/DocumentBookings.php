@@ -29,13 +29,13 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Bookings from the documents of the finance part (E1b, E1d.4, E1d.5):
+ * Bookings from the documents of the finance part:
  * - an issued invoice: the payer owes the total (receivables), each line is income with its gross amount, a discount
  *   is booked on "Discounts given" – on the cost centre of the line;
  * - a credit note: the mirror of the invoice it cancels;
  * - a payment: the money goes where it now belongs – the receivables of the payer of its invoice, the credits of the
- *   family, the account it was booked on instead of an invoice, or – not assigned yet – the account "Unclear payments"
- *   (R18), so the bank always matches the statement; when it moves later (assigned, credit used, invoice cancelled), the
+ *   family, the account it was booked on instead of an invoice, or – not assigned yet – the account "Unclear payments",
+ * so the bank always matches the statement; when it moves later (assigned, credit used, invoice cancelled), the
  *   move is booked as its own entry on the day it happens;
  * - a refund: the credit is paid back.
  * A document is booked once and from the first period on; bookings are never changed. A document from before the start
@@ -43,14 +43,17 @@ use Throwable;
  * booked from there. A failure of the accounting never stops the finance part: it is logged and shown to the
  * administrators, and the backfill books what is missing.
  *
- * The receivables and credits of an invoice to an organisation of the address book (V11) are kept per organisation as they
+ * The receivables and credits of an invoice to an organisation of the address book are kept per organisation as they
  * are per person: in the keys of a payment the organisation is "o" and its number.
  *
- * @phpstan-type Line array{account: Account|int, debit?: int, credit?: int, cost_center?: int|null, person_id?: int|null, organisation_id?: int|null, text?: string|null, event?: int|null}
+ * @phpstan-type Line array{account: Account|int, debit?: int, credit?: int, cost_center?: int|null, fund?: int|null, supplier_id?: int|null, person_id?: int|null, organisation_id?: int|null, text?: string|null, event?: int|null, defer_until?: string|null}
  */
 class DocumentBookings
 {
-    private const string NOTIFICATION = 'accounting_booking';
+    public const string NOTIFICATION = 'accounting_booking';
+
+    /** The row of system_meta that counts the bookings that failed (failuresNoted()). */
+    private const string FAILURES = 'accounting_booking_failures';
 
     /** @var list<string> documents that could not be booked by the last backfill, with the reason */
     public array $failures = [];
@@ -66,13 +69,29 @@ class DocumentBookings
         DB::afterCommit(fn () => $this->safely($this->describe($invoice), fn () => $this->bookInvoice($invoice)));
     }
 
+    /**
+     * An open invoice was taken over from the system used before: it books no income – its open amount is added to the
+     * opening (Opening::includeInvoice()), once the change is saved. Before the opening is made it comes along with it.
+     */
+    public function invoiceTakenOver(Invoice $invoice): void
+    {
+        if (! Accounting::used()) {
+            return; // only invoicing: part of the opening once the accounting is switched on and its first period created
+        }
+        DB::afterCommit(fn () => $this->safely($this->describe($invoice), function () use ($invoice) {
+            $opening = app(Opening::class);
+
+            return $opening->ensure() ? $opening->includeInvoice($invoice) : null;
+        }));
+    }
+
     /** A payment was assigned, became a credit or moved; booked once the change is saved. */
     public function paymentChanged(Payment $payment): void
     {
         if (! Accounting::used()) {
             return;
         }
-        // The day of the change (Q28): a move that has to wait for its period is booked with this day once the period exists.
+        // The day of the change: a move that has to wait for its period is booked with this day once the period exists.
         $day = LocalTime::today();
         DB::afterCommit(fn () => $this->safely($this->describe($payment), fn () => $this->bookPayment($payment, $day)));
     }
@@ -90,15 +109,22 @@ class DocumentBookings
      * Books every document from the first period (or from $from) on that has no booking yet – after the start of the
      * accounting, or after a booking failed. Safe to run again.
      *
-     * @return int number of bookings made
+     * Without a walk everything at once. Many documents take longer than a request may (about 0.1 s each), so the pages,
+     * REST, MCP and the cron job book in blocks (Backfill): each block gets the walk that says where the run stands and
+     * stops when the time of the block is used up. The steps below keep their order, so the bookings get their numbers
+     * in the order of one run.
+     *
+     * @return int number of bookings made (by this block)
      */
-    public function backfill(?Carbon $from = null): int
+    public function backfill(?Carbon $from = null, ?BackfillWalk $walk = null): int
     {
         $this->failures = [];
         $first = Period::query()->min('starts_on');
         if ($first === null || ! Accounting::used()) {
             return 0;
         }
+        $walk ??= new BackfillWalk;
+        $noted = $walk->failuresNoted ?? self::failuresNoted();
         $begin = Carbon::parse((string) $first)->startOfDay();
         $start = $begin->copy();
         if ($from !== null && $from->copy()->startOfDay()->gt($start)) {
@@ -108,55 +134,69 @@ class DocumentBookings
         $count = function (?JournalEntry $entry) use (&$made): void {
             $made += $entry !== null && $entry->wasRecentlyCreated ? 1 : 0;
         };
-        // The opening of the open items first: once the start day has come (R21).
+        // The opening of the open items first: once the start day has come.
         $opening = app(Opening::class);
-        $before = JournalEntry::query()->count();
-        $this->safely(['opening', [], 'opening'], function () use ($opening) {
-            $opening->ensure();
+        $walk->once(function () use ($opening, &$made, $walk): void {
+            $before = JournalEntry::query()->count();
+            $this->safely(['opening', [], 'opening'], function () use ($opening) {
+                $opening->ensure();
 
-            return null;
+                return null;
+            }, $walk);
+            $made += JournalEntry::query()->count() - $before;
         });
-        $made += JournalEntry::query()->count() - $before;
         // Invoices before payments, and an invoice before the credit note that cancels it.
-        Invoice::query()->where('status', '!=', 'draft')->whereDate('issued_on', '>=', $start->toDateString())->oldest('issued_on')->orderBy('id')
-            ->lazy(200)->each(fn (Invoice $i) => $count($this->safely($this->describe($i), fn () => $this->bookInvoice($i))));
-        Payment::query()->whereNull('parent_id')->whereDate('paid_on', '>=', $start->toDateString())->oldest('paid_on')->orderBy('id')
-            ->lazy(200)->each(fn (Payment $p) => $count($this->safely($this->describe($p), fn () => $this->bookPayment($p))));
-        Refund::query()->where('status', 'done')->whereDate('done_on', '>=', $start->toDateString())->oldest('done_on')->orderBy('id')
-            ->lazy(200)->each(fn (Refund $r) => $count($this->safely($this->describe($r), fn () => $this->bookRefund($r))));
-        if ($opening->made()) {
-            // Payments and refunds from before the start that were recorded after the opening was made: added to it.
-            $items = fn (string $type) => OpeningItem::query()->where('source_type', $type)->select('source_id');
-            Payment::query()->whereNull('parent_id')->whereDate('paid_on', '<', $begin->toDateString())->whereNotIn('id', $items((new Payment)->getMorphClass()))->orderBy('id')
-                ->lazy(200)->each(fn (Payment $p) => $count($this->safely($this->describe($p), fn () => $this->bookPayment($p))));
-            Refund::query()->where('status', 'done')->whereDate('done_on', '<', $begin->toDateString())->whereNotIn('id', $items((new Refund)->getMorphClass()))->orderBy('id')
-                ->lazy(200)->each(fn (Refund $r) => $count($this->safely($this->describe($r), fn () => $this->bookRefund($r))));
-        }
+        $walk->each(Invoice::query()->where('status', '!=', 'draft')->whereDate('issued_on', '>=', $start->toDateString()), 'issued_on',
+            fn (Invoice $i) => $count($this->safely($this->describe($i), fn () => $this->bookInvoice($i), $walk)));
+        $walk->each(Payment::query()->whereNull('parent_id')->whereDate('paid_on', '>=', $start->toDateString()), 'paid_on',
+            fn (Payment $p) => $count($this->safely($this->describe($p), fn () => $this->bookPayment($p), $walk)));
+        $walk->each(Refund::query()->where('status', 'done')->whereDate('done_on', '>=', $start->toDateString()), 'done_on',
+            fn (Refund $r) => $count($this->safely($this->describe($r), fn () => $this->bookRefund($r), $walk)));
+        // Payments and refunds from before the start that were recorded after the opening was made: added to it.
+        $opened = $opening->made();
+        $items = fn (string $type) => OpeningItem::query()->where('source_type', $type)->select('source_id');
+        $walk->each($opened ? Payment::query()->whereNull('parent_id')->whereDate('paid_on', '<', $begin->toDateString())->whereNotIn('id', $items((new Payment)->getMorphClass())) : null, null,
+            fn (Payment $p) => $count($this->safely($this->describe($p), fn () => $this->bookPayment($p), $walk)));
+        $walk->each($opened ? Refund::query()->where('status', 'done')->whereDate('done_on', '<', $begin->toDateString())->whereNotIn('id', $items((new Refund)->getMorphClass())) : null, null,
+            fn (Refund $r) => $count($this->safely($this->describe($r), fn () => $this->bookRefund($r), $walk)));
+        // Open invoices taken over from the system used before after the opening was made, whose booking is missing: added to
+        // it (a credit note of one adds it first itself).
+        $walk->each($opened ? Invoice::query()->where('opening', true)->where('type', 'invoice')->where('status', '!=', 'draft')
+            ->whereNotIn('id', $items((new Invoice)->getMorphClass())) : null, null,
+            fn (Invoice $i) => $count($this->safely($this->describe($i), fn () => $opening->includeInvoice($i), $walk)));
         // Expense claims are booked when they are approved and paid; this books what is missing after the start moved
         // earlier: of claims that were part of the opening, the expense, payout or donation that now lies inside a period.
-        ExpenseClaim::query()->whereIn('status', ['approved', 'paid', 'donated'])->whereNull('advance_id')
-            ->where(fn ($query) => $query->whereDate('date', '>=', $start->toDateString())->orWhereDate('paid_on', '>=', $start->toDateString()))->orderBy('id')
-            ->lazy(200)->each(function (ExpenseClaim $c) use (&$made) {
+        $walk->each(ExpenseClaim::query()->whereIn('status', ['approved', 'paid', 'donated'])
+            ->where(fn ($query) => $query->whereDate('date', '>=', $start->toDateString())->orWhereDate('paid_on', '>=', $start->toDateString())), null,
+            function (ExpenseClaim $c) use (&$made, $walk): void {
                 $this->safely($this->describe($c), function () use ($c, &$made) {
                     $made += app(ExpenseClaims::class)->bookMissing($c);
 
                     return null;
-                });
+                }, $walk);
             });
         // Supplier invoices, their payments and cancellations (0.33) – e.g. those entered before the first period started earlier.
         $suppliers = app(SupplierInvoices::class);
-        $made += $suppliers->backfill($start);
+        $made += $suppliers->backfill($start, $walk);
         $this->failures = [...$this->failures, ...$suppliers->failures];
-        // Outgoing lines of the bank statement that are not matched yet wait on "Unclear payments" (Q29) – also those
+        // Outgoing lines of the bank statement that are not matched yet wait on "Unclear payments" – also those
         // imported before 0.41 or before their period was created.
         $reconciliation = app(BankReconciliation::class);
-        $made += $reconciliation->backfill();
+        $made += $reconciliation->backfill($walk);
         $this->failures = [...$this->failures, ...$reconciliation->failures];
         // Deposits for later events whose period has begun are moved into it (0.33).
         $deferrals = app(Deferrals::class);
-        $made += $deferrals->run();
-        $this->failures = [...$this->failures, ...$deferrals->failures];
-        if (! $this->hasFailures()) {
+        $walk->once(function () use ($deferrals, &$made, $walk): void {
+            $made += $deferrals->run();
+            if ($deferrals->busy !== null) {
+                $walk->unlessBusy($deferrals->busy); // in blocks: the whole unit again, it moves what is left
+            }
+            $this->failures = [...$this->failures, ...$deferrals->failures];
+        });
+        // Everything is booked: the notification of a failed booking is done with – unless a booking failed since the run
+        // began that the run did not see (a document recorded or changed behind the place where the run stood). That
+        // one waits for the next run.
+        if ($walk->finished() && ! $walk->failedBefore && ! $this->hasFailures() && self::failuresNoted() === $noted) {
             app(SystemNotifications::class)->resolve(self::NOTIFICATION);
         }
 
@@ -168,31 +208,39 @@ class DocumentBookings
     {
         $invoice = Invoice::query()->with('lines', 'event.series', 'event.installments')->find($invoice->id);
         $kind = $invoice?->type === 'credit_note' ? 'credit_note' : 'invoice';
-        if ($invoice === null || $invoice->status === 'draft' || $invoice->issued_on === null || ! $this->started($invoice->issued_on)) {
+        // An invoice taken over from the system used before books no income: it is part of the opening (Opening::includeInvoice()).
+        if ($invoice === null || $invoice->status === 'draft' || $invoice->issued_on === null || $invoice->opening || ! $this->started($invoice->issued_on)) {
             return null;
         }
         if (($booked = $this->booked($invoice, $kind)) !== null) {
             return $booked;
         }
-        $lines = $kind === 'credit_note' ? $this->creditNoteLines($invoice) : $this->invoiceLines($invoice);
-        if (! $this->hasAmounts($lines)) {
-            return null; // only lines of 0, e.g. a free place
-        }
         $text = $kind === 'credit_note'
             ? $this->text('credit_note', ['number' => $invoice->number, 'invoice' => Invoice::query()->whereKey((int) $invoice->corrects_id)->value('number') ?? '–', 'payer' => $invoice->payer_name ?? '–'])
             : $this->text('invoice', ['number' => $invoice->number, 'payer' => $invoice->payer_name ?? '–']);
 
-        return $this->journal->post(['date' => $invoice->issued_on, 'text' => $text, 'receipt' => $invoice->number, 'kind' => $kind, 'source' => $invoice], $lines);
+        // A credit note mirrors the booking of its invoice as its lines are now: worked out and booked in one transaction.
+        return DB::transaction(function () use ($invoice, $kind, $text) {
+            // The document first (as post() and a payment assigned to it lock it), then the numbering – never the numbering
+            // before the document.
+            Invoice::query()->whereKey($invoice->id)->lockForUpdate()->first();
+            $lines = $kind === 'credit_note' ? $this->creditNoteLines($invoice) : $this->invoiceLines($invoice);
+            if (! $this->hasAmounts($lines)) {
+                return null; // only lines of 0, e.g. a free place
+            }
+
+            return $this->journal->post(['date' => $invoice->issued_on, 'text' => $text, 'receipt' => $invoice->number, 'kind' => $kind, 'source' => $invoice], $lines);
+        });
     }
 
     /**
      * Books where the money of a payment – and of the parts split off it – belongs now: to the receivables of the payer
      * of its invoice, to the credits of the family, to the account it was booked on instead, or to "Unclear payments"
-     * while it is not assigned (R18). The first booking takes in the money on the day it was paid; later moves are booked
+     * while it is not assigned. The first booking takes in the money on the day it was paid; later moves are booked
      * on the day they happen (a booking elsewhere on the day chosen for it). Null if nothing changed.
      *
      * $changedOn is the day the payment was changed (assigned, split, became a credit …), given when the change books it. A
-     * move whose day has no open period yet is refused like every booking, but keeps that day (Q28, payments.move_due_on):
+     * move whose day has no open period yet is refused like every booking, but keeps that day (payments.move_due_on):
      * once the period exists, the backfill books the move with it – not with the day it is finally booked.
      */
     public function bookPayment(Payment $payment, ?Carbon $changedOn = null): ?JournalEntry
@@ -223,7 +271,7 @@ class DocumentBookings
             }
             $startState = collect();
             if (! $this->started($root->paid_on)) {
-                // From before the start: part of the opening once it is made; its start state counts as booked (R47).
+                // From before the start: part of the opening once it is made; its start state counts as booked.
                 $opening = app(Opening::class);
                 if (! $opening->ensure()) {
                     return null;
@@ -283,7 +331,7 @@ class DocumentBookings
             $day = $chosen->max($root->paid_on);
         } else {
             $day = $this->intendedDay($root, $changedOn)->max($root->paid_on);
-            // Kept with the payment if the day has no open period yet (Q28) – only the day of a change: a run without one (the
+            // Kept with the payment if the day has no open period yet – only the day of a change: a run without one (the
             // nightly run, "Book missing documents") leaves the day kept, or none for a move that waited before 0.42.
             $waiting = $changedOn !== null ? $day->toDateString() : null;
         }
@@ -313,7 +361,7 @@ class DocumentBookings
     }
 
     /**
-     * The day of a move (Q28): the day of the change that books it; when the backfill books a move that waited for its period,
+     * The day of a move: the day of the change that books it; when the backfill books a move that waited for its period,
      * the day kept with the payment – today if that day lies in a closed period now (Kasmin never books into a closed one).
      */
     private function intendedDay(Payment $root, ?Carbon $changedOn): Carbon
@@ -330,7 +378,7 @@ class DocumentBookings
      * Takes a payment that is not assigned out of the books before it is deleted ("Ignore": it is no payment of this
      * account, e.g. a row of the wrong statement): its booking is booked back, on its day while that period is open, else
      * today. Refused (nothing changes) when that day has no open period. $why names it in the text: "removed", or
-     * "returned" for the money of a payout that came back (Q33), which stays in the books through the booking back.
+     * "returned" for the money of a payout that came back, which stays in the books through the booking back.
      */
     public function removePayment(Payment $payment, string $why = 'removed'): void
     {
@@ -418,19 +466,20 @@ class DocumentBookings
     {
         $installment = $invoice->event !== null ? $invoice->installmentAmong($invoice->event->installments) : null;
         $types = MembershipType::query()->whereIn('id', $invoice->lines->pluck('membership_type_id')->filter()->unique()->all())->get()->keyBy('id');
-        // A reminder fee belongs to the event of the invoice it is for – of a single invoice, to the cost centre of its first line.
-        $feeFor = $invoice->fee_for_id !== null ? Invoice::query()->with('event.series', 'lines')->find($invoice->fee_for_id) : null;
         $discounts = Account::system('discounts');
-        // Every line names the event of the invoice (a reminder fee: the event of the invoice it is for), 0.33.
-        $event = $invoice->event_id ?? $feeFor?->event_id;
+        // Every line names the event of the invoice, 0.33.
+        $event = $invoice->event_id;
         $rows = [$this->side(Account::system('receivables'), $invoice->total_cents) + ['person_id' => $invoice->payer_id, 'organisation_id' => $invoice->organisation_id, 'text' => $invoice->payer_name, 'event' => $event]];
         foreach ($invoice->lines as $line) {
-            [$account, $center] = $this->revenue($invoice, $line, $installment, $types->get((int) $line->membership_type_id), $feeFor);
-            $rows[] = $this->side($account, -$line->grossCents()) + ['cost_center' => $center, 'text' => $line->description, 'event' => $event];
+            [$account, $center] = $this->revenue($invoice, $line, $installment, $types->get((int) $line->membership_type_id));
+            // A membership fee belongs to its period – one for a period in a later accounting period waits on
+            // Deferred income until that accounting period begins (Deferrals, like a deposit for a later event).
+            $defer = $line->kind === null && $line->membership_type_id !== null && $event === null ? $line->period_starts_on?->toDateString() : null;
+            $rows[] = $this->side($account, -$line->grossCents()) + ['cost_center' => $center, 'text' => $line->description, 'event' => $event, 'defer_until' => $defer];
             if ($line->discount_cents !== 0) {
                 $rows[] = $this->side($discounts, $line->discount_cents) + ['cost_center' => $center, 'text' => $line->discount_label ?? $line->description, 'event' => $event];
             }
-            if ((int) $line->member_discount_cents !== 0) { // V5: on the account of the discounts, like the others
+            if ((int) $line->member_discount_cents !== 0) { // On the account of the discounts, like the others
                 $rows[] = $this->side($discounts, (int) $line->member_discount_cents) + ['cost_center' => $center, 'text' => $line->member_discount_label ?? $line->description, 'event' => $event];
             }
         }
@@ -439,9 +488,9 @@ class DocumentBookings
     }
 
     /**
-     * What an invoice stands for in the income statement, as its booking would book it (Q9, for the income and expenditure
+     * What an invoice stands for in the income statement, as its booking would book it (for the income and expenditure
      * account of an invoice from before the start): per income account and cost centre ("account:cost centre") its income,
-     * discounts negative. The cost centre is resolved as the journal does it (line, event series, account, standard).
+     * discounts negative. The cost centre is resolved as the journal does it (line, event series, standard).
      *
      * @return array<string, int>
      */
@@ -457,7 +506,7 @@ class DocumentBookings
                 continue;
             }
             $center = isset($row['cost_center']) ? (int) $row['cost_center'] : null;
-            $center ??= $invoice->event?->costCenterId() ?? $account->default_cost_center_id ?? $default;
+            $center ??= $invoice->event?->costCenterId() ?? $default;
             $key = $account->id.':'.$center;
             $result[$key] = ($result[$key] ?? 0) + (int) ($row['credit'] ?? 0) - (int) ($row['debit'] ?? 0);
         }
@@ -466,23 +515,21 @@ class DocumentBookings
     }
 
     /**
-     * Income account and cost centre of an invoice line: a line of a single invoice names both itself (R20). The cost
-     * centre may be null: then the account's own or the standard cost centre (E1e.5).
+     * Income account and cost centre of an invoice line: a line of a single invoice names both itself. The cost
+     * centre may be null: then the account's own or the standard cost centre.
      *
      * @return array{0: Account, 1: int|null}
      */
-    private function revenue(Invoice $invoice, InvoiceLine $line, ?EventInstallment $installment, ?MembershipType $type, ?Invoice $feeFor): array
+    private function revenue(Invoice $invoice, InvoiceLine $line, ?EventInstallment $installment, ?MembershipType $type): array
     {
-        $event = $invoice->event ?? $feeFor?->event;
-        // The fee of a membership for the duration of an event (V3): on the account and cost centre of its type, not of the instalment.
+        $event = $invoice->event;
+        // The fee of a membership for the duration of an event: on the account and cost centre of its type, not of the instalment.
         $member = $line->kind === 'event_membership';
-        // Membership fees can belong to a project, e.g. as a fixed part of the costs of the camp (E1a, E1d.5).
-        $center = $line->cost_center_id ?? ($member ? null : $installment?->cost_center_id) ?? $type->cost_center_id ?? $event?->costCenterId()
-            ?? $feeFor?->lines->first()?->cost_center_id;
+        // Membership fees can belong to a project, e.g. as a fixed part of the costs of the camp.
+        $center = $line->cost_center_id ?? $type->cost_center_id ?? $event?->costCenterId();
         $configured = $line->revenue_account_id ?? ($member ? null : $installment?->revenue_account_id) ?? $type?->revenue_account_id;
         $configured = $configured !== null ? Account::query()->find($configured) : null; // an account deleted since: by the rules below
         $account = match (true) {
-            $invoice->fee_for_id !== null => Account::system('reminder_fees'),
             $line->kind === 'cancellation_fee' => Account::system('cancellation_fees'),
             $configured !== null => $configured,
             $line->membership_type_id !== null => Account::system('membership_fees'),
@@ -495,21 +542,24 @@ class DocumentBookings
 
     /**
      * The mirror of the cancelled invoice: of its booking, if it has one (so the accounts return exactly to where they
-     * were), else of its lines.
+     * were), else of its lines. Every line of the booking on the cost centre it is on now: a series of the
+     * event that changed its cost centre since the invoice moved its income – the credit note takes it back there, so
+     * the old cost centre is not left below zero and the new one keeps nothing of the cancelled invoice.
      *
      * @return list<Line>
      */
     private function creditNoteLines(Invoice $credit): array
     {
         $original = $credit->corrects_id !== null ? Invoice::query()->with('lines', 'event.series', 'event.installments')->find($credit->corrects_id) : null;
+        if ($original?->opening === true) {
+            return $this->takenOverMirror($original);
+        }
         $entry = $original !== null ? $this->booked($original, 'invoice') : null;
         if ($entry !== null) {
             // A deferred line (an invoice for a later event) is mirrored on its real account: the credit note is deferred
             // again if the event is still in a later period, else it takes the income back where it is now.
-            return array_values($entry->lines->map(fn (JournalLine $l) => [
-                'account' => $l->deferred_account_id ?? $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id, 'person_id' => $l->person_id, 'organisation_id' => $l->organisation_id, 'text' => $l->text,
-                'event' => $l->event_id,
-            ])->all());
+            return array_map(fn (array $l) => ['account' => $l['account'], 'debit' => $l['debit'], 'credit' => $l['credit'], 'cost_center' => $l['cost_center'],
+                'person_id' => $l['person_id'], 'organisation_id' => $l['organisation_id'], 'text' => $l['text'], 'event' => $l['event'], 'defer_until' => $l['defer_until']], Journal::mirror($entry));
         }
         if ($original === null) {
             return $this->invoiceLines($credit); // its lines are negative: already the mirror
@@ -519,10 +569,34 @@ class DocumentBookings
     }
 
     /**
+     * The credit note of an invoice taken over from the system used before takes back what the opening holds for it – its
+     * open amount on the receivables of the payer, against the general fund – and books no income: the invoice never did.
+     * Nothing when the opening holds nothing of it (cancelled before the start). What was paid of it in the system used
+     * before stays paid (it is no credit in Kasmin).
+     *
+     * @return list<Line>
+     */
+    private function takenOverMirror(Invoice $original): array
+    {
+        $opening = app(Opening::class);
+        if ($opening->ensure()) {
+            $opening->includeInvoice($original); // the booking of the invoice first, if it is missing
+        }
+        $entries = JournalEntry::query()->with('lines')->where('kind', 'opening')->where('source_type', $original->getMorphClass())->where('source_id', $original->id)
+            ->whereDoesntHave('reversal')->orderBy('id')->get();
+        $lines = [];
+        foreach ($entries as $entry) {
+            array_push($lines, ...Journal::mirror($entry)); // with the general fund of the opening
+        }
+
+        return $lines;
+    }
+
+    /**
      * What the family of payments should have booked: per key "account:person:cost centre" (person only for the
      * receivables, "c" for the credits, which belong to the family; the cost centre only for an income or expense account
      * a payment is booked on instead of an invoice) debit minus credit. What is not assigned yet is an unclear payment
-     * (R18): the money is in the bank, but whose it is, is open.
+     * The money is in the bank, but whose it is, is open.
      *
      * @param  Collection<int, Payment>  $rows
      * @return array<string, int>
@@ -533,7 +607,7 @@ class DocumentBookings
         $wanted = [];
         foreach ($rows as $row) {
             if ($row->match === Payment::RETURNED) {
-                continue; // a payout that came back: in the books through the reversal of the payout (Q33)
+                continue; // a payout that came back: in the books through the reversal of the payout
             }
             $key = match (true) {
                 $row->invoice_id !== null => self::key($receivables, self::party($row->invoice->payer_id ?? null, $row->invoice->organisation_id ?? null)),
@@ -554,7 +628,7 @@ class DocumentBookings
         return $account.':'.($person ?? '').':'.($center ?? '');
     }
 
-    /** Whose open item a line is in a key: the number of a person, "o" and the number of an organisation (V11), or "". */
+    /** Whose open item a line is in a key: the number of a person, "o" and the number of an organisation, or "". */
     public static function party(?int $person, ?int $organisation): string
     {
         return $organisation !== null ? 'o'.$organisation : ($person !== null ? (string) $person : '');
@@ -581,7 +655,7 @@ class DocumentBookings
         if ($account === null) {
             return self::key(Account::system('suspense')->id);
         }
-        $center = $account->isResult() ? ($row->booked_cost_center_id ?? $account->default_cost_center_id ?? CostCenter::default()->id) : null;
+        $center = $account->isResult() ? ($row->booked_cost_center_id ?? CostCenter::default()->id) : null;
 
         return self::key($account->id, null, $center);
     }
@@ -720,8 +794,8 @@ class DocumentBookings
 
     /**
      * Whose credit it is, as a party of the keys: who it was booked for, else the payer whose receivables it leaves, else the
-     * payer stored with the payment (R22), else the payer of the refund proposal or of an invoice of the payment. An
-     * organisation (V11) the same way.
+     * payer stored with the payment, else the payer of the refund proposal or of an invoice of the payment. An
+     * organisation the same way.
      *
      * @param  Collection<int, JournalLine>  $booked
      * @param  Collection<int, Payment>  $rows
@@ -732,7 +806,7 @@ class DocumentBookings
         $has = fn (JournalLine $l) => $l->person_id !== null || $l->organisation_id !== null;
         $credit = $of($booked->first(fn (JournalLine $l) => $l->account_id === Account::system('credits')->id && $has($l)));
         $receivable = $of($booked->first(fn (JournalLine $l) => $l->account_id === Account::system('receivables')->id && $has($l)));
-        $stored = $rows->first(fn (Payment $p) => $p->payer_id !== null || $p->organisation_id !== null); // whose credit it is (R22)
+        $stored = $rows->first(fn (Payment $p) => $p->payer_id !== null || $p->organisation_id !== null); // whose credit it is
         $invoice = $rows->first(fn (Payment $p) => $p->invoice !== null && ($p->invoice->payer_id !== null || $p->invoice->organisation_id !== null))?->invoice;
 
         return match (true) {
@@ -827,23 +901,47 @@ class DocumentBookings
      * @param  array{0: string, 1: array<string, string>, 2: string}  $document
      * @param  Closure(): ?JournalEntry  $book
      */
-    private function safely(array $document, Closure $book): ?JournalEntry
+    private function safely(array $document, Closure $book, ?BackfillWalk $walk = null): ?JournalEntry
     {
         try {
             return $book();
         } catch (Throwable $e) {
+            $walk?->unlessBusy($e); // in a block of the backfill a locked database is no failure: the next block books it
             $this->failed($document, $e);
 
             return null;
         }
     }
 
+    /**
+     * How many bookings failed so far, a number that only grows: a run of the backfill that books everything resolves the
+     * notification only if this is what it was when the run began.
+     */
+    public static function failuresNoted(): int
+    {
+        $noted = DB::table('system_meta')->where('key', self::FAILURES)->value('value');
+
+        return is_numeric($noted) ? (int) $noted : 0;
+    }
+
     /** @param  array{0: string, 1: array<string, string>, 2: string}  $document */
     private function failed(array $document, Throwable $e): void
     {
+        try {
+            DB::transaction(function (): void {
+                // A row to lock, added only while it is missing (as the numbering of the bookings, Journal::lockNumbering()).
+                if (DB::table('system_meta')->where('key', self::FAILURES)->lockForUpdate()->value('key') === null) {
+                    DB::table('system_meta')->insertOrIgnore(['key' => self::FAILURES, 'value' => '0', 'created_at' => now(), 'updated_at' => now()]);
+                }
+                $noted = DB::table('system_meta')->where('key', self::FAILURES)->lockForUpdate()->value('value');
+                DB::table('system_meta')->where('key', self::FAILURES)->update(['value' => (string) ((is_numeric($noted) ? (int) $noted : 0) + 1), 'updated_at' => now()]);
+            });
+        } catch (Throwable $count) {
+            report($count);
+        }
         $name = fn (string $locale) => (string) trans('accounting.bookings.document.'.$document[0], $document[1], $locale);
         $this->failures[] = $name(app()->getLocale()).': '.DatabaseErrors::describe($e);
-        // P08: the log names the document by its kind and number only (no payer, no name) and the error without the values
+        // The log names the document by its kind and number only (no payer, no name) and the error without the values
         // of a query.
         Log::warning('Accounting: '.$document[2].' could not be booked: '.DatabaseErrors::describe($e));
         if (! $e instanceof AccountingException) {
@@ -852,7 +950,7 @@ class DocumentBookings
         // The notification is also sent by mail (digest): a rule of the accounting says what is wrong in Kasmin's own words;
         // any other error (a database error repeats the values of its query) only says that it is technical (after 0.46.2).
         $reason = fn (string $locale) => $e instanceof AccountingException ? $e->getMessage() : (string) trans('accounting.bookings.technical_error', [], $locale);
-        // 0.47.1 (review 0.46.2 / 11B): the notification and its mail name the document by its kind and number or date only –
+        // 0.47.1: the notification and its mail name the document by its kind and number or date only –
         // never the payer or the person of an expense claim; the name is shown only in Kasmin (page Periods, failures).
         $short = fn (string $locale) => (string) trans('accounting.bookings.document_short.'.$document[0], $document[1], $locale);
         try {
@@ -861,8 +959,7 @@ class DocumentBookings
             app(SystemNotifications::class)->raise(self::NOTIFICATION, 'warning',
                 ['de' => (string) trans('accounting.bookings.failed_title', [], 'de'), 'en' => (string) trans('accounting.bookings.failed_title', [], 'en')],
                 ['de' => trans('accounting.bookings.not_booked', ['document' => $short('de'), 'error' => $reason('de')], 'de').' '.trans('accounting.bookings.not_booked_name', [], 'de'),
-                    'en' => trans('accounting.bookings.not_booked', ['document' => $short('en'), 'error' => $reason('en')], 'en').' '.trans('accounting.bookings.not_booked_name', [], 'en')],
-                url('/admin/periods'));
+                    'en' => trans('accounting.bookings.not_booked', ['document' => $short('en'), 'error' => $reason('en')], 'en').' '.trans('accounting.bookings.not_booked_name', [], 'en')]);
         } catch (Throwable $notify) {
             report($notify);
         }

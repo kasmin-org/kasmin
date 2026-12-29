@@ -3,44 +3,81 @@
 namespace App\Support\Forms;
 
 use App\Models\Event;
+use App\Models\FieldChoice;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\FormResponse;
-use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Fields\Choices;
+use App\Support\Input\DateText;
+use App\Support\Input\EmailAddress;
 use App\Support\Mail\Notifier;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
 use App\Support\Webhooks\Webhooks;
 use Carbon\CarbonInterface;
 use Closure;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
- * Validation, versions, status and emergency contacts of person forms (safety sheet, profile forms).
+ * Validation, versions, status and emergency contacts of person forms (health form, profile forms).
  */
 class Forms
 {
+    /** The people of a list, whose answers are read together (forPeople()); null: person by person. */
+    private ?FormsOfPeople $people = null;
+
     /**
-     * Keys of answers given while their field was not carried over (stored by the update to package 02c with the latest
-     * answers): they are not prefilled once the period is over, as promised when they were given.
+     * For a list of many people: what is asked about them is read at once, not once per person. Only for the moment – it does not see what is saved
+     * later.
+     *
+     * @param  FormsOfPeople|iterable<Person>  $people
      */
-    public const YEAR_ONLY = ':year_only';
+    public function forPeople(FormsOfPeople|iterable $people): self
+    {
+        $forms = clone $this;
+        $forms->people = $people instanceof FormsOfPeople ? $people : new FormsOfPeople($people);
+
+        return $forms;
+    }
 
     public function current(Form $form, Person $person): ?FormResponse
     {
+        if ($this->people?->has($person) === true) {
+            return $this->people->current($form, $person);
+        }
+
         return FormResponse::query()->where('form_id', $form->id)->where('person_id', $person->id)->latest('id')->first();
     }
 
-    /** @var Collection<int, Event>|null upcoming events with an own confirmation period (SF16) */
+    /**
+     * The fields somebody changed since the last event before this one; null without an earlier version to compare with.
+     *
+     * @return list<string>|null
+     */
+    public function changedSince(Form $form, Person $person, Event $event): ?array
+    {
+        $people = $this->people?->has($person) === true ? $this->people : new FormsOfPeople([$person]);
+        $before = $people->before($form, $person, $event);
+        $now = $before === null ? null : $this->current($form, $person);
+        if ($before === null || $now === null) {
+            return null;
+        }
+
+        return array_values(array_filter($form->fields->map(fn (FormField $field): string => $field->key)->all(),
+            fn (string $key): bool => ! FormValue::same($before->values[$key] ?? null, $now->values[$key] ?? null)));
+    }
+
+    /** @var Collection<int, Event>|null upcoming events with an own confirmation period */
     private ?Collection $periods = null;
 
     /**
-     * The status as text (G9, 0.50; 61B): a form only for groups, only for children or only for adults that never was meant
+     * The status as text (0.50): a form only for groups, only for children or only for adults that never was meant
      * for the person "does not apply"; a form that applied once (the person left the groups, grew up, or reached the age
      * limit) is "no longer needed".
      *
@@ -51,6 +88,7 @@ class Forms
     public function statusText(Form $form, Person $person, ?string $status = null): string
     {
         $status ??= $this->status($form, $person);
+        // Never meant for the person: "does not apply"; grown out of it: "no longer needed".
         if ($status === 'not_applicable' && ! Audience::applies($form, $person) && ! $this->appliedOnce($form, $person)) {
             return (string) __('forms.status.does_not_apply');
         }
@@ -59,7 +97,7 @@ class Forms
     }
 
     /**
-     * Whether the form was meant for the person once: a member of one of its groups (ended memberships are kept, GR04), a
+     * Whether the form was meant for the person once: a member of one of its groups (ended memberships are kept), a
      * child once (an ended guardianship), or the person has answers to it.
      */
     private function appliedOnce(Form $form, Person $person): bool
@@ -83,15 +121,12 @@ class Forms
     }
 
     /**
-     * not_applicable (not meant for children or adults like this person, V7, or the age limit reached), missing, expired
+     * not_applicable (not meant for children or adults like this person, or younger or older than the form's ages), missing, expired
      * (confirmation too old) or confirmed.
      */
     public function status(Form $form, Person $person): string
     {
-        if (! Audience::applies($form, $person)) {
-            return 'not_applicable';
-        }
-        if ($form->applies_until_age !== null && ($age = $person->ageAt()) !== null && $age >= $form->applies_until_age) {
+        if (! $this->applies($form, $person)) {
             return 'not_applicable';
         }
         $current = $this->current($form, $person);
@@ -102,20 +137,39 @@ class Forms
         return $this->periodOver($form, $person, $current->confirmed_at) ? 'expired' : 'confirmed';
     }
 
+    /** Whether the form is for the person: meant for people like it, and for its age. */
+    public function applies(Form $form, Person $person): bool
+    {
+        return Audience::applies($form, $person, $this->people?->has($person) === true ? $this->people->groups($person) : null) && $this->ageFits($form, $person);
+    }
+
+    /**
+     * The age of the person is not above the maximum age of the form (included). Without a birth date the form applies.
+     *
+     *   max 15:   age 15 ──► applies   16 ──► not applicable
+     */
+    public function ageFits(Form $form, Person $person): bool
+    {
+        $age = $person->ageAt();
+
+        return $age === null || $form->max_age === null || $age <= $form->max_age;
+    }
+
     /** A confirmation given then is too old: older than the period of the form, or than the period of an upcoming event. */
     private function periodOver(Form $form, Person $person, CarbonInterface $confirmedAt): bool
     {
         if ($form->confirm_every_days !== null && $confirmedAt->lt(now()->subDays($form->confirm_every_days))) {
             return true;
         }
-        // Upcoming events may ask for a newer confirmation, from that number of days before the start (SF16).
-        if ($form->family_emergency_contacts && $this->periods()->isNotEmpty()) {
-            foreach (Participation::query()->where('person_id', $person->id)->whereIn('event_id', $this->periods()->keys())->whereIn('status', ['registered', 'confirmed', 'offered'])->pluck('event_id') as $id) {
+        // Upcoming events may ask for a newer confirmation, from that number of days before the start.
+        if ($form->track_missing && $this->periods()->isNotEmpty()) {
+            $people = $this->people?->has($person) === true ? $this->people : new FormsOfPeople([$person]);
+            foreach ($people->events($person) as $id) {
                 $event = $this->periods()->get($id);
                 if ($event === null) {
                     continue;
                 }
-                $from = $event->starts_at->copy()->subDays((int) $event->safety_confirm_days)->startOfDay();
+                $from = $event->starts_at->copy()->subDays((int) $event->forms_confirm_days)->startOfDay();
                 if ($from->isPast() && $confirmedAt->lt($from)) {
                     return true;
                 }
@@ -128,86 +182,83 @@ class Forms
     /** @return Collection<int, Event> */
     private function periods(): Collection
     {
-        return $this->periods ??= Event::query()->whereNotNull('safety_confirm_days')->where('ends_at', '>', now())->whereNotIn('status', ['draft', 'cancelled'])->get()->keyBy('id')->toBase();
+        return $this->periods ??= Event::query()->whereNotNull('forms_confirm_days')->where('ends_at', '>', now())->whereNotIn('status', ['draft', 'cancelled'])->get()->keyBy('id')->toBase();
     }
 
     /**
-     * Values as sent by the form in the portal: the free text of a choice with "other" and of a person reference moves
-     * into the value.
+     * What the page of a form sent (portal, public form) as answers in the request: the texts of choices stand beside the values there, and the ids
+     * of choices arrive as text.
+     */
+    public function fromPage(Form $form, Request $request): void
+    {
+        $values = (array) $request->input('values', []);
+        $texts = (array) $request->input('texts', []);
+        foreach ($form->fields as $question) {
+            $field = $question->asAsked();
+            $value = $values[$field->key] ?? null;
+            if (is_array($value) && array_key_exists('option', $value)) {
+                continue; // an answer as it is stored
+            }
+            if ($field->type === 'choice') {
+                $values[$field->key] = Choices::fromPage($field->choices, $value, $texts[$field->key] ?? null);
+            } elseif ($field->type === YearSinceBirth::TYPE) {
+                $values[$field->key] = YearSinceBirth::fromPage($field->choices, $value, $texts[$field->key] ?? null);
+            }
+        }
+        $request->merge(['values' => $values]);
+    }
+
+    /**
+     * The answers as they are stored: a choice by its id, a year as a number, a date as YYYY-MM-DD. What does not fit a question stays as it is and is
+     * refused by the rules, with a message at the question.
      *
      * @param  array<string, mixed>  $values
-     * @param  array<string, mixed>  $other
+     * @param  array<string, mixed>  $before  the answers of the person so far
      * @return array<string, mixed>
      */
-    public function normalise(Form $form, array $values, array $other): array
+    public function normalise(Form $form, array $values, ?Person $person = null, array $before = []): array
     {
         foreach ($form->fields as $field) {
-            $text = trim((string) (is_scalar($other[$field->key] ?? null) ? $other[$field->key] : ''));
-            $value = $values[$field->key] ?? null;
-            if ($field->type === 'person_field' && ($custom = $field->personField()) !== null) {
-                // Stored as the custom field stores it (choices as written there, dates as YYYY-MM-DD); a wrong value
-                // stays as it is and is refused by the rules.
-                try {
-                    $values[$field->key] = app(PersonFields::class)->normalise($custom, is_array($value) ? array_values(array_filter($value, fn ($v) => $v !== null && $v !== '')) : $value);
-                } catch (InvalidArgumentException) {
-                }
-            } elseif (in_array($field->type, ['year_or_no', YearSinceBirth::TYPE], true) && is_string($value)) {
-                $values[$field->key] = match (mb_strtolower(trim($value))) {
-                    'no', mb_strtolower((string) __('forms.no')) => 'no',
-                    'unknown', mb_strtolower((string) __('forms.unknown')) => 'unknown',
-                    default => trim($value),
-                };
-            } elseif ($field->type === YearSinceBirth::TYPE && is_int($value)) {
-                $values[$field->key] = (string) $value; // the API may send a year as a number
-            } elseif ($field->type === 'select' && $value === FormField::OTHER) {
-                $values[$field->key] = FormField::OTHER.$text;
-            } elseif ($field->type === 'multiselect' && is_array($value) && in_array(FormField::OTHER, $value, true)) {
-                $values[$field->key] = [...array_values(array_diff($value, [FormField::OTHER])), FormField::OTHER.$text];
-            } elseif ($field->type === 'person' && is_array($value) && ($value['person'] ?? '') !== '') {
-                // A free name belongs to "another person" only.
-                unset($values[$field->key]['name']);
-                if ($value['person'] === FormField::OTHER) {
-                    $values[$field->key] = ['name' => $text] + (isset($value['number']) ? ['number' => $value['number']] : []);
-                }
+            if (! array_key_exists($field->key, $values)) {
+                continue;
+            }
+            try {
+                $values[$field->key] = $this->read($field, $values[$field->key], $person, $before[$field->key] ?? null);
+            } catch (InvalidArgumentException) {
             }
         }
 
         return $values;
     }
 
-    /**
-     * The legal guardians that can be picked in a person field, with the number already given for another child of the
-     * person filling in the form (SF12).
-     *
-     * @return list<array{id: string, name: string, number: string|null}>
-     */
-    public function personOptions(Form $form, FormField $field, Person $person, Person $by): array
+    /** @throws InvalidArgumentException with a message for people, for an answer that does not fit a choice or a custom field */
+    private function read(FormField $field, mixed $value, ?Person $person, mixed $before): mixed
     {
-        $numbers = [];
-        if ($field->options['number'] ?? false) {
-            foreach ($by->wards()->whereKeyNot($person->id)->get() as $sibling) {
-                $value = $this->status($form, $sibling) === 'not_applicable' ? null : ($this->current($form, $sibling)->values[$field->key] ?? null);
-                if (is_array($value) && ! empty($value['person']) && ! empty($value['number'])) {
-                    $numbers[(string) $value['person']] = (string) $value['number'];
-                }
-            }
+        $custom = $field->personField();
+        if ($custom !== null) {
+            $value = $custom->type === 'date' && is_string($value) ? (DateText::parse($value) ?? $value) : $value; // as it is typed
+            // A choice the person has already – in the field or as an answer – stays possible when it is no longer offered.
+            $current = $person?->exists === true && $custom->takesChoices() ? app(PersonFields::class)->values($person)[$custom->id] ?? null : null;
+
+            return app(PersonFields::class)->normalise($custom, $value, [...Choices::entries($before), ...Choices::entries($current)]);
         }
 
-        return array_values($person->guardians()->get()->map(fn (Person $g) => ['id' => $g->public_id, 'name' => $g->fullName(), 'number' => $numbers[$g->public_id] ?? null])->all());
+        if ($field->type === 'person_field' && ! is_scalar($value) && $value !== null) {
+            throw new InvalidArgumentException((string) __('person_fields.errors.text')); // the field is gone: the answer is a text
+        }
+
+        return match (true) {
+            $field->type === 'choice' => Choices::read($field->choices, $value, $field->isMultiple(), $before),
+            $field->type === YearSinceBirth::TYPE => YearSinceBirth::read($field->choices, $value, $person, $before),
+            $field->type === 'date' && is_string($value) => DateText::parse($value) ?? $value,
+            default => $value,
+        };
     }
 
     /**
-     * Values to pre-fill: the current version, without fields that are not carried over once a new period starts. A field
-     * "person" that names somebody who is no longer the legal guardian (a change, or the other legal guardian after the upgrade
-     * to 0.44) names that person as "another person" with its stored name: the choice offers the legal guardian only.
+     * Values to pre-fill: the current version of the answers, always – also in a new year, when the confirmation is due again.
      *
-     * Whether the period is over follows the last confirmed version (12B): a change without a confirmation (the
-     * administration, REST/MCP) does not bring last year's notes back. Such a field stays when its value was changed after
-     * that confirmation – then it is new.
-     *
-     *   confirmed 2026 "Broken arm"   changed 2027 (no confirmation)     prefill 2027
-     *   notes: Broken arm             allergies: Pollen, notes unchanged   notes: –        allergies: Pollen
-     *   notes: Broken arm             notes: Afraid of the dark            notes: Afraid of the dark
+     * A question that takes only one choice since is asked again when there are several: which one counts is not for Kasmin to say.
      *
      * @return array<string, mixed>
      */
@@ -218,108 +269,60 @@ class Forms
             return [];
         }
         $values = $current->values;
-        $confirmed = $current->confirmed_at !== null ? $current : FormResponse::query()->where('form_id', $form->id)
-            ->where('person_id', $person->id)->whereNotNull('confirmed_at')->latest('id')->first();
-        $confirmedValues = $confirmed->values ?? [];
-        $over = $confirmed?->confirmed_at !== null && $this->periodOver($form, $person, $confirmed->confirmed_at);
-        $yearOnly = array_map(strval(...), [...(array) ($values[self::YEAR_ONLY] ?? []), ...(array) ($confirmedValues[self::YEAR_ONLY] ?? [])]);
-        unset($values[self::YEAR_ONLY]);
-        $guardian = null;
         foreach ($form->fields as $field) {
-            if ($over && (! $field->carry_over || in_array($field->key, $yearOnly, true)) && ($values[$field->key] ?? null) === ($confirmedValues[$field->key] ?? null)) {
+            if ($field->takesChoices() && ! $field->isMultiple() && count(Choices::entries($values[$field->key] ?? null)) > 1) {
                 unset($values[$field->key]);
-            } elseif ($field->type === 'person' && is_array($values[$field->key] ?? null) && ! empty($values[$field->key]['person'])) {
-                $guardian ??= (string) Guardianships::guardianOf($person)?->public_id;
-                if ($values[$field->key]['person'] !== $guardian) {
-                    $values[$field->key] = array_filter(['name' => (string) ($values[$field->key]['name'] ?? ''), 'number' => $values[$field->key]['number'] ?? null], fn ($v) => $v !== null && $v !== '');
-                }
             }
         }
 
         return $values;
     }
 
-    /** @return array<string, mixed> Laravel validation rules for the submitted "values" array; person references: only legal guardians of $person */
-    public function rules(Form $form, ?Person $person = null): array
+    /**
+     * The rules for the "values" of a request.
+     *
+     * @param  array<string, mixed>  $before  the answers of the person so far: a choice that is no longer offered stays possible
+     * @return array<string, mixed>
+     */
+    public function rules(Form $form, ?Person $person = null, array $before = []): array
     {
         $rules = [];
         foreach ($form->fields as $field) {
             $base = 'values.'.$field->key;
             $presence = $field->required ? 'required' : 'nullable';
-            if ($field->type === 'person_field') {
-                $rules[$base] = [$presence, $this->customField($field)];
-
-                continue;
-            }
             $rules[$base] = match ($field->type) {
-                'text', 'phone' => [$presence, 'string', 'max:500', ...$this->format($field)],
-                'textarea' => [$presence, 'string', 'max:5000'],
+                'text' => [$presence, 'string', 'max:'.($field->isMultiline() ? 5000 : 500), ...$this->format($field)],
+                'phone' => [$presence, 'string', 'max:500'],
                 'email' => [$presence, 'email', 'max:254'],
                 'number' => [$presence, 'numeric', ...$this->range($field, 'min', 'max')],
                 'date' => [$presence, 'date', ...$this->range($field, 'after_or_equal', 'before_or_equal')],
-                'select' => [$presence, $this->choice($field)],
-                'multiselect' => [$presence, 'array'],
-                'yes_no', 'consent' => [$field->required ? 'required' : 'nullable', 'in:yes,no'],
-                'year_or_no' => [$presence, 'regex:/^((19|20)\d{2}|no|unknown)$/'],
-                YearSinceBirth::TYPE => [$presence, YearSinceBirth::rule($person)],
-                'none_or_text' => [$presence, 'string', 'max:2000'],
-                'repeater' => [$presence, 'array', 'max:20'],
-                'person' => [$presence, 'array:person,name,number', $this->personRule($field)],
+                'choice', YearSinceBirth::TYPE, 'person_field' => [$presence, $this->readable($field, $person, $before[$field->key] ?? null)],
+                'consent' => [$presence, 'in:yes,no'],
                 default => [$presence],
             };
-            if ($field->type === 'multiselect') {
-                $rules[$base.'.*'] = [$this->choice($field)];
-            }
-            if ($field->type === 'person') {
-                $rules[$base.'.person'] = ['nullable', 'string', Rule::in($person?->guardians()->pluck('people.public_id')->all() ?? [])];
-                $rules[$base.'.name'] = ['nullable', 'string', 'max:200'];
-                $rules[$base.'.number'] = ['nullable', 'string', 'max:60', ...$this->format($field)];
-            }
-            if ($field->type === 'repeater') {
-                foreach ($field->subFields() as $sub) {
-                    $rules[$base.'.*.'.$sub] = ['nullable', 'string', 'max:500'];
-                }
-            }
         }
 
         return $rules;
     }
 
-    private function choice(FormField $field): Closure
+    /**
+     * The names of the questions for the messages of rules(), as the form shows them.
+     *
+     * @return array<string, string>
+     */
+    public function attributes(Form $form): array
     {
-        return function (string $attribute, mixed $value, Closure $fail) use ($field): void {
-            $value = is_scalar($value) ? (string) $value : '';
-            if (isset($field->choices()[$value])) {
-                return;
-            }
-            $text = $field->allowsOther() && str_starts_with($value, FormField::OTHER) ? trim(substr($value, strlen(FormField::OTHER))) : '';
-            if ($text === '' || mb_strlen($text) > 200) {
-                $fail(__($field->allowsOther() ? 'forms.other_required' : 'validation.in', ['attribute' => $field->labelText()]));
-            }
-        };
+        return $form->fields->mapWithKeys(fn (FormField $field): array => ['values.'.$field->key => $field->labelText()])->all();
     }
 
-    /** A question on a custom field takes what the field takes (V8). */
-    private function customField(FormField $field): Closure
+    /** A choice, a year or a custom field takes what read() takes; the message is the one of read(). */
+    private function readable(FormField $field, ?Person $person, mixed $before): Closure
     {
-        return function (string $attribute, mixed $value, Closure $fail) use ($field): void {
-            $custom = $field->personField();
-            if ($custom === null) {
-                return; // the field is gone: the answer stays an answer
-            }
+        return function (string $attribute, mixed $value, Closure $fail) use ($field, $person, $before): void {
             try {
-                app(PersonFields::class)->normalise($custom, $value);
+                $this->read($field, $value, $person, $before);
             } catch (InvalidArgumentException $e) {
-                $fail($field->labelText().': '.$e->getMessage());
-            }
-        };
-    }
-
-    private function personRule(FormField $field): Closure
-    {
-        return function (string $attribute, mixed $value, Closure $fail) use ($field): void {
-            if ($field->required && is_array($value) && blank($value['person'] ?? null) && blank($value['name'] ?? null)) {
-                $fail(__('validation.required', ['attribute' => $field->labelText()]));
+                $fail($e->getMessage());
             }
         };
     }
@@ -346,39 +349,65 @@ class Forms
     }
 
     /**
-     * Saves a new version. $confirm marks it as confirmed by the given person (yearly confirmation).
+     * Saves a new version. $confirm marks it as confirmed by the given person (yearly confirmation). The answers were checked before (rules()).
      *
      * @param  array<string, mixed>  $values
+     *
+     * @throws ValidationException when a choice was taken out of the form at the same moment
      */
     public function save(Form $form, Person $person, array $values, ?Person $by, bool $confirm = true, ?string $action = null): FormResponse
     {
+        return DB::transaction(fn (): FormResponse => $this->store($form, $person, $values, $by, $confirm, $action));
+    }
+
+    /**
+     * Keeps the choices of the answers until the answers are saved: whoever takes one out of the form at the same moment waits, sees the answers and
+     * only stops offering it (ChoiceList). A choice that is gone by now is refused, unless the person had it.
+     *
+     * @param  array<string, mixed>  $values
+     * @param  array<string, mixed>  $before
+     *
+     * @throws ValidationException
+     */
+    public function holdChoices(Form $form, array $values, array $before): void
+    {
+        $wanted = [];
+        foreach ($form->fields as $field) {
+            $had = array_column(Choices::entries($before[$field->key] ?? null), 'option');
+            foreach ($field->asAsked()->takesChoices() ? Choices::entries($values[$field->key] ?? null) : [] as $entry) {
+                if (! in_array($entry['option'], $had, true)) {
+                    $wanted[$entry['option']] = $field->key;
+                }
+            }
+        }
+        $there = $wanted === [] ? [] : FieldChoice::query()->whereKey(array_keys($wanted))->sharedLock()->get(['id'])->keyBy('id')->all();
+        foreach (array_diff_key($wanted, $there) as $key) {
+            throw ValidationException::withMessages(['values.'.$key => (string) __('fields.errors.deleted')]);
+        }
+    }
+
+    /** @param  array<string, mixed>  $values */
+    private function store(Form $form, Person $person, array $values, ?Person $by, bool $confirm, ?string $action): FormResponse
+    {
+        $previous = $this->current($form, $person);
+        $values = $this->normalise($form, $values, $person, $previous->values ?? []);
         $clean = [];
         foreach ($form->fields as $field) {
             $value = $values[$field->key] ?? null;
-            if ($field->type === 'repeater' && is_array($value)) {
-                $value = array_values(array_filter($value, fn ($row) => is_array($row) && array_filter($row, fn ($v) => $v !== null && $v !== '') !== []));
+            if ($field->type === 'email') {
+                $value = EmailAddress::value($value); // an address in one spelling, as everywhere
             }
-            if ($field->type === YearSinceBirth::TYPE && is_int($value)) {
-                $value = (string) $value; // a year sent as a number by the API is stored as text, like the portal sends it
-            }
-            if ($field->type === 'person' && is_array($value)) {
-                $value = array_filter(array_intersect_key($value, array_flip(['person', 'name', 'number'])), fn ($v) => $v !== null && $v !== '');
-                if (isset($value['person'])) {
-                    $value['name'] = Person::query()->where('public_id', $value['person'])->first()?->fullName() ?? '';
-                }
-                ksort($value);
-            }
-            if (! in_array($value, [null, '', []], true)) {
+            if (FormValue::given($value)) {
                 $clean[$field->key] = $value;
             }
         }
+        $this->holdChoices($form, $clean, $previous->values ?? []);
 
-        $previous = $this->current($form, $person);
         $changed = [];
-        // Only questions of the form count: an answer to a question that was removed since is no change (package 02c).
-        foreach ($form->fields->pluck('key') as $key) {
-            if (($previous->values[$key] ?? null) != ($clean[$key] ?? null)) {
-                $changed[] = (string) $key;
+        // Only questions of the form count: an answer to a question that was removed since is no change.
+        foreach ($form->fields as $field) {
+            if (! FormValue::same($previous->values[$field->key] ?? null, $clean[$field->key] ?? null)) {
+                $changed[] = $field->key;
             }
         }
 
@@ -392,13 +421,13 @@ class Forms
             'confirmed_by_id' => $confirm ? $by?->id : null,
         ]);
 
-        // Only field keys are logged; confidential values never reach the audit log (FB08, SF21).
-        // A form with confidential fields (the safety sheet) is safety data: its entries are in that category (Q6).
+        // Only field keys are logged; confidential values never reach the audit log.
+        // A form with confidential fields (the health form) is health data: its entries are in that category.
         Audit::record($action ?? ($changed === [] ? 'form.confirmed_unchanged' : 'form.saved'), $person, null, [
             'form' => $form->key, 'response_id' => $response->id, 'changed_fields' => $changed,
         ] + ($form->fields->contains(fn (FormField $f) => $f->isConfidential()) ? ['confidential' => true] : []));
 
-        // Never values or field names: the receiver asks the API, with its own scopes (X06, SF28).
+        // Never values or field names: the receiver asks the API, with its own scopes.
         if ($confirm) {
             app(Webhooks::class)->emit('form.confirmed', [
                 'form' => $form->key, 'person' => $person->public_id, 'changed' => $changed !== [],
@@ -406,10 +435,10 @@ class Forms
             ]);
         }
 
-        // Admin notification with field labels only, never values (NT03).
+        // Admin notification with field labels only, never values.
         if ($changed !== []) {
             $labels = $form->fields->whereIn('key', $changed)->map(fn (FormField $f) => $f->labelText())->implode(', ');
-            app(Notifier::class)->event($form->key === 'safety_sheet' || $form->family_emergency_contacts ? 'safety_updates' : 'profile_updates',
+            app(Notifier::class)->event($form->health_data ? 'health_updates' : 'profile_updates',
                 __('forms.notify_changed', ['form' => $form->label(), 'name' => $person->fullName(), 'fields' => $labels]), url('/admin/people/'.$person->id));
         }
 
@@ -424,7 +453,7 @@ class Forms
     }
 
     /**
-     * Emergency contacts of a person (SF10, SF11, P38): its legal guardian first (automatically, with its phone numbers),
+     * Emergency contacts of a person: its legal guardian first (automatically, with its phone numbers),
      * then the further contacts of the person itself (e.g. the other legal guardian, with phone and e-mail), then those its legal
      * guardian entered (they apply to its children). A contact entered twice appears once.
      *
@@ -433,12 +462,11 @@ class Forms
     public function emergencyContacts(Person $person): array
     {
         $contacts = [];
-        $guardian = Guardianships::guardianOf($person);
+        // Lists load the running legal guardian with the people: none is none.
+        $guardian = $person->relationLoaded('guardians') && $person->guardians->isEmpty() ? null : Guardianships::guardianOf($person);
         $guardian?->loadMissing(['contactPoints', 'emergencyContacts']);
         if ($guardian !== null) {
-            $phones = $guardian->contactPoints->where('type', 'phone')->sortByDesc('is_primary')->pluck('value')->implode(', ');
-            $email = $guardian->contactPoints->where('type', 'email')->sortByDesc('is_primary')->first()?->value;
-            $contacts[] = ['name' => $guardian->fullName(), 'relation' => (string) __('forms.legal_guardian'), 'phone' => $phones, 'email' => (string) $email, 'note' => ''];
+            $contacts[] = ['name' => $guardian->fullName(), 'relation' => (string) __('forms.legal_guardian'), 'phone' => (string) $guardian->mobile, 'email' => (string) $guardian->email, 'note' => ''];
         }
         $seen = [];
         // The contacts loaded with the person (lists of an event) or read now; both in the order of the relation.

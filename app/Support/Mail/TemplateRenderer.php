@@ -3,16 +3,14 @@
 namespace App\Support\Mail;
 
 use App\Models\MailTemplate;
-use Twig\Environment;
+use App\Support\Mail\Twig\TwigLimits;
 use Twig\Error\Error as TwigError;
-use Twig\Extension\SandboxExtension;
-use Twig\Loader\ArrayLoader;
-use Twig\Sandbox\SecurityPolicy;
 
 /**
- * Renders mail templates with a sandboxed Twig (MT03, MT11): only if/for/set, a few filters, no functions, no method
+ * Renders mail templates with a sandboxed Twig: only if/for/set, a few filters, no functions, no method
  * or property access on objects – the context consists of plain arrays built by Placeholders, which never contains
- * confidential fields (MT04). Templates edited via the API therefore cannot execute code.
+ * confidential fields. Templates edited via the API therefore cannot execute code. What a template may cost (text,
+ * memory, passes of its loops) is limited by TwigLimits.
  */
 class TemplateRenderer
 {
@@ -22,32 +20,35 @@ class TemplateRenderer
 
     /**
      * @param  array<string, mixed>  $context
+     * @param  bool  $strict  false for a mailing: whoever it has nothing to say about – no registration for the event – gets
+     *                        an empty place; the template itself was checked when it was saved
      * @return array{subject: string, html: string, text: string}
      */
-    public function render(MailTemplate $template, string $locale, array $context): array
+    public function render(MailTemplate $template, array $context, bool $strict = true): array
     {
-        $content = $template->content($locale);
-        if ($content === null) {
-            throw new MailException("Template {$template->key} has no content.");
+        if (trim($template->html) === '') {
+            throw new MailException("Template {$template->key} has no text.");
         }
 
-        return $this->renderStrings($content->subject, $content->html, $content->text, $context);
+        return $this->renderStrings($template->subject, $template->html, $context, $strict);
     }
 
     /**
+     * The plain text part of the mail is always made from the HTML.
+     *
      * @param  array<string, mixed>  $context
      * @return array{subject: string, html: string, text: string}
      */
-    public function renderStrings(string $subject, string $html, ?string $text, array $context): array
+    public function renderStrings(string $subject, string $html, array $context, bool $strict = true): array
     {
-        $twig = $this->twig(['subject' => $subject, 'html' => $html, 'text' => (string) $text]);
+        $twig = TwigLimits::environment(['subject' => $subject, 'html' => $html], self::TAGS, self::FILTERS, $strict);
         try {
-            $renderedHtml = $twig->render('html', $context);
+            $renderedHtml = TwigLimits::render($twig, 'html', $context);
 
             return [
-                'subject' => trim(html_entity_decode(strip_tags($twig->render('subject', $context)), ENT_QUOTES)),
+                'subject' => trim(html_entity_decode(strip_tags(TwigLimits::render($twig, 'subject', $context)), ENT_QUOTES)),
                 'html' => $renderedHtml,
-                'text' => ($text !== null && trim($text) !== '') ? $twig->render('text', $context) : self::toText($renderedHtml),
+                'text' => self::toText($renderedHtml),
             ];
         } catch (TwigError $e) {
             throw new MailException($e->getRawMessage());
@@ -56,22 +57,22 @@ class TemplateRenderer
 
     /**
      * Validates a template against a complete sample context; unknown placeholders or forbidden constructs block
-     * saving (MT03).
+     * saving.
      *
      * @return list<string> error messages, empty when valid
      */
-    public function validate(string $subject, string $html, ?string $text, ?string $group = null): array
+    public function validate(string $subject, string $html, ?string $group = null): array
     {
-        $problems = [...TemplateProblems::find($subject), ...TemplateProblems::find($html), ...TemplateProblems::find((string) $text)];
+        $problems = [...TemplateProblems::find($subject), ...TemplateProblems::find($html)];
         if ($problems !== []) {
             return array_values(array_unique($problems));
         }
         try {
-            $this->renderStrings($subject, $html, $text, Placeholders::sample($group));
+            $this->renderStrings($subject, $html, Placeholders::sample($group));
 
             return [];
         } catch (MailException $e) {
-            return [TemplateProblems::translate($e->getMessage(), $group, $subject.' '.$html.' '.$text)];
+            return [TemplateProblems::translate($e->getMessage(), $group, $subject.' '.$html)];
         }
     }
 
@@ -82,14 +83,5 @@ class TemplateRenderer
         $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5);
 
         return trim((string) preg_replace("/\n{3,}/", "\n\n", (string) preg_replace('/[ \t]+/', ' ', $text)));
-    }
-
-    /** @param array<string, string> $templates */
-    private function twig(array $templates): Environment
-    {
-        $twig = new Environment(new ArrayLoader($templates), ['autoescape' => 'html', 'strict_variables' => true, 'cache' => false]);
-        $twig->addExtension(new SandboxExtension(new SecurityPolicy(self::TAGS, self::FILTERS, [], [], []), true));
-
-        return $twig;
     }
 }

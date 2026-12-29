@@ -13,13 +13,13 @@ use Illuminate\Support\Collection;
 use RuntimeException;
 
 /**
- * Address labels (V10, 0.37): name and address of chosen people, of the members of a group or of the letters to print, on
+ * Address labels (0.37): name and address of chosen people, of the members of a group or of the letters to print, on
  * A4 sheets of common labels without margins. A sheet that was used in part goes on from a start label. People without
  * an address are left out and counted.
  */
 class Labels
 {
-    /** At most this many labels in one PDF (F10); more in parts. Labels are light: 200 take about 1 s. */
+    /** At most this many labels in one PDF; more in parts. Labels are light: 200 take about 1 s. */
     public static int $perPdf = 200;
 
     /**
@@ -82,7 +82,7 @@ class Labels
     }
 
     /**
-     * Review 0.36, B3: one label per address, chosen when the labels are made ("Merge address labels – one per address"). A
+     * One label per address, chosen when the labels are made ("Merge address labels – one per address"). A
      * child with a legal guardian gets no label of its own: the label goes to its legal guardian (who gets the letters of the
      * child). People at the same address share one label with all their names ("Alex Ash and Sam Birch"); the order is the
      * one of the first person of each address. Who has no address (also through its legal guardian) is counted in "missing".
@@ -125,7 +125,7 @@ class Labels
     }
 
     /**
-     * The labels of people: one per person, or one per address with $merge (B3).
+     * The labels of people: one per person, or one per address with $merge.
      *
      * @param  iterable<Person>  $people
      * @return array{addresses: list<array{name: string, lines: list<string>}>, missing: int}
@@ -191,7 +191,7 @@ class Labels
         if ($addresses === []) {
             throw new RuntimeException((string) __('letters.labels.none'));
         }
-        Letters::fits(count($addresses), self::$perPdf); // F10
+        Letters::fits(count($addresses), self::$perPdf);
         $perPage = self::perSheet($layout);
         $cells = [...array_fill(0, max(0, min($start, $perPage) - 1), null), ...$addresses];
 

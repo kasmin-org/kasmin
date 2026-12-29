@@ -2,12 +2,13 @@
 
 namespace App\Support\Forms;
 
-use App\Casts\OneText;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Group;
 use App\Models\PersonField;
 use App\Support\Audit\Audit;
+use App\Support\Fields\ChoiceList;
+use App\Support\Fields\ReadyChoices;
 use App\Support\People\PersonFields;
 use App\Support\Records\Records;
 use App\Support\Records\UniqueName;
@@ -17,30 +18,37 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Form definitions as JSON, for exchange between installations and editing by API and MCP (SF09). Contains no answers.
+ * Form definitions as JSON, for exchange between installations and editing by API and MCP. Contains no answers.
  *
- * The file carries the internal keys of the form and its fields (B8): ids differ between installations, the keys stay
+ * The file carries the internal keys of the form and its fields: ids differ between installations, the keys stay
  * the same. On import a form is found by its key, otherwise by its exact name; fields are found by their key, a field
  * without a key is new (its key is made from the label). A form for groups names them by name ("groups"), as ids differ
  * too; every group must exist in the installation.
+ *
+ * The choices of a field are a list beside its options (ChoiceList). REST and MCP show them with their ids, so that a choice can be renamed; a
+ * file has none, there the labels say which choice is meant.
  */
 class FormDefinitions
 {
     public const FORMAT = 'kasmin-form/1';
 
-    private const array FORM = ['key', 'kind', 'name', 'description', 'applies_to', 'applies_until_age', 'confirm_every_days', 'family_emergency_contacts', 'active'];
+    private const array FORM = ['key', 'kind', 'name', 'description', 'applies_to', 'max_age', 'confirm_every_days', 'family_emergency_contacts', 'health_data', 'track_missing', 'active'];
 
     private const string KEY = '/^[A-Za-z0-9_-]+$/';
 
-    private const array FIELD = ['key', 'type', 'label', 'help', 'options', 'required', 'scope', 'sensitivity', 'carry_over', 'list_use'];
+    private const array FIELD = ['key', 'type', 'label', 'help', 'options', 'required', 'confidential'];
 
-    /** @return array<string, mixed> */
-    public function export(Form $form): array
+    /**
+     * @param  bool  $ids  with the ids of the choices (REST, MCP) – not for a file, which may go to another installation
+     * @return array<string, mixed>
+     */
+    public function export(Form $form, bool $ids = false): array
     {
-        // Groups by their names: ids differ between installations (P8, 0.43).
+        // Groups by their names: ids differ between installations (0.43).
         $groups = $form->applies_to === 'groups' ? ['groups' => Group::query()->whereIn('id', Audience::groupIds($form))->orderBy('name')->pluck('name')->all()] : [];
 
-        return ['format' => self::FORMAT] + $form->only(self::FORM) + $groups + ['fields' => $form->fields()->get()->map(fn (FormField $f) => $f->only(self::FIELD))->values()->all()];
+        return ['format' => self::FORMAT] + $form->only(self::FORM) + $groups + ['fields' => $form->fields()->get()->map(fn (FormField $f) => $f->only(self::FIELD)
+            + ($f->takesChoices() ? ['choices' => ChoiceList::present($f->choices, $ids)] : []))->values()->all()];
     }
 
     /**
@@ -48,28 +56,31 @@ class FormDefinitions
      * key of the file, else the form with its exact name. Fields that are not in the definition are removed.
      *
      * @param  array<string, mixed>  $definition
-     * @param  string|null  $keyForNew  key of a new form when the file has none (the address of older API clients)
      */
-    public function import(array $definition, ?Form $into = null, ?string $keyForNew = null): Form
+    public function import(array $definition, ?Form $into = null): Form
     {
-        $definition = OneText::collapse($definition, ['name', 'description', 'fields.*.label', 'fields.*.help', 'fields.*.options.choices.*', 'fields.*.options.fields.*']);
         $data = validator($definition, $this->rules())->validate();
-        // A label only once per form (R14).
-        if (($double = FieldLabels::duplicates(array_column($data['fields'], 'label'))) !== []) {
+        /** @var array<array-key, array<string, mixed>> $fields */
+        $fields = $data['fields'];
+        // A label only once per form.
+        if (($double = FieldLabels::duplicates(array_column($fields, 'label'))) !== []) {
             throw ValidationException::withMessages(['fields' => [FieldLabels::message($double)]]);
         }
         $groups = $this->groups($data);
         $form = $into ?? (isset($data['key']) ? Form::query()->where('key', $data['key'])->first() : null)
             ?? Records::findByName(Form::query()->where('kind', $data['kind']), (string) $data['name'], 'name');
         // The kind of an existing form never changes (see below): its questions are checked against that kind.
-        $this->checkCustomFields($data, $form !== null ? (string) $form->kind : (string) $data['kind']);
+        $this->checkCustomFields($fields, $form !== null ? (string) $form->kind : (string) $data['kind']);
+        $this->checkChoices($fields, $form);
         validator(['name' => $data['name']], ['name' => [new UniqueName(Form::query(), $form?->getKey())]])->validate();
 
-        return DB::transaction(function () use ($data, $form, $keyForNew, $groups) {
+        return DB::transaction(function () use ($data, $fields, $form, $groups) {
+            // Not while somebody else saves the form (the form editor does the same).
+            $form = $form !== null ? Form::query()->whereKey($form->id)->lockForUpdate()->firstOrFail() : null;
             $attributes = array_intersect_key($data, array_flip(self::FORM));
             unset($attributes['key']); // the key of a form never changes
             if ($form === null) {
-                $key = $data['key'] ?? ($keyForNew !== null && preg_match(self::KEY, $keyForNew) === 1 ? $keyForNew : null);
+                $key = $data['key'] ?? null;
                 $form = Form::query()->create($attributes + ['key' => $key !== null && Form::query()->where('key', $key)->doesntExist() ? $key : null, 'sort' => (int) Form::query()->max('sort') + 10]);
             } else {
                 unset($attributes['kind']); // answers of one kind cannot become answers of another kind
@@ -78,53 +89,83 @@ class FormDefinitions
             if ($groups !== null || array_key_exists('applies_to', $data)) {
                 Audience::setGroups($form, (string) $form->applies_to, $groups ?? Audience::groupIds($form));
             }
-            foreach ($form->fields()->whereNotIn('key', array_values(array_filter(array_column($data['fields'], 'key'))))->get() as $removed) {
+            foreach ($form->fields()->whereNotIn('key', array_values(array_filter(array_column($fields, 'key'))))->get() as $removed) {
                 $removed->delete();
             }
-            foreach (array_values($data['fields']) as $i => $field) {
-                $values = array_intersect_key($field, array_flip(self::FIELD)) + ['options' => null, 'help' => null, 'list_use' => null];
+            foreach (array_values($fields) as $i => $field) {
+                $values = array_intersect_key($field, array_flip([...self::FIELD, 'choices'])) + ['options' => null, 'help' => null, 'sort' => ($i + 1) * 10];
                 $existing = isset($field['key']) ? $form->fields()->where('key', $field['key'])->first() : null;
-                $existing?->update($values + ['sort' => ($i + 1) * 10]) ?? $form->fields()->create($values + ['sort' => ($i + 1) * 10]);
+                if ($existing === null && $field['type'] === YearSinceBirth::TYPE) {
+                    $values += ['choices' => ReadyChoices::besidesYears()]; // as the form editor proposes them
+                }
+                $existing?->update($values) ?? $form->fields()->create($values);
             }
-            Audit::record('form.definition_imported', $form, null, ['fields' => count($data['fields'])]);
+            Audit::record('form.definition_imported', $form, null, ['fields' => count($fields)]);
 
             return $form->load('fields');
         });
     }
 
     /**
-     * Questions on custom fields (V8): only in questions of an event, on a custom field that exists here (by its internal
+     * The choices of every field, each mistake with its place ("fields.3.choices.0.id"): an id of another field or of another installation is refused,
+     * never taken for the choice that happens to have it here.
+     *
+     * @param  array<array-key, array<string, mixed>>  $fields
+     *
+     * @throws ValidationException
+     */
+    private function checkChoices(array $fields, ?Form $form): void
+    {
+        $errors = [];
+        foreach (array_values($fields) as $i => $field) {
+            $existing = isset($field['key']) ? $form?->fields->firstWhere('key', $field['key']) : null;
+            $choices = $field['choices'] ?? null;
+            if (is_array($choices) && in_array($field['type'], ['choice', YearSinceBirth::TYPE], true)) {
+                $errors += ChoiceList::errors($choices, $existing?->choices, 'fields.'.$i.'.choices');
+            }
+            $offers = is_array($choices) ? ChoiceList::offersAny($choices) : $existing?->choices->contains('active', true) === true;
+            if ($field['type'] === 'choice' && ! $offers) {
+                $errors += ['fields.'.$i.'.choices' => (string) __('fields.errors.needed')];
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * Questions on custom fields: only in questions of an event, on a custom field that exists here (by its internal
      * key), is no automatic number, and that whoever saves the form may change.
      *
-     * @param  array<string, mixed>  $data
+     * @param  array<array-key, array<string, mixed>>  $fields
      *
      * @throws ValidationException|AuthorizationException
      */
-    private function checkCustomFields(array $data, string $kind): void
+    private function checkCustomFields(array $fields, string $kind): void
     {
-        foreach (array_values((array) $data['fields']) as $i => $field) {
-            if (($field['type'] ?? null) === YearSinceBirth::TYPE && $kind !== 'person') {
+        foreach (array_values($fields) as $i => $field) {
+            if ($field['type'] === YearSinceBirth::TYPE && $kind !== 'person') {
                 throw ValidationException::withMessages(["fields.{$i}.type" => 'A year since birth belongs to person forms (kind person), which know the birth date.']);
             }
-            if (($field['type'] ?? null) !== 'person_field') {
+            if ($field['type'] !== 'person_field') {
                 continue;
             }
             if ($kind !== 'registration') {
                 throw ValidationException::withMessages(["fields.{$i}.type" => 'Questions on custom fields belong to questions of an event (kind registration).']);
             }
-            $key = $field['options']['person_field'] ?? null;
+            $key = is_array($field['options'] ?? null) ? ($field['options']['person_field'] ?? null) : null;
             $custom = is_string($key) ? PersonField::query()->where('key', $key)->first() : null;
             if ($custom === null || $custom->type === 'auto_number') {
                 throw ValidationException::withMessages(["fields.{$i}.options.person_field" => 'Name a custom field by its internal key (see GET /person-fields); automatic numbers cannot be asked.']);
             }
             if (! PersonFields::editableNow($custom)) {
-                throw new AuthorizationException('A question on the custom field '.$custom->name.' needs the right to change it ('.PersonFields::apiScope($custom->edit_area, 'edit').').');
+                throw new AuthorizationException('A question on the custom field '.$custom->name.' needs the right to change it ('.PersonFields::apiScope($custom->view_area, 'edit').').');
             }
         }
     }
 
     /**
-     * The groups of a form for groups (P8, 0.43): ids or exact names; every one must exist here.
+     * The groups of a form for groups (0.43): ids or exact names; every one must exist here.
      *
      * @param  array<string, mixed>  $data
      * @return list<int>|null null when the definition names none
@@ -138,7 +179,7 @@ class FormDefinitions
         }
         $ids = [];
         foreach (array_values((array) $data['groups']) as $i => $ref) {
-            $ids[] = (int) Records::require(Group::query(), $ref, 'groups.'.$i, key: null)->getKey();
+            $ids[] = (int) Records::require(Group::query(), $ref, 'groups.'.$i)->getKey();
         }
 
         return $ids;
@@ -157,7 +198,8 @@ class FormDefinitions
             'description' => ['nullable', 'string', 'max:2000'],
             'applies_to' => ['sometimes', Rule::in(Audience::VALUES)],
             'groups' => ['sometimes', 'nullable', 'array', 'max:100'], 'groups.*' => ['required'],
-            'applies_until_age' => ['nullable', 'integer', 'min:1', 'max:120'],
+            'max_age' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'health_data' => ['boolean'], 'track_missing' => ['boolean'],
             'confirm_every_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'family_emergency_contacts' => ['boolean'], 'active' => ['boolean'],
             'fields' => ['required', 'array', 'min:1', 'max:200'],
@@ -165,19 +207,13 @@ class FormDefinitions
             'fields.*.type' => ['required', Rule::in(FormField::TYPES)],
             'fields.*.label' => ['required', 'string', 'max:500'],
             'fields.*.help' => ['nullable', 'string', 'max:2000'],
-            'fields.*.options' => ['nullable', 'array:choices,other,list,fields,format,number,min,max,person_field'],
+            'fields.*.options' => ['nullable', 'array:multiline,multiple,format,min,max,person_field'],
             'fields.*.options.person_field' => ['nullable', 'string', 'max:64'],
-            'fields.*.options.choices' => ['nullable', 'array', 'max:200'],
-            'fields.*.options.choices.*' => ['string', 'max:200'],
-            'fields.*.options.fields' => ['nullable', 'array', 'max:10'],
-            'fields.*.options.fields.*' => ['string', 'max:200'],
-            'fields.*.options.other' => ['nullable', 'boolean'], 'fields.*.options.number' => ['nullable', 'boolean'],
-            'fields.*.options.list' => ['nullable', 'string', 'max:64'], 'fields.*.options.format' => ['nullable', 'string', 'max:64'],
+            'fields.*.choices' => ['sometimes', 'array'], // its entries: ChoiceList::errors()
+            'fields.*.options.multiline' => ['nullable', 'boolean'], 'fields.*.options.multiple' => ['nullable', 'boolean'],
+            'fields.*.options.format' => ['nullable', 'string', 'max:64'],
             'fields.*.options.min' => ['nullable', 'regex:/^-?\d+(\.\d+)?$|^\d{4}-\d{2}-\d{2}$/'], 'fields.*.options.max' => ['nullable', 'regex:/^-?\d+(\.\d+)?$|^\d{4}-\d{2}-\d{2}$/'],
-            'fields.*.required' => ['boolean'], 'fields.*.carry_over' => ['boolean'],
-            'fields.*.scope' => ['string', Rule::in(array_keys((array) __('admin.form.scopes')))],
-            'fields.*.sensitivity' => ['required', Rule::in(['normal', 'health', 'identity'])],
-            'fields.*.list_use' => ['nullable', 'array'], 'fields.*.list_use.*' => ['string', 'max:32'],
+            'fields.*.required' => ['boolean'], 'fields.*.confidential' => ['boolean'],
         ];
     }
 }

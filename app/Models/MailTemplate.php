@@ -2,25 +2,21 @@
 
 namespace App\Models;
 
-use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\Language;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * @property int $id
  * @property string $key
- * @property string $category
  * @property string|null $name
- * @property int|null $sender_profile_id
  * @property string $audience
+ * @property string|null $locale the language of the installation when the text was written
+ * @property string $subject
+ * @property string $html
  * @property bool $is_standard
- * @property int|null $standard_version
- * @property string|null $standard_hash
  * @property int $version
  * @property array<array-key, string>|null $attachments
  */
@@ -29,73 +25,64 @@ class MailTemplate extends BaseModel
     use Auditable;
     use HasInternalKey;
 
-    public const CATEGORIES = ['registration', 'waitlist', 'invoice', 'reminder', 'safety_sheet', 'event_information', 'newsletter', 'notification', 'system'];
-
     /**
      * What a mail is about. The group decides which placeholders exist in the template: a mail to everybody knows no
-     * invoice number. Recipient, salutation, family, children, organisation and links exist in every group.
+     * invoice number. Recipient, family, children, organisation and links exist in every group. A mailing with a
+     * template of the group "newsletter" is proposed as a newsletter.
      */
-    public const GROUPS = ['general', 'event', 'registration', 'invoice', 'membership'];
+    public const GROUPS = ['general', 'newsletter', 'event', 'form', 'registration', 'invoice', 'membership'];
 
     /** Placeholders a group has in addition to the general ones. */
-    public const GROUP_FIELDS = ['general' => [], 'event' => ['event'], 'registration' => ['event', 'registration'], 'invoice' => ['invoice', 'event'], 'membership' => ['group']];
+    public const GROUP_FIELDS = ['general' => [], 'newsletter' => [], 'event' => ['event', 'registration'], 'form' => ['event', 'form'], 'registration' => ['event', 'registration'], 'invoice' => ['invoice', 'event'], 'membership' => ['group', 'membership']];
 
     /** The group of the standard templates; it is fixed for them. */
     public const STANDARD_GROUPS = [
-        'registration_confirmation' => 'registration', 'application_welcome' => 'registration', 'round_offer' => 'registration', 'own_registration_notice' => 'registration',
-        'waitlist_position' => 'registration', 'waitlist_offer' => 'registration', 'cancellation_confirmation' => 'registration', 'offer_expired' => 'registration', 'event_cancelled' => 'registration',
-        'safety_sheet_request' => 'event', 'safety_sheet_confirm' => 'event', 'safety_sheet_thanks' => 'event', 'safety_sheet_reminder' => 'event', 'event_information' => 'event',
+        'registration_confirmation' => 'registration', 'application_welcome' => 'registration', 'place_offer' => 'registration',
+        'waitlist_offer' => 'registration', 'cancellation_confirmation' => 'registration', 'offer_expired' => 'registration', 'event_cancelled' => 'registration',
+        'event_information' => 'event', 'form_reminder' => 'form',
         'invoice' => 'invoice', 'payment_reminder' => 'invoice', 'payment_overdue' => 'invoice', 'payment_confirmation' => 'invoice',
-        'group_place_offer' => 'membership', 'guardianship_ended' => 'general', 'newsletter' => 'general',
+        'group_place_offer' => 'membership', 'guardianship_ended' => 'general', 'newsletter' => 'newsletter', 'membership_ended_nonpayment' => 'membership',
     ];
 
-    /** The group of own templates of older versions, from what was their category. */
-    public const CATEGORY_GROUPS = ['registration' => 'registration', 'waitlist' => 'registration', 'invoice' => 'invoice', 'reminder' => 'event', 'safety_sheet' => 'event', 'event_information' => 'event', 'newsletter' => 'general', 'notification' => 'general', 'system' => 'general'];
+    /** Standard templates of the group "general" that only Kasmin itself sends: never offered for a mailing. */
+    private const array ONLY_KASMIN = ['guardianship_ended'];
 
     protected $guarded = ['id'];
-
-    private static ?bool $hasGroup = null;
 
     protected static function booted(): void
     {
         static::saving(function (MailTemplate $template): void {
-            // Older migrations install templates before the column exists.
-            if (! (self::$hasGroup ??= Schema::hasColumn('mail_templates', 'group'))) {
-                self::$hasGroup = null;
-
-                return;
-            }
-            $fixed = $template->is_standard ? (self::STANDARD_GROUPS[$template->key] ?? null) : null;
-            $group = $fixed ?? $template->getAttribute('group') ?? self::CATEGORY_GROUPS[$template->category] ?? 'general';
-            $template->setAttribute('group', in_array($group, self::GROUPS, true) ? $group : 'general');
+            $template->locale ??= Language::current();
+            $group = $template->is_standard ? (self::STANDARD_GROUPS[$template->key] ?? null) : null;
+            $template->setAttribute('group', $group ?? $template->groupKey());
         });
     }
 
     public function groupKey(): string
     {
-        $group = (string) ($this->getAttribute('group') ?? '');
+        $group = $this->getAttribute('group');
 
-        return in_array($group, self::GROUPS, true) ? $group : (self::STANDARD_GROUPS[$this->key] ?? self::CATEGORY_GROUPS[$this->category] ?? 'general');
+        return in_array($group, self::GROUPS, true) ? $group : 'general';
     }
 
-    /** Templates that can be chosen for a mailing: about nothing (general) or, with an event, about the event. Never mails of the system. */
-    /** @return Builder<MailTemplate> */
+    /**
+     * Templates that can be chosen for a mailing: about nothing (general, newsletter) or, with an event, about the event.
+     *
+     * @return Builder<MailTemplate>
+     */
     public static function forMailings(bool $withEvent): Builder
     {
-        return self::query()->where('active', true)->whereIn('group', $withEvent ? ['general', 'event'] : ['general'])->where('category', '!=', 'system');
+        return self::query()->where('active', true)->whereIn('group', ['general', 'newsletter', ...($withEvent ? ['event'] : [])])->whereNotIn('key', self::ONLY_KASMIN);
     }
 
-    protected $attributes = ['version' => 1, 'audience' => 'guardians', 'active' => true];
+    protected $attributes = ['version' => 1, 'audience' => 'guardians', 'active' => true, 'subject' => '', 'html' => ''];
+
+    /** @var list<string> the versions keep the texts; the audit log only says that they changed */
+    protected array $auditRedacted = ['html'];
 
     protected function casts(): array
     {
-        return ['attachments' => 'array', 'name' => OneText::class, 'is_standard' => 'boolean', 'active' => 'boolean'];
-    }
-
-    /** @return HasMany<MailTemplateContent, $this> */
-    public function contents(): HasMany
-    {
-        return $this->hasMany(MailTemplateContent::class);
+        return ['attachments' => 'array', 'is_standard' => 'boolean', 'active' => 'boolean'];
     }
 
     /** @return HasMany<MailTemplateVersion, $this> */
@@ -104,21 +91,10 @@ class MailTemplate extends BaseModel
         return $this->hasMany(MailTemplateVersion::class)->orderByDesc('version');
     }
 
-    /** @return BelongsTo<SenderProfile, $this> */
-    public function senderProfile(): BelongsTo
+    /** Writes the text of the template, in the language the installation has now. */
+    public function setContent(string $subject, string $html): void
     {
-        return $this->belongsTo(SenderProfile::class);
-    }
-
-    /** Writes the one text of the template. */
-    public function setContent(string $subject, string $html, ?string $text = null): MailTemplateContent
-    {
-        $content = $this->contents()->first() ?? $this->contents()->make(['locale' => Language::current()]);
-        $content->fill(['subject' => $subject, 'html' => $html, 'text' => $text])->save();
-        $this->contents()->whereKeyNot($content->getKey())->delete();
-        $this->unsetRelation('contents');
-
-        return $content;
+        $this->fill(['subject' => $subject, 'html' => $html])->save();
     }
 
     /** Before the first change, so the original text can be restored, too. */
@@ -132,23 +108,18 @@ class MailTemplate extends BaseModel
     public function restoreVersion(MailTemplateVersion $version): void
     {
         $this->keepFirstVersion();
-        // Snapshots of the versions up to 0.27 hold one text per language: the one of the text in use is restored.
-        $contents = collect((array) ($version->snapshot['contents'] ?? []));
-        $wanted = $this->contents()->value('locale') ?? Language::current();
-        $content = $contents->firstWhere('locale', $wanted) ?? $contents->firstWhere('locale', Language::current()) ?? $contents->first();
-        if (is_array($content)) {
-            $this->setContent((string) $content['subject'], (string) $content['html'], $content['text'] ?? null);
-        }
+        ['subject' => $subject, 'html' => $html] = $version->text();
+        $this->setContent($subject, $html);
         $this->newVersion();
     }
 
     /** @return array<string, mixed> */
     private function snapshot(): array
     {
-        return ['name' => $this->name, 'contents' => $this->contents()->get(['locale', 'subject', 'html', 'text'])->toArray()];
+        return $this->only(['name', 'locale', 'subject', 'html']);
     }
 
-    /** Every change is a new version with a snapshot for restoring (MT07). */
+    /** Every change is a new version with a snapshot for restoring. */
     public function newVersion(): void
     {
         $this->increment('version');
@@ -168,14 +139,5 @@ class MailTemplate extends BaseModel
     public function label(): string
     {
         return $this->name ?: $this->key;
-    }
-
-    /**
-     * The text of the template. There is one; the language is that of the installation at the time it was written.
-     * (Up to 0.27 a template had one text per language; the argument is still accepted and has no effect.)
-     */
-    public function content(?string $locale = null): ?MailTemplateContent
-    {
-        return $this->contents->first();
     }
 }

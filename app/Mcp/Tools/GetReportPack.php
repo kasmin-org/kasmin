@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_report_pack')]
-#[Description('The report pack of a period for the audit, as the admin interface prints it: cover (period with status, created at and by, key figures in the currency of the installation, checks that must be 0) and every report as a table – income and expenditure account, statement of assets, balance sheet, income statement, cost centres, statement of funds, open items and the journal (these two name people). Period default the current one. Every pack is recorded in the audit log.')]
+#[Description('The report pack of a period for the audit, as the admin interface prints it: cover (period with status, created at and by, key figures in the currency of the installation, checks that must be 0) and every report as a table – income and expenditure account, statement of assets, balance sheet and income statement (only while use_balance_sheet, "Anlagen und Abgrenzungen", is on), cost centres, statement of funds, open items and the journal (these two name people). Period default the current one. Every pack is recorded in the audit log.')]
 #[IsReadOnly]
 class GetReportPack extends ApiTool
 {

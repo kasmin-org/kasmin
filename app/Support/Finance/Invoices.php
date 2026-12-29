@@ -3,6 +3,7 @@
 namespace App\Support\Finance;
 
 use App\Models\Account;
+use App\Models\ArchivedInvoice;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventInstallment;
@@ -13,19 +14,22 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Api\Presenter;
+use App\Support\Audit\Audit;
+use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\People\EventMemberships;
 use App\Support\People\Families;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Invoice runs per paying person and instalment (IN01, IN02; R2: one invoice for everything a person pays for), issuing with number and RF reference (IN03, IN05),
- * cancellation by credit note (IN10, RF02).
+ * Invoice runs per paying person and instalment (One invoice for everything a person pays for), issuing with number and RF reference,
+ * cancellation by credit note.
  */
 class Invoices
 {
@@ -70,9 +74,9 @@ class Invoices
     }
 
     /**
-     * Participations grouped by the paying person (R2) that are not invoiced for this instalment yet, for people who have
+     * Participations grouped by the paying person that are not invoiced for this instalment yet, for people who have
      * no invoice for it yet. A participation that comes later for somebody who already has one is added by a
-     * correction of that invoice (SD07).
+     * correction of that invoice.
      *
      * @return Collection<string, Collection<int, Participation>>
      */
@@ -87,7 +91,7 @@ class Invoices
         $event->loadMissing('roles', 'installments');
         $participations = Participation::query()->where('event_id', $event->id)
             ->whereIn('status', Billing::BILLED)->with(['person.guardians'])->get()->each(fn (Participation $p) => $p->setRelation('event', $event));
-        $valid = Invoice::query()->forInstallment($installment)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']);
+        $valid = Invoice::query()->where('installment_id', $installment->id)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']);
         $billed = InvoiceLine::query()->whereIn('invoice_id', (clone $valid)->select('id'))->whereNotNull('participation_id')->pluck('participation_id')->map(fn ($id) => (int) $id)->all();
         $paying = (clone $valid)->whereNotNull('payer_id')->pluck('payer_id')->map(fn ($id) => (int) $id)->all();
         $keys = Families::keys($participations->pluck('person_id')->all(), $event->starts_at);
@@ -123,7 +127,7 @@ class Invoices
             if ($payer !== null) {
                 Person::query()->whereKey($payer->id)->lockForUpdate()->first();
             }
-            $valid = Invoice::query()->forInstallment($installment)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']);
+            $valid = Invoice::query()->where('installment_id', $installment->id)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']);
             if ($payer !== null && (clone $valid)->where('payer_id', $payer->id)->exists()) {
                 return null;
             }
@@ -134,12 +138,12 @@ class Invoices
             }
             $invoice = Invoice::query()->create([
                 'payer_id' => $payer?->id, 'event_id' => $event->id,
-                'installment_id' => $installment->id, 'installment_key' => $installment->key, 'currency' => $event->currency, 'created_by_id' => auth()->id(),
+                'installment_id' => $installment->id, 'installment_key' => $installment->key, 'created_by_id' => auth()->id(),
                 'payer_name' => $payer?->fullName(), 'payer_address' => $payer?->addressLines() ?: null,
             ]);
             $total = 0;
             $sort = 0;
-            $locale = $payer->locale ?? app()->getLocale();
+            $locale = Language::current();
             foreach ($this->billing->lines($event, $installment, $participations, $locale, $all, $keys) as $line) {
                 $invoice->lines()->create($line + ['sort' => $sort++]);
                 $total += $line['amount_cents'];
@@ -151,8 +155,8 @@ class Invoices
     }
 
     /**
-     * A draft for one person or one organisation of the address book (V11), independent of events (AD24). Every line is
-     * booked on its own income account and cost centre (R20). An organisation must be active; it becomes a customer.
+     * A draft for one person or one organisation of the address book, independent of events. Every line is
+     * booked on its own income account and cost centre. An organisation must be active; it becomes a customer.
      *
      * @param  list<array{description: string, amount_cents: int, person_id?: int|null, revenue_account_id?: int|null, cost_center_id?: int|null}>  $lines
      */
@@ -174,13 +178,13 @@ class Invoices
     }
 
     /**
-     * What an invoice to an organisation says of its recipient (V11): name, address with the contact person and the VAT
+     * What an invoice to an organisation says of its recipient: name, address with the contact person and the VAT
      * number, as they are now – an issued invoice keeps them. Under a lock of the organisation: one switched off at the
      * same moment gets no invoice.
      *
      * @return array{organisation_id: int, payer_id: null, payer_name: string, payer_address: string|null, payer_vat_id: string|null}
      */
-    private function customer(Organisation $organisation): array
+    public function customer(Organisation $organisation): array
     {
         $locked = Organisation::query()->whereKey($organisation->id)->lockForUpdate()->firstOrFail();
         if (! $locked->active) {
@@ -194,7 +198,7 @@ class Invoices
     }
 
     /**
-     * The income account and the cost centre a line of a single invoice is booked on (R20): the ones given, by default
+     * The income account and the cost centre a line of a single invoice is booked on: the ones given, by default
      * "Other income" and the standard cost centre of that account, else the standard cost centre.
      *
      * @param  array{description: string, amount_cents: int, person_id?: int|null, revenue_account_id?: int|null, cost_center_id?: int|null}  $line
@@ -212,48 +216,146 @@ class Invoices
             throw new RuntimeException('Unknown cost centre.');
         }
         $line['revenue_account_id'] = $account->id;
-        $line['cost_center_id'] = $centerId !== null ? (int) $centerId : self::defaultCostCenter($account->id);
+        $line['cost_center_id'] = $centerId !== null ? (int) $centerId : CostCenter::default()->id;
 
         return $line;
     }
 
-    /** The cost centre of a line of a single invoice that names none: the standard one of the account, else the standard cost centre. */
-    public static function defaultCostCenter(?int $accountId): int
+    /** @throws NoDraft */
+    private static function lockDraft(Invoice $invoice): Invoice
     {
-        $account = $accountId !== null ? Account::query()->find($accountId) : Account::query()->where('system_key', 'other_income')->first();
+        $locked = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->first();
 
-        return $account->default_cost_center_id ?? CostCenter::default()->id;
+        return $locked !== null && $locked->status === 'draft' ? $locked : throw new NoDraft;
     }
 
-    /** Assigns number, reference, dates; status issued. */
-    public function issue(Invoice $invoice): Invoice
+    /** Deletes a draft, unless somebody issues it at this moment. */
+    public function deleteDraft(Invoice $invoice): void
     {
-        if ($invoice->status !== 'draft') {
-            throw new RuntimeException('Only drafts can be issued.');
+        DB::transaction(fn () => self::lockDraft($invoice)->delete());
+    }
+
+    /** Issues a draft and sends it: whether it could be sent; null when it is no draft (any more). */
+    public function issueAndSend(Invoice $invoice): ?bool
+    {
+        try {
+            $this->issue($invoice);
+        } catch (NoDraft) {
+            return null;
         }
 
-        return DB::transaction(function () use ($invoice) {
-            // One number range, or one per year (IN03); the row is locked, so numbers have no gaps.
-            $range = Settings::bool('invoice_number_per_year') ? 'invoice_next_number_'.LocalTime::now()->format('Y') : 'invoice_next_number';
-            DB::table('system_meta')->insertOrIgnore(['key' => $range, 'value' => $range === 'invoice_next_number' ? Settings::get($range) : '1', 'created_at' => now(), 'updated_at' => now()]);
-            $next = max(1, (int) DB::table('system_meta')->where('key', $range)->lockForUpdate()->value('value'));
-            Settings::set($range, (string) ($next + 1));
-            $number = str_replace(['{number}', '{year}'], [(string) $next, LocalTime::now()->format('Y')], (string) Settings::get('invoice_number_format'));
+        return $this->send($invoice);
+    }
 
-            $installment = $invoice->installmentOfPlan();
-            $due = $installment->due_date ?? LocalTime::today()->addDays($installment->due_days ?? Settings::int('invoice_due_days'));
+    /**
+     * Assigns number, reference, dates; status issued. The draft is locked and read again: issued twice at the same moment (two
+     * people, a double click) it gets one number, and the second request is refused.
+     *
+     * @throws NoDraft
+     */
+    public function issue(Invoice $invoice): Invoice
+    {
+        return DB::transaction(function () use ($invoice) {
+            $invoice->setRawAttributes(self::lockDraft($invoice)->getAttributes(), true);
+            $now = LocalTime::now(); // read once: whoever waits for a number over midnight on New Year's Eve gets number, year and day of the same year
+            $today = LocalTime::date($now);
+            $number = self::takeNumber($now->format('Y'));
+
+            $installment = $invoice->installment;
+            // Membership fees and joining fees by the days of their types (else the setting of the invoices).
+            $fees = $invoice->event_id === null && ($invoice->installment_key === 'joining-fee' || str_starts_with((string) $invoice->installment_key, 'membership-')) ? MembershipFees::dueDays($invoice) : null;
+            $due = $installment->due_date ?? $today->copy()->addDays($installment->due_days ?? $fees ?? Settings::int('invoice_due_days'));
             $invoice->forceFill([
                 'number' => $number, 'reference' => self::creditorReference($number), 'status' => $invoice->total_cents > 0 ? 'issued' : 'paid',
-                'issued_on' => LocalTime::today()->toDateString(), 'due_on' => $due->toDateString() < LocalTime::today()->toDateString() ? LocalTime::today()->addDays(14)->toDateString() : $due->toDateString(),
+                'issued_on' => $today->toDateString(), 'due_on' => $due->toDateString() < $today->toDateString() ? $today->copy()->addDays(14)->toDateString() : $due->toDateString(),
             ])->save();
             app(Webhooks::class)->emit('invoice.issued', Presenter::invoice($invoice));
             $this->bookings->invoiceIssued($invoice);
 
             return $invoice;
-        });
+        }, 3); // the first invoice of a range, twice at the same moment: one of them begins again
     }
 
-    /** Queues the invoice mail with the PDF to the payer (IN06) or the organisation it is to (V11). */
+    /** Whether the numbers start anew every year: the number format has {year} in it. */
+    public static function perYear(): bool
+    {
+        return str_contains((string) Settings::get('invoice_number_format'), '{year}');
+    }
+
+    /** Whether a number format can number invoices: it needs {number}; with {year} in it the numbers start anew every year. */
+    public static function validNumberFormat(string $format): bool
+    {
+        return str_contains($format, '{number}');
+    }
+
+    /**
+     * The next number as the settings show it – of the current year when the numbers start anew every year, else of the one
+     * range. The settings of the invoices and PATCH /settings show and change the same one.
+     */
+    public static function nextNumber(): int
+    {
+        return max(1, (int) Settings::get(self::perYear() ? self::yearRange() : 'invoice_next_number'));
+    }
+
+    /**
+     * Sets the next number: of the current year when the numbers start anew every year (the ranges of other years stay), else
+     * of the one range. A number an invoice or an archived invoice has already is skipped all the same (takeNumber()).
+     * $format: the number format saved together with it (default: the stored one).
+     */
+    public static function setNextNumber(int $next, ?string $format = null): void
+    {
+        $perYear = str_contains($format ?? (string) Settings::get('invoice_number_format'), '{year}');
+        Settings::set($perYear ? self::yearRange() : 'invoice_next_number', (string) max(1, $next));
+    }
+
+    /** The setting of the range of the numbers of the current year (takeNumber()). */
+    private static function yearRange(): string
+    {
+        return 'invoice_next_number_'.LocalTime::now()->format('Y');
+    }
+
+    /**
+     * The next invoice number: one range, or one per year (a format with {year}). Its row stays locked until the invoice is saved, so the numbers have
+     * no gaps. The row is only inserted while it is missing, for the same reason as in Journal::lockNumbering(): two requests at
+     * once waited for each other, and one failed.
+     *
+     * A number an invoice or an archived invoice has already is never given again, whatever the settings say by now: the next number was
+     * set back, {year} was added to the format in the middle of a year, or old invoices of this year were imported into the archive. Then
+     * it goes on after the highest one of this format.
+     */
+    private static function takeNumber(string $year): string
+    {
+        $range = self::perYear() ? 'invoice_next_number_'.$year : 'invoice_next_number';
+        $row = fn () => DB::table('system_meta')->where('key', $range);
+        $stored = $row()->lockForUpdate()->value('value');
+        if ($stored === null) {
+            DB::table('system_meta')->insertOrIgnore(['key' => $range, 'value' => $range === 'invoice_next_number' ? Settings::get($range) : '1', 'created_at' => now(), 'updated_at' => now()]);
+            $stored = $row()->lockForUpdate()->value('value');
+        }
+        $next = max(1, is_numeric($stored) ? (int) $stored : 1);
+        $format = str_replace('{year}', $year, (string) Settings::get('invoice_number_format'));
+        $number = fn (int $next): string => str_replace('{number}', (string) $next, $format);
+        // Read as it is now, also when this request has waited.
+        $taken = fn (string $candidate): bool => Invoice::query()->where('number', $candidate)->lockForUpdate()->exists()
+            || ArchivedInvoice::query()->where('number', $candidate)->exists();
+        while (str_contains($format, '{number}') && $taken($number($next))) {
+            $next = max($next, self::highestNumber($format)) + 1;
+        }
+        Settings::set($range, (string) ($next + 1));
+
+        return $number($next);
+    }
+
+    /** The highest number given out in this format, by Kasmin or in the archive: 12 for "2027-{number}" after 2027-1 … 2027-12. */
+    private static function highestNumber(string $format): int
+    {
+        $pattern = '/^'.str_replace(preg_quote('{number}', '/'), '(\d{1,15})', preg_quote($format, '/')).'$/D';
+
+        return (int) Invoice::query()->whereNotNull('number')->pluck('number')->concat(ArchivedInvoice::query()->pluck('number'))
+            ->max(fn (mixed $number): int => is_string($number) && preg_match($pattern, $number, $found) === 1 ? (int) $found[1] : 0);
+    }
+
+    /** Queues the invoice mail with the PDF to the payer or the organisation it is to. */
     public function send(Invoice $invoice): bool
     {
         if ($invoice->status === 'draft') {
@@ -264,24 +366,30 @@ class Invoices
     }
 
     /**
-     * Cancels an issued invoice with a credit note (IN10). The credit note mirrors the invoice (R5): every line with its
+     * Cancels an issued invoice with a credit note. The credit note mirrors the invoice: every line with its
      * amount before the discount and the reason, then its discount as its own position with the opposite sign – it reads
      * like the invoice, and its total is the total of the invoice, negative. The invoice is locked and checked again, so
-     * that two cancellations at once give one credit note.
+     * that two cancellations at once give one credit note. With $waive an invoice of membership fees waives the
+     * fee – its periods (and instalments of a joining fee) count as paid and are never invoiced again; without it they are owed
+     * again and invoiced again.
      */
-    public function cancel(Invoice $invoice, string $reason, string $status = 'cancelled', bool $proposeRefund = true): Invoice
+    public function cancel(Invoice $invoice, string $reason, string $status = 'cancelled', bool $proposeRefund = true, bool $waive = false): Invoice
     {
+        if ($waive && ! self::isMembershipFee($invoice)) {
+            throw new RuntimeException((string) __('finance.waive_only_fees'));
+        }
         $cancellable = fn (Invoice $i) => $i->type === 'invoice' && in_array($i->status, ['issued', 'partially_paid', 'paid'], true);
         if (! $cancellable($invoice)) {
             throw new RuntimeException('Only issued invoices can be cancelled.');
         }
 
-        return DB::transaction(function () use ($invoice, $reason, $status, $proposeRefund, $cancellable) {
+        return DB::transaction(function () use ($invoice, $reason, $status, $proposeRefund, $cancellable, $waive) {
             $locked = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             if (! $cancellable($locked)) {
                 throw new RuntimeException('Only issued invoices can be cancelled.');
             }
-            $credit = $locked->replicate(['number', 'reference', 'issued_on', 'due_on', 'paid_cents']);
+            // A credit note is always one of Kasmin's own, also for an invoice taken over from the system used before.
+            $credit = $locked->replicate(['number', 'reference', 'issued_on', 'due_on', 'paid_cents', 'opening', 'opening_paid_cents', 'original_pdf_path']);
             $credit->fill(['type' => 'credit_note', 'status' => 'draft', 'total_cents' => -$locked->total_cents, 'corrects_id' => $locked->id])->save();
             $suffix = ' ('.$reason.')';
             foreach ($locked->lines as $line) {
@@ -291,15 +399,16 @@ class Invoices
                 $credit->lines()->create([
                     'person_id' => $line->person_id, 'participation_id' => $line->participation_id,
                     'description' => Str::limit($line->description, 254 - mb_strlen($suffix), '…').$suffix,
-                    'amount_cents' => -$line->amount_cents, 'discount_cents' => -$line->discount_cents, 'discount_kind' => $line->discount_kind,
+                    'amount_cents' => -$line->amount_cents, 'discount_cents' => -$line->discount_cents,
                     'discount_label' => $line->discount_label, 'discount_position' => $line->discount_position, 'sort' => $line->getAttribute('sort'),
-                    'member_discount_cents' => -(int) $line->member_discount_cents, 'member_discount_label' => $line->member_discount_label, // V5
+                    'member_discount_cents' => -(int) $line->member_discount_cents, 'member_discount_label' => $line->member_discount_label,
                     'kind' => $line->kind, 'membership_type_id' => $line->membership_type_id, 'period' => $line->period,
+                    'period_starts_on' => $line->period_starts_on?->toDateString(), 'period_ends_on' => $line->period_ends_on?->toDateString(),
                     'revenue_account_id' => $line->revenue_account_id, 'cost_center_id' => $line->cost_center_id,
                 ]);
             }
             $this->issue($credit);
-            $locked->forceFill(['status' => $status])->save();
+            $locked->forceFill(['status' => $status] + ($waive ? ['fee_waived' => true] : []))->save();
             $invoice->setRawAttributes($locked->getAttributes(), true);
             $this->release($locked, $proposeRefund ? $reason : null);
 
@@ -307,7 +416,39 @@ class Invoices
         });
     }
 
-    /** Payments of an invoice that is no longer valid become a credit of its payer (R22), with a refund proposal (RF02). */
+    /**
+     * Extend deadline: the new due date of an open invoice. A due date moved later resets the reminders after
+     * the due date – they are sent again from the new date, and ending a membership on non-payment counts from a real new last
+     * reminder. An earlier date keeps them.
+     */
+    public function extendDue(Invoice $invoice, string $dueOn): Invoice
+    {
+        return DB::transaction(function () use ($invoice, $dueOn) {
+            $locked = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            if ($locked->type !== 'invoice' || ! in_array($locked->status, ['issued', 'partially_paid'], true)) {
+                throw new RuntimeException((string) __('finance.extend_not_open'));
+            }
+            $was = $locked->due_on?->toDateString();
+            $new = Carbon::parse($dueOn)->toDateString();
+            $locked->forceFill(['due_on' => $new])->save();
+            $reset = $was !== null && $new > $was
+                ? DB::table('invoice_reminders')->where('invoice_id', $locked->id)->where('kind', 'overdue')->delete()
+                : 0;
+            Audit::record('invoice.due_extended', $locked, ['due_on' => [$was, $new]], ['reminders_reset' => $reset]);
+            $invoice->setRawAttributes($locked->getAttributes(), true);
+
+            return $invoice;
+        });
+    }
+
+    /** An invoice of the fee runs (membership-…) or of a joining fee, not of an event. */
+    public static function isMembershipFee(Invoice $invoice): bool
+    {
+        return $invoice->type === 'invoice' && $invoice->event_id === null
+            && ($invoice->installment_key === 'joining-fee' || str_starts_with((string) $invoice->installment_key, 'membership-'));
+    }
+
+    /** Payments of an invoice that is no longer valid become a credit of its payer, with a refund proposal. */
     private function release(Invoice $invoice, ?string $refundReason): void
     {
         foreach ($invoice->payments()->get() as $payment) {

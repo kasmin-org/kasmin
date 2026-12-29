@@ -11,13 +11,16 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Files\StoredFiles;
 use App\Support\Lists\EventLists;
+use App\Support\Lists\ListExport;
+use App\Support\People\Children;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Public page of an event, its image and its documents (EE01, EE07).
+ * Public page of an event, its image and its documents.
  */
 class PublicEventController extends Controller
 {
@@ -28,13 +31,16 @@ class PublicEventController extends Controller
         return view('public.event', [
             'event' => $event, 'documents' => $event->documents()->where('visibility', 'public')->get(),
             'forms' => PublicForm::query()->where('event_id', $event->id)->where('active', true)->get()->filter(fn (PublicForm $f) => $f->state() === 'open'),
+            // Registering a child: in the portal; who is not logged in signs up first, or logs in while nobody can sign up.
+            'registerChild' => ! Children::used() || ! $event->roles->contains('registered_by', 'guardian') ? null
+                : (Auth::check() ? route('portal') : PublicForm::signUp()?->url() ?? route('login')),
         ]);
     }
 
     public function image(string $publicId): Response
     {
         $event = $this->event($publicId);
-        // Only an image of the events (security review of the uploads, 12/2026): never another file of the private disk.
+        // Only an image of the events: never another file of the private disk.
         abort_unless(StoredFiles::usable($event->image_path, Event::IMAGE_DIRECTORY), 404);
 
         return Storage::disk('local')->response((string) $event->image_path, null, ['Cache-Control' => 'public, max-age=3600']);
@@ -48,8 +54,8 @@ class PublicEventController extends Controller
         $person = $request->user();
         abort_unless($public || ($person instanceof Person && self::mayRead($person, $event)), 404);
         abort_unless(StoredFiles::usable($document->path, EventDocument::DIRECTORY), 404);
-        $name = str($document->title)->ascii()->replaceMatches('/[^A-Za-z0-9_.-]+/', '-')->trim('-').'.'.pathinfo($document->path, PATHINFO_EXTENSION);
-        // 91B: whoever has the event in the administration downloads it as staff – logged as over REST and MCP (15B). Downloads
+        $name = ListExport::fileName($document->title, pathinfo($document->path, PATHINFO_EXTENSION));
+        // Whoever has the event in the administration downloads it as staff – logged as over REST and MCP. Downloads
         // of the public page and of participants and their legal guardians in the portal are not logged (they get what is theirs).
         if ($person instanceof Person && Permissions::allowsEvent($person, $event->id)) {
             Audit::record('event.document_downloaded', $document, null, ['event_id' => $document->event_id, 'title' => $document->title, 'channel' => 'admin']);
@@ -67,7 +73,7 @@ class PublicEventController extends Controller
         $active = Participation::query()->where('event_id', $event->id)->whereIn('status', [...EventLists::STATUSES, 'offered']);
 
         return (clone $active)->where('person_id', $person->id)->exists()
-            || (clone $active)->whereIn('person_id', $person->wards()->pluck('people.id'))->get()->contains(fn (Participation $p) => $p->visibleInPortal($person));
+            || (clone $active)->whereIn('person_id', $person->wards()->pluck('people.id'))->exists();
     }
 
     private function event(string $publicId): Event

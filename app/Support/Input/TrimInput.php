@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 /**
  * Spaces, line breaks and invisible characters at the beginning and the end of what people enter are removed on every way in
- * (guidelines §6, package 07): a name with a space at its end is not found, sorted wrongly and makes duplicates. Text inside a
+ * (guidelines §6): a name with a space at its end is not found, sorted wrongly and makes duplicates. Text inside a
  * value stays as it is – a text of several lines loses only the empty lines around it.
  *
  * Where it happens:

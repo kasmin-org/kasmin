@@ -19,7 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-/** The core of the accounting (E1): periods as date ranges, balanced bookings, closing into the funds. */
+/** The core of the accounting: periods as date ranges, balanced bookings, closing into the funds. */
 class JournalTest extends TestCase
 {
     use RefreshDatabase;
@@ -77,7 +77,7 @@ class JournalTest extends TestCase
     {
         $this->periods->create('2027', '2027-01-01', '2027-12-31');
         $first = $this->book('2027-12-30', ['bank' => 500, 'donations' => -500]);
-        // Kasmin never makes a period by itself (R12): a day after the last period is refused with its dates.
+        // Kasmin never makes a period by itself: a day after the last period is refused with its dates.
         try {
             $this->book('2028-01-02', ['bank' => 700, 'donations' => -700]);
             $this->fail('no period');
@@ -112,7 +112,6 @@ class JournalTest extends TestCase
         $weekend = CostCenter::query()->create(['name' => 'Weekend', 'carries' => true, 'fund_id' => Fund::query()->create(['name' => 'Weekend fund'])->id]);
         $admin = CostCenter::default();
         $admin->update(['carries' => false]); // "General" is the administration here and is allocated
-        $period->costCenters()->syncWithoutDetaching([$camp->id, $weekend->id]);
         AllocationRule::query()->create(['period_id' => $period->id, 'source_cost_center_id' => $admin->id, 'target_cost_center_id' => $camp->id, 'kind' => 'percent', 'value' => 10000]);
         AllocationRule::query()->create(['period_id' => $period->id, 'source_cost_center_id' => $admin->id, 'target_cost_center_id' => $weekend->id, 'kind' => 'percent', 'value' => 0]);
 
@@ -142,7 +141,6 @@ class JournalTest extends TestCase
         } catch (AccountingException) {
         }
         $next = $this->periods->create('2027', '2026-10-19', '2027-10-18');
-        $this->assertSame([$admin->id, $camp->id, $weekend->id], $next->costCenters()->orderBy('cost_centers.id')->pluck('cost_centers.id')->all());
         $this->assertSame(2, $next->allocationRules()->count(), 'the key is taken over');
         $this->assertCount(1, $this->periods->reopen($period, 'correction'));
         $this->assertSame(0, app(Balances::class)->fund(Fund::query()->where('name', 'Weekend fund')->sole(), '2026-10-18'));

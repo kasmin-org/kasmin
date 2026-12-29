@@ -34,16 +34,18 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * R21, R47, R36: the opening of the open items. What is open of the documents from before the start of the accounting is
+ * The opening of the open items. What is open of the documents from before the start of the accounting is
  * one opening booking against the general fund; later changes of these documents are booked from their start state, so
- * the open items stay right. Every example of docs/admin/accounting.md, "Start of the accounting", is a test here.
+ * the open items stay right. Every example of docs/accounting/closing.md, "Start of the accounting", is a test here.
  */
 class OpeningTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $alex;
 
@@ -55,8 +57,8 @@ class OpeningTest extends TestCase
         $this->travelTo(Carbon::parse('2026-09-01 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $this->alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
-        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Treasurer', 'locale' => 'en']);
+        $this->alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
+        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Treasurer']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
@@ -106,7 +108,7 @@ class OpeningTest extends TestCase
     }
 
     /**
-     * The example of the decision (R47): an invoice of 300.00 issued and paid in September, the accounting starts on
+     * The example of the decision: an invoice of 300.00 issued and paid in September, the accounting starts on
      * 19 October, the invoice is cancelled in November and the money paid back in December.
      */
     public function test_the_example_of_the_decision_cancelled_and_paid_back_after_the_start(): void
@@ -215,12 +217,12 @@ class OpeningTest extends TestCase
         $this->assertSame(0, $this->balance('bank'), 'the money came before the start');
     }
 
-    /** R36: a claim approved before the start (the first period was created in advance) and paid out after it. */
+    /** A claim approved before the start (the first period was created in advance) and paid out after it. */
     public function test_an_expense_claim_approved_before_the_start_is_paid_later(): void
     {
         $this->on('2026-10-01');
         $this->start(); // in advance: the opening comes on the start day
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claims = app(ExpenseClaims::class);
         $this->on('2026-10-05');
         $claim = $claims->submit($kim, ['date' => '2026-10-03', 'amount_cents' => 4200, 'purpose' => 'Craft material']);
@@ -245,12 +247,12 @@ class OpeningTest extends TestCase
     }
 
     /**
-     * Q24 (0.39, decision A): a claim of the opening that is rejected afterwards corrects the opening against the general
+     * A claim of the opening that is rejected afterwards corrects the opening against the general
      * fund – the result of the new period stays untouched.
      */
     public function test_a_rejected_claim_of_the_opening_corrects_the_general_fund_not_the_result(): void
     {
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claims = app(ExpenseClaims::class);
         $this->on('2026-10-05');
         $claim = $claims->submit($kim, ['date' => '2026-10-03', 'amount_cents' => 1500, 'purpose' => 'Snacks']);
@@ -274,7 +276,7 @@ class OpeningTest extends TestCase
     {
         $this->on('2026-10-01');
         $this->start();
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claims = app(ExpenseClaims::class);
         $claim = $claims->submit($kim, ['date' => '2026-09-30', 'amount_cents' => 2500, 'purpose' => 'Paint']);
         $claims->approve($claim, $this->treasurer);
@@ -283,7 +285,7 @@ class OpeningTest extends TestCase
 
         // The payout form allows the day before the start for it, and says why.
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->treasurer);
         $this->assertSame(__('accounting.periods.before_start_payout'), BookingDate::hint('2026-10-12', beforeStart: true)?->getContent());
         Livewire::test(ManageExpenseClaims::class)
             ->callTableAction('pay', $claim->refresh(), ['account_id' => Account::system('cash')->id, 'paid_on' => '2026-10-12'])->assertHasNoTableActionErrors();
@@ -300,7 +302,7 @@ class OpeningTest extends TestCase
     {
         $this->on('2026-10-19');
         $period = $this->start();
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $this->on('2026-11-10');
         $late = app(ExpenseClaims::class)->submit($kim, ['date' => '2026-10-02', 'amount_cents' => 1990, 'purpose' => 'Train']);
         app(ExpenseClaims::class)->approve($late, $this->treasurer); // after the opening: booked as usual
@@ -321,7 +323,7 @@ class OpeningTest extends TestCase
     public function test_a_payout_before_the_start_recorded_after_the_opening_takes_the_claim_out_of_it(): void
     {
         $this->on('2026-10-10');
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2026-10-03', 'amount_cents' => 4200, 'purpose' => 'Paint']);
         $this->on('2026-10-19');
         $this->start();
@@ -338,7 +340,7 @@ class OpeningTest extends TestCase
     {
         $this->on('2026-10-01');
         $period = $this->start(); // starts on 19 October
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $this->on('2026-10-04');
         $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2026-10-03', 'amount_cents' => 2500, 'purpose' => 'Paint']);
         app(ExpenseClaims::class)->approve($claim, $this->treasurer);
@@ -356,7 +358,7 @@ class OpeningTest extends TestCase
     {
         $this->on('2026-09-15');
         $invoice = $this->invoice(12000);
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $this->on('2026-09-26');
         $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2026-09-25', 'amount_cents' => 4200, 'purpose' => 'Glue']);
         $payment = Payment::query()->create(['amount_cents' => 12000, 'paid_on' => '2026-09-20', 'method' => 'bank', 'match' => 'unmatched', 'payer_name' => 'Alex Ash']);
@@ -421,6 +423,34 @@ class OpeningTest extends TestCase
         $this->assertSame(0, app(DocumentBookings::class)->backfill(), 'nothing twice');
     }
 
+    /**
+     * Two requests at the same moment: one books a payment from before the start (it has decided to add it to the opening
+     * and waits for the lock of the opening), the other one saves an earlier period, which removes the opening. The first
+     * one must not add the payment to an opening that is gone – it would stay there next to its own booking.
+     */
+    public function test_a_payment_is_not_added_to_an_opening_that_an_earlier_period_has_just_removed(): void
+    {
+        $this->invoice(9000);
+        $this->on('2026-10-19');
+        $first = $this->start();
+        $this->on('2026-11-03');
+        $late = Payment::query()->create(['amount_cents' => 9000, 'paid_on' => '2026-10-15', 'method' => 'bank', 'match' => 'unmatched', 'payer_name' => 'A. Ash']);
+        // What the other request has committed by the time the lock is free: no opening, and a period that covers 15 October.
+        app(Opening::class)->forget();
+        Period::query()->create(['name' => '2026', 'starts_on' => '2026-10-01', 'ends_on' => '2026-10-18', 'status' => 'open']);
+
+        $this->assertNull(app(Opening::class)->include($late));
+        $this->assertSame(0, OpeningItem::query()->count());
+        $this->assertSame(0, JournalEntry::query()->where('kind', 'opening')->count());
+
+        // The run the new period asks for makes the opening for the new start and books the payment as one of the accounting.
+        app(DocumentBookings::class)->backfill();
+        $this->assertSame(0, OpeningItem::query()->where('source_type', $late->getMorphClass())->count());
+        $this->assertSame(1, JournalEntry::query()->where('kind', 'payment')->where('source_id', $late->id)->count());
+        $this->assertSame([-9000, 9000], [$this->balance('suspense'), $this->balance('bank')]);
+        $this->assertSame('2026-10-19', $first->refresh()->starts_on->toDateString());
+    }
+
     public function test_the_opening_waits_for_its_day_and_is_made_once(): void
     {
         $this->invoice(5000);
@@ -440,7 +470,7 @@ class OpeningTest extends TestCase
     {
         $this->on('2026-10-19');
         $this->start();
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $this->on('2026-11-10');
         $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2026-10-02', 'amount_cents' => 1990, 'purpose' => 'Train']);
         $this->assertFalse(app(ExpenseClaims::class)->fromBeforeStart($claim));

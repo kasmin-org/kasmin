@@ -3,7 +3,7 @@
 namespace Tests\Feature\Accounting;
 
 use App\Filament\Pages\AccountingReportsPage;
-use App\Filament\Pages\GlobalSettingsPage;
+use App\Filament\Pages\AccountingSettingsPage;
 use App\Filament\Resources\Periods\Pages\ManagePeriods;
 use App\Models\Account;
 use App\Models\ApiToken;
@@ -24,18 +24,19 @@ use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Tests\Support\ListsMcpTools;
 use Tests\TestCase;
 
 /**
- * 0.39 (Q3b): "Use budgets" in the global settings, only with the accounting. Off, nothing of the budgets is shown – no
+ * 0.39: "Use budgets" in the global settings, only with the accounting. Off, nothing of the budgets is shown – no
  * dialog, no taking over, no checkbox for a new period, no report, no columns, not in the report pack – and REST and MCP
  * answer 409; the stored budgets stay and are there again when it is switched on. Existing installations keep them on
  * when they have budgets.
  */
 class BudgetsOptionalTest extends TestCase
 {
+    use ListsMcpTools;
     use RefreshDatabase;
 
     private Person $admin;
@@ -54,15 +55,14 @@ class BudgetsOptionalTest extends TestCase
         Settings::set('use_cost_centers', '1');
         Settings::set('ai_processing', 'non_confidential');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
         $this->period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $this->period->costCenters()->syncWithoutDetaching([$this->camp->id]);
         $this->next = app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
-        // Planned while budgets were used: the summer camp 1,500.00, food 2,000.00 per account on the general cost centre.
-        Budget::query()->create(['period_id' => $this->period->id, 'cost_center_id' => $this->camp->id, 'account_id' => null, 'amount_cents' => 150000]);
+        // Planned while budgets were used: the summer camp income 1,500.00, food 2,000.00 on the general cost centre.
+        Budget::query()->create(['period_id' => $this->period->id, 'cost_center_id' => $this->camp->id, 'account_id' => Account::system('event_income')->id, 'amount_cents' => 150000]);
         Budget::query()->create(['period_id' => $this->period->id, 'cost_center_id' => CostCenter::default()->id,
             'account_id' => Account::query()->where('name', 'Food')->value('id'), 'amount_cents' => -200000]);
     }
@@ -82,7 +82,7 @@ class BudgetsOptionalTest extends TestCase
     public function test_off_by_default_nothing_of_the_budgets_is_shown_and_the_budgets_stay(): void
     {
         $this->assertFalse(Accounting::budgets());
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
 
         // Periods: no budget dialog, no taking over, no checkbox for a new period.
         Livewire::test(ManagePeriods::class)->assertTableActionHidden('budget', $this->period)->assertTableActionHidden('copy_budget', $this->next)
@@ -95,7 +95,7 @@ class BudgetsOptionalTest extends TestCase
         $page->report = 'budget';
         $page->period = $this->period->id;
         $this->assertNull($page->table());
-        Livewire::withQueryParams(['report' => 'budget'])->test(AccountingReportsPage::class)->assertSet('report', 'balance');
+        Livewire::withQueryParams(['report' => 'budget'])->test(AccountingReportsPage::class)->assertSet('report', 'cash');
         $centers = app(Reports::class)->costCenters($this->period);
         $this->assertCount(5, $centers->headers);
         $this->assertNotContains(__('accounting.reports.budget'), $centers->headers);
@@ -110,9 +110,10 @@ class BudgetsOptionalTest extends TestCase
 
     public function test_switched_on_in_the_global_settings_the_budgets_are_back_and_it_is_logged(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        Livewire::test(GlobalSettingsPage::class)->assertFormFieldVisible(Accounting::BUDGETS)->assertSchemaStateSet([Accounting::BUDGETS => false])
-            ->fillForm([Accounting::BUDGETS => true])->call('save')->assertHasNoFormErrors();
+        $this->actingAs($this->admin);
+        // In the accounting settings, at once (and the page is loaded again for the menu).
+        Livewire::test(AccountingSettingsPage::class)->assertFormFieldVisible(Accounting::BUDGETS)->assertSchemaStateSet([Accounting::BUDGETS => false])
+            ->set('data.'.Accounting::BUDGETS, true)->assertNotified(__('switches.saved_on'))->assertRedirect(AccountingSettingsPage::getUrl());
         Settings::flush();
         $this->assertTrue(Accounting::budgets());
         $this->assertEquals([Accounting::BUDGETS => ['old' => false, 'new' => true]], AuditEvent::query()->where('action', 'accounting.budgets_changed')->sole()->changes);
@@ -131,7 +132,7 @@ class BudgetsOptionalTest extends TestCase
         $this->assertArrayHasKey('budget', app(ReportPack::class)->build($this->period)['tables']);
 
         // Saving the same value again logs no change.
-        Livewire::test(GlobalSettingsPage::class)->fillForm([Accounting::BUDGETS => true])->call('save')->assertHasNoFormErrors();
+        Livewire::test(AccountingSettingsPage::class)->set('data.'.Accounting::BUDGETS, true)->assertNotNotified();
         $this->assertSame(1, AuditEvent::query()->where('action', 'accounting.budgets_changed')->count());
     }
 
@@ -141,8 +142,8 @@ class BudgetsOptionalTest extends TestCase
         $this->assertTrue(Accounting::budgets());
         Accounting::set(false, 'test');
         $this->assertFalse(Accounting::budgets());
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        Livewire::test(GlobalSettingsPage::class)->assertFormFieldHidden(Accounting::BUDGETS)->call('save')->assertHasNoFormErrors();
+        $this->actingAs($this->admin);
+        Livewire::test(AccountingSettingsPage::class)->assertFormFieldHidden(Accounting::BUDGETS)->set('data.'.Accounting::BUDGETS, false)->assertNotNotified();
         Settings::flush();
         $this->assertSame('1', Settings::get(Accounting::BUDGETS)); // hidden, so kept as it was
     }
@@ -150,15 +151,15 @@ class BudgetsOptionalTest extends TestCase
     public function test_off_the_budgets_cannot_be_saved_or_taken_over(): void
     {
         foreach ([
-            fn () => app(Budgets::class)->save($this->period, [$this->camp->id => 100000]),
-            fn () => app(Budgets::class)->copyFromPrevious($this->next, true),
+            fn () => app(Budgets::class)->save($this->period, [$this->camp->id => [Account::system('event_income')->id => 100000]]),
+            fn () => app(Budgets::class)->copyFromPrevious($this->next),
             fn () => app(Periods::class)->create('2029', '2029-01-01', '2029-12-31', true),
         ] as $call) {
             try {
                 $call();
                 $this->fail('Budgets were changed while they are not used.');
             } catch (AccountingException $e) {
-                $this->assertSame(__('accounting.errors.budgets_off'), $e->getMessage());
+                $this->assertSame(__('accounting.errors.budgets_switched_off'), $e->getMessage());
             }
         }
         $this->assertSame(2, Budget::query()->count());
@@ -172,18 +173,19 @@ class BudgetsOptionalTest extends TestCase
     public function test_rest_and_mcp_answer_409_while_off_and_set_the_switch(): void
     {
         $token = $this->token();
-        $message = __('accounting.switch.budgets_off_api');
+        $message = __('accounting.switch.budgets_switched_off_api');
         $this->withToken($token)->getJson('/api/v1/accounting/periods/2027/budgets')->assertStatus(409)->assertJsonPath('message', $message);
-        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Summer camp', 'amount' => 100]]])->assertStatus(409);
-        $this->withToken($token)->postJson('/api/v1/accounting/periods/2028/budgets/copy', ['confirm_overwrite' => true])->assertStatus(409);
+        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Summer camp', 'account' => 'Food', 'amount' => 100]]])->assertStatus(409);
+        $this->withToken($token)->postJson('/api/v1/accounting/periods/2028/budgets/copy')->assertStatus(409);
         $this->withToken($token)->getJson('/api/v1/accounting/reports/budget?period=2027')->assertStatus(409)->assertJsonPath('message', $message);
         $this->withToken($token)->getJson('/api/v1/accounting/reports/cost_centers?period=2027')->assertOk()->assertJsonCount(5, 'data.headers');
         $this->withToken($token)->postJson('/api/v1/accounting/periods', ['name' => '2029', 'ends_on' => '2029-12-31', 'copy_budgets' => true])->assertStatus(409);
         $this->withToken($token)->postJson('/api/v1/accounting/periods', ['name' => '2029', 'ends_on' => '2029-12-31', 'copy_budgets' => false])->assertCreated();
-        foreach (['get_budgets' => ['period' => '2027'], 'save_budgets' => ['period' => '2027', 'budgets' => [['cost_center' => 'Summer camp', 'amount' => 100]]],
-            'copy_budgets' => ['period' => '2028'], 'get_report' => ['report' => 'budget', 'period' => '2027']] as $tool => $arguments) {
-            $this->assertStringContainsString('HTTP 409', $this->mcp($tool, $arguments), $tool);
+        // The tools of the budgets are not listed while they are off; get_report still answers 409 for the report budget.
+        foreach (['get_budgets', 'save_budgets', 'copy_budgets'] as $tool) {
+            $this->assertNotContains($tool, $this->offeredTools($this->token(true)), $tool);
         }
+        $this->assertStringContainsString('HTTP 409', $this->mcp('get_report', ['report' => 'budget', 'period' => '2027']));
         $this->assertSame(2, Budget::query()->count());
 
         // The setting is read and changed like the other switches, with the old and the new value in the audit log.
@@ -200,28 +202,7 @@ class BudgetsOptionalTest extends TestCase
         $this->assertStringNotContainsString('HTTP 4', $this->mcp('update_settings', ['use_budgets' => false]));
         Settings::flush();
         $this->assertFalse(Accounting::budgets());
-        $this->assertStringContainsString('HTTP 409', $this->mcp('get_budgets', ['period' => '2027']));
+        $this->assertNotContains('get_budgets', $this->offeredTools($this->token(true)));
         $this->assertSame(2, AuditEvent::query()->where('action', 'accounting.budgets_changed')->count());
-    }
-
-    public function test_the_migration_keeps_budgets_on_where_there_are_budgets(): void
-    {
-        $migration = require database_path('migrations/2027_07_10_000100_use_budgets_where_there_are_budgets.php');
-        DB::table('system_meta')->where('key', 'use_budgets')->delete();
-        $migration->up();
-        $this->assertSame('1', DB::table('system_meta')->where('key', 'use_budgets')->value('value'));
-
-        // A value chosen before stays; it runs again without harm.
-        DB::table('system_meta')->where('key', 'use_budgets')->update(['value' => '0']);
-        $migration->up();
-        $this->assertSame('0', DB::table('system_meta')->where('key', 'use_budgets')->value('value'));
-
-        // Without budgets the default applies: off.
-        DB::table('system_meta')->where('key', 'use_budgets')->delete();
-        Budget::query()->delete();
-        $migration->up();
-        $this->assertFalse(DB::table('system_meta')->where('key', 'use_budgets')->exists());
-        Settings::flush();
-        $this->assertFalse(Accounting::budgets());
     }
 }

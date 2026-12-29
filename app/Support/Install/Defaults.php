@@ -2,158 +2,102 @@
 
 namespace App\Support\Install;
 
-use App\Models\MembershipType;
-use App\Models\PublicForm;
 use App\Models\Role;
-use App\Support\Accounting\AccountingDefaults;
 use App\Support\Language;
 use App\Support\People\Children;
 use App\Support\Settings;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Default content chosen in the installer (H01). Built-in roles are always created, because at least one
- * administrator must exist; everything else only with "German defaults" or "English defaults".
+ * The content an installation begins with. Always created, whatever is chosen: the built-in roles – at least one administrator
+ * must exist – and BaseContent (the chart of accounts, the templates of invoices and letters, the fixed fields, the sign-up form for
+ * legal guardians …). The rest by the template, each with everything of the one before it:
+ *
+ * - club: for adults (ClubDefaults: membership types, fields, mail templates, automations, event types);
+ * - children: switches children and legal guardians on and adds what every club with children needs (ChildrenDefaults);
+ * - camp: what a camp needs on top of it (CampDefaults).
+ *
+ * The content of children and camps can be created later as well, with one button each in the global settings.
  */
 class Defaults
 {
-    /** @var array<string, array{de: string, en: string, admin: bool, own?: bool, audit?: list<string>, create?: bool}> */
+    /** @var array<string, array{de: string, en: string, admin: bool, own?: bool, create?: bool}> */
     public const ROLES = [
         'administrator' => ['de' => 'Administration', 'en' => 'Administrator', 'admin' => true],
         'board' => ['de' => 'Vorstand', 'en' => 'Board', 'admin' => true],
         'treasurer' => ['de' => 'Finanzen', 'en' => 'Treasurer', 'admin' => true],
-        'safety_officer' => ['de' => 'Sicherheitsdaten', 'en' => 'Safety officer', 'admin' => true],
-        // Sees the changes of the registrations of its events in the timeline of a person (P40); never the audit log page.
-        'camp_leader' => ['de' => 'Lagerleitung', 'en' => 'Camp leader', 'admin' => true, 'own' => true, 'audit' => ['events']],
-        'counsellor' => ['de' => 'Betreuung', 'en' => 'Counsellor', 'admin' => false, 'own' => true],
+        'health_officer' => ['de' => 'Gesundheitsdaten', 'en' => 'Health officer', 'admin' => true],
+        // Sees the changes of the registrations of its events in the timeline of a person; never the audit log page.
+        'leader' => ['de' => 'Leitung', 'en' => 'Leader', 'admin' => true, 'own' => true],
+        'team' => ['de' => 'Team', 'en' => 'Team', 'admin' => false, 'own' => true],
+        // Reads the accounting and its part of the audit log, changes nothing.
         'auditor' => ['de' => 'Rechnungsprüfung', 'en' => 'Auditor', 'admin' => true],
-        // The auditor with the part of the audit log about the accounting (Q6): its permission "Audit log" counts for that category only.
-        'auditor_with_log' => ['de' => 'Rechnungsprüfung mit Protokoll', 'en' => 'Auditor with audit log', 'admin' => true, 'audit' => ['finance']],
-        // Enters own events and edits only these, with itself as organiser (V14).
+        // Enters own events and edits only these, with itself as organiser.
         'event_organiser' => ['de' => 'Veranstalter:in', 'en' => 'Event organiser', 'admin' => true, 'own' => true, 'create' => true],
     ];
 
-    /** @var array<string, array{de: string, en: string, fee: bool}> */
-    public const MEMBERSHIP_TYPES = [
-        'child' => ['de' => 'Kind (außerordentliches Mitglied)', 'en' => 'Child (associate member)', 'fee' => true],
-        'junior_counsellor' => ['de' => 'Nachwuchs-Betreuung', 'en' => 'Junior counsellor', 'fee' => true],
-        'regular' => ['de' => 'Ordentliches Mitglied (Team, Vorstand)', 'en' => 'Regular member (team, board)', 'fee' => false],
-        'former' => ['de' => 'Ehemaliges Mitglied', 'en' => 'Former member', 'fee' => false],
-    ];
-
-    /**
-     * Language of the standard content (forms, mail templates, automations, event types) if the organisation chose it at
-     * the installation; null if it chose none. Installations from before this was recorded: by what is there.
-     */
-    public static function wanted(): ?string
-    {
-        try {
-            $chosen = DB::table('system_meta')->where('key', 'installed_defaults')->value('value');
-            if (in_array($chosen, ['de', 'en'], true)) {
-                return $chosen;
-            }
-            if ($chosen !== null) {
-                return null;
-            }
-            $some = DB::table('mail_templates')->where('is_standard', true)->exists() || DB::table('forms')->where('key', 'safety_sheet')->exists();
-
-            return $some ? (DB::table('system_meta')->where('key', 'default_locale')->value('value') === 'en' ? 'en' : 'de') : null;
-        } catch (\Throwable) {
-            return null;
-        }
-    }
-
-    public function installRoles(string $template = 'camp'): void
+    public function installRoles(): void
     {
         foreach (self::ROLES as $key => $role) {
-            $names = $template === 'club' ? (self::CLUB_ROLES[$key] ?? $role) : $role;
             Role::query()->firstOrCreate(['key' => $key], [
-                'name' => ['de' => $names['de'], 'en' => $names['en']],
+                'name' => Language::text($role),
                 'is_admin' => $role['admin'],
-                'requires_second_factor' => $role['admin'],
                 'scope' => ($role['own'] ?? false) ? 'own' : 'all',
-                'audit_categories' => $role['audit'] ?? null,
                 'create_own_events' => $role['create'] ?? false,
             ]);
         }
     }
 
-    /** Installation templates (V8): children's and youth camp (as before 0.34), or a club without children. */
-    public const TEMPLATES = ['camp', 'club'];
+    /** The templates, as the web installer, kasmin:install and KASMIN_TEMPLATE name them; none: only what is always created. */
+    public const array TEMPLATES = ['none', 'club', 'children', 'camp'];
 
-    /** Roles named differently in a club without children. */
-    private const array CLUB_ROLES = [
-        'camp_leader' => ['de' => 'Veranstaltungsleitung', 'en' => 'Event leader'],
-        'counsellor' => ['de' => 'Team', 'en' => 'Team'],
-    ];
+    /** The templates that switch children and legal guardians on. */
+    private const array WITH_CHILDREN = ['children', 'camp'];
 
     /**
-     * @param  string  $defaults  'de' or 'en': the standard content in this language (an installation has one language,
-     *                            so each text is stored once); 'none': the roles only
-     * @param  string  $template  'camp' (children's and youth camp) or 'club' (club without children, V8): what the
-     *                            standard content is; "club" also switches children and legal guardians off
+     * @param  string  $locale  'de' or 'en': the standard content in this language (an installation has one language, so each text is
+     *                          stored once); 'none': no standard content, whatever the template
      */
-    public function install(string $defaults, string $template = 'camp'): void
+    public function install(string $locale, string $template = 'camp'): void
+    {
+        self::inLanguage($locale, fn () => $this->create($locale === 'none' ? 'none' : $template, $locale !== 'none' && in_array($template, self::WITH_CHILDREN, true)));
+    }
+
+    /**
+     * The texts are written in the language in use: that of the standard content, unless the installation has another one. The
+     * installers have just stored the language of the installation – the same – so it counts as well.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $create
+     * @return T
+     */
+    public static function inLanguage(string $locale, callable $create): mixed
     {
         $previous = app()->getLocale();
-        if (in_array($defaults, Language::SUPPORTED, true) && Settings::get('default_locale') === null) {
-            app()->setLocale($defaults); // the texts are written in the language in use
+        $installation = Settings::get('default_locale');
+        if (in_array($locale, Language::SUPPORTED, true) && ($installation === null || $installation === $locale)) {
+            app()->setLocale($locale);
         }
         try {
-            $this->installAll($defaults, in_array($template, self::TEMPLATES, true) ? $template : 'camp');
+            return $create();
         } finally {
             app()->setLocale($previous);
         }
     }
 
-    private function installAll(string $defaults, string $template): void
+    private function create(string $template, bool $children): void
     {
-        $this->installRoles($template);
-        $this->installSignUpForm();
-        // The chart of accounts was made by the migration before the language was chosen.
-        AccountingDefaults::install();
-        AccountingDefaults::rename();
-        if ($template === 'club') {
-            Settings::set(Children::SETTING, '0'); // a normal setting: it can be switched on again
-        }
-        if ($defaults === 'none') {
+        $this->installRoles();
+        BaseContent::install();
+        Settings::set(Children::SETTING, $children ? '1' : '0'); // a normal setting: it can be switched later
+        if ($template === 'none') {
             return;
         }
-        if ($template === 'club') {
-            app(ClubDefaults::class)->install(app()->getLocale() === 'en' ? 'en' : 'de');
-            app(MailTemplateDefaults::class)->install('club');
-
-            return;
-        }
-        app(FormDefaults::class)->install();
-        app(MailTemplateDefaults::class)->install('camp');
-        app(AutomationDefaults::class)->install();
-        app(EventTemplateDefaults::class)->install($defaults);
-
-        $sort = 0;
-        foreach (self::MEMBERSHIP_TYPES as $key => $type) {
-            MembershipType::query()->firstOrCreate(['key' => $key], [
-                'name' => ['de' => $type['de'], 'en' => $type['en']],
-                'pays_fee' => $type['fee'],
-                'sort' => $sort += 10,
-            ]);
-        }
-    }
-
-    /**
-     * Every installation has a sign-up form for legal guardians, switched off (B16). The migration made it before the
-     * language was chosen; here it gets the title and address in the language of the installation.
-     */
-    private function installSignUpForm(): void
-    {
-        $form = PublicForm::query()->where('kind', 'signup')->orderBy('id')->first()
-            ?? PublicForm::query()->create(['kind' => 'signup', 'slug' => 'sign-up', 'title' => 'Sign up as a legal guardian', 'active' => false, 'needs_approval' => false, 'ask_newsletter' => true]);
-        if ($form->slug === 'sign-up' && PublicForm::query()->where('kind', 'signup')->count() === 1) {
-            $slug = PublicForm::slugFrom(__('public.signup_slug'));
-            if ($slug !== '' && ! PublicForm::slugTaken($slug, $form->id)) {
-                $form->forceFill(['slug' => $slug, 'old_slugs' => null])->save();
-            }
-            $form->forceFill(['title' => __('public.signup_title')])->save();
+        $locale = app()->getLocale() === 'en' ? 'en' : 'de';
+        app(ClubDefaults::class)->install($locale, $children);
+        app(MailTemplateDefaults::class)->install(except: $children ? [] : MailTemplateDefaults::GUARDIANS);
+        if ($children) {
+            $template === 'camp' ? app(CampDefaults::class)->install($locale) : app(ChildrenDefaults::class)->install($locale);
         }
     }
 }

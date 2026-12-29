@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_invoice')]
-#[Description('Creates a single invoice as a draft: one payer (a person) or one organisation of the address book (a firm, an organiser, a municipality; see list_organisations), independent of events, with lines of a description and an amount, each booked on an income account (default Other income) and a cost centre (default the standard cost centre of the account, else the standard cost centre). Nothing is sent: show the draft to the human, then issue_invoice.')]
+#[Description('Creates a single invoice as a draft: one payer (a person) or one organisation of the address book (a firm, an organiser, a municipality; see list_organisations), independent of events, with lines of a description and an amount, each booked on an income account (default Other income) and a cost centre (default the standard cost centre). Nothing is sent: show the draft to the human, then issue_invoice.')]
 class CreateInvoice extends ApiTool
 {
     public const ENDPOINT = ['POST', '/invoices'];

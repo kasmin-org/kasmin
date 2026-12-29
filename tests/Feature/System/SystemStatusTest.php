@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\System;
 
+use App\Filament\Pages\SystemStatusPage;
 use App\Models\MailAccount;
 use App\Models\OutgoingMail;
 use App\Models\Person;
@@ -11,6 +12,7 @@ use App\Support\Backup\DatabaseRestore;
 use App\Support\Install\Defaults;
 use App\Support\Install\Requirements;
 use App\Support\Mail\MailDns;
+use App\Support\Mail\Sender;
 use App\Support\System\DatabaseServer;
 use App\Support\System\Docs;
 use App\Support\System\PhpSupport;
@@ -19,10 +21,16 @@ use App\Support\System\SystemNotifications;
 use App\Support\System\SystemStatus;
 use App\Support\System\Updater;
 use Filament\Http\Middleware\AuthenticateSession;
+use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Livewire\Livewire;
 use Mockery;
+use ReflectionProperty;
 use Tests\Support\Minisign;
 use Tests\TestCase;
 
@@ -45,6 +53,38 @@ class SystemStatusTest extends TestCase
         ]);
         Cache::flush();
         app(Releases::class)->check(); // what the cron job does once per hour (0.47.1)
+    }
+
+    /** The first page of a new installation has several notices: their mails must not hold it up, also when the mail server says nothing. */
+    public function test_the_mail_about_a_notice_goes_out_after_the_page(): void
+    {
+        $this->user('administrator', 'admin@example.org');
+        $sent = fn (string $subject): array => OutgoingMail::query()->where('subject', 'Kasmin: '.$subject)->pluck('status')->all();
+        $raise = fn (string $title): SystemNotification => app(SystemNotifications::class)->raise(Str::slug($title), 'warning', ['de' => $title, 'en' => $title], ['de' => 'x', 'en' => 'x']);
+        $raise('From the cron job');
+        $this->assertSame(['sent'], $sent('From the cron job'), 'a command sends it at once');
+
+        $console = new ReflectionProperty(Application::class, 'isRunningInConsole');
+        $console->setValue(app(), false); // as in a request of a browser
+        $raise('From a page');
+        $this->assertSame(['queued'], $sent('From a page'));
+        app(DeferredCallbackCollection::class)->invoke();
+        $console->setValue(app(), true);
+        $this->assertSame(['sent'], $sent('From a page'));
+    }
+
+    /** The cron job may take the mail out of the queue before the page gets to it: one of both sends it. */
+    public function test_the_mail_about_a_notice_goes_out_once_also_when_the_cron_job_is_faster(): void
+    {
+        $this->user('administrator', 'admin@example.org');
+        $console = new ReflectionProperty(Application::class, 'isRunningInConsole');
+        $console->setValue(app(), false);
+        app(SystemNotifications::class)->raise('faster', 'warning', ['de' => 'Faster', 'en' => 'Faster'], ['de' => 'x', 'en' => 'x']);
+        $console->setValue(app(), true);
+        $mail = OutgoingMail::query()->where('subject', 'Kasmin: Faster')->sole();
+        $this->assertSame(1, app(Sender::class)->process()['sent']);
+        app(DeferredCallbackCollection::class)->invoke();
+        $this->assertSame(['sent', 1], [$mail->refresh()->status, $mail->attempts], 'sent once');
     }
 
     private function user(string $role, string $email): Person
@@ -75,11 +115,11 @@ class SystemStatusTest extends TestCase
         $this->databaseServer('MariaDB', '10.6.28');
         $checks = app(SystemStatus::class)->checks();
         $check = collect($checks)->firstWhere('key', 'database_version');
-        // 0.47.2 (review 0.47.1 / 4B): red, not yellow – no security updates, and the self-update installs nothing newer.
+        // 0.47.2: red, not yellow – no security updates, and the self-update installs nothing newer.
         $this->assertSame('error', $check['status'] ?? null);
         $this->assertStringContainsString('Database server: MariaDB 10.6.28. Needed: at least MariaDB 10.11 or MySQL 8.4.', (string) $check['detail']);
         $this->assertStringContainsString('The hoster (the operator of the web space) has to upgrade the database server', (string) $check['detail'], 'the text of the update page (0.47.1)');
-        $this->assertStringEndsWith('/admin/hosting/', (string) $check['url']);
+        $this->assertStringEndsWith('/installation/technical/requirements/', (string) $check['url']);
         // Kasmin keeps working: the requirements of the installation are not failed for it.
         $this->assertNull(collect($checks)->firstWhere('key', 'requirement'));
         $this->assertTrue(app(Requirements::class)->passes(databaseVersion: false));
@@ -88,7 +128,7 @@ class SystemStatusTest extends TestCase
 
     public function test_an_old_database_server_raises_a_system_notification_mailed_once_and_resolved_after_the_upgrade(): void
     {
-        // 0.47.2 (review 0.47.1 / 4B).
+        // 0.47.2.
         $this->user('administrator', 'admin@example.org');
         $check = fn () => $this->artisan('kasmin:system:check')->run(); // @phpstan-ignore method.nonObject
         $this->databaseServer('MySQL', '8.0.40');
@@ -167,9 +207,34 @@ class SystemStatusTest extends TestCase
         $admin = $this->user('administrator', 'admin@example.org');
         $board = $this->user('board', 'board@example.org');
 
-        $this->actingAs($board)->withSession(['two_factor_passed' => true])->get('/admin/system')->assertForbidden();
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/system')
+        $this->actingAs($board)->get('/admin/system')->assertForbidden();
+        $this->actingAs($admin)->get('/admin/system')
             ->assertOk()->assertSee('Cron job')->assertSee('Mail: DNS records')->assertSee('Cron job not configured');
+    }
+
+    /** Without the token of the web cron the page makes it on request – never an address with the token that can start updates. */
+    public function test_the_status_page_creates_the_address_of_the_web_cron(): void
+    {
+        $dir = sys_get_temp_dir().'/kasmin-cron-token-'.Str::random(8);
+        File::ensureDirectoryExists($dir);
+        file_put_contents($dir.'/.env', "APP_ENV=production\n");
+        config(['kasmin.runtime' => 'webhost', 'kasmin.cron_token' => null, 'kasmin.hook_token' => str_repeat('h', 40)]);
+        $this->actingAs($this->user('administrator', 'admin@example.org'));
+        try {
+            // .env is missing: the page says how to add the line by hand.
+            $page = Livewire::test(SystemStatusPage::class)->assertSeeHtml('data-cron-no-token')->assertDontSee(str_repeat('h', 40))->assertSee('KASMIN_CRON_TOKEN=')
+                ->call('createCronAddress')->assertNotified('Kasmin cannot change the file .env.')->assertSeeHtml('data-cron-no-token');
+
+            $this->app->useEnvironmentPath($dir);
+            $page->call('createCronAddress')->assertNotified('The address for the web cron has been created.')->assertSeeHtml('data-cron-web')->assertDontSeeHtml('data-cron-no-token');
+            $this->assertMatchesRegularExpression('/^APP_ENV=production\nKASMIN_CRON_TOKEN=([A-Za-z0-9]{48})\n$/', $env = (string) file_get_contents($dir.'/.env'));
+            $page->call('createCronAddress');
+            $this->assertSame($env, file_get_contents($dir.'/.env'), 'a token that is there stays');
+        } finally {
+            File::deleteDirectory($dir);
+        }
+        $this->actingAs($this->user('board', 'board@example.org'));
+        Livewire::test(SystemStatusPage::class)->assertForbidden();
     }
 
     public function test_dns_check_suggests_records_and_warns_about_weak_dmarc(): void
@@ -205,15 +270,21 @@ class SystemStatusTest extends TestCase
         config(['kasmin.runtime' => null]);
         $this->assertTrue(collect(app(Updater::class)->precheck()['checks'])->contains(fn ($c) => str_starts_with($c['label'], 'PHP '.PHP_VERSION)));
         $this->assertFalse(app(Updater::class)->finish('wrong-token'));
+        app()->setLocale('de');
+        $labels = array_column(app(Updater::class)->precheck()['checks'], 'label');
+        $this->assertContains('PHP-Erweiterung intl', $labels);
+        $this->assertSame([], preg_grep('/extension|function|writable|disk|running|release|system\./', $labels), 'in the language of the page');
     }
 
-    public function test_package_10_the_status_says_whether_updates_are_checked_by_their_signature(): void
+    public function test_the_status_says_whether_updates_are_checked_by_their_signature(): void
     {
         $updater = Mockery::mock(Updater::class, [app(Releases::class)])->makePartial();
         $updater->shouldReceive('available')->andReturn(true); // not in Docker
         $this->app->instance(Updater::class, $updater);
         /** @return array<string, mixed>|null */
         $check = fn (): ?array => collect(app(SystemStatus::class)->checks())->firstWhere('key', 'release_signature');
+        $this->assertSame(['ok', __('system.signature.on', ['ids' => '6B8D7709B3A27C96'])], [$check()['status'] ?? null, $check()['detail'] ?? null], 'the key of the project');
+        config(['kasmin.release_keys' => []]);
         $this->assertSame(['info', __('system.signature.no_key')], [$check()['status'] ?? null, $check()['detail'] ?? null], 'no key yet: the checksum only');
 
         $key = Minisign::keyPair();
@@ -241,12 +312,12 @@ class SystemStatusTest extends TestCase
         }
         $this->assertMatchesRegularExpression('/(MariaDB|MySQL|SQLite) \d+\.\d+/', $checks['database']['detail']);
         $this->assertArrayHasKey('memory', $checks);
-        $this->assertGreaterThanOrEqual(128, Requirements::MEMORY_MB);
+        $this->assertGreaterThanOrEqual(128, Requirements::memoryMb());
 
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->user('administrator', 'admin@example.org'))->withSession(['two_factor_passed' => true])->get('/admin/system')->assertOk()->assertSeeHtml('data-requirements')->assertSee('pdo_mysql')->assertSee('exact amounts of money')->assertSeeHtml(route('admin.phpinfo'));
-        // Backups have their own page since B11.
-        $backups = $this->withSession(['two_factor_passed' => true])->get('/admin/backups')->assertOk()->assertSeeHtml('data-backups');
+        $this->actingAs($this->user('administrator', 'admin@example.org'))->get('/admin/system')->assertOk()->assertSeeHtml('data-requirements')->assertSee('pdo_mysql')->assertSee('exact amounts of money')->assertSeeHtml(route('admin.phpinfo'));
+        // Backups have their own page.
+        $backups = $this->get('/admin/backups')->assertOk()->assertSeeHtml('data-backups');
         if (DatabaseRestore::available()) { // only on MariaDB/MySQL
             $backups->assertSeeHtml('<strong>restore</strong>');
         }
@@ -257,10 +328,10 @@ class SystemStatusTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $admin = $this->user('administrator', 'admin@example.org');
         $board = $this->user('board', 'board@example.org');
-        $this->actingAs($board)->withSession(['two_factor_passed' => true])->get('/admin/system/phpinfo')->assertForbidden();
+        $this->actingAs($board)->get('/admin/system/phpinfo')->assertForbidden();
         putenv('KASMIN_TEST_SECRET=must-not-show');
         $_ENV['KASMIN_TEST_SECRET'] = $_SERVER['KASMIN_TEST_SECRET'] = 'must-not-show';
-        $response = $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/system/phpinfo')->assertOk();
+        $response = $this->actingAs($admin)->get('/admin/system/phpinfo')->assertOk();
         $this->assertStringContainsString('memory_limit', (string) $response->getContent());
         $this->assertStringNotContainsString('must-not-show', (string) $response->getContent());
         $this->assertDatabaseHas('audit_events', ['action' => 'system.phpinfo_viewed']);
@@ -268,10 +339,10 @@ class SystemStatusTest extends TestCase
 
     public function test_help_links_follow_the_language_of_the_interface(): void
     {
-        $this->assertStringStartsWith('https://www.kasmin.org/docs/', Docs::url('admin/hosting'));
+        $this->assertStringStartsWith('https://www.kasmin.org/docs/', Docs::url('installation/overview'));
         app()->setLocale('de');
-        $this->assertStringStartsWith('https://www.kasmin.org/de/docs/', Docs::url('admin/hosting'));
-        $this->assertStringEndsWith('/admin/hosting/', Docs::url('admin/hosting'));
+        $this->assertStringStartsWith('https://www.kasmin.org/de/docs/', Docs::url('installation/overview'));
+        $this->assertStringEndsWith('/installation/overview/', Docs::url('installation/overview'));
     }
 
     public function test_the_page_shown_while_files_are_replaced_needs_no_framework(): void

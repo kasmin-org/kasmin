@@ -14,12 +14,12 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * The legal guardian of a person (P38, 0.44: exactly one per child; it registers, pays and sees the child in the portal)
- * and the further emergency contacts of a person. Scopes: people:read, people:write; emergency contacts are safety data
- * like the emergency list of an event and also need health:read (writing: health:write) and the switch "Health and safety
- * data" of the token – a token for AI assistants only while the organisation allows the AI processing of all data (MI12,
- * Q41). The same rules as the admin interface (Guardianships); without children and legal guardians (setting
- * use_children, V6) no legal guardian can be added or changed.
+ * The legal guardian of a person (0.44: exactly one per child; it registers, pays and sees the child in the portal)
+ * and the further emergency contacts of a person. Scopes: people:read, people:write; emergency contacts are health data
+ * like the emergency list of an event and also need health:read (writing: health:write) and the switch "Health
+ * data" of the token – a token for AI assistants only while the organisation allows the AI processing of all data.
+ * The same rules as the admin interface (Guardianships); without children and legal guardians (setting
+ * use_children) no legal guardian can be added or changed.
  */
 class GuardiansController extends ApiController
 {
@@ -51,7 +51,7 @@ class GuardiansController extends ApiController
     }
 
     /**
-     * Changes the legal guardian of a child (P38, only the administration): the old guardianship ends yesterday, the new one
+     * Changes the legal guardian of a child (only the administration): the old guardianship ends yesterday, the new one
      * runs from today. The child and its future invoices go to the new legal guardian; issued invoices stay. In the audit
      * log. A child without a legal guardian simply gets this one.
      */
@@ -81,7 +81,7 @@ class GuardiansController extends ApiController
     }
 
     /**
-     * The emergency contacts of a person as on its safety sheet (all: the legal guardian first, then the further contacts
+     * The emergency contacts of a person as on its health form (all: the legal guardian first, then the further contacts
      * of the person and of its legal guardian) and the further contacts the person entered itself (own).
      */
     public function emergencyContacts(string $person): JsonResponse
@@ -89,7 +89,7 @@ class GuardiansController extends ApiController
         $this->scope('people:read');
         $this->scope('health:read');
         $model = $this->person($person);
-        Audit::record('person.emergency_contacts_viewed', $model, null, ['source' => ApiContext::viaMcp() ? 'mcp' : 'api']); // every read of safety data is logged
+        Audit::record('person.emergency_contacts_viewed', $model, null, ['source' => ApiContext::viaMcp() ? 'mcp' : 'api']); // every read of health data is logged
 
         return response()->json(['data' => [
             'own' => $model->emergencyContacts()->get()->map(fn ($c) => ['name' => $c->name, 'relation' => $c->relation, 'phone' => $c->phone, 'email' => $c->email, 'note' => $c->note])->values(),
@@ -99,7 +99,7 @@ class GuardiansController extends ApiController
 
     /**
      * Replaces the further emergency contacts of a person (at most 10; they apply to the person and to its children – e.g.
-     * the other legal guardian of a child, P38). Every contact needs a name and a phone number (422 otherwise), the e-mail
+     * the other legal guardian of a child). Every contact needs a name and a phone number (422 otherwise), the e-mail
      * address is optional; an empty list removes them.
      */
     public function saveEmergencyContacts(Request $request, string $person): JsonResponse

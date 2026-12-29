@@ -16,23 +16,20 @@ use App\Support\People\MembershipOverlaps;
 use App\Support\People\Memberships;
 use App\Support\RuntimeSettings;
 use App\Support\Settings;
-use App\Support\System\UpgradeReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * Decision 4B: a membership for the duration of an event ends on the day before another membership of the person begins
+ * A membership for the duration of an event ends on the day before another membership of the person begins
  * during the event – when it is made, when the event is moved (with an audit entry), and once for older data by the update,
- * which reports the number. Other overlaps stay for the system status. 84B: when the other membership goes or begins later,
+ * which reports the number. Other overlaps stay for the system status. When the other membership goes or begins later,
  * the cut is taken back, also while the event is running.
  */
 class EventMembershipEndsBeforeNextTest extends TestCase
 {
     use RefreshDatabase;
-
-    private const string MIGRATION = 'migrations/2028_02_01_000100_end_event_memberships_before_the_next.php';
 
     private MembershipType $member;
 
@@ -46,18 +43,18 @@ class EventMembershipEndsBeforeNextTest extends TestCase
         app(Defaults::class)->install('en');
         Mail::fake();
         $this->member = MembershipType::query()->create(['name' => 'Member', 'pays_fee' => true, 'fee_cents' => 4000]);
-        $this->forEvent = MembershipType::query()->create(['name' => 'Guest (event)', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 500]);
+        $this->forEvent = MembershipType::query()->create(['name' => 'Guest (event)', 'pays_fee' => true, 'fee_cents' => 500]);
     }
 
     private function person(string $first): Person
     {
-        return Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1990-01-01', 'locale' => 'en']);
+        return Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1990-01-01']);
     }
 
     private function event(string $starts, string $ends): Event
     {
         $event = Event::query()->create(['title' => 'Camp '.$starts, 'starts_at' => $starts.' 10:00', 'ends_at' => $ends.' 16:00', 'status' => 'open']);
-        $event->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'capacity' => 10, 'event_membership_type_id' => $this->forEvent->id]);
+        $event->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'capacity' => 10, 'event_membership_type_id' => $this->forEvent->id, 'event_membership_fee_cents' => 500]);
 
         return $event;
     }
@@ -131,7 +128,7 @@ class EventMembershipEndsBeforeNextTest extends TestCase
     }
 
     /**
-     * Review after 0.61: the other membership is one for the duration of another event. When it goes (cancelled before the
+     * The other membership is one for the duration of another event. When it goes (cancelled before the
      * course begins) or moves away, the membership of the camp runs to its last day again – as after a yearly one goes.
      */
     public function test_the_earlier_event_follows_when_the_membership_of_the_other_event_goes_or_moves(): void
@@ -159,7 +156,7 @@ class EventMembershipEndsBeforeNextTest extends TestCase
     }
 
     /**
-     * 84B: the event is running already when the other membership goes or begins later – the membership for the duration runs
+     * The event is running already when the other membership goes or begins later – the membership for the duration runs
      * on to the last day of the event (or to the day before the membership that begins next), with an audit entry.
      */
     public function test_a_running_event_takes_back_the_cut_when_the_other_membership_goes_or_moves(): void
@@ -184,7 +181,7 @@ class EventMembershipEndsBeforeNextTest extends TestCase
         $this->assertEquals(['ends_on' => '2027-07-20', 'was' => '2027-07-17', 'event' => $p->event_id], $back->last()?->meta);
     }
 
-    /** 84B: a yearly membership added while the event runs ends it (change of the type); when it goes again, the cut goes too. */
+    /** A yearly membership added while the event runs ends it (change of the type); when it goes again, the cut goes too. */
     public function test_a_yearly_membership_added_and_removed_during_the_running_event(): void
     {
         $eli = $this->person('Eli');
@@ -200,17 +197,17 @@ class EventMembershipEndsBeforeNextTest extends TestCase
     }
 
     /**
-     * Review before 0.65 (84B): "running" means up to the end of the event in the local time zone – an event that ends at 00:30 in
+     * "running" means up to the end of the event in the local time zone – an event that ends at 00:30 in
      * Vienna on its last day still runs at 00:10, although the end is on the day before in UTC.
      */
-    public function test_review_065_an_event_ending_after_local_midnight_still_takes_back_the_cut(): void
+    public function test_an_event_ending_after_local_midnight_still_takes_back_the_cut(): void
     {
         Settings::set('timezone', 'Europe/Vienna');
         RuntimeSettings::apply();
         $fay = $this->person('Fay');
         $yearly = Memberships::add($fay, $this->member, '2027-07-20');
         $event = Event::query()->create(['title' => 'Night camp', 'starts_at' => LocalTime::parse('2027-07-10 10:00'), 'ends_at' => LocalTime::parse('2027-07-20 00:30'), 'status' => 'open']);
-        $event->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'capacity' => 10, 'event_membership_type_id' => $this->forEvent->id]);
+        $event->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'capacity' => 10, 'event_membership_type_id' => $this->forEvent->id, 'event_membership_fee_cents' => 500]);
         $p = $this->register($event, $fay);
         $membership = EventMemberships::of($p) ?? $this->fail('no membership');
         $this->assertSame(['2027-07-10', '2027-07-19'], $this->days($membership), 'cut before the yearly membership');
@@ -221,7 +218,7 @@ class EventMembershipEndsBeforeNextTest extends TestCase
         $this->assertSame(1, AuditEvent::query()->where('action', 'membership.cut_taken_back')->where('subject_id', $membership->id)->count());
     }
 
-    /** 84B: only a cut is taken back – not an end set by hand, not a cancellation, not an event that is over. */
+    /** Only a cut is taken back – not an end set by hand, not a cancellation, not an event that is over. */
     public function test_a_running_event_keeps_an_end_that_was_no_cut(): void
     {
         // Ended by hand by an administrator during the event, then the other membership goes: stays.
@@ -255,38 +252,5 @@ class EventMembershipEndsBeforeNextTest extends TestCase
         $later->delete();
         $this->assertSame(['2027-07-10', '2027-07-14'], $this->days(EventMemberships::of($r)));
         $this->assertSame(0, AuditEvent::query()->where('action', 'membership.cut_taken_back')->count());
-    }
-
-    public function test_the_update_ends_older_overlaps_of_this_kind_and_reports_them(): void
-    {
-        app()->setLocale('en');
-        $migration = require database_path(self::MIGRATION);
-        $this->assertTrue(is_object($migration) && method_exists($migration, 'up'));
-        $migration->up();
-        $this->assertSame([], UpgradeReport::pull(), 'nothing to do on a new installation');
-
-        // As older versions left them: an event moved over a yearly membership that begins in its middle.
-        $dana = $this->person('Dana');
-        $camp = $this->event('2027-07-10', '2027-07-20');
-        $p = Participation::withoutEvents(fn () => Participation::query()->create(['event_id' => $camp->id, 'person_id' => $dana->id, 'role_key' => 'guests', 'status' => 'registered', 'registered_at' => now()]));
-        $forEvent = Membership::withoutEvents(fn () => Membership::query()->create(['person_id' => $dana->id, 'membership_type_id' => $this->forEvent->id, 'participation_id' => $p->id,
-            'starts_on' => '2027-07-10', 'ends_on' => '2027-07-20', 'joining_fee_cents' => 0]));
-        Membership::withoutEvents(fn () => Membership::query()->create(['person_id' => $dana->id, 'membership_type_id' => $this->member->id, 'starts_on' => '2027-07-15', 'joining_fee_cents' => 0]));
-        // Another kind of overlap stays for the system status: two yearly memberships.
-        $eli = $this->person('Eli');
-        Membership::withoutEvents(fn () => Membership::query()->create(['person_id' => $eli->id, 'membership_type_id' => $this->member->id, 'starts_on' => '2020-01-01', 'joining_fee_cents' => 0]));
-        $honorary = MembershipType::query()->create(['name' => 'Honorary member']);
-        Membership::withoutEvents(fn () => Membership::query()->create(['person_id' => $eli->id, 'membership_type_id' => $honorary->id, 'starts_on' => '2024-01-01', 'joining_fee_cents' => 0]));
-        $this->assertSame([$dana->id, $eli->id], MembershipOverlaps::personIds());
-
-        $migration->up();
-        $this->assertSame(['2027-07-10', '2027-07-14'], $this->days($forEvent));
-        $this->assertSame(1, $this->cuts($forEvent));
-        $this->assertSame([__('system.upgrade_report.event_memberships_ended_before_other', ['count' => 1])], UpgradeReport::pull());
-        $this->assertSame([$eli->id], MembershipOverlaps::personIds());
-
-        $migration->up(); // a second run finds nothing
-        $this->assertSame([], UpgradeReport::pull());
-        $this->assertSame(1, $this->cuts($forEvent));
     }
 }

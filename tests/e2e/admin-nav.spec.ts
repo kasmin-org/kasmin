@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// 02d: the top bar of the admin interface fits on every common screen width – the areas never scroll sideways, the
+// The top bar of the admin interface fits on every common screen width – the areas never scroll sideways, the
 // search shrinks to a button where it would not fit, and the logo leads to the dashboard. The CI instance is English
 // (the longer names for the areas in most places); German was checked by hand with the same widths.
 // Needs one login link of an administrator per project: KASMIN_NAV_DESKTOP and KASMIN_NAV_PHONE. Skipped when not set.
@@ -64,7 +64,7 @@ test('the top bar fits on computer screens and the search opens from its button'
 
     // An area with a usual number of pages fits on a laptop screen without a scroll bar on the left.
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto('/admin/lists');
+    await page.goto('/admin/events');
     const nav = await page.locator('.fi-sidebar-nav').evaluate((e) => e.scrollHeight - e.clientHeight);
     expect(nav, 'left navigation of the events scrolls at 1366 × 768').toBeLessThanOrEqual(0);
 });

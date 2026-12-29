@@ -1,10 +1,10 @@
 @props(['for', 'value' => null])
 {{--
-    The age as of today below a field of the birth date (package 12b, App\Support\People\AgeToday): the server writes it for the
+    The age as of today below a field of the birth date (App\Support\People\AgeToday): the server writes it for the
     value it knows (after sending the form), the script updates it at once while the date is typed. A date in the future gets
     a hint instead of an age. $for is the id of the input.
 --}}
-<p id="{{ $for }}-age" class="mt-1 text-sm text-kasmin-700" data-age-today data-for="{{ $for }}" data-texts="{{ json_encode(\App\Support\People\AgeToday::texts()) }}" aria-live="polite">{{ \App\Support\People\AgeToday::text($value) }}</p>
+<p id="{{ $for }}-age" class="mt-1 text-sm text-kasmin-muted" data-age-today data-for="{{ $for }}" data-texts="{{ json_encode(\App\Support\People\AgeToday::texts()) }}" aria-live="polite">{{ \App\Support\People\AgeToday::text($value) }}</p>
 @once
     <script>
         (() => {
@@ -21,9 +21,8 @@
             const wire = (out) => {
                 const input = document.getElementById(out.dataset.for), t = JSON.parse(out.dataset.texts);
                 if (!input) return;
-                const update = () => { out.textContent = text(input.value, t); };
-                input.addEventListener('input', update);
-                input.addEventListener('change', update);
+                const update = () => { out.textContent = text(input.dataset.date ?? input.value, t); };
+                input.addEventListener('date:read', update); // the date field has read what is typed (resources/js/date-page.js)
                 update();
             };
             const all = () => document.querySelectorAll('[data-age-today]').forEach(wire);

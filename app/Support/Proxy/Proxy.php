@@ -10,22 +10,23 @@ use Symfony\Component\HttpFoundation\IpUtils;
 use Throwable;
 
 /**
- * Kasmin behind a reverse proxy (02g). The global settings name the kind of proxy (Cloudflare or a proxy of the server:
- * nginx, Apache, Caddy, Traefik, HAProxy, another one) and, for a proxy of the server, its addresses. Kasmin then takes the
- * address of the browser and the scheme (https) from exactly the headers this kind of proxy sends – and only when the
- * request comes from one of its addresses (for Cloudflare: the list of its address ranges, CloudflareIps). Headers from
- * anybody else are ignored, so nobody can claim another address to get round the limits of logins, codes and forms.
+ * Kasmin behind a reverse proxy. The global settings name the kind of proxy – Cloudflare, or a proxy of its own (nginx,
+ * Apache, Caddy, Traefik, HAProxy …) with its addresses. Kasmin then takes the address of the browser and the scheme (https)
+ * from the headers of this kind – and only when the request comes from one of its addresses (for Cloudflare: the list of its
+ * address ranges, CloudflareIps). Headers from anybody else are ignored, so nobody can claim another address to get round the
+ * limits of logins, codes and forms. A proxy of its own is believed only the address and the scheme, never a host or port:
+ * links are made from the public address, and a proxy that passes on what the browser sent cannot change them.
  *
  * KASMIN_TRUSTED_PROXIES (environment, e.g. the container) still works: without the setting as before (every X-Forwarded-*
  * header of these addresses); with the setting its addresses are trusted in addition, with the headers of the chosen kind.
  *
  * Read cheaply on every request: the settings are compiled into a small PHP file (storage/framework/kasmin-proxy.php, kept in
  * OPcache), written again whenever they or the Cloudflare list change and every hour by the cron job; only a missing file
- * costs one database query (docs/admin/hosting.md, "Reverse proxies and Cloudflare").
+ * costs one database query (docs/installation/technical/requirements.md, "Reverse proxies and Cloudflare").
  */
 final class Proxy
 {
-    public const array TYPES = ['cloudflare', 'nginx', 'apache', 'caddy', 'traefik', 'haproxy', 'other'];
+    public const array TYPES = ['cloudflare', 'own'];
 
     public const string ENABLED = 'proxy_enabled';
 
@@ -39,32 +40,43 @@ final class Proxy
     /** The last time an administrator logged in through Cloudflare (ProxyMonitor); requests are noted in a file. */
     public const string SEEN_AT = 'proxy_cloudflare_seen_at';
 
+    /**
+     * Requests to these paths never count for the checks of the setting (seen through Cloudflare, seen directly) –
+     * the cron job by its web address and the hooks are often called past Cloudflare on purpose, or through it by a service.
+     */
+    public const array NOT_COUNTED = ['system/cron', 'system/hooks/*', 'system/update/finish'];
+
+    /**
+     * Addresses that are never "directly from outside": loopback, the private networks, link-local, the shared
+     * address space of providers (CGNAT) and the unspecified ones – a request from them comes from the server itself or its own
+     * network (a proxy of its own, a container, a health check).
+     */
+    public const array LOCAL = ['127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', '100.64.0.0/10', '0.0.0.0/8',
+        '::1/128', '::/128', 'fc00::/7', 'fe80::/10'];
+
+    /**
+     * The user agent of Kasmin's own requests to its public address (WebProtection). On a webhoster they
+     * may leave through another address than the one of the server and come back directly (its DNS knows its own domains) –
+     * never "directly from outside". Through Cloudflare they count: they show that the address still leads there.
+     */
+    public const string SELF_CHECK = 'kasmin-self-check';
+
     /** At most this many addresses or ranges in the setting. */
     public const int MAX_ADDRESSES = 50;
 
     /** The headers each kind of proxy sends (shown in the settings, the status and the documentation). */
     public const array HEADER_NAMES = [
         'cloudflare' => ['CF-Connecting-IP', 'X-Forwarded-Proto'],
-        'nginx' => ['X-Forwarded-For', 'X-Real-IP', 'X-Forwarded-Proto'],
-        'apache' => ['X-Forwarded-For', 'X-Forwarded-Host', 'X-Forwarded-Proto'],
-        'caddy' => ['X-Forwarded-For', 'X-Forwarded-Proto', 'X-Forwarded-Host'],
-        'traefik' => ['X-Forwarded-For', 'X-Forwarded-Proto', 'X-Forwarded-Host'],
-        'haproxy' => ['X-Forwarded-For', 'X-Forwarded-Proto'],
-        'other' => ['X-Forwarded-For', 'X-Forwarded-Proto', 'X-Forwarded-Host', 'X-Forwarded-Port'],
+        'own' => ['X-Forwarded-For', 'X-Real-IP', 'X-Forwarded-Proto'],
     ];
 
     /** The same as bits of Symfony (CF-Connecting-IP and X-Real-IP are copied into X-Forwarded-For first, see normalise()). */
     private const array HEADERS = [
         'cloudflare' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO,
-        'nginx' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO,
-        'apache' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PROTO,
-        'caddy' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_HOST,
-        'traefik' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_HOST,
-        'haproxy' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO,
-        'other' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT,
+        'own' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO,
     ];
 
-    /** Only KASMIN_TRUSTED_PROXIES, no setting: the headers Laravel trusts by default, as before 02g. */
+    /** Only KASMIN_TRUSTED_PROXIES, no setting: the headers Laravel trusts by default. */
     private const ENV_HEADERS = Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT
         | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PREFIX | Request::HEADER_X_FORWARDED_AWS_ELB;
 
@@ -136,21 +148,97 @@ final class Proxy
         $type = $config['type'];
         $trusted = [...($type === 'cloudflare' ? $config['cloudflare'] : $config['addresses']), ...$env];
         $remote = (string) $request->server->get('REMOTE_ADDR', '');
+        // Decided before the headers are normalised (that removes the X-Forwarded-For of a request past Cloudflare).
+        $counted = $type === 'cloudflare' && $config['cloudflare'] !== [] && ! $request->is(...self::NOT_COUNTED);
+        $direct = $counted && $request->headers->get('User-Agent') !== self::SELF_CHECK && self::direct($request, $config['cloudflare'], $env);
         if ($trusted !== [] && $remote !== '' && IpUtils::checkIp($remote, $trusted)) {
             $this->normalise($request, $type, $config['cloudflare']);
         }
+        if ($counted && $this->viaCloudflare) {
+            $this->touchMarker(self::seenFile());
+        } elseif ($direct) {
+            $this->touchMarker(self::directFile());
+        }
         Request::setTrustedProxies($trusted, self::HEADERS[$type]);
+    }
+
+    /**
+     * Whether a request reached Kasmin directly from outside, past Cloudflare – the address it came from is no
+     * address of Cloudflare and not local (LOCAL, the address of the server itself), and it names the host of the installation
+     * (forThisSite()). Behind a proxy of KASMIN_TRUSTED_PROXIES the address that proxy saw counts (the last one it added to
+     * X-Forwarded-For); without one nothing can be said.
+     *
+     * @param  list<string>  $cloudflare  the ranges of Cloudflare
+     * @param  list<string>  $env  the addresses of KASMIN_TRUSTED_PROXIES
+     */
+    public static function direct(Request $request, array $cloudflare, array $env): bool
+    {
+        $address = self::connection($request);
+        $behindOwnProxy = $env !== [] && filter_var($address, FILTER_VALIDATE_IP) !== false && IpUtils::checkIp($address, $env);
+        if ($behindOwnProxy) {
+            $address = self::lastForwarded($request);
+        }
+        if ($address === null || filter_var($address, FILTER_VALIDATE_IP) === false) {
+            return false;
+        }
+        if (($cloudflare !== [] && IpUtils::checkIp($address, $cloudflare)) || IpUtils::checkIp($address, self::LOCAL)) {
+            return false;
+        }
+        // The server itself, also in another notation (an IPv4 address mapped to IPv6, ::ffff:192.0.2.80).
+        $server = $request->server->get('SERVER_ADDR');
+        if (is_string($server) && filter_var($server, FILTER_VALIDATE_IP) !== false && (IpUtils::checkIp($address, $server) || IpUtils::checkIp($server, $address))) {
+            return false;
+        }
+
+        return self::forThisSite($request, $behindOwnProxy);
+    }
+
+    /**
+     * Whether a request names the host of the installation (the public address or APP_URL). Robots that
+     * scan the internet call every address of a server and name that address (or nothing) as the host – they say nothing about
+     * Cloudflare and would warn an installation that is seldom used every night. A browser past Cloudflare (the DNS record no
+     * longer proxied) names the host of the website. Behind a proxy of KASMIN_TRUSTED_PROXIES that sets its own host, the last
+     * X-Forwarded-Host counts too.
+     */
+    private static function forThisSite(Request $request, bool $behindOwnProxy): bool
+    {
+        $own = [];
+        foreach ([config('app.url'), config('kasmin.app_url')] as $url) {
+            $host = is_string($url) ? self::hostOf($url) : null;
+            if ($host !== null) {
+                $own[] = $host;
+            }
+        }
+        $names = [$request->headers->get('Host')];
+        if ($behindOwnProxy) {
+            $forwarded = explode(',', (string) $request->headers->get('X-Forwarded-Host'));
+            $names[] = end($forwarded);
+        }
+        foreach ($names as $name) {
+            $host = is_string($name) && trim($name) !== '' ? self::hostOf('http://'.trim($name)) : null;
+            if ($host !== null && in_array($host, $own, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** The host of an address, in lower case and without a dot at the end; null without one. */
+    private static function hostOf(string $url): ?string
+    {
+        $host = parse_url($url, PHP_URL_HOST);
+
+        return is_string($host) && $host !== '' ? rtrim(strtolower($host), '.') : null;
     }
 
     /**
      * The headers of a request from a trusted proxy. Cloudflare: X-Forwarded-For becomes CF-Connecting-IP (Cloudflare sets it,
      * whatever the browser sent; without it the address of the connection counts). A proxy of KASMIN_TRUSTED_PROXIES in front
      * of Kasmin passes CF-Connecting-IP on from anybody who reaches it: the header counts only when the address that proxy saw
-     * (the last one it added to X-Forwarded-For) is one of Cloudflare's – otherwise the address of the connection counts (review
-     * before 0.52). nginx: X-Real-IP when there is no X-Forwarded-For; both, and they disagree on the visitor (one of them came
-     * from the browser through a proxy that sets only the other) – the address of the connection. A forwarded scheme, host or
-     * port with several values (a proxy that appends to what the browser sent, like Apache) counts with its last value – the
-     * one the nearest proxy added.
+     * (the last one it added to X-Forwarded-For) is one of Cloudflare's – otherwise the address of the connection counts (before
+     * 0.52). A proxy of its own: X-Forwarded-For, and X-Real-IP only when there is no X-Forwarded-For. A forwarded scheme with several values (a proxy that appends to what the browser sent, like
+     * Apache) counts with its last value – the one the nearest proxy added.
      *
      * @param  list<string>  $cloudflare  the ranges of Cloudflare
      */
@@ -164,27 +252,22 @@ final class Proxy
             if (filter_var($client, FILTER_VALIDATE_IP) !== false && $from !== null && $cloudflare !== [] && IpUtils::checkIp($from, $cloudflare)) {
                 $headers->set('X-Forwarded-For', $client);
                 $this->viaCloudflare = true;
-                $this->sawCloudflare();
             } else {
                 $headers->remove('X-Forwarded-For');
             }
-        } elseif ($type === 'nginx') {
+        } elseif (! $headers->has('X-Forwarded-For')) {
+            // X-Forwarded-For wins (Symfony takes its right-most entry the trusted proxy added): Apache, Caddy, Traefik and
+            // HAProxy append to it and pass on an X-Real-IP the browser sent. X-Real-IP only counts for a proxy that sends
+            // nothing else, like nginx with only "proxy_set_header X-Real-IP".
             $real = trim((string) $headers->get('X-Real-IP'));
-            $real = filter_var($real, FILTER_VALIDATE_IP) !== false ? $real : null;
-            if (! $headers->has('X-Forwarded-For')) {
-                if ($real !== null) {
-                    $headers->set('X-Forwarded-For', $real);
-                }
-            } elseif ($real !== null && self::lastForwarded($request) !== $real) {
-                $headers->remove('X-Forwarded-For');
+            if (filter_var($real, FILTER_VALIDATE_IP) !== false) {
+                $headers->set('X-Forwarded-For', $real);
             }
         }
-        foreach (['X-Forwarded-Proto', 'X-Forwarded-Host', 'X-Forwarded-Port'] as $name) {
-            $value = $headers->get($name);
-            if (is_string($value) && str_contains($value, ',')) {
-                $parts = explode(',', $value);
-                $headers->set($name, trim((string) end($parts)));
-            }
+        $scheme = $headers->get('X-Forwarded-Proto');
+        if (is_string($scheme) && str_contains($scheme, ',')) {
+            $parts = explode(',', $scheme);
+            $headers->set('X-Forwarded-Proto', trim((string) end($parts)));
         }
     }
 
@@ -204,26 +287,41 @@ final class Proxy
     }
 
     /**
-     * Notes that a request came through Cloudflare (for the check "Cloudflare chosen, but no request through it"): the time of a
-     * small file next to the compiled one, touched at most once an hour – no database on a request.
+     * Notes that a request came through Cloudflare, or directly past it, for the nightly check of the setting: the
+     * time of a small file next to the compiled one, touched at most once an hour – no database on a request.
      */
-    private function sawCloudflare(): void
+    private function touchMarker(?string $marker): void
     {
-        $marker = self::seenFile();
         if ($marker === null) {
             return;
         }
         $now = now()->getTimestamp(); // the clock of Laravel (tests travel in time)
+        clearstatcache(true, $marker);
         $at = @filemtime($marker);
         if ($at === false || $at < $now - 3600) {
             @touch($marker, $now);
         }
     }
 
+    /** The last time a request came directly from outside, past Cloudflare (Cloudflare chosen), if known. */
+    public static function directSeenAt(): ?Carbon
+    {
+        $marker = self::directFile();
+        if ($marker !== null) {
+            clearstatcache(true, $marker);
+        }
+        $at = $marker !== null ? @filemtime($marker) : false;
+
+        return $at !== false ? Carbon::createFromTimestamp($at, LocalTime::timezone()) : null;
+    }
+
     /** The last time a request or an administrator's login came through Cloudflare, if known. */
     public static function cloudflareSeenAt(): ?Carbon
     {
         $marker = self::seenFile();
+        if ($marker !== null) {
+            clearstatcache(true, $marker);
+        }
         $file = $marker !== null ? @filemtime($marker) : false;
         $stored = null;
         try {
@@ -258,6 +356,13 @@ final class Proxy
         $file = self::cacheFile();
 
         return $file !== null ? $file.'.cloudflare' : null;
+    }
+
+    private static function directFile(): ?string
+    {
+        $file = self::cacheFile();
+
+        return $file !== null ? $file.'.direct' : null;
     }
 
     /** @return array{format: int, enabled: bool, type: string|null, addresses: list<string>, cloudflare: list<string>}|null */

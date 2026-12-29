@@ -31,19 +31,20 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * R18: a payment that is not assigned yet is booked from the bank to "Unclear payments" on the day it was paid, so the
+ * A payment that is not assigned yet is booked from the bank to "Unclear payments" on the day it was paid, so the
  * bank in the books always matches the statement; assigning it books it to the receivables on the day of the assignment,
  * a split and a credit follow the same idea, money that is no invoice payment is booked on another account, and a row
- * that is no payment of the account is ignored and booked back. The examples of docs/admin/invoices.md are tests here.
+ * that is no payment of the account is ignored and booked back. The examples of docs/money/invoices.md are tests here.
  */
 class UnclearPaymentsTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $admin;
 
@@ -53,7 +54,7 @@ class UnclearPaymentsTest extends TestCase
         $this->travelTo(Carbon::parse('2027-03-10 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
@@ -61,7 +62,7 @@ class UnclearPaymentsTest extends TestCase
 
     private function invoice(string $first, string $last, int $cents): Invoice
     {
-        $payer = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'locale' => 'en']);
+        $payer = Person::factory()->create(['first_name' => $first, 'last_name' => $last]);
 
         return app(Invoices::class)->issue(app(Invoices::class)->single($payer, [['description' => 'Camp', 'amount_cents' => $cents]]));
     }
@@ -110,7 +111,7 @@ class UnclearPaymentsTest extends TestCase
         return $list;
     }
 
-    /** The example of docs/admin/invoices.md (section 4, "Unclear payments"). */
+    /** The example of docs/money/invoices.md (section 4, "Unclear payments"). */
     public function test_the_bank_matches_the_statement_and_unclear_payments_wait_on_their_own_account(): void
     {
         $alex = $this->invoice('Alex', 'Ash', 30000);
@@ -120,7 +121,7 @@ class UnclearPaymentsTest extends TestCase
             ['06.03.2027', '120,00', 'Thank you', 'Parish'],       // nobody knows yet
             ['07.03.2027', '80,00', 'Camp Robin', 'Bo Birch'],     // a suggestion
         ]);
-        $this->assertSame(['imported' => 3, 'matched' => 1, 'suggested' => 1, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0, 'remaining' => 0], $result);
+        $this->assertSame(['imported' => 3, 'matched' => 1, 'suggested' => 1, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0, 'remaining' => 0, 'ambiguous' => 0], $result);
 
         // The bank has all 500.00 of the statement; 200.00 of them are unclear.
         $this->assertSame([50000, -20000, 8000], [$this->balance('bank'), $this->balance('suspense'), $this->balance('receivables')]);
@@ -232,8 +233,9 @@ class UnclearPaymentsTest extends TestCase
         $this->assertNotNull(collect(app(Reports::class)->balanceSheet(Carbon::parse('2027-03-31'))->rows)->first(fn (array $r) => str_contains($r[0], 'Unclear payments')));
 
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        $this->get('/admin/accounting/money')->assertOk()->assertSee('Unclear payments')->assertSee('One payment is not assigned yet.');
+        $this->actingAs($this->admin);
+        // On the page of the bank import (incoming payments), where the page "Bank and cash accounts" was.
+        $this->get('/admin/payments')->assertOk()->assertSee('Unclear payments')->assertSee('One payment is not assigned yet.');
         // Not offered in the form of a typed booking, and refused if sent anyway.
         $before = JournalEntry::query()->count();
         Livewire::test(ManageJournalEntries::class)->callAction('book', ['date' => '2027-03-11', 'text' => 'By hand', 'lines' => [
@@ -249,7 +251,7 @@ class UnclearPaymentsTest extends TestCase
         Settings::set('use_cost_centers', '1');
         $camp = CostCenter::query()->create(['name' => 'Camp']);
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
 
         Livewire::test(ListPayments::class)->callTableAction('elsewhere', $grant, ['account_id' => Account::system('other_income')->id, 'cost_center_id' => $camp->id, 'text' => 'Grant of the city', 'date' => '2028-01-02'])
             ->assertHasTableActionErrors(['date']);
@@ -333,7 +335,7 @@ class UnclearPaymentsTest extends TestCase
     {
         $series = EventSeries::query()->create(['name' => 'Camps']);
         $camp = Event::query()->create(['title' => 'Camp 2028', 'event_series_id' => $series->id, 'starts_at' => '2028-07-23 10:00', 'ends_at' => '2028-07-30 12:00', 'status' => 'open']);
-        $payer = Person::factory()->create(['first_name' => 'Dana', 'last_name' => 'Dale', 'locale' => 'en']);
+        $payer = Person::factory()->create(['first_name' => 'Dana', 'last_name' => 'Dale']);
         $draft = app(Invoices::class)->single($payer, [['description' => 'Deposit camp 2028', 'amount_cents' => 30000, 'revenue_account_id' => Account::system('event_income')->id]]);
         $draft->update(['event_id' => $camp->id]);
         $invoice = app(Invoices::class)->issue($draft);
@@ -372,14 +374,5 @@ class UnclearPaymentsTest extends TestCase
         $bookable = BankReconciliation::bookableAccounts(Account::system('bank')->id)->pluck('system_key')->filter()->values()->all();
         $this->assertSame([], array_values(array_intersect($kept, $bookable)));
         $this->assertContains('donations', $bookable);
-    }
-
-    public function test_an_existing_installation_gets_the_account_in_its_language(): void
-    {
-        Account::system('suspense')->delete();
-        DB::table('system_meta')->updateOrInsert(['key' => 'default_locale'], ['value' => 'de']);
-        Settings::flush();
-        (require base_path('database/migrations/2027_01_10_000000_add_unclear_payments.php'))->up();
-        $this->assertSame(['Ungeklärte Zahlungen', 'liability'], [Account::system('suspense')->name, Account::system('suspense')->type]);
     }
 }

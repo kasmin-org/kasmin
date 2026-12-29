@@ -3,38 +3,62 @@
 namespace App\Support\Finance;
 
 use App\Models\Invoice;
+use App\Support\Documents\DocumentContext;
+use App\Support\Documents\DocumentRenderer;
+use App\Support\Documents\DocumentTemplates;
+use App\Support\Language;
 use App\Support\Mail\Placeholders;
 use App\Support\Settings;
-use Barryvdh\DomPDF\Facade\Pdf;
 use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\Output\QROutputInterface;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 
 /**
- * Invoice PDF (IN04) with an EPC QR code ("GiroCode", SEPA credit transfer) for open invoices in euro, and a
- * "paid" stamp for the payment confirmation (PY05).
+ * Invoice PDF (made with the templates of App\Support\Documents) with an EPC QR code ("GiroCode", SEPA credit transfer) for open invoices in euro, and a
+ * "paid" stamp for the payment confirmation.
  */
 class InvoicePdf
 {
-    public function render(Invoice $invoice, bool $paid = false): string
+    /**
+     * The PDF of an invoice with its template: that of a reminder when it goes with a payment reminder
+     * ($mailTemplate), else that of credit notes, membership fees, events or invoices (invoice settings).
+     */
+    public function render(Invoice $invoice, bool $paid = false, ?string $mailTemplate = null): string
+    {
+        return $this->inLocale($invoice, fn (string $locale) => app(DocumentRenderer::class)->one(
+            DocumentTemplates::forInvoice($invoice, $mailTemplate), DocumentContext::invoice($invoice, $paid, $locale), $this->title($invoice)));
+    }
+
+    /** The HTML the PDF is made of (tests, checks). */
+    public function html(Invoice $invoice, bool $paid = false, ?string $mailTemplate = null): string
+    {
+        return $this->inLocale($invoice, fn (string $locale) => app(DocumentRenderer::class)->html(
+            [[DocumentTemplates::forInvoice($invoice, $mailTemplate), DocumentContext::invoice($invoice, $paid, $locale)]], $this->title($invoice)));
+    }
+
+    /**
+     * @template T
+     *
+     * @param  callable(string): T  $render
+     * @return T
+     */
+    private function inLocale(Invoice $invoice, callable $render): mixed
     {
         $invoice->loadMissing('lines', 'event', 'payer');
-        $locale = $invoice->payer->locale ?? app()->getLocale();
+        $locale = Language::current();
         $previous = app()->getLocale();
         app()->setLocale($locale);
         try {
-            return Pdf::loadView('pdf.invoice', [
-                'invoice' => $invoice,
-                // A credit note is not paid: it cancels its invoice (R5); those made before keep the stamp they had.
-                'paid' => ! $invoice->isMirroringCreditNote() && ($paid || $invoice->status === 'paid'),
-                'qr' => $paid ? null : $this->qr($invoice),
-                'org' => self::organisation(),
-                'locale' => $locale,
-            ])->setPaper('a4')->output();
+            return $render($locale);
         } finally {
             app()->setLocale($previous);
         }
+    }
+
+    public function title(Invoice $invoice): string
+    {
+        return ($invoice->type === 'credit_note' ? __('finance.credit_note') : __('finance.invoice')).' '.$invoice->number;
     }
 
     public function fileName(Invoice $invoice, bool $paid = false): string
@@ -44,26 +68,22 @@ class InvoicePdf
         return preg_replace('/[^A-Za-z0-9_.-]+/', '-', $prefix.'-'.($invoice->number ?? 'draft').($paid ? '-'.__('finance.paid') : '')).'.pdf';
     }
 
-    /**
-     * EPC069-12 payload (version 002, SCT). Null when no IBAN is configured, the currency is not EUR or nothing is open.
-     */
+    /** The payment code of an invoice (epc()). Null when no IBAN is configured, the currency is not EUR or nothing is open. */
     public static function epcPayload(Invoice $invoice): ?string
     {
         $org = self::organisation();
-        if ($invoice->currency !== 'EUR') {
-            return null;
-        }
 
-        return self::epc($org['bic'], $org['name'], $org['iban'], $invoice->openCents(), (string) $invoice->reference);
+        return self::epc($invoice->currency, $org['bic'], $org['name'], $org['iban'], $invoice->openCents(), (string) $invoice->reference);
     }
 
     /**
-     * EPC069-12 payload for any transfer in euro to a payee: a structured reference (RF…) or a free text. Null without
-     * an IBAN or with an amount the code cannot carry.
+     * EPC069-12 payload (version 002, SCT) for a transfer to a payee: a structured reference (RF…) or a free text. The code is
+     * always in euro, so there is none for another currency: a banking app would turn CHF 50 into EUR 50. Null as well without an
+     * IBAN or with an amount the code cannot carry.
      */
-    public static function epc(string $bic, string $name, string $iban, int $cents, string $reference = '', string $text = ''): ?string
+    public static function epc(string $currency, string $bic, string $name, string $iban, int $cents, string $reference = '', string $text = ''): ?string
     {
-        if ($iban === '' || $cents <= 0 || $cents > 99999999999) {
+        if ($currency !== 'EUR' || $iban === '' || $cents <= 0 || $cents > 99999999999) {
             return null;
         }
 
@@ -90,11 +110,11 @@ class InvoicePdf
             'iban' => strtoupper(str_replace(' ', '', (string) Settings::get('organisation_iban'))),
             'bic' => strtoupper(str_replace(' ', '', (string) Settings::get('organisation_bic'))),
             'bank' => (string) Settings::get('organisation_bank'),
-            'footer' => (string) Settings::get('organisation_legal_footer'),
+            'footer' => (string) Settings::get('organisation_footer'),
         ];
     }
 
-    /** Data URI of the payment code, e.g. for the portal (GP12). */
+    /** Data URI of the payment code, e.g. for the portal. */
     public function qrCode(Invoice $invoice): ?string
     {
         return $this->qr($invoice);

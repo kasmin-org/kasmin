@@ -3,7 +3,6 @@
 namespace App\Support\Accounting;
 
 use App\Models\Account;
-use App\Models\Advance;
 use App\Models\BankImport;
 use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
@@ -20,18 +19,21 @@ use App\Support\Finance\Credits;
 use App\Support\Finance\Iban;
 use App\Support\Input\TrimInput;
 use App\Support\LocalTime;
+use App\Support\Schema\Tables;
 use App\Support\Settings;
+use App\Support\System\DatabaseErrors;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Throwable;
 
 /**
  * Bank reconciliation of outgoing payments (0.33). The bank import keeps the outgoing lines of a statement and matches
  * them with the bookings that already paid that money out – a payout of expense claims, a payment of a supplier invoice,
- * a refund, an advance, a typed booking. A payout counts as paid when it is triggered in Kasmin (R35): the booking is
+ * a refund, a typed booking. A payout counts as paid when it is triggered in Kasmin: the booking is
  * made then, and a matched line only confirms it – nothing is booked a second time. A line without a booking (bank fees,
  * a direct debit, a transfer made in online banking only) is booked from the list; the bookings that no imported
  * statement shows are listed as well.
@@ -44,18 +46,18 @@ use RuntimeException;
  *    one transfer per person or supplier) – certain;
  * 3. the reference names the numbers of supplier invoices whose payments add up to the amount – certain;
  * 4. the amount is the total of one SEPA file whose payouts are all still open – certain when it is the only one (no single
- *    booking has the amount, and the line names no other payee, transfer or file), else the nearest file is a suggestion (Q30);
+ *    booking has the amount, and the line names no other payee, transfer or file), else the nearest file is a suggestion;
  * 5. only the amount is the same as of one booking – a suggestion (the payee named in the line first, else the nearest).
  * Each booking is confirmed by one line only. A line that was reset is never matched by itself again, only suggested.
  *
  * A line that is open (not matched, not ignored) is booked on "Unclear payments" at once, like an incoming payment that is not
- * assigned (Q29, R18): the bank in Kasmin then always follows the statement. Matching, booking or ignoring it books it back
+ * assigned: the bank in Kasmin then always follows the statement. Matching, booking or ignoring it books it back
  * from there; resetting it, or reversing the booking it confirmed, puts it there again (settle()).
  */
 class BankReconciliation
 {
     /** Bookings that take money out of a bank account and that a statement should show: payouts and typed bookings. */
-    public const PAYOUTS = ['expense_payout', 'supplier_payment', 'refund', 'advance', 'manual'];
+    public const PAYOUTS = ['expense_payout', 'supplier_payment', 'refund', 'manual'];
 
     /** What a line without a booking can be booked as. */
     public const BOOK_KINDS = ['account', 'supplier_invoice', 'expense_claims', 'refund', 'overpaid'];
@@ -71,12 +73,12 @@ class BankReconciliation
 
     /**
      * Bookings that never confirm a line: what the closing books, the opening, and the bookings of incoming payments – also
-     * an incoming payment that "Ignore" books back from the bank (R18) takes no money out of the account. A move of a
+     * an incoming payment that "Ignore" books back from the bank takes no money out of the account. A move of a
      * payment (kind "credit") can: booked on another own bank account it is a transfer that leaves that account.
      */
     private const array NEVER = ['closing', 'allocation', 'depreciation', 'opening', 'payment', self::UNCLEAR];
 
-    /** The kind of the bookings that keep an open line on "Unclear payments" and take it off again (Q29). */
+    /** The kind of the bookings that keep an open line on "Unclear payments" and take it off again. */
     public const UNCLEAR = 'bank_line';
 
     /** @var list<string> lines that could not be booked by the last backfill, with the reason */
@@ -157,7 +159,7 @@ class BankReconciliation
         try {
             $line = OutgoingPayment::query()->create([
                 'bank_import_id' => $import->id, 'account_id' => $account->id, 'booked_on' => $date->toDateString(), 'amount_cents' => $cents,
-                // stored without spaces and invisible characters at the ends (package 07); the key above keeps the texts as given
+                // stored without spaces and invisible characters at the ends; the key above keeps the texts as given
                 'reference' => Str::limit(TrimInput::text($reference), 245) ?: null, 'name' => Str::limit(TrimInput::text($name), 245) ?: null, 'iban' => $iban !== '' ? $iban : null, 'hash' => $hash,
                 'status' => 'unmatched', 'auto_match' => true,
             ]);
@@ -259,7 +261,7 @@ class BankReconciliation
             return [$ids($mentioned), true];
         }
 
-        // 4. The total of one SEPA file whose payouts are all still open (Q30): certain when it is the only such file and no
+        // 4. The total of one SEPA file whose payouts are all still open: certain when it is the only such file and no
         // single booking has the amount as well; with several such files (or a booking of the same amount) the nearest file
         // is only suggested.
         $files = $candidates->filter(fn (array $c) => $c['batch'] !== null)->groupBy('batch')
@@ -342,11 +344,11 @@ class BankReconciliation
      * - expense_claims: the payout of approved expense claims that were transferred in online banking (expense_claim_ids;
      *   together exactly the amount; no SEPA file);
      * - refund: a proposed refund paid back in online banking (refund_id; the same amount);
-     * - overpaid (Q15): more money went to a person than Kasmin booked (e.g. 80.00 transferred for a claim of 50.00): the
-     *   bookings that are part of the line (entry_ids, e.g. the payout; may be none) and the difference as an advance to the
-     *   person (person_id, text as its purpose). The person gives it back or it is settled with the next receipts.
+     * - overpaid: more was transferred than is booked (e.g. 80.00 for a claim of 50.00): the bookings that are part of
+     *   the line (entry_ids, e.g. the payout; may be none), and the difference on "Other receivables" (with text) until it
+     *   comes back.
      *
-     * @param  array{kind?: string|null, account_id?: int|string|null, cost_center_id?: int|string|null, text?: string|null, supplier_invoice_id?: int|string|null, expense_claim_ids?: list<int|string>|null, refund_id?: int|string|null, person_id?: int|string|null, entry_ids?: list<int|string>|null}  $data
+     * @param  array{kind?: string|null, account_id?: int|string|null, cost_center_id?: int|string|null, text?: string|null, supplier_invoice_id?: int|string|null, expense_claim_ids?: list<int|string>|null, refund_id?: int|string|null, entry_ids?: list<int|string>|null}  $data
      */
     public function book(OutgoingPayment $line, array $data, ?Person $by = null): OutgoingPayment
     {
@@ -396,7 +398,7 @@ class BankReconciliation
                 throw AccountingException::because('bank_line_done');
             }
             $line->forceFill(['status' => 'ignored', 'note' => mb_substr($reason, 0, 250), 'suggestion' => null, 'matched_by_id' => $by?->id, 'matched_at' => now()])->save();
-            $this->settle($line, $by); // off "Unclear payments" again (Q29)
+            $this->settle($line, $by); // off "Unclear payments" again
         });
         Audit::record('bank_line.ignored', $line, null, ['reason' => mb_substr($reason, 0, 250), 'by' => $by?->id]);
 
@@ -416,7 +418,7 @@ class BankReconciliation
             }
             DB::table('outgoing_payment_entries')->where('outgoing_payment_id', $line->id)->delete();
             $line->forceFill(['status' => 'unmatched', 'match' => null, 'note' => null, 'suggestion' => null, 'matched_by_id' => null, 'matched_at' => null, 'auto_match' => false])->save();
-            $this->settle($line, $by); // open again: on "Unclear payments" again (Q29)
+            $this->settle($line, $by); // open again: on "Unclear payments" again
         });
         Audit::record('bank_line.reset', $line, null, ['by' => $by?->id]);
         $this->matchLine($line, certain: false);
@@ -457,14 +459,14 @@ class BankReconciliation
         DB::table('outgoing_payment_entries')->whereIn('outgoing_payment_id', $lines)->delete();
         OutgoingPayment::query()->whereKey($lines)->update(['status' => 'unmatched', 'match' => null, 'suggestion' => null, 'matched_by_id' => null, 'matched_at' => null, 'updated_at' => now()]);
         Audit::record('bank_line.released', null, null, ['booking' => $entry->number, 'lines' => $lines]);
-        // Open again: on "Unclear payments" again (Q29) – if that day has no open period, the backfill books it later.
+        // Open again: on "Unclear payments" again – if that day has no open period, the backfill books it later.
         $reconciliation = app(self::class);
         OutgoingPayment::query()->whereKey($lines)->orderBy('id')->lockForUpdate()->get()->each(fn (OutgoingPayment $line) => $reconciliation->settleQuietly($line));
     }
 
     /**
-     * Q29: an open line is booked on "Unclear payments" ("Unclear payments to bank", the money left the account and whose it
-     * is, is open), like an incoming payment that is not assigned (R18) – so the bank in Kasmin follows the statement. Once
+     * An open line is booked on "Unclear payments" ("Unclear payments to bank", the money left the account and whose it
+     * is, is open), like an incoming payment that is not assigned – so the bank in Kasmin follows the statement. Once
      * it is matched, booked or ignored, it is booked back ("bank to Unclear payments"): what it paid is in the bookings it
      * confirms (or, ignored, nothing). Reset or released, it is booked there again. Works out what is missing from what is
      * booked, so it is safe to call again; on the day of the line while its period is open, else today. A line from before
@@ -501,7 +503,7 @@ class BankReconciliation
     }
 
     /**
-     * Whether a line waits on "Unclear payments" (Q29): open, from the start of the accounting on, and its day lies in an open
+     * Whether a line waits on "Unclear payments": open, from the start of the accounting on, and its day lies in an open
      * period – or it was there before (then it goes back there today, e.g. reset after its period was closed). A line of a
      * closed period that was never there (an old statement imported late, a line from before 0.41) is not booked into it.
      */
@@ -520,26 +522,37 @@ class BankReconciliation
     }
 
     /**
-     * Books what is missing on "Unclear payments" for every line (Q29) – the open lines of the time before this was built,
-     * lines whose period was created later, a booking that failed. Safe to run again. Returns the number of bookings made.
+     * Books what is missing on "Unclear payments" for every line – the open lines of the time before this was built,
+     * lines whose period was created later, a booking that failed. Safe to run again. One step of the walk of the backfill
+     * (DocumentBookings::backfill()); without one, everything at once. Returns the number of bookings made.
      */
-    public function backfill(): int
+    public function backfill(?BackfillWalk $walk = null): int
     {
         $this->failures = [];
+        $walk ??= new BackfillWalk;
         $first = Period::query()->min('starts_on');
         if ($first === null || ! Accounting::used()) {
+            $walk->each(null, null, fn () => null); // nothing to book: the step is asked for all the same, so the steps keep their numbers
+
             return 0;
         }
         $made = 0;
         $type = (new OutgoingPayment)->getMorphClass();
         $booked = fn ($query) => $query->selectRaw('1')->from('journal_entries')->where('journal_entries.kind', self::UNCLEAR)
             ->where('journal_entries.source_type', $type)->whereColumn('journal_entries.source_id', 'outgoing_payments.id');
+        $lines = OutgoingPayment::query()->whereDate('booked_on', '>=', Carbon::parse((string) $first)->toDateString())
+            ->where(fn ($query) => $query->whereIn('status', OutgoingPayment::OPEN)->orWhereExists($booked));
+        if ($walk->counting) {
+            $walk->each($lines, null, fn () => null);
+
+            return 0;
+        }
         // What is on "Unclear payments" per line, read once: a line whose balance is what it should be is left alone (the
         // nightly run would otherwise lock and read every line ever imported). settle() decides again under the lock.
         $have = DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
             ->where('journal_entries.kind', self::UNCLEAR)->where('journal_entries.source_type', $type)
             ->where('journal_lines.account_id', Account::system('suspense')->id)->groupBy('journal_entries.source_id')
-            ->selectRaw('journal_entries.source_id AS line, SUM(journal_lines.debit_cents) AS debit, SUM(journal_lines.credit_cents) AS credit')->get()
+            ->selectRaw(Tables::sql('{journal_entries.source_id} AS line, SUM({journal_lines.debit_cents}) AS debit, SUM({journal_lines.credit_cents}) AS credit'))->get()
             ->mapWithKeys(fn ($row) => [(int) $row->line => (int) $row->debit - (int) $row->credit])->all();
         $periods = Period::query()->get(['starts_on', 'ends_on', 'status']);
         $wanted = function (OutgoingPayment $line) use ($have, $periods): int {
@@ -549,22 +562,25 @@ class BankReconciliation
 
             return $waits ? $line->amount_cents : 0;
         };
-        OutgoingPayment::query()->whereDate('booked_on', '>=', Carbon::parse((string) $first)->toDateString())
-            ->where(fn ($query) => $query->whereIn('status', OutgoingPayment::OPEN)->orWhereExists($booked))
-            ->lazyById(200)->each(function (OutgoingPayment $line) use (&$made, $have, $wanted) { // in the order of the ids only: lazyById pages by the id
-                if (($have[$line->id] ?? 0) === $wanted($line)) {
-                    return; // nothing missing
-                }
-                try {
-                    $made += DB::transaction(function () use ($line) {
-                        $this->lock($line);
+        $walk->each($lines, null, function (OutgoingPayment $line) use (&$made, $have, $wanted, $walk): void { // in the order of the ids
+            if (($have[$line->id] ?? 0) === $wanted($line)) {
+                return; // nothing missing
+            }
+            try {
+                $made += DB::transaction(function () use ($line) {
+                    $this->lock($line);
 
-                        return $this->settle($line) !== null ? 1 : 0;
-                    });
-                } catch (AccountingException $e) {
-                    $this->failures[] = self::text('default_text').' '.$line->booked_on->toDateString().' '.Money::format($line->amount_cents).': '.$e->getMessage();
+                    return $this->settle($line) !== null ? 1 : 0;
+                });
+            } catch (Throwable $e) {
+                $walk->unlessBusy($e); // in a block a locked database is no failure of the line: the next block books it
+                // Any error of one line is noted and the next line is booked: a line that cannot be booked never stops the run.
+                $this->failures[] = self::text('default_text').' '.$line->booked_on->toDateString().' '.Money::format($line->amount_cents).': '.DatabaseErrors::describe($e);
+                if (! $e instanceof AccountingException) {
+                    report($e);
                 }
-            });
+            }
+        });
 
         return $made;
     }
@@ -644,7 +660,7 @@ class BankReconciliation
 
     /**
      * Kasmin's own transfers named in a reference: the parts of the end-to-end ids of its SEPA transfers, A = expense
-     * claim (KASMIN-A12, or KASMIN-P3-12-13 for one transfer per person), S = supplier payment (KASMIN-S7-8). Read with
+     * claim (KASMIN-P3-12-13: claims 12 and 13 of person 3 in one transfer; KASMIN-A12 for one claim, in files of earlier versions), S = supplier payment (KASMIN-S7-8). Read with
      * the spaces of the statement and without them, because banks break long references into lines.
      *
      * @return list<string> e.g. ['A12', 'S7']
@@ -790,21 +806,19 @@ class BankReconciliation
     {
         DB::table('outgoing_payment_entries')->insert(array_map(fn (int $id) => ['outgoing_payment_id' => $line->id, 'journal_entry_id' => $id], $ids));
         $line->forceFill(['status' => 'matched', 'match' => $how, 'suggestion' => null, 'matched_by_id' => $by?->id, 'matched_at' => now()])->save();
-        $this->settle($line, $by); // what it paid is in the bookings now: off "Unclear payments" (Q29)
+        $this->settle($line, $by); // what it paid is in the bookings now: off "Unclear payments"
         Audit::record('bank_line.matched', $line, null, ['bookings' => $ids, 'how' => $how]);
     }
 
     /**
-     * Money that went to a person beyond what Kasmin booked (Q15): the difference between the line and the bookings that
-     * are part of it becomes an advance to the person, handed out on the day of the line from its bank account. The line
-     * then confirms the bookings and the advance together.
+     * More money was transferred than is booked (e.g. a claim paid twice by a typo): the bookings that are part of the line
+     * stay, and the difference goes on "Other receivables" – owed back until it comes back. The line then confirms both.
      *
      * @param  array<string, mixed>  $data
      * @return list<JournalEntry>
      */
     private function bookOverpaid(OutgoingPayment $line, Account $bank, array $data, ?Person $by): array
     {
-        $person = Person::query()->whereNull('anonymised_at')->find((int) ($data['person_id'] ?? 0)) ?? throw AccountingException::because('expense_person');
         $ids = array_values(array_unique(array_map(intval(...), (array) ($data['entry_ids'] ?? []))));
         $entries = JournalEntry::query()->with('lines')->whereIn('id', $ids)->get();
         if ($entries->count() !== count($ids)) {
@@ -814,19 +828,22 @@ class BankReconciliation
         if ($rest <= 0) {
             throw AccountingException::because('overpaid_none');
         }
-        $what = trim((string) ($data['text'] ?? '')) !== '' ? trim((string) $data['text']) : self::defaultText($line);
-        $advance = app(Advances::class)->handOut($person, $rest, $bank, self::bookingDay($line), ExpenseClaims::text('entry.overpaid', ['what' => $what]), $by);
-        $entry = JournalEntry::query()->where('kind', 'advance')->where('source_type', $advance->getMorphClass())->where('source_id', $advance->id)->firstOrFail();
 
-        return [...$entries->all(), $entry];
+        return [...$entries->all(), $this->typed($line, $bank, Account::system('other_receivables'), $rest, trim((string) ($data['text'] ?? '')), null, $by)];
     }
 
     /** @param  array<string, mixed>  $data */
     private function bookOnAccount(OutgoingPayment $line, Account $bank, array $data, ?Person $by): JournalEntry
     {
         $account = self::bookableAccounts($bank->id)->firstWhere('id', (int) ($data['account_id'] ?? 0)) ?? throw AccountingException::because('bank_account');
-        $text = trim((string) ($data['text'] ?? ''));
         $center = $account->isResult() && filled($data['cost_center_id'] ?? null) ? (int) $data['cost_center_id'] : null;
+
+        return $this->typed($line, $bank, $account, $line->amount_cents, trim((string) ($data['text'] ?? '')), $center, $by);
+    }
+
+    /** A typed booking made from a line: an amount of it on an account, from its bank account, on its day (bookingDay()). */
+    private function typed(OutgoingPayment $line, Account $bank, Account $account, int $cents, string $text, ?int $center, ?Person $by): JournalEntry
+    {
         $day = self::bookingDay($line);
         $text = $text !== '' ? $text : self::defaultText($line);
         if (! $day->isSameDay($line->booked_on)) {
@@ -836,8 +853,8 @@ class BankReconciliation
         }
 
         return $this->journal->post(['date' => $day, 'text' => $text, 'kind' => 'manual', 'created_by_id' => $by?->id], [
-            ['account' => $account, 'debit' => $line->amount_cents, 'cost_center' => $center],
-            ['account' => $bank, 'credit' => $line->amount_cents],
+            ['account' => $account, 'debit' => $cents, 'cost_center' => $center],
+            ['account' => $bank, 'credit' => $cents],
         ]);
     }
 
@@ -845,7 +862,7 @@ class BankReconciliation
     private function bookSupplierPayment(OutgoingPayment $line, Account $bank, int $invoiceId, ?Person $by): array
     {
         $invoice = SupplierInvoice::query()->find($invoiceId) ?? throw AccountingException::because('bank_choose_supplier_invoice');
-        $payment = $this->suppliers->pay([$invoice], $bank, self::bookingDay($line), false, false, $by, $line->amount_cents)['payments'][0];
+        $payment = $this->suppliers->pay([$invoice], $bank, self::bookingDay($line), false, $by, $line->amount_cents)['payments'][0];
 
         return [$this->suppliers->bookedPayment($payment) ?? throw AccountingException::because('bank_no_bookings')];
     }
@@ -865,7 +882,7 @@ class BankReconciliation
         if ($sum !== $line->amount_cents) {
             throw AccountingException::because('bank_amount', ['sum' => Money::format($sum), 'amount' => Money::format($line->amount_cents)]);
         }
-        $this->claims->pay($claims, $bank, self::bookingDay($line), false, $by, sepa: false);
+        $this->claims->pay($claims, $bank, self::bookingDay($line), $by, sepa: false);
 
         return array_values(JournalEntry::query()->with('lines')->where('kind', 'expense_payout')->where('source_type', (new ExpenseClaim)->getMorphClass())->whereIn('source_id', $ids)
             ->whereNull('reverses_id')->whereDoesntHave('reversal')->orderBy('id')->get()->all());
@@ -897,7 +914,7 @@ class BankReconciliation
 
     /**
      * The day a booking made from a line gets: the day of the line – today when its period is closed (e.g. a line that waited
-     * on "Unclear payments" over the closing of its year, Q29), as when it is booked back from there. A day without a period
+     * on "Unclear payments" over the closing of its year), as when it is booked back from there. A day without a period
      * stays and is refused like every booking.
      */
     private static function bookingDay(OutgoingPayment $line): Carbon
@@ -922,26 +939,23 @@ class BankReconciliation
      */
     private function payees(Collection $entries): array
     {
-        $types = ['claim' => (new ExpenseClaim)->getMorphClass(), 'payment' => (new SupplierPayment)->getMorphClass(), 'refund' => (new Refund)->getMorphClass(), 'advance' => (new Advance)->getMorphClass()];
+        $types = ['claim' => (new ExpenseClaim)->getMorphClass(), 'payment' => (new SupplierPayment)->getMorphClass(), 'refund' => (new Refund)->getMorphClass()];
         $ids = fn (string $type) => $entries->where('source_type', $type)->pluck('source_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
         $claims = ExpenseClaim::query()->with('person')->whereIn('id', $ids($types['claim']))->get()->keyBy('id');
         $payments = SupplierPayment::query()->with('invoice.supplier')->whereIn('id', $ids($types['payment']))->get()->keyBy('id');
         $refunds = Refund::query()->whereIn('id', $ids($types['refund']))->get()->keyBy('id');
-        $advances = Advance::query()->with('person')->whereIn('id', $ids($types['advance']))->get()->keyBy('id');
         $payees = [];
         foreach ($entries as $entry) {
             $id = (int) $entry->source_id;
             $claim = $entry->source_type === $types['claim'] ? $claims->get($id) : null;
             $payment = $entry->source_type === $types['payment'] ? $payments->get($id) : null;
             $refund = $entry->source_type === $types['refund'] ? $refunds->get($id) : null;
-            $advance = $entry->source_type === $types['advance'] ? $advances->get($id) : null;
             $payees[$entry->id] = match (true) {
                 $claim !== null => ['iban' => $claim->iban ?? $claim->person->payout_iban, 'tokens' => ['A'.$id], 'numbers' => [],
                     'names' => array_values(array_filter([$claim->person->fullName(), (string) $claim->account_holder]))],
                 $payment !== null => ['iban' => $payment->iban ?? $payment->invoice->supplier->iban, 'tokens' => ['S'.$id], 'numbers' => [$payment->invoice->number],
                     'names' => [$payment->invoice->supplier->name]],
                 $refund !== null => ['iban' => $refund->iban, 'tokens' => [], 'numbers' => [], 'names' => array_filter([(string) $refund->payer_name])],
-                $advance !== null => ['iban' => $advance->person->payout_iban, 'tokens' => [], 'numbers' => [], 'names' => [$advance->person->fullName()]],
                 default => ['iban' => null, 'tokens' => [], 'numbers' => [], 'names' => []],
             };
         }

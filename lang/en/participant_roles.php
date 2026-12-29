@@ -1,12 +1,10 @@
 <?php
 
-// Own participant roles of an event (V4)
+// Own participant roles of an event
 return [
-    'roles_hint' => 'Roles with a free name, each with its kind, own price, places and age limits. The templates child, junior counsellor, team and guest fill in the fields as before.',
-    'template' => 'Template', 'template_hint' => 'Fills in name, kind, who registers and "counts as sibling" like the roles of earlier versions; everything can be changed.',
-    'kind' => 'Kind of role', 'kinds' => ['participant' => 'Participant', 'care' => 'Care', 'team' => 'Team'],
-    'kind_hint' => 'Care and team belong to the team of the event: access to it with "own events only", flat rates, spread first in divisions. Divisions into groups take participants and care, rooms and duties only participants.',
+    'roles_hint' => 'Who can take part: per role a free name, a price, places and age limits of its own. Without a role nobody registers, e.g. for a general assembly.',
+    'kind' => 'Kind of role', 'kinds' => ['participant' => 'Participant', 'team' => 'Team'],
+    'kind_hint' => 'Team: belongs to the team of the event, e.g. leaders, kitchen or stage crew. Who is in the team may open the event with a role for "own events only" and is spread first in divisions.',
     'name_taken' => 'Another role of this event has this name already.',
-    'in_use' => 'The role ":role" has registrations and cannot be removed.',
-    'all_roles' => 'All roles', 'participants' => 'All roles of the kind participant',
+    'participants' => 'All roles of the kind participant',
 ];

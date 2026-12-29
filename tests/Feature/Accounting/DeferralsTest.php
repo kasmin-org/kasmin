@@ -34,21 +34,21 @@ use App\Support\Install\Defaults;
 use App\Support\Reports\Statistics;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
  * Deposits for later events (0.33, variant C): income and expenses of an event in a later period wait on "Prepaid
  * expenses" / "Deferred income" and are moved into the period of the event when it starts. The first test is the worked
- * example of the documentation (docs/admin/accounting.md, "Deposits for later events").
+ * example of the documentation (docs/accounting/advanced.md, "Deposits for later events").
  */
 class DeferralsTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private CostCenter $center;
 
@@ -65,12 +65,11 @@ class DeferralsTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Settings::set('use_cost_centers', '1');
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->center = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        Period::query()->each(fn (Period $p) => $p->costCenters()->syncWithoutDetaching([$this->center->id]));
         $series = EventSeries::query()->create(['name' => 'Summer camps', 'cost_center_id' => $this->center->id]);
         $this->camp = Event::query()->create(['title' => 'Summer camp 2029', 'starts_at' => '2029-07-22 10:00', 'ends_at' => '2029-07-29 16:00', 'event_series_id' => $series->id, 'status' => 'draft']);
         $this->lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
@@ -144,7 +143,7 @@ class DeferralsTest extends TestCase
         $pack = app(ReportPack::class)->build($y2027->refresh());
         $this->assertSame(['cash' => 0, 'assets' => 0, 'journal' => 0], $pack['checks']);
         $cash = collect($pack['tables']['cash']->rows)->mapWithKeys(fn (array $r) => [trim((string) $r[0]) => $r[1] ?? null])->all();
-        // Q37 (0.42): on a cash basis the deposit is expenditure of 2027 on its real account – not another payment.
+        // On a cash basis the deposit is expenditure of 2027 on its real account – not another payment.
         $this->assertSame([Money::format(100000), Money::format(100000)], [$cash['Total expenditure'], $cash['Accommodation']], 'expenditure of the year of the payment');
         $this->assertArrayNotHasKey('Payables to suppliers', $cash);
 
@@ -334,7 +333,7 @@ class DeferralsTest extends TestCase
     }
 
     /**
-     * Q37 (0.42), the example of the documentation: in the income and expenditure account a deposit is expenditure or income
+     * The example of the documentation: in the income and expenditure account a deposit is expenditure or income
      * of the year the money moves, on the account it goes into the result on; the balance sheet, the statement of assets and
      * the statistics of the event keep the deferral, and the move into the year of the event is no movement of money.
      */
@@ -391,32 +390,21 @@ class DeferralsTest extends TestCase
         $this->assertSame([100000, -40000], [$this->expense('Accommodation', '2029'), $this->expense('Income from events', '2029')], 'the income statement of 2029 has them');
         $this->assertSame(['Accommodation' => 100000, 'Food' => 20000], app(Statistics::class)->costs($this->camp)['costs_by_account']);
         $this->assertSame((int) JournalLine::query()->sum('debit_cents'), (int) JournalLine::query()->sum('credit_cents'), 'debit = credit');
-
-        // A period closed before the update to 0.42 keeps the view it was presented with: the migration marks it, its report
-        // shows the deposits under other receipts and payments; open periods and later ones use the new view.
-        Schema::table('periods', fn (Blueprint $table) => $table->dropColumn('deposits_cash_basis'));
-        (require database_path('migrations/2027_08_30_100100_add_deposits_cash_basis_to_periods.php'))->up();
-        $this->assertSame(['2027' => false, '2028' => true, '2029' => true], Period::query()->oldest('starts_on')->pluck('deposits_cash_basis', 'name')->map(fn ($v) => (bool) $v)->all());
-        $old = $rows($y2027);
-        $this->assertSame([0, 0, -100000, -20000, 0], [$old['Total expenditure'], $old['Total income'], $old['Payables to suppliers'], $old['Prepaid expenses'], $old['Check (must be 0)']]);
-        $this->assertArrayNotHasKey('Accommodation', $old);
-        $this->assertSame([0, 0], [$rows(Period::query()->where('name', '2029')->firstOrFail())['Total expenditure'], $rows(Period::query()->where('name', '2029')->firstOrFail())['Check (must be 0)']]);
-        $this->assertSame(true, Period::query()->create(['name' => '2030', 'starts_on' => '2030-01-01', 'ends_on' => '2030-12-31'])->refresh()->deposits_cash_basis, 'a new period uses the new view');
     }
 
     public function test_the_page_rest_and_mcp(): void
     {
         $this->deposit();
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $this->get('/admin/accounting/deposits')->assertOk()->assertSee('Summer camp 2029')->assertSee('when its period is created');
         // The statistics name the deposit, but do not count it yet.
         $costs = app(Statistics::class)->costs($this->camp);
         $this->assertSame([0, 100000], [$costs['costs'], $costs['deferred']]);
         $this->get('/admin/reports')->assertOk()->assertSee('paid in advance for the event are deferred');
-        Livewire::test(DeferralsPage::class)->callAction('hold', arguments: ['event' => $this->camp->id]);
+        Livewire::test(DeferralsPage::class)->callAction('hold', arguments: ['event' => $this->camp->id, 'held' => true]);
         $this->assertTrue($this->camp->refresh()->deferrals_held);
-        Livewire::test(DeferralsPage::class)->callAction('hold', arguments: ['event' => $this->camp->id]);
+        Livewire::test(DeferralsPage::class)->callAction('hold', arguments: ['event' => $this->camp->id, 'held' => false]);
         $this->assertFalse($this->camp->refresh()->deferrals_held);
         // The button does what it said when the page was shown: "Hold" on a page shown before somebody else held it holds.
         $page = Livewire::test(DeferralsPage::class)->assertSee('Hold');

@@ -5,12 +5,11 @@ namespace App\Support\Auth;
 use App\Models\Person;
 use App\Models\RememberedDevice;
 use App\Support\Audit\AuditRetention;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * How long a full portal login is remembered (02b): 30 days from the last use of the device, not Laravel's 400 days.
+ * How long a full portal login is remembered: 30 days from the last use of the device, not Laravel's 400 days.
  *
  *   day 0   login with link or code  → device remembered until day 30
  *   day 12  portal opened            → renewed: until day 42 (new secret in the cookie)
@@ -23,7 +22,7 @@ use Symfony\Component\HttpFoundation\Request;
  * accepted for two more minutes, for requests that were already on their way. Because of the daily step, a device stays
  * logged in between 29 and 30 days after its last use.
  *
- * Never remembered, as before: administrative people (every login of theirs is reported, LG02) and limited logins with a
+ * Never remembered, as before: administrative people (every login of theirs is reported) and limited logins with a
  * link from a mail (LoginController).
  */
 final class RememberedDevices
@@ -35,14 +34,6 @@ final class RememberedDevices
 
     /** The secret before a renewal still counts this long. */
     public const int GRACE_SECONDS = 120;
-
-    private static bool $available = false;
-
-    /** The table exists (it is added by an upgrade; until then nobody new is remembered). */
-    public static function available(): bool
-    {
-        return self::$available = self::$available || Schema::hasTable('remembered_devices');
-    }
 
     /**
      * Remembers the device of the request for the person; returns the device and the value for the cookie.
@@ -120,18 +111,12 @@ final class RememberedDevices
     /** Ends one remembered device. */
     public static function forget(int $id): void
     {
-        if (self::available()) {
-            RememberedDevice::query()->whereKey($id)->delete();
-        }
+        RememberedDevice::query()->whereKey($id)->delete();
     }
 
     /** Ends all remembered devices of the person, except one (the current device). Returns how many were ended. */
     public static function forgetAll(Person $person, ?int $except = null): int
     {
-        if (! self::available()) {
-            return 0;
-        }
-
         return RememberedDevice::query()->where('person_id', $person->id)->when($except !== null, fn ($q) => $q->whereKeyNot($except))->delete();
     }
 
@@ -142,10 +127,6 @@ final class RememberedDevices
      */
     public static function of(Person $person): array
     {
-        if (! self::available()) {
-            return [];
-        }
-
         return array_values(RememberedDevice::query()->where('person_id', $person->id)->where('expires_at', '>', now())
             ->latest('last_used_at')->orderByDesc('id')->get()->all());
     }

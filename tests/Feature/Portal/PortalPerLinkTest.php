@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * What the portal shows depends on the links of the person (V17): everybody who may log in sees the own data, the copy of
+ * What the portal shows depends on the links of the person: everybody who may log in sees the own data, the copy of
  * the data, the deletion request and – with the newsletter on – the newsletter switch; members also their membership;
  * legal guardians their children.
  */

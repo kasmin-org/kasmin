@@ -2,23 +2,19 @@
 
 namespace App\Support\System;
 
+use App\Support\Install\Requirements;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
  * The version of the database server (0.46.2). Kasmin supports MariaDB from 10.11 and MySQL from 8.4 – the oldest
  * versions that still receive security updates and that the CI tests. Older servers behave differently in ways that
- * break data (MariaDB before 10.10 gives TIMESTAMP columns an ON UPDATE nobody asked for, see
- * 2027_11_30_000100_repair_timestamps_without_on_update). A new installation refuses them; an existing one gets a
+ * break data (MariaDB before 10.10 gives TIMESTAMP columns an ON UPDATE nobody asked for). A new installation refuses them; an existing one gets a
  * warning in the system status, and the self-update installs no newer version there (tooOldMessage() says why and who
  * can solve it). SQLite (tests, small set-ups) is not checked.
  */
 class DatabaseServer
 {
-    public const MIN_MARIADB = '10.11';
-
-    public const MIN_MYSQL = '8.4';
-
     /**
      * Kind and version of the connected server, or null on SQLite or when the database cannot be reached.
      *
@@ -46,17 +42,16 @@ class DatabaseServer
      */
     public static function parse(string $version): array
     {
-        if (preg_match('/(?:^|-)(\d+\.\d+\.\d+)-MariaDB/i', $version, $m) === 1 || (stripos($version, 'mariadb') !== false && preg_match('/(\d+\.\d+\.\d+)/', $version, $m) === 1)) {
-            return ['kind' => 'MariaDB', 'version' => $m[1]];
-        }
-        preg_match('/(\d+\.\d+(?:\.\d+)?)/', $version, $m);
+        // The same reading as the set-up script (ks_database_version()) – one implementation.
+        SetupFunctions::load();
+        [$kind, $number] = \ks_database_version($version);
 
-        return ['kind' => 'MySQL', 'version' => $m[1] ?? $version];
+        return ['kind' => $kind, 'version' => $number === '0' ? $version : $number];
     }
 
     public static function minimum(string $kind): string
     {
-        return $kind === 'MariaDB' ? self::MIN_MARIADB : self::MIN_MYSQL;
+        return Requirements::spec()['database'][$kind === 'MariaDB' ? 'mariadb' : 'mysql']; // Requirements.json
     }
 
     /** @param  array{kind: string, version: string}  $server */
@@ -74,8 +69,8 @@ class DatabaseServer
     }
 
     /**
-     * Why a server is too old, as a message an administrator can forward to the hoster or show as a screenshot (0.47.1,
-     * review 0.46.2 / 6A): the server and its version, the minimum, why (no security updates; MariaDB before 10.10 also the
+     * Why a server is too old, as a message an administrator can forward to the hoster or show as a screenshot (0.47.1):
+     * the server and its version, the minimum, why (no security updates; MariaDB before 10.10 also the
      * known error with time stamps), and that only the hoster can solve it. The same text on the update page, in the
      * mail of a failed automatic update and in the system status. $minimums: what the version to install needs, if it says
      * so (requirements.json: mariadb, mysql); otherwise what this version needs.
@@ -85,8 +80,8 @@ class DatabaseServer
      */
     public static function tooOldMessage(array $server, array $minimums = [], ?string $locale = null): string
     {
-        $mariadb = $minimums['mariadb'] ?? self::MIN_MARIADB;
-        $mysql = $minimums['mysql'] ?? self::MIN_MYSQL;
+        $mariadb = $minimums['mariadb'] ?? self::minimum('MariaDB');
+        $mysql = $minimums['mysql'] ?? self::minimum('MySQL');
         $values = ['server' => $server['kind'].' '.$server['version'], 'product' => $server['kind'], 'branch' => implode('.', array_slice(explode('.', $server['version']), 0, 2)),
             'mariadb' => $mariadb, 'mysql' => $mysql];
         $parts = [__('system.database_version.too_old', $values, $locale), __('system.database_version.why_security', $values, $locale)];
@@ -104,6 +99,6 @@ class DatabaseServer
     {
         $server = $this->detect();
 
-        return $server === null ? null : (string) __('install.database_version', ['server' => $server['kind'].' '.$server['version'], 'mariadb' => self::MIN_MARIADB, 'mysql' => self::MIN_MYSQL]);
+        return $server === null ? null : (string) __('install.database_version', ['server' => $server['kind'].' '.$server['version'], 'mariadb' => self::minimum('MariaDB'), 'mysql' => self::minimum('MySQL')]);
     }
 }

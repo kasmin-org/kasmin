@@ -19,7 +19,7 @@ class RegistrationsTest extends TestCase
         $event = Event::query()->create($attributes + [
             'title' => 'Summer camp', 'starts_at' => now()->addMonths(6), 'ends_at' => now()->addMonths(6)->addWeek(), 'status' => 'open',
         ]);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => $capacity, 'reserve_places' => $reserve, 'min_age' => 8, 'max_age' => 13]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => $capacity, 'reserve_places' => $reserve, 'min_age' => 8, 'max_age' => 13]);
 
         return $event;
     }
@@ -99,11 +99,5 @@ class RegistrationsTest extends TestCase
         $this->registrations()->register($event, $child);
         $this->expectException(RegistrationException::class);
         $this->registrations()->register($event, $child);
-    }
-
-    public function test_non_binding_events_create_requests(): void
-    {
-        $event = $this->event(attributes: ['registration_binding' => false]);
-        $this->assertSame('requested', $this->registrations()->register($event, $this->child())->status);
     }
 }

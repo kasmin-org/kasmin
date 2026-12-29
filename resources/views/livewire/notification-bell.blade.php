@@ -1,5 +1,5 @@
 <div x-data="{ open: false }" class="relative" @if ($polling) wire:poll.{{ $seconds }}s @endif @keydown.escape.window="open = false">
-    <button type="button" class="relative flex items-center justify-center rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5"
+    <button type="button" class="relative flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5"
             aria-label="{{ trans_choice('letters.bell.label', $unread, ['count' => $unread]) }}" :aria-expanded="open"
             x-on:click="open = ! open; if (open && {{ $unread }} > 0) { $wire.markRead() }">
         <x-filament::icon icon="heroicon-o-bell" class="h-6 w-6" />

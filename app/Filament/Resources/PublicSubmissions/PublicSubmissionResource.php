@@ -4,6 +4,7 @@ namespace App\Filament\Resources\PublicSubmissions;
 
 use App\Filament\Resources\PublicSubmissions\Pages\ListPublicSubmissions;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\InArea;
 use App\Models\FormField;
 use App\Models\Person;
@@ -12,6 +13,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Events\PublicForms;
 use App\Support\Forms\FormValue;
 use App\Support\Lists\EventLists;
+use App\Support\RequestMemo;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -26,7 +28,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Sent public forms: decide about applications (PA04a). Unconfirmed ones are not shown.
+ * Sent public forms: decide about applications. Unconfirmed ones are not shown.
  */
 class PublicSubmissionResource extends Resource
 {
@@ -54,9 +56,15 @@ class PublicSubmissionResource extends Resource
         return __('public.submissions');
     }
 
+    /** What the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('submissions', static::getNavigationBadge());
+    }
+
     public static function getNavigationBadge(): ?string
     {
-        $open = PublicSubmission::query()->where('status', 'pending')->count();
+        $open = RequestMemo::count('badge|'.self::class, fn (): int => PublicSubmission::query()->where('status', 'pending')->count());
 
         return $open > 0 ? (string) $open : null;
     }
@@ -106,18 +114,18 @@ class PublicSubmissionResource extends Resource
         foreach (['first_name' => __('admin.person.first_name'), 'last_name' => __('admin.person.last_name'), 'email' => __('lists.email'), 'birth_date' => __('admin.person.birth_date'), 'phone' => __('lists.phone')] as $key => $label) {
             $entries[] = TextEntry::make($key)->label($label)->state($data[$key] ?? null)->placeholder('–');
         }
-        // The address (V9).
+        // The address.
         $address = trim(implode("\n", array_filter([(string) ($data['street'] ?? ''), trim(($data['postal_code'] ?? '').' '.($data['city'] ?? '')), (string) ($data['country'] ?? '')])));
         if ($address !== '') {
             $entries[] = TextEntry::make('address')->label(__('admin.person.address'))->state($address)->extraAttributes(['style' => 'white-space: pre-line']);
         }
         $person = auth()->user();
-        $safety = $person instanceof Person && EventLists::mayViewSafety($person);
+        $health = $person instanceof Person && EventLists::mayViewHealth($person);
         $form = $record->publicForm !== null ? app(PublicForms::class)->questions($record->publicForm) : null;
         foreach ($form->fields ?? [] as $field) {
             /** @var FormField $field */
-            // A question that is a custom field shows its answer only to who may see the field (V8).
-            if ((! $field->isConfidential() || $safety) && EventLists::visibleQuestion($field, $record->publicForm?->event_id)) {
+            // A question that is a custom field shows its answer only to who may see the field.
+            if ((! $field->isConfidential() || $health) && EventLists::visibleQuestion($field, $record->publicForm?->event_id)) {
                 $entries[] = TextEntry::make('v_'.$field->key)->label($field->labelText())->state(FormValue::text($field, $data['values'][$field->key] ?? null))->placeholder('–');
             }
         }

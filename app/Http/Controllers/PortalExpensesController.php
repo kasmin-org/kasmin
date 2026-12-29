@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Advance;
-use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\ExpenseClaim;
 use App\Models\Person;
@@ -13,9 +11,11 @@ use App\Support\Accounting\ExpenseClaims;
 use App\Support\Auth\PortalPerson;
 use App\Support\Files\StoredFiles;
 use App\Support\Finance\Iban;
+use App\Support\Input\DateText;
 use App\Support\LocalTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -23,21 +23,19 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Expense claims in the portal (E1d.3): team members submit their receipts (photo or PDF from the phone), see the
- * status of their own claims and advances and keep the IBAN for refunds. Nobody sees the claims of others, and not
- * in the preview of somebody else's portal either. Flat rates are not chosen here: the administration assigns them at
- * the event (R39), and the claims appear in the list.
+ * Expense claims in the portal: team members submit their receipts (photo or PDF from the phone), see the
+ * status of their own claims and keep the IBAN for refunds. Nobody sees the claims of others, and not
+ * in the preview of somebody else's portal either.
  */
 class PortalExpensesController extends Controller
 {
     public function __construct(private readonly ExpenseClaims $claims) {}
 
-    /** Team members (an active role) and everybody who already has claims or advances. */
+    /** Team members (an active role) and everybody who already has claims. */
     public static function mayUse(Person $person): bool
     {
-        // Expense claims belong to the accounting: without it the portal has no page for them (0.33).
-        return Accounting::used() && ($person->activeRoleKeys() !== [] || ExpenseClaim::query()->where('person_id', $person->id)->exists()
-            || Advance::query()->where('person_id', $person->id)->exists());
+        // Expense claims belong to the accounting: without it, or without "use expense claims", the portal has no page for them.
+        return Accounting::expenses() && ($person->activeRoleKeys() !== [] || ExpenseClaim::query()->where('person_id', $person->id)->exists());
     }
 
     public function index(Request $request): View
@@ -48,37 +46,33 @@ class PortalExpensesController extends Controller
             'person' => $person,
             'iban' => Iban::mask($person->payout_iban),
             'claims' => ExpenseClaim::query()->where('person_id', $person->id)->with('event')->latest('date')->latest('id')->limit(100)->get(),
-            'advances' => Advance::query()->where('person_id', $person->id)->latest('paid_on')->limit(20)->get(),
-            'openAdvances' => Advance::query()->where('person_id', $person->id)->whereNull('settled_on')->oldest('paid_on')->get(),
-            'accounts' => ExpenseClaims::expenseAccounts(),
-            'defaultAccount' => ExpenseClaims::defaultAccount()?->id,
             'events' => self::events(),
-            'costCenters' => Accounting::costCenters() ? CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id') : collect(),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $person = $this->person($request);
+        DateText::merge($request, ['date' => false]);
         $data = $request->validate([
-            'date' => ['required', 'date', 'before_or_equal:'.LocalTime::today()->toDateString()],
+            'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.LocalTime::today()->toDateString()],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:100000'],
             'purpose' => ['required', 'string', 'max:250'],
-            'account_id' => ['nullable', 'integer'],
             'event_id' => ['nullable', 'integer', Rule::in(self::events()->keys()->all())],
-            'cost_center_id' => ['nullable', 'integer'],
-            'advance_id' => ['nullable', 'integer'],
             'waived' => ['nullable', 'boolean'],
-            'receipt' => ['required', 'file', 'max:'.ExpenseClaims::RECEIPT_MAX_KB, 'mimetypes:'.implode(',', ExpenseClaims::RECEIPT_TYPES)],
+            'no_receipt' => ['nullable', 'boolean'],
+            'receipt' => [Rule::requiredIf(! $request->boolean('no_receipt')), 'nullable', 'file', 'max:'.ExpenseClaims::RECEIPT_MAX_KB, 'mimetypes:'.implode(',', ExpenseClaims::RECEIPT_TYPES)],
         ], ['receipt.required' => __('accounting.expenses.portal.receipt_needed')]);
         /** @var Person $user */
         $user = $request->user();
+        $receipt = $request->file('receipt');
         try {
             $this->claims->submit($person, [
-                'date' => (string) $data['date'], 'amount_cents' => (int) round(((float) $data['amount']) * 100), 'purpose' => $data['purpose'],
-                'account_id' => $data['account_id'] ?? null,
-                'event_id' => $data['event_id'] ?? null, 'cost_center_id' => $data['cost_center_id'] ?? null, 'advance_id' => $data['advance_id'] ?? null,
-                'waived' => (bool) ($data['waived'] ?? false), 'receipt' => $request->file('receipt'),
+                'date' => (string) $data['date'], 'amount_cents' => (int) round(((float) $data['amount']) * 100), 'purpose' => is_string($data['purpose']) ? $data['purpose'] : '',
+                // The account and the cost centre are the treasurer's choice at the approval; until then the default account and
+                // the cost centre of the event count.
+                'event_id' => is_numeric($data['event_id'] ?? null) ? (int) $data['event_id'] : null,
+                'waived' => (bool) ($data['waived'] ?? false), 'receipt' => $receipt instanceof UploadedFile ? $receipt : null,
             ], $user);
         } catch (AccountingException $e) {
             return back()->withInput()->withErrors(['claim' => $e->getMessage()]);

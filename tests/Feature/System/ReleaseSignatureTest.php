@@ -15,7 +15,7 @@ use Tests\Support\Minisign;
 use Tests\TestCase;
 
 /**
- * Package 10: the minisign signatures of the release packages (ReleaseSignature), with key pairs made in the test.
+ * The minisign signatures of the release packages (ReleaseSignature), with key pairs made in the test.
  */
 class ReleaseSignatureTest extends TestCase
 {
@@ -114,6 +114,8 @@ class ReleaseSignatureTest extends TestCase
 
     public function test_the_keys_come_from_the_configuration_and_a_wrong_key_id_is_refused(): void
     {
+        $this->assertTrue(ReleaseSignature::required(), 'the public key of the project is part of the code');
+        config(['kasmin.release_keys' => []]);
         $this->assertFalse(ReleaseSignature::required());
         $this->assertSame('info', ReleaseSignature::status()['status']);
         $key = Minisign::keyPair();
@@ -167,7 +169,8 @@ class ReleaseSignatureTest extends TestCase
     {
         $key = Minisign::keyPair();
         $file = $this->package();
-        // Review after 0.63: without a key nothing is verified – code 1, so that a script never takes it for a valid signature.
+        config(['kasmin.release_keys' => []]);
+        // Without a key nothing is verified – code 1, so that a script never takes it for a valid signature.
         $this->assertSame(1, Artisan::call('kasmin:release:verify', ['package' => $file]), 'no key yet: nothing verified');
         $this->assertStringContainsString('the package was not verified', Artisan::output());
         config(['kasmin.release_keys' => [$key['id'] => $key['public']]]);
@@ -182,7 +185,7 @@ class ReleaseSignatureTest extends TestCase
     }
 
     /**
-     * Review of package 10: the secret key is only in a job that runs no dependency of Kasmin. Composer, npm, Vite and
+     * The secret key is only in a job that runs no dependency of Kasmin. Composer, npm, Vite and
      * artisan run third-party code; in the same job they could read the key (e.g. through $GITHUB_ENV for a later step).
      */
     public function test_the_release_workflow_signs_in_a_job_without_dependencies(): void
@@ -214,7 +217,7 @@ class ReleaseSignatureTest extends TestCase
             }
         }
         $this->assertCount(1, $signing);
-        // 97B: the job with the key runs only for a stable tag, decided by the ref of the run; everything else is published by a
+        // The job with the key runs only for a stable tag, decided by the ref of the run; everything else is published by a
         // job without the environment, which writes releases but runs no dependency and publishes no signature.
         $jobs = $arr($workflow['jobs'] ?? null);
         $this->assertSame("startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')", $arr($jobs['publish'] ?? null)['if'] ?? null);
@@ -240,22 +243,27 @@ class ReleaseSignatureTest extends TestCase
         file_put_contents($this->dir.'/kasmin-v1.2.0.zip', 'the package');
         $this->assertFalse($verify('v1.2.0')->isSuccessful(), 'no signature');
         file_put_contents($this->dir.'/kasmin-v1.2.0.zip.minisig', Minisign::sign($key, 'the package', 'timestamp:1 file:kasmin-v1.2.0.zip tag:v1.2.0'));
-        // 101B: the set-up script of the release is verified as well, by its own name.
+        // The set-up script of the release is verified as well, by its own name.
         file_put_contents($this->dir.'/kasmin-setup.php', 'the script');
         $this->assertFalse($verify('v1.2.0')->isSuccessful(), 'the set-up script without a signature');
         file_put_contents($this->dir.'/kasmin-setup.php.minisig', Minisign::sign($key, 'the script', 'timestamp:1 file:kasmin-v1.2.0.zip tag:v1.2.0'));
         $this->assertFalse($verify('v1.2.0')->isSuccessful(), 'the signature of the set-up script names another file');
         file_put_contents($this->dir.'/kasmin-setup.php.minisig', Minisign::sign($key, 'the script', 'timestamp:1 file:kasmin-setup.php tag:v1.2.0'));
+        // Requirements.json of the release is signed and verified as well.
+        file_put_contents($this->dir.'/requirements.json', '{"version": "1.2.0"}');
+        $this->assertFalse($verify('v1.2.0')->isSuccessful(), 'requirements.json without a signature');
+        file_put_contents($this->dir.'/requirements.json.minisig', Minisign::sign($key, '{"version": "1.2.0"}', 'timestamp:1 file:requirements.json tag:v1.2.0'));
         $ok = $verify('v1.2.0');
         $this->assertTrue($ok->isSuccessful(), $ok->getErrorOutput().$ok->getOutput());
         $this->assertStringContainsString('kasmin-v1.2.0.zip: signature valid (key '.$key['id'].')', $ok->getOutput());
         $this->assertStringContainsString('kasmin-setup.php: signature valid (key '.$key['id'].')', $ok->getOutput());
+        $this->assertStringContainsString('requirements.json: signature valid (key '.$key['id'].')', $ok->getOutput());
         file_put_contents($this->dir.'/kasmin-v1.2.0.zip.minisig', Minisign::sign(Minisign::keyPair(), 'the package', 'file:kasmin-v1.2.0.zip'));
         $this->assertFalse($verify('v1.2.0')->isSuccessful(), 'another key');
     }
 
     /**
-     * Review after 0.63: the job publish (environment release, contents: write) pastes no expression into a script, checks the
+     * The job publish (environment release, contents: write) pastes no expression into a script, checks the
      * names the job package (third-party code, no secret) hands over against the ref of the run, and publishes only the files
      * of a release.
      */
@@ -282,7 +290,7 @@ class ReleaseSignatureTest extends TestCase
         $pre = ['GITHUB_REF' => 'refs/tags/v1.3.0-rc.1', 'GITHUB_REF_NAME' => 'v1.3.0-rc.1', 'TAG' => 'v1.3.0-rc.1', 'PKG_VERSION' => '1.3.0-rc.1', 'PRERELEASE' => 'true'];
         $develop = ['GITHUB_REF' => 'refs/heads/develop', 'GITHUB_REF_NAME' => 'develop', 'TAG' => 'dev-develop', 'PKG_VERSION' => '1.2.0+develop.abc1234', 'PRERELEASE' => 'true'];
 
-        // 97B: the job with the key takes only a stable release.
+        // The job with the key takes only a stable release.
         $run = $checkOf('publish');
         $this->assertTrue($run($tag), 'a release tag');
         $this->assertFalse($run($pre), 'a pre-release is not signed');
@@ -297,7 +305,7 @@ class ReleaseSignatureTest extends TestCase
         // The job without the key takes the others.
         $unsigned = $checkOf('publish-unsigned');
         $this->assertTrue($unsigned($pre), 'a pre-release');
-        $this->assertTrue($unsigned($develop), 'the development release');
+        $this->assertFalse($unsigned($develop), 'no development release of develop any more (test review, December 2026)');
         $this->assertFalse($unsigned($tag), 'a stable release is never published unsigned');
         $this->assertFalse($unsigned(['TAG' => 'v1.2.0'] + $pre), 'the name of a stable release');
         $this->assertFalse($unsigned(['GITHUB_REF' => 'refs/heads/feature', 'GITHUB_REF_NAME' => 'feature', 'TAG' => 'dev-feature'] + $develop), 'another branch');
@@ -312,21 +320,24 @@ class ReleaseSignatureTest extends TestCase
         };
         $this->assertStringNotContainsString('/tmp/pkg/*', $publishRun('publish'), 'only the files of a release are published');
         $this->assertStringContainsString('"kasmin-${TAG}.zip" "kasmin-${TAG}.zip.sha256" "kasmin-${TAG}.zip.minisig"', $publishRun('publish'));
-        $this->assertStringContainsString('kasmin-setup.php kasmin-setup.php.minisig', $publishRun('publish'), '101B: the set-up script with its signature');
+        $this->assertStringContainsString('kasmin-setup.php kasmin-setup.php.minisig requirements.json requirements.json.minisig', $publishRun('publish'), '101B: the set-up script with its signature; N2: requirements.json as well');
         $this->assertStringNotContainsString('minisig', $publishRun('publish-unsigned'));
         $this->assertStringNotContainsString('/tmp/pkg/*', $publishRun('publish-unsigned'));
-        // 101B: the set-up script comes from the checkout of the tag, never from the artifact of the job package.
+        // The set-up script comes from the checkout of the tag, never from the artifact of the job package (built with
+        // the requirements and texts of the tag, plain PHP of the repository; requirements.json made from the checkout as well).
         $sign = collect($stepsOf('publish'))->first(fn ($step) => is_array($step) && ($step['name'] ?? null) === 'Sign the package');
         $signRun = is_array($sign) && is_string($sign['run'] ?? null) ? $sign['run'] : '';
-        $this->assertStringContainsString('cp installer/kasmin-setup.php /tmp/pkg/kasmin-setup.php', $signRun);
-        // Review before 0.65: no signature of the artifact survives – removed before anything is signed.
-        $this->assertLessThan((int) strpos($signRun, 'cp installer/kasmin-setup.php'), (int) strpos($signRun, 'rm -f /tmp/pkg/*.minisig'));
+        $this->assertStringContainsString('php installer/build-setup.php /tmp/pkg/kasmin-setup.php', $signRun);
+        $this->assertStringContainsString('file_get_contents("requirements.json")', $signRun);
+        $this->assertStringContainsString('> /tmp/pkg/requirements.json', $signRun);
+        // No signature of the artifact survives – removed before anything is signed.
+        $this->assertLessThan((int) strpos($signRun, 'php installer/build-setup.php'), (int) strpos($signRun, 'rm -f /tmp/pkg/*.minisig'));
         $this->assertStringContainsString('rm -f /tmp/pkg/*.minisig', $signRun);
-        $this->assertStringContainsString('for file in "${name}.zip" "${name}.zip.sha256" kasmin-setup.php; do', $signRun);
+        $this->assertStringContainsString('for file in "${name}.zip" "${name}.zip.sha256" kasmin-setup.php requirements.json; do', $signRun);
     }
 
     /**
-     * 98B: the OIDC token for the keyless signature of the image (cosign) only in a job of its own after the build, never for a
+     * The OIDC token for the keyless signature of the image (cosign) only in a job of its own after the build, never for a
      * pull request, without a checkout (it runs no code of the repository) and only with a digest that is one.
      */
     public function test_the_docker_image_is_signed_in_a_job_of_its_own_never_for_a_pull_request(): void
@@ -363,7 +374,7 @@ class ReleaseSignatureTest extends TestCase
     }
 
     /**
-     * Review after 0.65: the image of a pull request from a branch of the repository is published as :<branch>. A branch named
+     * The image of a pull request from a branch of the repository is published as :<branch>. A branch named
      * like a tag of the release images (latest, main, develop, 1.2.0, 1.2, 1, sha-…) overwrote that image with code no review
      * had accepted – unsigned, but whoever pulls :latest without cosign got it. Such a branch gets "branch-" in front.
      */

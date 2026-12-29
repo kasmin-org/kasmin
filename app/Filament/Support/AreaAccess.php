@@ -7,7 +7,7 @@ use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Access of a resource by the area of its permissions (RO04).
+ * Access of a resource by the area of its permissions.
  *
  * Filament asks a resource's canCreate(), canEdit() and canView() before its create, edit and view actions, but its
  * delete actions only ask getDeleteAuthorizationResponse() – a policy, which Kasmin has none of, so every delete button
@@ -26,7 +26,7 @@ trait AreaAccess
 
     public static function canViewAny(): bool
     {
-        return ! Areas::withoutAccounting(static::class) && Permissions::current(static::area());
+        return ! Areas::withoutAccounting(static::class) && ! Areas::switchedOff(static::class) && Permissions::current(static::area());
     }
 
     public static function canView(Model $record): bool
@@ -54,10 +54,10 @@ trait AreaAccess
         return static::mayEdit();
     }
 
-    /** Edit in the area – never on a page of the accounting while "Use accounting" is off (0.33). */
+    /** Edit in the area – never on a page of the accounting while "Use accounting" (0.33) or its part is off. */
     protected static function mayEdit(): bool
     {
-        return ! Areas::withoutAccounting(static::class) && Permissions::current(static::area(), 'edit');
+        return ! Areas::withoutAccounting(static::class) && ! Areas::switchedOff(static::class) && Permissions::current(static::area(), 'edit');
     }
 
     public static function getDeleteAuthorizationResponse(Model $record): Response

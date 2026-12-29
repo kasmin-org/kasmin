@@ -21,21 +21,20 @@ use App\Support\Auth\LoginLock;
 use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Schema;
 use Laravel\Mcp\Server\Attributes\Name;
 use ReflectionClass;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Parity of REST and MCP (Q41, 0.40): the same token decides alike on both ways. An MCP tool only passes the call on to
+ * Parity of REST and MCP (0.40): the same token decides alike on both ways. An MCP tool only passes the call on to
  * the REST API; every check sits there and depends on the token (its scopes, its switch "May be used by AI assistants",
- * its switch "Health and safety data"), never on the way the request came in.
+ * its switch "Health data"), never on the way the request came in.
  *
  * The first test walks every tool of the server – new tools are part of it without a change here – calls it via MCP,
  * takes the REST request the tool made and sends it again directly to the REST API with the same token: the status and
@@ -44,6 +43,7 @@ use Tests\TestCase;
 class RestMcpParityTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $admin;
 
@@ -56,7 +56,11 @@ class RestMcpParityTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->travelTo('2027-06-15 10:00');
-        $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        // Every function is on: the tools of a function that is off are not listed (ApiTool::shouldRegister).
+        foreach (['use_accounting', 'use_letters', 'use_cost_centers', 'use_funds', 'use_budgets', 'use_expenses', 'use_balance_sheet', 'use_children'] as $switch) {
+            Settings::set($switch, '1');
+        }
+        $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'alex@example.org');
         // The REST requests an MCP tool makes internally (App\Mcp\ApiTool marks them as MCP).
@@ -69,9 +73,9 @@ class RestMcpParityTest extends TestCase
     }
 
     /** @param  list<string>  $scopes */
-    private function token(array $scopes, bool $ai = true, ?bool $safety = null): string
+    private function token(array $scopes, bool $ai = true, ?bool $health = null): string
     {
-        return ApiToken::issue($this->admin, 'parity', $scopes, $ai, null, $safety)['plain'];
+        return ApiToken::issue($this->admin, 'parity', $scopes, $ai, null, $health)['plain'];
     }
 
     /** @return list<string> every scope but the given ones */
@@ -210,7 +214,7 @@ class RestMcpParityTest extends TestCase
 
     public function test_every_tool_decides_alike_via_rest_and_mcp(): void
     {
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
         $variants = [
             // An assistant without the special rights, while the organisation allows non-confidential data only.
             'limited' => ['non_confidential', fn () => $this->token($this->allScopesBut('approvals:decide', 'finance:sepa'), true, false)],
@@ -240,8 +244,8 @@ class RestMcpParityTest extends TestCase
 
     public function test_a_tool_whose_endpoint_always_needs_approvals_decide_is_offered_only_with_it(): void
     {
-        // An endpoint that checks the special right first (releasing money, Q43/PA2; roles, locks for tokens of AI assistants):
-        // its tool is not offered without approvals:decide, as approve_expense_claim (review after 0.43: write_off_deferrals).
+        // An endpoint that checks the special right first (releasing money; roles, locks for tokens of AI assistants):
+        // its tool is not offered without approvals:decide, as approve_expense_claim (write_off_deferrals).
         $routes = app('router')->getRoutes();
         $checked = [];
         foreach ($this->tools() as $class) {
@@ -268,10 +272,10 @@ class RestMcpParityTest extends TestCase
         Settings::set('ai_processing', 'non_confidential');
         $limited = $this->token($this->allScopesBut('approvals:decide', 'finance:sepa'));
         $hidden = array_diff(array_keys($this->listed($this->token(ApiToken::SCOPES))), array_keys($this->listed($limited)));
-        // The tools of the special right approvals:decide: deciding approvals, roles, locks, releasing money (Q43).
-        $this->assertEqualsCanonicalizing(['decide_approval', 'assign_role', 'remove_role', 'assign_group_role', 'remove_group_role', 'lock_login', 'unlock_login',
-            'approve_expense_claim', 'cancel_expense_claim_approval', 'cancel_cash_payout', 'pay_expense_claims', 'create_advance', 'mark_refund_done', 'pay_supplier_invoice', 'pay_supplier_invoices', 'write_off_deferrals'], array_values($hidden));
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        // The tools of the special right approvals:decide: deciding approvals, roles, locks, releasing money, mails that wait.
+        $this->assertEqualsCanonicalizing(['decide_approval', 'assign_role', 'remove_role', 'lock_login', 'unlock_login',
+            'approve_expense_claim', 'cancel_expense_claim_approval', 'cancel_cash_payout', 'pay_expense_claims', 'mark_refund_done', 'pay_supplier_invoice', 'pay_supplier_invoices', 'write_off_deferrals', 'approve_held_mail', 'discard_held_mail'], array_values($hidden));
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
         $claim = app(ExpenseClaims::class)->submit($robin, ['date' => '2027-06-01', 'amount_cents' => 1250, 'purpose' => 'Paper']);
         $rest = [
             ['POST', '/automation-runs/1/decision', ['decision' => 'approve']],
@@ -280,11 +284,12 @@ class RestMcpParityTest extends TestCase
             ['POST', "/expense-claims/{$claim->id}/approve", []],
             ['POST', "/expense-claims/{$claim->id}/cancel-approval", []],
             ['POST', "/expense-claims/{$claim->id}/cancel-cash-payout", []],
-            ['POST', '/advances', ['person' => $robin->public_id, 'amount' => 50, 'account' => 'cash', 'date' => '2027-06-15']],
             ['POST', '/refunds/1/done', ['date' => '2027-06-15']],
             ['POST', '/expense-claims/pay', ['claims' => [$claim->id], 'account' => 'bank', 'date' => '2027-06-15']],
             ['POST', '/accounting/supplier-invoices/pay', ['invoices' => [1], 'account' => 'bank', 'date' => '2027-06-15']],
             ['POST', '/accounting/deferrals/1/write-off', ['reason' => 'Camp cancelled']],
+            ['POST', '/held-mails/1/approve', []],
+            ['POST', '/held-mails/1/discard', []],
         ];
         foreach ($rest as [$method, $path, $body]) {
             $this->withToken($limited)->json($method, '/api/v1'.$path, $body)->assertForbidden()->assertJsonPath('message', fn (string $m) => str_contains($m, 'approvals:decide'));
@@ -328,13 +333,13 @@ class RestMcpParityTest extends TestCase
     public function test_approvals_roles_locks_and_ibans_need_approvals_decide_for_a_token_of_ai_assistants(): void
     {
         Settings::set('ai_processing', 'non_confidential');
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
-        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         $robin = self::loginAddress($robin->id, 'robin@example.org');
         Organisation::query()->create(['name' => 'Hillside Lodge', 'is_supplier' => true]);
         // A sign-up with the name of a team member and an IBAN: merging it must not give the team member that IBAN.
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'locale' => 'en', 'birth_date' => '1990-01-01']);
-        $copy = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'locale' => 'en', 'birth_date' => '1990-01-01', 'payout_iban' => 'DE89370400440532013000']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'birth_date' => '1990-01-01']);
+        $copy = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'birth_date' => '1990-01-01', 'payout_iban' => 'DE89370400440532013000']);
         $automation = Automation::query()->where('mode', '!=', 'automatic')->firstOrFail();
         $mode = $automation->mode === 'confirm' ? 'automatic' : 'confirm';
         $cases = [
@@ -343,7 +348,6 @@ class RestMcpParityTest extends TestCase
             ['create_expense_claim', ['person' => $robin->public_id, 'date' => '2027-06-01', 'amount' => 12.5, 'purpose' => 'Paper', 'iban' => 'DE89370400440532013000']],
             ['update_automation', ['automation' => $automation->id, 'mode' => $mode]],
             ['update_settings', ['expense_four_eyes' => true]],
-            ['update_settings', ['mailing_approval_above' => 0]],
             ['merge_duplicates', ['keep' => $kim->public_id, 'duplicate' => $copy->public_id]],
         ];
         // Without approvals:decide: refused with the same status and reason on both ways.
@@ -372,8 +376,8 @@ class RestMcpParityTest extends TestCase
     public function test_the_reason_of_a_lock_and_webhooks_are_not_for_a_token_of_ai_assistants(): void
     {
         Settings::set('ai_processing', 'non_confidential');
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
-        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         $robin = self::loginAddress($robin->id, 'robin@example.org');
         app(LoginLock::class)->lock($robin, $this->admin, 'Somebody else read the mailbox');
         $assistant = $this->token(ApiToken::SCOPES);
@@ -400,17 +404,17 @@ class RestMcpParityTest extends TestCase
         $this->withToken($this->token(['settings:write'], false))->postJson("/api/v1/webhooks/{$hook->id}/secret")->assertOk();
     }
 
-    public function test_health_and_safety_data_follow_the_switch_of_the_token_and_the_ai_setting(): void
+    public function test_health_data_follow_the_switch_of_the_token_and_the_ai_setting(): void
     {
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
         $scopes = ['people:read', 'people:write', 'health:read', 'health:write'];
         $cases = [
             // [AI setting, AI token, switch, expected]
             ['all', true, true, 200], ['all', true, false, 403], ['non_confidential', true, true, 403], ['non_confidential', false, true, 200], ['none', false, true, 200], ['none', false, false, 403],
         ];
-        foreach ($cases as [$setting, $ai, $safety, $expected]) {
+        foreach ($cases as [$setting, $ai, $health, $expected]) {
             Settings::set('ai_processing', $setting);
-            $token = $this->token($scopes, $ai, $safety);
+            $token = $this->token($scopes, $ai, $health);
             $this->withToken($token)->getJson("/api/v1/people/{$robin->public_id}/emergency-contacts")->assertStatus($expected);
             if ($ai) {
                 $this->assertSameDecision($token, 'get_emergency_contacts', ['person' => $robin->public_id], $expected);
@@ -419,7 +423,7 @@ class RestMcpParityTest extends TestCase
         // Without health scopes the switch alone gives nothing; with them and without the switch nothing either.
         Settings::set('ai_processing', 'all');
         $this->withToken($this->token(['people:read'], false, true))->getJson("/api/v1/people/{$robin->public_id}/emergency-contacts")->assertForbidden();
-        $this->withToken($this->token(['people:read'], false, true))->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.safety_data', true);
+        $this->withToken($this->token(['people:read'], false, true))->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.health_data', true);
     }
 
     public function test_a_token_of_ai_assistants_follows_the_ai_setting_on_rest_as_well(): void
@@ -436,12 +440,12 @@ class RestMcpParityTest extends TestCase
     public function test_sepa_files_need_their_own_scope_and_releasing_money_needs_approvals_decide(): void
     {
         Settings::set('ai_processing', 'non_confidential');
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'locale' => 'en', 'birth_date' => '1990-01-01', 'payout_iban' => 'AT483200000012345864']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'birth_date' => '1990-01-01', 'payout_iban' => 'AT483200000012345864']);
         $claims = app(ExpenseClaims::class);
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         Settings::set('organisation_iban', 'DE89370400440532013000'); // the bank account of the SEPA file
         $claim = $claims->submit($kim, ['date' => '2027-06-01', 'amount_cents' => 1250, 'purpose' => 'Paper']);
-        // Q43: approving needs approvals:decide for every token – also one without the switch for AI assistants.
+        // Approving needs approvals:decide for every token – also one without the switch for AI assistants.
         foreach ([false, true] as $ai) {
             $this->withToken($this->token(['finance:read', 'finance:write'], $ai))->postJson("/api/v1/expense-claims/{$claim->id}/approve")->assertForbidden()
                 ->assertJsonPath('message', 'Releasing money needs the scope approvals:decide in addition to finance:write: approving an expense claim.');
@@ -470,7 +474,7 @@ class RestMcpParityTest extends TestCase
 
     public function test_use_accounting_also_with_finance_write(): void
     {
-        // Q47: as treasurers in the admin interface, finance:write switches "Use accounting"; everything else needs settings:write.
+        // As treasurers in the admin interface, finance:write switches "Use accounting"; everything else needs settings:write.
         Settings::set('ai_processing', 'non_confidential');
         foreach ([false, true] as $ai) {
             $finance = $this->token(['finance:read', 'finance:write'], $ai);
@@ -489,9 +493,9 @@ class RestMcpParityTest extends TestCase
 
     public function test_the_tools_of_0_42_decide_alike_and_booking_deposits_needs_approvals_decide(): void
     {
-        // Q36 and PA2 (Felix): booking the deposits of a cancelled event into the result is a decision about money – like
+        // Booking the deposits of a cancelled event into the result is a decision about money – like
         // releasing money it needs approvals:decide in addition to finance:write, for every token and on both ways; also
-        // write_off_deferrals. Q38 and Q45 alike on both ways.
+        // write_off_deferrals. The same holds for switching cost centres on and deleting a cost centre, on both ways.
         Settings::set('ai_processing', 'non_confidential');
         Settings::set('use_cost_centers', '0');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
@@ -506,7 +510,7 @@ class RestMcpParityTest extends TestCase
         $writeOff = ['event' => $camp->public_id, 'date' => '2027-06-15', 'reason' => 'Camp cancelled'];
 
         $events = $this->token(['events:read', 'events:write']);
-        $this->assertSameDecision($events, 'cancel_event', ['event' => $camp->public_id], 422); // feedback 02e: confirm is required
+        $this->assertSameDecision($events, 'cancel_event', ['event' => $camp->public_id], 422); // confirm is required
         $this->assertSameDecision($events, 'cancel_event', ['event' => $camp->public_id, 'dry_run' => true], 200);
         $this->assertSameDecision($events, 'cancel_event', ['event' => $camp->public_id, 'confirm' => true], 200);
         $this->assertSameDecision($events, 'cancel_event', $deposits, 403);
@@ -530,60 +534,34 @@ class RestMcpParityTest extends TestCase
         $this->assertSameDecision($decider, 'write_off_deferrals', $writeOff, 201);
         $this->assertSame(0, JournalEntry::query()->where('kind', 'deferral_manual')->count(), 'every call above was rolled back or refused');
 
-        $this->assertSameDecision($events, 'preview_event_series_deletion', ['series' => $series->id, 'into' => $other->id], 200);
         $this->assertSameDecision($events, 'delete_event_series', ['series' => $series->id, 'into' => $series->id], 422);
         $this->assertSameDecision($events, 'delete_event_series', ['series' => $series->id, 'into' => $other->id], 200);
-
-        // A global setting: settings:write, not finance:write – the tool is not offered and REST refuses as well.
-        $this->assertArrayNotHasKey('switch_on_cost_centers', $this->listed($finance));
-        $this->withToken($finance)->postJson('/api/v1/accounting/cost-centers/switch-on')->assertForbidden();
-        $settings = $this->token(['settings:write']);
-        $this->assertSameDecision($settings, 'cost_centers_switch_on_preview', ['create' => [$series->id]], 200);
-        $this->assertSameDecision($settings, 'switch_on_cost_centers', ['create' => [$series->id, $other->id]], 200);
-        Settings::set('use_cost_centers', '1');
-        $this->assertSameDecision($settings, 'switch_on_cost_centers', [], 409);
     }
 
     public function test_more_ways_of_money_need_approvals_decide_on_both_ways(): void
     {
-        // PA2 (package 08): handing out an advance, writing off its rest, marking a refund as done and booking an outgoing line
-        // as a refund or as money paid too much need approvals:decide in addition to finance:write – for every token, alike via
-        // REST and MCP. Recording a return and settling without a write-off stay finance:write.
+        // PA2: marking a refund as done and booking an outgoing line as a refund or as money paid too much need
+        // approvals:decide in addition to finance:write – for every token, alike via REST and MCP.
         Settings::set('ai_processing', 'non_confidential');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1990-01-01']);
-        $advance = ['person' => $sam->public_id, 'amount' => 30, 'account' => 'cash', 'date' => '2027-06-15'];
         foreach ([false, true] as $ai) {
             $finance = $this->token(['finance:read', 'finance:write'], $ai);
-            $this->withToken($finance)->postJson('/api/v1/advances', $advance)->assertForbidden()
-                ->assertJsonPath('message', 'Releasing money needs the scope approvals:decide in addition to finance:write: handing out an advance.');
             $this->withToken($finance)->postJson('/api/v1/refunds/1/done', ['date' => '2027-06-15'])->assertForbidden();
             foreach (['refund', 'overpaid'] as $kind) {
-                $this->withToken($finance)->postJson('/api/v1/accounting/outgoing-payments/1/book', ['kind' => $kind, 'refund' => 1, 'person' => $sam->public_id])->assertForbidden();
+                $this->withToken($finance)->postJson('/api/v1/accounting/outgoing-payments/1/book', ['kind' => $kind, 'refund' => 1])->assertForbidden();
             }
             $this->reset();
         }
         $finance = $this->token(['finance:read', 'finance:write']);
-        $listed = $this->listed($finance);
-        $this->assertArrayNotHasKey('create_advance', $listed, 'not offered without approvals:decide');
-        $this->assertArrayNotHasKey('mark_refund_done', $listed);
-        $this->assertArrayHasKey('settle_advance', $listed, 'settling without a write-off needs finance:write only');
-
+        $this->assertArrayNotHasKey('mark_refund_done', $this->listed($finance));
         $decider = $this->token(['finance:read', 'finance:write', 'approvals:decide']);
-        $this->assertSameDecision($decider, 'create_advance', $advance, 201);
-        $id = $this->withToken($decider)->postJson('/api/v1/advances', $advance)->assertCreated()->json('data.id');
-        $this->assertIsInt($id);
-        $writeOff = ['id' => $id, 'returned' => 10, 'account' => 'cash', 'date' => '2027-06-20', 'write_off_reason' => 'Receipt lost'];
-        $this->assertSameDecision($finance, 'settle_advance', $writeOff, 403);
-        $this->assertSameDecision($finance, 'settle_advance', ['id' => $id, 'returned' => 30, 'account' => 'cash', 'date' => '2027-06-20'], 200);
-        $this->assertSameDecision($decider, 'settle_advance', $writeOff, 200);
-        $this->assertSameDecision($finance, 'book_outgoing_payment', ['line' => 1, 'kind' => 'overpaid', 'person' => $sam->public_id], 403);
-        $this->assertSameDecision($decider, 'book_outgoing_payment', ['line' => 1, 'kind' => 'overpaid', 'person' => $sam->public_id], 404);
+        $this->assertSameDecision($finance, 'book_outgoing_payment', ['line' => 1, 'kind' => 'overpaid'], 403);
+        $this->assertSameDecision($decider, 'book_outgoing_payment', ['line' => 1, 'kind' => 'overpaid'], 404);
     }
 
     public function test_settings_that_delete_something_are_interface_only(): void
     {
-        // Q42: the retention periods (and the other settings of the list) are read only for REST and MCP.
+        // The retention periods (and the other settings of the list) are read only for REST and MCP.
         Settings::set('ai_processing', 'non_confidential');
         $token = $this->token(['settings:write']);
         foreach (['retention_receipt_years' => 2, 'retention_iban_days' => 0] as $key => $value) {
@@ -591,10 +569,10 @@ class RestMcpParityTest extends TestCase
             $this->withToken($token)->patchJson('/api/v1/settings', [$key => $value])->assertStatus(422)->assertJsonPath('interface_only', [$key])
                 ->assertJsonPath('message', "These settings are changed only in the admin interface: {$key}.");
         }
-        // 02g: the reverse proxy decides which addresses the limits and the audit log see.
+        // The reverse proxy decides which addresses the limits and the audit log see.
         $this->assertSameDecision($token, 'update_settings', ['proxy_type' => 'cloudflare'], 422);
         foreach (['ai_processing' => 'all', 'organisation_iban' => 'AT483200000012345864', 'retention_audit_years' => 1, 'backup_keep' => 1,
-            'proxy_enabled' => true, 'proxy_type' => 'nginx', 'proxy_addresses' => '0.0.0.0/0'] as $key => $value) {
+            'proxy_enabled' => true, 'proxy_type' => 'own', 'proxy_addresses' => '0.0.0.0/0'] as $key => $value) {
             $this->withToken($token)->patchJson('/api/v1/settings', [$key => $value])->assertStatus(422)->assertJsonPath('interface_only', [$key]);
         }
         $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.retention_receipt_years', 7)->assertJsonPath('data.retention_iban_days', 60);
@@ -602,36 +580,14 @@ class RestMcpParityTest extends TestCase
         $this->assertSame(0, DB::table('system_meta')->whereIn('key', ['proxy_enabled', 'proxy_type', 'proxy_addresses'])->count());
     }
 
-    public function test_the_migration_keeps_what_existing_tokens_could_do(): void
+    /** A token for AI assistants with health:read reads health data exactly while the setting is "All data". */
+    public function test_an_ai_token_reads_health_data_only_while_the_setting_allows_it(): void
     {
-        $make = (fn (array $scopes, bool $ai): int => ApiToken::issue($this->admin, 'old', array_values($scopes), $ai)['token']->id);
-        $restHealth = $make(['people:read', 'health:read', 'finance:write'], false);
-        $aiHealth = $make(['people:read', 'health:read', 'finance:write'], true);
-        $plain = $make(['people:read'], false);
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
-        foreach (['non_confidential', 'all'] as $setting) {
-            Schema::table('api_tokens', fn (Blueprint $table) => $table->dropColumn('safety_data'));
-            foreach ([$restHealth, $aiHealth] as $id) {
-                DB::table('api_tokens')->where('id', $id)->update(['scopes' => json_encode(['people:read', 'health:read', 'finance:write'])]);
-            }
-            DB::table('system_meta')->updateOrInsert(['key' => 'ai_processing'], ['value' => $setting]);
-            (require database_path('migrations/2027_08_10_000100_token_rights_for_api_parity.php'))->up();
-            (require database_path('migrations/2027_08_10_000100_token_rights_for_api_parity.php'))->up(); // runs once
-            $tokens = ApiToken::query()->whereIn('id', [$restHealth, $aiHealth, $plain])->get()->keyBy('id')->all();
-            // A token without the switch for AI assistants keeps health data and SEPA files (as before via REST).
-            $this->assertTrue($tokens[$restHealth]->safety_data);
-            $this->assertEquals(['people:read', 'health:read', 'finance:write', 'finance:sepa'], $tokens[$restHealth]->scopes);
-            // A token for AI assistants keeps what it could do via MCP: health data while the setting is "All data" – also when
-            // it is changed to "All data" only after the update –, never SEPA files.
-            $this->assertTrue($tokens[$aiHealth]->safety_data, $setting);
-            $this->assertEquals(['people:read', 'health:read', 'finance:write'], $tokens[$aiHealth]->scopes);
-            $this->assertEquals([false, ['people:read']], [$tokens[$plain]->safety_data, $tokens[$plain]->scopes]);
-        }
-        // The AI token with health:read reads health and safety data exactly while the setting is "All data".
-        DB::table('api_tokens')->where('id', $aiHealth)->update(['token_hash' => hash('sha256', 'kas_old-assistant')]);
+        $token = ApiToken::issue($this->admin, 'assistant', ['people:read', 'health:read'], true, healthData: true)['plain'];
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
         foreach (['non_confidential' => 403, 'all' => 200] as $setting => $status) {
             Settings::set('ai_processing', $setting);
-            $this->withToken('kas_old-assistant')->getJson("/api/v1/people/{$robin->public_id}/emergency-contacts")->assertStatus($status);
+            $this->withToken($token)->getJson("/api/v1/people/{$robin->public_id}/emergency-contacts")->assertStatus($status);
         }
     }
 }

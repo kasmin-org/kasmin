@@ -5,7 +5,7 @@ namespace App\Support\Auth;
 /**
  * Base32H (https://base32h.github.io): 32 digits that are easy to read aloud and to type – 0–9 and A–Z without I, O,
  * S and U. Reading is lenient: lower case counts as upper case, O is read as 0, I as 1, S as 5, U as V, and every other
- * character (hyphens, spaces) is ignored. Used for the login code that people type (B12).
+ * character (hyphens, spaces) is ignored. Used for the login code that people type.
  */
 final class Base32H
 {

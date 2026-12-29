@@ -51,9 +51,9 @@ class PrivacyController extends ApiController
 
     /**
      * The copy of the data of a person and the children it is a legal guardian of – the same export as in the admin
-     * interface and the portal. Needs audit:read and people:read, and health:read when the export holds answers to
-     * confidential questions (e.g. a safety sheet) or emergency contacts the person entered. Every export is
-     * recorded in the audit log.
+     * interface and the portal. Needs audit:read and people:read, health:read when the export holds answers to
+     * confidential questions (e.g. health data in a form) or emergency contacts the person entered, and finance:read when it
+     * holds invoices with their payments. Every export is recorded in the audit log.
      */
     public function export(string $person): JsonResponse
     {
@@ -63,12 +63,16 @@ class PrivacyController extends ApiController
         if ($this->hasConfidentialAnswers($model)) {
             $this->scope('health:read');
         }
-        // Emergency contacts are safety data like the emergency list of an event: they need health:read, and an AI
-        // assistant only gets them when all data may be processed (MI12).
+        // Emergency contacts are health data like the emergency list of an event: they need health:read, and an AI
+        // assistant only gets them when all data may be processed.
         if ($this->hasEmergencyContacts($model)) {
             $this->scope('health:read');
         }
-        // Custom fields with a value: the scope of each area (e.g. health:read for the area safety), as for the values themselves.
+        // Invoices and their payments are finance: not without finance:read, as the invoices themselves.
+        if (DataExport::invoices($model)->exists()) {
+            $this->scope('finance:read');
+        }
+        // Custom fields with a value: the scope of each area (e.g. health:read for the area health), as for the values themselves.
         $people = array_values([$model->id, ...DB::table('guardianships')->where('guardian_id', $model->id)->pluck('child_id')->map(fn ($id) => (int) $id)->all()]);
         foreach (app(PersonFields::class)->areasWithValues($people) as $area) {
             $this->scope(PersonFields::apiScope($area));
@@ -112,7 +116,7 @@ class PrivacyController extends ApiController
         return app(Privacy::class)->refusals($person);
     }
 
-    /** Whether the export holds emergency contacts: those the person or one of its children entered (R2). */
+    /** Whether the export holds emergency contacts: those the person or one of its children entered. */
     private function hasEmergencyContacts(Person $person): bool
     {
         return EmergencyContact::query()->whereIn('person_id', [$person->id, ...$person->wards()->pluck('people.id')->all()])->exists();

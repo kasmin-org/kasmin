@@ -4,21 +4,47 @@ namespace App\Filament\Resources\Events\Pages;
 
 use App\Filament\Resources\Events\EventResource;
 use App\Filament\Support\RecurrenceActions;
-use Filament\Actions\Action;
+use App\Filament\Support\ReturnsToView;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Support\Icons\Heroicon;
 
 class EditEvent extends EditRecord
 {
+    use ReturnsToView;
+
     protected static string $resource = EventResource::class;
 
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedPencilSquare;
+
+    /** In the sub-navigation of the event (registrations · edit · schedule · groups). */
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.event.edit_tab');
+    }
+
+    /**
+     * The actions that change much – cancel the event, delete it – are in "More actions", not as two red buttons above
+     * the form; schedule and groups are in the sub-navigation.
+     */
     protected function getHeaderActions(): array
     {
+        $actions = RecurrenceActions::forEvent($this); // Recurring dates and cancelling
+        $danger = ['cancel_event', 'reinstate_event'];
+
         return [
-            Action::make('schedule')->label(__('automations.schedule.title'))->icon('heroicon-o-calendar-days')->color('gray')->url(fn () => EventResource::getUrl('schedule', ['record' => $this->getRecord()])),
-            Action::make('groups')->label(__('events.divisions.title'))->icon('heroicon-o-user-group')->color('gray')->url(fn () => EventResource::getUrl('groups', ['record' => $this->getRecord()])),
-            ...RecurrenceActions::forEvent($this), // V14: recurring dates and cancelling
-            DeleteAction::make(),
+            ...array_values(array_filter($actions, fn ($a) => ! in_array($a->getName(), $danger, true))),
+            ActionGroup::make([
+                ...array_values(array_filter($actions, fn ($a) => in_array($a->getName(), $danger, true))),
+                DeleteAction::make(),
+            ])->label(__('admin.more_actions'))->icon('heroicon-m-ellipsis-vertical')->button()->color('gray'),
         ];
+    }
+
+    /** The registrations and the waitlist have their own page. */
+    public function getRelationManagers(): array
+    {
+        return [];
     }
 }

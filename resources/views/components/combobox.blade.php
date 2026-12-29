@@ -1,5 +1,5 @@
 {{--
-    A searchable select (combobox, feedback round 02e) for the filters of the admin pages built with Blade (Lists,
+    A searchable select (combobox) for the filters of the admin pages built with Blade (Lists,
     Statistics, …): typing filters the options, but only an existing entry can be chosen – leaving the field without
     choosing puts the chosen entry back. ARIA 1.2 combobox with a list box: arrow keys, Home/End, Enter, Escape, Tab; the
     options are tapped on a phone. Bound with wire:model(.live) like a <select>:
@@ -9,7 +9,7 @@
     $options: value => label, in the order shown (also an empty value, e.g. "" => "All roles"); $current: the value chosen
     now, shown before JavaScript runs.
 --}}
-@props(['options' => [], 'label' => '', 'id' => null, 'current' => null, 'inputStyle' => 'border-width:1px;padding:.4rem .6rem'])
+@props(['options' => [], 'label' => '', 'id' => null, 'current' => null])
 @php
     $model = $attributes->wire('model')->value();
     $id ??= 'kasmin-combobox-'.\Illuminate\Support\Str::slug((string) ($model ?: 'field'));
@@ -56,7 +56,7 @@
     <div class="kasmin-combobox-field">
         <input id="{{ $id }}" type="text" role="combobox" aria-autocomplete="list" aria-controls="{{ $id }}-list" aria-expanded="false"
             x-bind:aria-expanded="open ? 'true' : 'false'" x-bind:aria-activedescendant="open && active >= 0 ? optId(active) : null"
-            autocomplete="off" spellcheck="false" x-model="query" class="rounded-lg border-gray-300 dark:bg-white/5" style="{{ $inputStyle }}"
+            autocomplete="off" spellcheck="false" x-model="query" class="kasmin-input"
             value="{{ collect($list)->first(fn ($o) => (string) $o['v'] === (string) $current)['l'] ?? '' }}"
             x-on:focus="$el.select(); show()" x-on:click="open || show()" x-on:blur="close()"
             x-on:input="typed = true; open = true; active = filtered.length > 0 ? 0 : -1"

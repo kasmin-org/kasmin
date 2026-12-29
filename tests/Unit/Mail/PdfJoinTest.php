@@ -130,7 +130,7 @@ class PdfJoinTest extends TestCase
         (new PdfJoin)->join([$this->dir.'/stream.pdf'], $this->dir.'/out.pdf');
     }
 
-    /** Review 0.46: a broken part ends with an error and leaves no file – never a broken PDF that counts as done. */
+    /** A broken part ends with an error and leaves no file – never a broken PDF that counts as done. */
     public function test_a_part_with_a_wrong_offset_in_its_table_is_refused_and_no_file_is_left(): void
     {
         $part = $this->pdf('second', 2);

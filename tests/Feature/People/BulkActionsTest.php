@@ -17,7 +17,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Actions on selected people (AD12): groups and a mailing as a draft.
+ * Actions on selected people: groups and a mailing as a draft.
  */
 class BulkActionsTest extends TestCase
 {

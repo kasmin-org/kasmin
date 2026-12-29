@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use RuntimeException;
 
 /**
- * Payments that are not assigned yet (R18): booked from the bank to "Unclear payments" until they are assigned to an
+ * Payments that are not assigned yet: booked from the bank to "Unclear payments" until they are assigned to an
  * invoice (POST /payments/{id}/assign), become a credit, are booked on another account here, or are ignored (no payment
  * of this account). Scope finance:write.
  */
@@ -46,7 +46,7 @@ class UnclearPaymentsController extends AccountingController
     }
 
     /**
-     * "Ignore" (Q27), as in the admin interface: a row of the bank import that is no payment of this account (e.g. imported
+     * "Ignore", as in the admin interface: a row of the bank import that is no payment of this account (e.g. imported
      * from the wrong statement, or money the bank sent back) is removed – only a payment that is not assigned yet (unmatched
      * or suggested), not a part split off another one. If it was booked on "Unclear payments", that booking is booked back
      * first (on its day while that period is open, else today; 422 when that day has no open period). Logged. Importing the

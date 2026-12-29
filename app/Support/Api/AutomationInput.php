@@ -2,18 +2,15 @@
 
 namespace App\Support\Api;
 
-use App\Casts\OneText;
 use App\Models\Account;
 use App\Models\Automation;
 use App\Models\CostCenter;
 use App\Models\EventRole;
-use App\Models\Form;
 use App\Models\MailTemplate;
 use App\Models\Participation;
-use App\Models\Role;
 use App\Support\Automations\Actions\Custom;
-use App\Support\Automations\InstallmentPosition;
-use App\Support\People\GroupMembers;
+use App\Support\Automations\Engine;
+use App\Support\People\RuleInput;
 use App\Support\Records\Records;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
@@ -23,35 +20,35 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Checks changes to an automation that come in via the API, with the rules of the automation form in the admin
- * interface (AP01). Key, action and "standard" cannot be changed.
+ * interface. Key, action and "standard" cannot be changed.
  *
- * Mail templates, forms and approver roles are given by their id or exact name (B8; the internal key of older versions
- * is still accepted); participant roles by their exact name (V4; the old keys child, junior_counsellor, staff and guest too). The automation stores the internal key of the template, form or role, so standard automations
+ * Mail templates, forms and approver roles are given by their id or exact name; participant roles by their exact name.
+ * The automation stores the internal key of the template, form or role, so standard automations
  * keep working; the API shows ids (see Presenter::automation()).
  */
 class AutomationInput
 {
-    public const FIELDS = ['name', 'active', 'mode', 'max_items', 'approvals_needed', 'approver_roles', 'trigger', 'trigger_config', 'config'];
+    public const FIELDS = ['name', 'active', 'mode', 'trigger', 'trigger_config', 'config'];
 
-    /** Who approves and when; see protect(). */
-    public const APPROVAL_FIELDS = ['mode', 'max_items', 'approvals_needed', 'approver_roles'];
+    /** Whether the automation asks the approvers first; see protect(). */
+    public const APPROVAL_FIELDS = ['mode'];
 
     /** Setting of the trigger => triggers that have it. */
     private const array TRIGGER_KEYS = [
         'time' => ['daily', 'weekly', 'monthly', 'once'], 'weekday' => ['weekly'], 'day' => ['monthly'], 'date' => ['once'],
-        'statuses' => ['on_status'], 'roles' => ['on_status'], 'group' => ['on_group_joined', 'on_group_left'], 'fields' => ['on_person_changed'],
+        'statuses' => ['on_status'], 'roles' => ['on_status'], 'group' => ['on_group_joined', 'on_group_left'],
         'days' => ['before_event', 'after_event'], 'series' => ['before_event', 'after_event', 'on_status'],
     ];
 
     /** Settings of the standard actions; actions that are not listed have none. */
     private const array CONFIG_KEYS = [
-        'send_template' => ['template', 'statuses', 'to'], 'invoice_run' => ['installment', 'send'], 'invoice_corrections' => ['send'],
-        'membership_invoices' => ['send', 'year'], 'payment_followup' => ['days'], 'waitlist_offer' => ['offer_days'], 'group_waitlist_offer' => ['offer_days'],
-        'safety_sheet_reminder' => ['form', 'interval_days', 'max', 'window_days'], 'age_notice' => ['window_days', 'age'], 'start_season' => ['role', 'next_role'],
+        'invoice_corrections' => ['send'],
+        'membership_invoices' => ['send', 'year'], 'membership_period_invoices' => ['send'], 'joining_fee_invoices' => ['send'], 'waitlist_offer' => ['offer_days'], 'group_waitlist_offer' => ['offer_days'],
+        'form_reminder' => ['interval_days', 'max', 'window_days'],
         'custom' => ['target', 'conditions', 'once', 'steps'],
     ];
 
-    private const array CHANGE_TRIGGERS = ['on_status', 'on_group_joined', 'on_group_left', 'on_person_created', 'on_person_changed'];
+    private const array CHANGE_TRIGGERS = ['on_status', 'on_group_joined', 'on_group_left', 'on_person_created', 'on_membership_added'];
 
     private const array EVENT_TRIGGERS = ['manual', 'before_event', 'after_event', 'on_place_freed'];
 
@@ -61,7 +58,7 @@ class AutomationInput
         'notify_team' => ['text'], 'webhook' => ['name'], 'invoice' => ['description', 'amount', 'revenue_account', 'cost_center'],
     ];
 
-    /** Settings of a step that may be left out: the recipients of a mail; what an invoice draft is booked on (Q2, default the suggestion). */
+    /** Settings of a step that may be left out: the recipients of a mail; what an invoice draft is booked on (default the suggestion). */
     private const array OPTIONAL_STEP_KEYS = ['to', 'revenue_account', 'cost_center'];
 
     /**
@@ -73,24 +70,17 @@ class AutomationInput
     public static function check(Automation $automation, array $input): array
     {
         self::known(array_keys($input), self::FIELDS, 'automation');
-        if (is_array($input['approver_roles'] ?? null)) {
-            $admins = Role::query()->where('is_admin', true);
-            $input['approver_roles'] = array_map(fn ($role, $i) => is_scalar($role) ? Records::require($admins, $role, "approver_roles.{$i}")->key : $role, $input['approver_roles'], array_keys($input['approver_roles']));
-        }
-        $data = Validator::make(OneText::collapse($input, ['name']), [
+        $data = Validator::make($input, [
             'name' => ['sometimes', 'string', 'max:200'],
             'active' => ['sometimes', 'boolean'],
             'mode' => ['sometimes', Rule::in(Automation::MODES)],
-            'max_items' => ['sometimes', 'integer', 'min:1', 'max:100000'],
-            'approvals_needed' => ['sometimes', 'integer', 'min:1', 'max:10'],
-            'approver_roles' => ['sometimes', 'nullable', 'array'],
-            'approver_roles.*' => ['string', 'distinct', Rule::in(Role::query()->where('is_admin', true)->pluck('key')->all())],
             'trigger' => ['sometimes', Rule::in(Automation::TRIGGERS)],
             'trigger_config' => ['sometimes', 'nullable', 'array'],
             'config' => ['sometimes', 'nullable', 'array'],
         ])->validate();
-        if (array_key_exists('approver_roles', $data)) {
-            $data['approver_roles'] = array_values($data['approver_roles'] ?? []) ?: null;
+        // Some actions always ask the approvers (Engine::CONFIRM_ONLY) – they cannot be switched to "automatic".
+        if (($data['mode'] ?? null) === 'automatic' && in_array($automation->action, Engine::CONFIRM_ONLY, true)) {
+            throw ValidationException::withMessages(['mode' => [(string) __('automations.confirm_only')]]);
         }
         $trigger = (string) ($data['trigger'] ?? $automation->trigger);
         if (array_key_exists('trigger', $data) || array_key_exists('trigger_config', $data)) {
@@ -98,30 +88,31 @@ class AutomationInput
             $data['trigger_config'] = self::triggerConfig($trigger, (array) ($given ? $data['trigger_config'] : $automation->trigger_config), $given);
         }
         if (array_key_exists('config', $data) || ($automation->action === 'custom' && array_key_exists('trigger', $data))) {
-            $config = (array) (array_key_exists('config', $data) ? $data['config'] : $automation->config);
-            $data['config'] = $automation->action === 'custom' ? self::customConfig($config, $trigger) : self::standardConfig($automation->action, $config);
+            $given = array_key_exists('config', $data);
+            $config = (array) ($given ? $data['config'] : $automation->config); // the stored settings have the internal keys already
+            $data['config'] = $automation->action === 'custom' ? self::customConfig($config, $trigger, $given) : self::standardConfig($automation->action, $config);
         }
 
         return $data;
     }
 
     /**
-     * Roles of all events (V4): given by their exact name or internal key, stored by the key; what fits none stays as it
-     * was given and fails the validation.
+     * Roles of all events: given by their exact name, stored by their internal key; a name that fits none fails the
+     * validation.
      *
      * @param  array<array-key, mixed>  $refs
      * @return list<mixed>
      */
     private static function roleKeys(array $refs): array
     {
-        return array_values(array_map(fn ($ref) => EventRole::catalogueKey($ref) ?? $ref, $refs));
+        return array_values(array_map(fn ($ref) => EventRole::catalogueKey($ref) ?? false, $refs));
     }
 
     /**
-     * An AI assistant must not switch an approval off (X05, MI12): a token for AI assistants without the scope
-     * approvals:decide cannot change who approves and when (mode, max_items, approvals_needed, approver_roles), and
+     * An AI assistant must not switch an approval off: a token for AI assistants without the scope
+     * approvals:decide cannot change whether it asks the approvers first (mode), and
      * cannot change what an automation does or switch it on while it runs without approval (mode automatic) – on REST
-     * as on MCP (Q41).
+     * as on MCP.
      * Call it with the changes filled in and not yet saved.
      *
      * @throws AuthorizationException
@@ -135,7 +126,7 @@ class AutomationInput
             ApiContext::requireApprovalRightForAi('change '.implode(', ', self::APPROVAL_FIELDS));
         }
         $unapproved = $automation->getOriginal('mode') === 'automatic'
-            && ($automation->isDirty(['trigger', 'trigger_config', 'config']) || ($automation->isDirty('active') && $automation->active));
+            && ($automation->contentChanged('trigger', 'trigger_config', 'config') || ($automation->isDirty('active') && $automation->active));
         if ($unapproved) {
             throw new AuthorizationException('This automation runs without approval. A token for AI assistants needs the scope approvals:decide to change its trigger or settings or to switch it on.');
         }
@@ -151,7 +142,7 @@ class AutomationInput
         // Settings of the old trigger do not block a change of the trigger; what the new one needs must be given.
         self::known(array_keys($given ? $config : array_intersect_key($config, array_flip($allowed))), $allowed, 'trigger '.$trigger, 'trigger_config');
         $config = $given ? $config : array_intersect_key($config, array_flip($allowed));
-        if (is_array($config['roles'] ?? null)) {
+        if ($given && is_array($config['roles'] ?? null)) {
             $config['roles'] = self::roleKeys($config['roles']);
         }
         $rules = array_intersect_key([
@@ -162,13 +153,11 @@ class AutomationInput
             'statuses' => ['required', 'array', 'min:1'],
             'roles' => ['nullable', 'array'],
             'group' => ['required', 'integer', 'exists:groups,id'],
-            'fields' => ['required', 'array', 'min:1'],
             'days' => ['nullable', 'integer', 'min:0'],
             'series' => ['nullable', 'integer', 'exists:event_series,id'],
         ], array_flip($allowed)) + [
             'statuses.*' => ['string', 'distinct', Rule::in(Participation::STATUSES)],
             'roles.*' => ['string', 'distinct', Rule::in(array_keys(EventRole::catalogue()))],
-            'fields.*' => ['string', 'distinct', Rule::in(['birth_date', 'first_name', 'last_name', 'gender'])],
         ];
         $valid = self::prefixed('trigger_config', $config, $rules);
         if (isset($valid['date'])) {
@@ -192,31 +181,12 @@ class AutomationInput
     {
         $allowed = self::CONFIG_KEYS[$action] ?? [];
         self::known(array_keys($config), $allowed, 'action '.$action, 'config');
-        if (is_scalar($config['template'] ?? null)) {
-            $config['template'] = Records::require(MailTemplate::query(), $config['template'], 'config.template')->key;
-        }
-        if (is_scalar($config['form'] ?? null)) {
-            $config['form'] = Records::require(Form::query()->where('kind', 'person'), $config['form'], 'config.form')->key;
-        }
-        foreach (['role', 'next_role'] as $key) {
-            if (is_string($config[$key] ?? null)) {
-                $config[$key] = self::roleKeys([$config[$key]])[0];
-            }
-        }
         $count = ['nullable', 'integer', 'min:1', 'max:100000'];
         $rules = array_intersect_key([
-            'template' => ['nullable', 'string', 'exists:mail_templates,key'],
-            'statuses' => ['nullable', 'array'],
-            'to' => ['nullable', Rule::in(['guardians', 'person', 'both'])],
-            'installment' => ['nullable', 'string', 'max:32', 'regex:'.InstallmentPosition::PATTERN],
             'send' => ['nullable', 'boolean'],
-            'days' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'year' => ['nullable', 'integer', 'between:2000,2100'],
-            'offer_days' => $count, 'interval_days' => $count, 'max' => $count, 'window_days' => $count, 'age' => $count,
-            'form' => ['nullable', 'string', 'exists:forms,key'],
-            'role' => ['nullable', Rule::in(array_keys(EventRole::catalogue()))],
-            'next_role' => ['nullable', Rule::in(array_keys(EventRole::catalogue()))],
-        ], array_flip($allowed)) + ['statuses.*' => ['string', 'distinct', Rule::in(['registered', 'confirmed', 'offered', 'waitlist', 'attended'])]];
+            'offer_days' => $count, 'interval_days' => $count, 'max' => $count, 'window_days' => $count,
+        ], array_flip($allowed));
         $valid = self::prefixed('config', $config, $rules);
         foreach ($valid as $key => $value) {
             if ($key === 'send') {
@@ -236,14 +206,14 @@ class AutomationInput
      * @param  array<array-key, mixed>  $config
      * @return array<string, mixed>
      */
-    private static function customConfig(array $config, string $trigger): array
+    private static function customConfig(array $config, string $trigger, bool $given): array
     {
         self::known(array_keys($config), self::CONFIG_KEYS['custom'], 'action custom', 'config');
-        if (is_array($config['target'] ?? null) && is_array($config['target']['roles'] ?? null)) {
+        if ($given && is_array($config['target'] ?? null) && is_array($config['target']['roles'] ?? null)) {
             $config['target']['roles'] = self::roleKeys($config['target']['roles']);
         }
         foreach (is_array($config['steps'] ?? null) ? $config['steps'] : [] as $i => $step) {
-            if (is_array($step) && is_scalar($step['template'] ?? null)) {
+            if ($given && is_array($step) && is_scalar($step['template'] ?? null)) {
                 $config['steps'][$i]['template'] = Records::require(MailTemplate::query(), $step['template'], "config.steps.{$i}.template")->key;
             }
             if (is_array($step) && ($step['type'] ?? null) === 'invoice') {
@@ -258,15 +228,6 @@ class AutomationInput
             'target.roles' => ['nullable', 'array'],
             'target.roles.*' => ['string', 'distinct', Rule::in(array_keys(EventRole::catalogue()))],
             'target.group_id' => ['nullable', 'required_if:config.target.source,group', 'integer', 'exists:groups,id'],
-            'conditions' => ['nullable', 'array:match,rules'],
-            'conditions.match' => ['nullable', Rule::in(['all', 'any'])],
-            'conditions.rules' => ['nullable', 'array', 'max:20'],
-            'conditions.rules.*.field' => ['required', Rule::in(GroupMembers::FIELDS)],
-            'conditions.rules.*.value' => ['nullable'],
-            'conditions.rules.*.min' => ['nullable', 'integer'],
-            'conditions.rules.*.max' => ['nullable', 'integer'],
-            'conditions.rules.*.not' => ['nullable', 'boolean'],
-            ...GroupMembers::fieldRuleValidation('conditions.rules'),
             'once' => ['nullable', 'boolean'],
             'steps' => ['required', 'array', 'min:1', 'max:20'],
             'steps.*.type' => ['required', Rule::in(array_keys(self::STEP_KEYS))],
@@ -289,15 +250,10 @@ class AutomationInput
         if ($source === 'event' && ! in_array($trigger, self::EVENT_TRIGGERS, true)) {
             $errors['config.target.source'][] = 'This trigger has no event.';
         }
-        $rules = array_values((array) ($valid['conditions']['rules'] ?? []));
-        if ($source === 'people' && $rules === []) {
+        // The same rules in blocks as for groups. Stored ones stay as they are, also those the token may not see.
+        $conditions = $given ? RuleInput::check($config['conditions'] ?? [], 'config.conditions') : RuleInput::clean((array) ($config['conditions'] ?? []));
+        if ($source === 'people' && $conditions['rules'] === []) {
             $errors['config.conditions.rules'][] = 'All people need at least one condition.';
-        }
-        app(GroupMembers::class)->checkFieldRules($rules, 'config.conditions.rules');
-        foreach ($rules as $i => $rule) {
-            if (! in_array($rule['field'], ['age', 'events', 'person_field'], true) && ($rule['value'] ?? null) === null) {
-                $errors["config.conditions.rules.{$i}.value"][] = 'The value is missing.';
-            }
         }
         $steps = [];
         foreach (array_values((array) $valid['steps']) as $i => $step) {
@@ -329,11 +285,11 @@ class AutomationInput
             default => [],
         };
 
-        return ['target' => $target, 'conditions' => ['match' => $valid['conditions']['match'] ?? 'all', 'rules' => $rules], 'once' => (bool) ($valid['once'] ?? false), 'steps' => $steps];
+        return ['target' => $target, 'conditions' => $conditions, 'once' => (bool) ($valid['once'] ?? false), 'steps' => $steps];
     }
 
     /**
-     * The income account and the cost centre of an invoice step (Q2), each given by its id or exact name, as the ids: an
+     * The income account and the cost centre of an invoice step, each given by its id or exact name, as the ids: an
      * income account that can be chosen in the form (active, not "Discounts given"), any cost centre. Empty for the
      * suggestion (Other income, the standard cost centre of the account).
      *
@@ -346,7 +302,7 @@ class AutomationInput
     {
         if (filled($step['revenue_account'] ?? null)) {
             $incomes = Account::query()->where('type', 'income')->where(fn ($q) => $q->whereNull('system_key')->orWhere('system_key', '!=', 'discounts'));
-            $account = Records::find($incomes, $step['revenue_account'], $field.'.revenue_account', 'name', null);
+            $account = Records::find($incomes, $step['revenue_account'], $field.'.revenue_account');
             if ($account === null) {
                 throw ValidationException::withMessages([$field.'.revenue_account' => ['Unknown income account: give the id or the exact name of an income account.']]);
             }
@@ -356,7 +312,7 @@ class AutomationInput
             $step['revenue_account'] = $account->id;
         }
         if (filled($step['cost_center'] ?? null)) {
-            $center = Records::find(CostCenter::query(), $step['cost_center'], $field.'.cost_center', 'name', null);
+            $center = Records::find(CostCenter::query(), $step['cost_center'], $field.'.cost_center');
             $step['cost_center'] = $center->id ?? throw ValidationException::withMessages([$field.'.cost_center' => ['Unknown cost centre: give its id or its exact name.']]);
         }
 

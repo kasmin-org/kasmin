@@ -2,11 +2,12 @@
 
 namespace App\Support\System;
 
+use App\Support\Schema\Tables;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * The storage engine of MariaDB and MySQL (R26): Kasmin needs InnoDB – transactions, row locks (numbers of invoices,
+ * The storage engine of MariaDB and MySQL: Kasmin needs InnoDB – transactions, row locks (numbers of invoices,
  * bookings and members are given out under a lock) and foreign keys. MyISAM has none of them and silently ignores
  * them, so a table that is MyISAM (for example after a move to another server with another default) can lose data or
  * hand out a number twice. The configuration creates every table with InnoDB; the installer refuses a server without
@@ -47,7 +48,7 @@ class DatabaseEngine
     }
 
     /**
-     * The tables of the Kasmin database that are not InnoDB, with their engine; null on SQLite or when the database
+     * The tables of Kasmin (physical names, with the prefix of the tables) that are not InnoDB, with their engine; null on SQLite or when the database
      * cannot be asked.
      *
      * @return array<string, string>|null table => engine
@@ -63,8 +64,13 @@ class DatabaseEngine
             return null;
         }
         $tables = [];
+        $prefix = Tables::prefix();
         foreach ($rows as $row) {
-            $tables[(string) $row->name] = (string) ($row->engine ?? '?');
+            $name = (string) $row->name;
+            // Only the tables of Kasmin – those of other applications in the same database are none of its business.
+            if (Tables::isOwn($name, $prefix)) {
+                $tables[$name] = (string) ($row->engine ?? '?');
+            }
         }
 
         return $tables;

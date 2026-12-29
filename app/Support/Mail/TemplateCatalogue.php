@@ -27,8 +27,9 @@ class TemplateCatalogue
         foreach (array_filter(Placeholders::sample($templateGroup), fn ($value) => $value !== null) as $group => $value) {
             $label = self::label($group);
             if (! is_array($value)) {
-                $groups[$label]['{{ '.$group.' }}'] = self::withExample($label, $value);
-            } elseif (array_is_list($value)) {
+                continue;
+            }
+            if (array_is_list($value)) {
                 $groups[$label][str_replace('%and%', (string) __('mail.placeholders.and'), self::CHILDREN)] = (string) __('mail.placeholders.children_names');
                 foreach ((array) ($value[0] ?? []) as $field => $example) {
                     if (is_scalar($example) || $example === null) {
@@ -57,7 +58,7 @@ class TemplateCatalogue
     }
 
     /**
-     * The own fields of people (V8), by their name; the internal key is in the placeholder, and with "default" the mail
+     * The own fields of people, by their name; the internal key is in the placeholder, and with "default" the mail
      * also works after a field was removed.
      *
      * @param  array<array-key, mixed>  $value
@@ -76,7 +77,7 @@ class TemplateCatalogue
     }
 
     /**
-     * The answers to the questions of the event, listed by the label of the question (B8). The key of the field is in
+     * The answers to the questions of the event, listed by the label of the question. The key of the field is in
      * the placeholder; with "default" the mail also works for an event whose form does not have this question.
      *
      * @param  array<array-key, mixed>  $value
@@ -90,7 +91,7 @@ class TemplateCatalogue
         $labels = Placeholders::answerFields();
         $answers = [];
         foreach (array_map(strval(...), array_keys($value['answers'])) as $key) {
-            // Keys of older versions may hold a dash or start with a digit; Twig reads them in brackets.
+            // A key made from a label can start with a digit; Twig reads it in brackets.
             $path = preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $key) === 1 ? '.'.$key : "['".$key."']";
             $answers[$group.'.answers'.$path."|default('')"] = (string) __('mail.placeholders.answer', ['field' => $labels[$key] ?? $key]);
         }

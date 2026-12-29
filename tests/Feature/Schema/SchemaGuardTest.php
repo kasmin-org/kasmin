@@ -6,11 +6,12 @@ use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\LaterVersion;
 use Tests\TestCase;
 
 class SchemaGuardTest extends TestCase
 {
-    use RefreshDatabase;
+    use LaterVersion, RefreshDatabase;
 
     private function guard(): SchemaGuard
     {
@@ -50,9 +51,8 @@ class SchemaGuardTest extends TestCase
 
     public function test_missing_migration_means_upgrade_required(): void
     {
-        DB::table('migrations')->where('migration', 'like', '%create_system_meta_table')->delete();
-
-        $this->assertSame(SchemaStatus::UpgradeRequired, $this->guard()->status(fresh: true));
+        $this->newFilesInstalled();
+        $this->assertSame([self::LATER_MIGRATION], $this->guard()->pendingMigrations());
     }
 
     public function test_web_requests_are_stopped_when_database_is_newer(): void

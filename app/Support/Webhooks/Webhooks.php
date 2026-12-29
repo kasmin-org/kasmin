@@ -5,12 +5,13 @@ namespace App\Support\Webhooks;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Support\LocalTime;
+use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 /**
- * Outgoing webhooks (AD81, I04): events are queued per subscribed webhook and delivered by the scheduler as HTTPS
+ * Outgoing webhooks (I04): events are queued per subscribed webhook and delivered by the scheduler as HTTPS
  * POST with an HMAC-SHA256 signature over "<timestamp>.<body>" (header X-Kasmin-Signature: sha256=…). Failed
  * deliveries are retried with growing pauses (1 min … 12 h, 6 attempts). Certificates are always checked.
  */
@@ -27,8 +28,8 @@ class Webhooks
         self::$active = null;
     }
 
-    /** @param  array<string, mixed>  $data */
-    public function emit(string $event, array $data): int
+    /** @param  array<string, mixed>|(Closure(): array<string, mixed>)  $data  a closure is asked only when a webhook wants the event */
+    public function emit(string $event, array|Closure $data): int
     {
         $count = 0;
         try {
@@ -40,6 +41,7 @@ class Webhooks
             if (! $hook->wants($event)) {
                 continue;
             }
+            $data = $data instanceof Closure ? $data() : $data;
             $hook->deliveries()->create([
                 'uuid' => (string) Str::uuid(), 'event' => $event, 'status' => 'pending', 'next_attempt_at' => now(),
                 'payload' => ['event' => $event, 'occurred_at' => LocalTime::iso(now()), 'data' => $data],

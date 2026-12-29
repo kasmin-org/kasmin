@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Mail;
 
+use App\Models\Event;
+use App\Models\Form;
 use App\Models\LoginToken;
 use App\Models\OutgoingMail;
 use App\Models\Person;
@@ -20,10 +22,10 @@ class MailLinksTest extends TestCase
     private function mail(): OutgoingMail
     {
         app(Defaults::class)->install('en');
-        $person = Person::factory()->create(['locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true, 'verified_at' => now()]);
+        $person = Person::factory()->create();
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'verified_at' => now()]);
         self::loginAddress($person->id, 'robin@example.org');
-        $mail = app(Composer::class)->queue('safety_sheet_thanks', $person, ['children' => []]);
+        $mail = app(Composer::class)->queue('form_reminder', $person, ['children' => [], 'form' => Form::query()->create(['name' => 'Bike check', 'kind' => 'person']), 'event' => Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-07 16:00', 'status' => 'open'])]);
         $this->assertNotNull($mail);
 
         return $mail;
@@ -38,7 +40,7 @@ class MailLinksTest extends TestCase
         $this->post('/login/link/'.MailLinks::PLACEHOLDER)->assertRedirect('/login');
         $this->assertGuest();
 
-        $email = app(Sender::class)->build($mail, null, null);
+        $email = app(Sender::class)->build($mail, null);
         $this->assertSame(1, LoginToken::query()->where('scope', 'limited')->count());
         $this->assertMatchesRegularExpression('#/login/link/[A-Za-z0-9]{48}"#', (string) $email->getHtmlBody());
         preg_match('#/login/link/[A-Za-z0-9]{48}#', (string) $email->getTextBody(), $match);
@@ -52,21 +54,10 @@ class MailLinksTest extends TestCase
     {
         $mail = $this->mail();
         Settings::set('mail_test_address', 'test@example.org');
-        $this->assertStringNotContainsString('/login/link/', (string) app(Sender::class)->build($mail, null, null)->getHtmlBody());
+        $this->assertStringNotContainsString('/login/link/', (string) app(Sender::class)->build($mail, null)->getHtmlBody());
         Settings::set('mail_test_address', '');
         $mail->forceFill(['to_address' => 'other@example.org']);
-        $this->assertStringNotContainsString('/login/link/', (string) app(Sender::class)->build($mail, null, null)->getHtmlBody());
+        $this->assertStringNotContainsString('/login/link/', (string) app(Sender::class)->build($mail, null)->getHtmlBody());
         $this->assertSame(0, LoginToken::query()->count());
-    }
-
-    public function test_links_in_mails_already_stored_are_removed(): void
-    {
-        $mail = $this->mail();
-        $token = str_repeat('a1B2', 12);
-        $mail->forceFill(['html' => '<a href="https://example.org/login/link/'.$token.'">x</a>', 'text' => 'https://example.org/login/link/'.$token])->save();
-        (require database_path('migrations/2026_12_09_000100_remove_login_links_from_stored_mails.php'))->up();
-        $mail->refresh();
-        $this->assertStringNotContainsString($token, $mail->html.$mail->text);
-        $this->assertTrue(MailLinks::has($mail->html) && MailLinks::has($mail->text));
     }
 }

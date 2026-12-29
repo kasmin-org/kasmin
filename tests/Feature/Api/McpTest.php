@@ -56,6 +56,46 @@ class McpTest extends TestCase
         $this->flushHeaders()->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertUnauthorized();
     }
 
+    public function test_the_list_of_the_tools_comes_in_pages_of_fifty(): void
+    {
+        Settings::set('ai_processing', 'non_confidential');
+        $token = $this->token(ApiToken::SCOPES);
+        $pages = [];
+        $cursor = null;
+        do {
+            $page = $this->rpc($token, 'tools/list', $cursor !== null ? ['cursor' => $cursor] : [])->assertOk();
+            $pages[] = count((array) $page->json('result.tools'));
+            $cursor = $page->json('result.nextCursor');
+        } while (is_string($cursor) && $cursor !== '');
+        $this->assertGreaterThan(100, array_sum($pages));
+        $this->assertSame(50, $pages[0]);
+        $this->assertCount((int) ceil(array_sum($pages) / 50), $pages, 'twenty requests with pages of 15');
+    }
+
+    /** What an assistant reads first: Kasmin is for any club, everybody is addressed formally, and a field says what it really does. */
+    public function test_the_texts_for_assistants_describe_kasmin_as_it_is(): void
+    {
+        Settings::set('ai_processing', 'non_confidential');
+        $token = $this->token(['events:read', 'events:write']);
+        $instructions = $this->rpc($token, 'initialize', ['protocolVersion' => '2025-06-18', 'capabilities' => [], 'clientInfo' => ['name' => 'test', 'version' => '1']])->assertOk()->json('result.instructions');
+        $this->assertIsString($instructions);
+        $this->assertStringContainsString('of a club or another organisation', $instructions);
+        $this->assertStringContainsString('Address everybody formally', $instructions);
+        $this->assertStringNotContainsString('holiday camp', $instructions);
+        $this->assertStringNotContainsString('children informally', $instructions);
+
+        $tools = [];
+        $cursor = null;
+        do { // the list of the tools comes in pages
+            $page = $this->rpc($token, 'tools/list', $cursor !== null ? ['cursor' => $cursor] : [])->assertOk();
+            $tools += array_column((array) $page->json('result.tools'), null, 'name');
+            $cursor = $page->json('result.nextCursor');
+        } while (is_string($cursor) && $cursor !== '');
+        $description = data_get($tools, 'update_event.inputSchema.properties.cancellation_fee.description');
+        $this->assertIsString($description);
+        $this->assertNull(data_get($tools, 'update_event.inputSchema.properties.reminder_days_before'), 'the days of the reminder are a setting of the invoices');
+    }
+
     public function test_tools_follow_the_scopes_and_call_the_api(): void
     {
         Settings::set('ai_processing', 'non_confidential');

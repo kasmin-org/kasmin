@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * 02b (f): the confirmation mail of a sign-up carries a code like the login mail (subject, block, only in the browser that
+ * The confirmation mail of a sign-up carries a code like the login mail (subject, block, only in the browser that
  * signed up; the link anywhere), and confirming logs the person in.
  */
 class SignUpConfirmationTest extends TestCase
@@ -68,7 +68,7 @@ class SignUpConfirmationTest extends TestCase
         app()->setLocale('de');
         $this->assertSame('Bestätigungs-Code '.$mail->code.' und Bestätigungs-Link für demo-en.example.org', $mail->envelope()->subject);
         app()->setLocale('en');
-        $this->assertMatchesRegularExpression('/data-login-code[^>]*>.*monospace.*letter-spacing: 6px.*>'.preg_quote((string) $mail->code, '/').'</s', $mail->render());
+        $this->assertMatchesRegularExpression('/data-login-code[^>]*>.*monospace.*letter-spacing:4px.*>'.preg_quote((string) $mail->code, '/').'</s', $mail->render());
         $this->assertStringNotContainsString((string) $mail->code, (string) SignUp::query()->sole()->getRawOriginal('data'), 'encrypted, and only its hash');
     }
 
@@ -111,7 +111,7 @@ class SignUpConfirmationTest extends TestCase
     }
 
     /**
-     * Review before 0.52: the wrong codes count per address, not per sign-up – a new sign-up (a new mail with a new code) gives no
+     * The wrong codes count per address, not per sign-up – a new sign-up (a new mail with a new code) gives no
      * five more guesses. The link keeps working.
      */
     public function test_wrong_codes_count_for_all_sign_ups_of_an_address(): void
@@ -130,28 +130,28 @@ class SignUpConfirmationTest extends TestCase
         $this->assertAuthenticatedAs(self::loginOf('robin@example.org'));
     }
 
-    /** Review before 0.52: the confirmation link is on the address of the installation, whatever host the form was sent to. */
+    /** The confirmation link is on the address of the installation, whatever host the form was sent to. */
     public function test_the_confirmation_link_is_on_the_address_of_the_installation(): void
     {
-        config(['app.url' => 'https://camp.example.org']);
+        config(['app.url' => 'https://club.example.org']);
         Mail::fake();
         $this->post('http://evil.example'.parse_url($this->formUrl, PHP_URL_PATH), ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'privacy' => '1', 'age_confirmed' => '1'])
             ->assertRedirect();
-        Mail::assertSent(ConfirmSignUpMail::class, fn (ConfirmSignUpMail $mail) => str_starts_with($mail->url, 'https://camp.example.org/') && str_ends_with((string) $mail->envelope()->subject, 'camp.example.org'));
+        Mail::assertSent(ConfirmSignUpMail::class, fn (ConfirmSignUpMail $mail) => str_starts_with($mail->url, 'https://club.example.org/') && str_ends_with((string) $mail->envelope()->subject, 'club.example.org'));
     }
 
     /**
-     * Review after 0.52: confirming notifies the administrators by mail; its link is on the address of the installation, not on the
+     * Confirming notifies the administrators by mail; its link is on the address of the installation, not on the
      * host the confirming request named (a stranger signs up and confirms with "Host: evil.example").
      */
     public function test_the_notification_of_the_administrators_is_on_the_address_of_the_installation(): void
     {
-        config(['app.url' => 'https://camp.example.org']);
+        config(['app.url' => 'https://club.example.org']);
         $mail = $this->signUp();
         $this->otherBrowser();
         $this->post('http://evil.example'.parse_url($mail->url, PHP_URL_PATH))->assertRedirect();
         $event = NotificationEvent::query()->where('topic', 'registrations')->sole();
-        $this->assertStringStartsWith('https://camp.example.org/admin/people/', (string) $event->url);
+        $this->assertStringStartsWith('https://club.example.org/admin/people/', (string) $event->url);
         $this->assertSame('https://elsewhere.example/x', MailLinks::absolute('https://elsewhere.example/x'), 'other addresses stay');
     }
 
@@ -175,7 +175,7 @@ class SignUpConfirmationTest extends TestCase
         $this->actingAs($kim)->post((string) parse_url($mail->url, PHP_URL_PATH))->assertOk()
             ->assertSee('This confirmation belongs to Robin Example; Kim Example is logged in in this browser.')
             ->assertSee('Enter the code in the other browser')
-            ->assertDontSee('Log in here in this browser instead')->assertSee('Log out first'); // 19B: signed up in another browser
+            ->assertDontSee('Log in here in this browser instead')->assertSee('Please log out first');
         $robin = self::loginOf('robin@example.org');
         $this->assertNotNull($robin->contactPoints()->where('value', 'robin@example.org')->value('verified_at'), 'the address is confirmed anyway');
         $this->assertAuthenticatedAs($kim);
@@ -199,26 +199,26 @@ class SignUpConfirmationTest extends TestCase
         $this->assertAuthenticatedAs(self::loginOf('robin@example.org'));
     }
 
-    public function test_log_in_here_instead_after_a_confirmation(): void
+    /** Also in the browser that signed up the page only asks to log out first: nothing switches the person of a browser. */
+    public function test_a_confirmation_never_switches_the_person_of_the_browser(): void
     {
         $kim = self::loginAddress(Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example']), 'kim@example.org');
-        // 19B: confirmed in another browser where Kim is logged in – no switch, only the hint to log out first.
         $other = $this->signUp('sam@example.org');
         $this->otherBrowser();
         $elsewhere = (string) $this->actingAs($kim)->post((string) parse_url($other->url, PHP_URL_PATH))->getContent();
         $this->assertStringNotContainsString('/switch', $elsewhere);
         $this->assertStringContainsString('data-log-out-first', $elsewhere);
 
-        // In the browser that signed up (Kim logged in there meanwhile): "Log in here instead".
+        // In the browser that signed up (Kim logged in there meanwhile): the same.
         $this->otherBrowser();
         $mail = $this->signUp();
         $session = session()->all();
         $this->otherBrowser();
         session()->put($session);
         $page = (string) $this->actingAs($kim)->post((string) parse_url($mail->url, PHP_URL_PATH))->getContent();
-        $this->assertSame(1, preg_match('#/login/link/([A-Za-z0-9]+)/switch#', $page, $link));
-        $this->post('/login/link/'.($link[1] ?? '').'/switch')->assertRedirect(route('portal'));
-        $this->assertAuthenticatedAs(self::loginOf('robin@example.org'));
+        $this->assertStringNotContainsString('/switch', $page);
+        $this->assertStringContainsString('data-log-out-first', $page);
+        $this->assertAuthenticatedAs($kim);
     }
 
     public function test_a_sign_up_through_the_api_has_no_code(): void
@@ -227,7 +227,7 @@ class SignUpConfirmationTest extends TestCase
         $mail = new ConfirmSignUpMail('Robin Example', MailLinks::route('register.confirm', 'x'), 3);
         $this->assertStringNotContainsString('data-login-code', $mail->render());
         $this->assertStringNotContainsString('code', strtolower($mail->envelope()->subject ?? ''));
-        // 30B: the subject names the host, as the one with a code does.
+        // The subject names the host, as the one with a code does.
         $this->assertSame('Confirmation link for demo-en.example.org', $mail->envelope()->subject);
         app()->setLocale('de');
         $this->assertSame('Bestätigungs-Link für demo-en.example.org', $mail->envelope()->subject);

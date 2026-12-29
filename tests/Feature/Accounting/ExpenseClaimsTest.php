@@ -16,9 +16,9 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\AccountingException;
-use App\Support\Accounting\Advances;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\ExpenseClaims;
+use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\SepaCreditTransfer;
 use App\Support\Install\Defaults;
@@ -28,16 +28,18 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Expense claims and advances (E1d.3): submitted in the portal or entered centrally, approved (expense to "expenses to
- * pay back"), paid out by bank (SEPA file) or in cash, or waived as a donation; advances handed out, settled with
- * receipts and the rest returned. The numbers are those of the walkthrough in docs/admin/expenses.md.
+ * Expense claims: submitted in the portal or entered centrally, approved (expense to "expenses to pay back"),
+ * paid out by bank (SEPA file) or in cash, or waived as a donation. The numbers are those of the walkthrough in
+ * docs/money/expenses.md.
  */
 class ExpenseClaimsTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private ExpenseClaims $claims;
 
@@ -56,15 +58,15 @@ class ExpenseClaimsTest extends TestCase
         app(Periods::class)->create('This year', now()->subMonths(6)->toDateString(), now()->addMonths(6)->toDateString());
         $this->claims = app(ExpenseClaims::class);
         $this->kim = $this->person('Kim', 'Kale', 'kim@example.org');
-        $this->kim->roleAssignments()->create(['role_id' => Role::query()->where('key', 'counsellor')->value('id')]);
+        $this->kim->roleAssignments()->create(['role_id' => Role::query()->where('key', 'team')->value('id')]);
         $this->treasurer = $this->user('treasurer', 'Toni', 'Teller');
     }
 
     private function person(string $first, string $last, ?string $email = null): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => '1990-01-01']);
         if ($email !== null) {
-            $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'is_primary' => true]);
+            $person->contactPoints()->create(['type' => 'email', 'value' => $email]);
         }
 
         return $person;
@@ -126,8 +128,8 @@ class ExpenseClaimsTest extends TestCase
         $this->assertSame(1, NotificationEvent::query()->where('topic', 'expense_claims')->count());
         $this->assertFalse($claim->enteredCentrally());
 
-        // Review after 0.52: the link in the mail is on the address of the installation, whatever host the request named.
-        config(['app.url' => 'https://camp.example.org']);
+        // The link in the mail is on the address of the installation, whatever host the request named.
+        config(['app.url' => 'https://club.example.org']);
         app('url')->setRequest(Request::create('http://server.internal/admin'));
         $this->claims->approve($claim, $this->treasurer);
         $this->assertSame('approved', $claim->refresh()->status);
@@ -142,7 +144,7 @@ class ExpenseClaimsTest extends TestCase
         $mail = OutgoingMail::query()->where('to_address', 'kim@example.org')->sole();
         $this->assertStringContainsString('approved', $mail->subject);
         $this->assertStringContainsString('61,70', (string) $mail->html);
-        $this->assertStringContainsString('href="https://camp.example.org/portal/expenses"', (string) $mail->html);
+        $this->assertStringContainsString('href="https://club.example.org/portal/expenses"', (string) $mail->html);
 
         // Approved only once.
         $this->expectException(AccountingException::class);
@@ -194,7 +196,7 @@ class ExpenseClaimsTest extends TestCase
         $this->assertStringContainsString('Private purchase', (string) $mail->html);
     }
 
-    public function test_a_bank_payout_books_from_the_bank_and_gives_a_sepa_file_per_claim_or_per_person(): void
+    public function test_a_bank_payout_books_from_the_bank_and_gives_a_sepa_file_with_one_transfer_per_person(): void
     {
         $this->claims->setIban($this->kim, 'AT48 3200 0000 1234 5864');
         $robin = $this->person('Robin', 'Röhrich', 'robin@example.org');
@@ -205,21 +207,21 @@ class ExpenseClaimsTest extends TestCase
         foreach ([$a, $b, $c] as $claim) {
             $this->claims->approve($claim, $this->treasurer);
         }
-        $result = $this->claims->pay([$a, $b, $c], Account::system('bank'), now()->toDateString(), false, $this->treasurer);
+        $result = $this->claims->pay([$a, $b, $c], Account::system('bank'), now()->toDateString(), $this->treasurer);
 
         $sepa = $this->sepa((string) $result['sepa']);
-        $this->assertSame(['3'], $sepa('//p:GrpHdr/p:NbOfTxs'));
+        $this->assertSame(['2'], $sepa('//p:GrpHdr/p:NbOfTxs'), 'one transfer per person');
         $this->assertSame(['105.00'], $sepa('//p:GrpHdr/p:CtrlSum'));
         $this->assertSame(['105.00'], $sepa('//p:PmtInf/p:CtrlSum'));
         $this->assertSame(['AT611904300234573201'], $sepa('//p:DbtrAcct/p:Id/p:IBAN'));
         $this->assertSame(['BKAUATWW'], $sepa('//p:DbtrAgt/p:FinInstnId/p:BICFI'));
         $this->assertSame(['Example camp'], $sepa('//p:Dbtr/p:Nm'));
-        $this->assertCount(3, $sepa('//p:CdtTrfTxInf'));
-        $this->assertSame(['AT483200000012345864', 'AT483200000012345864', 'DE89370400440532013000'], $sepa('//p:CdtTrfTxInf/p:CdtrAcct/p:Id/p:IBAN'));
-        $this->assertSame(['61.70', '25.00', '18.30'], $sepa('//p:CdtTrfTxInf/p:Amt/p:InstdAmt'));
-        $this->assertSame('Robin Roehrich', $sepa('//p:CdtTrfTxInf/p:Cdtr/p:Nm')[2], 'SEPA character set');
-        $this->assertSame('Refund of expenses: Postage + stamps', $sepa('//p:CdtTrfTxInf/p:RmtInf/p:Ustrd')[2]);
-        $this->assertSame(['EUR', 'EUR', 'EUR'], $sepa('//p:InstdAmt/@Ccy'));
+        $this->assertCount(2, $sepa('//p:CdtTrfTxInf'));
+        $this->assertSame(['AT483200000012345864', 'DE89370400440532013000'], $sepa('//p:CdtTrfTxInf/p:CdtrAcct/p:Id/p:IBAN'));
+        $this->assertSame(['86.70', '18.30'], $sepa('//p:CdtTrfTxInf/p:Amt/p:InstdAmt'), '61.70 + 25.00 for Kim');
+        $this->assertSame('Robin Roehrich', $sepa('//p:CdtTrfTxInf/p:Cdtr/p:Nm')[1], 'SEPA character set');
+        $this->assertSame(['Refund of expenses: Craft material, Train ticket', 'Refund of expenses: Postage + stamps'], $sepa('//p:CdtTrfTxInf/p:RmtInf/p:Ustrd'));
+        $this->assertSame(['EUR', 'EUR'], $sepa('//p:InstdAmt/@Ccy'));
 
         $this->assertSame(0, $this->balance('open_expenses'));
         $this->assertSame(-10500, $this->balance('bank'));
@@ -227,14 +229,14 @@ class ExpenseClaimsTest extends TestCase
         $this->assertSame('AT483200000012345864', $a->refresh()->iban, 'the IBAN is copied into the claim');
         $this->assertSame(Account::system('bank')->id, $a->paid_from_account_id);
         $this->assertSame(3, OutgoingMail::query()->where('subject', 'like', '%paid back%')->count());
-        $this->assertStringNotContainsString('3200', (string) OutgoingMail::query()->get()->pluck('html')->implode(' '), 'no IBAN in mails');
+        $this->assertDoesNotMatchRegularExpression('/3200 ?0000 ?1234 ?5864/', (string) OutgoingMail::query()->get()->pluck('html')->implode(' '), 'no IBAN in mails');
 
-        // Summed per person: one transfer for Kim's two claims.
+        // Again: one transfer for Kim's two claims.
         $d = $this->claim(['amount_cents' => 1000, 'purpose' => 'Glue']);
         $e = $this->claim(['amount_cents' => 500, 'purpose' => 'Tape']);
         $this->claims->approve($d, $this->treasurer);
         $this->claims->approve($e, $this->treasurer);
-        $sepa = $this->sepa((string) $this->claims->pay([$d, $e], Account::system('bank'), now()->toDateString(), true)['sepa']);
+        $sepa = $this->sepa((string) $this->claims->pay([$d, $e], Account::system('bank'), now()->toDateString())['sepa']);
         $this->assertSame(['1'], $sepa('//p:GrpHdr/p:NbOfTxs'));
         $this->assertSame(['15.00'], $sepa('//p:CdtTrfTxInf/p:Amt/p:InstdAmt'));
         $this->assertSame(['Refund of expenses: Glue, Tape'], $sepa('//p:Ustrd'));
@@ -293,66 +295,11 @@ class ExpenseClaimsTest extends TestCase
         $this->assertSame(1, OutgoingMail::query()->where('subject', 'Thank you for your donation')->where('html', 'like', '%Snacks%')->count());
     }
 
-    public function test_an_advance_is_handed_out_settled_with_receipts_and_the_rest_comes_back(): void
-    {
-        $advances = app(Advances::class);
-        $advance = $advances->handOut($this->kim, 30000, Account::system('cash'), now()->subDays(10), 'Camp cash', $this->treasurer);
-        $this->assertSame(30000, $this->balance('advances'));
-        $this->assertSame(-30000, $this->balance('cash'));
-
-        $food = $this->claim(['amount_cents' => 18450, 'purpose' => 'Food', 'advance_id' => $advance->id, 'account_id' => $this->account('Food')->id]);
-        $bus = $this->claim(['amount_cents' => 4300, 'purpose' => 'Bus tickets', 'advance_id' => $advance->id, 'account_id' => $this->account('Travel')->id]);
-        try {
-            $advances->settle($advance, 7250, Account::system('cash'), now());
-            $this->fail('settled with undecided receipts');
-        } catch (AccountingException) {
-        }
-        $this->claims->approve($food, $this->treasurer);
-        $this->claims->approve($bus, $this->treasurer);
-        $this->assertSame('settled', $food->refresh()->status);
-        $this->assertSame(0, $this->balance('open_expenses'), 'receipts against an advance are not owed to the person');
-        $this->assertSame(7250, $this->balance('advances'));
-        $this->assertSame(7250, $advance->refresh()->openCents());
-
-        try {
-            $advances->settle($advance, 5000, Account::system('cash'), now());
-            $this->fail('settled with a part of the rest and no write-off');
-        } catch (AccountingException $e) {
-            $this->assertStringContainsString('22,50', $e->getMessage());
-        }
-        $advances->settle($advance, 7250, Account::system('cash'), now(), $this->treasurer);
-        $this->assertTrue($advance->refresh()->isSettled());
-        $this->assertSame(0, $this->balance('advances'));
-        $this->assertSame(-22750, $this->balance('cash'), '300.00 out, 72.50 back');
-        $this->assertSame(0, $advance->openCents());
-        $this->assertSame(1, JournalEntry::query()->where('kind', 'advance_return')->count());
-    }
-
-    public function test_receipts_above_the_advance_become_an_open_expense_to_pay_out(): void
-    {
-        $advances = app(Advances::class);
-        $advance = $advances->handOut($this->kim, 10000, Account::system('bank'), now()->subDays(10));
-        $claim = $this->claim(['amount_cents' => 12500, 'purpose' => 'Food', 'advance_id' => $advance->id]);
-        $this->claims->approve($claim, $this->treasurer);
-        $this->assertSame(-2500, $advance->refresh()->openCents());
-        $advances->settle($advance, 0, null, now());
-
-        $rest = ExpenseClaim::query()->where('advance_rest', true)->sole();
-        $this->assertSame(['approved', 2500, $this->kim->id], [$rest->status, $rest->amount_cents, $rest->person_id]);
-        $this->assertSame(0, $this->balance('advances'));
-        $this->assertSame(-2500, $this->balance('open_expenses'));
-        $this->assertSame(0, $advance->refresh()->openCents());
-        $this->claims->pay([$rest], Account::system('cash'), now());
-        $this->assertSame(0, $this->balance('open_expenses'));
-        $this->assertSame(-10000 - 2500, $this->balance('bank') + $this->balance('cash'));
-    }
-
-    /** The table "Bookings, step by step" of docs/admin/expenses.md. */
+    /** The table "Bookings, step by step" of docs/money/expenses.md. */
     public function test_the_walkthrough_of_the_documentation(): void
     {
         $camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
         $robin = $this->person('Robin', 'Rowe', 'robin@example.org');
-        $sam = $this->person('Sam', 'Stone', 'sam@example.org');
         $this->claims->setIban($this->kim, 'AT483200000012345864');
         $kims = $this->claim(['cost_center_id' => $camp->id, 'account_id' => $this->account('Material')->id]);
         $this->claims->approve($kims, $this->treasurer);
@@ -360,14 +307,16 @@ class ExpenseClaimsTest extends TestCase
         $robins = $this->claim(['amount_cents' => 1830, 'purpose' => 'Postage', 'cost_center_id' => $camp->id, 'account_id' => $this->account('Postage')->id], $robin);
         $this->claims->approve($robins, $this->treasurer);
         $this->claims->donate($robins, $this->treasurer);
-        $advance = app(Advances::class)->handOut($sam, 30000, Account::system('cash'), now()->subDays(5), 'Camp shopping');
-        foreach ([[18450, 'Food', 'Food'], [4300, 'Bus tickets', 'Travel']] as [$cents, $purpose, $account]) {
-            $receipt = $this->claim(['amount_cents' => $cents, 'purpose' => $purpose, 'advance_id' => $advance->id, 'cost_center_id' => $camp->id, 'account_id' => $this->account($account)->id], $sam);
-            $this->claims->approve($receipt, $this->treasurer);
+        // A cash box of its own for the kitchen: 300.00 into it, the receipts booked from it, the rest back.
+        $kitchen = Account::query()->create(['name' => 'Cash box kitchen', 'type' => 'asset', 'money' => 'cash', 'sort' => 6, 'active' => true]);
+        $journal = app(Journal::class);
+        $journal->post(['date' => now()->subDays(5), 'text' => 'Into the cash box of the kitchen'], [['account' => $kitchen, 'debit' => 30000], ['account' => 'cash', 'credit' => 30000]]);
+        foreach ([[18450, 'Food'], [4300, 'Travel']] as [$cents, $account]) {
+            $journal->post(['date' => now()->subDay(), 'text' => 'Kitchen: '.$account], [['account' => $this->account($account), 'debit' => $cents, 'cost_center' => $camp], ['account' => $kitchen, 'credit' => $cents]]);
         }
-        app(Advances::class)->settle($advance, 7250, Account::system('cash'), now());
+        $journal->post(['date' => now(), 'text' => 'Rest of the kitchen'], [['account' => 'cash', 'debit' => 7250], ['account' => $kitchen, 'credit' => 7250]]);
 
-        $this->assertSame([0, 0, -6170, -22750], [$this->balance('open_expenses'), $this->balance('advances'), $this->balance('bank'), $this->balance('cash')]);
+        $this->assertSame([0, 0, -6170, -22750], [$this->balance('open_expenses'), app(Balances::class)->account($kitchen, now()), $this->balance('bank'), $this->balance('cash')]);
         $this->assertSame(-28920, app(Balances::class)->results(Period::query()->sole())[$camp->id]);
         $this->assertSame(8, JournalEntry::query()->count());
     }
@@ -377,7 +326,7 @@ class ExpenseClaimsTest extends TestCase
         $this->claims->setIban($this->kim, 'at48 3200 0000 1234 5864');
         $this->assertSame('AT483200000012345864', $this->kim->refresh()->payout_iban);
         $raw = (string) DB::table('people')->where('id', $this->kim->id)->value('payout_iban');
-        $this->assertStringNotContainsString('3200', $raw);
+        $this->assertDoesNotMatchRegularExpression('/3200 ?0000 ?1234 ?5864/', $raw);
         $this->assertSame('AT483200000012345864', decrypt($raw, false));
         $this->assertArrayNotHasKey('payout_iban', $this->kim->toArray());
         $this->assertStringNotContainsString('AT48', (string) AuditEvent::query()->get()->toJson());

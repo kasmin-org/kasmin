@@ -1,4 +1,4 @@
-{{-- 02d: where the search field does not fit next to the areas, it shrinks to this button (theme.css); a click, Ctrl+K /
+{{-- Where the search field does not fit next to the areas, it shrinks to this button (theme.css); a click, Ctrl+K /
      Cmd+K or the Tab key opens the field. Keyboard and screen reader users reach the field itself, so the button is
      only for the mouse and touch. --}}
 <x-filament::icon-button

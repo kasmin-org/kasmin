@@ -10,10 +10,11 @@ use App\Support\Install\Defaults;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
-use PragmaRX\Google2FA\Google2FA;
+use Tests\Support\LaterVersion;
 use Tests\TestCase;
 
 /**
@@ -21,10 +22,7 @@ use Tests\TestCase;
  */
 class WebUpgradeTest extends TestCase
 {
-    use RefreshDatabase;
-
-    /** A migration that only changes data, so it can run again. */
-    private const string MIGRATION = '2026_12_11_000100_remove_approval_links_from_stored_mails';
+    use LaterVersion, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -36,16 +34,10 @@ class WebUpgradeTest extends TestCase
 
     private function user(string $role): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, $role.'@example.org');
-    }
-
-    private function newFilesInstalled(): void
-    {
-        DB::table('migrations')->where('migration', self::MIGRATION)->delete();
-        $this->assertSame(SchemaStatus::UpgradeRequired, app(SchemaGuard::class)->status(fresh: true));
     }
 
     private function link(Person $user, string $purpose = 'login', string $scope = 'full'): string
@@ -60,7 +52,7 @@ class WebUpgradeTest extends TestCase
         $this->get('/')->assertRedirect('/system/upgrade');
         $this->get('/system/upgrade')->assertRedirect('/login');
         $this->get('/portal')->assertRedirect('/system/upgrade');
-        $this->get('/register')->assertRedirect('/system/upgrade');
+        $this->get('/f/sign-up')->assertRedirect('/system/upgrade');
         $this->getJson('/api/v1/public/events')->assertStatus(503);
         $this->post('/livewire/update', [], ['X-Livewire' => 'true', 'Accept' => 'application/json'])->assertStatus(503);
         $this->get('/up')->assertOk();
@@ -100,22 +92,6 @@ class WebUpgradeTest extends TestCase
         $this->get('/login')->assertDontSee('only administrators can log in');
     }
 
-    public function test_an_administrator_enters_the_second_factor_before_the_upgrade(): void
-    {
-        config(['kasmin.second_factor' => true]);
-        $admin = $this->user('administrator');
-        $secret = (new Google2FA)->generateSecretKey(32);
-        $admin->forceFill(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => now()])->saveQuietly();
-        $this->newFilesInstalled();
-        // Whoever read the mailbox of an administrator but has no authenticator app does not run the upgrade.
-        $this->post($this->link($admin))->assertRedirect(route('two-factor'));
-        $this->post('/system/upgrade')->assertRedirect(route('two-factor'));
-        $this->assertSame(SchemaStatus::UpgradeRequired, app(SchemaGuard::class)->status(fresh: true));
-        $this->post(route('two-factor.verify'), ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertRedirect('/system/upgrade');
-        $this->post('/system/upgrade')->assertOk();
-        $this->assertSame(SchemaStatus::Ok, app(SchemaGuard::class)->status(fresh: true));
-    }
-
     public function test_people_who_were_logged_in_before_cannot_upgrade(): void
     {
         $board = $this->user('board');
@@ -137,24 +113,18 @@ class WebUpgradeTest extends TestCase
         $this->getJson('/api/v1/public/events')->assertStatus(503);
     }
 
-    public function test_old_installations_get_the_missing_standard_content_but_not_those_without(): void
+    /** A database of a version before 0.66 is neither upgraded nor used, and nothing in it changes. */
+    public function test_a_database_of_a_version_before_0_66_is_refused(): void
     {
-        $migration = '2026_12_14_000000_install_missing_defaults';
-        $again = function () use ($migration): void {
-            DB::table('migrations')->where('migration', $migration)->delete();
-            $this->artisan('migrate', ['--force' => true]);
-        };
-        // Installed before the mail templates existed: the choice is recorded, the content is missing.
-        DB::table('system_meta')->updateOrInsert(['key' => 'installed_defaults'], ['value' => 'en']);
-        DB::table('mail_templates')->delete();
-        DB::table('automations')->where('key', 'waitlist_offers')->delete();
-        $again();
-        $this->assertTrue(DB::table('mail_templates')->where('key', 'registration_confirmation')->exists());
-        $this->assertTrue(DB::table('automations')->where('key', 'waitlist_offers')->exists());
-
-        DB::table('system_meta')->where('key', 'installed_defaults')->update(['value' => 'none']);
-        DB::table('mail_templates')->delete();
-        $again();
-        $this->assertSame(0, DB::table('mail_templates')->count());
+        DB::table('migrations')->insert(['migration' => SchemaGuard::FIRST_MIGRATION_BEFORE, 'batch' => 1]);
+        $this->assertSame(SchemaStatus::DatabaseTooOld, app(SchemaGuard::class)->status(fresh: true));
+        $this->get('/login')->assertStatus(503)->assertSee('created by a version of Kasmin before 0.66')->assertSee('Nothing was deleted');
+        $this->get('/install')->assertStatus(503);
+        $this->get('/system/upgrade')->assertStatus(503);
+        $this->getJson('/api/v1/public/events')->assertStatus(503);
+        $this->assertSame(1, Artisan::call('kasmin:upgrade', ['--no-backup' => true]));
+        $this->assertStringContainsString('before 0.66', Artisan::output());
+        $this->assertSame(1, Artisan::call('kasmin:container:setup'));
+        $this->assertStringContainsString('before 0.66', Artisan::output());
     }
 }

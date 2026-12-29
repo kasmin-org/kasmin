@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * Headers that the dynamic scan of the running application checks (Q05, CI job "dast", tests/zap).
+ * Headers that the dynamic scan of the running application checks (CI job "dast", tests/zap).
  */
 class SecurityHeadersTest extends TestCase
 {
@@ -30,7 +30,7 @@ class SecurityHeadersTest extends TestCase
 
     private function admin(): Person
     {
-        $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
 
         return self::loginAddress($person->id, 'admin@example.org');
@@ -71,7 +71,7 @@ class SecurityHeadersTest extends TestCase
 
     public function test_only_the_admin_interface_may_evaluate_expressions(): void
     {
-        $this->actingAs($this->admin())->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin());
         $this->assertSame("'self' 'unsafe-inline' 'unsafe-eval'", $this->policy($this->get('/admin')->assertOk())['script-src']);
         $this->assertSame("'self' 'unsafe-inline'", $this->policy($this->get('/portal')->assertOk())['script-src']);
     }
@@ -90,7 +90,7 @@ class SecurityHeadersTest extends TestCase
     public function test_pages_are_not_stored_but_public_files_may_be(): void
     {
         $this->get('/login')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
-        $this->actingAs($this->admin())->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin());
         $this->get('/portal')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $this->assertStringContainsString('no-store', (string) $this->get('/admin')->assertOk()->headers->get('Cache-Control'));
 
@@ -115,6 +115,6 @@ class SecurityHeadersTest extends TestCase
         $avatar = (new InitialsAvatar)->get($user);
         $this->assertStringStartsWith('data:image/svg+xml;base64,', $avatar);
         $this->assertStringContainsString('>AE</text>', (string) base64_decode(substr($avatar, 26)));
-        $this->actingAs($user)->withSession(['two_factor_passed' => true])->get('/admin')->assertOk()->assertDontSee('ui-avatars.com')->assertSeeHtml($avatar);
+        $this->actingAs($user)->get('/admin')->assertOk()->assertDontSee('ui-avatars.com')->assertSeeHtml($avatar);
     }
 }

@@ -8,10 +8,11 @@ use App\Models\AuditEvent;
 use App\Models\Automation;
 use App\Models\AutomationRun;
 use App\Models\Event;
-use App\Models\Invoice;
+use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Events\Registrations;
+use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -33,12 +34,12 @@ class RestApiTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Settings::set('organisation_name', 'Example Camp');
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'owner@example.org');
         $this->event = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 1, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 40000]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 1, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 40000]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
     }
 
     /** @param  list<string>  $scopes */
@@ -108,23 +109,26 @@ class RestApiTest extends TestCase
     {
         $child = Person::factory()->create(['birth_date' => now()->subYears(10)->toDateString()]);
         app(Registrations::class)->register($this->event, $child, 'child');
-        Automation::query()->where('key', 'deposit_invoices')->update(['active' => true]);
+        Automation::query()->create(['name' => 'Confirm all', 'action' => 'custom', 'trigger' => 'manual', 'mode' => 'confirm', 'active' => true,
+            'config' => ['target' => ['source' => 'event', 'statuses' => ['registered']], 'steps' => [['type' => 'set_status', 'status' => 'confirmed']]]]);
 
         $runner = $this->token(['automations:read', 'automations:run']);
-        $this->withToken($runner)->postJson('/api/v1/automations/deposit_invoices/preview', ['event' => $this->event->public_id])->assertOk()->assertJsonCount(1, 'data');
-        $run = $this->withToken($runner)->postJson('/api/v1/automations/deposit_invoices/run', ['event' => $this->event->public_id])
+        $this->withToken($runner)->postJson('/api/v1/automations/Confirm%20all/preview', ['event' => $this->event->public_id])->assertOk()->assertJsonCount(1, 'data');
+        $run = $this->withToken($runner)->postJson('/api/v1/automations/Confirm%20all/run', ['event' => $this->event->public_id])
             ->assertCreated()->assertJsonPath('data.status', 'pending_approval')->json('data.id');
-        $this->assertSame(0, Invoice::query()->count(), 'an approver token without approvals:decide still needs a human decision');
+        $this->assertSame('registered', Participation::query()->sole()->status, 'an approver token without approvals:decide still needs a human decision');
         $this->withToken($runner)->postJson("/api/v1/automation-runs/{$run}/decision", ['decision' => 'approve'])->assertForbidden();
 
         $decider = $this->token(['automations:read', 'approvals:decide']);
         $this->withToken($decider)->getJson('/api/v1/automation-runs')->assertOk()->assertJsonPath('data.0.id', $run)->assertJsonPath('meta', ['total' => 1, 'page' => 1, 'last_page' => 1]);
         $this->withToken($decider)->postJson("/api/v1/automation-runs/{$run}/decision", ['decision' => 'approve'])->assertOk()->assertJsonPath('data.status', 'done');
-        $this->assertSame(1, Invoice::query()->where('status', 'issued')->count());
+        $this->assertSame('confirmed', Participation::query()->sole()->status);
         $this->assertSame('done', AutomationRun::query()->whereKey((int) $run)->value('status'));
 
         $finance = $this->token(['finance:read', 'finance:write']);
-        $invoice = Invoice::query()->firstOrFail();
+        $invoices = app(Invoices::class);
+        $installment = $this->event->installments()->firstOrFail();
+        $invoice = $invoices->issue($invoices->draftFor($this->event, $installment, $invoices->pendingGroups($this->event, $installment)->firstOrFail(), ...$invoices->billed($this->event)) ?? $this->fail('no draft'));
         $this->withToken($finance)->getJson('/api/v1/invoices?status=issued')->assertOk()->assertJsonPath('meta.total', 1);
         $this->withToken($finance)->postJson("/api/v1/invoices/{$invoice->id}/payments", ['amount' => 100, 'paid_on' => now()->toDateString()])
             ->assertCreated()->assertJsonPath('data.status', 'paid');
@@ -138,12 +142,12 @@ class RestApiTest extends TestCase
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($person->id, 'admin@example.org');
         foreach (['/admin/api-tokens', '/admin/webhooks', '/admin/webhooks/create', '/admin/import/people', '/admin/import-batches', '/admin/settings/organisation'] as $page) {
-            $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get($page)->assertOk();
+            $this->actingAs($admin)->get($page)->assertOk();
         }
         $boardPerson = Person::factory()->create();
         $boardPerson->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
         $board = self::loginAddress($boardPerson->id, 'board@example.org');
-        $this->actingAs($board)->withSession(['two_factor_passed' => true])->get('/admin/api-tokens')->assertForbidden();
+        $this->actingAs($board)->get('/admin/api-tokens')->assertForbidden();
 
         $this->actingAs($admin);
         Livewire::test(ListApiTokens::class)
@@ -152,17 +156,17 @@ class RestApiTest extends TestCase
         $token = ApiToken::query()->where('name', 'Website')->firstOrFail();
         $this->assertSame(['events:read'], $token->scopes);
         $this->assertSame($admin->id, $token->person_id);
-        $this->assertFalse($token->safety_data);
-        // 0.40: health data and the scope finance:sepa are chosen in the dialog; 02e: the switch "Health and safety data" follows
+        $this->assertFalse($token->health_data);
+        // 0.40: health data and the scope finance:sepa are chosen in the dialog; The switch "Health data" follows
         // the ticked health scopes, and admin (SEPA) brings reading with it.
         Livewire::test(ListApiTokens::class)
             ->callAction('create', data: ['name' => 'Camp doctor', 'scopes' => ['people:read', 'health:read', 'finance:sepa'], 'mcp' => false,
                 'expires_at' => now()->addMonth()->toDateString()])
             ->assertHasNoActionErrors()->assertNotified();
         $doctor = ApiToken::query()->where('name', 'Camp doctor')->firstOrFail();
-        $this->assertSame([true, ['people:read', 'finance:read', 'finance:sepa', 'health:read']], [$doctor->safety_data, $doctor->scopes]);
-        $this->assertTrue((bool) data_get(AuditEvent::query()->where('action', 'api.token_created')->latest('id')->firstOrFail()->meta, 'safety_data'));
-        Livewire::test(ListApiTokens::class)->assertCanSeeTableRecords([$doctor])->assertTableColumnExists('safety_data');
+        $this->assertSame([true, ['people:read', 'finance:read', 'finance:sepa', 'health:read']], [$doctor->health_data, $doctor->scopes]);
+        $this->assertTrue((bool) data_get(AuditEvent::query()->where('action', 'api.token_created')->latest('id')->firstOrFail()->meta, 'health_data'));
+        Livewire::test(ListApiTokens::class)->assertCanSeeTableRecords([$doctor])->assertTableColumnExists('health_data');
     }
 
     public function test_audit_needs_its_own_scope(): void

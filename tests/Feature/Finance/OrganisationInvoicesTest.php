@@ -38,8 +38,8 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * V11: organisations of the address book (firms, organisers, municipalities) as recipients of invoices and credit notes,
- * in one address book with the suppliers – the example of docs/admin/organisations.md: the riding club invoices the
+ * Organisations of the address book (firms, organisers, municipalities) as recipients of invoices and credit notes,
+ * in one address book with the suppliers – the example of docs/money/organisations.md: the riding club invoices the
  * municipality of Hilltown 1,200.00 for a performance.
  */
 class OrganisationInvoicesTest extends TestCase
@@ -53,12 +53,13 @@ class OrganisationInvoicesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Settings::set('use_letters', '1'); // Off by default
         $this->travelTo(Carbon::parse('2027-03-10 12:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Settings::set('ai_processing', 'non_confidential');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
         $this->town = app(Organisations::class)->create(['name' => 'Municipality of Hilltown', 'is_customer' => true, 'contact_person' => 'Robin Clerk',
@@ -67,7 +68,7 @@ class OrganisationInvoicesTest extends TestCase
 
     private function actAsAdmin(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
     }
 
     private function performance(?Organisation $to = null): Invoice
@@ -155,7 +156,7 @@ class OrganisationInvoicesTest extends TestCase
     /** @param  list<string>  $texts */
     private function expectsPdfWith(Invoice $invoice, array $texts): void
     {
-        $html = view('pdf.invoice', ['invoice' => $invoice->load('lines'), 'paid' => false, 'qr' => null, 'org' => InvoicePdf::organisation(), 'locale' => 'en'])->render();
+        $html = app(InvoicePdf::class)->html($invoice->load('lines'));
         foreach ($texts as $text) {
             $this->assertStringContainsString($text, $html);
         }
@@ -199,18 +200,16 @@ class OrganisationInvoicesTest extends TestCase
         $this->assertSame([], $invoice->payments()->pluck('id')->all());
     }
 
-    public function test_reminders_and_their_fee_go_to_the_organisation(): void
+    public function test_reminders_go_to_the_organisation(): void
     {
-        Settings::set('invoice_overdue_fees', '5;10');
         $invoice = app(Invoices::class)->issue($this->performance());
         $this->travelTo(Carbon::parse((string) $invoice->due_on?->toDateString())->addDays(8)->setTime(9, 0));
         $pending = app(Reminders::class)->pending();
         $this->assertCount(1, $pending);
         $this->assertTrue(app(Reminders::class)->send($invoice, $pending[0]['kind'], $pending[0]['days']));
-        $fee = Invoice::query()->whereNotNull('fee_for_id')->sole();
-        $this->assertSame([$this->town->id, null, 500], [$fee->organisation_id, $fee->payer_id, $fee->total_cents]);
+        $this->assertSame(1, Invoice::query()->count(), 'a reminder is no invoice of its own');
         $mail = OutgoingMail::query()->where('organisation_id', $this->town->id)->latest('id')->firstOrFail();
-        $this->assertCount(2, $mail->attachments ?? []);
+        $this->assertCount(1, $mail->attachments ?? []);
     }
 
     public function test_an_invoice_from_before_the_start_is_an_open_item_of_the_organisation_in_the_opening(): void
@@ -270,9 +269,9 @@ class OrganisationInvoicesTest extends TestCase
         $this->get('/admin/organisations')->assertOk();
 
         // Who may only view finance sees the address book but changes nothing.
-        $viewer = Person::factory()->create(['locale' => 'en']);
+        $viewer = Person::factory()->create();
         $viewer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'auditor')->value('id')]);
-        $this->actingAs(self::loginAddress($viewer->id, 'auditor@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($viewer->id, 'auditor@example.org'));
         $this->get('/admin/organisations')->assertOk()->assertDontSee('New organisation');
         Livewire::test(ManageOrganisations::class)->assertActionHidden('create')->assertTableActionHidden('edit', $this->town);
     }

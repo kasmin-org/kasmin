@@ -3,16 +3,30 @@
 namespace App\Filament\Resources\MailAccounts\Pages;
 
 use App\Filament\Resources\MailAccounts\MailAccountResource;
+use App\Filament\Support\ReturnsToView;
+use App\Filament\Support\Switches\HasInstantSwitches;
+use App\Filament\Support\Switches\InstantSwitch;
 use App\Models\MailAccount;
+use App\Support\Auth\Permissions;
 use App\Support\Mail\Sender;
+use App\Support\Mail\SmtpCheckFailed;
+use App\Support\Settings;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Schemas\Components\Section;
+use RuntimeException;
 use Throwable;
 
+/**
+ * The mail page (account and sender): the mail test mode is a switch that takes effect at once.
+ */
 class EditMailAccount extends EditRecord
 {
+    use HasInstantSwitches;
+    use ReturnsToView;
     use SavesSender;
 
     protected static string $resource = MailAccountResource::class;
@@ -20,6 +34,53 @@ class EditMailAccount extends EditRecord
     public function getTitle(): string
     {
         return __('admin.mail.sending');
+    }
+
+    /**
+     * The mail test mode – a switch that takes effect at once, with the address as its value (administrators only).
+     *
+     * @return array<string, InstantSwitch>
+     */
+    protected function instantSwitches(): array
+    {
+        return [
+            'mail_test_mode' => InstantSwitch::make('mail_test_mode', fn () => Sender::testAddress() !== null, function (bool $on, array $values): void {
+                $address = $on ? trim(is_string($values['mail_test_address'] ?? null) ? $values['mail_test_address'] : '') : '';
+                if ($on && filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
+                    throw new RuntimeException((string) __('validation.email', ['attribute' => __('admin.mail.test_mode_address')]));
+                }
+                self::storeTestAddress($address);
+            })->values(
+                fn () => [TextInput::make('mail_test_address')->label(__('admin.mail.test_mode_address'))->email()->maxLength(254)->required()],
+                fn () => ['mail_test_address' => Sender::testAddress() ?? (filled(Settings::get('mail_test_address_last')) ? Settings::get('mail_test_address_last') : null)],
+                fn () => ($address = Sender::testAddress()) !== null ? __('switches.mail_test.address', ['address' => $address]) : null,
+                __('switches.mail_test.off'),
+            ),
+        ];
+    }
+
+    protected function maySwitch(): bool
+    {
+        return Permissions::administrator() && static::canAccess(['record' => $this->getRecord()]);
+    }
+
+    protected function switchReloadUrl(): string
+    {
+        return static::getUrl(['record' => $this->getRecord()]);
+    }
+
+    /** As Filament's, but knowing the switches saved at once (HasInstantSwitches). */
+    protected function rememberData(): void
+    {
+        $this->rememberSavedData();
+    }
+
+    /** The section of the test mode on this page: its switch (MailAccountForm). */
+    public function testModeSection(): Section
+    {
+        return Section::make(__('admin.mail.test_mode'))->description(__('admin.mail.test_mode_hint').' '.__('switches.section_hint'))->visible(fn () => Permissions::administrator())->schema([
+            $this->instantToggle(Toggle::make('mail_test_mode')->label(__('admin.mail.test_mode_switch'))),
+        ]);
     }
 
     protected function mutateFormDataBeforeFill(array $data): array
@@ -40,19 +101,24 @@ class EditMailAccount extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('test')->label(__('admin.mail.test'))->icon('heroicon-o-paper-airplane')
+            Action::make('test')->label(__('admin.mail.test'))->modalSubmitActionLabel(__('admin.do.test_mail'))->icon('heroicon-o-paper-airplane')
+                // With the mail test mode on, the dialog says where the mail really goes.
+                ->modalDescription(fn () => ($address = Sender::testAddress()) !== null ? __('admin.mail.test_redirect', ['address' => $address]) : null)
                 ->schema([TextInput::make('to')->label(__('admin.mail.test_to'))->email()->required()->default(fn () => auth()->user()?->getAttribute('email'))])
                 ->action(function (array $data) {
                     try {
-                        app(Sender::class)->test($this->account(), (string) $data['to']);
-                        Notification::make()->title(__('admin.mail.test_ok'))->success()->send();
+                        $sentTo = app(Sender::class)->test($this->account(), (string) $data['to']);
+                        $redirected = Sender::testAddress() !== null;
+                        Notification::make()->title(__($redirected ? 'admin.mail.test_ok_redirected' : 'admin.mail.test_ok', ['address' => e($sentTo)]))->success()->send();
+                    } catch (SmtpCheckFailed $e) {
+                        Notification::make()->title(__('admin.mail.test_failed'))->body(e($e->sentence()).'<br><br>'.e(__('mail.technical_details').': '.$e->getMessage()))->danger()->send();
                     } catch (Throwable $e) {
-                        Notification::make()->title(__('admin.mail.test_failed'))->body($e->getMessage())->danger()->send();
+                        Notification::make()->title(__('admin.mail.test_failed'))->body(e($e->getMessage()))->danger()->send();
                     }
                 }),
-            // 02e: only where Kasmin signs (as saved: after choosing another way of sending, save first).
+            // Only in direct delivery, where Kasmin signs (as saved: after choosing another way of sending, save first).
             Action::make('dkim')->label(__('admin.mail.dkim_generate'))->icon('heroicon-o-key')->color('gray')->requiresConfirmation()
-                ->visible(fn () => $this->account()->signsDkim())
+                ->visible(fn () => $this->account()->isDirect())
                 ->modalDescription(__('admin.mail.dkim_generate_hint'))
                 ->action(function () {
                     $value = $this->account()->generateDkimKey();

@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_payouts_not_on_statement')]
-#[Description('Payouts (expense claims, supplier invoices, refunds, advances) and typed bookings that took money out of a bank account up to the last imported line of its statements, but that no line confirms – e.g. a SEPA file never uploaded or a transfer refused. Payouts of the last days may still be on their way (days_before_last_line).')]
+#[Description('Payouts (expense claims, supplier invoices, refunds) and typed bookings that took money out of a bank account up to the last imported line of its statements, but that no line confirms – e.g. a SEPA file never uploaded or a transfer refused. Payouts of the last days may still be on their way (days_before_last_line).')]
 #[IsReadOnly]
 class ListPayoutsNotOnStatement extends ApiTool
 {

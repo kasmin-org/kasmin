@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Auth;
 
-use App\Filament\Pages\EventListsPage;
 use App\Filament\Resources\Events\Pages\EditEvent;
+use App\Filament\Resources\Events\Pages\EventListsPage;
 use App\Filament\Resources\Events\RelationManagers\ParticipationsRelationManager;
 use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Resources\People\PersonResource;
@@ -20,13 +20,15 @@ use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Tests\Support\FindsOwnLists;
 use Tests\TestCase;
 
 /**
- * Camp leaders and counsellors only see their own events and their people (RO01).
+ * Camp leaders and counsellors only see their own events and their people.
  */
 class OwnEventsTest extends TestCase
 {
+    use FindsOwnLists;
     use RefreshDatabase;
 
     private Event $mine;
@@ -46,8 +48,8 @@ class OwnEventsTest extends TestCase
     private function event(string $title, int $days = 30): Event
     {
         $event = Event::query()->create(['title' => $title, 'status' => 'open', 'starts_at' => now()->addDays($days), 'ends_at' => now()->addDays($days + 7)]);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 10]);
-        $event->roles()->create(['role_key' => 'staff', 'capacity' => 10, 'registered_by' => 'self']);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 10]);
+        $event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => 10, 'registered_by' => 'self']);
 
         return $event;
     }
@@ -71,19 +73,19 @@ class OwnEventsTest extends TestCase
     private function user(string $role, ?Event $event = null): Person
     {
         auth()->forgetUser();
-        $person = Person::factory()->create(['first_name' => 'Team', 'last_name' => ucfirst($role), 'birth_date' => '1990-01-01', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Team', 'last_name' => ucfirst($role), 'birth_date' => '1990-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id'), 'event_id' => $event?->id]);
         $user = self::loginAddress($person->id, uniqid().'@example.org');
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         return $user;
     }
 
-    public function test_camp_leader_sees_and_edits_only_the_assigned_event(): void
+    public function test_a_leader_sees_and_edits_only_the_assigned_event(): void
     {
         [$child] = $this->child($this->mine, 'Mine');
         [$stranger] = $this->child($this->other, 'Stranger');
-        $this->user('camp_leader', $this->mine);
+        $this->user('leader', $this->mine);
 
         $this->get('/admin/events')->assertOk()->assertSee('My camp')->assertDontSee('Other camp');
         $this->get('/admin/events/'.$this->mine->id.'/edit')->assertOk();
@@ -91,12 +93,12 @@ class OwnEventsTest extends TestCase
         $this->get('/admin/events/'.$this->mine->id.'/schedule')->assertOk();
         $this->get('/admin/events/'.$this->other->id.'/schedule')->assertNotFound();
         $this->get('/admin')->assertOk()->assertSee('My camp')->assertDontSee('Other camp')->assertDontSee('To do');
-        foreach (['events/create', 'event-series', 'event-templates', 'season', 'reports', 'groups', 'duplicates', 'import/people', 'invoices', 'mailings', 'outgoing-mails', 'bad-addresses', 'automations', 'forms', 'audit-events', 'roles', 'settings/organisation'] as $page) {
+        foreach (['events/create', 'event-series', 'event-templates', 'reports', 'groups', 'duplicates', 'import/people', 'invoices', 'mailings', 'outgoing-mails', 'bad-addresses', 'automations', 'forms', 'audit-events', 'roles', 'settings/organisation'] as $page) {
             $this->assertSame(403, $this->get('/admin/'.$page)->getStatusCode(), $page);
         }
         $this->get(route('admin.lists.export', [$this->mine, 'contacts', 'csv']))->assertOk();
         $this->get(route('admin.lists.export', [$this->other, 'contacts', 'csv']))->assertForbidden();
-        $this->get(route('admin.lists.export', [$this->mine, 'medical', 'csv']))->assertForbidden();
+        $this->get(route('admin.lists.export', [$this->mine, 'emergency', 'csv']))->assertForbidden();
         $this->get(route('admin.lists.folder', [$this->mine]))->assertForbidden();
         $this->get('/admin/people/'.$child->id)->assertOk();
         $this->get('/admin/people/'.$stranger->id)->assertNotFound();
@@ -107,9 +109,10 @@ class OwnEventsTest extends TestCase
     {
         [$mine] = $this->child($this->mine, 'Mine');
         [$stranger] = $this->child($this->other, 'Stranger');
-        $this->user('camp_leader', $this->mine);
-        Livewire::test(EventListsPage::class)->set('event', $this->mine->id)->set('list', 'participants')->assertSee('Mine')
-            ->set('event', $this->other->id)->assertDontSee('Stranger')->set('selected', ['x'])->call('remind')->assertForbidden();
+        $this->user('leader', $this->mine);
+        Livewire::test(EventListsPage::class, ['record' => $this->mine->id])->set('list', 'participants')->assertSee('Mine')->assertDontSee('Stranger');
+        $this->get('/admin/events/'.$this->mine->id.'/lists')->assertOk();
+        $this->get('/admin/events/'.$this->other->id.'/lists')->assertNotFound();
         $this->assertSame(0, AuditEvent::query()->where('action', 'list.viewed')->where('subject_id', $this->other->id)->count());
         Livewire::test(ListPeople::class)->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$stranger]);
         // Searching for anybody in the organisation is not possible from the own event.
@@ -124,7 +127,7 @@ class OwnEventsTest extends TestCase
         [$stranger, $strangerGuardian] = $this->child($this->other, 'Stranger');
         $cancelled = Person::factory()->create();
         $this->take($this->mine, $cancelled, 'child', status: 'cancelled');
-        $this->user('camp_leader', $this->mine);
+        $this->user('leader', $this->mine);
         $this->assertEqualsCanonicalizing([$child->id, $guardian->id, $private->id], PersonResource::getEloquentQuery()->pluck('id')->all());
         foreach ([$unaware, $stranger, $strangerGuardian, $cancelled] as $hidden) {
             $this->assertFalse(PersonResource::canView($hidden));
@@ -134,7 +137,7 @@ class OwnEventsTest extends TestCase
 
     public function test_own_events_by_taking_part_in_the_team_but_not_by_registering_oneself(): void
     {
-        $user = $this->user('camp_leader');
+        $user = $this->user('leader');
         $person = $user;
         $seen = [];
         $look = function () use (&$seen, $user): void {
@@ -157,7 +160,7 @@ class OwnEventsTest extends TestCase
 
     public function test_ended_assignments_and_deleted_events_give_nothing(): void
     {
-        $user = $this->user('camp_leader', $this->mine);
+        $user = $this->user('leader', $this->mine);
         $own = fn (): string => (string) json_encode(Permissions::ownEvents($user));
         $this->assertStringContainsString((string) $this->mine->id, $own());
         $user->roleAssignments()->toBase()->update(['ends_on' => now()->subDay()->toDateString()]);
@@ -172,11 +175,11 @@ class OwnEventsTest extends TestCase
 
     public function test_safety_lists_of_the_own_event_only_if_allowed(): void
     {
-        Role::query()->where('key', 'camp_leader')->firstOrFail()->update(['permissions' => ['events' => 'edit', 'people' => 'view', 'safety' => 'view']]);
-        $user = $this->user('camp_leader', $this->mine);
-        $this->assertTrue(EventLists::mayView($user, 'medical', $this->mine->id));
-        $this->assertFalse(EventLists::mayView($user, 'medical', $this->other->id));
-        $this->assertFalse(Permissions::allows($user, 'safety'));
+        Role::query()->where('key', 'leader')->firstOrFail()->update(['permissions' => ['events' => 'edit', 'people' => 'view', 'health' => 'view']]);
+        $user = $this->user('leader', $this->mine);
+        $this->assertTrue(EventLists::mayView($user, 'emergency', $this->mine->id));
+        $this->assertFalse(EventLists::mayView($user, 'emergency', $this->other->id));
+        $this->assertFalse(Permissions::allows($user, 'health'));
         $this->get(route('admin.lists.folder', [$this->mine]))->assertOk();
         $this->get(route('admin.lists.folder', [$this->other]))->assertForbidden();
     }
@@ -184,15 +187,18 @@ class OwnEventsTest extends TestCase
     public function test_counsellors_have_lists_of_their_events_in_the_portal_but_no_admin_interface(): void
     {
         $this->child($this->mine, 'Mine');
-        $user = $this->user('counsellor');
+        $user = $this->user('team');
         $this->take($this->mine, $user, 'staff');
         $this->get('/admin')->assertForbidden();
         $this->get('/portal')->assertOk()->assertSee('My events (team)')->assertSee('My camp')->assertDontSee('Other camp');
         $this->get('/portal/team/'.$this->mine->public_id)->assertOk()->assertSee('Mine');
-        foreach (['contacts', 'bus', 'birthdays'] as $list) {
-            $this->get('/portal/team/'.$this->mine->public_id.'/'.$list)->assertOk();
+        foreach (['contacts', 'birthdays'] as $list) {
+            $this->get('/portal/team/'.$this->mine->public_id.'/'.$list)->assertOk()->assertDontSee('Bus list');
         }
-        foreach (['medical', 'emergency', 'kitchen', 'answers', 'missing', 'unknown'] as $list) {
+        $this->get('/portal/team/'.$this->mine->public_id.'/bus')->assertNotFound(); // no bus is booked
+        $this->mine->update(['bus_seats' => 20]);
+        $this->get('/portal/team/'.$this->mine->public_id.'/bus')->assertOk()->assertSee('Bus list');
+        foreach (['emergency', self::listKey('Kitchen'), 'answers', 'missing', 'unknown'] as $list) {
             $this->get('/portal/team/'.$this->mine->public_id.'/'.$list)->assertNotFound();
         }
         $this->get('/portal/team/'.$this->other->public_id)->assertNotFound();
@@ -209,7 +215,7 @@ class OwnEventsTest extends TestCase
         $this->actingAs($user)->get('/portal')->assertOk()->assertDontSee('My events (team)');
         $this->get('/portal/team/'.$this->mine->public_id)->assertNotFound();
 
-        $leader = $this->user('camp_leader', $this->mine);
+        $leader = $this->user('leader', $this->mine);
         $this->assertTrue(Permissions::allowsEvent($leader, $this->mine->id));
         $this->assertFalse(Permissions::allowsEvent($leader, $this->other->id));
         $document = EventDocument::query()->create(['event_id' => $this->other->id, 'title' => 'Plan', 'visibility' => 'participants', 'path' => 'event-documents/x.pdf']);
@@ -222,5 +228,16 @@ class OwnEventsTest extends TestCase
         $this->get('/admin/events')->assertOk()->assertSee('My camp')->assertSee('Other camp');
         $this->assertNull(Permissions::restriction());
         $this->assertNull(Permissions::restriction('people'));
+    }
+
+    /** The days after the end can be changed: the help of the scope names where, and the number it names is the one of a new installation. */
+    public function test_the_help_of_the_scope_does_not_promise_a_fixed_number_of_days(): void
+    {
+        $default = Settings::DEFAULTS['own_event_days'];
+        foreach (['en' => ['until 180 days', 'Administration → Organisation ('.$default.' unless changed)'], 'de' => ['bis 180 Tage', 'Administration → Organisation (Vorgabe '.$default.')']] as $locale => [$gone, $says]) {
+            $hint = (string) trans('roles.scope_hint', [], $locale);
+            $this->assertStringNotContainsString($gone, $hint);
+            $this->assertStringContainsString($says, $hint);
+        }
     }
 }

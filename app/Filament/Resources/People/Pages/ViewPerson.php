@@ -3,9 +3,9 @@
 namespace App\Filament\Resources\People\Pages;
 
 use App\Filament\Resources\People\PersonResource;
-use App\Filament\Support\CalendarLinkAction;
 use App\Filament\Support\LoginActions;
 use App\Filament\Support\NewsletterAction;
+use App\Filament\Support\RelationTabsAsSelect;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
@@ -17,6 +17,8 @@ use Filament\Resources\Pages\ViewRecord;
 
 class ViewPerson extends ViewRecord
 {
+    use RelationTabsAsSelect; // The tabs below the person as a select list on a phone
+
     protected static string $resource = PersonResource::class;
 
     private function person(): Person
@@ -30,7 +32,7 @@ class ViewPerson extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            // Read-only preview of the portal as this person sees it (AD25), logged.
+            // Read-only preview of the portal as this person sees it, logged.
             Action::make('view_as')->label(__('portal.view_as'))->icon('heroicon-o-eye')->color('gray')
                 ->visible(fn () => auth()->user() instanceof Person && PortalPerson::mayPreview(auth()->user()) && $this->getRecord() instanceof Person && $this->getRecord()->getAttribute('anonymised_at') === null)
                 ->requiresConfirmation()->modalDescription(__('portal.view_as_hint'))
@@ -41,10 +43,9 @@ class ViewPerson extends ViewRecord
                     Audit::record('portal.view_as_started', $person);
                     $this->redirect(route('portal'));
                 }),
-            NewsletterAction::make(), // R26
-            CalendarLinkAction::make(), // V14: end the link of the personal calendar feed
+            NewsletterAction::make(),
             Action::make('timeline')->label(__('people.timeline'))->icon('heroicon-o-clock')->color('gray')->url(fn () => PersonResource::getUrl('timeline', ['record' => $this->getRecord()])),
-            // Login link, links in mails, child before the minimum age, emergency lock (0.34).
+            // Login link, links in mails, emergency lock (0.34).
             ...LoginActions::all(),
             Action::make('export')->label(__('portal.export'))->icon('heroicon-o-arrow-down-tray')->color('gray')->requiresConfirmation()
                 ->visible(fn () => Permissions::administrator() && $this->person()->getAttribute('anonymised_at') === null)

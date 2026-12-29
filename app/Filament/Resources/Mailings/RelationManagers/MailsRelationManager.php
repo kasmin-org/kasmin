@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Mailings\RelationManagers;
 
+use App\Filament\Support\FlagColumn;
 use App\Models\OutgoingMail;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailBody;
@@ -15,13 +16,12 @@ use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Single mails of a mailing: page through them and edit them before sending (MM05, MM06, TP06).
+ * Single mails of a mailing: page through them and edit them before sending.
  */
 class MailsRelationManager extends RelationManager
 {
@@ -46,7 +46,7 @@ class MailsRelationManager extends RelationManager
             TextColumn::make('to_name')->label(__('admin.mail.to'))->description(fn (OutgoingMail $r) => $r->to_address)->searchable(['to_name', 'to_address']),
             TextColumn::make('subject')->label(__('admin.mail.subject'))->limit(50),
             TextColumn::make('status')->label(__('admin.event.status'))->formatStateUsing(fn ($state) => __('admin.mail.statuses.'.$state))->badge(),
-            IconColumn::make('edited')->label(__('admin.mail.edited'))->boolean(),
+            FlagColumn::make('edited', __('admin.mail.edited'), __('admin.mail.edited')),
         ])->recordActions([
             ViewAction::make()->schema([])->modalContent(fn (OutgoingMail $r) => PreviewFrame::make(MailLinks::preview($r->html, '#'), $r->subject, 520)),
             EditAction::make()->visible(fn (OutgoingMail $r) => $r->status === 'held')

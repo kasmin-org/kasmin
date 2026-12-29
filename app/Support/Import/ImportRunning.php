@@ -6,7 +6,7 @@ use App\Models\ImportBatch;
 use RuntimeException;
 
 /**
- * A second import of people while one is running (0.48, review 0.45 / 14B): one import at a time, so that two imports do
+ * A second import of people while one is running: one import at a time, so that two imports do
  * not change the same people block by block in turns. The REST API answers 409 with this message, MCP passes it on.
  */
 final class ImportRunning extends RuntimeException

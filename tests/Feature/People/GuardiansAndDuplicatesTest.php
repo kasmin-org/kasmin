@@ -14,9 +14,11 @@ use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Events\Registrations;
+use App\Support\Finance\Billing;
 use App\Support\Finance\Invoices;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
+use App\Support\People\Children;
 use App\Support\People\Duplicates;
 use App\Support\People\Guardians;
 use App\Support\People\Guardianships;
@@ -26,11 +28,15 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use RuntimeException;
+use Tests\Support\AnswersChoices;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 class GuardiansAndDuplicatesTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $guardian;
 
@@ -52,30 +58,30 @@ class GuardiansAndDuplicatesTest extends TestCase
         app(Guardianships::class)->add($this->child, $this->guardian, 'test');
         $this->user = self::loginAddress($this->guardian->id, 'alex@example.org');
         $this->event = Event::query()->create(['title' => 'Young weekend', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-03 16:00', 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'guest', 'capacity' => 10, 'min_age' => 13, 'registered_by' => 'self', 'price_cents' => 5000]);
-        $this->event->installments()->create(['key' => 'rest', 'label' => ['en' => 'Price'], 'kind' => 'rest', 'due_days' => 14, 'sort' => 1]);
+        $this->event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 10, 'min_age' => 13, 'registered_by' => 'self', 'price_cents' => 5000]);
+        $this->event->installments()->create(['key' => 'rest', 'label' => 'Price', 'kind' => 'rest', 'due_days' => 14, 'sort' => 1]);
     }
 
     private function person(string $first, string $last, ?string $born, ?string $mail): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => $born, 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => $born]);
         if ($mail !== null) {
-            $person->contactPoints()->create(['type' => 'email', 'value' => $mail, 'is_primary' => true]);
+            $person->contactPoints()->create(['type' => 'email', 'value' => $mail]);
         }
 
         return $person;
     }
 
-    public function test_child_login_from_the_minimum_age_and_read_only_safety_sheet(): void
+    public function test_child_login_from_the_minimum_age_and_read_only_health_form(): void
     {
-        $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        app(Forms::class)->save($sheet, $this->child, ['allergies' => 'Nuts'], $this->guardian);
+        $healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
+        app(Forms::class)->save($healthForm, $this->child, ['allergies' => self::yes('Nuts')], $this->guardian);
         $this->actingAs($this->user)->post(route('portal.child.login', $this->child->public_id), ['email' => 'alex@example.org'])->assertSessionHasErrors('email');
         $this->post(route('portal.child.login', $this->child->public_id), ['email' => 'kim@example.org'])->assertSessionHasNoErrors();
         Mail::assertSent(LoginLinkMail::class);
         $kim = self::loginOf('kim@example.org');
-        $this->actingAs($kim)->get(route('portal.form.edit', [$this->child->public_id, self::formId('safety_sheet')]))->assertOk()->assertSee('Nuts')->assertDontSeeHtml('<textarea');
-        $this->post(route('portal.form.update', [$this->child->public_id, self::formId('safety_sheet')]), ['values' => []])->assertForbidden();
+        $this->actingAs($kim)->get(route('portal.form.edit', [$this->child->public_id, self::formId('health_form')]))->assertOk()->assertSee('Nuts')->assertDontSeeHtml('<textarea');
+        $this->post(route('portal.form.update', [$this->child->public_id, self::formId('health_form')]), ['values' => []])->assertForbidden();
         $this->get(route('portal.child', $this->guardian->public_id))->assertNotFound();
 
         $young = $this->person('Lee', 'Ash', '2016-01-01', null);
@@ -83,29 +89,56 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->actingAs($this->user)->post(route('portal.child.login', $young->public_id), ['email' => 'lee@example.org'])->assertSessionHasErrors('email');
     }
 
-    public function test_own_registrations_are_private_and_paid_by_the_person(): void
+    public function test_the_legal_guardian_sees_and_pays_what_a_minor_registered_itself_and_a_stranger_sees_nothing(): void
     {
-        $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org', 'is_primary' => true]);
+        $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
         $p = app(Registrations::class)->register($this->event, $this->child, 'guest', $this->child);
-        $this->assertSame(['kim@example.org'], OutgoingMail::query()->where('kind', 'transactional')->pluck('to_address')->all());
+        $this->assertTrue($p->isOwn());
+        $this->assertEqualsCanonicalizing(['kim@example.org', 'alex@example.org'], OutgoingMail::query()->where('kind', 'transactional')->pluck('to_address')->all(), 'the confirmation goes to who registered and, for a minor, to its legal guardian');
+        // The legal guardian sees the registration the child made itself, on both pages of the portal.
         foreach ([route('portal'), route('portal.child', $this->child->public_id)] as $url) {
-            $this->actingAs($this->user)->get($url)->assertOk()->assertDontSee('Young weekend');
+            $this->actingAs($this->user)->get($url)->assertOk()->assertSee('Young weekend');
         }
-        $this->post(route('portal.child.cancel', [$this->child->public_id, $p->id]))->assertNotFound();
+        // The invoice goes to the legal guardian as for any other registration of the child.
         app(Invoices::class)->draftRun($this->event, $this->event->installments()->firstOrFail());
         $invoice = Invoice::query()->sole();
-        $this->assertSame($this->child->id, $invoice->payer_id, 'not the paying legal guardian');
+        $this->assertSame($this->guardian->id, $invoice->payer_id, 'the legal guardian pays for the minor');
+        $this->assertSame($this->guardian->id, Billing::payer($p)?->id);
         app(Invoices::class)->issue($invoice);
-        $this->get(route('portal'))->assertDontSee((string) $invoice->fresh()?->reference);
+        $this->get(route('portal'))->assertSee((string) $invoice->fresh()?->reference);
 
-        Settings::set('own_registrations', 'visible');
-        $this->get(route('portal.child', $this->child->public_id))->assertSee('Young weekend');
+        // Somebody else who may log in learns nothing about the child or its registration.
+        $stranger = self::loginAddress($this->person('Sam', 'Birch', '1980-01-01', null)->id, 'sam@example.org');
+        $this->actingAs($stranger)->get(route('portal'))->assertOk()->assertDontSee('Young weekend')->assertDontSee('Kim Ash'); // the whole name: three letters can turn up in a random token of the page
+        $this->get(route('portal.child', $this->child->public_id))->assertNotFound();
+        $this->post(route('portal.child.cancel', [$this->child->public_id, $p->id]))->assertNotFound();
+        $this->get(route('portal.child.confirmation', [$this->child->public_id, $p->id]))->assertNotFound();
+        $this->assertSame('registered', $p->fresh()?->status);
+    }
+
+    public function test_a_guardianship_ends_at_18_for_everybody_and_the_adult_pays_itself(): void
+    {
+        $this->assertSame(18, Children::ADULT_AGE);
+        $this->assertArrayNotHasKey('guardian_until_age', Settings::DEFAULTS);
+        $this->assertArrayNotHasKey('own_registrations', Settings::DEFAULTS);
+        // Turning 18 two days before the event: the person registered by its legal guardian pays itself.
+        $this->child->update(['birth_date' => '2009-06-29']);
+        $p = app(Registrations::class)->register($this->event, $this->child, 'guest', $this->guardian);
+        $this->assertFalse(Billing::byGuardian($p));
+        $this->assertSame($this->child->id, Billing::payer($p)?->id);
+        // A day younger at the start: the legal guardian pays.
+        $this->child->update(['birth_date' => '2009-07-02']);
+        $this->assertTrue(Billing::byGuardian($p->fresh() ?? $p));
+        // Nobody becomes the legal guardian of somebody who is 18.
+        $adult = $this->person('Robin', 'Ash', '2009-02-28', null);
+        $this->expectException(RuntimeException::class);
+        app(Guardianships::class)->add($adult, $this->guardian, 'test');
     }
 
     public function test_guardianship_ends_at_the_legal_age(): void
     {
         $this->child->update(['birth_date' => '2009-03-02']);
-        $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org', 'is_primary' => true]);
+        $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
         $this->assertSame(0, app(Guardians::class)->endAtAge());
         $this->travelTo(Carbon::parse('2027-03-02 04:00'));
         $this->assertSame(1, app(Guardians::class)->endAtAge());
@@ -121,7 +154,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $same = $this->person('Kim', 'Ash', '2012-06-01', null);
         $sound = $this->person('Alexx', 'Asch', '1985-01-01', null);
         $this->person('Kim', 'Ash', '1970-01-01', null); // other date of birth
-        $this->person('Robin', 'Ash', '2015-01-01', 'alex@example.org'); // the e-mail address of the legal guardian
+        $this->person('Robin', 'Ash', '2015-01-01', null); // a sibling
         $pairs = collect(app(Duplicates::class)->all())->map(fn (array $p) => [$p['first']->id, $p['second']->id, $p['reason']])->all();
         $this->assertContains([$this->child->id, $same->id, 'name_birth'], $pairs);
         foreach ($pairs as [$first, $second]) {
@@ -134,7 +167,7 @@ class GuardiansAndDuplicatesTest extends TestCase
     public function test_merging_keeps_everything(): void
     {
         $double = $this->person('Kim', 'Asch', '2012-06-02', 'kim@example.org');
-        $double->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 1', 'is_primary' => true]);
+        $double->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 1']);
         app(Guardianships::class)->add($double, $this->guardian, 'test'); // the same guardianship exists for the kept person
         $double->emergencyContacts()->create(['name' => 'Jo Grand', 'relation' => 'grandparent', 'phone' => '+43 1 99', 'sort' => 0]);
         $participation = Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $double->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
@@ -151,9 +184,13 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->assertSame($this->child->id, $invoice->fresh()?->payer_id);
         $this->assertSame($this->child->id, $invoice->lines()->sole()->person_id);
         $this->assertNull($login->fresh(), 'the duplicate is gone');
-        $this->assertTrue($this->child->contactPoints()->where('value', 'kim@example.org')->exists(), 'its address moved to the kept person');
-        $this->assertFalse(self::canLogIn('kim@example.org'), 'but not as a login: it is given again where the person logs in with it');
-        $this->assertSame(2, $this->child->contactPoints()->count());
+        // The address of the duplicate does not come along unless chosen (it would be a way into the kept person's login):
+        // it is in the notes. The mobile number comes along, as the kept person had none.
+        $this->assertFalse($this->child->contactPoints()->where('value', 'kim@example.org')->exists());
+        $this->assertFalse(self::canLogIn('kim@example.org'));
+        $this->assertSame('+43 1 1', $this->child->mobile);
+        $this->assertStringContainsString('kim@example.org', (string) $this->child->notes);
+        $this->assertStringNotContainsString('+43 1 1', (string) $this->child->notes);
         $this->assertSame(1, $this->child->guardians()->count());
         $this->assertSame($this->guardian->id, Guardianships::guardianOf($this->child->refresh())?->id);
         $this->assertSame(['Jo Grand'], $this->child->emergencyContacts()->pluck('name')->all());
@@ -186,7 +223,7 @@ class GuardiansAndDuplicatesTest extends TestCase
 
     public function test_two_records_of_a_child_with_different_legal_guardians_are_not_merged(): void
     {
-        // P38: exactly one legal guardian per child – which one is a decision of the administration, not of a merge.
+        // Exactly one legal guardian per child – which one is a decision of the administration, not of a merge.
         $double = $this->person('Kim', 'Ash', '2012-06-01', null);
         $robin = $this->person('Robin', 'Birch', '1984-01-01', null);
         app(Guardianships::class)->add($double, $robin, 'test');
@@ -240,7 +277,7 @@ class GuardiansAndDuplicatesTest extends TestCase
 
             return self::loginAddress($person->id, $role.'@example.org');
         };
-        $this->actingAs($make('camp_leader'));
+        $this->actingAs($make('leader'));
         $this->assertFalse(DuplicatesPage::canAccess());
         $this->actingAs($make('board'));
         Livewire::test(DuplicatesPage::class)->assertSee('Same name and date of birth')
@@ -248,7 +285,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->assertNull(Person::query()->find($double->id));
     }
 
-    /** Portal addresses name a form by its number (R15). */
+    /** Portal addresses name a form by its number. */
     private static function formId(string $key): int
     {
         return (int) Form::query()->where('key', $key)->value('id');

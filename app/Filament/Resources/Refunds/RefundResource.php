@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Refunds;
 
 use App\Filament\Resources\Refunds\Pages\ListRefunds;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money;
@@ -10,6 +11,7 @@ use App\Models\Invoice;
 use App\Models\Refund;
 use App\Support\Finance\Credits;
 use App\Support\LocalTime;
+use App\Support\RequestMemo;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -23,7 +25,7 @@ use Filament\Tables\Table;
 use Illuminate\Support\Carbon;
 
 /**
- * Refund proposals (RF02): pay back by bank transfer and mark as done, or keep as credit.
+ * Refund proposals: pay back by bank transfer and mark as done, or keep as credit.
  */
 class RefundResource extends Resource
 {
@@ -43,9 +45,15 @@ class RefundResource extends Resource
         return __('finance.refunds');
     }
 
+    /** What the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('refunds', static::getNavigationBadge());
+    }
+
     public static function getNavigationBadge(): ?string
     {
-        $open = Refund::query()->where('status', 'proposed')->count();
+        $open = RequestMemo::count('badge|'.self::class, fn (): int => Refund::query()->where('status', 'proposed')->count());
 
         return $open > 0 ? (string) $open : null;
     }

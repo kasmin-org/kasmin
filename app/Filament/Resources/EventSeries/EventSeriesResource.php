@@ -52,7 +52,7 @@ class EventSeriesResource extends Resource
     }
 
     /**
-     * Deleting a series (0.42, Q45): with the dialog on its page, which moves its events and their bookings in open periods.
+     * Deleting a series (0.42): with the dialog on its page, which moves its events and their bookings in open periods.
      * Deleting several at once (the table) only takes series whose events do not book on their cost centre.
      */
     public static function canDelete(Model $record): bool

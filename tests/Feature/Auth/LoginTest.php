@@ -8,6 +8,7 @@ use App\Models\Form;
 use App\Models\LoginToken;
 use App\Models\OutgoingMail;
 use App\Models\Person;
+use App\Models\RememberedDevice;
 use App\Models\Role;
 use App\Support\Auth\LoginLinks;
 use App\Support\Install\Defaults;
@@ -17,7 +18,6 @@ use App\Support\Mail\MailLinks;
 use App\Support\People\Guardianships;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
-use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 class LoginTest extends TestCase
@@ -34,13 +34,13 @@ class LoginTest extends TestCase
     private function guardian(string $email = 'guardian@example.org'): Person
     {
         $person = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login']]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => $email]);
 
         return self::loginAddress($person->id, $email);
     }
 
     /**
-     * A login mail as this browser asks for it: its code works here (02b).
+     * A login mail as this browser asks for it: its code works here.
      *
      * @return array{token: string, code: string|null, model: LoginToken}
      */
@@ -57,64 +57,18 @@ class LoginTest extends TestCase
     }
 
     /**
-     * P27: an address Kasmin knows without the purpose "login" (e.g. of a merged duplicate) gets a short notice – once a day,
-     * without the right address – and the page answers as for every other address. 79B: the notice goes into the mail queue
-     * (the cron job sends it), never during the request – its time would show that the address is known.
-     */
-    public function test_a_known_address_without_login_gets_a_notice_once_a_day(): void
-    {
-        Mail::fake();
-        $person = $this->guardian();
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'old@example.org', 'purposes' => ['information']]);
-        $answer = $this->post('/login', ['email' => 'nobody@example.org']);
-        $this->post('/login', ['email' => 'Old@Example.org'])->assertRedirect('/login/code')->assertSessionHas('status', session('status'));
-        $this->assertSame($answer->headers->get('Location'), $this->post('/login', ['email' => 'old@example.org'])->headers->get('Location'));
-
-        Mail::assertNothingSent(); // nothing during the request
-        $notices = OutgoingMail::query()->where('to_address', 'old@example.org')->get();
-        $this->assertCount(1, $notices);
-        $notice = $notices->firstOrFail();
-        $this->assertSame('queued', $notice->status);
-        $this->assertSame('transactional', $notice->kind);
-        $this->assertNull($notice->to_name, 'the mail names nobody');
-        $this->assertStringContainsString('not possible with this address', $notice->html);
-        $this->assertStringNotContainsString('guardian@example.org', $notice->html);
-        $this->assertStringNotContainsString('Robin', $notice->html.$notice->subject);
-        $this->assertSame(0, OutgoingMail::query()->where('to_address', 'nobody@example.org')->count());
-        Mail::assertNotSent(LoginLinkMail::class);
-        $this->assertTrue(AuditEvent::query()->where('action', 'login.no_login_address')->exists());
-
-        // The next day once more.
-        $this->travel(25)->hours();
-        $this->post('/login', ['email' => 'old@example.org']);
-        $this->assertSame(2, OutgoingMail::query()->where('to_address', 'old@example.org')->count());
-    }
-
-    /** 79B: the cron job sends the queued notice with its next run. */
-    public function test_the_cron_job_sends_the_queued_notice(): void
-    {
-        $person = $this->guardian();
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'old@example.org', 'purposes' => ['information']]);
-        $this->post('/login', ['email' => 'old@example.org'])->assertRedirect('/login/code');
-        $this->assertSame('queued', OutgoingMail::query()->where('to_address', 'old@example.org')->value('status'));
-
-        $this->artisan('kasmin:mail:send')->assertSuccessful(); // @phpstan-ignore method.nonObject
-        $this->assertSame('sent', OutgoingMail::query()->where('to_address', 'old@example.org')->value('status'));
-    }
-
-    /**
-     * Review before 0.52: whoever asks for a login mail chooses the Host header of the request. The link (and the host in the
+     * Whoever asks for a login mail chooses the Host header of the request. The link (and the host in the
      * subject) is on the address of the installation, never on that host – otherwise the token would go to a server of theirs.
      */
     public function test_the_link_of_a_login_mail_is_on_the_address_of_the_installation_not_on_the_host_of_the_request(): void
     {
-        config(['app.url' => 'https://camp.example.org']);
+        config(['app.url' => 'https://club.example.org']);
         $this->guardian();
         Mail::fake();
         $this->post('http://evil.example/login', ['email' => 'guardian@example.org'])->assertRedirect();
         Mail::assertSent(LoginLinkMail::class, function (LoginLinkMail $mail) {
-            $this->assertStringStartsWith('https://camp.example.org/login/link/', $mail->url);
-            $this->assertStringEndsWith('login link for camp.example.org', (string) $mail->envelope()->subject);
+            $this->assertStringStartsWith('https://club.example.org/login/link/', $mail->url);
+            $this->assertStringEndsWith('login link for club.example.org', (string) $mail->envelope()->subject);
 
             return true;
         });
@@ -275,20 +229,13 @@ class LoginTest extends TestCase
         Mail::assertSent(LoginLinkMail::class, 4);
     }
 
-    public function test_administrators_need_a_second_factor_if_it_is_switched_on(): void
+    public function test_an_administrator_is_in_the_administration_with_the_link_of_the_mail_alone(): void
     {
-        config(['kasmin.second_factor' => true]);
         $user = $this->guardian('admin@example.org');
         $user->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         ['token' => $token] = $this->issueHere($user);
 
-        $this->post('/login/link/'.$token)->assertRedirect('/two-factor');
-        $this->get('/admin')->assertRedirect('/two-factor');
-        $this->get('/two-factor')->assertOk()->assertSee('QR');
-
-        $secret = (string) session('two_factor_setup_secret');
-        $this->post('/two-factor', ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertRedirect('/admin');
-        $this->assertNotNull($user->fresh()?->two_factor_confirmed_at);
+        $this->post('/login/link/'.$token)->assertRedirect('/admin');
         $this->get('/admin')->assertOk();
         foreach (['/admin/people', '/admin/membership-types', '/admin/events', '/admin/event-series', '/admin/groups'] as $page) {
             $this->get($page)->assertOk();
@@ -314,7 +261,7 @@ class LoginTest extends TestCase
     private function admin(string $role, string $email): Person
     {
         app(Defaults::class)->installRoles();
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, $email);
@@ -333,7 +280,7 @@ class LoginTest extends TestCase
         $this->assertEqualsCanonicalizing(['a1@example.org', 'a2@example.org'], $mails->pluck('to_address')->all());
         $this->assertStringContainsString('t@example.org', $mails->first()->html ?? '');
         $this->assertStringContainsString('127.0.0.1', $mails->first()->html ?? '');
-        $this->assertEmpty($treasurer->refresh()->getRememberToken(), 'administrative roles are not remembered');
+        $this->assertSame(0, RememberedDevice::query()->count(), 'administrative roles are not remembered');
         auth()->logout();
 
         $guardian = self::loginAddress(Person::factory()->create()->id, 'g@example.org');
@@ -342,7 +289,7 @@ class LoginTest extends TestCase
         $this->assertSame(2, OutgoingMail::query()->where('subject', 'like', 'Administrator login%')->count(), 'not for other people');
     }
 
-    public function test_links_in_mails_do_not_open_the_admin_interface_or_safety_sheets(): void
+    public function test_links_in_mails_do_not_open_the_admin_interface_or_health_forms(): void
     {
         Mail::fake();
         $admin = $this->admin('administrator', 'a1@example.org');
@@ -350,10 +297,10 @@ class LoginTest extends TestCase
         $child->guardians()->attach($admin->id);
         ['token' => $token] = app(LoginLinks::class)->issue($admin, 'mail_link', 'limited');
         $this->post('/login/link/'.$token)->assertRedirect(route('portal'));
-        $this->assertEmpty($admin->refresh()->getRememberToken());
+        $this->assertSame(0, RememberedDevice::query()->count());
 
         $this->get('/portal')->assertOk();
-        foreach (['/admin', '/admin/people', '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'), '/portal/children/new'] as $page) {
+        foreach (['/admin', '/admin/people', '/portal/children/'.$child->public_id.'/forms/'.self::formId('health_form'), '/portal/children/new'] as $page) {
             $this->get($page)->assertRedirect(route('step-up'));
         }
         $this->post('/portal/children', ['first_name' => 'X', 'last_name' => 'Y', 'birth_date' => '2016-01-01', 'gender' => 'male'])->assertRedirect(route('step-up'));
@@ -382,7 +329,7 @@ class LoginTest extends TestCase
         $this->actingAs($admin)->get('/portal/mails/'.$mail->uuid)->assertNotFound();
     }
 
-    /** Portal addresses name a form by its number (R15). */
+    /** Portal addresses name a form by its number. */
     private static function formId(string $key): int
     {
         return (int) Form::query()->where('key', $key)->value('id');

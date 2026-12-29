@@ -24,6 +24,7 @@ use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -34,6 +35,7 @@ use Tests\TestCase;
 class FixedAssetsTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private FixedAssets $assets;
 
@@ -50,7 +52,7 @@ class FixedAssetsTest extends TestCase
         Settings::set('use_cost_centers', '1');
         $this->assets = app(FixedAssets::class);
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
@@ -139,7 +141,6 @@ class FixedAssetsTest extends TestCase
         $this->years(2027, 2027);
         $year = $this->period(2027);
         $admin = CostCenter::query()->create(['name' => 'Administration', 'carries' => false]);
-        $year->costCenters()->syncWithoutDetaching([$admin->id, $this->camp->id]);
         AllocationRule::query()->create(['period_id' => $year->id, 'source_cost_center_id' => $admin->id, 'target_cost_center_id' => $this->camp->id, 'kind' => 'rest', 'value' => 0]);
         $this->asset('Tent', '2027-03-15', 120000, 5, ['acquisition' => 'booking', 'paid_from_account_id' => Account::system('bank')->id]);
         $this->asset('Projector', '2027-01-01', 100000, 3, ['cost_center_id' => $admin->id, 'acquisition' => 'booking', 'paid_from_account_id' => Account::system('bank')->id]);
@@ -285,7 +286,7 @@ class FixedAssetsTest extends TestCase
         $this->assertSame(-122450, $this->balance('supplier_payables', '2027-12-31'));
 
         // Paid less 2 % cash discount: the discount lowers the cost of the asset.
-        app(SupplierInvoices::class)->pay([$invoice], Account::system('bank'), '2027-03-20', false, false, null, 120000);
+        app(SupplierInvoices::class)->pay([$invoice], Account::system('bank'), '2027-03-20', false, null, 120000);
         app(SupplierInvoices::class)->cancel($invoice, '2027-03-20', '2 % cash discount');
         $this->assertSame(120000, $tent->refresh()->cost_cents);
         $this->assertSame(120000, $this->balance('fixed_assets', '2027-12-31'));

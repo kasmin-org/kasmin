@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * End-of-support dates of PHP branches (SN02): fetched from endoflife.date (cached for a day), with a bundled
+ * End-of-support dates of PHP branches: fetched from endoflife.date (cached for a day), with a bundled
  * fallback table for servers without internet access.
  */
 class PhpSupport

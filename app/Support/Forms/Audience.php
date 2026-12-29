@@ -11,12 +11,12 @@ use App\Support\People\PersonFields;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Whom a person form is for and who fills it in (V7, 0.34). A person with a running legal guardian is a child: its legal
- * guardians fill in its forms, the child itself only reads them (SF20). Everybody else – adults, and everybody while
- * children and legal guardians are not used (V6) – fills in its own forms in the portal, the safety sheet included.
+ * Whom a person form is for and who fills it in (0.34). A person with a running legal guardian is a child: its legal
+ * guardians fill in its forms, the child itself only reads them. Everybody else – adults, and everybody while
+ * children and legal guardians are not used – fills in its own forms in the portal, the health form included.
  *
  * Per form: "children" (only people with a running legal guardian), "adults" (only people without one), "all", or
- * "groups" (only the members of the groups of the form, today; P8, 0.43). The age limit of a form ("applies until age")
+ * "groups" (only the members of the groups of the form, today). The age limit of a form ("applies until age")
  * counts in addition. Who fills in a form for groups is decided as always: the legal guardians for a child.
  */
 final class Audience
@@ -33,18 +33,22 @@ final class Audience
         return $person->relationLoaded('guardians') ? $person->guardians->isNotEmpty() : $person->guardians()->exists();
     }
 
-    /** Whether the form is meant for this person (without the age limit, see Forms::status()). */
-    public static function applies(Form $form, Person $person): bool
+    /**
+     * Whether the form is meant for this person (without the age limit, see Forms::applies()).
+     *
+     * @param  list<int>|null  $groupsOfPerson  the groups of the person today, when known already
+     */
+    public static function applies(Form $form, Person $person, ?array $groupsOfPerson = null): bool
     {
         return match ((string) ($form->getAttribute('applies_to') ?? 'all')) {
             'children' => self::isChild($person),
             'adults' => ! self::isChild($person),
-            'groups' => array_intersect(self::groupIds($form), PersonFields::groupsOf($person)) !== [],
+            'groups' => array_intersect(self::groupIds($form), $groupsOfPerson ?? PersonFields::groupsOf($person)) !== [],
             default => true,
         };
     }
 
-    /** @return list<int> the groups of a form for groups (read once per form: lists ask for every person, review 0.43 F5) */
+    /** @return list<int> the groups of a form for groups (read once per form: lists ask for every person) */
     public static function groupIds(Form $form): array
     {
         return array_values(array_map(intval(...), $form->loadMissing('groups')->groups->modelKeys()));

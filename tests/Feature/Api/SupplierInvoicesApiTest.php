@@ -34,7 +34,7 @@ class SupplierInvoicesApiTest extends TestCase
         Settings::set('organisation_iban', 'AT611904300234573201');
         Settings::set('ai_processing', 'non_confidential');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'owner@example.org');
     }
@@ -149,6 +149,22 @@ class SupplierInvoicesApiTest extends TestCase
         $this->assertSame(0, SupplierInvoice::query()->whereIn('status', SupplierInvoice::OPEN)->count());
     }
 
+    public function test_paying_several_invoices_of_one_supplier_makes_one_transfer_each(): void
+    {
+        $token = $this->token();
+        $this->withToken($token)->postJson('/api/v1/organisations', ['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT483200000012345864'])->assertCreated();
+        $a = $this->invoice($token, 'Hillside Lodge', 'L-1', 10)->json('data.id');
+        $b = $this->invoice($token, 'Hillside Lodge', 'L-2', 20)->json('data.id');
+        $paid = $this->withToken($token)->postJson($this->url('/supplier-invoices/pay'), ['invoices' => [$a, $b], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true])->assertOk();
+        $xml = $paid->json('sepa_xml');
+        $this->assertIsString($xml);
+        $this->assertStringContainsString('<NbOfTxs>2</NbOfTxs>', $xml);
+        $this->assertSame(2, substr_count($xml, '<CdtTrfTxInf>'), 'never one transfer with the sum');
+        $this->assertStringContainsString('<InstdAmt Ccy="EUR">10.00</InstdAmt>', $xml);
+        $this->assertStringContainsString('<InstdAmt Ccy="EUR">20.00</InstdAmt>', $xml);
+        $this->assertSame(['paid', 'paid'], array_column((array) $paid->json('data'), 'status'));
+    }
+
     /** @param  array<string, mixed>  $arguments */
     private function refused(string $token, string $name, array $arguments): string
     {
@@ -181,10 +197,10 @@ class SupplierInvoicesApiTest extends TestCase
         $this->tool($decider, 'update_organisation', ['organisation' => 'Rapid Coaches', 'iban' => 'DE89370400440532013000']);
         $this->assertSame('DE89370400440532013000', Organisation::query()->where('name', 'Rapid Coaches')->value('iban'));
 
-        // A SEPA file only with the scope finance:sepa (Q41), the same on REST and MCP; paying at all needs approvals:decide (Q43).
+        // A SEPA file only with the scope finance:sepa, the same on REST and MCP; paying at all needs approvals:decide.
         $house = $this->invoice($token, 'Hillside Lodge', '2027-118', 2400)->assertCreated()->json('data');
         $payOne = ['invoice' => $house['id'], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true];
-        foreach ([['pay_supplier_invoice', $payOne], ['pay_supplier_invoices', ['invoices' => [$house['id']], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true, 'per_supplier' => true]]] as [$tool, $arguments]) {
+        foreach ([['pay_supplier_invoice', $payOne], ['pay_supplier_invoices', ['invoices' => [$house['id']], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true]]] as [$tool, $arguments]) {
             $this->assertStringContainsString('finance:sepa', $this->refused($decider, $tool, $arguments));
         }
         $this->withToken($decider)->postJson($this->url('/supplier-invoices/'.$house['id'].'/payments'), $payOne)->assertForbidden()->assertJsonPath('message', 'The token lacks the scope finance:sepa.');

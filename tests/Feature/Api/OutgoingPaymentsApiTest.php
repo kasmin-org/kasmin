@@ -19,12 +19,14 @@ use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /** The outgoing payments of the bank statement via REST and MCP (0.33), with the rules of the admin interface. */
 class OutgoingPaymentsApiTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private const array MAPPING = ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'iban' => 4, 'skip_rows' => 1, 'delimiter' => ';', 'date_format' => 'd.m.Y'];
 
@@ -39,7 +41,7 @@ class OutgoingPaymentsApiTest extends TestCase
         Settings::set('ai_processing', 'non_confidential');
         Settings::set('organisation_iban', 'AT611904300234573201');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'owner@example.org');
     }
@@ -84,10 +86,10 @@ class OutgoingPaymentsApiTest extends TestCase
 
     public function test_list_match_book_ignore_and_reset_via_rest(): void
     {
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => '1990-01-01']);
         app(ExpenseClaims::class)->setIban($kim, 'AT483200000012345864');
         $claim = app(ExpenseClaims::class)->approve(app(ExpenseClaims::class)->submit($kim, ['date' => '2027-06-20', 'amount_cents' => 6170, 'purpose' => 'Craft material']), $this->user);
-        app(ExpenseClaims::class)->pay([$claim], Account::system('bank'), '2027-07-01', false, $this->user);
+        app(ExpenseClaims::class)->pay([$claim], Account::system('bank'), '2027-07-01', $this->user);
         $stamps = app(Journal::class)->post(['date' => '2027-07-02', 'text' => 'Stamps'], [
             ['account' => Account::query()->where('name', 'Postage')->value('id'), 'debit' => 9900], ['account' => 'bank', 'credit' => 9900],
         ]);
@@ -139,7 +141,7 @@ class OutgoingPaymentsApiTest extends TestCase
         $house = app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-1', 'issued_on' => '2027-07-01', 'amount_cents' => 100000, 'text' => 'House']);
         app(SupplierInvoices::class)->pay([$house], Account::system('bank'), '2027-07-03'); // a SEPA file that was never uploaded
         $this->import(['10.07.2027;-45,00;Direct debit T-0707;Telco;AT071100000012345678']);
-        $mcp = $this->token(['finance:read', 'finance:write', 'approvals:decide'], true); // paying the invoice releases money (Q43)
+        $mcp = $this->token(['finance:read', 'finance:write', 'approvals:decide'], true); // paying the invoice releases money
 
         $missing = $this->tool($mcp, 'list_payouts_not_on_statement', []);
         $this->assertSame([[1000, 7, 'supplier_payment']], array_map(fn (array $r) => [$r['amount'], $r['days_before_last_line'], $r['booking']['kind']], (array) $missing['data']));
@@ -157,8 +159,8 @@ class OutgoingPaymentsApiTest extends TestCase
 
     public function test_booking_a_line_as_a_payout_or_a_supplier_payment_needs_approvals_decide(): void
     {
-        // Q43: marking claims as paid out or a supplier invoice as paid releases money – also on the way of the bank statement.
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        // Marking claims as paid out or a supplier invoice as paid releases money – also on the way of the bank statement.
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => '1990-01-01']);
         app(ExpenseClaims::class)->setIban($kim, 'AT483200000012345864');
         $claims = app(ExpenseClaims::class);
         $glue = $claims->approve($claims->submit($kim, ['date' => '2027-07-01', 'amount_cents' => 1250, 'purpose' => 'Glue']), $this->user);

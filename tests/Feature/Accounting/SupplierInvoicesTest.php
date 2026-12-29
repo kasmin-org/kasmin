@@ -53,7 +53,7 @@ class SupplierInvoicesTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->invoices = app(SupplierInvoices::class);
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
@@ -123,15 +123,15 @@ class SupplierInvoicesTest extends TestCase
         $this->assertSame(-240000, $this->balance('supplier_payables', '2027-03-03'));
         $this->assertSame([$lodge->id], JournalLine::query()->where('account_id', Account::system('supplier_payables')->id)->pluck('supplier_id')->all());
 
-        $deposit = $this->invoices->pay([$house], $bank, '2027-03-10', true, false, $this->treasurer, 100000);
+        $deposit = $this->invoices->pay([$house], $bank, '2027-03-10', true, $this->treasurer, 100000);
         $this->assertNotNull($deposit['sepa']);
         $this->assertSame(['partially_paid', 100000, 140000], [$house->refresh()->status, $house->paid_cents, $house->openCents()]);
-        $this->invoices->pay([$house], $bank, '2027-03-28', false, false, $this->treasurer);
+        $this->invoices->pay([$house], $bank, '2027-03-28', false, $this->treasurer);
         $this->assertSame(['paid', 0], [$house->refresh()->status, $house->openCents()]);
 
         // Invoice B-77 over 980.00 with 2 % cash discount: 960.40 paid, the 19.60 cancelled.
         $bus = $this->enter($coaches, 'B-77', 98000, '2027-06-15', ['account_id' => $this->account('Travel')->id, 'text' => 'Bus to the camp', 'due_on' => '2027-06-29']);
-        $this->invoices->pay([$bus], $bank, '2027-06-20', true, false, $this->treasurer, 96040);
+        $this->invoices->pay([$bus], $bank, '2027-06-20', true, $this->treasurer, 96040);
         $this->invoices->cancel($bus, '2027-06-20', '2 % cash discount', $this->treasurer);
         $this->assertSame(['paid', 96040, 1960, 0], [$bus->refresh()->status, $bus->paid_cents, $bus->cancelled_cents, $bus->openCents()]);
 
@@ -181,7 +181,7 @@ class SupplierInvoicesTest extends TestCase
         $this->refused(fn () => $this->enter($this->supplier('Shop'), 'X1', 5000, '2027-05-02'), 'has not started');
     }
 
-    public function test_a_sepa_file_per_invoice_or_per_supplier_needs_the_iban_and_copies_it(): void
+    public function test_a_sepa_file_has_one_transfer_per_invoice_needs_the_iban_and_copies_it(): void
     {
         $lodge = $this->supplier('Hillside Lodge', 'AT48 3200 0000 1234 5864', 'K-4711');
         $shop = $this->supplier('Müller & Söhne', 'DE89370400440532013000');
@@ -192,7 +192,7 @@ class SupplierInvoicesTest extends TestCase
         $this->refused(fn () => $this->invoices->pay([$a, $noIban], Account::system('bank'), '2027-07-01'), 'No valid IBAN for: Cash only');
         $this->assertSame(0, SupplierPayment::query()->count());
 
-        $result = $this->invoices->pay([$a, $b, $c], Account::system('bank'), '2027-07-01', true, false, $this->treasurer);
+        $result = $this->invoices->pay([$a, $b, $c], Account::system('bank'), '2027-07-01', true, $this->treasurer);
         $sepa = $this->sepa((string) $result['sepa']);
         $this->assertSame(['3'], $sepa('//p:GrpHdr/p:NbOfTxs'));
         $this->assertSame(['2630.49'], $sepa('//p:GrpHdr/p:CtrlSum'));
@@ -206,12 +206,13 @@ class SupplierInvoicesTest extends TestCase
         $this->assertSame(['sepa', 'AT483200000012345864'], [$result['payments'][0]->method, $result['payments'][0]->iban]);
         $this->assertSame(3, JournalEntry::query()->where('kind', 'supplier_payment')->count(), 'one booking per invoice');
 
-        // One transfer per supplier: the sum, with all numbers.
+        // Two invoices of the same supplier: still one transfer each, never their sum.
         $d = $this->enter($lodge, '2027-140', 1000, '2027-06-10');
         $e = $this->enter($lodge, '2027-141', 2000, '2027-06-11');
-        $sepa = $this->sepa((string) $this->invoices->pay([$d, $e], Account::system('bank'), '2027-06-30', true, true)['sepa']);
-        $this->assertSame(['30.00'], $sepa('//p:CdtTrfTxInf/p:Amt/p:InstdAmt'));
-        $this->assertSame(['Invoice 2027-140, 2027-141, customer no. K-4711'], $sepa('//p:Ustrd'));
+        $sepa = $this->sepa((string) $this->invoices->pay([$d, $e], Account::system('bank'), '2027-06-30', true)['sepa']);
+        $this->assertSame(['2'], $sepa('//p:GrpHdr/p:NbOfTxs'));
+        $this->assertSame(['10.00', '20.00'], $sepa('//p:CdtTrfTxInf/p:Amt/p:InstdAmt'));
+        $this->assertSame(['Invoice 2027-140, customer no. K-4711', 'Invoice 2027-141, customer no. K-4711'], $sepa('//p:Ustrd'));
 
         // Cash and a transfer elsewhere need no IBAN and give no file.
         $cash = $this->invoices->pay([$noIban], Account::system('cash'), '2027-06-30', true);
@@ -225,8 +226,8 @@ class SupplierInvoicesTest extends TestCase
         $house = $this->enter($lodge, '2027-118', 240000, '2027-06-01');
         $other = $this->enter($lodge, '2027-119', 1000, '2027-06-01');
         $bank = Account::system('bank');
-        $this->refused(fn () => $this->invoices->pay([$house], $bank, '2027-06-02', false, false, null, 240001), 'at most what is still open (2.400,00 €)');
-        $this->refused(fn () => $this->invoices->pay([$house, $other], $bank, '2027-06-02', false, false, null, 1000), 'at most what is still open');
+        $this->refused(fn () => $this->invoices->pay([$house], $bank, '2027-06-02', false, null, 240001), 'at most what is still open (2.400,00 €)');
+        $this->refused(fn () => $this->invoices->pay([$house, $other], $bank, '2027-06-02', false, null, 1000), 'at most what is still open');
         $this->refused(fn () => $this->invoices->pay([$house], $bank, '2027-05-31'), 'cannot be dated before its invoice');
         $this->refused(fn () => $this->invoices->pay([], $bank, '2027-06-02'), 'at least one');
         $this->refused(fn () => $this->invoices->pay([$house], $this->account('Food'), '2027-06-02'), 'bank or cash account');
@@ -255,7 +256,7 @@ class SupplierInvoicesTest extends TestCase
         $this->refused(fn () => $this->invoices->reversePayment($paid, 'again'), 'already been reversed');
 
         // Paid in part, the rest cancelled (credit note of the supplier): the invoice is settled; that is final.
-        $part = $this->invoices->pay([$house], Account::system('bank'), '2027-06-20', false, false, null, 200000)['payments'][0];
+        $part = $this->invoices->pay([$house], Account::system('bank'), '2027-06-20', false, null, 200000)['payments'][0];
         $this->refused(fn () => $this->invoices->cancel($house, '2027-05-31', 'Credit note'), 'before the invoice');
         $this->invoices->cancel($house, '2027-06-21', 'Credit note for one room less');
         $this->assertSame(['paid', 40000], [$house->refresh()->status, $house->cancelled_cents]);
@@ -297,12 +298,12 @@ class SupplierInvoicesTest extends TestCase
         $lodge = $this->supplier('Hillside Lodge', 'at48 3200 0000 1234 5864');
         $this->assertSame('AT483200000012345864', $lodge->refresh()->iban);
         $this->assertSame('AT** **** **** **** 5864', $lodge->maskedIban());
-        $this->assertStringNotContainsString('3200', (string) DB::table('organisations')->value('iban'), 'stored encrypted');
+        $this->assertDoesNotMatchRegularExpression('/3200 ?0000 ?1234 ?5864/', (string) DB::table('organisations')->value('iban'), 'stored encrypted');
         $this->assertArrayNotHasKey('iban', $lodge->toArray());
         $house = $this->enter($lodge, '2027-118', 240000, '2027-06-01');
         $this->invoices->pay([$house], Account::system('bank'), '2027-06-05', true);
-        $this->assertStringNotContainsString('3200', (string) DB::table('supplier_payments')->value('iban'));
-        $this->assertStringNotContainsString('3200', AuditEvent::query()->get()->map(fn (AuditEvent $e) => json_encode($e->changes).json_encode($e->meta))->implode(' '));
+        $this->assertDoesNotMatchRegularExpression('/3200 ?0000 ?1234 ?5864/', (string) DB::table('supplier_payments')->value('iban'));
+        $this->assertDoesNotMatchRegularExpression('/3200 ?0000 ?1234 ?5864/', AuditEvent::query()->get()->map(fn (AuditEvent $e) => json_encode($e->changes).json_encode($e->meta))->implode(' '));
         $this->refused(fn () => app(Organisations::class)->update($lodge, ['iban' => 'AT00 1234']), 'not valid');
         $this->refused(fn () => app(Organisations::class)->create(['is_supplier' => true, 'name' => 'hillside lodge']), 'already has this name');
         $this->refused(fn () => app(Organisations::class)->delete($lodge), 'cannot be deleted');

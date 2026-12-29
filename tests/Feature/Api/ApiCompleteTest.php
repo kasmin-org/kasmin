@@ -23,10 +23,12 @@ use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 class ApiCompleteTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private Person $user;
@@ -36,7 +38,7 @@ class ApiCompleteTest extends TestCase
         parent::setUp();
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'owner@example.org');
     }
@@ -53,7 +55,7 @@ class ApiCompleteTest extends TestCase
         $p = Person::factory()->create()->public_id;
         $g = Group::query()->create(['name' => 'G', 'kind' => 'manual'])->id;
         foreach ([['get', '/groups'], ['post', '/groups'], ['get', '/groups/'.$g], ['patch', '/groups/'.$g], ['post', "/groups/$g/members"], ['delete', "/groups/$g/members/$p"], ['get', '/forms'], ['get', "/people/$p/forms"],
-            ['get', "/people/$p/forms/safety_sheet"], ['patch', "/people/$p/forms/safety_sheet"], ['get', '/mail-templates'], ['get', '/mail-templates/newsletter'], ['patch', '/mail-templates/newsletter'], ['post', '/mail-templates/newsletter/preview'],
+            ['get', "/people/$p/forms/health_form"], ['patch', "/people/$p/forms/health_form"], ['get', '/mail-templates'], ['get', '/mail-templates/newsletter'], ['patch', '/mail-templates/newsletter'], ['post', '/mail-templates/newsletter/preview'],
             ['get', '/mailings'], ['post', '/mailings'], ['get', '/settings'], ['patch', '/settings']] as [$method, $path]) {
             $this->withToken($none)->json($method, '/api/v1'.$path)->assertForbidden();
         }
@@ -77,21 +79,22 @@ class ApiCompleteTest extends TestCase
     public function test_confidential_form_values_need_the_health_scope(): void
     {
         $child = Person::factory()->create(['birth_date' => now()->subYears(10)->toDateString()]);
-        $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        app(Forms::class)->save($sheet, $child, ['allergies' => 'Nuts', 'swimmer' => 'yes'], null);
-        $url = "/api/v1/people/{$child->public_id}/forms/safety_sheet";
+        $healthForm = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
+        app(Forms::class)->save($healthForm, $child, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
+        $url = "/api/v1/people/{$child->public_id}/forms/{$healthForm->id}";
         $normal = $this->withToken($this->token(['people:read', 'people:write']))->getJson($url)->assertOk();
         $this->assertStringNotContainsString('Nuts', (string) $normal->getContent());
-        $normal->assertJsonPath('data.values.swimmer', 'yes');
+        $normal->assertJsonPath('data.values.swimmer.label', 'Yes');
         $this->assertNotContains('allergies', (array) $normal->json('data.versions.0.changed_fields'));
         $this->assertSame(0, AuditEvent::query()->where('action', 'form.viewed')->count());
-        $this->withToken($this->token(['people:read', 'health:read']))->getJson($url)->assertJsonPath('data.values.allergies', 'Nuts');
+        $this->withToken($this->token(['people:read', 'health:read']))->getJson($url)->assertJsonPath('data.values.allergies.text', 'Nuts');
         $this->assertSame(1, AuditEvent::query()->where('action', 'form.viewed')->count());
 
-        $this->withToken($this->token(['people:write', 'health:read']))->patchJson($url, ['values' => ['allergies' => 'Wasps']])->assertForbidden();
+        $this->withToken($this->token(['people:write', 'health:read']))->patchJson($url, ['values' => ['allergies' => self::yes('Wasps')]])->assertForbidden();
         $this->withToken($this->token(['people:write']))->patchJson($url, ['values' => ['swimmer' => 'maybe']])->assertUnprocessable();
-        $this->withToken($this->token(['people:write', 'health:write']))->patchJson($url, ['values' => ['allergies' => 'Wasps']])->assertOk()->assertJsonPath('data.status', 'missing');
-        $this->assertSame(['allergies' => 'Wasps', 'swimmer' => 'yes'], collect(app(Forms::class)->current($sheet, $child)?->values)->sortKeys()->all());
+        $this->withToken($this->token(['people:write', 'health:write']))->patchJson($url, ['values' => ['allergies' => self::yes('Wasps')]])->assertOk()->assertJsonPath('data.status', 'missing');
+        [$allergies, $swimmer] = [$healthForm->fields()->where('key', 'allergies')->sole(), $healthForm->fields()->where('key', 'swimmer')->sole()];
+        $this->assertSame(['allergies' => self::chosen($allergies, 'Yes, namely:', 'Wasps'), 'swimmer' => self::chosen($swimmer, 'Yes')], collect(app(Forms::class)->current($healthForm, $child)?->values)->sortKeys()->all());
         $this->assertStringNotContainsString('Wasps', (string) AuditEvent::query()->get()->toJson());
 
         $child->update(['birth_date' => now()->subYears(17)->toDateString()]);
@@ -102,17 +105,17 @@ class ApiCompleteTest extends TestCase
     public function test_templates_are_checked_and_versioned(): void
     {
         $token = $this->token(['mail:read', 'mail:write']);
-        $this->withToken($token)->patchJson('/api/v1/mail-templates/newsletter', ['contents' => [['locale' => 'en', 'subject' => 'S', 'html' => '{{ recipient.password }}']]])->assertUnprocessable();
-        $this->withToken($token)->patchJson('/api/v1/mail-templates/newsletter', ['contents' => [['locale' => 'en', 'subject' => 'News', 'html' => '<p>{{ salutation }}</p>']]])->assertOk()->assertJsonPath('data.version', 2);
+        $this->withToken($token)->patchJson('/api/v1/mail-templates/newsletter', ['subject' => 'S', 'html' => '{{ recipient.password }}'])->assertUnprocessable();
+        $this->withToken($token)->patchJson('/api/v1/mail-templates/newsletter', ['subject' => 'News', 'html' => '<p>{{ recipient.full_name }}</p>'])->assertOk()->assertJsonPath('data.version', 2);
         $this->assertSame(2, MailTemplate::query()->where('key', 'newsletter')->firstOrFail()->versions()->count());
-        $this->withToken($token)->postJson('/api/v1/mail-templates/newsletter/preview', ['locale' => 'en', 'html' => '<p>{{ recipient.full_name }}</p>'])->assertOk()->assertJsonPath('data.html', '<p>Alex Example</p>');
+        $this->withToken($token)->postJson('/api/v1/mail-templates/newsletter/preview', ['html' => '<p>{{ recipient.full_name }}</p>'])->assertOk()->assertJsonPath('data.html', '<p>Alex Example</p>');
         $this->withToken($token)->postJson('/api/v1/mail-templates/newsletter/preview', ['html' => '{% include "x" %}'])->assertUnprocessable();
     }
 
     public function test_mailings_always_need_a_human_unless_the_token_may_decide(): void
     {
-        $person = Person::factory()->create(['locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'a@example.org', 'is_primary' => true]);
+        $person = Person::factory()->create();
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'a@example.org']);
         $newsletter = MailTemplate::query()->where('key', 'newsletter')->firstOrFail();
         $make = function (string $token) use ($person, $newsletter): int {
             $id = (int) $this->withToken($token)->postJson('/api/v1/mailings', ['name' => 'M', 'template' => $newsletter->label(), 'people' => [$person->public_id], 'routing' => 'person'])->assertCreated()
@@ -142,10 +145,10 @@ class ApiCompleteTest extends TestCase
             $this->assertArrayNotHasKey($key, (array) $this->withToken($token)->getJson('/api/v1/settings')->json('data'));
         }
         $this->assertSame('15', Settings::get('invoice_due_days'));
-        $this->withToken($token)->patchJson('/api/v1/settings', ['max_guardians' => 4])->assertUnprocessable(); // gone in 0.44 (P38)
-        $this->withToken($token)->patchJson('/api/v1/settings', ['embed_origins' => 'https://www.example.org'])->assertUnprocessable(); // gone in 02e
+        $this->withToken($token)->patchJson('/api/v1/settings', ['max_guardians' => 4])->assertUnprocessable(); // gone in 0.44
+        $this->withToken($token)->patchJson('/api/v1/settings', ['embed_origins' => 'https://www.example.org'])->assertUnprocessable(); // gone
 
-        // "Use children and legal guardians" (V6) is switched off only while nobody has a running legal guardian.
+        // "Use children and legal guardians" is switched off only while nobody has a running legal guardian.
         $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.use_children', '1');
         $child = Person::factory()->create(['birth_date' => now()->subYears(9)->toDateString()]);
         $guardian = Person::factory()->create(['birth_date' => '1980-02-02']);
@@ -163,13 +166,13 @@ class ApiCompleteTest extends TestCase
     public function test_public_endpoints_show_only_public_things(): void
     {
         Mail::fake();
-        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on
         $event = Event::query()->create(['title' => 'Public', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addDay(), 'status' => 'open', 'public_page' => true]);
-        $event->roles()->create(['role_key' => 'staff', 'capacity' => 5, 'registered_by' => 'admin']);
+        $event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => 5, 'registered_by' => 'admin']);
         Event::query()->create(['title' => 'Hidden', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addDay(), 'status' => 'open']);
         $this->assertSame(['Public'], array_column((array) $this->getJson('/api/v1/public/events')->assertOk()->assertJsonPath('data.0.roles', [])->json('data'), 'title'));
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
-        PublicForm::query()->create(['slug' => 'off', 'kind' => 'newsletter', 'title' => ['en' => 'Off'], 'active' => false]);
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true]);
+        PublicForm::query()->create(['slug' => 'off', 'kind' => 'newsletter', 'title' => 'Off', 'active' => false]);
         $this->getJson('/api/v1/public/forms/news')->assertOk()->assertJsonPath('data.state', 'open');
         $this->getJson('/api/v1/public/forms/off')->assertNotFound();
         $data = ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en'];

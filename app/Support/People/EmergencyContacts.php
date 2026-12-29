@@ -3,19 +3,36 @@
 namespace App\Support\People;
 
 use App\Models\EmergencyContact;
+use App\Models\Form;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Input\EmailAddress;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Further emergency contacts of a person (R2, 0.34): they belong to the person who enters them and apply to that person
+ * Further emergency contacts of a person (0.34): they belong to the person who enters them and apply to that person
  * and to its children. The same for the portal, the person page, REST and MCP. The legal guardian of a child is its
- * emergency contact anyway and is not entered here; the other legal guardian is (P38, 0.44): name, relation, phone and e-mail
+ * emergency contact anyway and is not entered here; the other legal guardian is (0.44): name, relation, phone and e-mail
  * address, without access to the child.
  */
 class EmergencyContacts
 {
+    /**
+     * Whether the portal and the person page offer emergency contacts: while they are asked for, or when the person has some already. A club of
+     * adults that never asks for them is not bothered.
+     */
+    public static function offered(Person $person): bool
+    {
+        return self::asked() || $person->emergencyContacts()->exists();
+    }
+
+    /** Whether emergency contacts are asked for: while children are used, or when an active form shows them. */
+    public static function asked(): bool
+    {
+        return Children::used() || Form::query()->where('active', true)->where('family_emergency_contacts', true)->exists();
+    }
+
     /** At most this many further contacts per person. */
     public const MAX = 10;
 
@@ -36,25 +53,16 @@ class EmergencyContacts
                 continue;
             }
             $rows[] = ['name' => mb_substr($name, 0, 120), 'relation' => ($r = trim((string) ($contact['relation'] ?? ''))) !== '' ? mb_substr($r, 0, 60) : null,
-                'phone' => mb_substr($phone, 0, 40), 'email' => ($e = mb_strtolower(trim((string) ($contact['email'] ?? '')))) !== '' ? mb_substr($e, 0, 254) : null, 'note' => ($n = trim((string) ($contact['note'] ?? ''))) !== '' ? mb_substr($n, 0, 250) : null];
+                'phone' => mb_substr($phone, 0, 40), 'email' => ($e = EmailAddress::normalise((string) ($contact['email'] ?? ''))) !== '' ? mb_substr($e, 0, 254) : null, 'note' => ($n = trim((string) ($contact['note'] ?? ''))) !== '' ? mb_substr($n, 0, 250) : null];
         }
         $rows = array_slice($rows, 0, self::MAX);
         if ($source === 'portal') {
             $rows = $this->keepNotes($person, $rows);
         }
         DB::transaction(function () use ($person, $rows) {
-            $stored = $person->emergencyContacts()->get();
-            // The link to the person a contact was made from (review 0.44, 8B) stays with the row that is still this contact:
-            // the same name, or the same e-mail address.
-            $links = $stored->filter(fn (EmergencyContact $c) => $c->from_person_id !== null);
-            $stored->each(fn (EmergencyContact $c) => $c->delete());
+            $person->emergencyContacts()->get()->each(fn (EmergencyContact $c) => $c->delete());
             foreach ($rows as $sort => $row) {
-                $link = $links->first(fn (EmergencyContact $c) => mb_strtolower(trim($c->name)) === mb_strtolower(is_string($row['name']) ? $row['name'] : ''))
-                    ?? ($row['email'] !== null ? $links->first(fn (EmergencyContact $c) => mb_strtolower((string) $c->email) === $row['email']) : null);
-                if ($link !== null) {
-                    $links = $links->reject(fn (EmergencyContact $c) => $c->is($link));
-                }
-                $person->emergencyContacts()->create($row + ['sort' => $sort, 'from_person_id' => $link?->from_person_id]);
+                $person->emergencyContacts()->create($row + ['sort' => $sort]);
             }
         });
         Audit::record('person.emergency_contacts_changed', $person, null, ['count' => count($rows), 'source' => $source]);
@@ -63,7 +71,7 @@ class EmergencyContacts
     }
 
     /**
-     * P44: the note of a contact is for the administration only – the portal neither shows nor takes it. A row saved in the
+     * The note of a contact is for the administration only – the portal neither shows nor takes it. A row saved in the
      * portal keeps the note of the stored contact it is (same name and phone number, else the same name or the same phone
      * number); what the portal sends as a note is ignored.
      *
@@ -106,7 +114,7 @@ class EmergencyContacts
     }
 
     /**
-     * Validation rules of rows of contacts under $base (e.g. "contacts"): a row is empty or has name and phone (10A); the
+     * Validation rules of rows of contacts under $base (e.g. "contacts"): a row is empty or has name and phone; the
      * e-mail address is optional.
      *
      * @return array<string, list<string>>
@@ -130,16 +138,16 @@ class EmergencyContacts
     }
 
     /**
-     * The contacts on the safety sheet of $person filled in by $by (package 02c). A legal guardian sees the contacts of the
+     * The contacts on the health form of $person filled in by $by. A legal guardian sees the contacts of the
      * child (e.g. the other legal guardian) and its own (they apply to all its children, "all"); a contact in both lists
-     * appears once, as the own one. An adult filling in its own sheet sees its own contacts. The person filling in is not
+     * appears once, as the own one. An adult filling in its own form sees its own contacts. The person filling in is not
      * part of these rows: it comes first anyway.
      *
-     * The note of the administration is not part of them (P44).
+     * The note of the administration is not part of them.
      *
      * @return list<array{name: string, relation: string, phone: string, email: string, all: bool}>
      */
-    public function sheetRows(Person $person, Person $by): array
+    public function formRows(Person $person, Person $by): array
     {
         $row = fn (EmergencyContact $c, bool $all) => ['name' => $c->name, 'relation' => (string) $c->relation, 'phone' => $c->phone, 'email' => (string) $c->email, 'all' => $all];
         if ($person->is($by)) {
@@ -153,14 +161,14 @@ class EmergencyContacts
     }
 
     /**
-     * Saves the rows of the safety sheet (see sheetRows): rows with "all" become the own contacts of the legal guardian $by,
+     * Saves the rows of the health form (see formRows): rows with "all" become the own contacts of the legal guardian $by,
      * the others contacts of the child; an adult's rows are its own. Empty rows are left out.
      *
      * @param  array<int|string, mixed>  $rows
      *
      * @throws ValidationException more than MAX contacts in one of the two lists
      */
-    public function saveSheetRows(Person $person, Person $by, array $rows, string $source): void
+    public function saveFormRows(Person $person, Person $by, array $rows, string $source): void
     {
         $filled = array_values(array_filter(array_map(fn ($r) => is_array($r) ? $r : [], $rows), fn (array $r) => trim((string) ($r['name'] ?? '')) !== '' && trim((string) ($r['phone'] ?? '')) !== ''));
         if ($person->is($by)) {
@@ -176,9 +184,9 @@ class EmergencyContacts
         }
         foreach ($lists as [$owner, $list]) {
             if ($source === 'portal') {
-                $list = $this->keepNotes($owner, $list); // the notes of the administration stay (P44)
+                $list = $this->keepNotes($owner, $list); // the notes of the administration stay
             }
-            // Only what changed is written: confirming the sheet unchanged changes no contacts and writes no log entry.
+            // Only what changed is written: confirming the form unchanged changes no contacts and writes no log entry.
             $before = array_values($owner->emergencyContacts()->orderBy('sort')->get()->map(fn (EmergencyContact $c) => self::compare($c->toArray()))->all());
             if ($before !== array_map(self::compare(...), $list)) {
                 $this->replace($owner, $list, $source);
@@ -187,7 +195,7 @@ class EmergencyContacts
     }
 
     /**
-     * The contacts of the child that sheetRows did not show because the legal guardian has the same contact (name and phone)
+     * The contacts of the child that formRows did not show because the legal guardian has the same contact (name and phone)
      * for all its children stay with the child – with their own e-mail address and note – as long as that contact is still
      * sent for all children and not also for this child alone; at their former place.
      *
@@ -224,6 +232,6 @@ class EmergencyContacts
     {
         $text = fn (string $key, int $length) => mb_substr(trim((string) (is_scalar($row[$key] ?? null) ? $row[$key] : '')), 0, $length);
 
-        return ['name' => $text('name', 120), 'relation' => $text('relation', 60), 'phone' => $text('phone', 40), 'email' => mb_strtolower($text('email', 254)), 'note' => $text('note', 250)];
+        return ['name' => $text('name', 120), 'relation' => $text('relation', 60), 'phone' => $text('phone', 40), 'email' => EmailAddress::normalise($text('email', 254)), 'note' => $text('note', 250)];
     }
 }

@@ -2,15 +2,21 @@
 
 namespace App\Support\Mail;
 
+use App\Models\DocumentTemplate;
 use App\Models\Invoice;
 use App\Models\MailTemplate;
 use App\Models\Organisation;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Documents\Blocks;
+use App\Support\Documents\DocumentContext;
+use App\Support\Documents\DocumentHtml;
+use App\Support\Documents\DocumentRenderer;
+use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Settings;
-use Barryvdh\DomPDF\Facade\Pdf;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -18,27 +24,117 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Letters for people without e-mail (V10, 0.37). What Kasmin would mail to a person or an organisation "by post" – an
+ * Letters for people without e-mail (0.37). What Kasmin would mail to a person or an organisation "by post" – an
  * invoice, a reminder, an invitation, a mailing, a mail of an automation – is an entry of the mail log on the channel
  * "post" with the status "print": the page "To print" collects them. They are printed together as one PDF – every letter
  * on its own pages with the address in the window of a window envelope (DIN 5008 form B / ÖNORM A 1080: 20 mm from the
  * left, 45 mm from the top), its invoices behind it – and then marked as printed. The address is the one the person or
- * organisation has when the letter is printed, so a corrected address is on the letter.
+ * organisation has when the letter is printed, so a corrected address is on the letter. The letter and its
+ * invoices are printed with their templates (App\Support\Documents).
+ *
+ * @phpstan-import-type Context from DocumentContext
  */
 class Letters
 {
+    /** "Use letters by post" in the global settings, off by default; off, Kasmin only writes e-mails. */
+    public const string SETTING = 'use_letters';
+
+    public static function used(): bool
+    {
+        return Settings::bool(self::SETTING);
+    }
+
     /**
-     * At most this many letters in one PDF (F10): DomPDF on a web host has limits of time and memory. More are printed in
+     * A text that mentions letters, or its variant without them ("…_without_letters") while they are not used.
+     *
+     * @param  array<string, int|string>  $with
+     */
+    public static function text(string $key, array $with = []): string
+    {
+        return (string) __($key.(! self::used() && trans()->has($key.'_without_letters') ? '_without_letters' : ''), $with);
+    }
+
+    /** For REST: nobody is marked "by post" while letters are off – it would have no effect. */
+    public static function markRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! self::used() && filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
+                $fail((string) __('letters.switch.off_api'));
+            }
+        };
+    }
+
+    /** Why the switch cannot be turned off now: letters that wait – to be printed, or in a mailing that is prepared –, or null. */
+    public static function whyStays(): ?string
+    {
+        $waiting = OutgoingMail::query()->where('channel', 'post')->whereIn('status', ['print', 'held'])->count();
+
+        return $waiting > 0 ? trans_choice('letters.switch.waiting', $waiting, ['count' => $waiting]) : null;
+    }
+
+    /** What switching off means for the people and organisations by post: from then on only an e-mail address reaches them. */
+    public static function consequences(): string
+    {
+        $people = Person::query()->whereNull('anonymised_at')->where('postal_mail', true);
+        $without = (clone $people)->whereDoesntHave('contactPoints', fn (Builder $q) => $q->where('type', 'email'))->count();
+
+        return trim(__('letters.switch.off').' '.(($count = $people->count()) > 0 ? trans_choice('letters.switch.people', $count, ['count' => $count, 'without' => $without]) : ''));
+    }
+
+    /** Switches it, checked as whyStays(), with the old and the new value in the audit log; who is marked "by post" stays marked. */
+    public static function set(bool $on, string $section): void
+    {
+        $before = self::used();
+        if ($before && ! $on && ($why = self::whyStays()) !== null) {
+            throw new RuntimeException($why);
+        }
+        Settings::set(self::SETTING, $on ? '1' : '0');
+        if ($before !== $on) {
+            Audit::record('settings.use_letters_changed', null, [self::SETTING => ['old' => $before, 'new' => $on]], ['section' => $section]);
+        }
+    }
+
+    /**
+     * At most this many letters in one PDF: DomPDF on a web host has limits of time and memory. More are printed in
      * parts ("1–40", "41–80" …). 200 letters, most with an invoice, took 70 s and 140 MB (0.39.1: 40, about 8 s). Address
      * labels have their own limit (Labels::$perPdf). A property, so that tests can lower it.
      */
     public static int $perPdf = 40;
 
-    /** The mail templates about invoices (IN06, DU01, PY04): their letters belong to the finance – the treasurer prints them. */
+    /**
+     * The letters of one PDF, by the templates. When the template of the letters and those of the invoices share
+     * their page settings, a letter and its invoices are one DomPDF document as before ($perPdf, 40 letters in about 10 s).
+     * Otherwise every letter and every invoice is a document of its own: 40 such letters took 31 s, so a PDF then holds 3/8
+     * of them (15); with a payment part at the bottom (made twice, 40 letters 50 s) a quarter (10).
+     */
+    public static function perPdf(): int
+    {
+        $html = new DocumentHtml;
+        $letterTemplate = DocumentTemplates::for('letter');
+        $letter = $html->signature($letterTemplate, DocumentContext::sample('letter'));
+        $sample = DocumentContext::sample('invoice');
+        // A header or footer with the date or the recipient differs between a letter and its invoice in real data, although
+        // the samples share them.
+        $same = $letter !== null && ! DocumentHtml::variesPerDocument($letterTemplate);
+        $bottom = false;
+        foreach (array_keys(array_filter(DocumentTemplates::PURPOSES, fn (string $kind) => $kind === 'invoice')) as $purpose) {
+            $template = DocumentTemplates::for($purpose);
+            $same = $same && ! DocumentHtml::variesPerDocument($template) && $html->signature($template, $sample) === $letter;
+            $bottom = $bottom || array_intersect(array_column($template->blockList(), 'type'), Blocks::BOTTOM) !== [];
+        }
+
+        return max(1, match (true) {
+            $same => self::$perPdf,
+            $bottom => intdiv(self::$perPdf, 4),
+            default => intdiv(self::$perPdf * 3, 8),
+        });
+    }
+
+    /** The mail templates about invoices: their letters belong to the finance – the treasurer prints them. */
     public const FINANCE_TEMPLATES = ['invoice', 'payment_reminder', 'payment_overdue', 'payment_confirmation'];
 
     /**
-     * Only the letters somebody may see (F2, 0.36): who sees the mailings sees every letter; who has only the finance sees
+     * Only the letters somebody may see (0.36): who sees the mailings sees every letter; who has only the finance sees
      * the letters about invoices and those to organisations (they get no others) – not the texts and addresses of mailings,
      * invitations and automations.
      *
@@ -122,7 +218,7 @@ class Letters
         if ($code === '' || $home === '' || $code === $home) {
             return null;
         }
-        $name = class_exists(\Locale::class) ? (string) \Locale::getDisplayRegion('-'.$code, app()->getLocale()) : '';
+        $name = class_exists(\Locale::class) ? \Locale::getDisplayRegion('-'.$code, app()->getLocale()) : '';
 
         return mb_strtoupper($name !== '' && $name !== $code ? $name : $code);
     }
@@ -135,7 +231,32 @@ class Letters
     public function pdf(Collection $mails): string
     {
         self::fits($mails->count());
-        $letters = [];
+
+        return app(DocumentRenderer::class)->pdf($this->documents($mails), (string) __('letters.title'));
+    }
+
+    /**
+     * The HTML of the letters PDF (tests, checks).
+     *
+     * @param  Collection<int, OutgoingMail>  $mails
+     */
+    public function html(Collection $mails): string
+    {
+        return app(DocumentRenderer::class)->html($this->documents($mails), (string) __('letters.title'));
+    }
+
+    /**
+     * Every letter with the template of letters, its invoices behind it with theirs (that of reminders when
+     * the letter is a payment reminder).
+     *
+     * @param  Collection<int, OutgoingMail>  $mails
+     * @return list<array{0: DocumentTemplate, 1: Context}>
+     */
+    private function documents(Collection $mails): array
+    {
+        $documents = [];
+        $locale = app()->getLocale();
+        $letterTemplate = DocumentTemplates::for('letter');
         foreach ($mails as $mail) {
             $address = self::address($mail);
             if ($address === null || ! $mail->isLetter()) {
@@ -143,35 +264,37 @@ class Letters
             }
             $invoices = [];
             $enclosures = [];
+            $key = $mail->mail_template_id !== null ? MailTemplate::query()->whereKey($mail->mail_template_id)->value('key') : null;
             foreach ($mail->attachments ?? [] as $attachment) {
                 if (isset($attachment['invoice_id'])) {
                     $invoice = Invoice::query()->with('lines', 'event', 'corrects')->find((int) $attachment['invoice_id']);
                     if ($invoice !== null) {
-                        $invoices[] = ['invoice' => $invoice, 'paid' => (bool) ($attachment['paid'] ?? false)];
-                        $enclosures[] = app(InvoicePdf::class)->fileName($invoice, (bool) ($attachment['paid'] ?? false));
+                        $paid = (bool) ($attachment['paid'] ?? false);
+                        $invoices[] = [DocumentTemplates::forInvoice($invoice, is_string($key) ? $key : null), DocumentContext::invoice($invoice, $paid, $locale)];
+                        $enclosures[] = app(InvoicePdf::class)->fileName($invoice, $paid);
                     }
-                } elseif (isset($attachment['name']) || isset($attachment['file']) || isset($attachment['document_id']) || isset($attachment['form_response_id'])) {
+                } elseif (isset($attachment['name']) || isset($attachment['file']) || isset($attachment['document_id'])) {
                     $enclosures[] = (string) ($attachment['name'] ?? basename((string) ($attachment['file'] ?? __('letters.enclosure'))));
                 }
             }
-            $letters[] = ['mail' => $mail, 'address' => $address, 'body' => self::printable($mail->html), 'invoices' => $invoices, 'enclosures' => $enclosures];
+            $documents[] = [$letterTemplate, DocumentContext::letter($mail, $address, $mail->subject, self::printable($mail->html), $enclosures, $locale)];
+            array_push($documents, ...$invoices);
         }
-        if ($letters === []) {
+        if ($documents === []) {
             throw new RuntimeException((string) __('letters.nothing'));
         }
 
-        return Pdf::loadView('pdf.letters', ['letters' => $letters, 'org' => InvoicePdf::organisation(), 'locale' => app()->getLocale(), 'pdf' => app(InvoicePdf::class)])
-            ->setPaper('a4')->output();
+        return $documents;
     }
 
     /**
-     * The parts of a number of letters or labels for one PDF each (F10): 1 => "1–200", 2 => "201–400" …
+     * The parts of a number of letters or labels for one PDF each: 1 => "1–200", 2 => "201–400" …
      *
      * @return array<int, string>
      */
     public static function parts(int $count, ?int $per = null): array
     {
-        $per = max(1, $per ?? self::$perPdf);
+        $per = max(1, $per ?? self::perPdf());
         $parts = [];
         for ($part = 1, $from = 1; $from <= $count; $part++, $from += $per) {
             $parts[$part] = $from.'–'.min($count, $from + $per - 1);
@@ -181,7 +304,7 @@ class Letters
     }
 
     /**
-     * One part of a list for one PDF (F10), counted from 1.
+     * One part of a list for one PDF, counted from 1.
      *
      * @template TKey of array-key
      * @template TValue
@@ -191,15 +314,15 @@ class Letters
      */
     public static function part(Collection $items, int $part, ?int $per = null): Collection
     {
-        $per = max(1, $per ?? self::$perPdf);
+        $per = max(1, $per ?? self::perPdf());
 
         return $items->values()->slice((max(1, $part) - 1) * $per, $per)->values();
     }
 
-    /** Refuses more than $perPdf letters (or $per labels) in one PDF (F10). */
+    /** Refuses more than $perPdf letters (or $per labels) in one PDF. */
     public static function fits(int $count, ?int $per = null): void
     {
-        $per ??= self::$perPdf;
+        $per ??= self::perPdf();
         if ($count > $per) {
             throw new RuntimeException((string) __('letters.too_many', ['max' => $per]));
         }

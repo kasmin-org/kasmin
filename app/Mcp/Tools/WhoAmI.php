@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('whoami')]
-#[Description('Shows the token in use: its name, permissions (scopes), expiry and the person it acts for.')]
+#[Description('Shows the token in use: its name, permissions (scopes), expiry and the person it acts for, and what the organisation has switched on (features: accounting, cost_centers, funds, budgets, expenses, balance_sheet, letters, children), the level of AI processing and whether the mails of this token wait for an approval (hold_mails). Tools of a function that is switched off are not listed; after update_settings reload the list of the tools.')]
 #[IsReadOnly]
 class WhoAmI extends ApiTool
 {

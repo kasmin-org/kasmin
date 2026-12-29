@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Participation;
 use App\Models\Payment;
+use App\Support\Language;
 use App\Support\People\EventMemberships;
 use App\Support\People\Families;
 use Illuminate\Support\Collection;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Compares issued invoices with what their payer has to pay now – after cancellations, changed siblings, new children or
- * prices (SD07, RF03). Drafts are recalculated at once; issued invoices only after a decision: the old invoice is cancelled
+ * prices. Drafts are recalculated at once; issued invoices only after a decision: the old invoice is cancelled
  * with a credit note, a new one replaces it, payments move over, and the rest becomes a credit with refund proposal.
  */
 class Corrections
@@ -99,19 +100,24 @@ class Corrections
                 if ($this->signature($lines) === $this->signature($invoice->lines->map(fn (InvoiceLine $l) => $l->getAttributes())->all())) {
                     continue;
                 }
-                DB::transaction(function () use ($invoice, $lines) {
+                $changed += DB::transaction(function () use ($invoice, $lines): int {
+                    // Read again under the lock: an invoice that somebody issues at this moment stays as it was sent.
+                    if (Invoice::query()->whereKey($invoice->id)->lockForUpdate()->value('status') !== 'draft') {
+                        return 0;
+                    }
                     $invoice->lines()->get()->each(fn (InvoiceLine $l) => $l->delete());
                     if ($lines === []) {
                         $invoice->delete();
 
-                        return;
+                        return 1;
                     }
                     foreach ($lines as $sort => $line) {
                         $invoice->lines()->create($line + ['sort' => $sort]);
                     }
                     $invoice->forceFill(['total_cents' => array_sum(array_column($lines, 'amount_cents'))])->save();
+
+                    return 1;
                 });
-                $changed++;
             }
         } finally {
             $this->participations = [];
@@ -134,7 +140,7 @@ class Corrections
             $payments = $invoice->payments()->oldest('paid_on')->get();
             $new = null;
             if ($proposal['lines'] !== []) {
-                $new = $invoice->replicate(['number', 'reference', 'issued_on', 'due_on', 'paid_cents', 'status', 'total_cents']);
+                $new = $invoice->replicate(['number', 'reference', 'issued_on', 'due_on', 'paid_cents', 'status', 'total_cents', 'opening', 'opening_paid_cents', 'original_pdf_path']);
                 $new->fill(['status' => 'draft', 'total_cents' => 0, 'paid_cents' => 0])->save();
                 foreach ($proposal['lines'] as $sort => $line) {
                     $new->lines()->create($line + ['sort' => $sort]);
@@ -166,14 +172,14 @@ class Corrections
     /** @return list<array<string, mixed>> */
     private function expected(Event $event, EventInstallment $installment, Invoice $invoice): array
     {
-        $locale = $invoice->payer->locale ?? app()->getLocale();
+        $locale = Language::current();
         $all = $this->participations[$event->id] ?? null;
 
         return $this->billing->lines($event, $installment, $this->family($event, $installment, $invoice), $locale, $all?->whereIn('status', Billing::BILLED)->values()->toBase(), $all !== null ? $this->keysFor($event, $invoice) : null);
     }
 
     /**
-     * The families an invoice is compared with (P38, 0.44): those of the first day of the event – for an invoice issued
+     * The families an invoice is compared with (0.44): those of the first day of the event – for an invoice issued
      * before that day, those of the day it was issued. A change of the legal guardian after the invoice was issued
      * proposes no correction of it (its sibling discount stays as it was issued); only the next invoices count the new
      * family. A cancellation, a new child or a new price still does.
@@ -193,7 +199,7 @@ class Corrections
 
     /**
      * What the invoice is for now: its registrations, and those its payer pays for now that are not on another valid
-     * invoice of the instalment (a new child, a child whose payer changed to this person). R2: one invoice per paying
+     * invoice of the instalment (a new child, a child whose payer changed to this person). One invoice per paying
      * person and instalment.
      *
      * @return Collection<int, Participation>
@@ -204,7 +210,7 @@ class Corrections
         // Loaded once per check of an event, not once per invoice.
         $all = $this->participations[$event->id] ?? Participation::query()->where('event_id', $event->id)->with('person')->get()->each(fn (Participation $p) => $p->setRelation('event', $event));
         $elsewhere = InvoiceLine::query()->whereNotNull('participation_id')->where('invoice_id', '!=', $invoice->id)
-            ->whereHas('invoice', fn ($q) => $q->forInstallment($installment)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']))
+            ->whereHas('invoice', fn ($q) => $q->where('installment_id', $installment->id)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']))
             ->pluck('participation_id')->map(fn ($id) => (int) $id)->all();
         $group = 'payer:'.($invoice->payer_id ?? -1);
         $of = fn (Participation $p): string => isset($this->participations[$p->event_id]) ? ($this->groups[$p->id] ??= Billing::groupKey($p)) : Billing::groupKey($p);

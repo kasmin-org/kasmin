@@ -1,4 +1,4 @@
-{{-- The list of dates for the website of the organisation (V14): upcoming events with a public page, by month. --}}
+{{-- The list of dates for the website of the organisation: upcoming events with a public page, by month. --}}
 @extends('layouts.plain')
 @section('title', $title)
 @section('content')
@@ -9,15 +9,15 @@
             @foreach ($events as $event)
                 @php($cancelled = $event->status === 'cancelled')
                 @php($organiser = \App\Support\Events\Organisers::name($event))
-                <li class="border-b border-kasmin-100 py-2" data-calendar-event @if ($cancelled) data-cancelled @endif>
+                <li class="border-b border-kasmin-line py-2" data-calendar-event @if ($cancelled) data-cancelled @endif>
                     <p class="font-semibold" @if ($cancelled) style="text-decoration:line-through" @endif>
                         {{ $event->starts_at->isoFormat('dd L LT') }}@if (! $event->starts_at->isSameDay($event->ends_at)) – {{ $event->ends_at->isoFormat('dd L') }}@endif
                         · <a class="underline" href="{{ route('public.event', $event->public_id) }}" target="_top">{{ $event->title }}</a>
                     </p>
                     @if ($cancelled)<p class="font-semibold text-red-800">{{ __('events.event_status.cancelled') }}</p>@endif
                     @if ($event->location)<p>{{ $event->location }}@if ($event->address), {{ $event->address }}@endif</p>@endif
-                    @if ($organiser)<p class="text-kasmin-700">{{ __('calendar.organiser.label') }}: {{ $organiser }}</p>@endif
-                    @if ($event->status === 'open')<p class="text-kasmin-700">{{ __('events.event_status.open') }}</p>@endif
+                    @if ($organiser)<p class="text-kasmin-muted">{{ __('calendar.organiser.label') }}: {{ $organiser }}</p>@endif
+                    @if ($event->status === 'open')<p class="text-kasmin-muted">{{ __('events.event_status.open') }}@if ($event->waitlistOnly()) · {{ __('events.waitlist_only') }}@endif</p>@endif
                 </li>
             @endforeach
         </ul>

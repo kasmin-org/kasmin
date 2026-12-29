@@ -11,29 +11,29 @@ use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Support\Lists\EventLists;
 use App\Support\LocalTime;
+use App\Support\RequestMemo;
 use App\Support\Settings;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who may see and change what (RO01, RO04). Administrators may do everything; everyone else only what their roles allow.
- * API tokens, roles, mail accounts by default and the system settings stay with administrators.
+ * Who may see and change what. Administrators may do everything; everyone else only what their roles allow.
+ * API tokens and roles stay with administrators.
  */
 class Permissions
 {
-    public const AREAS = ['people', 'events', 'forms', 'finance', 'mailings', 'mail_settings', 'automations', 'settings', 'privacy', 'safety', 'audit'];
+    public const AREAS = ['people', 'events', 'forms', 'finance', 'mailings', 'automations', 'settings', 'privacy', 'health', 'audit'];
 
     /** Role => area => view or edit. Not listed = no access. */
     public const DEFAULTS = [
         'board' => ['people' => 'edit', 'events' => 'edit', 'forms' => 'edit', 'finance' => 'edit', 'mailings' => 'edit', 'automations' => 'edit', 'settings' => 'edit', 'privacy' => 'edit'],
         'treasurer' => ['people' => 'view', 'finance' => 'edit'],
-        'safety_officer' => ['people' => 'view', 'events' => 'view', 'safety' => 'edit'],
-        'camp_leader' => ['people' => 'view', 'events' => 'edit', 'audit' => 'view'], // audit: "Events and registrations" only (P40)
-        'counsellor' => ['events' => 'view'],
-        'auditor' => ['finance' => 'view'], // reads the accounting, nothing else (0.33)
-        'auditor_with_log' => ['finance' => 'view', 'audit' => 'view'], // and the audit log of the accounting (Q6, Role::audit_categories)
-        'event_organiser' => ['people' => 'view', 'events' => 'edit'], // own events only, may create them (V14, Role::create_own_events)
+        'health_officer' => ['people' => 'view', 'events' => 'view', 'health' => 'edit'],
+        'leader' => ['people' => 'view', 'events' => 'edit', 'audit' => 'view'], // audit: "Events and registrations" only
+        'team' => ['events' => 'view'],
+        'auditor' => ['finance' => 'view', 'audit' => 'view'], // reads the accounting and its audit log, nothing else (AuditCategories::ofRole)
+        'event_organiser' => ['people' => 'view', 'events' => 'edit'], // own events only, may create them (Role::create_own_events)
     ];
 
     /** @return array<string, string> */
@@ -62,10 +62,10 @@ class Permissions
         return false;
     }
 
-    /** Areas in which the events a person organises count as its own events for roles that count for these (V14). */
+    /** Areas in which the events a person organises count as its own events for roles that count for these. */
     public const ORGANISED_AREAS = ['events', 'people'];
 
-    /** Days after the end in which an event still counts as an own event (RO01). */
+    /** Days after the end in which an event still counts as an own event. */
     public const OWN_EVENT_DAYS = 180;
 
     /** How long after its end an event still counts as "own" (setting own_event_days, default 180). */
@@ -86,37 +86,26 @@ class Permissions
     public static function ownEvents(Person $person, string $area = 'events', string $level = 'view', bool $admin = true): array
     {
         // Asked again and again while a page is drawn – once per date of a recurrence, per field of the event form, per row of
-        // a table: worked out once per request (or job), and again after a change of what it depends on (forget()).
-        $cache = app(self::CACHE);
-        $key = implode('|', [$person->id, $area, $level, $admin ? 1 : 0, LocalTime::today()->toDateString(), self::ownEventDays()]);
-        $cache[$key] ??= self::workOutOwnEvents($person, $area, $level, $admin);
+        // a table: worked out once per request (or job), and again after anything was written (RequestMemo).
+        $key = implode('|', ['own_events', $person->id, $area, $level, $admin ? 1 : 0, LocalTime::today()->toDateString(), self::ownEventDays()]);
 
-        return $cache[$key];
+        return RequestMemo::remember($key, fn (): array => self::workOutOwnEvents($person, $area, $level, $admin));
     }
 
     /**
-     * The roles a person has today, directly or through a group – once per request (or job), like the own events.
+     * The roles a person has today – once per request (or job), like the own events.
      *
      * @return list<Role>
      */
     private static function rolesOf(Person $person): array
     {
-        $cache = app(self::CACHE);
-        $key = 'roles|'.$person->id.'|'.LocalTime::today()->toDateString();
-        $cache[$key] ??= array_values(Role::query()->whereIn('key', $person->activeRoleKeys())->get()->all());
-
-        return $cache[$key];
+        return RequestMemo::remember('roles|'.$person->id.'|'.LocalTime::today()->toDateString(), fn (): array => array_values(Role::query()->whereIn('key', $person->activeRoleKeys())->get()->all()));
     }
 
-    /** The container key of the own events worked out in this request (a scoped binding, AppServiceProvider). */
-    public const CACHE = 'kasmin.own_events';
-
-    /** Forgets the own events worked out so far: an event, a registration, a role or its assignment changed. */
+    /** Forgets the roles and own events worked out so far. Every statement that writes does this by itself (RequestMemo). */
     public static function forget(): void
     {
-        if (app()->resolved(self::CACHE)) {
-            app(self::CACHE)->exchangeArray([]);
-        }
+        RequestMemo::forget();
     }
 
     /** @return list<int> */
@@ -125,9 +114,8 @@ class Permissions
         $today = LocalTime::today()->toDateString();
         $ids = collect();
         $byRole = false;
-        // Roles of the person and of the groups it is a member of today (V17), both with an optional event.
         $assignments = $person->roleAssignments()->with('role')->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))->get();
-        foreach ([...$assignments->all(), ...GroupRoles::assignmentsOf($person)->all()] as $assignment) {
+        foreach ($assignments as $assignment) {
             $role = $assignment->role;
             if ($role === null || ! $role->ownEventsOnly() || ($admin && ! $role->is_admin)) {
                 continue;
@@ -139,11 +127,11 @@ class Permissions
             $assignment->event_id !== null ? $ids->push($assignment->event_id) : $byRole = true;
         }
         if ($byRole) {
-            $ids = $ids->merge(EventRole::whereKind(Participation::query(), EventRole::TEAM_KINDS)->where('person_id', $person->id)->whereIn('status', EventLists::STATUSES)->get()
+            $ids = $ids->merge(EventRole::whereKind(Participation::query(), 'team')->where('person_id', $person->id)->whereIn('status', EventLists::STATUSES)->get()
                 ->reject(fn (Participation $p) => $p->isOwn() && $p->status === 'registered')->pluck('event_id'));
         }
-        // The events the person organises (V14): own events of its roles for the own events – for the areas events and people
-        // only, as who creates own events organises them itself; safety, finance and the rest need the role for the event or
+        // The events the person organises: own events of its roles for the own events – for the areas events and people
+        // only, as who creates own events organises them itself; health data, finance and the rest need the role for the event or
         // a confirmed place in the team – and the events of the right "create own events", which sees and edits them
         // whatever else the role may.
         if (($byRole && in_array($area, self::ORGANISED_AREAS, true)) || ($area === 'events' && $admin && self::createsOwnEvents($person))) {
@@ -154,15 +142,15 @@ class Permissions
     }
 
     /**
-     * Whether the person may enter events of its own (V14): a role for the admin interface with the right "create own
-     * events", directly or through a group. It enters only itself as organiser and edits the events it organises.
+     * Whether the person may enter events of its own: a role for the admin interface with the right "create own
+     * events". It enters only itself as organiser and edits the events it organises.
      */
     public static function createsOwnEvents(Person $person): bool
     {
         return Role::query()->whereIn('key', $person->activeRoleKeys())->where('is_admin', true)->where('create_own_events', true)->where('key', '!=', 'administrator')->exists();
     }
 
-    /** Whether the logged-in person may create events: with "Events: edit" for everything, or of its own (V14). */
+    /** Whether the logged-in person may create events: with "Events: edit" for everything, or of its own. */
     public static function currentCreatesEvents(): bool
     {
         $person = Auth::user();
@@ -256,12 +244,12 @@ class Permissions
 
     public static function administrative(?Person $person): bool
     {
-        return $person !== null && Role::query()->whereIn('key', $person->activeRoleKeys())->where('is_admin', true)->exists();
+        return $person !== null && array_any(self::rolesOf($person), fn (Role $role): bool => $role->is_admin);
     }
 
     /**
-     * Whether the person has a role for the admin interface today or will have one: a role given to it, or to a group of
-     * its, that has not ended (also one that begins later).
+     * Whether the person has a role for the admin interface today or will have one: a role given to it that has not
+     * ended (also one that begins later).
      */
     public static function administrativeNowOrLater(?Person $person): bool
     {
@@ -271,16 +259,40 @@ class Permissions
         if (self::administrative($person)) {
             return true;
         }
-        $today = LocalTime::today()->toDateString();
-        $admin = Role::query()->where('is_admin', true)->select('id');
-        $running = fn (string $table) => fn ($q) => $q->whereNull($table.'.ends_on')->orWhereDate($table.'.ends_on', '>=', $today);
-        if (DB::table('role_assignments')->where('person_id', $person->id)->whereIn('role_id', $admin)->where($running('role_assignments'))->exists()) {
-            return true;
-        }
-        $groups = DB::table('group_memberships')->where('person_id', $person->id)->where($running('group_memberships'))->select('group_id');
 
-        return DB::table('group_role_assignments')->join('groups', 'groups.id', '=', 'group_role_assignments.group_id')->where('groups.kind', 'manual')
-            ->whereIn('group_role_assignments.role_id', $admin)->whereIn('group_role_assignments.group_id', $groups)->exists();
+        return DB::table('role_assignments')->where('person_id', $person->id)->whereIn('role_id', Role::query()->where('is_admin', true)->select('id'))
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString()))->exists();
+    }
+
+    /**
+     * People who have one of the roles today.
+     *
+     * @param  array<array-key, mixed>  $roleIds
+     * @return list<int>
+     */
+    public static function holders(array $roleIds): array
+    {
+        $today = LocalTime::today()->toDateString();
+
+        /** @var list<int> $ids */
+        $ids = RoleAssignment::query()->whereIn('role_id', $roleIds)
+            ->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))
+            ->distinct()->orderBy('person_id')->pluck('person_id')->all();
+
+        return $ids;
+    }
+
+    /**
+     * The roles that give the area at the level (or more): the ids of the administrative roles that are not limited to own events.
+     *
+     * @return list<int>
+     */
+    public static function rolesAllowing(string $area, string $level = 'edit'): array
+    {
+        return array_values(Role::query()->where('is_admin', true)->get()
+            ->filter(fn (Role $role): bool => ! $role->ownEventsOnly() && (($has = self::ofRole($role)[$area] ?? null) === 'edit' || ($has === 'view' && $level === 'view')))
+            ->map(fn (Role $role): int => $role->id)->all());
     }
 
     /** @return list<int> people who are administrators today and may log in (not locked, with a login address) */

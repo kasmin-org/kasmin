@@ -6,7 +6,7 @@ use App\Models\Invoice;
 use App\Models\Participation;
 
 /**
- * What a cancellation costs today, shown before confirming (PA03, RF01).
+ * What a cancellation costs today, shown before confirming.
  */
 class CancellationTerms
 {
@@ -35,7 +35,7 @@ class CancellationTerms
             };
         }
         if ($event->cancellation_fee_cents > 0) {
-            $terms[] = __('portal.terms_fee', ['amount' => Invoice::money($event->cancellation_fee_cents, $event->currency)]);
+            $terms[] = __('portal.terms_fee', ['amount' => Invoice::money($event->cancellation_fee_cents)]);
         }
 
         return $terms;

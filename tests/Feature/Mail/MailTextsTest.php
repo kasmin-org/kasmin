@@ -4,9 +4,11 @@ namespace Tests\Feature\Mail;
 
 use App\Mail\ConfirmSignUpMail;
 use App\Models\Event;
+use App\Models\Form;
 use App\Models\Person;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Composer;
+use App\Support\Mail\TemplateRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -18,10 +20,15 @@ class MailTextsTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** The same person each time: an address belongs to one person. */
     private function guardian(): Person
     {
-        $person = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'de']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org', 'is_primary' => true]);
+        $known = Person::query()->where('first_name', 'Kim')->where('last_name', 'Ash')->first();
+        if ($known !== null) {
+            return $known;
+        }
+        $person = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
 
         return $person;
     }
@@ -34,59 +41,54 @@ class MailTextsTest extends TestCase
         $this->assertNotNull($mail);
         $this->assertStringContainsString('Beginn:', $mail->html);
         $this->assertStringNotContainsString('Ort:', $mail->html);
-        $this->assertStringNotContainsString('Treffpunkt:', $mail->html);
 
         $event->update(['location' => 'Mistelbach']);
         $with = app(Composer::class)->queue('event_information', $this->guardian(), ['event' => $event->refresh()]);
         $this->assertStringContainsString('Ort: Mistelbach', strip_tags((string) $with?->html));
     }
 
+    /** An event has no meeting point any more; a template of one's own that still names it is told so wherever it is checked. */
+    public function test_a_template_with_the_meeting_point_is_reported(): void
+    {
+        foreach (['<p>{{ event.meeting_point }}</p>', '<p>{% if event.meeting_point %}Meeting point{% endif %}</p>'] as $html) {
+            $problems = app(TemplateRenderer::class)->validate('Camp', $html, 'event');
+            $this->assertSame([__('mail.problems.unknown_field', ['name' => 'meeting_point', 'known' => 'title, starts_at, ends_at, location'])], $problems);
+        }
+    }
+
     public function test_several_children_are_named_with_and(): void
     {
         app(Defaults::class)->install('de');
         $event = Event::query()->create(['title' => 'Sommerlager', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
+        $form = Form::query()->create(['name' => 'Gesundheitsbogen', 'kind' => 'person']);
         $children = array_map(fn (string $name) => Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => '2016-01-01']), ['Ann', 'Ben', 'Cleo']);
-        $three = strip_tags((string) app(Composer::class)->queue('safety_sheet_reminder', $this->guardian(), ['event' => $event, 'children' => $children])?->html);
-        $this->assertStringContainsString('von Ann, Ben und Cleo fehlt', $three);
-        $one = strip_tags((string) app(Composer::class)->queue('safety_sheet_reminder', $this->guardian(), ['event' => $event, 'children' => [$children[0]]])?->html);
-        $this->assertStringContainsString('von Ann fehlt', $one);
+        $three = strip_tags((string) app(Composer::class)->queue('form_reminder', $this->guardian(), ['event' => $event, 'form' => $form, 'children' => $children])?->html);
+        $this->assertStringContainsString('„Gesundheitsbogen“ für Ann, Ben und Cleo', $three);
+        $one = strip_tags((string) app(Composer::class)->queue('form_reminder', $this->guardian(), ['event' => $event, 'form' => $form, 'children' => [$children[0]]])?->html);
+        $this->assertStringContainsString('„Gesundheitsbogen“ für Ann bis', $one);
     }
 
-    /** P20: an adult who fills in its own sheet reads "Ihr Sicherheitsblatt", not "das Sicherheitsblatt von <own name>". */
-    public function test_the_safety_sheet_mails_of_an_adult_say_your_sheet(): void
+    /** An adult who fills in its own form is not told "für <own name>". */
+    public function test_the_form_mail_of_an_adult_does_not_name_the_adult(): void
     {
         app(Defaults::class)->install('de');
         $event = Event::query()->create(['title' => 'Wanderung', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-01 16:00', 'status' => 'open']);
+        $form = Form::query()->create(['name' => 'Gesundheitsbogen', 'kind' => 'person']);
         $adult = $this->guardian();
-        foreach (['safety_sheet_request' => 'brauchen wir Ihr aktuelles Sicherheitsblatt.', 'safety_sheet_confirm' => 'dass Ihr Sicherheitsblatt noch stimmt', 'safety_sheet_thanks' => 'vielen Dank, Ihr Sicherheitsblatt ist gespeichert', 'safety_sheet_reminder' => 'Ihr Sicherheitsblatt fehlt noch'] as $key => $text) {
-            $html = strip_tags((string) app(Composer::class)->queue($key, $adult, ['event' => $event, 'children' => [$adult]])?->html);
-            $this->assertStringContainsString($text, $html, $key);
-            $this->assertStringNotContainsString('von Kim', $html, $key);
-        }
+        $html = strip_tags((string) app(Composer::class)->queue('form_reminder', $adult, ['event' => $event, 'form' => $form, 'children' => [$adult]])?->html);
+        $this->assertStringContainsString('brauchen wir das Formular „Gesundheitsbogen“ bis', $html);
+        $this->assertStringNotContainsString('für Kim', $html);
         // A legal guardian who is a participant too still reads the names.
         $child = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => '2016-01-01']);
-        $both = strip_tags((string) app(Composer::class)->queue('safety_sheet_reminder', $adult, ['event' => $event, 'children' => [$adult, $child]])?->html);
-        $this->assertStringContainsString('das Sicherheitsblatt von Kim und Ann fehlt', $both);
-    }
-
-    /** P20: the club without children names its form "Emergency contact and health" in these mails. */
-    public function test_the_club_names_its_form_in_the_safety_sheet_mails(): void
-    {
-        app(Defaults::class)->install('en', 'club');
-        $event = Event::query()->create(['title' => 'Hike', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-01 16:00', 'status' => 'open']);
-        $adult = $this->guardian();
-        $adult->update(['locale' => 'en']);
-        $mail = app(Composer::class)->queue('safety_sheet_request', $adult, ['event' => $event, 'children' => [$adult]]);
-        $this->assertStringContainsString('emergency contact and health', (string) $mail?->subject);
-        $this->assertStringContainsString('we need your current details in the form "Emergency contact and health".', html_entity_decode(strip_tags((string) $mail?->html), ENT_QUOTES));
-        $this->assertStringNotContainsString('safety sheet', strip_tags((string) $mail?->html));
+        $both = strip_tags((string) app(Composer::class)->queue('form_reminder', $adult, ['event' => $event, 'form' => $form, 'children' => [$adult, $child]])?->html);
+        $this->assertStringContainsString('„Gesundheitsbogen“ für Kim und Ann bis', $both);
     }
 
     public function test_the_sign_up_mail_addresses_adults_with_their_full_name(): void
     {
         Mail::fake();
         $this->openSignUp();
-        $this->post('/register', ['first_name' => 'Kim', 'last_name' => 'Ash', 'email' => 'kim@example.org', 'locale' => 'de', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors();
+        $this->post('/f/sign-up', ['first_name' => 'Kim', 'last_name' => 'Ash', 'email' => 'kim@example.org', 'locale' => 'de', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors();
         Mail::assertSent(ConfirmSignUpMail::class, fn (ConfirmSignUpMail $mail) => $mail->name === 'Kim Ash');
     }
 }

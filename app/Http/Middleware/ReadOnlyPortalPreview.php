@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * In the preview "view as legal guardian" (AD25) nothing can be changed: every write request is refused.
+ * In the preview "view as legal guardian" nothing can be changed: every write request is refused.
  */
 class ReadOnlyPortalPreview
 {

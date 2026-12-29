@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('delete_event_series')]
-#[Description('Deletes an event series (0.42): its events go to no series or into the series into, their booking lines in open periods are moved onto the cost centre they book on then; closed periods stay. Cannot be undone: show the human preview_event_series_deletion first and ask.')]
+#[Description('Deletes an event series: its events go to no series or into the series into and book on that cost centre from then on; what is booked stays where it is. Cannot be undone: ask the human first.')]
 #[IsDestructive]
 class DeleteEventSeries extends ApiTool
 {

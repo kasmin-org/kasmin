@@ -9,7 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Ends the read-only preview (started on the person page in the admin interface) of the portal as a legal guardian (AD25). Logged in the audit log.
+ * Ends the read-only preview (started on the person page in the admin interface) of the portal as a legal guardian. Logged in the audit log.
  */
 class ViewAsController extends Controller
 {

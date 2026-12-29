@@ -13,7 +13,9 @@ use App\Models\PublicSubmission;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Logins;
 use App\Support\Forms\FieldQuestions;
+use App\Support\Forms\Forms;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\Input\EmailAddress;
 use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Mail\Composer;
@@ -21,6 +23,7 @@ use App\Support\Mail\MailLinks;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
 use App\Support\People\Children;
+use App\Support\People\CoreFields;
 use App\Support\People\EventMemberships;
 use App\Support\People\GroupMembers;
 use App\Support\People\Memberships;
@@ -28,12 +31,13 @@ use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
- * Public forms: nothing happens before the address is confirmed by the link in the mail (double opt-in, PF02). Existing
+ * Public forms: nothing happens before the address is confirmed by the link in the mail (double opt-in). Existing
  * people are recognised by address and name; their data is never overwritten by a public form.
  */
 class PublicForms
@@ -52,13 +56,25 @@ class PublicForms
         return $form->form()->where('kind', 'registration')->where('active', true)->with('fields')->first();
     }
 
-    /** @param  array<string, mixed>  $data */
+    /**
+     * @param  array<string, mixed>  $data
+     *
+     * @throws ValidationException when a choice was taken out of the questions at the same moment
+     */
     public function submit(PublicForm $form, array $data): void
     {
         $token = Str::random(48);
-        PublicSubmission::query()->create([
-            'public_form_id' => $form->id, 'token_hash' => hash('sha256', $token), 'data' => $data, 'expires_at' => now()->addDays(self::CONFIRM_DAYS),
-        ]);
+        DB::transaction(function () use ($form, $data, $token): void {
+            $questions = $this->questions($form);
+            if ($questions !== null) {
+                /** @var array<string, mixed> $values */
+                $values = (array) ($data['values'] ?? []);
+                app(Forms::class)->holdChoices($questions, $values, []);
+            }
+            PublicSubmission::query()->create([
+                'public_form_id' => $form->id, 'token_hash' => hash('sha256', $token), 'data' => $data, 'expires_at' => now()->addDays(self::CONFIRM_DAYS),
+            ]);
+        });
         Mail::to((string) $data['email'])->locale(Language::current())
             ->send(new ConfirmSubmissionMail((string) $data['first_name'], $form->titleText(), MailLinks::route('public.confirm', $token), self::CONFIRM_DAYS));
     }
@@ -71,7 +87,12 @@ class PublicForms
     /** The address is confirmed: carry out, or wait for the approval. */
     public function confirm(PublicSubmission $submission): PublicSubmission
     {
-        return DB::transaction(function () use ($submission) {
+        $event = $submission->publicForm?->kind === 'event' ? $submission->publicForm->event : null;
+
+        return DB::transaction(function () use ($submission, $event) {
+            if ($event !== null) {
+                Registrations::lock($event); // before every other read, so that the places are counted as they are then
+            }
             $submission = PublicSubmission::query()->whereKey($submission->id)->where('status', 'unconfirmed')->lockForUpdate()->firstOrFail();
             $form = $submission->publicForm ?? throw new RuntimeException('Form missing');
             $submission->forceFill(['confirmed_at' => now()])->save();
@@ -112,7 +133,7 @@ class PublicForms
     }
 
     /**
-     * The minimum age of a form (B1, 0.44): who is younger is not taken – a child is registered by its legal guardian in the
+     * The minimum age of a form (0.44): who is younger is not taken – a child is registered by its legal guardian in the
      * portal. 0: everybody. New forms start with the age at which guardianships end (by default 18).
      */
     public static function minimumAge(PublicForm $form): int
@@ -120,20 +141,38 @@ class PublicForms
         return max(0, (int) $form->min_age);
     }
 
-    /** The minimum age for a new form: the age of majority of the installation (setting "Guardianship ends at age"). */
+    /** The minimum age for a new form: the age of majority, when a guardianship ends. */
     public static function defaultMinimumAge(): int
     {
-        return Settings::int('guardian_until_age');
-    }
-
-    /** Whether the form asks the date of birth: all but newsletter and sign-up forms. */
-    public static function asksBirthDate(PublicForm $form): bool
-    {
-        return ! in_array($form->kind, ['newsletter', 'signup'], true);
+        return Children::ADULT_AGE;
     }
 
     /**
-     * Whether the person has to confirm the minimum age with a tick (B1): on forms without a date of birth (newsletter,
+     * Whether the form asks the date of birth: all but newsletter and sign-up forms – and none while the fixed field is hidden
+     * in the portal (a minimum age is then confirmed with the tick).
+     */
+    public static function asksBirthDate(PublicForm $form): bool
+    {
+        return ! in_array($form->kind, ['newsletter', 'signup'], true) && CoreFields::shownInPortal('birth_date');
+    }
+
+    /**
+     * The mobile number (field "phone"): the forms with a date of birth's kinds (not newsletter and sign-up) – and not while the
+     * fixed field is hidden in the portal.
+     */
+    public static function asksPhone(?PublicForm $form = null): bool
+    {
+        return CoreFields::shownInPortal('mobile') && ($form === null || ! in_array($form->kind, ['newsletter', 'signup'], true));
+    }
+
+    /** The country with the address – not while the fixed field is hidden in the portal. */
+    public static function asksCountry(PublicForm $form): bool
+    {
+        return $form->asksAddress() && CoreFields::shownInPortal('country');
+    }
+
+    /**
+     * Whether the person has to confirm the minimum age with a tick: on forms without a date of birth (newsletter,
      * sign-up) that have a minimum age.
      */
     public static function asksAgeConfirmation(PublicForm $form): bool
@@ -157,14 +196,80 @@ class PublicForms
 
     /**
      * The answer for somebody younger than the minimum age: let the legal guardian register you, with the way to the portal.
-     * Without children and legal guardians (V6) nobody registers anybody else: only the minimum age.
+     * Without children and legal guardians nobody registers anybody else: only the minimum age.
      */
     public static function tooYoungMessage(PublicForm $form): string
     {
         return (string) __(Children::used() ? 'public.too_young' : 'public.for_age', ['age' => self::minimumAge($form)]);
     }
 
-    /** The hint above the date of birth: who is younger is registered by the legal guardian – while children are used (V6). */
+    /**
+     * The message at the tick "I am at least … years old" when it is left empty – a request to confirm, in the form of
+     * address of the page ("Sie"). The text for children (tooYoungMessage()) only comes when a date of birth is too young.
+     */
+    public static function ageConfirmationMessage(PublicForm $form): string
+    {
+        return (string) __('public.age_confirmation_required', ['age' => self::minimumAge($form)]);
+    }
+
+    /**
+     * The text of the consent with the words "privacy policy" as a link to the policy of the organisation (setting
+     * privacy_policy_url, opened in a new tab); null while no address is set – then the text without a link.
+     */
+    public static function privacyConsentHtml(): ?HtmlString
+    {
+        $url = trim((string) Settings::get('privacy_policy_url'));
+        // Only a web address becomes a link (never javascript: or data:, even if a setting got around the validation).
+        if ($url === '' || ! in_array(strtolower((string) parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)) {
+            return null;
+        }
+        $link = '<a href="'.e($url).'" target="_blank" rel="noopener" class="font-medium underline" data-privacy-policy>'.e((string) __('portal.privacy_policy')).'</a>';
+
+        return new HtmlString(str_replace(':policy', $link, e((string) __('portal.privacy_consent_linked', ['policy' => ':policy']))));
+    }
+
+    /**
+     * The names of the fields of a public form in its messages – the names the form shows (the own names of the fixed
+     * fields), not the technical ones ("last_name", "privacy").
+     *
+     * @return array<string, string>
+     */
+    public static function attributes(): array
+    {
+        $names = [];
+        foreach (['first_name', 'last_name', 'email', 'birth_date', 'country'] as $key) {
+            $names[$key] = CoreFields::label($key);
+        }
+        $names['phone'] = CoreFields::label('mobile');
+        foreach (['street', 'postal_code', 'city'] as $key) {
+            $names[$key] = (string) __('admin.person.'.$key);
+        }
+
+        foreach ((array) __('public.attributes') as $key => $name) {
+            $names[(string) $key] = is_string($name) ? $name : '';
+        }
+        // In English a name stands in the middle of the sentence ("The last name field is required."); German nouns keep their capital.
+        if (app()->getLocale() === 'en') {
+            $names = array_map(lcfirst(...), $names);
+        }
+
+        return $names;
+    }
+
+    /**
+     * The messages of a public form that say what to do, instead of the general ones of the language files.
+     *
+     * @return array<string, string>
+     */
+    public static function messages(?PublicForm $form): array
+    {
+        return [
+            'email.email' => (string) __('public.email_invalid'),
+            'privacy.accepted' => (string) __('public.privacy_required'),
+        ] + ($form !== null ? ['age_confirmed.accepted' => self::ageConfirmationMessage($form)] : []);
+    }
+
+    /** The hint above the date of birth: who is younger is registered by the legal guardian – while children are used. */
     public static function minimumAgeHint(PublicForm $form): string
     {
         return (string) __(Children::used() ? 'public.min_age_hint' : 'public.for_age', ['age' => self::minimumAge($form)]);
@@ -173,7 +278,7 @@ class PublicForms
     private function carryOut(PublicSubmission $submission, PublicForm $form): void
     {
         $data = $submission->data ?? [];
-        // The minimum age (B1) also when the address is confirmed: the form may have changed since it was sent. A person Kasmin
+        // The minimum age also when the address is confirmed: the form may have changed since it was sent. A person Kasmin
         // knows counts with its stored date of birth too – a child must not pass with an older date on the form.
         $birthDate = $this->existing($data)?->birth_date?->toDateString();
         if (self::tooYoung($form, $data['birth_date'] ?? null) || self::tooYoung($form, $birthDate)) {
@@ -198,33 +303,31 @@ class PublicForms
             if ($questions !== null) {
                 $this->answers->save($participation, $questions, $values, $person);
             }
-            // The consent to the membership for the duration of the event, given when the form was sent (V3).
+            // The consent to the membership for the duration of the event, given when the form was sent.
             if (is_string($data['membership_consent'] ?? null) && EventMemberships::forRegistration($event, (string) $form->role_key, $person) !== null) {
                 EventMemberships::recordConsent($participation, $data['membership_consent'], $person, $submission->created_at);
             }
             $submission->setAttribute('participation_id', $participation->id);
         }
-        // Questions on custom fields (V8), for every kind of form: they fill fields that are still empty, never overwrite.
+        // Questions on custom fields, for every kind of form: they fill fields that are still empty, never overwrite.
         $asked = $this->questions($form);
         if ($asked !== null) {
             app(FieldQuestions::class)->apply($person, $asked, $values);
         }
-        // The newsletter (R26): its own form, or the question on another form; confirmed by the link in the mail (double opt-in).
+        // The newsletter: its own form, or the question on another form; confirmed by the link in the mail (double opt-in).
         $newsletter = $form->kind === 'newsletter' ? trim($form->titleText().' – '.$form->introText(), ' –') : ($data['newsletter'] ?? null);
         if (is_string($newsletter) && Newsletter::enabled()) {
             Newsletter::set($person, true, 'public_form', $newsletter);
         }
-        // Never into a group with roles (V17): GroupMembers::join refuses it.
         $group = $form->group_id !== null ? Group::query()->whereKey($form->group_id)->where('kind', 'manual')->first() : null;
         if ($group !== null) {
             GroupMembers::join($group, $person->id, 'public_form', trigger: false);
         }
         if ($form->kind === 'application') {
-            // A member whose yearly membership still runs or begins later (also one that ends later, e.g. after giving notice) –
-            // of any type since 02b – gets no second one and no second joining fee: a form never changes the type of a member,
-            // the office does. Otherwise a new one from today, checked like every other (V2, Memberships::add()).
-            // Only a type for a calendar year: one for the duration of an event comes from registrations (V3).
-            $type = $form->membership_type_id !== null ? MembershipType::query()->whereKey($form->membership_type_id)->where('validity', 'year')->first() : null;
+            // A member whose lasting membership still runs or begins later (also one that ends later, e.g. after giving notice) –
+            // of any type – gets no second one and no second joining fee: a form never changes the type of a member,
+            // the office does. Otherwise a new one from today, checked like every other (Memberships::add()).
+            $type = $form->membership_type_id !== null ? MembershipType::query()->find($form->membership_type_id) : null;
             if ($type !== null && ! Memberships::isMemberFrom($person, LocalTime::today()->toDateString())) {
                 try {
                     Memberships::add($person, $type);
@@ -241,14 +344,15 @@ class PublicForms
 
     /**
      * The person of a confirmed address, if the name fits; otherwise a new person, with the address confirmed (the link in
-     * the mail proved it) and – unless another person already logs in with it – as its login address (V17). The postal
-     * address of the form (V9) becomes the address of a new person and fills a missing one; it never replaces one.
+     * the mail proved it) and – unless another person already logs in with it – as its login address. The postal
+     * address of the form becomes the address of a new person and fills a missing one; it never replaces one.
      *
      * @param  array<string, mixed>  $data
      */
     public function person(array $data): Person
     {
-        $email = Str::lower(trim((string) $data['email']));
+        $email = EmailAddress::normalise((string) $data['email']);
+        $phone = is_string($data['phone'] ?? null) ? trim($data['phone']) : '';
         $person = $this->existing($data);
         $address = self::address($data);
         if ($person !== null) {
@@ -258,20 +362,23 @@ class PublicForms
             if ($address !== [] && ! $person->hasAddress()) {
                 $person->update($address); // missing, so nothing is overwritten
             }
-            // The link proves the mailbox, not that its reader is this person: an address somebody else entered with "login" is
-            // not confirmed by it while the person has a confirmed login address (Logins) – it would open that person's login.
-            $hasLogin = Logins::confirmedAddresses($person) !== [];
+            // The link proves the mailbox of the address; it is the one address of this person, so it counts as confirmed.
             $person->contactPoints()->where('type', 'email')->where('value', $email)->whereNull('verified_at')->get()
-                ->reject(fn (ContactPoint $point) => $hasLogin && in_array('login', $point->purposes ?? [], true))
                 ->each(fn (ContactPoint $point) => $point->forceFill(['verified_at' => now()])->saveQuietly());
+            if ($phone !== '' && $person->mobile === null) {
+                $person->contactPoints()->create(['type' => 'phone', 'value' => $phone]); // missing, so nothing is overwritten
+            }
 
             return $person;
         }
         $person = Person::query()->create(['first_name' => $data['first_name'], 'last_name' => $data['last_name'], 'birth_date' => $data['birth_date'] ?? null] + $address);
-        $purposes = Logins::purposesFor($email, $person->id, ['login', 'information', 'invoices']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => $purposes, 'is_primary' => true, 'verified_at' => now()]);
-        if (filled($data['phone'] ?? null)) {
-            $person->contactPoints()->create(['type' => 'phone', 'value' => $data['phone'], 'is_primary' => true]);
+        // An address belongs to one person: one that another person logs in with stays there – the new person gets none
+        // (the answers keep it), as a second person never got the login of a taken address before.
+        if (! Logins::takenByOther($email, $person->id)) {
+            $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'verified_at' => now()]);
+        }
+        if ($phone !== '') {
+            $person->contactPoints()->create(['type' => 'phone', 'value' => $phone]);
         }
 
         return $person;
@@ -284,7 +391,7 @@ class PublicForms
      */
     private function existing(array $data): ?Person
     {
-        $email = Str::lower(trim((string) ($data['email'] ?? '')));
+        $email = EmailAddress::normalise((string) ($data['email'] ?? ''));
         $name = Str::lower(trim(($data['first_name'] ?? '').' '.($data['last_name'] ?? '')));
         $ids = ContactPoint::query()->where('type', 'email')->where('value', $email)->pluck('person_id');
 
@@ -292,7 +399,7 @@ class PublicForms
     }
 
     /**
-     * The postal address of the answers (V9): street, postal code and town together, the country in two capital letters.
+     * The postal address of the answers: street, postal code and town together, the country in two capital letters.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, string>

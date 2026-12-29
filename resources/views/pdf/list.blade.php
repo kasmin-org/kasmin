@@ -31,11 +31,12 @@
     @forelse ($block as $r => $row)
         <tr>@foreach ($row as $c => $cell)<td @class(['changed' => $list->marked($r, $c)])>{{ $cell }}</td>@endforeach</tr>
     @empty
-        <tr><td colspan="{{ max(1, count($list->headers)) }}">{{ __('lists.empty') }}</td></tr>
+        <tr><td colspan="{{ max(1, count($list->headers)) }}">{{ $list->emptyText() }}</td></tr>
     @endforelse
     </tbody>
 </table>
 @endforeach
+@foreach ($list->notes as $note)<p class="sub">{{ $note }}</p>@endforeach
 @if ($list->marks !== [])<p class="sub"><span class="changed">{{ __('lists.changed') }}</span></p>@endif
 </body>
 </html>

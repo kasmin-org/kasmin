@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Automations;
 
-use App\Filament\Pages\SeasonWizardPage;
 use App\Filament\Resources\Automations\Pages\CreateAutomation;
 use App\Filament\Resources\Automations\Pages\ListAutomations;
+use App\Models\ApiToken;
 use App\Models\Automation;
 use App\Models\AutomationRun;
 use App\Models\Event;
@@ -18,11 +18,9 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
-use App\Support\Auth\Permissions;
 use App\Support\Automations\Engine;
 use App\Support\Automations\Schedule;
 use App\Support\Automations\Triggers;
-use App\Support\Events\SeasonWizard;
 use App\Support\Install\Defaults;
 use App\Support\People\GroupMembers;
 use App\Support\Reports\DashboardData;
@@ -34,7 +32,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Own automations, change triggers, several approvals, schedule and season wizard (AT01, X09, RO03, EC02, AD05, AD32).
+ * Own automations, change triggers, several approvals and the schedule.
  */
 class OwnAutomationsTest extends TestCase
 {
@@ -51,14 +49,14 @@ class OwnAutomationsTest extends TestCase
         Automation::query()->update(['active' => false]);
         $series = EventSeries::query()->create(['name' => 'Summer']);
         $this->event = Event::query()->create(['title' => 'Camp', 'event_series_id' => $series->id, 'status' => 'open', 'starts_at' => now()->addDays(60), 'ends_at' => now()->addDays(67)]);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 10]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 10]);
     }
 
     private function child(string $name, int $age = 10): Person
     {
-        $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => now()->subYears($age)->subDays(5), 'locale' => 'en']);
-        $guardian = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
-        $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org', 'is_primary' => true]);
+        $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => now()->subYears($age)->subDays(5)]);
+        $guardian = Person::factory()->create(['birth_date' => '1980-01-01']);
+        $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org']);
         $child->guardians()->attach($guardian->id);
 
         return $child;
@@ -75,14 +73,14 @@ class OwnAutomationsTest extends TestCase
      */
     private function own(array $config, string $name = 'manual', array $trigger = [], string $mode = 'automatic'): Automation
     {
-        return Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => ['de' => 'Eigene', 'en' => 'Own'], 'action' => 'custom', 'config' => $config, 'trigger' => $name, 'trigger_config' => $trigger, 'mode' => $mode, 'active' => true]);
+        return Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => 'Own', 'action' => 'custom', 'config' => $config, 'trigger' => $name, 'trigger_config' => $trigger, 'mode' => $mode, 'active' => true]);
     }
 
     private function user(string $role, string $name): Person
     {
         auth()->forgetUser();
-        $person = Person::factory()->create(['locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $name.'@example.org', 'is_primary' => true, 'verified_at' => now()]);
+        $person = Person::factory()->create();
+        $person->contactPoints()->create(['type' => 'email', 'value' => $name.'@example.org', 'verified_at' => now()]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, $name.'@example.org');
@@ -124,11 +122,24 @@ class OwnAutomationsTest extends TestCase
         GroupMembers::join($from, $old->id, 'manual');
         $this->assertSame([$old->id], $to->people()->pluck('people.id')->all());
 
-        $own = $this->own(['target' => ['source' => 'subject'], 'once' => true, 'steps' => [['type' => 'notify_team', 'text' => 'Changed']]], 'on_person_changed', ['fields' => ['gender']]);
-        $old->update(['gender' => 'female']);
-        $old->update(['gender' => 'male']);
-        $old->update(['last_name' => 'Other']);
-        $this->assertSame(1, $own->runs()->count(), 'once per person, and only for the chosen field');
+        $again = Group::query()->create(['name' => 'Again', 'kind' => 'manual']);
+        $own = $this->own(['target' => ['source' => 'subject'], 'once' => true, 'steps' => [['type' => 'notify_team', 'text' => 'Joined']]], 'on_group_joined', ['group' => $again->id]);
+        GroupMembers::join($again, $old->id, 'manual');
+        GroupMembers::leave($again, $old->id);
+        GroupMembers::join($again, $old->id, 'manual');
+        $this->assertSame(1, $own->runs()->count(), 'once per person');
+        GroupMembers::join($again, $young->id, 'manual');
+        $this->assertSame(2, $own->runs()->count());
+    }
+
+    /** What changes in a person does not start an automation: the team reads the notification "Profile changes". */
+    public function test_a_change_of_a_field_of_a_person_starts_nothing(): void
+    {
+        $this->assertNotContains('on_person_changed', Automation::TRIGGERS);
+        $this->assertArrayNotHasKey('on_person_changed', (array) __('automations.triggers'));
+        $token = ApiToken::issue($this->user('administrator', 'api'), 'rest', ['automations:read', 'automations:write'])['plain'];
+        $this->withToken($token)->postJson('/api/v1/automations', ['name' => 'Changed', 'trigger' => 'on_person_changed', 'trigger_config' => ['fields' => ['gender']],
+            'config' => ['target' => ['source' => 'subject'], 'steps' => [['type' => 'notify_team', 'text' => 'x']]]])->assertUnprocessable()->assertJsonValidationErrors('trigger');
     }
 
     public function test_automations_never_run_in_circles_and_never_stop_a_change(): void
@@ -142,7 +153,7 @@ class OwnAutomationsTest extends TestCase
         GroupMembers::join($a, $person->id, 'manual');
         $this->assertLessThanOrEqual(4, AutomationRun::query()->count());
 
-        Automation::query()->create(['key' => 'broken', 'name' => ['en' => 'Broken'], 'action' => 'unknown', 'config' => [], 'trigger' => 'on_status', 'trigger_config' => ['statuses' => ['confirmed']], 'mode' => 'automatic', 'active' => true]);
+        Automation::query()->create(['key' => 'broken', 'name' => 'Broken', 'action' => 'unknown', 'config' => [], 'trigger' => 'on_status', 'trigger_config' => ['statuses' => ['confirmed']], 'mode' => 'automatic', 'active' => true]);
         $p = $this->join($person);
         $p->update(['status' => 'confirmed']);
         $this->assertSame('confirmed', $p->fresh()?->status);
@@ -203,42 +214,41 @@ class OwnAutomationsTest extends TestCase
         $this->assertNull($schedule->next($once));
     }
 
-    public function test_several_approvals_are_needed_and_the_others_are_informed(): void
+    /** Whoever may change automations decides; one decision is enough and the others who were asked learn who decided. */
+    public function test_one_approver_decides_and_the_others_are_informed(): void
     {
         $one = $this->user('board', 'one');
         $two = $this->user('board', 'two');
-        $three = $this->user('board', 'three');
+        $outsider = $this->user('leader', 'outsider');
         $this->join($this->child('Kim'));
         $this->join($this->child('Lou'));
         $own = $this->own(['target' => ['source' => 'event'], 'steps' => [['type' => 'notify_team', 'text' => 'x']]], 'before_event', ['days' => 90], 'confirm');
-        $own->update(['approvals_needed' => 2, 'approver_roles' => ['board']]);
         $engine = app(Engine::class);
         $run = $engine->trigger($own, 'before_event', $this->event, 'event:1');
         $this->assertNotNull($run);
         $keys = array_column($run->plan, 'key');
+        $this->assertSame([false], [$engine->mayApprove($outsider)], 'without the right to change automations nobody decides');
+        $this->assertSame(0, OutgoingMail::query()->where('to_address', $outsider->loginEmail())->count(), 'and nobody is asked');
+        try {
+            $engine->decide($run, $outsider, true);
+            $this->fail('decided without the right');
+        } catch (RuntimeException) {
+            $this->assertSame('pending_approval', $run->refresh()->status);
+        }
 
         $engine->decide($run, $one, true, [$keys[0]]);
-        $this->assertSame('pending_approval', $run->refresh()->status);
-        try {
-            $engine->decide($run, $one, true);
-            $this->fail('approved twice by the same person');
-        } catch (RuntimeException) {
-            $this->assertSame(1, $run->approvals()->count());
-        }
-        $engine->decide($run, $two, true);
         $this->assertSame('done', $run->refresh()->status);
-        $this->assertSame([$keys[0]], $run->excluded, 'what one approver left out stays out');
-        $this->assertSame(1, OutgoingMail::query()->where('to_address', $three->loginEmail())->where('subject', 'like', 'Decided:%')->count());
-        $this->assertSame(0, OutgoingMail::query()->where('to_address', $two->loginEmail())->where('subject', 'like', 'Decided:%')->count());
+        $this->assertSame([$keys[0]], $run->excluded);
+        $this->assertSame(1, OutgoingMail::query()->where('to_address', $two->loginEmail())->where('subject', 'like', 'Decided:%')->count());
+        $this->assertSame(0, OutgoingMail::query()->where('to_address', $one->loginEmail())->where('subject', 'like', 'Decided:%')->count());
 
         $second = $engine->trigger($own, 'before_event', $this->event, 'event:2');
         $this->assertNotNull($second);
-        $engine->decide($second, $three, false);
-        $this->assertSame('denied', $second->refresh()->status, 'one denial is enough');
+        $engine->decide($second, $two, false);
+        $this->assertSame('denied', $second->refresh()->status);
 
         $third = $engine->trigger($own, 'manual', $this->event, null, $one);
-        $this->assertNotNull($third);
-        $this->assertSame(['pending_approval', 1], [$third->status, $third->approvals()->count()], 'the button is the first approval');
+        $this->assertSame('done', $third?->status, 'the button of somebody who may decide runs it at once');
     }
 
     public function test_schedule_of_an_event_and_next_runs(): void
@@ -250,36 +260,16 @@ class OwnAutomationsTest extends TestCase
         $this->assertSame('planned', $own[0]['state'] ?? null);
         $this->assertTrue($this->event->starts_at->copy()->subDays(50)->isSameDay($own[0]['at']));
         $this->assertSame(['Own'], array_column(array_filter(app(DashboardData::class)->automations()['upcoming'], fn (array $u) => $u['event'] === 'Camp'), 'name'));
-        $leader = $this->user('camp_leader', 'leader');
+        $leader = $this->user('leader', 'leader');
         $leader->roleAssignments()->toBase()->update(['event_id' => $this->event->id]);
-        $this->actingAs($leader)->withSession(['two_factor_passed' => true])->get('/admin/events/'.$this->event->id.'/schedule')->assertOk()->assertSee('Registration closes')->assertSee('Own');
-    }
-
-    public function test_season_wizard_shows_everything_and_changes_nothing(): void
-    {
-        $this->event->update(['starts_at' => now()->subDays(300), 'ends_at' => now()->subDays(293), 'status' => 'finished']);
-        $this->join($this->child('Kim', 9), 'attended');
-        $wizard = app(SeasonWizard::class);
-        $before = [Event::query()->count(), Participation::query()->count(), OutgoingMail::query()->count()];
-        $preview = $wizard->preview($this->event, 'Camp next', now()->addDays(64));
-        $this->assertSame(['Camp next', 1], [$preview['title'], count($preview['people'])]);
-        $this->assertSame($before, [Event::query()->count(), Participation::query()->count(), OutgoingMail::query()->count()]);
-
-        $this->actingAs($this->user('administrator', 'admin'))->withSession(['two_factor_passed' => true]);
-        Livewire::test(SeasonWizardPage::class, ['source' => $this->event->id])->set('source', $this->event->id)->set('newTitle', 'Camp next')->set('startsOn', now()->addDays(64)->toDateString())
-            ->call('check')->assertSee('Nothing has been created yet')->assertSee('Kim Example')->call('create');
-        $copy = Event::query()->where('title', 'Camp next')->sole();
-        $this->assertSame(['draft', 0], [$copy->status, $copy->participations()->count()]);
-        $this->actingAs($this->user('camp_leader', 'leader2'));
-        auth()->user()?->refresh();
-        $this->assertSame(SeasonWizardPage::canAccess(), Permissions::current('events', 'edit'));
+        $this->actingAs($leader)->get('/admin/events/'.$this->event->id.'/schedule')->assertOk()->assertSee('Registration closes')->assertSee('Own');
     }
 
     public function test_own_automations_are_created_switched_off_and_only_they_can_be_deleted(): void
     {
-        $this->actingAs($this->user('administrator', 'admin'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->user('administrator', 'admin'));
         $group = Group::query()->create(['name' => 'G', 'kind' => 'manual']);
-        $form = ['name' => 'New', 'mode' => 'confirm', 'max_items' => 50, 'approvals_needed' => 1, 'trigger' => 'on_status', 'trigger_config' => ['statuses' => ['confirmed']], 'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'add_group', 'group_id' => $group->id]]], 'active' => true];
+        $form = ['name' => 'New', 'mode' => 'confirm', 'trigger' => 'on_status', 'trigger_config' => ['statuses' => ['confirmed']], 'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'add_group', 'group_id' => $group->id]]], 'active' => true];
         Livewire::test(CreateAutomation::class)->fillForm($form)->call('create')->assertHasFormErrors(['config.target.source']);
         $form['config']['target']['source'] = 'subject';
         Livewire::test(CreateAutomation::class)->fillForm($form)->call('create')->assertHasNoFormErrors();
@@ -291,9 +281,9 @@ class OwnAutomationsTest extends TestCase
 
     public function test_invoice_steps_need_the_right_to_make_invoices(): void
     {
-        $this->actingAs($this->user('board', 'board'))->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->user('board', 'board'));
         Role::query()->where('key', 'board')->firstOrFail()->update(['permissions' => ['automations' => 'edit']]);
-        Livewire::test(CreateAutomation::class)->fillForm(['name' => 'New', 'mode' => 'confirm', 'max_items' => 50, 'approvals_needed' => 1, 'trigger' => 'manual', 'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'invoice', 'description' => 'x', 'amount' => '1']]]])
+        Livewire::test(CreateAutomation::class)->fillForm(['name' => 'New', 'mode' => 'confirm', 'trigger' => 'manual', 'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'invoice', 'description' => 'x', 'amount' => '1']]]])
             ->call('create')->assertHasFormErrors();
         $this->assertSame(0, Automation::query()->where('key', 'like', 'own_%')->count());
     }

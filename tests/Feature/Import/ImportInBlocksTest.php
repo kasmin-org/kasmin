@@ -156,7 +156,7 @@ class ImportInBlocksTest extends TestCase
 
     public function test_the_import_page_goes_on_by_itself_and_shows_the_progress(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $page = Livewire::test(ImportPeoplePage::class);
         $key = (string) $page->get('cacheKey');
         Cache::put($key, array_map(fn (array $row) => $row + ['__id' => $row['source_id']], $this->rows(30)), now()->addHour());
@@ -169,7 +169,7 @@ class ImportInBlocksTest extends TestCase
         $this->assertSame(30, Person::query()->where('first_name', 'like', 'Child%')->count());
     }
 
-    // --- Review 0.45 ---------------------------------------------------------------------------------------------------
+    // --- Blocks, pauses and restarts ---------------------------------------------------------------------------------------------------
 
     public function test_the_cron_job_goes_on_with_the_rights_of_the_token_that_started_the_import(): void
     {
@@ -264,7 +264,7 @@ class ImportInBlocksTest extends TestCase
 
     public function test_the_import_page_waits_while_another_request_imports_and_says_when_the_batch_was_rolled_back(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $page = Livewire::test(ImportPeoplePage::class);
         $key = (string) $page->get('cacheKey');
         Cache::put($key, array_map(fn (array $row) => $row + ['__id' => $row['source_id']], $this->rows(60)), now()->addHour());
@@ -283,7 +283,7 @@ class ImportInBlocksTest extends TestCase
         $page->call('continueImport')->assertNotified((string) __('import.rolled_back'))->assertRedirect();
     }
 
-    // --- Review after the release 0.45.0 -----------------------------------------------------------------------------
+    // --- Repeated and parallel blocks -----------------------------------------------------------------------------
 
     public function test_continue_needs_the_scope_import_write_on_rest_and_mcp(): void
     {
@@ -355,7 +355,7 @@ class ImportInBlocksTest extends TestCase
         }
         $batch = app(PeopleImporter::class)->start($rows, 'club');
         $guardian = Person::query()->where('first_name', 'Robin')->sole();
-        // A legal guardian of children is anonymised only after its guardianships ended (review 0.44, 4B).
+        // A legal guardian of children is anonymised only after its guardianships ended.
         $guardian->wards()->get()->each(fn (Person $kid) => app(Guardianships::class)->end($kid, $guardian, 'test'));
         app(Privacy::class)->anonymise($guardian, 'test');
 
@@ -384,7 +384,7 @@ class ImportInBlocksTest extends TestCase
         });
     }
 
-    // --- 0.48: deadlocks and one import at a time (review 0.45 / 11B, 14B) ------------------------------------------------
+    // --- 0.48: deadlocks and one import at a time ------------------------------------------------
 
     /** A deadlock of MariaDB/MySQL for the person of the given row, the first $times times it is created. */
     private function deadlockFor(string $firstName, int $times, string $message = 'SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction'): void
@@ -461,7 +461,7 @@ class ImportInBlocksTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/people', ['first_name' => 'Kim', 'last_name' => 'Kern', 'birth_date' => '1990-01-01'])->assertCreated();
 
         // The import page shows the running import (block 2 of 3) instead of the form, and asks again until it is done.
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         Livewire::test(ImportPeoplePage::class)
             ->assertSee('An import is running (block 2 of 3)')->assertSee('25 of 60 rows imported.')->assertSeeHtml('wire:poll.5s')
             ->assertDontSee(__('import.read'));
@@ -475,7 +475,7 @@ class ImportInBlocksTest extends TestCase
 
     public function test_the_import_page_says_so_when_another_import_started_since_it_was_shown(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
         $page = Livewire::test(ImportPeoplePage::class);
         Cache::put((string) $page->get('cacheKey'), array_map(fn (array $row) => $row + ['__id' => $row['source_id']], $this->rows(4)), now()->addHour());
         $mapping = array_combine(PeopleImporter::FIELDS, array_map(fn (string $f) => in_array($f, ['source_id', 'first_name', 'last_name', 'birth_date'], true) ? $f : null, PeopleImporter::FIELDS));

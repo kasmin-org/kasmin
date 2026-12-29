@@ -17,6 +17,7 @@ use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventDocument;
 use App\Models\Form;
+use App\Models\FormField;
 use App\Models\Invoice;
 use App\Models\MailAccount;
 use App\Models\MailTemplate;
@@ -30,9 +31,11 @@ use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Models\Role;
 use App\Models\Webhook;
+use App\Support\Accounting\CostCenters;
 use App\Support\Api\ApiContext;
 use App\Support\Finance\Invoices;
 use App\Support\Forms\Forms;
+use App\Support\Forms\FormValue;
 use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
@@ -48,16 +51,22 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use ReflectionClass;
+use Tests\Support\AnswersChoices;
+use Tests\Support\FindsOwnLists;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * AP01: everything the REST API offers for administrative use is also an MCP tool. The first test walks the routes
+ * Everything the REST API offers for administrative use is also an MCP tool. The first test walks the routes
  * of the API and fails for every route without a tool or a reason; the others show one way through every group of
  * tools, the refusal without the scope, and what an AI assistant must not do (approvals, roles, health data).
  */
 class McpParityTest extends TestCase
 {
+    use AnswersChoices;
+    use FindsOwnLists;
     use RefreshDatabase;
+    use WholeAccounting;
 
     /**
      * Routes that are deliberately not an MCP tool, each with the reason. Everything else needs a tool.
@@ -72,57 +81,59 @@ class McpParityTest extends TestCase
     ];
 
     /**
-     * The tools added for AP01, by the scopes they need via MCP.
+     * The tools added later, by the scopes they need via MCP.
      */
     private const array NEW_TOOLS = [
-        'people:read' => ['list_memberships', 'list_roles', 'list_person_roles', 'list_duplicates', 'get_emergency_contacts', 'get_person_form', 'list_public_forms', 'list_public_submissions'],
+        'people:read' => ['get_dashboard_layout', 'list_memberships', 'list_roles', 'list_person_roles', 'list_duplicates', 'get_emergency_contacts', 'get_person_form', 'list_public_forms', 'list_public_submissions'],
+        'notes:write' => ['update_dashboard_layout'],
         'people:write' => ['update_person', 'add_membership', 'update_membership', 'merge_duplicates', 'dismiss_duplicate', 'change_guardian', 'save_emergency_contacts',
-            'update_group', 'update_person_form', 'accept_public_submission', 'reject_public_submission'],
+            'update_group', 'update_person_form', 'accept_public_submission', 'reject_public_submission', 'change_people'],
         'roles:write,approvals:decide' => ['assign_role', 'remove_role'],
-        'events:read' => ['get_event_schedule', 'list_event_series', 'list_event_templates', 'list_registration_rounds', 'list_event_documents', 'list_divisions', 'list_event_lists', 'get_event_list', 'get_statistics', 'get_dashboard'],
-        'events:write' => ['update_participation_status', 'assign_reserve_place', 'offer_place', 'release_reserve_places', 'create_event_series', 'update_event_series', 'create_event_template', 'update_event_template',
-            'delete_event_template', 'save_registration_rounds', 'delete_event_document', 'create_division', 'delete_division', 'propose_division', 'move_division_member', 'add_division_unit', 'update_division_unit', 'delete_division_unit',
-            'cancel_event', 'preview_event_series_deletion', 'delete_event_series', 'reinstate_event'], // 0.42; 88B: reinstate_event
+        'events:read' => ['get_event_schedule', 'list_event_series', 'list_event_templates', 'list_event_documents', 'list_divisions', 'list_event_lists', 'get_event_list', 'list_own_lists', 'get_statistics', 'get_dashboard'],
+        'events:write' => ['update_participation', 'assign_reserve_place', 'offer_places', 'release_reserve_places', 'create_event_series', 'update_event_series', 'create_event_template', 'update_event_template',
+            'delete_event_template', 'delete_event_document', 'create_division', 'delete_division', 'propose_division', 'move_division_member', 'add_division_unit', 'update_division_unit', 'delete_division_unit',
+            'cancel_event', 'delete_event_series', 'reinstate_event'],
         'finance:read' => ['list_payments', 'list_refunds', 'list_archived_invoices'],
         'finance:write' => ['create_invoice', 'issue_invoice', 'send_invoice', 'cancel_invoice', 'assign_payment', 'keep_refund_as_credit'],
         'automations:read' => ['get_automation_run'],
         'automations:write' => ['create_automation', 'delete_automation'],
         'import:write' => ['suggest_import_families'],
-        'mail:read' => ['list_mail_template_versions', 'list_outgoing_mails', 'list_bad_addresses', 'list_sender_profiles'],
+        'import:write,people:read' => ['list_import_people'],
+        'mail:read' => ['list_mail_template_versions', 'list_outgoing_mails', 'list_bad_addresses', 'get_mail_sender'],
         'mail:write' => ['update_mail_template', 'restore_mail_template_version', 'clear_bad_address'],
-        'settings:write' => ['create_sender_profile', 'update_sender_profile', 'get_settings', 'update_settings', 'list_webhooks', 'update_webhook', 'delete_webhook',
-            'cost_centers_switch_on_preview', 'switch_on_cost_centers'], // 0.42
+        'settings:write' => ['get_settings', 'update_settings', 'list_webhooks', 'update_webhook', 'delete_webhook',
+            'create_own_list', 'update_own_list', 'delete_own_list'],
         'audit:read' => ['list_consents', 'list_deletion_requests'],
         'audit:read,people:read' => ['export_person_data'],
         'events:read,people:read' => ['get_age_group_members'],
         'privacy:write' => ['anonymise_person'],
-        'finance:write,approvals:decide' => ['cancel_expense_claim_approval', 'cancel_cash_payout', 'mark_refund_done'], // package 08: BH4, BK8, PA2
+        'finance:write,approvals:decide' => ['cancel_expense_claim_approval', 'cancel_cash_payout', 'mark_refund_done'], // BH4, BK8, PA2
     ];
 
     /**
-     * The tools of the accounting (E1), by the scope they need.
+     * The tools of the accounting, by the scope they need.
      */
     private const array ACCOUNTING_TOOLS = [
-        'finance:read' => ['list_accounts', 'list_cost_centers', 'list_funds', 'list_periods', 'check_booking_date', 'get_allocation_keys', 'close_period_preview', 'list_bookings', 'get_booking',
+        'finance:read' => ['list_accounts', 'list_account_groups', 'get_opening_balance', 'list_cost_centers', 'list_funds', 'list_periods', 'check_booking_date', 'get_allocation_keys', 'close_period_preview', 'list_bookings', 'get_booking',
             'get_report', 'get_report_pack', 'export_journal',
             'list_supplier_invoices', 'list_fixed_assets', 'list_deferrals', 'list_outgoing_payments', 'list_outgoing_payment_candidates', 'list_payouts_not_on_statement'],
-        'finance:write' => ['create_account', 'update_account', 'delete_account', 'create_cost_center', 'update_cost_center', 'change_cost_center_kind', 'set_cost_center_active',
-            'make_default_cost_center', 'delete_cost_center', 'create_fund', 'update_fund', 'transfer_between_funds', 'delete_fund', 'create_period', 'update_period',
+        'finance:write' => ['create_account', 'update_account', 'delete_account', 'create_account_group', 'update_account_group', 'delete_account_group', 'set_opening_balance', 'create_cost_center', 'update_cost_center', 'change_cost_center_kind',
+            'delete_cost_center', 'create_fund', 'update_fund', 'transfer_between_funds', 'delete_fund', 'create_period', 'update_period',
             'save_allocation_key', 'copy_budgets', 'close_period', 'reopen_period', 'create_booking', 'reverse_booking', 'book_payment_elsewhere',
             'create_supplier_invoice', 'cancel_supplier_invoice', 'reverse_supplier_payment',
             'create_fixed_asset', 'update_fixed_asset', 'delete_fixed_asset', 'dispose_fixed_asset', 'undo_asset_disposal', 'hold_deferrals',
             'match_outgoing_payment', 'book_outgoing_payment', 'ignore_outgoing_payment', 'reset_outgoing_payment', 'rematch_outgoing_payments',
-            'ignore_payment', 'return_expense_payout'],
+            'ignore_payment', 'return_expense_payout',
+            'create_simple_booking', 'change_bookings', 'update_expense_claim', 'change_expense_claims', 'update_supplier_invoice', 'change_supplier_invoices'],
     ];
 
     /**
-     * The tools of 0.34 for memberships, the newsletter and roles through groups, by the scopes they need via MCP.
+     * The tools of 0.34 for memberships and the newsletter, by the scopes they need via MCP.
      */
     private const array MEMBERSHIP_TOOLS = [
-        'people:read' => ['list_group_roles', 'get_newsletter', 'list_newsletter_subscribers', 'get_person_newsletter'],
+        'people:read' => ['get_newsletter', 'list_newsletter_subscribers', 'get_person_newsletter'],
         'people:write' => ['delete_membership', 'end_memberships', 'set_person_newsletter'],
         'settings:write' => ['update_newsletter'],
-        'roles:write,approvals:decide' => ['assign_group_role', 'remove_group_role'],
     ];
 
     /**
@@ -130,12 +141,11 @@ class McpParityTest extends TestCase
      */
     private const array LOGIN_TOOLS = [
         'people:read' => ['get_login'],
-        'people:write' => ['set_early_login'],
         'logins:write,approvals:decide' => ['lock_login', 'unlock_login'],
     ];
 
     /**
-     * The tools of 0.37 for the address book of organisations (V11) and the letters (V10), by the scopes they need via MCP.
+     * The tools of 0.37 for the address book of organisations and the letters, by the scopes they need via MCP.
      */
     private const array POST_TOOLS = [
         'finance:read' => ['list_organisations', 'get_organisation'],
@@ -145,22 +155,20 @@ class McpParityTest extends TestCase
     ];
 
     /**
-     * The tools of 0.36 for recurring dates and calendar feeds (V14), by the scopes they need via MCP.
+     * The tools of 0.36 for recurring dates and calendar feeds, by the scopes they need via MCP.
      */
     private const array CALENDAR_TOOLS = [
         'events:read' => ['list_recurrences', 'get_recurrence', 'get_calendar_addresses'],
         'events:write' => ['create_recurrence', 'update_recurrence', 'apply_to_recurrence', 'delete_recurrence'],
-        'people:read' => ['get_calendar_link'],
-        'people:write' => ['revoke_calendar_link'],
     ];
 
     /**
-     * The tools of the files (package 05: every file of the REST API, with its rights), by the scopes they need via MCP.
+     * The tools of the files (every file of the REST API, with its rights), by the scopes they need via MCP.
      */
     private const array FILE_TOOLS = [
         'events:read' => ['download_event_document', 'export_event_list'],
-        'events:read,health:read' => ['download_event_camp_folder', 'download_camp_folder'],
-        'finance:read' => ['download_invoice_pdf', 'download_receipt'],
+        'events:read,health:read' => ['download_event_folder', 'download_event_folder_job'],
+        'finance:read' => ['download_invoice_pdf', 'download_receipt', 'preview_document_template'], // The PDF of a template
         'mail:read' => ['download_letters_part', 'download_letters_pdf'],
         'people:read' => ['download_labels'],
     ];
@@ -173,7 +181,11 @@ class McpParityTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Settings::set('ai_processing', 'non_confidential');
-        $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        // Every function is on: the tools of a function that is off are not listed (ApiTool::shouldRegister).
+        foreach (['use_accounting', 'use_letters', 'use_cost_centers', 'use_funds', 'use_budgets', 'use_expenses', 'use_balance_sheet', 'use_children'] as $switch) {
+            Settings::set($switch, '1');
+        }
+        $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'alex@example.org');
     }
@@ -245,13 +257,13 @@ class McpParityTest extends TestCase
 
     private function person(string $first, string $last, int $age = 10): Person
     {
-        return Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'locale' => 'en', 'birth_date' => now()->subYears($age)->subMonth()->toDateString()]);
+        return Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => now()->subYears($age)->subMonth()->toDateString()]);
     }
 
     private function event(int $capacity = 10, int $reserve = 0): Event
     {
         $event = Event::query()->create(['title' => 'Summer camp', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => $capacity, 'reserve_places' => $reserve, 'min_age' => 6, 'max_age' => 15, 'price_cents' => 40000]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => $capacity, 'reserve_places' => $reserve, 'min_age' => 6, 'max_age' => 15, 'price_cents' => 40000]);
 
         return $event;
     }
@@ -324,9 +336,9 @@ class McpParityTest extends TestCase
         $missing = array_values(array_diff($routes, array_keys($covered), array_keys(self::NOT_FOR_MCP)));
         $this->assertSame([], $missing, "Routes of the REST API without an MCP tool. Add a tool in app/Mcp/Tools, or the route with a reason to NOT_FOR_MCP:\n".implode("\n", $missing));
 
-        // One tool per endpoint; only the participation has two, for its two fields.
+        // One tool per endpoint.
         $double = array_filter($covered, fn (array $tools) => count($tools) > 1);
-        $this->assertSame(['PATCH /participations/{participation}'], array_keys($double));
+        $this->assertSame([], array_keys($double));
     }
 
     public function test_tools_are_declared_in_one_way(): void
@@ -367,15 +379,15 @@ class McpParityTest extends TestCase
             }
         }
         $this->assertSame($names, array_values(array_unique($names)), 'tool names are unique');
-        foreach (['anonymise_person', 'merge_duplicates', 'cancel_invoice', 'issue_invoice', 'assign_role', 'remove_role', 'update_participation_status', 'update_settings', 'reject_public_submission'] as $name) {
+        foreach (['anonymise_person', 'merge_duplicates', 'cancel_invoice', 'issue_invoice', 'assign_role', 'remove_role', 'update_participation', 'update_settings', 'reject_public_submission'] as $name) {
             $tool = collect($this->tools())->first(fn (string $t) => (new ReflectionClass($t))->getAttributes(Name::class)[0]->newInstance()->value === $name);
             $this->assertNotNull($tool, $name);
             $this->assertNotSame([], (new ReflectionClass($tool))->getAttributes(IsDestructive::class), "{$name} is marked destructive");
         }
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
-        $this->assertCount(90, $new);
-        $this->assertCount(280, $names); // 88B: reinstate_event; package 08: cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the camp folder; 0.50: delete_group; package 05: eight of the files
+        $this->assertCount(91, $new);
+        $this->assertCount(289, $names); // find_places; two of the arrangement of the dashboard; take_over_invoice; the sender is read only (get_mail_sender; create_ and update_sender_profile gone); change_people and list_import_people; change_participations; update_participation instead of three tools of a registration; the simple booking and five of Change several; The switch-on of cost centres, its preview, the preview of deleting a series, make_default_cost_center and set_cost_center_active gone (one tick Active via update); Four of own lists, three of the mails that wait for an approval, seven an assistant missed; List_person_core_fields, update_person_core_field, list_update_history; List_contact_points, add_contact_point and remove_contact_point gone (update_person); Propose_left_out_again; Three of the templates of invoices and letters; Four of the groups of the chart, two of the opening balance sheet; Reinstate_event; Cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the event folder; 0.50: delete_group; Eight of the files; set_early_login gone; get_calendar_link and revoke_calendar_link gone
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -447,9 +459,9 @@ class McpParityTest extends TestCase
         $this->assertSame(['street' => 'Elm Road 1', 'postal_code' => null, 'city' => null, 'country' => 'AT'], $this->tool($token, 'get_person', ['id' => $robin->public_id])['data']['address'] ?? null);
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_person', ['id' => $robin->public_id, 'country' => 'Austria'], 'two letters'));
 
-        // The legal guardian (P38): exactly one per child, who pays; only the administration changes it.
+        // The legal guardian: exactly one per child, who pays; only the administration changes it.
         $kim = $this->person('Kim', 'Birch', 45);
-        $kim->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 555 02', 'is_primary' => true]);
+        $kim->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 555 02']);
         $this->assertSame($robin->public_id, $this->tool($token, 'add_guardian', ['person' => $ann->public_id, 'guardian' => $robin->public_id])['data']['id'] ?? null);
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'add_guardian', ['person' => $ann->public_id, 'guardian' => $kim->public_id], 'exactly one legal guardian'));
         $this->assertSame(['id' => $robin->public_id, 'name' => 'Robin Birch'], $this->tool($token, 'get_person', ['id' => $ann->public_id])['data']['legal_guardian'] ?? null);
@@ -461,13 +473,13 @@ class McpParityTest extends TestCase
         $this->assertSame('mcp', AuditEvent::query()->where('action', 'guardian.changed')->sole()->actor_type);
         $this->assertSame($admin->id, AuditEvent::query()->where('action', 'guardian.changed')->sole()->meta['on_behalf_of'] ?? null);
 
-        // Emergency contacts: safety data – they also need health:read / health:write, and via MCP only when the organisation
-        // allows the AI processing of all data (MI12).
-        $this->assertStringContainsString('health:write', $this->refused($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => []], 'safety data'));
-        $safety = $this->token(['people:read', 'people:write', 'health:read', 'health:write']);
-        $this->refused($safety, 'get_emergency_contacts', ['person' => $ann->public_id], 'only with AI processing of all data');
+        // Emergency contacts: health data – they also need health:read / health:write, and via MCP only when the organisation
+        // allows the AI processing of all data.
+        $this->assertStringContainsString('health:write', $this->refused($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => []], 'health data'));
+        $health = $this->token(['people:read', 'people:write', 'health:read', 'health:write']);
+        $this->refused($health, 'get_emergency_contacts', ['person' => $ann->public_id], 'only with AI processing of all data');
         Settings::set('ai_processing', 'all');
-        $token = $safety;
+        $token = $health;
         // The legal guardian first, then the further contacts of the child (e.g. the other legal guardian) and of its legal guardian.
         $saved = $this->tool($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => [['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01']]]);
         $this->assertSame([['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01', 'email' => null, 'note' => null]], $saved['data']['own'] ?? null);
@@ -490,9 +502,9 @@ class McpParityTest extends TestCase
         $this->assertNull($ended['data']);
         $this->assertTrue(Person::query()->whereKey($kim->id)->exists());
 
-        // Without children and legal guardians (global setting use_children) nobody becomes a legal guardian.
+        // Without children and legal guardians (global setting use_children) the tools are not listed (REST refuses with 422).
         Settings::set('use_children', '0');
-        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'add_guardian', ['person' => $ann->public_id, 'guardian' => $robin->public_id], 'children and legal guardians are not used'));
+        $this->assertNotContains('add_guardian', $this->listed($token), 'the tools of the legal guardians are not listed while children are not used');
         $this->assertSame(0, $ann->guardians()->count());
         Settings::set('use_children', '1');
 
@@ -525,7 +537,7 @@ class McpParityTest extends TestCase
     public function test_roles_need_the_approval_permission_and_never_give_the_administrator(): void
     {
         $robin = $this->person('Robin', 'Birch', 40);
-        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         $reader = $this->token(['people:read']);
         $treasurer = Role::query()->where('key', 'treasurer')->firstOrFail();
         $this->assertContains($treasurer->label(), array_column($this->tool($reader, 'list_roles')['data'] ?? [], 'name', 'id'));
@@ -571,7 +583,7 @@ class McpParityTest extends TestCase
         $this->withToken($rest)->postJson("/api/v1/people/{$robin->public_id}/roles", ['role' => 'treasurer'])->assertCreated();
     }
 
-    public function test_events_templates_rounds_costs_documents_and_places(): void
+    public function test_events_templates_documents_and_places(): void
     {
         $token = $this->token(['events:read', 'events:write', 'finance:read', 'finance:write']);
         $series = (int) ($this->tool($token, 'create_event_series', ['name' => 'Summer camps'])['data']['id'] ?? 0);
@@ -582,15 +594,15 @@ class McpParityTest extends TestCase
         $event = $this->event(1, 2);
         $id = $event->public_id;
         // The whole event form: bus and prices by age.
-        $priced = $this->tool($token, 'update_event', ['id' => $id, 'bus_booked' => true, 'bus_seats' => 40, 'prices' => [['role' => 'child', 'max_age' => 8, 'price' => 380]]]);
-        $this->assertSame([true, 40], [$priced['data']['bus_booked'] ?? null, $priced['data']['bus_seats'] ?? null]);
+        $priced = $this->tool($token, 'update_event', ['id' => $id, 'bus_seats' => 40, 'prices' => [['role' => 'child', 'max_age' => 8, 'price' => 380]]]);
+        $this->assertSame(40, $priced['data']['bus_seats'] ?? null);
         $this->assertSame(38000, $event->prices()->sole()->price_cents);
 
         // Templates: from an event, change, a new event from the template, delete.
         $template = $this->tool($token, 'create_event_template', ['event' => $id, 'title' => 'Camp template']);
         $templateId = (string) ($template['data']['id'] ?? '');
         $this->assertContains($templateId, array_column($this->tool($token, 'list_event_templates')['data'] ?? [], 'id'));
-        $changed = $this->tool($token, 'update_event_template', ['id' => $templateId, 'location' => 'Lake', 'bus_booked' => false, 'clear' => ['bus_seats', 'title']]);
+        $changed = $this->tool($token, 'update_event_template', ['id' => $templateId, 'location' => 'Lake', 'clear' => ['bus_seats', 'title']]);
         $this->assertSame(['Lake', 'Camp template', 'draft', null], [$changed['data']['location'] ?? null, $changed['data']['title'], $changed['data']['status'], $changed['data']['bus_seats']]);
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_event_template', ['id' => $templateId, 'status' => 'open'], 'a template stays a draft'));
         $copy = $this->tool($token, 'create_event', ['template' => $templateId, 'title' => 'Camp next year', 'starts_at' => now()->addYear()->toDateString()]);
@@ -599,11 +611,7 @@ class McpParityTest extends TestCase
         $this->assertNotContains($templateId, array_column($this->tool($token, 'list_event_templates')['data'] ?? [], 'id'));
         $this->assertTrue(Event::query()->where('title', 'Camp next year')->exists(), 'events made from the template stay');
 
-        // Registration rounds, documents (the list of costs is gone since 0.33).
-        $rounds = $this->tool($token, 'save_registration_rounds', ['id' => $id, 'rounds' => [['role' => 'child', 'kind' => 'open', 'opens_at' => now()->subDay()->toIso8601String()]]]);
-        $this->assertCount(1, $rounds['data'] ?? []);
-        $this->assertSame('open', $this->tool($token, 'list_registration_rounds', ['id' => $id])['data'][0]['kind'] ?? null);
-        $this->assertSame([], $this->tool($token, 'save_registration_rounds', ['id' => $id, 'rounds' => []])['data'] ?? null);
+        // Documents (the list of costs is gone since 0.33).
         $this->refused($token, 'add_event_cost', ['id' => $id, 'label' => 'House'], 'the tools of the list of costs are gone');
         $document = EventDocument::query()->create(['event_id' => $event->id, 'title' => 'Packing list', 'visibility' => 'participants', 'path' => 'event-documents/a.pdf']);
         $this->assertSame('Packing list', $this->tool($token, 'list_event_documents', ['id' => $id])['data'][0]['title'] ?? null);
@@ -613,21 +621,21 @@ class McpParityTest extends TestCase
         // Places: cancel with a reason, a reserve place, release the reserve, an offer out of turn.
         $ann = $this->participation($event, $this->person('Ann', 'Ash'));
         $ben = $this->participation($event, $this->person('Ben', 'Birch'), 'waitlist');
-        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_participation_status', ['id' => $ann->id, 'status' => 'confirmed', 'reason' => 'x'], 'a reason only when cancelling'));
-        $this->assertSame('confirmed', $this->tool($token, 'update_participation_status', ['id' => $ann->id, 'status' => 'confirmed'])['data']['status'] ?? null);
+        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_participation', ['id' => $ann->id, 'status' => 'confirmed', 'reason' => 'x'], 'a reason only when cancelling'));
+        $this->assertSame('confirmed', $this->tool($token, 'update_participation', ['id' => $ann->id, 'status' => 'confirmed'])['data']['status'] ?? null);
         $placed = $this->tool($token, 'assign_reserve_place', ['id' => $ben->id, 'reason' => 'Sibling of a participant']);
         $this->assertNotSame('waitlist', $placed['data']['status'] ?? null);
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'assign_reserve_place', ['id' => $ann->id, 'reason' => 'x'], 'only from the waitlist'));
         $released = $this->tool($token, 'release_reserve_places', ['id' => $id, 'role' => 'child', 'count' => 1, 'reason' => 'More beds']);
         $this->assertSame([1, 0], [$released['data']['released'] ?? null, $released['data']['reserve_left'] ?? null]);
-        $cancelled = $this->tool($token, 'update_participation_status', ['id' => $ann->id, 'status' => 'cancelled', 'reason' => 'Is ill']);
+        $cancelled = $this->tool($token, 'update_participation', ['id' => $ann->id, 'status' => 'cancelled', 'reason' => 'Is ill']);
         $this->assertSame('cancelled', $cancelled['data']['status'] ?? null);
         $this->assertSame('Is ill', $ann->refresh()->getAttribute('cancel_reason'));
-        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_participation_status', ['id' => $ann->id, 'status' => 'cancelled'], 'not twice'));
+        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_participation', ['id' => $ann->id, 'status' => 'cancelled'], 'not twice'));
         $event->roles()->where('role_key', 'child')->update(['capacity' => 5]);
         $cleo = $this->person('Cleo', 'Cedar');
-        $offer = $this->tool($token, 'offer_place', ['id' => $id, 'person' => $cleo->public_id, 'role' => 'child', 'until' => now()->addWeek()->toDateString(), 'reason' => 'Helps in the kitchen']);
-        $this->assertSame('offered', $offer['data']['status'] ?? null);
+        $offer = $this->tool($token, 'offer_places', ['id' => $id, 'people' => [$cleo->public_id], 'role' => 'child', 'until' => now()->addWeek()->toDateString(), 'reason' => 'Helps in the kitchen']);
+        $this->assertSame('offered', data_get($offer, 'data.people.0.result'));
         $this->assertNotEmpty($this->tool($token, 'get_event_schedule', ['id' => $id])['data'] ?? []);
 
         $this->assertNotContains('list_event_costs', $this->listed($this->token(['events:read', 'events:write', 'finance:read', 'finance:write'])));
@@ -682,7 +690,7 @@ class McpParityTest extends TestCase
     {
         $token = $this->token(['finance:read', 'finance:write', 'approvals:decide']); // PA2: marking a refund as done
         $alex = $this->person('Alex', 'Ash', 40);
-        $alex->contactPoints()->create(['type' => 'email', 'value' => 'alex.ash@example.org', 'is_primary' => true]);
+        $alex->contactPoints()->create(['type' => 'email', 'value' => 'alex.ash@example.org']);
         $invoice = fn (): Invoice => app(Invoices::class)->single($alex, [['description' => 'Camp', 'amount_cents' => 5000]]);
         $first = $invoice();
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'send_invoice', ['id' => $first->id], 'a draft cannot be sent'));
@@ -727,8 +735,8 @@ class McpParityTest extends TestCase
                 $this->refused($none, $name, ['group' => 1, 'id' => 1, 'person' => 'x', 'people' => ['x'], 'ends_on' => '2027-01-01', 'subscribed' => true, 'role' => 'x'], 'refused without its scope');
             }
         }
-        // Roles of groups also need approvals:decide via MCP.
-        $this->assertNotContains('assign_group_role', $this->listed($this->token(['people:read', 'roles:write'])));
+        // Roles also need approvals:decide via MCP.
+        $this->assertNotContains('assign_role', $this->listed($this->token(['people:read', 'roles:write'])));
     }
 
     public function test_tools_of_the_address_book_and_the_letters_are_listed_by_scope(): void
@@ -744,7 +752,7 @@ class McpParityTest extends TestCase
                 $this->refused($none, $name, ['organisation' => 1, 'name' => 'x', 'ids' => [1], 'person' => 'x'], 'refused without its scope');
             }
         }
-        // The letters about invoices are the treasurer's too (F2, 0.37): with the finance scopes alone, as in REST (0.39.1).
+        // The letters about invoices are the treasurer's too (0.37): with the finance scopes alone, as in REST (0.39.1).
         $finance = $this->listed($this->token(['finance:read', 'finance:write']));
         $this->assertContains('list_letters', $finance);
         $this->assertContains('start_letters_pdf', $finance);
@@ -777,7 +785,7 @@ class McpParityTest extends TestCase
                 $this->assertNotContains($tools[0], $this->listed($this->token(['events:read'])), "{$tools[0]} needs health:read as well");
             }
         }
-        $this->assertCount(9, $files);
+        $this->assertCount(10, $files);
         // Every tool of a file says so; every other tool refuses a file (App\Mcp\ApiTool::call).
         foreach ($this->tools() as $tool) {
             $name = (new ReflectionClass($tool))->getAttributes(Name::class)[0]->newInstance()->value;
@@ -820,7 +828,6 @@ class McpParityTest extends TestCase
                 $this->assertContains($name, $all, "{$name} is offered with its scopes");
                 $this->assertNotContains($name, $without, "{$name} is hidden without {$needed}");
                 $this->assertSame($needed === 'events:read', in_array($name, $reader, true), "{$name} with events:read only");
-                $this->assertNotContains($name, $needed === 'people:write' ? $this->listed($this->token(['people:read'])) : [], "{$name} needs people:write");
                 $this->refused($none, $name, ['id' => 1, 'event' => 'x', 'person' => 'x', 'frequency' => 'weekly', 'count' => 2, 'scope' => 'all', 'from' => '2027-01-01'], 'refused without its scope');
             }
         }
@@ -859,6 +866,15 @@ class McpParityTest extends TestCase
             ['account' => 'Bank', 'debit' => 10], ['account' => 'Donations', 'credit' => 9],
         ]], 'debit and credit must be equal'));
         $this->assertSame(1, $this->tool($reader, 'list_bookings', ['account' => 'Donations'])['meta']['total'] ?? null);
+        // Origin and the accounts of each side, filtered by origin – as over REST.
+        $typed = $this->tool($reader, 'list_bookings', ['origin' => 'manual']);
+        $first = is_array($typed['data'] ?? null) && is_array($typed['data'][0] ?? null) ? $typed['data'][0] : [];
+        $meta = is_array($typed['meta'] ?? null) ? $typed['meta'] : [];
+        $names = fn (mixed $accounts): array => is_array($accounts) ? array_map(fn (mixed $a) => is_array($a) ? ($a['name'] ?? null) : null, $accounts) : [];
+        $this->assertSame([1, 'manual', null, ['Bank'], ['Donations']], [$meta['total'] ?? null, $first['origin'] ?? null, array_key_exists('source', $first) ? $first['source'] : 'none',
+            $names($first['debit_accounts'] ?? null), $names($first['credit_accounts'] ?? null)]);
+        $invoices = $this->tool($reader, 'list_bookings', ['origin' => 'invoice']);
+        $this->assertSame(0, is_array($invoices['meta'] ?? null) ? ($invoices['meta']['total'] ?? null) : null);
         $this->assertSame('Donation', $this->tool($reader, 'get_booking', ['id' => $booked['data']['id']])['data']['text'] ?? null);
         $this->assertSame(1, $this->tool($writer, 'update_period', ['period' => '2027', 'ends_on' => '2027-03-31', 'dry_run' => true])['moved'] ?? null);
         $this->assertSame('2027-12-31', Period::query()->findOrFail($period)->ends_on->toDateString());
@@ -874,13 +890,13 @@ class McpParityTest extends TestCase
         $this->assertSame(['Account', 'Amount'], $report['data']['headers'] ?? null, 'a tool answers with the table, never a file');
         $this->assertSame('Ledger Bank', $this->tool($reader, 'get_report', ['report' => 'ledger', 'account' => 'Bank'])['data']['title'] ?? null);
 
-        // Deleting a cost centre with bookings needs the number of the bookings.
-        $this->assertStringContainsString('HTTP 422', $this->refused($writer, 'delete_cost_center', ['cost_center' => 'Camp', 'delete_bookings' => true], 'confirm_count is required'));
-        $this->assertStringContainsString('HTTP 422', $this->refused($writer, 'delete_cost_center', ['cost_center' => 'Camp', 'delete_bookings' => true, 'confirm_count' => 2]));
+        // A cost centre with bookings is only deleted by moving them: bookings are never deleted.
+        $this->assertStringContainsString('HTTP 422', $this->refused($writer, 'delete_cost_center', ['cost_center' => 'Camp'], 'needs move_to'));
         $this->assertSame(1, CostCenter::query()->where('name', 'Camp')->count());
         $this->assertSame(1, $this->tool($reader, 'list_cost_centers')['data'][0]['bookings'] ?? null);
-        $this->tool($writer, 'delete_cost_center', ['cost_center' => 'Camp', 'delete_bookings' => true, 'confirm_count' => 1]);
+        $this->tool($writer, 'delete_cost_center', ['cost_center' => 'Camp', 'move_to' => CostCenter::default()->id]);
         $this->assertSame(0, CostCenter::query()->where('name', 'Camp')->count());
+        $this->assertSame(1, app(CostCenters::class)->bookings(CostCenter::default()), 'the booking is on the standard one now');
     }
 
     public function test_own_automations_and_an_assistant_cannot_create_one_without_approval(): void
@@ -888,14 +904,16 @@ class McpParityTest extends TestCase
         $token = $this->token(['automations:read', 'automations:write']);
         $own = [
             'name' => 'Thanks to the team', 'trigger' => 'after_event', 'trigger_config' => ['days' => 2],
-            'config' => ['target' => ['source' => 'event', 'roles' => ['staff']], 'steps' => [['type' => 'notify_team', 'text' => 'Say thank you']]],
+            'config' => ['target' => ['source' => 'event', 'roles' => ['Team']], 'steps' => [['type' => 'notify_team', 'text' => 'Say thank you']]],
         ];
         $before = Automation::query()->count();
-        // Who approves and when is not for an assistant to choose, also not for a new automation.
-        foreach ([['mode' => 'automatic'], ['mode' => 'manual'], ['max_items' => 5000], ['approvals_needed' => 2], ['approver_roles' => ['treasurer']]] as $approval) {
-            $error = $this->refused($token, 'create_automation', $own + $approval, json_encode($approval).' is refused');
-            $this->assertStringContainsString('HTTP 403', $error);
-            $this->assertStringContainsString('approvals:decide', $error);
+        // Whether it asks the approvers first is not for an assistant to choose, also not for a new automation.
+        $error = $this->refused($token, 'create_automation', $own + ['mode' => 'automatic'], 'automatic is refused');
+        $this->assertStringContainsString('HTTP 403', $error);
+        $this->assertStringContainsString('approvals:decide', $error);
+        // What the approval no longer has is refused, not ignored: a client that asks for two approvals does not get one.
+        foreach ([['mode' => 'manual'], ['max_items' => 5000], ['approvals_needed' => 2], ['approver_roles' => ['treasurer']]] as $removed) {
+            $this->assertStringContainsString('HTTP 422', $this->refused($token, 'create_automation', $own + $removed, json_encode($removed).' is refused'));
         }
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'create_automation', ['active' => true] + $own, 'a new automation is switched off'));
         $this->assertSame($before, Automation::query()->count());
@@ -914,7 +932,7 @@ class McpParityTest extends TestCase
 
         // Deleting removes the automation with its runs; it is not a way around the approval: a new one starts with the approval again.
         $this->assertStringContainsString('HTTP 403', $this->refused($token, 'delete_automation', ['automation' => (string) Automation::query()->where('key', 'mailing_release')->value('id')], 'standard automations stay'));
-        $this->assertStringContainsString('HTTP 403', $this->refused($token, 'delete_automation', ['key' => 'mailing_release'], 'also by the key of older versions'));
+        $this->assertStringContainsString('HTTP 403', $this->refused($token, 'delete_automation', ['automation' => 'Approve mailings of AI assistants'], 'a standard automation stays'));
         $this->assertTrue(Automation::query()->where('key', 'mailing_release')->exists());
         $this->assertNull($this->tool($token, 'delete_automation', ['automation' => $id])['data'] ?? null);
         $this->assertFalse(Automation::query()->where('key', $key)->exists());
@@ -928,8 +946,8 @@ class McpParityTest extends TestCase
         // With approvals:decide the token of a person who may decide can choose the approval.
         $decider = $this->token(['automations:read', 'automations:write', 'approvals:decide']);
         $this->assertStringContainsString('HTTP 422', $this->refused($decider, 'create_automation', $own, 'names are unique'));
-        $free = $this->tool($decider, 'create_automation', ['name' => 'Thanks without approval'] + $own + ['mode' => 'automatic', 'max_items' => 10]);
-        $this->assertSame(['automatic', 10, false], [$free['data']['mode'] ?? null, $free['data']['max_items'], $free['data']['active']]);
+        $free = $this->tool($decider, 'create_automation', ['name' => 'Thanks without approval'] + $own + ['mode' => 'automatic']);
+        $this->assertSame(['automatic', false], [$free['data']['mode'] ?? null, $free['data']['active']]);
     }
 
     public function test_groups_and_form_answers_respect_the_ai_setting(): void
@@ -942,31 +960,32 @@ class McpParityTest extends TestCase
         $this->assertSame('Kitchen helpers', $this->tool($token, 'get_group', ['id' => $group])['data']['name'] ?? null);
 
         $ann = $this->person('Ann', 'Ash');
-        $form = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        app(Forms::class)->save($form, $ann, ['allergies' => 'Nuts', 'swimmer' => 'yes'], null);
-        $arguments = ['id' => $ann->public_id, 'form' => 'safety_sheet'];
+        $form = Form::query()->where('key', 'health_form')->with('fields')->firstOrFail();
+        app(Forms::class)->save($form, $ann, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
+        $arguments = ['id' => $ann->public_id, 'form' => 'Health form'];
 
         // "Non-confidential data": the health scopes of the token do not count via MCP.
         $read = $this->callTool($token, 'get_person_form', $arguments)->assertOk();
         $this->assertStringNotContainsString('Nuts', (string) $read->getContent());
         $shown = (array) json_decode((string) $read->json('result.content.0.text'), true);
-        $this->assertSame('yes', $shown['data']['values']['swimmer'] ?? null);
+        $this->assertSame('Yes', data_get($shown, 'data.values.swimmer.label'));
         $this->assertContains('allergies', $shown['data']['hidden']);
         $this->assertArrayNotHasKey('allergies', $shown['data']['values']);
-        $saved = $this->tool($token, 'update_person_form', $arguments + ['values' => ['swimmer' => 'no']]);
+        $saved = $this->tool($token, 'update_person_form', $arguments + ['values' => ['swimmer' => 'No']]);
         $this->assertSame([$form->id, $form->label()], [$saved['data']['form'] ?? null, $saved['data']['name'] ?? null]);
         $error = $this->refused($token, 'update_person_form', $arguments + ['values' => ['allergies' => 'None']], 'health data cannot be written');
         $this->assertStringContainsString('HTTP 403', $error);
         $current = app(Forms::class)->current($form, $ann);
-        $this->assertSame(['Nuts', 'no'], [$current->values['allergies'] ?? null, $current->values['swimmer'] ?? null], 'values that are not sent stay');
+        $texts = $form->fields->whereIn('key', ['allergies', 'swimmer'])->mapWithKeys(fn (FormField $f) => [$f->key => FormValue::text($f, $current->values[$f->key] ?? null)])->all();
+        $this->assertSame(['allergies' => 'Yes, namely: Nuts', 'swimmer' => 'No'], $texts, 'values that are not sent stay');
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_person_form', $arguments + ['values' => ['shoe_size' => 38]], 'unknown field'));
 
         // "All data": with the scopes, and every read is recorded.
         Settings::set('ai_processing', 'all');
         $views = AuditEvent::query()->where('action', 'like', 'form.%view%')->count();
-        $this->assertSame('Nuts', $this->tool($token, 'get_person_form', $arguments)['data']['values']['allergies'] ?? null);
+        $this->assertSame('Nuts', data_get($this->tool($token, 'get_person_form', $arguments), 'data.values.allergies.text'));
         $this->assertGreaterThan($views, AuditEvent::query()->where('action', 'like', 'form.%view%')->count());
-        $this->tool($token, 'update_person_form', $arguments + ['values' => ['allergies' => 'Nuts, pollen']]);
+        $this->tool($token, 'update_person_form', $arguments + ['values' => ['allergies' => self::yes('Nuts, pollen')]]);
         // Without the health scopes, "all data" changes nothing.
         $plain = $this->token(['people:read', 'people:write']);
         $this->assertStringNotContainsString('pollen', (string) $this->callTool($plain, 'get_person_form', $arguments)->getContent());
@@ -978,29 +997,31 @@ class McpParityTest extends TestCase
         $event = $this->event();
         $ann = $this->person('Ann', 'Ash');
         $this->participation($event, $ann);
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $ann, ['allergies' => 'Nuts', 'swimmer' => 'yes'], null);
+        app(Forms::class)->save(Form::query()->where('key', 'health_form')->with('fields')->firstOrFail(), $ann, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
         $token = $this->token(['events:read', 'health:read']);
         $id = $event->public_id;
 
         $keys = array_column($this->tool($token, 'list_event_lists', ['id' => $id])['data'] ?? [], 'key');
-        $this->assertSame([], array_values(array_intersect($keys, ['emergency', 'kitchen', 'medical', 'medication', 'insurance', 'swimmers', 'consents', 'changes'])));
-        foreach (['medical', 'kitchen', 'emergency', 'medication', 'insurance', 'swimmers', 'consents', 'changes'] as $key) {
+        $confidential = ['emergency', ...array_map(self::listKey(...), ['Kitchen', 'Medical needs', 'Medication', 'Insurance', 'Swimmers', 'Consents'])];
+        $this->assertSame([], array_values(array_intersect($keys, $confidential)));
+        foreach ($confidential as $key) {
             $response = $this->callTool($token, 'get_event_list', ['id' => $id, 'key' => $key]);
             $this->assertTrue((bool) $response->json('result.isError'), "{$key} is refused");
             $this->assertStringContainsString('HTTP 403', (string) $response->json('result.content.0.text'));
             $this->assertStringNotContainsString('Nuts', (string) $response->getContent());
         }
-        $this->assertStringNotContainsString('Nuts', (string) $this->callTool($token, 'get_event_list', ['id' => $id, 'key' => 'answers'])->assertOk()->getContent());
+        $this->assertStringNotContainsString('Nuts', (string) $this->callTool($token, 'get_event_list', ['id' => $id, 'key' => 'answers'])->getContent());
         $this->assertSame(0, AuditEvent::query()->where('action', 'list.viewed')->count());
 
         Settings::set('ai_processing', 'all');
-        $this->assertContains('medical', array_column($this->tool($token, 'list_event_lists', ['id' => $id])['data'] ?? [], 'key'));
-        $this->assertStringContainsString('Nuts', (string) json_encode($this->tool($token, 'get_event_list', ['id' => $id, 'key' => 'medical'])));
+        $medical = self::listKey('Medical needs');
+        $this->assertContains($medical, array_column($this->tool($token, 'list_event_lists', ['id' => $id])['data'] ?? [], 'key'));
+        $this->assertStringContainsString('Nuts', (string) json_encode($this->tool($token, 'get_event_list', ['id' => $id, 'key' => $medical])));
         $this->assertSame('mcp', AuditEvent::query()->where('action', 'list.viewed')->sole()->actor_type);
-        $this->assertStringContainsString('HTTP 403', $this->refused($this->token(['events:read']), 'get_event_list', ['id' => $id, 'key' => 'medical'], 'not without health:read'));
+        $this->assertStringContainsString('HTTP 403', $this->refused($this->token(['events:read']), 'get_event_list', ['id' => $id, 'key' => $medical], 'not without health:read'));
     }
 
-    public function test_mail_templates_log_bad_addresses_and_sender_profiles(): void
+    public function test_mail_templates_log_bad_addresses_and_the_sender(): void
     {
         $token = $this->token(['mail:read', 'mail:write', 'settings:write']);
         $invoice = MailTemplate::query()->where('key', 'invoice')->firstOrFail();
@@ -1011,12 +1032,12 @@ class McpParityTest extends TestCase
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_mail_template', ['template' => (string) $invoice->label(), 'subject' => 'x', 'html' => '{{ unknown.placeholder|raw }}{% include "x" %}'], 'checked by the template sandbox'));
         $versions = $this->tool($token, 'list_mail_template_versions', ['template' => (string) $invoice->label()])['data'] ?? [];
         $this->assertCount(3, $versions);
-        $restored = $this->tool($token, 'restore_mail_template_version', ['key' => 'invoice', 'version' => 2]);
+        $restored = $this->tool($token, 'restore_mail_template_version', ['template' => 'Invoice', 'version' => 2]);
         $this->assertSame([2, 'First change'], [$restored['data']['restored'] ?? null, $this->subject($restored)]);
-        $this->assertCount(4, $this->tool($token, 'list_mail_template_versions', ['key' => 'invoice'])['data'] ?? [], 'restoring is a new version; the argument of older versions still works');
+        $this->assertCount(4, $this->tool($token, 'list_mail_template_versions', ['template' => 'Invoice'])['data'] ?? [], 'restoring is a new version');
 
         $robin = $this->person('Robin', 'Birch', 40);
-        $point = $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
+        $point = $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         OutgoingMail::query()->create(['to_address' => 'robin@example.org', 'to_name' => 'Robin Birch', 'person_id' => $robin->id, 'subject' => 'Welcome', 'text' => 'Hello Robin', 'html' => '<p>Hello Robin</p>', 'kind' => 'mailing', 'status' => 'sent', 'sent_at' => now()]);
         $log = $this->tool($token, 'list_outgoing_mails', ['status' => 'sent', 'person' => $robin->public_id]);
         $this->assertSame([1, 'Welcome'], [$log['meta']['total'] ?? null, $log['data'][0]['subject'] ?? null]);
@@ -1025,25 +1046,25 @@ class McpParityTest extends TestCase
         $this->assertNull($this->tool($token, 'clear_bad_address', ['id' => $point->id])['data']['bounced_at'] ?? null);
         $this->assertSame([], $this->tool($token, 'list_bad_addresses')['data'] ?? null);
 
-        $account = MailAccount::query()->create(['name' => 'Office', 'smtp_host' => 'smtp.example.org', 'smtp_username' => 'office', 'smtp_password' => 'smtp-secret-1', 'imap_password' => 'imap-secret-2']);
-        $profile = $this->tool($token, 'create_sender_profile', ['name' => 'Camp', 'from_name' => 'Camp team', 'from_address' => 'camp@example.org', 'reply_to' => 'office@example.org', 'mail_account' => $account->id]);
-        $updated = $this->tool($token, 'update_sender_profile', ['id' => $profile['data']['id'] ?? 0, 'from_name' => 'The camp team', 'clear' => ['reply_to', 'from_address']]);
-        $this->assertSame(['The camp team', 'camp@example.org', null], [$updated['data']['from_name'] ?? null, $updated['data']['from_address'], $updated['data']['reply_to']]);
-        $listed = $this->callTool($token, 'list_sender_profiles', [])->assertOk();
-        $this->assertStringContainsString('Office', (string) $listed->getContent());
-        $this->assertStringNotContainsString('secret', (string) $listed->getContent());
-        // Sender profiles are settings: not with the scopes for mail alone.
-        $this->assertSame([], array_values(array_intersect(['create_sender_profile', 'update_sender_profile'], $this->listed($this->token(['mail:read', 'mail:write'])))));
+        MailAccount::query()->create(['name' => 'Office', 'smtp_host' => 'smtp.example.org', 'smtp_username' => 'office', 'smtp_password' => 'smtp-secret-1', 'imap_password' => 'imap-secret-2',
+            'from_name' => 'Camp team', 'from_address' => 'camp@example.org', 'reply_to' => 'office@example.org']);
+        $sender = $this->callTool($token, 'get_mail_sender', [])->assertOk();
+        $this->assertStringContainsString('office@example.org', (string) $sender->getContent());
+        $this->assertStringNotContainsString('secret', (string) $sender->getContent());
+        // The sender is read only: no tool changes it, whatever the scopes (only administrators change it in the interface).
+        $all = $this->listed($this->token(ApiToken::SCOPES));
+        $this->assertContains('get_mail_sender', $all);
+        $this->assertSame([], array_values(array_filter(array_diff($all, ['get_mail_sender']), fn (string $name): bool => str_contains($name, 'sender'))));
     }
 
     public function test_public_submissions_never_show_confidential_answers(): void
     {
         Settings::set('ai_processing', 'all');
         $token = $this->token(['people:read', 'people:write', 'health:read']);
-        $questions = Form::query()->create(['key' => 'team_questions', 'kind' => 'registration', 'name' => ['en' => 'Questions', 'de' => 'Fragen']]);
-        $questions->fields()->create(['key' => 'diet', 'type' => 'text', 'label' => ['en' => 'Diet', 'de' => 'Ernährung'], 'sensitivity' => 'health']);
-        $questions->fields()->create(['key' => 'skills', 'type' => 'text', 'label' => ['en' => 'Skills', 'de' => 'Kenntnisse']]);
-        $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => ['en' => 'Join the team', 'de' => 'Mitmachen'], 'active' => true, 'needs_approval' => true, 'form_id' => $questions->id]);
+        $questions = Form::query()->create(['key' => 'team_questions', 'kind' => 'registration', 'name' => 'Questions']);
+        $questions->fields()->create(['key' => 'diet', 'type' => 'text', 'label' => 'Diet', 'confidential' => true]);
+        $questions->fields()->create(['key' => 'skills', 'type' => 'text', 'label' => 'Skills']);
+        $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => 'Join the team', 'active' => true, 'needs_approval' => true, 'form_id' => $questions->id]);
         $make = fn (string $first) => PublicSubmission::query()->create([
             'public_form_id' => $form->id, 'token_hash' => hash('sha256', $first), 'status' => 'pending', 'expires_at' => now()->addDay(), 'confirmed_at' => now(),
             'data' => ['first_name' => $first, 'last_name' => 'Birch', 'email' => strtolower($first).'@example.org', 'values' => ['diet' => 'Coeliac disease', 'skills' => 'Guitar']],
@@ -1075,20 +1096,20 @@ class McpParityTest extends TestCase
     {
         $read = $this->token(['audit:read', 'people:read', 'health:read']);
         $ann = $this->person('Ann', 'Ash', 30);
-        $ann->contactPoints()->create(['type' => 'email', 'value' => 'ann@example.org', 'is_primary' => true]);
+        $ann->contactPoints()->create(['type' => 'email', 'value' => 'ann@example.org']);
         Consent::query()->create(['person_id' => $ann->id, 'kind' => 'newsletter', 'granted' => true, 'source' => 'portal']);
         Consent::query()->create(['person_id' => $ann->id, 'kind' => 'deletion_request', 'granted' => true, 'source' => 'portal']);
         $this->assertSame(1, $this->tool($read, 'list_consents', ['kind' => 'newsletter', 'person' => $ann->public_id])['meta']['total'] ?? null);
         $this->assertSame($ann->public_id, $this->tool($read, 'list_deletion_requests')['data'][0]['person'] ?? null);
 
-        // Export without health or safety data.
+        // Export without health or health data.
         $arguments = ['id' => $ann->public_id];
         $export = $this->tool($read, 'export_person_data', $arguments);
-        $this->assertSame('ann@example.org', $export['data']['person']['contacts'][0]['value'] ?? null);
+        $this->assertSame('ann@example.org', data_get($export, 'data.person.contacts.email'));
         $entry = AuditEvent::query()->where('action', 'privacy.data_exported')->sole();
         $this->assertSame(['mcp', 'mcp'], [$entry->actor_type, $entry->meta['source'] ?? null]);
 
-        // Emergency contacts the person entered are safety data.
+        // Emergency contacts the person entered are health data.
         $ann->emergencyContacts()->create(['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01', 'sort' => 0]);
         $refused = $this->callTool($read, 'export_person_data', $arguments);
         $this->assertStringContainsString('HTTP 403', (string) $refused->json('result.content.0.text'));
@@ -1099,7 +1120,7 @@ class McpParityTest extends TestCase
         // Answers to confidential questions of a child the person is a legal guardian of.
         $child = $this->person('Cleo', 'Ash');
         $child->guardians()->attach($ann->id);
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $child, ['allergies' => 'Nuts', 'swimmer' => 'yes'], null);
+        app(Forms::class)->save(Form::query()->where('key', 'health_form')->with('fields')->firstOrFail(), $child, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
         $refused = $this->callTool($read, 'export_person_data', $arguments);
         $this->assertTrue((bool) $refused->json('result.isError'));
         $this->assertStringContainsString('HTTP 403', (string) $refused->json('result.content.0.text'));
@@ -1112,13 +1133,19 @@ class McpParityTest extends TestCase
         $this->assertStringContainsString('Nuts', $full);
         $this->assertStringContainsString('Olive Oak', $full);
         $this->assertStringContainsString('HTTP 403', $this->refused($this->token(['audit:read', 'people:read']), 'export_person_data', $arguments, 'not without health:read'));
+        // Invoices with their payments need finance:read.
+        Invoice::query()->create(['payer_id' => $ann->id, 'payer_name' => 'Ann Ash', 'total_cents' => 4200, 'status' => 'issued', 'number' => 'R-2027-0042', 'issued_on' => '2027-03-01']);
+        $refused = $this->refused($read, 'export_person_data', $arguments, 'not without finance:read');
+        $this->assertStringContainsString('HTTP 403', $refused);
+        $this->assertStringNotContainsString('R-2027-0042', $refused);
+        $this->assertStringContainsString('R-2027-0042', (string) json_encode($this->tool($this->token(['audit:read', 'people:read', 'health:read', 'finance:read']), 'export_person_data', $arguments)));
         Settings::set('ai_processing', 'non_confidential');
 
         // Anonymise: own scope, preview first, the reason is required.
         $this->assertNotContains('anonymise_person', $this->listed($this->token(['audit:read', 'people:read', 'people:write', 'health:read'])));
         $this->refused($this->token(['people:write', 'audit:read']), 'anonymise_person', $arguments + ['reason' => 'Asked for it']);
         $write = $this->token(['privacy:write']);
-        // Review 0.44, 4B: not while it is the legal guardian of Cleo; the guardianship ends first.
+        // Not while it is the legal guardian of Cleo; the guardianship ends first.
         $refused = $this->tool($write, 'anonymise_person', $arguments + ['preview' => true]);
         $this->assertStringContainsString('still the legal guardian of Cleo Ash', (string) json_encode($refused));
         DB::table('guardianships')->where('guardian_id', $ann->id)->update(['ends_on' => now()->subDay()->toDateString()]);
@@ -1150,19 +1177,9 @@ class McpParityTest extends TestCase
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_settings', ['ai_processing' => 'all']));
         $this->assertSame('non_confidential', Settings::get('ai_processing'));
 
-        // From how many recipients a mailing needs an approval is an approval setting.
-        Settings::set('mailing_approval_above', '50');
-        foreach ([0, 100000] as $limit) {
-            $error = $this->refused($token, 'update_settings', ['mailing_approval_above' => $limit, 'organisation_name' => 'Changed anyway']);
-            $this->assertStringContainsString('HTTP 403', $error);
-            $this->assertStringContainsString('approvals:decide', $error);
-        }
-        $this->assertSame(['50', 'Camp Birch'], [(string) Settings::get('mailing_approval_above'), Settings::get('organisation_name')]);
-        $this->tool($token, 'update_settings', ['mailing_approval_above' => 50, 'invoice_due_days' => (int) Settings::get('invoice_due_days')]); // the same value is no change
-        $decider = $this->token(['settings:write', 'approvals:decide']);
-        $this->assertEquals(80, $this->tool($decider, 'update_settings', ['mailing_approval_above' => 80])['data']['mailing_approval_above'] ?? null);
+        // The limit of mailings is gone: a caller that still sends it is refused, not ignored.
         $rest = ApiToken::issue($this->user, 'integration', ['settings:write'])['plain'];
-        $this->withToken($rest)->patchJson('/api/v1/settings', ['mailing_approval_above' => 60])->assertOk();
+        $this->withToken($rest)->patchJson('/api/v1/settings', ['mailing_approval_above' => 60])->assertStatus(422);
 
         // Webhooks: read, rename, switch, delete – no secret, no new address.
         $hook = Webhook::query()->create(['name' => 'crm', 'url' => 'https://hooks.example.org/kasmin', 'events' => ['participation.created'], 'secret' => 'top-secret-value', 'active' => true]);

@@ -14,7 +14,6 @@ use App\Models\PersonField;
 use App\Models\PersonFieldValue;
 use App\Models\Role;
 use App\Support\Accounting\Journal;
-use App\Support\Accounting\JournalPrint;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\ReportPack;
 use App\Support\Install\Defaults;
@@ -39,7 +38,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * 0.45, limits of a web hosting (128 MB, 30 seconds per request): numbers in blocks, the journal in parts, the mail queue
+ * 0.45, limits of a web hosting (128 MB, 30 seconds per request): numbers in blocks, the journal without PDF, the mail queue
  * within its time, groups in blocks, the memory in the system status and the notice without JavaScript. The heavy
  * operations themselves are measured by the suite tests/Webhoster (CI job "Webhoster limits").
  */
@@ -64,13 +63,12 @@ class WebhosterLimitsTest extends TestCase
     protected function tearDown(): void
     {
         TimeBudget::$seconds = null;
-        JournalPrint::$linesPerPdf = 12000;
         parent::tearDown();
     }
 
     private function actAsAdmin(): void
     {
-        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($this->admin);
     }
 
     public function test_the_time_budget_is_two_thirds_of_the_time_limit_and_at_most_twenty_seconds(): void
@@ -134,48 +132,45 @@ class WebhosterLimitsTest extends TestCase
         $this->actAsAdmin();
         Livewire::test(ManagePersonFields::class)->callTableAction('assign_missing', $third)->assertNotified();
         $this->assertSame(131, app(PersonFields::class)->pendingCount($third->refresh()));
-        Livewire::test(ManagePersonFields::class)->assertSee('131 still to give');
+        Livewire::test(ManagePersonFields::class)->assertSee('131 still open');
     }
 
-    public function test_a_long_journal_is_printed_in_parts_by_days_and_the_pack_lists_them(): void
+    public function test_the_journal_has_no_pdf_and_the_pack_names_its_number_of_bookings(): void
     {
         app(Periods::class)->create('2026', '2026-01-01', '2026-12-31');
         $food = Account::query()->where('type', 'expense')->orderBy('id')->firstOrFail();
-        foreach (['2026-01-10', '2026-01-10', '2026-02-01', '2026-03-05', '2026-03-05', '2026-11-30'] as $n => $date) {
+        foreach (['2026-01-10', '2026-02-01', '2026-11-30'] as $n => $date) {
             app(Journal::class)->post(['date' => $date, 'text' => 'Shop '.$n], [['account' => $food, 'debit' => 1000 + $n], ['account' => 'bank', 'credit' => 1000 + $n]]);
         }
-        $print = app(JournalPrint::class);
-        $from = Carbon::parse('2026-01-01');
-        $to = Carbon::parse('2026-12-31');
-        $this->assertCount(1, $print->parts($from, $to), 'a short journal is one PDF');
-        // A booking of two lines counts four (two for number, date and text); a day is never split.
-        JournalPrint::$linesPerPdf = 9;
-        $parts = array_map(fn (array $p) => [$p['from']->toDateString(), $p['to']->toDateString()], $print->parts($from, $to));
-        $this->assertSame([['2026-01-01', '2026-01-31'], ['2026-02-01', '2026-03-04'], ['2026-03-05', '2026-11-29'], ['2026-11-30', '2026-12-31']], $parts);
-        $this->assertSame('Journal 2026, part 2 of 4 (01/02/2026 – 04/03/2026)', JournalPrint::partTitle('Journal 2026', $print->parts($from, $to), 2));
-
         $period = Period::query()->where('name', '2026')->firstOrFail();
         $token = ApiToken::issue($this->admin, 'reports', ['finance:read'])['plain'];
-        $pdf = $this->withToken($token)->get('/api/v1/accounting/reports/journal?format=pdf&part=2&period='.$period->id)->assertOk();
-        $this->assertSame((string) count($parts), $pdf->headers->get('X-Journal-Parts'));
-        $this->withToken($token)->getJson('/api/v1/accounting/reports/journal?format=pdf&part=9&period='.$period->id)->assertStatus(422)->assertJsonValidationErrors('part');
+        $this->withToken($token)->getJson('/api/v1/accounting/reports/journal?format=pdf&period='.$period->id)->assertStatus(422)
+            ->assertJsonValidationErrors(['format' => 'The journal comes as Excel or CSV']);
+        $this->withToken($token)->getJson('/api/v1/accounting/reports/journal?format=xlsx&part=2&period='.$period->id)->assertUnprocessable()
+            ->assertJsonValidationErrors(['part' => 'no longer supported']); // the old key part is refused
+        $this->withToken($token)->get('/api/v1/accounting/reports/journal?format=xlsx&period='.$period->id)->assertOk();
+        $this->withToken($token)->get('/api/v1/accounting/reports/cash?format=pdf&period='.$period->id)->assertOk()->assertHeader('Content-Type', 'application/pdf');
 
         $this->actingAs($this->admin);
-        $html = view('pdf.report-pack', ['pack' => app(ReportPack::class)->build($period, journal: false), 'journal' => null, 'journalParts' => ['Part 1: 01/01/2026 – 01/31/2026', 'Part 2: 02/01/2026 – 12/31/2026']])->render();
-        $this->assertStringContainsString('it is printed in 2 parts', $html);
-        $this->assertStringContainsString('Part 2: 02/01/2026 – 12/31/2026', $html);
+        $html = view('pdf.report-pack', ['pack' => app(ReportPack::class)->build($period, journal: false)])->render();
+        $this->assertStringContainsString('The period has 3 bookings. The journal is downloaded as Excel or CSV', $html);
         $this->assertStringStartsWith('%PDF', app(ReportPack::class)->pdf($period));
 
         $this->actAsAdmin();
-        Livewire::test(AccountingReportsPage::class)->set('period', $period->id)->set('report', 'journal')->assertSee('Part '.count($parts).':')
-            ->set('part', 2)->call('export', 'pdf')->assertFileDownloaded();
+        $page = Livewire::test(AccountingReportsPage::class);
+        $page->set('period', $period->id)->set('report', 'journal')->assertSee('Shop 2')->assertDontSeeHtml('data-journal-part');
+        $reports = $page->instance();
+        $this->assertInstanceOf(AccountingReportsPage::class, $reports);
+        $this->assertSame(['xlsx', 'csv'], $reports->formats());
+        $page->call('export', 'pdf')->assertNoFileDownloaded();
+        $page->call('export', 'xlsx')->assertFileDownloaded();
     }
 
     public function test_the_mail_queue_stops_when_its_time_is_used_up(): void
     {
         foreach (range(1, 3) as $i) {
             $person = Person::factory()->create(['first_name' => 'M'.$i, 'last_name' => 'Example']);
-            $person->contactPoints()->create(['type' => 'email', 'value' => 'm'.$i.'@example.org', 'purposes' => ['information'], 'is_primary' => true]);
+            $person->contactPoints()->create(['type' => 'email', 'value' => 'm'.$i.'@example.org']);
             app(Composer::class)->queue('application_welcome', $person);
         }
         $this->assertSame(3, OutgoingMail::query()->where('status', 'queued')->count());
@@ -192,14 +187,14 @@ class WebhosterLimitsTest extends TestCase
         $now = now();
         foreach (array_chunk(range(0, 1202), 500) as $block) {
             Person::query()->insert(array_map(fn (int $i) => [
-                'public_id' => (new Person)->newUniqueId(), 'first_name' => 'G'.$i, 'last_name' => 'Example', 'locale' => 'en',
+                'public_id' => (new Person)->newUniqueId(), 'first_name' => 'G'.$i, 'last_name' => 'Example',
                 'birth_date' => $i % 3 === 0 ? '2016-01-01' : '1990-01-01', 'created_at' => $now, 'updated_at' => $now,
             ], $block));
         }
         $group = Group::query()->create(['name' => 'Children 8 to 14', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'age', 'min' => 8, 'max' => 14]]]]);
         $queries = 0;
         DB::listen(function ($query) use (&$queries) {
-            $queries += preg_match('/^select \* from ["`]people["`] where .*limit 500$/', $query->sql) === 1 ? 1 : 0;
+            $queries += preg_match('/^select \* from ["`]'.DB::getTablePrefix().'people["`] where .*limit 500$/', $query->sql) === 1 ? 1 : 0;
         });
         $this->assertSame(401, app(GroupMembers::class)->update($group));
         $this->assertSame(3, $queries, 'three blocks of 500 people');
@@ -217,7 +212,7 @@ class WebhosterLimitsTest extends TestCase
         Artisan::call('kasmin:requirements');
         $json = (array) json_decode(Artisan::output(), true);
         $this->assertSame([128, 256], [$json['memory_mb'] ?? null, $json['recommended_memory_mb'] ?? null]);
-        $this->assertSame([128, 256], [Requirements::MEMORY_MB, Requirements::RECOMMENDED_MEMORY_MB]);
+        $this->assertSame([128, 256], [Requirements::memoryMb(), Requirements::recommendedMemoryMb()]);
     }
 
     public function test_without_javascript_the_admin_interface_is_covered_by_a_notice_the_portal_is_not(): void
@@ -228,8 +223,8 @@ class WebhosterLimitsTest extends TestCase
             $html = (string) $this->get($url)->assertOk()->getContent();
             $this->assertStringContainsString('data-needs-javascript', $html, $url);
             $this->assertStringContainsString('The administration of Kasmin needs JavaScript', $html, $url);
-            // 0.48 (review 0.45 / 2B): not "the portal works without": some of its forms need JavaScript.
-            $this->assertStringContainsString('self-registration, forms with an e-mail field and fields such as', $html, $url);
+            // 0.48: not "the portal works without": some of its forms need JavaScript.
+            $this->assertStringContainsString('only the self-registration and forms with an e-mail field need it', $html, $url);
         }
         auth()->logout();
         // The login page on the way to the admin interface: blocking; otherwise (portal) only a hint.
@@ -246,7 +241,7 @@ class WebhosterLimitsTest extends TestCase
         $this->assertSame('Bitte schalten Sie JavaScript ein', __('system.javascript.title'));
     }
 
-    // --- Review 0.45 ---------------------------------------------------------------------------------------------------
+    // --- Imports in blocks ---------------------------------------------------------------------------------------------------
 
     public function test_people_who_start_to_wait_while_the_cron_job_gives_numbers_keep_waiting(): void
     {
@@ -272,39 +267,9 @@ class WebhosterLimitsTest extends TestCase
         $this->assertNull($field->refresh()->numbers_pending);
     }
 
-    public function test_every_part_of_a_long_journal_brings_its_sums_forward_and_the_last_ends_with_the_total(): void
-    {
-        app(Periods::class)->create('2026', '2026-01-01', '2026-12-31');
-        $food = Account::query()->where('type', 'expense')->orderBy('id')->firstOrFail();
-        foreach (['2026-01-10' => 1000, '2026-02-01' => 2000, '2026-03-05' => 4000] as $date => $cents) {
-            app(Journal::class)->post(['date' => $date, 'text' => 'Shop'], [['account' => $food, 'debit' => $cents], ['account' => 'bank', 'credit' => $cents]]);
-        }
-        $from = Carbon::parse('2026-01-01');
-        $to = Carbon::parse('2026-12-31');
-        $print = app(JournalPrint::class);
-        $this->assertSame('Total', trim(substr((string) collect($print->lines($from, $to))->last(), 30, 50)), 'one part: as before');
-        JournalPrint::$linesPerPdf = 4; // one booking per part
-        $parts = $print->parts($from, $to);
-        $this->assertCount(3, $parts);
-        $text = fn (int $part) => implode("\n", $print->lines($parts[$part]['from'], $parts[$part]['to'], $from, $part === 2));
-        $first = $text(0);
-        $this->assertStringNotContainsString('Brought forward', $first);
-        $this->assertMatchesRegularExpression('/Total of this part\s+10,00 €\s+10,00 €/', $first);
-        $this->assertMatchesRegularExpression('/Carried forward to the next part\s+10,00 €\s+10,00 €/', $first);
-        $second = $text(1);
-        $this->assertMatchesRegularExpression('/Brought forward from the parts before\s+10,00 €\s+10,00 €/', $second);
-        $this->assertMatchesRegularExpression('/Total of this part\s+20,00 €\s+20,00 €/', $second);
-        $this->assertMatchesRegularExpression('/Carried forward to the next part\s+30,00 €\s+30,00 €/', $second);
-        $last = $text(2);
-        $this->assertMatchesRegularExpression('/Brought forward from the parts before\s+30,00 €\s+30,00 €/', $last);
-        $this->assertMatchesRegularExpression('/Total of this part\s+40,00 €\s+40,00 €/', $last);
-        $this->assertMatchesRegularExpression('/Total\s+70,00 €\s+70,00 €/', (string) collect($print->lines($parts[2]['from'], $parts[2]['to'], $from, true))->last());
-        $this->assertStringStartsWith('%PDF', $print->pdf('Journal 2026', $from, $to, 2));
-    }
-
     public function test_the_help_text_of_proc_open_says_that_the_tasks_then_run_in_the_call_itself(): void
     {
-        // 0.48 (review 0.45 / 1A): without proc_open() the cron job runs its tasks in the call itself – not only the heartbeat.
+        // 0.48: without proc_open() the cron job runs its tasks in the call itself – not only the heartbeat.
         $purpose = collect(app(Requirements::class)->details())->firstWhere('name', 'proc_open()')['purpose'] ?? '';
         $this->assertStringContainsString('all tasks run one after the other in the call itself', $purpose);
         $this->assertStringNotContainsString('only the heartbeat runs:', $purpose);
@@ -312,7 +277,7 @@ class WebhosterLimitsTest extends TestCase
         $this->assertStringContainsString('laufen alle Aufgaben nacheinander im Aufruf selbst', (string) (collect(app(Requirements::class)->details())->firstWhere('name', 'proc_open()')['purpose'] ?? ''));
     }
 
-    // --- Review after the release 0.45.0 -----------------------------------------------------------------------------
+    // --- Parallel and repeated blocks -----------------------------------------------------------------------------
 
     public function test_a_web_cron_call_the_hoster_stops_does_not_hold_the_lock_of_a_task_for_a_day(): void
     {

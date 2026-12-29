@@ -38,7 +38,7 @@
             @forelse ($block as $row)
                 <tr>@foreach ($row as $c => $cell)<td @class(['no' => $c === 0, 'sign' => $c === count($row) - 1])>{{ $cell }}</td>@endforeach</tr>
             @empty
-                <tr><td colspan="{{ max(1, count($list->sectionHeaders)) }}">{{ __('lists.empty') }}</td></tr>
+                <tr><td colspan="{{ max(1, count($list->sectionHeaders)) }}">{{ $list->emptyText() }}</td></tr>
             @endforelse
             </tbody>
         </table>

@@ -5,12 +5,13 @@ namespace App\Support\Calendar;
 use App\Models\Event;
 use App\Models\EventRecurrence;
 use App\Models\EventRole;
-use App\Models\ExpenseClaim;
 use App\Models\Invoice;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
+use App\Support\Events\DayShift;
 use App\Support\Events\EventCopier;
 use App\Support\Events\Organisers;
+use App\Support\LocalTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
@@ -19,9 +20,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Recurring dates (V14). A recurrence is made from an event: every further date is a copy of it with everything that is
- * configured (roles, prices, payment plan, questions, registration rounds, documents, flat rates), its dates moved by the
- * same number of days. Each date stays an event of its own: it is moved, cancelled or changed alone, and has its own
+ * Recurring dates. A recurrence is made from an event: every further date is a copy of it with everything that is
+ * configured (roles, prices, payment plan, questions, documents), its dates moved by the same number of days. Each date stays an event of its own: it is moved, cancelled or changed alone, and has its own
  * registrations. What changes for more than one date:
  *
  * - apply(): details of one date (title, place, times, texts …) for the following dates or all dates, and – only for dates
@@ -33,10 +33,10 @@ use Illuminate\Validation\ValidationException;
 class Recurrences
 {
     /** Columns of an event that apply() never carries over: identity, the day, state and links of the date itself. */
-    private const array OWN = ['id', 'public_id', 'created_at', 'updated_at', 'status', 'status_checked_at', 'reserve_reminded_at', 'deferrals_held', 'is_template', 'recurrence_id', 'recurrence_date', 'starts_at', 'ends_at'];
+    private const array OWN = ['id', 'public_id', 'created_at', 'updated_at', 'status', 'status_checked_at', 'deferrals_held', 'is_template', 'recurrence_id', 'recurrence_date', 'starts_at', 'ends_at'];
 
     /** Date columns that move with the day of each date (as when copying). */
-    private const array RELATIVE = ['age_reference_date', 'answers_until', 'reserve_reminder_on', 'announce_at', 'registration_opens_at', 'registration_closes_at'];
+    private const array RELATIVE = ['age_reference_date', 'answers_until', 'registration_opens_at', 'registration_closes_at'];
 
     public function __construct(private readonly EventCopier $copier) {}
 
@@ -48,7 +48,7 @@ class Recurrences
      */
     public function preview(Event $event, array $rule): array
     {
-        return RecurrenceRule::fromInput($rule, $event->starts_at)->dates();
+        return RecurrenceRule::fromInput($rule, LocalTime::date($event->starts_at))->dates(); // The local day of the start
     }
 
     /**
@@ -60,14 +60,14 @@ class Recurrences
      */
     public function create(Event $event, array $rule): EventRecurrence
     {
-        // Whoever repeats an event creates events: the right to create them and to edit this one (V14).
+        // Whoever repeats an event creates events: the right to create them and to edit this one.
         if (Auth::user() !== null && (! Permissions::currentCreatesEvents() || ! Permissions::currentEvent($event->id, 'edit'))) {
             throw new AuthorizationException(__('calendar.recurrence.errors.rights'));
         }
         if ($event->is_template || $event->getAttribute('recurrence_id') !== null) {
             throw ValidationException::withMessages(['event' => __('calendar.recurrence.errors.already')]);
         }
-        $parsed = RecurrenceRule::fromInput($rule, $event->starts_at);
+        $parsed = RecurrenceRule::fromInput($rule, LocalTime::date($event->starts_at));
         $days = $parsed->dates();
         if (count($days) < 2) {
             throw ValidationException::withMessages(['until' => __('calendar.recurrence.errors.no_dates')]);
@@ -139,7 +139,7 @@ class Recurrences
     private function plan(EventRecurrence $recurrence, RecurrenceRule $given, Carbon|CarbonImmutable $from, bool $lock): array
     {
         $first = $recurrence->events()->first();
-        if ($first !== null && CarbonImmutable::parse($from->toDateString())->lt(CarbonImmutable::parse($first->starts_at->toDateString()))) {
+        if ($first !== null && CarbonImmutable::parse($from->toDateString())->lt(CarbonImmutable::parse(LocalTime::date($first->starts_at)->toDateString()))) {
             throw ValidationException::withMessages(['from' => __('calendar.recurrence.errors.from')]);
         }
         // The new rule starts on its first day that fits the pattern, and is kept with it as first day.
@@ -186,9 +186,8 @@ class Recurrences
     /**
      * Carries details of a date over to the following dates (scope "following", from its day on) or to all dates ("all"):
      * the columns named (or every detail with ['*']); the time of day and the length; dates such as "registration opens"
-     * moved with the day of each date. With $configuration also roles, prices, payment plan, questions, registration
-     * rounds, documents and flat rates – but only for dates nobody is registered for and that have no invoices (the others
-     * keep theirs: configuration_kept). Cancelled and finished dates are left alone, and so are dates the person may not edit.
+     * moved with the day of each date. With $configuration also roles, prices, payment plan, questions and documents –
+     * but only for dates nobody is registered for and that have no invoices (the others keep theirs: configuration_kept). Cancelled and finished dates are left alone, and so are dates the person may not edit.
      *
      * @param  list<string>  $fields
      * @return array{changed: list<string>, skipped: list<array{date: string, title: string, reason: string}>, configuration_kept: list<array{date: string, title: string, reason: string}>}
@@ -222,7 +221,7 @@ class Recurrences
 
                 continue;
             }
-            // Registrations keep the configuration they were made with, assigned flat rates stay; the details still change.
+            // Registrations keep the configuration they were made with; the details still change.
             $keeps = $configuration ? $this->keepsConfiguration($target) : null;
             $parts = $configuration && $keeps === null;
             if ($keeps !== null) {
@@ -239,13 +238,12 @@ class Recurrences
         }
 
         return DB::transaction(function () use ($from, $plan, $columns, $configuration, $result, $recurrence, $scope) {
+            // A registration locks the roles of its event (App\Support\Events\Registrations): the roles of all these dates
+            // locked before anything is read, so one that came in since the check is seen below and keeps its configuration.
+            $dates = array_map(fn (array $item) => $item[0]->id, array_filter($plan, fn (array $item) => $item[1]));
+            EventRole::query()->whereIn('event_id', $dates)->orderBy('id')->lockForUpdate()->get();
             foreach ($plan as [$target, $parts]) {
-                // A registration locks its role (App\Support\Events\Registrations): one that came in since the check keeps
-                // the configuration it was made with.
                 if ($parts) {
-                    // The flat rates are assigned under a lock of the event (App\Support\Accounting\FlatRates), first the event.
-                    Event::query()->whereKey($target->id)->lockForUpdate()->first();
-                    EventRole::query()->where('event_id', $target->id)->lockForUpdate()->get();
                     if (($keeps = $this->keepsConfiguration($target)) !== null) {
                         $parts = false;
                         $result['configuration_kept'][] = ['date' => $this->day($target), 'title' => $target->title, 'reason' => $keeps];
@@ -324,21 +322,17 @@ class Recurrences
     {
         $date = $event->getAttribute('recurrence_date');
 
-        return $date !== null ? Carbon::parse((string) $date)->toDateString() : $event->starts_at->toDateString();
+        return $date !== null ? Carbon::parse((string) $date)->toDateString() : LocalTime::date($event->starts_at)->toDateString();
     }
 
     /**
-     * Why the configuration of a date is left as it is: it has registrations or invoices, or a flat rate of it is assigned
-     * (a rate somebody has is never removed, R39 – also not for a person who is not registered, e.g. a driver). Null: it
-     * can be replaced.
+     * Why the configuration of a date is left as it is: it has registrations or invoices. Null: it can be replaced.
      */
     private function keepsConfiguration(Event $event): ?string
     {
-        return match (true) {
-            $event->participations()->exists(), Invoice::query()->where('event_id', $event->id)->exists() => (string) __('calendar.recurrence.skipped.registrations'),
-            ExpenseClaim::query()->where('event_id', $event->id)->whereNotNull('event_flat_rate_id')->where('status', '!=', 'rejected')->exists() => (string) __('calendar.recurrence.skipped.flat_rates'),
-            default => null,
-        };
+        $used = $event->participations()->exists() || Invoice::query()->where('event_id', $event->id)->exists();
+
+        return $used ? (string) __('calendar.recurrence.skipped.registrations') : null;
     }
 
     /**
@@ -363,15 +357,14 @@ class Recurrences
     /** @param  list<string>  $columns */
     private function carry(Event $from, Event $target, array $columns): void
     {
-        $days = (int) round(CarbonImmutable::parse($from->starts_at->toDateString())->diffInDays(CarbonImmutable::parse($target->starts_at->toDateString()), false));
+        $days = DayShift::days($from->starts_at, $target->starts_at); // Local calendar days
         foreach ($columns as $column) {
             if ($column === 'time') {
-                $start = $target->starts_at->copy()->setTimeFrom($from->starts_at);
+                $start = DayShift::atTimeOf($target->starts_at, $from->starts_at); // the local time of day
                 $target->setAttribute('ends_at', $start->copy()->addSeconds((int) $from->starts_at->diffInSeconds($from->ends_at)));
                 $target->setAttribute('starts_at', $start);
             } elseif (in_array($column, self::RELATIVE, true)) {
-                $value = $from->getAttribute($column);
-                $target->setAttribute($column, $value instanceof Carbon ? $value->copy()->addDays($days) : null);
+                $target->setAttribute($column, DayShift::column($from, $column, $days));
             } else {
                 // Raw values: casts must not encode JSON a second time.
                 $target->setRawAttributes([$column => $from->getAttributes()[$column] ?? null] + $target->getAttributes());
@@ -390,17 +383,14 @@ class Recurrences
 
     /**
      * The status of a new date: that of the event it is copied from while it is a draft, announced or open – but no earlier
-     * than its own dates allow (announced from "announce on", open from "registration opens", which the status by date
-     * then sets); a source that is closed, running or over gives "announced".
+     * than its own dates allow (open from "registration opens", which the status by date then sets); a source that is
+     * closed, running or over gives "announced".
      */
     private function status(Event $source, Event $copy): string
     {
         $status = in_array($source->status, ['draft', 'announced', 'open'], true) ? $source->status : 'announced';
         if ($status === 'open' && $copy->registration_opens_at?->isFuture()) {
             $status = 'announced';
-        }
-        if ($status === 'announced' && $copy->announce_at?->isFuture()) {
-            $status = 'draft';
         }
 
         return $status;

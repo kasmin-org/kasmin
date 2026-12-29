@@ -1,0 +1,14 @@
+# {"country":"LI","date":"2026-12-01","entries":13,"etag":"\"e8dda6821831b90991369df1c83537c3-1\"","source":"© swisstopo","licence":"swisstopo OGD","licence_url":"https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices","url":"https://data.geo.admin.ch/ch.swisstopo-vd.ortschaftenverzeichnis_plz/ortschaftenverzeichnis_plz/ortschaftenverzeichnis_plz_4326.csv.zip"}
+9485	Nendeln
+9486	Schaanwald
+9487	Gamprin-Bendern
+9488	Schellenberg
+9490	Vaduz
+9491	Ruggell
+9492	Eschen
+9493	Mauren FL
+9494	Schaan
+9495	Triesen
+9496	Balzers
+9497	Triesenberg
+9498	Planken

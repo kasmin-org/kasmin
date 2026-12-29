@@ -11,17 +11,19 @@ use App\Support\Api\Presenter;
 use App\Support\Automations\Engine;
 use App\Support\Records\Records;
 use App\Support\Records\UniqueName;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Automations, runs and approvals (AP01, AP02, X05). Scopes: automations:read, automations:write, automations:run, approvals:decide.
+ * Automations, runs and approvals. Scopes: automations:read, automations:write, automations:run, approvals:decide.
  * Runs started via the API always wait for a human decision unless the token has approvals:decide.
  */
 class AutomationsController extends ApiController
 {
+    /** The automations with their trigger, mode and state. */
     public function index(): JsonResponse
     {
         $this->scope('automations:read');
@@ -29,7 +31,7 @@ class AutomationsController extends ApiController
         return response()->json(['data' => Automation::query()->orderBy('id')->get()->map(fn (Automation $a) => Presenter::automation($a))->values()]);
     }
 
-    /** One automation with its trigger, settings, mode and approvers. */
+    /** One automation with its trigger, settings and mode. */
     public function show(string $automation): JsonResponse
     {
         $this->scope('automations:read');
@@ -38,7 +40,7 @@ class AutomationsController extends ApiController
     }
 
     /**
-     * Changes what the automation form allows: name, active, mode, max_items, approvals_needed, approver_roles,
+     * Changes what the automation form allows: name, active, mode,
      * trigger, trigger_config and config (each of the two objects replaces the stored one). The action cannot be
      * changed, so standard automations stay standard. Names are unique. For a token for AI assistants, changes that touch an approval
      * also need the scope approvals:decide (see AutomationInput::protect).
@@ -57,7 +59,7 @@ class AutomationsController extends ApiController
 
     /**
      * Creates an own automation (action custom): name, trigger and config (target, conditions, steps)
-     * are required; trigger_config, mode, max_items, approvals_needed and approver_roles as in PATCH. As in the
+     * are required; trigger_config and mode as in PATCH. As in the
      * admin interface it is created switched off; switch it on with PATCH (active).
      */
     public function store(Request $request): JsonResponse
@@ -89,14 +91,31 @@ class AutomationsController extends ApiController
         return response()->json(['data' => null]);
     }
 
-    /** Dry run: what the automation would do now (nothing is changed). */
+    /**
+     * Dry run: what the automation would do now (nothing is changed). `skipped` lists who it leaves out on purpose and why, e.g.
+     * a membership fee paid in the system used before ("paid until 2027").
+     */
     public function preview(Request $request, string $automation): JsonResponse
     {
         $this->scope('automations:read');
         $model = $this->automation($automation);
         $event = $request->input('event') ? $this->event((string) $request->input('event')) : null;
+        $engine = app(Engine::class);
 
-        return response()->json(['data' => app(Engine::class)->preview($model, $event)]);
+        return response()->json(['data' => $engine->preview($model, $event), 'skipped' => $engine->skipped($model, $event)]);
+    }
+
+    /**
+     * "Propose the ones left out again" – the approval automations that remember items left out (fees of a
+     * period, end on non-payment) forget them; the next list proposes them again if they are still due, each still needs an
+     * approval. Answers how many were forgotten (`left_out` of the automation counts them); 0 for other automations.
+     */
+    public function proposeLeftOutAgain(string $automation): JsonResponse
+    {
+        $this->scope('automations:write');
+        $model = $this->automation($automation);
+
+        return response()->json(['data' => ['proposed_again' => app(Engine::class)->proposeLeftOutAgain($model), 'automation' => Presenter::automation($model)]]);
     }
 
     /** Start a run. Without approvals:decide it becomes an approval request for the approvers. */
@@ -125,6 +144,7 @@ class AutomationsController extends ApiController
         return response()->json(['data' => $page->getCollection()->map(fn (AutomationRun $r) => Presenter::run($r))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
+    /** One run of an automation: state, who decided, the items it touches. */
     public function showRun(int $run): JsonResponse
     {
         $this->scope('automations:read');
@@ -133,6 +153,7 @@ class AutomationsController extends ApiController
     }
 
     /** Approve (optionally without some items) or deny a pending run. Needs approvals:decide and an approver role. */
+    #[BodyParameter('excluded', 'Approve without these items (ids as the run lists them); the rest is done.', type: 'array')]
     public function decide(Request $request, int $run): JsonResponse
     {
         $this->scope('approvals:decide');
@@ -150,13 +171,13 @@ class AutomationsController extends ApiController
         return response()->json(['data' => Presenter::run($model->load('automation', 'event', 'decidedBy'))]);
     }
 
-    /** An automation by its id or exact name (or the key of older versions). */
+    /** An automation by its id or exact name. */
     private function automation(string $ref): Automation
     {
         return Records::findOrFail(Automation::query(), $ref, 'automation');
     }
 
-    /** Names of automations are unique (B8); checked when the name is new or changes. */
+    /** Names of automations are unique; checked when the name is new or changes. */
     private function uniqueName(Automation $model): void
     {
         if (! $model->exists || $model->isDirty('name')) {

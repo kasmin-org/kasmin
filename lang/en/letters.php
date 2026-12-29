@@ -1,6 +1,6 @@
 <?php
 
-// Letters for people without e-mail (V10): "by post", the print queue "To print", the letters PDF and address labels.
+// Letters for people without e-mail: "by post", the print queue "To print", the letters PDF and address labels.
 return [
     'singular' => 'Letter',
     'plural' => 'To print',
@@ -10,6 +10,16 @@ return [
     'unreachable' => 'no e-mail address – by post?',
     'postal_mail' => 'Letters by post',
     'postal_mail_hint' => 'What Kasmin would mail to the person goes to Communication → To print instead. Suggested for a new person as long as no e-mail address is entered.',
+    'reachable' => 'Can be reached',
+    'not_reachable' => 'cannot be reached: no e-mail address',
+    'switch' => [
+        'use' => 'Use letters by post',
+        'use_hint' => 'For people and organisations without an e-mail address: what Kasmin would mail them becomes a letter under Communication → To print, with address labels. Off: Kasmin only writes e-mails and says whom it does not reach.',
+        'off' => '"To print", address labels and everything about letters by post disappear. Whoever has no e-mail address cannot be reached then; invoices can still be printed as a PDF.',
+        'people' => '{1} One person gets letters by post, of these without an e-mail address: :without. The mark stays stored.|[2,*] :count people get letters by post, of these without an e-mail address: :without. The marks stay stored.',
+        'waiting' => '{1} One letter is still waiting under To print or in a prepared mailing. Please print it or cancel the mailing first.|[2,*] :count letters are still waiting under To print or in a prepared mailing. Please print them or cancel the mailing first.',
+        'off_api' => 'Letters by post are switched off (global settings: "Use letters by post").',
+    ],
     'channel' => 'Way',
     'channels' => ['mail' => 'E-mail', 'post' => 'By post'],
     'recipient' => 'Recipient',
@@ -32,8 +42,6 @@ return [
     'part' => 'Part',
     'part_hint' => 'At most :max in one PDF: print the parts one after the other.',
     'nothing' => 'No letter with an address to print.',
-    'bulk_postal' => 'Letters by post on/off',
-    'bulk_postal_done' => '{0} Nothing changed|{1} Changed for 1 person|[2,*] Changed for :count people',
     'filter' => 'Mails',
     'filter_post' => 'by post',
     'filter_unreachable' => 'no e-mail address and not by post',
@@ -45,7 +53,7 @@ return [
         'start' => 'Start at label',
         'start_hint' => 'For a sheet used in part: the first free label, counted row by row from the top left.',
         'merge' => 'Merge address labels – one per address',
-        'merge_hint' => 'People at the same address get one label with all their names; a child gets none of its own – the label goes to its legal guardian.',
+        'merge_hint' => 'People at the same address get one label with all their names; a child gets none of its own – the label goes to its legal guardian.', 'merge_hint_without_children' => 'People at the same address get one label with all their names.',
         'merge_help' => 'Help',
         'and' => 'and',
         'none' => 'Nobody with an address.',

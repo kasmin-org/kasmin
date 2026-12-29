@@ -23,7 +23,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * Q28 (0.42): a move of the money of a payment (assigned, split, booked elsewhere, became a credit) on a day without an open
+ * A move of the money of a payment (assigned, split, booked elsewhere, became a credit) on a day without an open
  * period keeps that day; once the period exists, the move is booked with it – not with the day the period was created.
  */
 class WaitingMovesTest extends TestCase
@@ -38,7 +38,7 @@ class WaitingMovesTest extends TestCase
         $this->travelTo(Carbon::parse('2027-12-20 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
+        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
     }
 
@@ -120,7 +120,7 @@ class WaitingMovesTest extends TestCase
     }
 
     /**
-     * Review 0.42 (F3): only a change keeps its day. A move that waited before the update to 0.42 (no day kept) is not given
+     * Only a change keeps its day. A move that waited before the update to 0.42 (no day kept) is not given
      * the day of a nightly run that could not book it either: it is booked on the day the period is created, as documented.
      */
     public function test_a_run_without_a_change_keeps_no_day(): void
@@ -148,7 +148,7 @@ class WaitingMovesTest extends TestCase
         $payment = $this->unclear();
         $this->travelTo(Carbon::parse('2028-01-05 09:00'));
         app(Payments::class)->assign($payment, $invoice);
-        $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $plain = ApiToken::issue(self::loginAddress($person->id, 'owner@example.org'), 'test', ['finance:read'])['plain'];
         $rows = collect((array) $this->withToken($plain)->getJson('/api/v1/payments')->assertOk()->json('data'));

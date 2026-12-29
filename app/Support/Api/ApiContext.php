@@ -7,15 +7,15 @@ use App\Support\Settings;
 use Illuminate\Auth\Access\AuthorizationException;
 
 /**
- * The API token of the current request (REST or MCP), for scope checks and the audit log (AU02, AU03).
+ * The API token of the current request (REST or MCP), for scope checks and the audit log.
  *
- * Parity (Q41, 0.40): every decision depends on the token only, never on the way it came in. The channel (viaMcp) only
+ * Parity (0.40): every decision depends on the token only, never on the way it came in. The channel (viaMcp) only
  * names the source in the audit log; what a token for AI assistants may not do (forAi) applies to it on both ways.
  */
 class ApiContext
 {
-    /** The scopes of health and safety data: they count only with the switch "Health and safety data" of the token. */
-    public const SAFETY_SCOPES = ['health:read', 'health:write'];
+    /** The scopes of health data: they count only with the switch "Health data" of the token. */
+    public const HEALTH_SCOPES = ['health:read', 'health:write'];
 
     private static ?ApiToken $token = null;
 
@@ -49,10 +49,10 @@ class ApiContext
         if (self::$token === null || ! self::$token->can($scope)) {
             return false;
         }
-        // Health and safety data (MI12, Q41): only with the switch of the token, and for a token of AI assistants only
+        // Health data: only with the switch of the token, and for a token of AI assistants only
         // while the organisation allows the AI processing of all data – on REST as on MCP.
-        if (in_array($scope, self::SAFETY_SCOPES, true)) {
-            return self::$token->safety_data && (! self::$token->mcp || Settings::get('ai_processing') === 'all');
+        if (in_array($scope, self::HEALTH_SCOPES, true)) {
+            return self::$token->health_data && (! self::$token->mcp || Settings::get('ai_processing') === 'all');
         }
 
         return true;
@@ -67,7 +67,7 @@ class ApiContext
     }
 
     /**
-     * Releasing money (Q43: approving expense claims, recording payouts and supplier payments) needs approvals:decide in
+     * Releasing money (approving expense claims, recording payouts and supplier payments) needs approvals:decide in
      * addition to finance:write, for every token and on REST as on MCP.
      *
      * @throws AuthorizationException
@@ -81,7 +81,7 @@ class ApiContext
 
     /**
      * A token for AI assistants needs approvals:decide for what could switch an approval off, give rights or send money
-     * elsewhere (X05, MI12, Q41) – on REST as on MCP. Tokens without the switch "May be used by AI assistants" do not.
+     * elsewhere – on REST as on MCP. Tokens without the switch "May be used by AI assistants" do not.
      *
      * @throws AuthorizationException
      */

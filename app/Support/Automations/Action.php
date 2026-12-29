@@ -6,7 +6,7 @@ use App\Models\Automation;
 use App\Models\Event;
 
 /**
- * A built-in action of an automation. plan() must not change anything (dry run, AT07); execute() carries out one
+ * A built-in action of an automation. plan() must not change anything (dry run); execute() carries out one
  * planned item and returns a short result text for the run log.
  */
 interface Action

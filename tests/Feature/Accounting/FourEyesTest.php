@@ -19,16 +19,18 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * R34: the four-eyes principle of expense claims is switched on only while at least two people can approve them
+ * The four-eyes principle of expense claims is switched on only while at least two people can approve them
  * (administrators and roles with Finance – Edit); when fewer remain, the administrators get a system notification.
- * The examples of docs/admin/expenses.md, section 1.
+ * The examples of docs/money/expenses.md, section 1.
  */
 class FourEyesTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     protected function setUp(): void
     {
@@ -41,7 +43,7 @@ class FourEyesTest extends TestCase
     /** @param  array<string, mixed>  $assignment */
     private function person(string $role, string $first, array $assignment = []): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee', 'birth_date' => '1990-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')] + $assignment);
 
         return $person;
@@ -74,7 +76,7 @@ class FourEyesTest extends TestCase
     public function test_who_can_approve_expense_claims(): void
     {
         $this->user('treasurer', 'Toni');
-        $this->user('counsellor', 'Cara');
+        $this->user('team', 'Cara');
         $this->user('auditor', 'Audrey'); // Finance – View only
         $this->assertSame(['Toni'], $this->approvers());
 
@@ -107,18 +109,19 @@ class FourEyesTest extends TestCase
     {
         $toni = $this->user('treasurer', 'Toni');
         $this->user('board', 'Bo', ['starts_on' => now()->addDay()->toDateString()]); // from tomorrow on
-        $this->actingAs($toni)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($toni);
         $this->get('/admin/settings/accounting')->assertOk()->assertSee('Approval by a second person')->assertSee('Toni Lee');
         // 0.51: the page carries the search index of all settings pages, so only its form is checked
         $this->get('/admin/settings/invoices')->assertOk();
         Livewire::test(InvoiceSettingsPage::class)->assertFormFieldDoesNotExist(FourEyes::SETTING);
 
-        Livewire::test(AccountingSettingsPage::class)->fillForm([FourEyes::SETTING => true])->call('save')
-            ->assertHasFormErrors([FourEyes::SETTING])->assertSee('At the moment only Toni Lee can');
+        Livewire::test(AccountingSettingsPage::class)->set('data.'.FourEyes::SETTING, true)->assertNotified(__('switches.refused'))
+            ->assertSet('data.'.FourEyes::SETTING, false);
+        $this->assertStringContainsString('At the moment only Toni Lee can', (string) FourEyes::whyNot());
         $this->assertFalse(FourEyes::on());
 
         $this->travel(1)->days();
-        Livewire::test(AccountingSettingsPage::class)->assertSee('Bo Lee, Toni Lee')->fillForm([FourEyes::SETTING => true])->call('save')->assertHasNoFormErrors();
+        Livewire::test(AccountingSettingsPage::class)->assertSee('Bo Lee, Toni Lee')->set('data.'.FourEyes::SETTING, true)->assertNotified(__('switches.saved_on'));
         $this->assertTrue(FourEyes::on());
         $this->assertNull($this->notification());
 
@@ -129,9 +132,9 @@ class FourEyesTest extends TestCase
         // Only finance roles that may edit open the page.
         $this->app['auth']->forgetGuards();
         $auditor = $this->user('auditor', 'Audrey');
-        $counsellor = $this->user('counsellor', 'Cara');
-        $this->actingAs($auditor)->withSession(['two_factor_passed' => true])->get('/admin/settings/accounting')->assertForbidden();
-        $this->actingAs($counsellor)->withSession(['two_factor_passed' => true])->get('/admin/settings/accounting')->assertForbidden();
+        $counsellor = $this->user('team', 'Cara');
+        $this->actingAs($auditor)->get('/admin/settings/accounting')->assertForbidden();
+        $this->actingAs($counsellor)->get('/admin/settings/accounting')->assertForbidden();
     }
 
     public function test_the_rest_api_and_mcp_follow_the_same_rule(): void
@@ -169,9 +172,9 @@ class FourEyesTest extends TestCase
         $changes = fn () => AuditEvent::query()->where('action', 'accounting.four_eyes_changed')->orderBy('id')->get()
             ->map(fn (AuditEvent $e) => [$e->changes[FourEyes::SETTING] ?? null, $e->meta['section'] ?? null])->all();
 
-        $this->actingAs($toni)->withSession(['two_factor_passed' => true]);
-        Livewire::test(AccountingSettingsPage::class)->fillForm([FourEyes::SETTING => true])->call('save')->assertHasNoFormErrors();
-        Livewire::test(AccountingSettingsPage::class)->call('save')->assertHasNoFormErrors(); // unchanged: no entry
+        $this->actingAs($toni);
+        Livewire::test(AccountingSettingsPage::class)->set('data.'.FourEyes::SETTING, true)->assertNotified(__('switches.saved_on'));
+        Livewire::test(AccountingSettingsPage::class)->set('data.'.FourEyes::SETTING, true); // unchanged: no entry
         $this->assertEquals([[['old' => false, 'new' => true], 'accounting']], $changes()); // MySQL keeps JSON keys in its own order
 
         $token = ApiToken::issue($ada, 'test', ['settings:write'])['plain'];
@@ -218,11 +221,11 @@ class FourEyesTest extends TestCase
 
         // Switched off: resolved, and it stays off (an existing principle is never switched off by Kasmin itself).
         RoleAssignment::query()->where('person_id', $ada->id)->update(['ends_on' => null]);
-        $this->actingAs($ada)->withSession(['two_factor_passed' => true]);
-        Livewire::test(AccountingSettingsPage::class)->assertFormSet([FourEyes::SETTING => true])->call('save')->assertHasNoFormErrors();
-        $this->assertTrue(FourEyes::on(), 'a principle that is on already can be saved with one approver');
+        $this->actingAs($ada);
+        Livewire::test(AccountingSettingsPage::class)->assertFormSet([FourEyes::SETTING => true]);
+        $this->assertTrue(FourEyes::on(), 'a principle that is on already stays on with one approver');
         $this->assertNotNull($this->notification());
-        Livewire::test(AccountingSettingsPage::class)->fillForm([FourEyes::SETTING => false])->call('save')->assertHasNoFormErrors();
+        Livewire::test(AccountingSettingsPage::class)->set('data.'.FourEyes::SETTING, false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertNotified(__('switches.saved_off'));
         $this->assertFalse(FourEyes::on());
         $this->assertNull($this->notification());
     }

@@ -12,10 +12,11 @@ use Illuminate\Validation\Rule;
 /**
  * Webhooks: addresses Kasmin calls when something happens. Scope: settings:write. The signing secret is part of
  * the answer exactly once – when the webhook is created or gets a new secret – and never again. A token for AI assistants
- * (on REST as on MCP, Q41) only reads, renames, switches and deletes webhooks: it gets no secret and cannot send data to a new address.
+ * (on REST as on MCP) only reads, renames, switches and deletes webhooks: it gets no secret and cannot send data to a new address.
  */
 class WebhooksController extends ApiController
 {
+    /** The webhooks with their address, events and state; the secret is never shown. */
     public function index(): JsonResponse
     {
         $this->scope('settings:write');

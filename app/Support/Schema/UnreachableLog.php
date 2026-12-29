@@ -8,9 +8,9 @@ use PDOException;
 use Throwable;
 
 /**
- * 85B: why the database does not answer, in the error log – at most one line every 10 minutes.
+ * Why the database does not answer, in the error log – at most one line every 10 minutes.
  *
- * The page "Database currently not reachable" (26B) says nothing about the cause, on purpose. The administrators find it in the
+ * The page "Database currently not reachable" says nothing about the cause, on purpose. The administrators find it in the
  * error log (storage/logs, or the log page of the system status): the class of the error, the SQLSTATE and the error number of
  * the driver (e.g. 2002 = connection refused, 1045 = access denied, 1049 = unknown database). Never the message of the driver:
  * it names the host, the port, the user and sometimes the database – the password never, but the line must not help anybody
@@ -24,8 +24,8 @@ class UnreachableLog
     public const int SECONDS = 600;
 
     /**
-     * Writes the line unless one was written in the last 10 minutes; returns whether it did. Under a lock of the file (review
-     * before 0.65): of many requests at the same moment only one checks and writes, the others skip – without it each of them
+     * Writes the line unless one was written in the last 10 minutes; returns whether it did. Under a lock of the file:
+     * of many requests at the same moment only one checks and writes, the others skip – without it each of them
      * saw the old time and wrote its own line. The file holds the time of the last line (an empty file: none yet).
      */
     public static function report(Throwable $error): bool

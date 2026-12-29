@@ -20,7 +20,7 @@ class ApproveExpenseClaim extends ApiTool
 
     protected string $scope = 'finance:write';
 
-    /** Releasing money needs approvals:decide (Q43), as in the REST API. */
+    /** Releasing money needs approvals:decide, as in the REST API. */
     protected array $alsoNeeds = ['approvals:decide'];
 
     public function handle(Request $request): Response
@@ -34,7 +34,7 @@ class ApproveExpenseClaim extends ApiTool
         return [
             'id' => $schema->integer()->description('expense claim id from list_expense_claims')->required(),
             'account' => $schema->integer()->description('id of the expense account, if it should change'),
-            'cost_center' => $schema->integer()->description('id of the cost centre, if it should change'),
+            'cost_center' => $schema->integer()->description('id of the cost centre, only if it should differ; left out, a claim of an event books on the cost centre of its series as it is then'),
             'date' => $schema->string()->description('day of the booking (YYYY-MM-DD); check it first with check_booking_date'),
         ];
     }

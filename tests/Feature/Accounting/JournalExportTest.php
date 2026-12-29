@@ -23,7 +23,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * The export of the journal for the tax adviser (docs/admin/accounting.md, "Export for the tax adviser"): two documented
+ * The export of the journal for the tax adviser (docs/accounting/reports.md, "Export for the tax adviser"): two documented
  * layouts, persons by their public id unless names are wanted, every export logged.
  */
 class JournalExportTest extends TestCase
@@ -44,7 +44,6 @@ class JournalExportTest extends TestCase
         Settings::set('use_cost_centers', '1');
         $this->period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        $this->period->costCenters()->attach($camp->id);
         $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
         foreach (['bank' => '2800', 'cash' => '2700', 'receivables' => '2000', 'event_income' => '4000', 'discounts' => '4090'] as $key => $number) {
             Account::system($key)->update(['number' => $number]);
@@ -135,6 +134,16 @@ class JournalExportTest extends TestCase
         $this->assertSame(1, $export->withoutNumber($this->period->starts_on, $this->period->ends_on), 'Material has no number');
     }
 
+    /** The export window says how many accounts of the period have no number. */
+    public function test_the_export_names_the_accounts_without_a_number(): void
+    {
+        $admin = Person::factory()->create();
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $this->actingAs(self::loginAddress($admin->id, 'ada@example.org'));
+        Livewire::test(AccountingReportsPage::class)->mountAction('tax_export')->fillForm(['period' => $this->period->id])
+            ->assertMountedActionModalSee('1 accounts used in this period have no number')->assertMountedActionModalSee('Finance → Chart of accounts');
+    }
+
     public function test_the_export_from_the_page_rest_and_mcp(): void
     {
         Settings::set('ai_processing', 'non_confidential');
@@ -145,7 +154,7 @@ class JournalExportTest extends TestCase
         $auditorPerson->roleAssignments()->create(['role_id' => Role::query()->where('key', 'auditor')->value('id')]);
         $auditor = self::loginAddress($auditorPerson->id, 'audrey@example.org');
 
-        $this->actingAs($auditor)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($auditor);
         Livewire::test(AccountingReportsPage::class)->assertActionVisible('tax_export')
             ->callAction('tax_export', ['period' => $this->period->id, 'layout' => 'bmd_datev', 'names' => false])->assertFileDownloaded('journal-2027-01-01-2027-12-31-bmd_datev.csv');
         $this->assertSame($auditor->id, AuditEvent::query()->where('action', 'accounting.journal_exported')->sole()->actor_id);

@@ -8,6 +8,7 @@ use App\Models\Automation;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\Group;
+use App\Models\Invoice;
 use App\Models\MailTemplate;
 use App\Models\Participation;
 use App\Models\Person;
@@ -22,19 +23,18 @@ use App\Support\Mail\Notifier;
 use App\Support\Mail\Routing;
 use App\Support\People\GroupMembers;
 use App\Support\People\Guardianships;
+use App\Support\People\RuleBlocks;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Support\Collection;
 use RuntimeException;
 
 /**
- * Automations of the organisation (AT01, X09): a target (the person of the trigger, participants of an event, members of
+ * Automations of the organisation: a target (the person of the trigger, participants of an event, members of
  * a group, or people by rules), conditions, and steps one after the other. Config: target {source, statuses, roles,
- * group_id}, conditions {match, rules}, steps [{type, …}], once.
+ * group_id}, conditions (rules in blocks, RuleBlocks), steps [{type, …}], once.
  */
 class Custom implements Action
 {
-    public const SOURCES = ['subject', 'event', 'group', 'people'];
-
     public const STEPS = ['send_mail', 'add_group', 'remove_group', 'set_status', 'notify_team', 'webhook', 'invoice'];
 
     /** Statuses an automation may set; everything else has its own rules (places, waitlist, offers). */
@@ -96,7 +96,7 @@ class Custom implements Action
     }
 
     /**
-     * What the invoice draft of a step is booked on (Q2, as a line of a single invoice, R20): its income account and cost
+     * What the invoice draft of a step is booked on (as a line of a single invoice): its income account and cost
      * centre, empty for the suggestion (Other income, the standard cost centre of the account). What the form hides is not
      * in effect: without the accounting the account, without cost centres the cost centre. Checked again when the step runs –
      * an account switched off or deleted since, or a cost centre deleted since, stops the step with an error, so that nothing is
@@ -153,7 +153,7 @@ class Custom implements Action
         $sent = 0;
         $recipients = match ($step['to'] ?? 'template') {
             'person' => [$person],
-            'guardians' => $participation?->isOwn() === true ? [$person] : ($person->guardians()->get()->all() ?: [$person]),
+            'guardians' => $participation?->isOwn() === true ? $participation->ownRecipients($person->guardians()->get()->all()) : ($person->guardians()->get()->all() ?: [$person]),
             default => Routing::recipients($template->key, $person, $participation),
         };
         foreach ($recipients as $recipient) {
@@ -224,7 +224,7 @@ class Custom implements Action
         return $event === null ? null : $query->where('event_id', $event->id)->whereNotIn('status', ['cancelled', 'declined'])->first();
     }
 
-    /** Who the invoice draft goes to: the legal guardian of a child (P38), else the person itself. */
+    /** Who the invoice draft goes to: the legal guardian of a child, else the person itself. */
     private function payer(Person $person): Person
     {
         return Guardianships::guardianOf($person) ?? $person;
@@ -233,7 +233,7 @@ class Custom implements Action
     /** @return list<array<string, mixed>> */
     private function rules(Automation $automation): array
     {
-        return array_values(array_filter((array) (((array) $automation->setting('conditions', []))['rules'] ?? []), fn ($r) => is_array($r) && filled($r['field'] ?? null)));
+        return RuleBlocks::rules((array) $automation->setting('conditions', []));
     }
 
     /** @return list<array<string, mixed>> */
@@ -249,7 +249,7 @@ class Custom implements Action
             'add_group', 'remove_group' => Group::query()->whereKey((int) ($step['group_id'] ?? 0))->value('name'),
             'send_mail' => MailTemplate::query()->where('key', (string) ($step['template'] ?? ''))->first()?->label(),
             'set_status' => __('events.status.'.($step['status'] ?? '')),
-            'invoice' => ($step['description'] ?? '').' '.($step['amount'] ?? '').' €'.$this->bookedOnText($step),
+            'invoice' => ($step['description'] ?? '').' '.(is_numeric($step['amount'] ?? null) ? Invoice::money((int) round((float) $step['amount'] * 100)) : '').$this->bookedOnText($step),
             'notify_team' => $step['text'] ?? '',
             default => $step['name'] ?? '',
         };
@@ -271,7 +271,7 @@ class Custom implements Action
         $account = $accountId !== null ? Account::query()->find($accountId) : Account::query()->where('system_key', 'other_income')->first();
         $parts = [$account?->label() ?? '?'];
         if (Accounting::costCenters()) {
-            $center = filled($step['cost_center_id'] ?? null) ? (int) $step['cost_center_id'] : Invoices::defaultCostCenter($account?->id);
+            $center = filled($step['cost_center_id'] ?? null) ? (int) $step['cost_center_id'] : CostCenter::default()->id;
             $parts[] = (string) CostCenter::query()->whereKey($center)->value('name');
         }
 

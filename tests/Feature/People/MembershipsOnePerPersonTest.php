@@ -25,7 +25,6 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
@@ -33,7 +32,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * 02b (review 0.50 / 3B): at most one membership per person on any day, whatever its type. A change of the type ends the
+ * At most one membership per person on any day, whatever its type. A change of the type ends the
  * running membership the day before; everything else that would overlap is refused. The same rules for the admin interface,
  * REST, MCP, the import and the application forms; memberships for the duration of an event only for non-members, as before.
  * Overlaps from before are listed on the system status page, never changed.
@@ -54,16 +53,17 @@ class MembershipsOnePerPersonTest extends TestCase
         $this->travelTo(Carbon::parse('2027-03-15 10:00'));
         app()->setLocale('en');
         app(Defaults::class)->install('en');
+        MembershipType::query()->whereIn('key', ['associate', 'honorary'])->delete(); // Of the standard content; these tests make their own
         Mail::fake();
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->member = MembershipType::query()->create(['name' => 'Member', 'pays_fee' => true, 'fee_cents' => 4000]);
         $this->honorary = MembershipType::query()->create(['name' => 'Honorary member', 'pays_fee' => false]);
-        $this->forEvent = MembershipType::query()->create(['name' => 'Guest (event)', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 500]);
+        $this->forEvent = MembershipType::query()->create(['name' => 'Guest (event)', 'pays_fee' => true, 'fee_cents' => 500]);
     }
 
     private function person(string $first): Person
     {
-        return Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1990-01-01', 'locale' => 'en']);
+        return Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1990-01-01']);
     }
 
     private function admin(): Person
@@ -71,7 +71,7 @@ class MembershipsOnePerPersonTest extends TestCase
         $person = Person::factory()->create(['first_name' => 'Office', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($person->id, 'office@example.org');
-        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        $this->actingAs($user);
 
         return $user;
     }
@@ -104,7 +104,7 @@ class MembershipsOnePerPersonTest extends TestCase
     private function event(string $starts, string $ends): Event
     {
         $event = Event::query()->create(['title' => 'Camp '.$starts, 'starts_at' => $starts.' 10:00', 'ends_at' => $ends.' 16:00', 'status' => 'open']);
-        $event->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'capacity' => 10, 'event_membership_type_id' => $this->forEvent->id]);
+        $event->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'capacity' => 10, 'event_membership_type_id' => $this->forEvent->id, 'event_membership_fee_cents' => 500]);
 
         return $event;
     }
@@ -188,7 +188,7 @@ class MembershipsOnePerPersonTest extends TestCase
 
         // Two events at the same time, with different types for their duration: one membership (the fee is still charged).
         $this->travelTo(Carbon::parse('2027-03-15 10:00'));
-        $other = MembershipType::query()->create(['name' => 'Course guest (event)', 'validity' => 'event']);
+        $other = MembershipType::query()->create(['name' => 'Course guest (event)']);
         $course = Event::query()->create(['title' => 'Course', 'starts_at' => '2027-07-12 10:00', 'ends_at' => '2027-07-14 16:00', 'status' => 'open']);
         $course->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'capacity' => 10, 'event_membership_type_id' => $other->id]);
         $cleo = $this->person('Cleo');
@@ -196,8 +196,10 @@ class MembershipsOnePerPersonTest extends TestCase
         $this->assertNull(EventMemberships::of($this->register($course, $cleo)));
         $this->assertSame(1, $cleo->memberships()->count());
 
-        // By hand never (as before).
-        $this->assertSame(__('event_memberships.by_registration_only'), $this->refused(fn () => Memberships::add($cleo, $this->forEvent, '2027-08-01')));
+        // The same type for good, by hand: a lasting membership beside the one for the duration that has ended by then.
+        $lasting = Memberships::add($cleo, $this->forEvent, '2027-08-01');
+        $this->assertFalse($lasting->isForEvent());
+        $this->assertSame([], MembershipOverlaps::personIds());
     }
 
     public function test_an_event_moved_into_a_membership_drops_its_membership_for_the_duration(): void
@@ -301,13 +303,13 @@ class MembershipsOnePerPersonTest extends TestCase
         $this->assertSame(1, Person::query()->where('first_name', 'Ben')->sole()->memberships()->count());
     }
 
-    public function test_overlaps_from_before_are_reported_on_the_system_status_page_and_never_changed(): void
+    public function test_overlaps_are_reported_on_the_system_status_page_and_never_changed(): void
     {
         $this->admin();
         $ann = $this->person('Ann');
         $ben = $this->person('Ben');
         $cleo = $this->person('Cleo');
-        // As older versions allowed: Member and Honorary member at the same time (Ann), touching on one day (Ben).
+        // Written past the check of Memberships: Member and Honorary member at the same time (Ann), touching on one day (Ben).
         $a1 = $ann->memberships()->create(['membership_type_id' => $this->member->id, 'starts_on' => '2020-01-01', 'joining_fee_cents' => 0]);
         $ann->memberships()->create(['membership_type_id' => $this->honorary->id, 'starts_on' => '2024-01-01', 'joining_fee_cents' => 0]);
         $ben->memberships()->create(['membership_type_id' => $this->member->id, 'starts_on' => '2020-01-01', 'ends_on' => '2024-01-01', 'joining_fee_cents' => 0]);
@@ -317,16 +319,10 @@ class MembershipsOnePerPersonTest extends TestCase
         $cleo->memberships()->create(['membership_type_id' => $this->honorary->id, 'starts_on' => '2024-01-01', 'joining_fee_cents' => 0]);
         $this->assertSame([$ann->id, $ben->id], MembershipOverlaps::personIds());
 
-        // The upgrade notes what it found and changes nothing.
-        $migration = require database_path('migrations/2028_01_02_000100_report_overlapping_memberships.php');
-        $migration->up();
-        $migration->up(); // a second run changes nothing
-        $this->assertEquals(['people' => 2, 'at' => '2027-03-15'], json_decode((string) DB::table('system_meta')->where('key', 'membership_overlaps_at_upgrade')->value('value'), true));
-        $this->assertSame(['2020-01-01', null], $this->days($a1));
-
         $this->get('/admin/system')->assertOk()->assertSee(__('memberships.overlaps.label'))->assertSeeHtml('2 people have memberships at the same time')
-            ->assertSee('The update on '.$this->day('2027-03-15').' found 2.')->assertSee('Ann Example')->assertSee('Ben Example')->assertDontSee('Cleo Example')->assertSee('Honorary member '.$this->day('2024-01-01').' – open')->assertSeeHtml('/admin/people/'.$ann->getRouteKey());
+            ->assertSee('Ann Example')->assertSee('Ben Example')->assertDontSee('Cleo Example')->assertSee('Honorary member '.$this->day('2024-01-01').' – open')->assertSeeHtml('/admin/people/'.$ann->getRouteKey());
         $this->assertTrue(SystemNotification::query()->where('key', MembershipOverlaps::NOTIFICATION)->whereNull('resolved_at')->exists());
+        $this->assertSame(['2020-01-01', null], $this->days($a1), 'nothing is changed by itself');
 
         // Corrected by hand: the list and the notification go away.
         Memberships::change($a1, '2020-01-01', '2023-12-31');

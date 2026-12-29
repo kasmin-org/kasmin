@@ -2,21 +2,31 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\DocumentTemplates\DocumentTemplateResource;
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
+use App\Filament\Support\Switches\InstantSwitch;
+use App\Models\DocumentTemplate;
 use App\Models\Person;
+use App\Support\Accounting\Chart;
 use App\Support\Auth\Permissions;
+use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\Iban;
+use App\Support\Finance\Invoices;
+use App\Support\Mail\Letters;
 use App\Support\Settings;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Settings of the invoices (part of S01): bank account for invoices and the EPC QR code, numbering, due dates, reminders and fees.
+ * Settings of the invoices: at the top the switches that take effect at once (numbers per year – a switch with
+ * the number format as its value – and the paid invoice attached to the confirmation); below them bank account for invoices
+ * and the EPC QR code, numbering, due dates, reminders and fees, and which template prints what.
  */
 class InvoiceSettingsPage extends SettingsPage
 {
@@ -46,12 +56,8 @@ class InvoiceSettingsPage extends SettingsPage
     protected static function keys(): array
     {
         return ['organisation_iban', 'organisation_bic', 'organisation_bank', 'invoice_number_format', 'invoice_next_number', 'invoice_due_days',
-            'invoice_reminder_days_before', 'invoice_overdue_days', 'invoice_overdue_fees'];
-    }
-
-    protected static function switches(): array
-    {
-        return ['invoice_number_per_year', 'invoice_attach_paid'];
+            'invoice_reminder_days_before', 'invoice_overdue_days',
+            ...array_map(DocumentTemplates::setting(...), array_keys(DocumentTemplates::PURPOSES))];
     }
 
     protected static function section(): string
@@ -59,11 +65,27 @@ class InvoiceSettingsPage extends SettingsPage
         return 'invoices';
     }
 
+    protected function instantSwitches(): array
+    {
+        return [
+            'invoice_attach_paid' => InstantSwitch::make('invoice_attach_paid', fn () => Settings::bool('invoice_attach_paid'), fn (bool $on) => Settings::setSwitch('invoice_attach_paid', $on, 'invoices')),
+        ];
+    }
+
+    /** Whether a number format has {number}; with {year} in it the numbers start anew every year. */
+    public static function validFormat(string $format): bool
+    {
+        return Invoices::validNumberFormat($format);
+    }
+
     protected function sections(): array
     {
         $hint = fn (string $key) => self::hint($key);
 
         return [
+            $this->switchesSection([
+                Toggle::make('invoice_attach_paid')->label(__('admin.settings.attach_paid')),
+            ]),
             Section::make(__('admin.settings.bank'))->columns(3)->schema([
                 TextInput::make('organisation_iban')->label('IBAN')->maxLength(42)
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
@@ -76,25 +98,65 @@ class InvoiceSettingsPage extends SettingsPage
             ]),
             Section::make(__('admin.settings.invoices'))->columns(3)->schema([
                 TextInput::make('invoice_number_format')->label(__('admin.settings.number_format'))->required()
-                    ->rule(fn (Get $get) => function (string $attribute, mixed $value, \Closure $fail) use ($get) {
-                        if (! str_contains((string) $value, '{number}') || ($get('invoice_number_per_year') && ! str_contains((string) $value, '{year}'))) {
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                        if (! self::validFormat((string) $value)) {
                             $fail(__('admin.settings.number_format_invalid'));
                         }
                     })->hintIcon(...$hint('number_format')),
                 TextInput::make('invoice_next_number')->label(__('admin.settings.next_number'))->numeric()->minValue(1)->required()->hintIcon(...$hint('next_number')),
-                Toggle::make('invoice_number_per_year')->label(__('admin.settings.number_per_year'))->inline(false)->hintIcon(...$hint('number_per_year')),
                 TextInput::make('invoice_due_days')->label(__('admin.settings.due_days'))->numeric()->minValue(0)->required(),
                 TextInput::make('invoice_reminder_days_before')->label(__('admin.settings.reminder_before'))->numeric()->minValue(0)->hintIcon(...$hint('reminder_before')),
                 TextInput::make('invoice_overdue_days')->label(__('admin.settings.overdue_days'))->regex('/^\s*\d+(\s*,\s*\d+)*\s*$/')->hintIcon(...$hint('overdue_days')),
-                TextInput::make('invoice_overdue_fees')->label(__('admin.settings.overdue_fees'))->regex('/^\s*\d+([.,]\d{1,2})?(\s*;\s*\d+([.,]\d{1,2})?)*\s*$/')->placeholder('0')->hintIcon(...$hint('overdue_fees')),
-                Toggle::make('invoice_attach_paid')->label(__('admin.settings.attach_paid'))->inline(false),
             ]),
+            // Which template prints what; an empty field uses the template of the invoices.
+            Section::make(Letters::text('documents.settings.section'))->id('templates')->description(Letters::text('documents.settings.description'))->columns(['md' => 2])
+                ->headerActions([Action::make('edit_templates')->label(__('documents.settings.edit_link'))->link()->url(fn () => DocumentTemplateResource::getUrl())])
+                ->schema(array_map(fn (string $purpose) => Select::make(DocumentTemplates::setting($purpose))->label(__('documents.purposes.'.$purpose))
+                    ->options(fn () => DocumentTemplate::query()->where('kind', DocumentTemplates::PURPOSES[$purpose])->orderBy('name')->pluck('name', 'id')->all())
+                    ->required(in_array($purpose, ['invoice', 'letter'], true))->placeholder(__('documents.settings.same_as_invoices'))
+                    ->helperText(__('documents.settings.hints.'.$purpose))
+                    ->visible(fn (): bool => in_array(DocumentTemplates::PURPOSES[$purpose], DocumentTemplates::kinds(), true)
+                        // With one invoice template every purpose prints with it: only invoices and letters are asked.
+                        && (in_array($purpose, ['invoice', 'letter'], true) || $this->severalInvoiceTemplates())), array_keys(DocumentTemplates::PURPOSES))),
         ];
+    }
+
+    /** Whether there is more than one invoice template; only then can membership fees, events, reminders and credit notes print with another one. */
+    private function severalInvoiceTemplates(): bool
+    {
+        return once(fn (): bool => DocumentTemplate::query()->where('kind', 'invoice')->count() > 1);
+    }
+
+    /**
+     * With {year} in the format the field "Next number" is the next number of the current year, which counts on its own.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function filling(array &$data): void
+    {
+        if (Invoices::perYear()) {
+            $data['invoice_next_number'] = (string) Invoices::nextNumber();
+        }
+    }
+
+    /** @param  array<string, mixed>  $data */
+    protected function persist(array $data): void
+    {
+        $format = $data['invoice_number_format'] ?? Settings::get('invoice_number_format');
+        if (array_key_exists('invoice_next_number', $data) && is_string($format) && str_contains($format, '{year}')) {
+            // Only a number changed on this page: an invoice issued meanwhile has moved the range on, saving another field keeps it.
+            $loaded = $this->savedData['invoice_next_number'] ?? null;
+            if (Chart::int($data['invoice_next_number']) !== Chart::int($loaded)) {
+                Invoices::setNextNumber(Chart::int($data['invoice_next_number']), $format);
+            }
+            unset($data['invoice_next_number']); // the range over the years stays as it is
+        }
+        parent::persist($data);
     }
 
     protected function storing(string $key, mixed $value): mixed
     {
-        return in_array($key, ['organisation_iban', 'organisation_bic'], true) ? strtoupper(str_replace(' ', '', (string) $value)) : $value;
+        return in_array($key, ['organisation_iban', 'organisation_bic'], true) ? strtoupper(str_replace(' ', '', is_string($value) ? $value : '')) : $value;
     }
 
     public static function validIban(string $iban): bool

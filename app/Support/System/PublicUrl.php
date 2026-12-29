@@ -9,9 +9,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 
 /**
- * The public address of the installation (setting public_url, feedback round 02e, item 5): the address in every link of a
+ * The public address of the installation (setting public_url): the address in every link of a
  * mail (login, portal, approvals, unsubscribing) and of the cron job. It is required – the installation stores the address
- * it was opened with, confirmed by the person who installs – and it wins over APP_URL (DK02: the database wins over the
+ * it was opened with, confirmed by the person who installs – and it wins over APP_URL (the database wins over the
  * environment). An installation from before without it gets a proposal (the address an administrator used last, else
  * APP_URL), a red line in the system status and one notification until an administrator confirms it in the global settings.
  */
@@ -29,7 +29,7 @@ final class PublicUrl
     private const string NOT_ROOT = '#/(public|index\.php|install|admin|login|portal|kasmin-setup\.php|system|api)(/.*)?$#i';
 
     /**
-     * The stored public address, or null while none is set. An address stored before 02e that the rules of today refuse (e.g.
+     * The stored public address, or null while none is set. An address stored earlier that the rules of today refuse (e.g.
      * http://) is still used – the system status shows it red until it is corrected.
      */
     public static function get(): ?string
@@ -44,7 +44,7 @@ final class PublicUrl
         return self::get() === null;
     }
 
-    /** Without spaces and the slash at the end: https://camp.example.org/ → https://camp.example.org. */
+    /** Without spaces and the slash at the end: https://club.example.org/ → https://club.example.org. */
     public static function normalize(string $url): string
     {
         return rtrim(trim($url), '/');
@@ -99,19 +99,6 @@ final class PublicUrl
     public static function forLinks(): ?string
     {
         return self::get() ?? self::proposal();
-    }
-
-    /**
-     * Makes the links of this request lead to the public address – for the web cron job, whose mails would otherwise get the
-     * address the cron service called (e.g. an internal one). Pages keep the address they were opened with.
-     */
-    public static function useForLinks(): void
-    {
-        $url = self::forLinks();
-        if ($url !== null) {
-            URL::useOrigin($url);
-            URL::forceScheme((string) parse_url($url, PHP_URL_SCHEME)); // the root alone keeps the scheme of the request
-        }
     }
 
     /** APP_URL of the environment (.env), also after the public address replaced it in the configuration (RuntimeSettings). */

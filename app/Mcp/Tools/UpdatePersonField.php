@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Mcp\ApiTool;
+use App\Support\Api\Fields\PersonFieldFields;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
@@ -20,7 +21,7 @@ class UpdatePersonField extends ApiTool
 
     public function handle(Request $request): Response
     {
-        return $this->callEndpoint($this->withRecord($this->argsWithClear($request, ['choices', 'help', 'reminder_days', 'number_format', 'section']), 'field'));
+        return $this->callEndpoint($this->withRecord($this->argsWithClear($request, ['help', 'number_format', 'section']), 'field'));
     }
 
     /** @return array<string, Type> */
@@ -28,25 +29,8 @@ class UpdatePersonField extends ApiTool
     {
         return [
             'field' => $schema->string()->description('id or exact name of the field, see list_person_fields')->required(),
-            'name' => $schema->string()->description('name, unique among the custom fields'),
-            'type' => $schema->string()->enum(['text', 'number', 'date', 'choice', 'choices', 'auto_number'])->description('text, number, date, choice (one), choices (several) or auto_number (member number); cannot change while people have a value'),
-            'choices' => $schema->array()->items($schema->string())->description('the options of choice and choices, in their order; an option people have chosen cannot be removed'),
-            'help' => $schema->string()->description('help text shown below the field'),
-            'required' => $schema->boolean()->description('cannot be left empty on the person page and via the API'),
-            'unique' => $schema->boolean()->description('text and number: no two people have the same value'),
-            'active' => $schema->boolean()->description('switched off, the field is hidden everywhere and its values are kept'),
-            'sort' => $schema->integer()->description('order (lower first)'),
-            'view_area' => $schema->string()->description('area of the permissions that sees the field: people (default), safety, finance, events …'),
-            'edit_area' => $schema->string()->description('area of the permissions that edits the field'),
-            'reminder_days' => $schema->integer()->description('date fields: a notification this many days before the date expires'),
-            'number_format' => $schema->string()->description('auto_number: e.g. M-{number:4} or {year}-{number}'),
-            'next_number' => $schema->integer()->description('auto_number: the number the next person gets'),
-            'auto_assign' => $schema->string()->enum(['new', 'year_membership', 'any_membership', 'manual'])->description('auto_number: to every new person, with the first yearly membership (default), with the first membership of any kind (also one for the duration of an event), or only by hand'),
-            'portal' => $schema->string()->enum(['hidden', 'visible', 'editable'])->description('in the portal: hidden (default), visible to the person and its legal guardians, or editable by them (never for auto_number)'),
-            'applies_to' => $schema->string()->enum(['all', 'groups'])->description('for whom the field is: all people (default) or only the members of the groups in "groups" (hidden and not required for everybody else)'),
-            'groups' => $schema->array()->items($schema->string())->description('with applies_to groups: ids or exact names of the groups, at least one (see list_groups)'),
-            'section' => $schema->string()->description('the section (heading) the field is shown under: id or exact name, see list_person_field_sections'),
-            'clear' => $schema->array()->items($schema->string())->description('names of settings to empty: help, reminder_days, number_format, section (then shown under "More details")'),
+        ] + PersonFieldFields::mcp($schema, create: false) + [
+            'clear' => $schema->array()->items($schema->string())->description('names of settings to empty: help, number_format, section (then shown under "More details")'),
         ];
     }
 }

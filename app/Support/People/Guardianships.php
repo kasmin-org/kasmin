@@ -6,14 +6,13 @@ use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\LocalTime;
-use App\Support\Settings;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Links child ↔ legal guardian (P38, 0.44), the same rules for the admin interface, the portal, the import, REST and MCP:
- * - every child has **exactly one** legal guardian in Kasmin: it registers, pays, changes the data and the safety sheet and
+ * Links child ↔ legal guardian (0.44), the same rules for the admin interface, the portal, the import, REST and MCP:
+ * - every child has **exactly one** legal guardian in Kasmin: it registers, pays, changes the data and the health form and
  *   sees the child in the portal; the other legal guardian is an emergency contact of the child, without access;
  * - only the administration changes the legal guardian of a child (change()): the child and its future invoices go to the
  *   new person, issued invoices stay; the old guardianship ends yesterday, the new one starts today (audit log);
@@ -55,7 +54,7 @@ class Guardianships
     }
 
     /**
-     * The administration changes the legal guardian of a child (P38): the guardianship of the old one ends yesterday, the
+     * The administration changes the legal guardian of a child: the guardianship of the old one ends yesterday, the
      * new one runs from today. Invoices issued so far stay with the old legal guardian; the next ones go to the new one.
      * Returns false if $guardian is the legal guardian already. A child without a legal guardian simply gets one.
      */
@@ -122,7 +121,7 @@ class Guardianships
 
     /**
      * The rules of every link, before the lock: not itself, not too old, never over somebody with an administrative role, and
-     * nobody but an administrator makes itself the legal guardian of a child (it would see the safety sheet in the portal) –
+     * nobody but an administrator makes itself the legal guardian of a child (it would see the health form in the portal) –
      * in the admin interface, the import, REST and MCP alike. The portal is the exception: there a person adds its own new
      * child (source "portal").
      */
@@ -132,7 +131,7 @@ class Guardianships
         if ($guardian->is($child)) {
             throw new RuntimeException((string) __('people.guardianship.self'));
         }
-        if ($child->birth_date !== null && ($child->ageAt() ?? 0) >= Settings::int('guardian_until_age')) {
+        if ($child->birth_date !== null && ($child->ageAt() ?? 0) >= Children::ADULT_AGE) {
             throw new RuntimeException((string) __('people.guardianship.too_old'));
         }
         // A legal guardian sees and changes the data of the child in the portal: never over somebody with an administrative
@@ -156,6 +155,7 @@ class Guardianships
         DB::table('guardianships')->where($pair)->exists()
             ? DB::table('guardianships')->where($pair)->update(['starts_on' => $startsOn, 'ends_on' => null, 'updated_at' => now()])
             : DB::table('guardianships')->insert($pair + ['starts_on' => $startsOn, 'created_at' => now(), 'updated_at' => now()]);
+        app(RuleGroupRefresh::class)->mark([$child->id, $guardian->id]); // the rule "newsletter only" reads the family
     }
 
     private static function endRunning(int $childId): void

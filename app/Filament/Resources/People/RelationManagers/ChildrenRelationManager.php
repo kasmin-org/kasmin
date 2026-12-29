@@ -2,22 +2,23 @@
 
 namespace App\Filament\Resources\People\RelationManagers;
 
+use App\Filament\Support\PersonPicker;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\People\Children;
 use App\Support\People\Guardianships;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use RuntimeException;
 
 /**
- * Children of a legal guardian (P38): link an existing person without a legal guardian as child, end a guardianship. A child
- * that has another legal guardian is changed on the page of the child. Hidden without children and legal guardians (V6).
+ * Children of a legal guardian: link an existing person without a legal guardian as child, end a guardianship. A child
+ * that has another legal guardian is changed on the page of the child. Hidden without children and legal guardians.
  */
 class ChildrenRelationManager extends RelationManager
 {
@@ -56,11 +57,9 @@ class ChildrenRelationManager extends RelationManager
             Action::make('add_child')->label(__('people.guardianship.add_child'))->icon('heroicon-o-user-plus')
                 ->visible(fn () => Permissions::current('people', 'edit'))
                 ->schema([
-                    Select::make('child')->label(__('admin.person.children'))->required()->searchable()
-                        ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->whereKeyNot($this->guardian()->id)
-                            ->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()
-                            ->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName().($p->birth_date ? ' ('.$p->birth_date->isoFormat('L').')' : '')])->all())
-                        ->getOptionLabelUsing(fn ($value) => Person::query()->find((int) $value)?->fullName()),
+                    PersonPicker::make('child')->label(__('admin.person.children'))->required()
+                        ->modifyPeopleQueryUsing(fn (Builder $query) => $query->whereKeyNot($this->guardian()->id))
+                        ->detailUsing(fn (Person $p) => $p->birth_date ? '('.$p->birth_date->isoFormat('L').')' : null),
                 ])
                 ->action(function (array $data) {
                     $child = Person::query()->findOrFail((int) $data['child']);

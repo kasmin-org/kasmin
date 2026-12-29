@@ -5,14 +5,11 @@ namespace App\Filament\Resources\Funds;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\Funds\Pages\ManageFunds;
 use App\Filament\Support\AreaAccess;
-use App\Filament\Support\Areas;
 use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
-use App\Models\Account;
 use App\Models\Fund;
 use App\Models\JournalLine;
-use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
@@ -33,7 +30,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Funds (Fonds, also called reserves or "Rücklagen"; pots of the equity, E1e.1, E1g): they collect the results of
+ * Funds (Fonds, also called reserves or "Rücklagen"; pots of the equity): they collect the results of
  * their cost centres over the years and money moved between them by a decision of the board.
  */
 class FundResource extends Resource
@@ -48,11 +45,6 @@ class FundResource extends Resource
     public static function area(): string
     {
         return 'finance';
-    }
-
-    public static function shouldRegisterNavigation(): bool
-    {
-        return Accounting::funds() && Areas::current() === 'finance';
     }
 
     public static function getModelLabel(): string
@@ -77,8 +69,6 @@ class FundResource extends Resource
     {
         return $schema->components([
             TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(120)->unique(ignoreRecord: true),
-            Select::make('account_id')->searchable()->label(__('accounting.funds.account'))->helperText(__('accounting.funds.account_hint'))
-                ->options(fn () => Account::query()->whereNotNull('money')->orderBy('sort')->pluck('name', 'id')->all())->placeholder('–'),
             Textarea::make('note')->label(__('accounting.funds.note'))->rows(2),
             TextInput::make('sort')->label(__('accounting.sort'))->numeric()->default(0),
         ]);
@@ -91,8 +81,6 @@ class FundResource extends Resource
         return $table->defaultSort('sort')->columns([
             TextColumn::make('name')->label(__('admin.form.name'))->description(fn (Fund $record) => $record->is_default ? __('accounting.funds.default') : null),
             TextColumn::make('balance')->label(__('accounting.balance_today'))->alignEnd()->state(fn (Fund $record) => Money::format($balances->fund($record, LocalTime::today()))),
-            TextColumn::make('account.name')->label(__('accounting.funds.account'))->placeholder('–')
-                ->description(fn (Fund $record) => self::difference($record)),
         ])->recordActions([
             EditAction::make(),
             Action::make('transfer')->label(__('accounting.funds.transfer'))->icon('heroicon-o-arrows-right-left')->color('gray')->visible(fn () => self::canCreate())
@@ -108,20 +96,6 @@ class FundResource extends Resource
                 ))),
             DeleteAction::make(),
         ]);
-    }
-
-    /** Fund(s) on a bank or cash account compared with what is on it (E1e.1, E1g). */
-    public static function difference(Fund $fund): ?string
-    {
-        $account = $fund->account;
-        if ($account === null) {
-            return null;
-        }
-        $balances = app(Balances::class);
-        $funds = (int) Fund::query()->where('account_id', $account->id)->get()->sum(fn (Fund $f) => $balances->fund($f, LocalTime::today()));
-        $difference = $balances->account($account, LocalTime::today()) - $funds;
-
-        return $difference === 0 ? __('accounting.funds.matches') : __('accounting.funds.difference', ['amount' => Money::format($difference)]);
     }
 
     public static function getPages(): array

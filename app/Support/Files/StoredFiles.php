@@ -6,7 +6,7 @@ use Illuminate\Filesystem\LocalFilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Paths of stored files (security review of the uploads, 12/2026).
+ * Paths of stored files.
  *
  * A stored path in a form comes from the browser (the state of an upload field can be changed), and the private disk also
  * holds the backups, the receipts and the files of other records. So every upload field accepts only a new upload or a file

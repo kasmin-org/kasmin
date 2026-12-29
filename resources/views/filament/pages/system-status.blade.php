@@ -2,6 +2,29 @@
     $badge = fn ($s) => match ($s) { 'ok' => 'background:#dcf1dd;color:#14501c', 'warning' => 'background:#fdf0d5;color:#7a4b00', 'error' => 'background:#fde2e2;color:#8a1c1c', default => 'background:#e8eef6;color:#1f3b63' };
 @endphp
 <x-filament-panels::page>
+    {{-- Every open notification, with its button and "Dismiss" / "Show again" for the person itself. --}}
+    <x-filament::section :heading="__('system.notifications.title')" :description="__('system.notifications.intro')" id="system-notifications">
+        <div class="divide-y divide-gray-200 dark:divide-white/10" data-status-notifications>
+            @forelse ($notifications as $n)
+                @php $isHidden = in_array($n->id, $dismissed, true); @endphp
+                <div wire:key="status-sn-{{ $n->id }}" class="flex flex-wrap items-start justify-between gap-3 py-3" data-status-notification="{{ $n->key }}">
+                    <div class="min-w-0">
+                        <p class="font-medium">{{ $n->text('title') }}@if ($isHidden) <span class="text-sm font-normal text-gray-600 dark:text-gray-300">({{ __('system.notifications.is_hidden') }})</span>@endif</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-300" style="white-space:pre-line">{{ $n->text('message') }}</p>
+                        <div class="text-sm">@include('livewire.system-notification-links', ['notification' => $n])</div>
+                    </div>
+                    @if ($isHidden)
+                        <x-filament::button size="sm" color="gray" wire:click="restoreNotification({{ $n->id }})" wire:loading.attr="disabled" data-status-restore>{{ __('system.notifications.restore') }}</x-filament::button>
+                    @else
+                        <x-filament::button size="sm" color="gray" wire:click="dismissNotification({{ $n->id }})" wire:loading.attr="disabled" data-status-dismiss>{{ __('system.notifications.dismiss') }}</x-filament::button>
+                    @endif
+                </div>
+            @empty
+                <p class="text-sm">{{ __('system.notifications.none') }}</p>
+            @endforelse
+        </div>
+    </x-filament::section>
+
     <x-filament::section :heading="__('system.status.checks')">
         <div class="divide-y divide-gray-200 dark:divide-white/10">
             @foreach ($checks as $check)
@@ -14,7 +37,14 @@
                         @if (! empty($check['forward']))
                             <details class="mt-1 text-sm" open data-hoster-text>
                                 <summary class="cursor-pointer underline">{{ __('system.cron_budget.forward_show') }}</summary>
-                                <textarea readonly rows="6" aria-label="{{ __('system.cron_budget.forward_show') }}" onclick="this.select()" style="display:block;width:100%;margin-top:.4rem;border:1px solid rgba(128,128,128,.45);border-radius:.5rem;padding:.5rem .75rem;background:transparent">{{ $check['forward'] }}</textarea>
+                                <textarea readonly rows="6" aria-label="{{ __('system.cron_budget.forward_show') }}" onclick="this.select()" class="kasmin-input" style="display:block;width:100%;margin-top:.4rem">{{ $check['forward'] }}</textarea>
+                            </details>
+                        @endif
+                        @if ($check['key'] === 'cron' && \App\Support\System\CronCommands::needed())
+                            {{-- The ready commands of this installation with a copy button. --}}
+                            <details class="mt-1" id="cron" @if ($check['status'] !== 'ok') open @endif data-cron-check>
+                                <summary class="cursor-pointer text-sm underline">{{ __('system.cron_commands.title') }}</summary>
+                                <div class="mt-2"><x-cron-commands :create="true" /></div>
                             </details>
                         @endif
                         @if (! empty($check['convert']))
@@ -24,7 +54,7 @@
                             </form>
                         @endif
                         @if (! empty($check['overlaps']))
-                            {{-- 02b: people with memberships at the same time, to be corrected by hand. --}}
+                            {{-- People with memberships at the same time, to be corrected by hand. --}}
                             <details class="mt-1 text-sm" open data-membership-overlaps>
                                 <summary class="cursor-pointer underline">{{ __('memberships.overlaps.show') }}</summary>
                                 <ul class="mt-2 space-y-2">
@@ -63,7 +93,7 @@
         </div>
     </x-filament::section>
 
-    {{-- 0.48: the shared time budget of a call of the cron job and its measurement (review 0.45 / 13B). --}}
+    {{-- 0.48: the shared time budget of a call of the cron job and its measurement. --}}
     <x-filament::section :heading="__('system.cron_budget.title')" id="cron-budget">
         @php $mins = intdiv($cronBudget['interval'] ?? \App\Support\System\CronBudget::DEFAULT_INTERVAL, 60); @endphp
         <div class="space-y-2 text-sm" data-cron-budget>
@@ -104,7 +134,7 @@
 
     <x-filament::section :heading="__('system.dns.title')" :description="__('system.dns.intro')">
         @forelse ($dns as $row)
-            <h3 class="mt-2 font-semibold">{{ $row['domain'] }} <span class="text-sm font-normal text-gray-500">({{ $row['account'] }}{{ ', '.__('admin.mail.delivery_'.($row['delivery'] === 'smtp' ? 'provider' : $row['delivery'])) }})</span></h3>
+            <h3 class="mt-2 font-semibold">{{ $row['domain'] }} <span class="text-sm font-normal text-gray-500">({{ $row['account'] }}{{ ', '.__('admin.mail.delivery_'.($row['direct'] ? 'direct' : 'provider')) }})</span></h3>
             @foreach ($row['checks'] as $c)
                 <div class="flex flex-wrap items-start justify-between gap-2 border-b border-gray-100 py-2 dark:border-white/10">
                     <div class="min-w-0">
@@ -135,7 +165,7 @@
                     <p class="mt-2 text-gray-500" data-disclaimer-accepted>{{ __('system.disclaimer.accepted', ['date' => $disclaimer['at']->isoFormat('LL'), 'name' => $disclaimer['name'], 'via' => __('system.disclaimer.via.'.$disclaimer['via'])]) }}</p>
                 @else
                     <form method="post" action="{{ route('admin.system.disclaimer') }}" class="mt-3 space-y-2" data-disclaimer-form>@csrf
-                        <p class="font-medium" style="color:#7a4b00">{{ __('system.disclaimer.not_accepted') }}</p>
+                        <p class="font-medium" style="color:var(--kasmin-warn)">{{ __('system.disclaimer.not_accepted') }}</p>
                         <label class="flex items-start gap-2"><input type="checkbox" name="disclaimer" value="1" required class="mt-1"> <span>{{ __('system.disclaimer.accept') }}</span></label>
                         <x-filament::button type="submit" size="sm">{{ __('system.disclaimer.confirm') }}</x-filament::button>
                     </form>

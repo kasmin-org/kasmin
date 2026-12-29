@@ -80,7 +80,7 @@ class MailController extends ApiController
 
     /**
      * Subject and HTML of a template, checked against the placeholders of its group. The plain text part is always made from
-     * the HTML; a "text" that is sent is ignored.
+     * the HTML; a "text" that is sent is refused (GoneFields).
      *
      * @return array{string, string}
      */

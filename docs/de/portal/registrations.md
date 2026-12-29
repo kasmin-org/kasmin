@@ -35,8 +35,7 @@ Anmeldung steht *Ein Platz ist frei geworden!*
 1. Tippen Sie auf **Platz annehmen**: Der Platz ist gebucht.
 2. Oder tippen Sie auf **Absagen**: Der Platz geht an die nächste Person.
 
-Ohne Antwort bis zum angezeigten Datum geht der Platz weiter. Reserviert Ihr Verein den Platz, nehmen Sie ihn durch Bezahlen der
-Rechnung an; dann gibt es nur **Absagen**.
+Ohne Antwort bis zum angezeigten Datum geht der Platz weiter.
 
 ### Antworten ändern
 

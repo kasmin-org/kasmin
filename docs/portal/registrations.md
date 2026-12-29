@@ -34,8 +34,7 @@ When somebody cancels, the place is **offered** to the next person on the waitli
 1. Tap **Accept the place**: The place is booked.
 2. Or tap **Decline**: The place goes to the next person.
 
-Without an answer by the date shown, the place goes on. If your club reserves the place, you accept it by paying the invoice;
-then there is only **Decline**.
+Without an answer by the date shown, the place goes on.
 
 ### Change answers
 

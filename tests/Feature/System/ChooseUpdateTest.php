@@ -121,6 +121,14 @@ class ChooseUpdateTest extends TestCase
         $this->assertSame('', Changelog::between('no changelog', '1.0.0', '2.0.0'));
     }
 
+    /** The lines of the file are wrapped: what goes on in the next line stays one bullet or paragraph. */
+    public function test_wrapped_lines_of_the_changelog_stay_together(): void
+    {
+        $markdown = "## [2.0.0] - 2027-04-01\n\n### New\n\n**People and\nmemberships:**\n\n- One bullet that **goes\n  on** in [the docs](docs/x.md).\n- Another one.\n\nThe end\nof it.\n";
+        $this->assertSame('<h3>New</h3><p><strong>People and memberships:</strong></p><ul><li>One bullet that <strong>goes on</strong> in the docs.</li><li>Another one.</li></ul><p>The end of it.</p>',
+            Changelog::of($markdown, '2.0.0'));
+    }
+
     public function test_an_administrator_chooses_the_version_and_reads_the_changes_before_updating(): void
     {
         $this->actingAs($this->admin());

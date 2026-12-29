@@ -2,6 +2,8 @@
 # lib.sh: shared by the scripts of the nightly dependency updates. Sourced, never run.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# Only session.sh may ask GitHub for a pass (id-token); the runner gives every step of the job the right to.
+[ "$(basename "$0")" = session.sh ] || unset ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_ID_TOKEN_REQUEST_TOKEN
 R=${GITHUB_REPOSITORY:-kasmin-org/kasmin}
 export BRANCHES=automation/dependencies # every branch of the automation begins with it
 # frame <minutes> <name of the step> "$@": the first line of every script. It runs the script itself as a second process and turns whatever ends

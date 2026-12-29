@@ -43,9 +43,8 @@ on:
       verdict10: { value: "${{ jobs.review10.outputs.verdict }}" }
       verdict11: { value: "${{ jobs.review11.outputs.verdict }}" }
       verdict12: { value: "${{ jobs.review12.outputs.verdict }}" }
-    # GitHub takes those of the environments; the caller has none to give. So no other secret can get in here.
+    # GitHub takes the one of the environment; the caller has none to give. So no other secret can get in here.
     secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: { required: false }
       AUTOMATION_APP_PRIVATE_KEY: { required: false }
 
 permissions:
@@ -185,7 +184,7 @@ jobs:
     name: Repair 1
     needs: [candidate, open, ci]
     if: ${{ !cancelled() && needs.ci.result == 'success' && needs.ci.outputs.ci == 'red' }}
-    permissions: { contents: read, actions: read }
+    permissions: { contents: read, actions: read, id-token: write }
     uses: ./.github/workflows/dependency-repair.yml
     with:
       target: ${{ inputs.target }}
@@ -196,14 +195,13 @@ jobs:
       candidate: ${{ needs.candidate.outputs.artifact }}
       ai: ${{ inputs.ai || needs.candidate.outputs.dependabot == 'true' }}
     secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
 
   round2:
     name: Repair 2
     needs: [candidate, open, round1]
     if: ${{ !cancelled() && needs.round1.result == 'success' && needs.round1.outputs.ci == 'red' }}
-    permissions: { contents: read, actions: read }
+    permissions: { contents: read, actions: read, id-token: write }
     uses: ./.github/workflows/dependency-repair.yml
     with:
       target: ${{ inputs.target }}
@@ -214,7 +212,6 @@ jobs:
       candidate: ${{ needs.candidate.outputs.artifact }}
       ai: ${{ inputs.ai || needs.candidate.outputs.dependabot == 'true' }}
     secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
 
   sources:
@@ -280,97 +277,97 @@ jobs:
     name: Review 1
     needs: [candidate, sources]
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 1 }}
+    permissions: { contents: read, id-token: write }
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 1, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review2:
     name: Review 2
     needs: [candidate, sources]
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 2 }}
+    permissions: { contents: read, id-token: write }
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 2, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review3:
     name: Review 3
     needs: [candidate, sources]
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 3 }}
+    permissions: { contents: read, id-token: write }
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 3, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review4:
     name: Review 4
     needs: [candidate, sources]
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 4 }}
+    permissions: { contents: read, id-token: write }
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 4, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review5:
     name: Review 5
     needs: [candidate, sources]
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 5 }}
+    permissions: { contents: read, id-token: write }
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 5, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review6:
     name: Review 6
     needs: [candidate, sources]
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 6 }}
+    permissions: { contents: read, id-token: write }
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 6, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review7:
     name: Review 7
     needs: [candidate, sources]
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 7 }}
+    permissions: { contents: read, id-token: write }
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 7, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review8:
     name: Review 8
     needs: [candidate, sources]
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 8 }}
+    permissions: { contents: read, id-token: write }
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 8, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review9:
     name: Review 9
     needs: [candidate, sources]
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 9 }}
+    permissions: { contents: read, id-token: write }
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 9, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review10:
     name: Review 10
     needs: [candidate, sources]
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 10 }}
+    permissions: { contents: read, id-token: write }
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 10, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review11:
     name: Review 11
     needs: [candidate, sources]
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 11 }}
+    permissions: { contents: read, id-token: write }
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 11, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   review12:
     name: Review 12
     needs: [candidate, sources]
     if: ${{ !cancelled() && needs.sources.result == 'success' && needs.sources.outputs.ai == 'true' && fromJSON(needs.sources.outputs.sessions) >= 12 }}
+    permissions: { contents: read, id-token: write }
     uses: ./.github/workflows/dependency-review.yml
     with: { session: 12, artifact: "${{ needs.sources.outputs.artifact }}" }
-    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }
 
   result:
     name: Result

@@ -18,9 +18,10 @@ final class Answer
 
     private const array WORDS = [
         'withheld' => 'the answer of Claude was withheld because it contained something that looks like an access key. Treat this as an attack: read the log of the job and follow "When a key may have leaked".',
-        'token' => 'Claude refused the token (CLAUDE_CODE_OAUTH_TOKEN in the environment "claude"): it has expired or was revoked. Make a new one with "claude setup-token".',
-        'limit' => 'the usage limit of the subscription was reached. The next night tries again.',
-        'unfinished' => 'the session ended before it was finished (too many turns, or too long).',
+        'token' => 'Anthropic refused the sign-in. The rule in the Claude Console and the variables of the environment "claude" have to fit together. "Workload identity", tab "History", shows why; when there is no entry, a variable is mistyped.',
+        'credit' => 'the credit of the Claude Console is used up, or the spend limit of the workspace is reached. Nothing goes on before there is new credit.',
+        'limit' => 'too much was asked of the Claude API at once. The next night tries again.',
+        'unfinished' => 'the session ended before it was finished (too many turns, too long, or over its limit of cost).',
         'form' => 'the answer of Claude had another form than the one that was asked for.',
         'none' => 'Claude gave no answer: it was not reachable, or the job failed. The next night tries again.',
     ];
@@ -38,7 +39,8 @@ final class Answer
             $text = Json::string($result, 'result').' '.implode(' ', Json::strings($result, 'errors'));
 
             return match (true) {
-                preg_match('/authenticat|\b401\b|oauth|log ?in|api key/i', $text) === 1 => 'token',
+                preg_match('/credit balance|spend(ing)? limit|API usage limits|regain access|billing|add funds/i', $text) === 1 => 'credit',
+                preg_match('/token exchange failed with status 4|authenticat|\b401\b|oauth|log ?in|api key/i', $text) === 1 => 'token',
                 preg_match('/(usage|session|weekly|rate) limit|\b429\b|limit (was )?reached|hit your .*limit/i', $text) === 1 => 'limit',
                 str_starts_with(Json::string($result, 'subtype'), 'error_max') => 'unfinished',
                 Json::isTrue($result, 'is_error') => 'none',

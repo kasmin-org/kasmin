@@ -6,6 +6,15 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- Docker: the PHP extension *sodium* was missing in the image. Without it the key backup as an encrypted file and the check of signatures did not work.
+
+### For developers
+
+- The nightly dependency updates sign in to the Claude API with short-lived tokens; no key of Claude is stored any more
+  ([Signing in to Claude](docs/development/dependency-automation.md#signing-in-to-claude)).
+
 ## [0.66.0] - 2026-12-29
 
 ### Important: version 0.66 needs a new installation

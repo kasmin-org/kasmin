@@ -27,9 +27,9 @@ class DependencyWorkflowTest extends TestCase
         foreach ($this->jobs() as $name => $job) {
             if (isset($job['uses'])) {
                 // Handed on by name, and empty there: GitHub takes the key from the environment of the job that uses it. No other secret can go along.
-                $this->assertIsArray($job['secrets'] ?? null, $name);
-                foreach ($job['secrets'] as $secret => $value) {
-                    $this->assertContains($secret, ['CLAUDE_CODE_OAUTH_TOKEN', 'AUTOMATION_APP_PRIVATE_KEY'], $name);
+                $this->assertIsArray($job['secrets'] ?? [], $name);
+                foreach ($job['secrets'] ?? [] as $secret => $value) {
+                    $this->assertSame('AUTOMATION_APP_PRIVATE_KEY', $secret, $name);
                     $this->assertSame("\${{ secrets.{$secret} }}", $value, $name);
                 }
 
@@ -37,9 +37,11 @@ class DependencyWorkflowTest extends TestCase
             }
             $text = Yaml::dump($job, 10);
             $environment = $job['environment'] ?? null;
-            $this->assertSame(str_contains($text, 'secrets.CLAUDE_CODE_OAUTH_TOKEN'), $environment === 'claude', $name);
+            // Claude has no stored key: only these two jobs may ask GitHub for a pass, and the rule in the Claude Console accepts only their environment.
+            $this->assertSame(str_contains($text, 'vars.ANTHROPIC_'), $environment === 'claude', $name);
+            $this->assertSame($environment === 'claude', (((array) ($job['permissions'] ?? []))['id-token'] ?? null) === 'write', $name);
             $this->assertSame(str_contains($text, 'secrets.AUTOMATION_APP_PRIVATE_KEY'), $environment === 'automation', $name);
-            $this->assertDoesNotMatchRegularExpression('/secrets\.(?!CLAUDE_CODE_OAUTH_TOKEN|AUTOMATION_APP_PRIVATE_KEY)/', $text, $name);
+            $this->assertDoesNotMatchRegularExpression('/secrets\.(?!AUTOMATION_APP_PRIVATE_KEY)/', $text, $name);
             // Neither beside a key nor anywhere in a run of main, whose cache and artifacts the release trusts.
             if (in_array(strstr($name, '/', true), self::TRUSTED, true)) {
                 $this->assertDoesNotMatchRegularExpression(self::RUNS_PACKAGES, $text, $name);
@@ -98,34 +100,37 @@ class DependencyWorkflowTest extends TestCase
             $this->assertStringNotContainsString('claude-code-action', $this->file($file), 'only session.sh starts Claude');
             foreach ((array) ($workflow['jobs'] ?? []) as $name => $job) {
                 $steps = $this->steps((array) $job);
-                foreach ($steps as $n => $step) {
+                foreach ($steps as $step) {
                     // Nothing somebody can write on GitHub is pasted into a script or a prompt.
                     $this->assertDoesNotMatchRegularExpression('/\$\{\{[^}]*github\.event\.(issue|comment|review|discussion|pull_request\.(title|body)|head_commit\.message)/', Yaml::dump($step, 6), "{$file}/{$name}");
                     if (! str_contains($this->text($step, 'run'), 'session.sh" run')) {
                         continue;
                     }
                     $sessions++;
-                    $this->assertSame(['CLAUDE_CODE_OAUTH_TOKEN' => '${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}'], $step['env'] ?? null, "{$file}/{$name}");
-                    $this->assertArrayNotHasKey('permissions', (array) $job, "{$file}/{$name}: no more than reading");
+                    $names = ['ANTHROPIC_FEDERATION_RULE_ID', 'ANTHROPIC_ORGANIZATION_ID', 'ANTHROPIC_SERVICE_ACCOUNT_ID', 'ANTHROPIC_WORKSPACE_ID'];
+                    $this->assertSame(array_combine($names, array_map(fn (string $v): string => "\${{ vars.{$v} }}", $names)), $step['env'] ?? null, "{$file}/{$name}");
+                    $this->assertSame(['contents' => 'read', 'id-token' => 'write'], ((array) $job)['permissions'] ?? null, "{$file}/{$name}: reading, and signing in to Claude");
                     $with = (array) ($steps[0]['with'] ?? []);
                     $this->assertStringStartsWith('step-security/harden-runner@', $this->text($steps[0], 'uses'), 'the network is closed before anything else happens');
+                    // With a policy, a registry or a key of its own it would take a pass of the job to its maker.
+                    $this->assertSame(['egress-policy', 'disable-telemetry', 'disable-sudo-and-containers', 'allowed-endpoints'], array_keys($with));
                     $this->assertSame(['block', true], [$with['egress-policy'] ?? null, $with['disable-sudo-and-containers'] ?? null]);
                     foreach ((array) preg_split('/\s+/', trim($this->text($with, 'allowed-endpoints'))) as $address) {
                         $this->assertMatchesRegularExpression('/^(api\.anthropic\.com|downloads\.claude\.ai|(api\.)?github\.com|results-receiver\.actions\.githubusercontent\.com|productionresultssa\d+\.blob\.core\.windows\.net):443$/', (string) $address);
                     }
-                    // Beside the session a key is only in the step that looks for it, and that one starts no git and nothing in the folder of Claude (M2).
-                    foreach ($steps as $other => $around) {
-                        if ($other !== $n && str_contains(Yaml::dump($around, 6), 'secrets.')) {
-                            $this->assertStringContainsString('answer.sh', $this->text($around, 'run'));
-                            $this->assertStringContainsString('${{ github.token }}', $this->text($around, 'env', 'KNOWN_SECRETS'));
-                        }
-                    }
+                    // Beside the session no step gets a key, only the one that looks for it, and that one starts no git and nothing in the folder of Claude (M2).
+                    $this->assertStringNotContainsString('secrets.', Yaml::dump($job, 10), "{$file}/{$name}");
+                    $looks = array_values(array_filter($steps, fn (array $s): bool => str_contains(Yaml::dump($s, 6), 'github.token')));
+                    $this->assertCount(1, $looks);
+                    $this->assertStringContainsString('answer.sh', $this->text($looks[0], 'run'));
+                    $this->assertSame('${{ github.token }}', $this->text($looks[0], 'env', 'KNOWN_SECRETS'));
                 }
             }
         }
         $this->assertSame(2, $sessions);
         foreach (array_keys($this->all()) as $file) {
-            $this->assertStringNotContainsString('NETWORK_IS_OPEN', $this->file($file), 'only the attack tests start Claude with an open network');
+            $this->assertDoesNotMatchRegularExpression('/NETWORK_IS_OPEN|PLAYED|ANTHROPIC_BASE_URL/', $this->file($file), 'only the attack tests start Claude with an open network');
+            $this->assertDoesNotMatchRegularExpression('/CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_(API_KEY|AUTH_TOKEN)|sk-ant-/', $this->file($file), 'no stored key of Claude');
         }
         // The jobs with Claude say why they failed, like all others.
         for ($i = 1; $i <= Review::SESSIONS; $i++) {
@@ -133,6 +138,10 @@ class DependencyWorkflowTest extends TestCase
         }
         // Images are signed as well: none of main or a release while something in it was read by nobody.
         $this->assertMatchesRegularExpression('/GITHUB_EVENT_NAME" != pull_request \] && \[ "\$GITHUB_REF" != refs\/heads\/develop \].*unread\.json.*exit 1/', $this->file('ci'));
+        // git in the folder Claude could change works with .git from before the session, and nothing around it may ask for a pass.
+        $repair = $this->file('dependency-repair');
+        $this->assertStringContainsString('exec env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL "$RUNNER_TEMP/automation/tests/ci/dependencies/finish-repair.sh"', $repair);
+        $this->assertSame(2, substr_count($repair, 'GIT_COPY: "${{ runner.temp }}/git"'));
         $scripts = dirname(__DIR__, 2).'/ci/dependencies';
         $this->assertDoesNotMatchRegularExpression('/^(?!#).*\bgit\b/m', (string) file_get_contents("{$scripts}/answer.sh"));
         $this->assertStringContainsString('"$RUNNER_TEMP/session" "$RUNNER_TEMP/empty"', $this->file('dependency-review'), 'the review starts in an empty folder');
@@ -143,6 +152,7 @@ class DependencyWorkflowTest extends TestCase
                 $this->assertContains($argument, $arguments, $kind);
             }
             // A short name means another model with every version of the CLI.
+            $this->assertCount(1, (array) preg_grep('/^--max-budget-usd \d$/', $arguments), "{$kind}: a session has a limit of cost");
             $this->assertCount(2, (array) preg_grep('/^--(model claude-[a-z]+-\d[\d-]*|effort (high|xhigh|max))$/', $arguments), $kind);
             $this->assertSame([], preg_grep('/^--(settings|mcp-config|allowed-?tools|dangerously|plugin|agents|chrome)/i', $arguments), $kind);
         }
@@ -341,7 +351,11 @@ class DependencyWorkflowTest extends TestCase
                 }
             }
         }
-        $this->assertSame(['dependency-updates/package actions', 'dependency-updates/report issues', 'develop-package/publish contents'], $write);
+        // A called workflow may do only what the job that calls it may: so "id-token" stands on the whole way to the two jobs with Claude.
+        $pass = array_values(array_filter($write, fn (string $w): bool => str_ends_with($w, ' id-token')));
+        $way = ['dependency-updates/main', 'dependency-updates/develop', 'dependency-cycle/round1', 'dependency-cycle/round2', ...array_map(fn (int $i): string => "dependency-cycle/review{$i}", range(1, Review::SESSIONS)), 'dependency-repair/claude', 'dependency-review/read'];
+        $this->assertSame(array_map(fn (string $w): string => "{$w} id-token", $way), $pass);
+        $this->assertSame(['dependency-updates/package actions', 'dependency-updates/report issues', 'develop-package/publish contents'], array_values(array_diff($write, $pass)));
         // "cancelled()" in a step of a job that runs in any case never becomes true (actions/runner), so a job of its own asks.
         $this->assertSame('${{ cancelled() }}', $this->text($jobs['dependency-updates/ended'], 'if'));
         $this->assertStringContainsString("CANCELLED: \${{ needs.ended.result == 'success' }}", $this->file('dependency-updates'));

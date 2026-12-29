@@ -60,14 +60,13 @@ jobs:
     name: main
     needs: gate
     if: ${{ !cancelled() && needs.gate.result == 'success' && needs.gate.outputs.run == 'true' && needs.gate.outputs.unpublished == '' }}
-    permissions: { contents: read, actions: read, pull-requests: read, issues: read }
+    permissions: { contents: read, actions: read, pull-requests: read, issues: read, id-token: write }
     uses: ./.github/workflows/dependency-cycle.yml
     with:
       target: main
       publish: ${{ needs.gate.outputs.publish == 'true' }}
       ai: false
     secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
 
   release:
@@ -135,14 +134,13 @@ jobs:
     name: develop
     needs: [gate, main, release]
     if: ${{ !cancelled() && needs.gate.result == 'success' && needs.gate.outputs.run == 'true' }}
-    permissions: { contents: read, actions: read, pull-requests: read, issues: read }
+    permissions: { contents: read, actions: read, pull-requests: read, issues: read, id-token: write }
     uses: ./.github/workflows/dependency-cycle.yml
     with:
       target: develop
       publish: ${{ needs.gate.outputs.publish == 'true' }}
       ai: ${{ needs.main.outputs.dependabot == 'true' && needs.release.result == 'success' }}
     secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
 
   merge:

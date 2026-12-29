@@ -6,1871 +6,257 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
-### BREAKING: version 0.66 needs a new installation
-
-**Version 0.66 cannot take over the database or a backup of version 0.65 or older.** Its database begins anew: nine files
-create it in seconds, instead of 154 that repeated the whole history of Kasmin. From 0.66 on, updates work as before.
-
-- **What you see:** the update of an installation up to 0.65.4 refuses this version before anything changes and names the reason
-  (*Kasmin 0.66 needs a new installation, see docs/installation/upgrading.md*). If the files are there already – replaced by hand, or a
-  newer Docker image – Kasmin says that the database is too old and leaves it alone: with the old files it works again. Restoring
-  a backup of an older version is refused in the same way.
-- **What to do:** install 0.66 next to the old installation – a folder of its own, and an empty database or the same one with
-  another prefix of the tables –, export people and forms there and import them here. Switch off the automatic updates of the old
-  installation, or it mails every night that the update did not work. Step by step:
-  [Updating](docs/installation/upgrading.md#important-version-066-needs-a-new-installation).
-
-### Changed: memberships
-
-- **BREAKING: a membership type has no duration any more.** One type is enough: a membership is *for the duration of an event* when a
-  registration made it, and lasting otherwise – the same type (e.g. *Associate member*) can be held for good by one person and for one camp by
-  another. The fee for the duration is set per role of the event (*Add more functions → Membership for the duration of the event*), not by the
-  type; the text of the consent stays with the type. Who is a member only for the duration of an event owes no membership fee of the type and no
-  joining fee, gets no member discount and is not put into groups by the rule *Membership*
-  ([Membership for the duration of an event](docs/people/memberships.md)). REST and MCP: `validity` of a membership type is gone; a role of
-  an event has `event_membership_fee` besides `event_membership_type`, which takes any type; `POST /people/{id}/memberships` takes any type.
-- **BREAKING: three membership types come with the standard content** – *Regular member* and *Associate member* (with a fee), *Honorary member*
-  (without). *Supporting member*, *Former member*, *Child (associate member)* and the type *Junior counsellor* are no longer created; the content
-  for children and for camps creates no membership type. Every type can be renamed, deleted, and others added.
-- **The form of a membership type shows the name and the fee.** Fee interval and invoice run, the fee in the year of joining, the end on
-  non-payment, the joining fee, income account and cost centre, and the text of the consent come with *Add more functions* and stay visible once
-  they are used. **BREAKING:** a new type no longer ends memberships on non-payment unless that function is added (before: 14 days were preset).
-- **BREAKING: the date of joining is no field any more.** Kasmin works out from the memberships whether somebody is a member (*running*, *begins
-  on …*, *ended on …*, *never a member*), the **date of joining** (first day of the first lasting membership) and the **date of leaving** (last
-  day of the last one, while none is open). They are on the person page, columns of the list of people (*Date of joining*, *Date of leaving*
-  instead of *Member since* and *Member until*), columns of the lists of an event and of own lists, and placeholders in mails
-  (`recipient.member_since`, `recipient.member_until`). The custom field *Member since* of the standard content is gone, and a date field no
-  longer fills itself in from the memberships (`auto_assign` is for automatic numbers only; the button *Fill in for everybody without a date* is
-  gone). The first administrator of an installation gets no date of joining ([Memberships](docs/people/memberships.md)).
-- **Who was a member in 2015?** The filter *Membership* of the list of people and the block *Members* of the statistics take a period besides a
-  reference day, with the quick choice *Whole year*. Memberships for the duration of an event count and are told apart: the list names the event,
-  the statistics show them as rows of their own. A new filter *Member for at least … years* finds jubilees. **BREAKING** (REST): `members.types[]`
-  of `GET /statistics` has `for_event`, `members.total` counts people with a lasting membership, and `members.event_only` those who are members
-  only for the duration of an event.
-- **The memberships of a person at a glance**: the newest first, e.g. *Regular member – since 01/03/2023 – running* and *Holiday camp 2015
-  (Associate member) – 01/08/2015 to 08/08/2015*. A membership for the duration of an event links to the event and is changed there; of every
-  other one the type, the first and the last day can be corrected. A new person becomes a member with *Membership type* and *Date of joining* in
-  the form *Create person*.
-- **Groups by rules**: the rule *Membership* counts lasting memberships only, and the new rule *Years of membership* (from/to) replaces a rule on
-  a date field, e.g. for everybody who has been a member for 25 years.
-- **Import**: a row with a date of joining or of leaving but without a membership type becomes a membership of the first type of the list;
-  columns called *Date of joining*, *Member since*, *Eintrittsdatum* or *Austrittsdatum* are assigned by themselves, also from Webling
-  ([Import](docs/people/import.md)).
-- REST and MCP have it too: the filters of the list of people in `GET /people` (`search_people`), `membership` with `status`, `joined_on` and
-  `left_on` in every person, the period of the statistics (`members_until`), a new person with a membership (`membership_start`,
-  `membership_end`) and the correction of the type of a membership (`PATCH /people/{id}/memberships/{number}`, `update_membership`).
-
-### Changed: cost centres
-
-- **BREAKING: Kasmin no longer moves old bookings by itself.** When cost centres were switched on later, a series got a(nother) cost
-  centre or a series was deleted, Kasmin moved the bookings of its events in open periods with bookings of its own, after a preview,
-  and every reversal and credit note looked for the cost centre a line was on "now". All of this is gone: **a new cost centre counts
-  from now on**, what is booked stays where it is, and a counter-booking takes a line back where it is. *Use cost centres* is an
-  ordinary switch that asks once; it is easiest to switch at the beginning of a period
-  ([accounting.md](docs/accounting/chart-of-accounts.md#a-new-cost-centre-counts-from-now-on)). REST and MCP: `GET|POST
-  /accounting/cost-centers/switch-on` and `GET /event-series/{id}/deletion` are gone, with the tools
-  `cost_centers_switch_on_preview`, `switch_on_cost_centers` and `preview_event_series_deletion`; `PATCH /event-series/{id}` has no
-  `confirm` and answers without `moved`; `DELETE /event-series/{id}` answers with `events` only; `PATCH /settings` switches
-  `use_cost_centers` on without conditions. The kind of booking `cost_center_move` no longer exists.
-- **BREAKING: a cost centre is active or not, no longer per period.** One tick *Active*, like an account: an inactive one is not
-  offered for new bookings and documents, what already names it still books on it, and the standard one is always active. The
-  action *Active in periods*, *Make standard* and the field *Order* are gone (cost centres are listed by name; rename the standard
-  one if *General* does not fit). Budgets and the period details show the active cost centres and those with bookings or a budget
-  in the period.
-- **BREAKING: bookings are never deleted with a cost centre.** A cost centre that bookings, budgets or documents name is deleted only
-  by moving all of it to another one; *Delete for good* with a typed sentence is gone. One that nothing names goes at once.
-- **BREAKING: one rule decides the cost centre.** The line (single invoices, expense claims, supplier invoices, fixed assets, typed
-  in), else the membership type, else the series of the event, else the standard cost centre. The cost centre per instalment and the
-  standard cost centre per account are gone, and the cost centre of a single invoice line no longer follows the income account.
-- REST and MCP: `PUT /accounting/cost-centers/{id}/periods/{period}` and `POST /accounting/cost-centers/{id}/default` are gone, with
-  `set_cost_center_active` and `make_default_cost_center`; `PATCH /accounting/cost-centers/{id}` takes `active` and answers with
-  `warnings`; `sort` and `active_periods` give way to `active`; `DELETE` takes `move_to` only (no `delete_bookings`, `confirm_count`);
-  `default_cost_center` of accounts and `installments[].cost_center` of events are gone.
-
-### Added: change several at once
-
-- **Tick rows, click *Change 3*, set what shall change for all.** The window lists every property that can be set for all ticked rows;
-  each is ticked on its own, and what is not ticked stays. Before saving it says how many change and which do not, with the reason.
-  At most 500 at once (people: 200). Registrations of an event: status and bus (the two bulk actions *Change the status* and *Takes the
-  bus / does not* are gone in it, **BREAKING**); people: *By post* (instead of the bulk action *Letters by post on/off*) and own fields
-  of the kinds text, number, date and choice; expense claims not yet decided: account, cost centre, event; supplier invoices still
-  open: due date ([Lists](docs/events/lists.md)).
-- **Bookings get another cost centre or account afterwards**, with a reason and a note that stays at the booking (who, when, old and
-  new). Only income and expense lines in open periods; amount, date, text, receipt and the money side never change, and the document
-  behind the booking changes with it, so that a later reversal, credit note or cancellation lands where the line is now
-  ([Accounting](docs/accounting/bookings.md#changing-several-bookings-at-once)). Credit notes and cancellations stay with their original,
-  a line of an event keeps the cost centre of its series, and the notes are anonymised with the person who made them. The list of
-  bookings has a filter by cost centre.
-- REST and MCP change people, bookings, expense claims and supplier invoices the same way as the interface, with the same rules and
-  reasons: `POST /people/change`, `POST /accounting/bookings/change`, `POST /expense-claims/change`, `POST /accounting/supplier-invoices/change`
-  (`dry_run` first) and the tools `change_people`, `change_bookings`, `change_expense_claims`, `change_supplier_invoices`.
-
-### Changed: registrations
-
-- **BREAKING: by hand a registration only gets the statuses *Registered*, *Confirmed*, *Attended* and *No-show*.** *Change status* is no
-  longer offered on the waitlist, for an offer or a cancelled registration: an offer by hand had no deadline and no mail, and
-  *Registered* from the waitlist went past the places. The waitlist, offers and cancellations keep their own actions. REST
-  `PATCH /participations/{number}` and MCP `update_participation_status` take `registered`, `confirmed`, `attended`, `no_show` (only from one of
-  them, `422` else) or `cancelled`.
-
-### Changed (N11)
-
-- **Installation:** the version step is short, shows a countdown before step 4, and the bar of the database fills evenly; going on
-  without a mail server is shown as a warning.
-- **First administrator:** first and last name are two fields. `kasmin:install` takes `--admin-first-name` and `--admin-last-name`
-  instead of `--admin-name`, containers `KASMIN_ADMIN_FIRST_NAME` and `KASMIN_ADMIN_LAST_NAME` instead of `KASMIN_ADMIN_NAME`.
-- **The page of a person** uses the full width and shows only what is filled in; one line names what is missing, and a child
-  without a legal guardian gets a hint. The page that shows a record is titled with its name alone.
-- **E-mail sending in one column** with short texts; proposed servers are clicked, the explanations are in
-  [Setting up e-mail sending](docs/installation/mail-server.md).
-- **The test mail keeps to the mail test mode**: it goes to the test address, and the dialog and the message say so.
-- **A new mailing explains its name**: it is only for the list, with three examples.
-- **The head of the portal on a phone:** the help link stands below a longer name of the organisation instead of on top of it.
-- **No false "Unsaved changes"** on opening the e-mail sending page or a standard mail template with a list.
-- **No error on the very first page:** two requests that opened a new installation at the same moment could end in an error 500 and mail a notice twice.
-- **The dashboard can be arranged:** *Arrange dashboard* adds, moves, resizes and removes blocks in a general area (everybody sees it, administrators
-  change it) and a personal one (only you), with new blocks such as text, notes, to-dos, birthdays, a people counter and quick links; each shows only
-  what the viewer may see. REST `GET|PUT /dashboard/layout`, MCP `get_dashboard_layout`, `update_dashboard_layout`; private
-  notes and to-dos only for tokens with the new scopes `notes:read` and `notes:write`
-  ([Dashboard](docs/administration/dashboard.md#arrange-the-dashboard)).
-- **The country is found by typing** – by its name or its code – in the installer, the portal and the public forms as well. Every list of
-  countries begins with the usual ones (German: Austria, Germany, Switzerland; English: United States, United Kingdom, Ireland), then come all
-  others by their name; the best match comes first (*IT* is Italy, not the British Virgin Islands); the installer proposes Germany on its German page and the United States on its English one.
-- **Postcode and town fill each other in** wherever an address is typed, for Austria, Germany, Switzerland and Liechtenstein. Only a suggestion;
-  the lists are on your own server; the official ones of Austria, Switzerland and Liechtenstein are renewed every 30 days, the one of Germany
-  comes with updates of Kasmin. A tick in the installer, later a switch in the global settings; REST and MCP:
-  `use_place_directory`, `GET /places`, `find_places` ([Postcode and town](docs/people/people.md#postcode-and-town)).
-- The form with the health data of a person is now called **Gesundheitsbogen** (English: **health form**) everywhere.
-- **Open invoices of the system used before can be taken over** with their old number, date and due date (*Finance → Invoices → Take over
-  open invoice*, `POST /invoices/opening`, MCP `take_over_invoice`): nothing is sent, Kasmin's own numbering stays, a part paid there can be
-  given. They book no income – the open amount is a receivable of the opening, a payment books bank to receivables – and are otherwise
-  like Kasmin's own invoices: portal, bank import by the old number, reminders and dunning ([Invoices](docs/money/invoices.md#taking-over-open-invoices)).
-  An invoice of the archive with the same number is replaced; the import of the archive skips open rows and numbers Kasmin has as invoices.
-- **"Fee paid until" on a membership:** the fee runs leave the years paid in the system used before out (also instalments of a joining
-  fee) and show who was left out and why in the dry run and the approval; set by the import (column `fee_paid_until`), REST, MCP and the
-  person page ([Memberships](docs/people/memberships.md#fee-paid-until)).
-- **Security:** eloquent-power-joins 4.4.1 closes an SQL injection through operator and sort arguments (high), league/commonmark 2.11.4
-  closes a limit bypass, and later 2.12.0 a denial of service in an extension; openspout 4.33.1 no longer exhausts the memory with crafted
-  ODS/XLSX files (high), Carbon 3.17.0 parses long texts in reasonable time. No exception for the audit is left in `composer.json`.
-- **REST and MCP are developed with the admin interface again.** The pause is over: the documentation of the API lists what is still missing, and the guide for
-  AI assistants has a step-by-step walkthrough for importing a whole club ([AI assistants](docs/api/ai-assistants.md)).
-- **One description of the fields for REST and MCP.** Membership types, custom person fields and recurrences describe the fields of creating
-  and changing once; the OpenAPI document and the MCP tools show the same text, and a test fails when they differ. Fields of a request body
-  without a text of their own take the one of the matching MCP tool.
-- **Payments of the past without a confirmation:** `POST /invoices/{id}/payments` and `POST /bank-statements` (MCP `record_payment`,
-  `import_bank_statement`) take `quiet: true` – an invoice paid in full then sends no payment confirmation, e.g. when taking over a club
-  from another system. **Invoices are found by payer and number:** `GET /invoices` (MCP `list_invoices`) filters by `payer` and `search`.
-- **Reports over REST and MCP follow the switches, as the page does:** balance sheet, income statement and fixed assets answer `409`
-  while *Fixed assets and deferrals* is off, the reports of cost centres, budgets and funds while they are off. The journal as JSON comes in
-  pages of 100 bookings with what each page brings and carries forward (`page`); CSV and XLSX keep all bookings.
-- **A single expense claim or supplier invoice is changed over REST and MCP too:** `PATCH /expense-claims/{id}` (account, cost centre,
-  event while it is submitted) and `PATCH /accounting/supplier-invoices/{id}` (due date), tools `update_expense_claim` and
-  `update_supplier_invoice`.
-- **REST and MCP: change several registrations at once.** `POST /events/{id}/participations/change` and the tool `change_participations` set
-  the status and/or the bus seat of up to 500 registrations, with a preview (`dry_run`) and the reasons why some do not change; the admin
-  interface and the API use the same code.
-- **MCP: one tool for a registration.** `update_participation` replaces `update_participation_status`, `set_reduced_place` and
-  `set_participation_bus` (status, bus, priority, consent to the membership and the price of the place in one call).
-- **MCP lists only what is switched on.** Tools of accounting and its parts, letters by post and legal guardians disappear while their switch
-  is off; they are read from the same rule that makes REST answer `409`. `GET /me` (and `whoami`) says which functions are on, the level of
-  AI processing and whether mails of the token wait for an approval.
-- **MCP: repeating a call is safe.** Every tool that changes something takes an optional `idempotency_key`; the same key within 24 hours
-  does not create anything twice. A tool call now counts once against the limit of 120 requests per minute, not twice.
-- **Registering quietly over REST and MCP.** `quiet: true` (with an optional `status`) registers a person without any mail, whatever the
-  status of the event, for taking over history; only for the token of an administrator. `register_participant`, `record_payment`,
-  `send_invoice` and `offer_places` are marked as destructive for the clients, as they send mails.
-- **An import can run again and in parts without duplicates.** A legal guardian without e-mail address is found again by the child, the mobile
-  number or the column `family` (also in a later file of the same source); `membership_type` with its days corrects the membership when the
-  file comes again, and the new column `memberships` takes a history (`type:first day:last day;…`); `participations` takes the id of an event
-  and refuses a title several events have; the new column `notes`. The dry run finds values that are too long, an unknown gender (`f`, `w`,
-  `m`, `d` and the words of the interface are taken) and e-mail addresses that will not be stored ([Import](docs/people/import.md)).
-- **REST and MCP for a whole club**: the dry run answers a `preview_id` that the import takes instead of the rows, goes on where it ran out of
-  time (`from`) and shows only the problems on request; `GET /imports/{number}/people` (`list_import_people`) gives the person id of every
-  `source_id`, `GET /people` finds people by `source` and `source_id`; `POST /groups/{id}/members` takes up to 1000 people; the import tools
-  describe every column. `add_membership` (MCP) owes no joining fee unless asked for. A membership for the duration of an event is no
-  longer changed or deleted by REST, as in the interface ([AI assistants](docs/api/ai-assistants.md)).
-- **BREAKING** (REST): `gender` of `PATCH /people/{id}` takes only `female`, `male`, `diverse` or `unspecified`; `GET /imports` comes in pages.
-
-- **The documentation is new.** Written for board members with little technical knowledge, in ten areas (getting started,
-  installation, people, events, money, accounting, communication, administration, portal, API), at about a third of the
-  words: each page says what a feature is for, when to use it, an example with one of five invented clubs, and the steps
-  with the buttons as the program names them. The API pages are in English only. Old addresses of the website will be
-  redirected.
-- **Security:** Twig 3.32.1 closes four advisories of 21 December 2026, among them a bypass of the sandbox in which the mail
-  templates are rendered (CVE-2026-156287, high).
-- **Paying several supplier invoices makes one transfer per invoice**, with its number in the text, so the supplier can match each
-  payment; the box *One transfer per supplier* is gone, and REST and MCP no longer take `per_supplier`.
-- **The booking with several lines is there for everybody.** It no longer needs *Fixed assets and deferrals*: *Record a booking ▾*
-  ends, set apart, with *Other kinds of booking …* – for a loan, money the organisation only passes on and a receipt split over
-  several accounts. The switch still decides on fixed assets, deferrals, balance sheet and income statement.
-- **Only administrators edit the mail accounts.** Whoever edits one could point its server elsewhere, and Kasmin would send the
-  stored password there with the next mail; the board keeps all other settings.
-- **Booking without debit and credit.** *Record a booking → Income or expense* asks income or expense, amount, what for (an income or
-  expense account), cash or bank, the cost centre (where cost centres are used), date, text and receipt – or money between own money
-  accounts (from the bank to the cash box); Kasmin makes the two lines. The form with debit and credit is now *Booking with several
-  lines* and is offered only while *Fixed assets and deferrals (for the balance sheet)* is on. Journal, ledger and exports show debit and
-  credit as before; REST `POST /accounting/bookings/simple` and MCP `create_simple_booking` book the same way ([Income or an expense](docs/accounting/bookings.md#booking-income-or-an-expense)).
-- **A SEPA file of expense claims has always one transfer per person**, with the sum and the purposes of their claims; the tick *One
-  transfer per person* is gone. REST `POST /expense-claims/pay` and MCP `pay_expense_claims` ignore `per_person`
-  ([Expense claims](docs/money/expenses.md)).
-- **BREAKING: a budget is always planned per account.** The second way, a planned result typed in per cost centre (a loss with a minus sign), is
-  gone; the planned result of a cost centre is the sum of its accounts. *Budget from previous period* only fills a period that has no budget
-  yet – the list of values that change and the box *Yes, I want to overwrite N values* are gone; a budget that is there is changed directly.
-  REST: in `PUT /accounting/periods/{id}/budgets` every item needs `account` (422 without); `POST …/budgets/copy` answers 422 for a period
-  with a budget, ignores `confirm_overwrite` and no longer returns `replaced` and `changes`; `per_account` is gone from the budget list. MCP:
-  `save_budgets`, `copy_budgets` (without `confirm_overwrite`) and `get_budgets` likewise ([Budget](docs/accounting/chart-of-accounts.md#budget)).
-- **The invoice settings ask only for the templates of invoices and letters** while there is one invoice template: every invoice prints with
-  it anyway. Membership fees, invoices of events, reminders and credit notes can be given a template of their own once there is a second
-  invoice template; how a document finds its template is unchanged ([Templates](docs/communication/templates.md#assign-templates)).
-- **BREAKING: the reports open with the income and expenditure account.** Balance sheet and income statement count open invoices and show
-  another result; they are offered, also in the report pack, only while *Fixed assets and deferrals (for the balance sheet)* is on. The
-  pack's figure *result of the income statement* needs the same switch (REST `GET /accounting/report-pack`, MCP `get_report_pack`:
-  `figures.result` and the reports `balance` and `income` are left out while it is off) ([Reports](docs/accounting/reports.md#reports)).
-- **A mailing to an event reaches who is signed up for it**, also a person who chose *Receive no more information* – itself or as the legal guardian of
-  a registered child, also on the waitlist; not after a cancellation. General mailings to groups or members still leave these people out
-  ([Mail](docs/communication/mail.md#who-gets-which-mails)).
-- **Pages ask the database less.** The settings, the rights of the person, who gets the system notifications and the counters of the menu are
-  asked once per page instead of up to forty times, and the dashboard counts the places of all roles at once: the dashboard needs 55 instead
-  of 89 queries, the list of people 54 instead of 88, the global settings 23 instead of 86. Nothing is kept beyond one request, and a change
-  of a role, a right or a setting counts at once. Assistants get the list of the MCP tools in pages of 50 instead of 15.
-- **BREAKING: the greeting of a mail is normal text of its template**, e.g. *Guten Tag {{ recipient.full_name }},*. The placeholder `{{ salutation }}`, which chose
-  between two greetings by age, is gone.
-- **Reports, statistics and the list of people ask less:** the balance sheet and the statement of assets read the balances of all accounts
-  in one query, the statistics all years of a series in one, and the list of people checks once whether somebody may see everybody.
-- **Existing documents are booked in blocks.** The first period of an association with a few hundred invoices and payments took
-  longer than the 30 seconds a web hosting allows, and the page broke off. Now the page answers at once (a small association is
-  booked in the same moment) and Kasmin goes on booking: the pages of *Finance* show the progress (*120 of 560 documents booked*),
-  and the cron job goes on when they are closed. The same holds for a period that is moved or reopened, for *Use accounting*, for
-  *Book missing documents* and for the nightly run. Until all documents are booked, no period can be closed. A document that
-  cannot be booked does not stop the others and is named with its reason on *Periods*; an error in one line of a bank statement
-  no longer stops the nightly run. A database that is busy for a moment is no such reason: the document is booked a moment later.
-  If the booking does not get further three times in a row, Kasmin gives up, tells the administrators and tries again at night.
-  What is booked this way names no person in the journal. **Reopening a period now books the documents that waited for it** – before, *Book missing
-  documents* was needed. **BREAKING (REST, MCP):** `POST /accounting/book-documents` answers `202` with `pending: true`, `done`
-  and `total` while documents are left – send it again, or leave the rest to the cron job; the answer has `failed` in addition
-  ([Accounting](docs/accounting/bookings.md#documents-wait-for-their-period)).
-- **The journal on the reports page comes in pages** of 100 bookings with *Back* and *Next* – a year at once was a megabyte and slow
-  on a phone. Every page starts with what the pages before brought forward and ends with what it carries forward, the last one
-  with the total of the period; a page is never cut, however many lines its bookings have. Excel, CSV and PDF contain the whole journal as before ([Accounting](docs/accounting/reports.md#reports)).
-- **BREAKING: the lists are a tab of the event.** The page *Events → Lists* is gone, and with it the choice of the event: *Lists* in each row of
-  the list of events, or at the top of an event, opens them. Who may see only the health data of an event finds it in the list of events as well,
-  with its lists and nothing else. The dashboard leads from the number of missing forms to the names. The actions of a row in the list of
-  events are no longer cut off on a laptop, and a tap on the row always opens a page you may see ([Lists](docs/events/lists.md)).
-- **Own lists**: *New own list* in the tab *Lists* of an event puts together what you need – e.g. *Driving licence* or *Instruments* – from the details of
-  a person, custom fields and the questions of your forms, in your order; every event has it, with its own participants. *Only people with something to
-  report* leaves out who chose *None*, never who has not answered yet: *Still missing* stays on the list and is counted below it. With a confidential
-  column a list is confidential by itself, with the reason, also when a question becomes confidential later. REST: `/own-lists`, and `own` lists with their id
-  among the lists of an event; MCP: `list_own_lists`, `create_own_list`, `update_own_list`, `delete_own_list` ([Own lists](docs/events/lists.md#create-an-own-list)).
-- **BREAKING: kitchen, medical needs, medication, consents, insurance and swimmers are own lists now.** They are prepared with the content for clubs with children
-  and for camps, with the same columns and answers, and can be changed, renamed and deleted; an installation without that content does not have them. *Used in
-  lists* of a question is gone (`list_use` in REST, MCP and the file of a form, which is still read): choose the question as a column instead, also on the
-  attendance list, which has only the role without a choice. REST and MCP: an id instead of `kitchen`, `medical`, `medication`, `consents`, `insurance` and
-  `swimmers`, or the name of the list ([Own lists](docs/events/lists.md#create-an-own-list)).
-- **Lists appear only where there is something to show**: the bus lists with a booked bus, *Groups, rooms, duties* once the event is divided, *Answers*
-  with questions, *Forms still missing* with a form that is asked for for events, *Emergency contacts* when they are asked for or somebody has some,
-  *Changes since the last event* when somebody was at an earlier one. Who opens another one all the same – an old link, REST, MCP – is told why it is
-  not there, and a list without rows says why it is empty (REST: `empty`). Without children and legal guardians, no list speaks of them.
-- **The lists of an event read everything at once**: a list, the event folder and the dashboard ask the database as often for 400 people as for
-  five. The list *Answers* says *Still missing* where a question expects an answer, instead of "–".
-- **BREAKING: the participants of an event come along into its copy.** *Copy* and *Create event → Use an existing event as the template* ask in a second step
-  who is registered in the new event at once: role by role and by name, with the age on the new date. Before anything is created you see who
-  gets a place and who goes to the waitlist; who waited keeps the date and the priority. Too old or too young: only when ticked one by one.
-  Nobody gets a mail or an invoice unless *Send a confirmation* is ticked. REST and MCP do the same, with a preview (`take_over`, `dry_run`). The page
-  *New season* and the automation *Start season* (`start_season`) are gone ([Taking participants along](docs/events/templates.md)).
-- **BREAKING: `discount_kind` of the lines of an invoice is gone** from REST and MCP: there is only the sibling discount (`discount`, `discount_label`), and the
-  member discount has fields of its own.
-- **A draft stays quiet**: the automations of the waitlist offer no places in an event that is still a draft.
-- **"Health data" instead of the name of one form** in the settings, the rights, the notifications and the form of an event, because any form can
-  have health data. *Health data not older than … days* is there only with such a form. The standard form keeps its name.
-- **BREAKING: general names in REST, MCP, `.env` and the rights** instead of those of a camp, all at once. Rights, role and the switch of a token say
-  *Health data* everywhere; the role *Safety officer* is called *Health officer*.
-  - Event folder: `/events/{id}/folder`, `/events/{id}/folder/jobs` and `/event-folder/jobs/{job}` (before `camp-folder`); MCP: `download_event_folder`,
-    `start_event_folder_job`, `get_event_folder_job`, `continue_event_folder_job`, `download_event_folder_job`; audit log: `event_folder.exported`.
-  - Area of the rights and of a custom field, category of the audit log: `health` (before `safety`). Switch of a token: `health_data` (before `safety_data`).
-  - Roles: `leader`, `team`, `health_officer` (before `camp_leader`, `counsellor`, `safety_officer`).
-  - Settings: `retention_health_years`, `KASMIN_RETENTION_HEALTH_YEARS` (before `retention_safety_years`, `KASMIN_RETENTION_SAFETY_YEARS`); event:
-    `forms_confirm_days` (before `safety_confirm_days`); notification: `health_updates` (before `safety_updates`).
-  - Automation `form_reminder` with the key `form_reminders` (renamed); `GET /dashboard`: `forms` (renamed).
-- **A membership for the duration of an event** is mentioned only where it exists: the field of a role and the choice in the statistics with
-  such a membership type, the list with a role that uses it ([Memberships for an event](docs/people/memberships.md)).
-- **The form of an event is short**: it shows what every event needs. The bus, the sibling discount, the member discount and the cancellation fee
-  with its terms come with *Add more functions* and stay while they are filled in; *Remove* empties them. Fields without a basis are gone, e.g. the
-  amount without a sibling discount. A new event begins without a role: without one, nobody registers. Roles and instalments are
-  collapsed with a summary ([Events](docs/events/events.md#know-the-pages-of-an-event)).
-- **The registration closes at the start of the event** unless another time is entered. *Registration closes* shows the start at once and moves
-  with it, also in copies, recurring dates, REST and MCP. A time after the start is possible for late registrations: the form warns in
-  yellow, REST and MCP in `warnings`, and the registration really stays open until then. The fields *Announce on*, *Registration opens* and
-  *Registration closes* say what they do ([Status by date](docs/events/templates.md#understand-the-status-by-date)).
-- **BREAKING: the bus is one tick.** Everybody who takes part takes the bus; who does not is unticked in the list of registrations (*Takes the bus*),
-  one by one or several at once. The line above it says *Bus: 48 of 50 seats taken, 2 free. Not on the bus: 6*, and the list *Travel by car* is now
-  *Not on the bus*. A bus is booked once its seats are entered; without one, nothing about it is shown anywhere, also in the portal of the
-  team, in REST and MCP. REST and MCP: `bus` (`true` or `false`) of a participation instead of `travel`, the tool `set_participation_bus`, the list
-  `not_on_bus` instead of `cars`, and no `bus_booked` ([Bus](docs/events/events.md)).
-- **Rules in blocks** for groups *By rules* and the conditions of automations: all rules (AND) or at least one (OR), and blocks inside
-  each other like brackets, each of which can be turned round with *Not* – e.g. *Age from 18 AND (Role Team OR Group Kitchen)*. Below
-  them stand the rules in words and how many people they fit, before anything is saved. Another field empties the values of a rule
-  ([Groups](docs/people/groups.md#rules)).
-- **Swiss francs**: an installation has one currency, euro or franc, chosen with the country of the organisation until the first amount is
-  there. Amounts are written as in Switzerland (`CHF 1’234.50`), and the transfer file for online banking follows the Swiss Payment
-  Standards. An event has no currency of its own any more, and the sample of a template is always in the currency of the installation
-  (REST: `currency` in the settings, gone from the preview). `KASMIN_CURRENCY` for Docker
-  ([Invoices](docs/money/invoices.md#set-the-invoice-settings)).
-- **BREAKING: expense claims, and fixed assets with deferrals, are functions to switch on** – *Use expense claims* and *Fixed assets and
-  deferrals (for the balance sheet)* in the accounting settings, both off in a new installation. Off, nothing of them is shown, an
-  amount for a later event counts when it is booked, and their endpoints answer `409`. The second one is only needed for a balance
-  sheet; the formal annual statement is made by your tax adviser ([Accounting](docs/accounting/chart-of-accounts.md#use-expense-claims)).
-- **The menu**: *Forms* are in the area *People*, *Automations* in *Administration*, because both are not only about events. The global
-  settings show every function that is switched on another page, with its state. The invoice archive has a tab once there is something in
-  it; until then *Import old invoices* is on the list of invoices.
-- **BREAKING: eleven types of fields in forms instead of sixteen, and choices that are records of their own.** *Choice* replaces choice, multiple
-  choice, yes/no and "none or text"; *Text* can have several lines; *Year since birth* replaces "year or no/unknown". A choice has a label, may ask for
-  a text (*Yes, namely:*) and may mean *Nothing to report*. Renaming one changes no answer; one with answers is not deleted but no longer
-  offered. *Insert Yes/No* and *Insert health insurances* put ready choices into the list. No field shows an internal value or key any more. Custom
-  fields have the same choices; *Choice (one)* and *Choice (several)* are one type with *Several possible*
-  ([Forms](docs/events/forms.md#define-the-choices-of-a-choice-field), [Custom fields](docs/people/person-fields.md#create-a-field)).
-- **"None" and "no answer" are told apart on every list of the safety team**: a question nobody has answered says *Still missing* and keeps the person
-  on the kitchen list, instead of "–" or not being there at all ([Lists](docs/events/lists.md#create-an-own-list)).
-- **BREAKING: choices in REST, MCP and the public API** are `{"option": 12, "label": "Vegan"}`, with `text` where one belongs to it, several as a list;
-  they are written by id or label. A year since birth is `{"year": 2019}`. `GET /forms/{form}/definition` has the ids of the choices, `?ids=0` is
-  the file for another installation ([API](docs/api/rest.md#choices-in-forms-and-custom-fields)).
-- **Mails of AI assistants wait for an approval**: whatever a request with such a token sets off – an invoice, a place offered, the
-  mail of an automation – is under *Communication → Mails to approve* with its full text and what has changed since, until somebody
-  approves or discards it. The answer tells the assistant that the mail waits. On by default for tokens of AI assistants, can be
-  switched per token; REST `/held-mails`, MCP `list_held_mails`, `approve_held_mail`, `discard_held_mail`
-  ([Mail](docs/communication/mail.md#mails-that-an-ai-assistant-sets-off)).
-- **What an assistant could not do yet**, by REST and MCP alike: create a mail template, change and delete a mailing that was not sent
-  and attach files to it, take in a bank statement, and set a reduced place. A mailing only takes templates it can fill, as in the
-  interface ([API](docs/api/rest.md)).
-- **BREAKING: letters by post are optional and off by default.** *To print*, address labels, *by post* on people, organisations, mailings
-  and in the import, and the templates of letters are there once *Use letters by post* is switched on in the global settings. Without
-  letters Kasmin says whom it does not reach – on the person, in a mailing, at an invoice – and a payment reminder nobody got is no
-  longer counted as sent. REST and MCP: `use_letters` in the settings; while it is off the print queue answers `409`, and `postal_mail`
-  and `by_post` are refused ([Letters](docs/communication/letters.md)).
-- **Mailings to an event know the event and the registrations**: templates of the group *Event* have the title and the dates, and for each
-  recipient the status and the place on the waitlist. Before, such a mailing could not be prepared at all. Brothers and sisters in one
-  mail are told apart ([Mailings](docs/communication/mailings.md)).
-- **Installer: the mail server is checked without loading the page again.** The password stays in its field, one plain sentence next to the
-  buttons says what is wrong (the answer of the server under *Technical details*), and the check ends after 25 seconds at the latest.
-  *Continue* without a check asks: *Check now* or *Continue without a check*. The test mail in the settings makes the same check.
-- **Installer: logged in at once.** *Open Kasmin* on the last page leads into the administration, once; until then the page comes back when
-  it is loaded again. Until a mail has arrived at the address of the first administrator, Kasmin reminds of it on every page.
-- **Installer: country and currency** of the organisation are asked in step 4 (`--country`, `--currency`; `KASMIN_ORGANISATION_COUNTRY` for
-  Docker). The Enter key goes on to the next step instead of back.
-- **BREAKING: one question instead of two – what an installation begins with**: *Club*, *Club with children*, *Camp* or *No standard content*,
-  each with everything of the one before it. *Club with children* is slim now: a short health form, the membership type *Child* and an
-  *Event for children* without limits of age; vaccinations, co-insurance, swimming, junior counsellors and the camp belong to *Camp*.
-  *Create camp content* in the global settings adds that later; a health form that is filled in already keeps its answers. The form
-  *General information* is gone. `--template` and `KASMIN_TEMPLATE` take `club`, `children`, `camp` or `none`; `--defaults` and
-  `KASMIN_DEFAULTS` are gone ([Installation](docs/installation/technical/installer.md#templates)).
-- **The health insurances of the health form follow the country of the organisation**, no longer the time zone.
-- **BREAKING: a help text for every fixed field instead of notes about the gender of a child.** The notes of the organisation settings are
-  gone, with their text about rooms; *Help text* in the dialog of a fixed field (REST and MCP: `help`) stands with it in the portal, in public
-  forms and in the administration ([Custom fields](docs/people/person-fields.md#fixed-fields-of-kasmin)).
-- **The button of a dialog says what happens** – *Create drafts*, *Offer a place*, *Cancel mailing* – instead of *Submit* or *Confirm*.
-- **Locked settings say why**: in the custom fields, the dialog and the switches name the reason. Without children the e-mail address
-  can be made required ([Fixed fields](docs/people/person-fields.md)).
-- *Street* is now called **Street and number**, with an example, in the administration, the portal and the public forms; the import
-  also recognises the columns *Straße*, *Anschrift* and *Address*.
-- **Emergency contacts only where they are needed**: without children, the portal and the person page show them only when an active form
-  asks for them or the person has some.
-- **People who only get the newsletter** – subscribed, but never a member, never registered, without a role or family – are left out of
-  the list of people, which says how many they are and shows them with a click. A search still finds them. New filter *Newsletter* in
-  the list, in REST and MCP, and a rule for groups ([Newsletter](docs/communication/newsletter.md)).
-- **Groups are shown as a tree**, with branches to open and close; a search shows the groups above each hit, and so does every field
-  in which a group is chosen. *Belongs to* is now called *Subgroup of* and says what it does: only mailings and address labels go to
-  subgroups as well. A group can no longer end up below itself ([Groups](docs/people/groups.md)).
-- **BREAKING: REST API and MCP check the rules of groups and automations** completely: an unknown key, a value that does not belong to
-  the field or a limit that is missing is refused with its place, and membership types, roles, groups and custom fields can be given by
-  their exact name ([API](docs/api/rest.md#people-peopleread--peoplewrite)).
-- **All mails of Kasmin in one clean frame**: logo and colour of the organisation on top, dark text on white, a real button that the
-  classic Outlook shows as well, the address below it as text, and readable colours in dark mode. The logo is part of the mail, also in
-  login mails ([Mail](docs/communication/mailings.md)).
-- **Dates are typed or picked**, in the administration, the portal and the public forms: `18.12.2026`, `18.12.26`, `18122026` or the
-  calendar of the device. A year of two digits in a date of birth is never in the future. A text that is no date stays in the field
-  with a message ([Date fields](docs/administration/dashboard.md)).
-- **BREAKING: REST API and MCP take the id or the exact name only.** Internal keys of older versions are no longer accepted:
-  `role` in the `roles` of an event (give `name`), `key` in its `installments`, keys in place of the name of a role, form,
-  membership type, mail template, automation or instalment, and the argument `key` of the MCP tools
-  ([API](docs/api/rest.md)).
-- **BREAKING: one text instead of one per language.** `cancellation_text`, the `label` of `installments`, the names of membership
-  types and automations are plain text; `{"de": "…", "en": "…"}` is refused. Mail templates have `subject`, `html` and `text`, no
-  `contents` per language, and `group` instead of `category`. Form files with texts per language or `applies_until_age`, and
-  configuration files of `kasmin:config:export` before this version, can no longer be imported.
-- **BREAKING: people have no language of their own.** Kasmin writes in the language of the installation. The field `locale` of
-  people is gone from the REST API, MCP and the import (also the option `--locale` of `kasmin:import:people`).
-- **BREAKING: import of people:** the fields are called `mobile`, `guardian1_mobile` and `guardian2_mobile` only, no longer
-  `…phone`. A column with such a name is still recognised and proposed for them.
-- **BREAKING: `/register` is gone.** The page of an event leads straight to its form; links to confirm a sign-up stay.
-- **BREAKING: the web installer works in steps only.** `POST /install` with all answers in one request no longer installs; scripts
-  use `php artisan kasmin:install`.
-- **The installation is faster:** the database is built in under 2 seconds on MySQL (before about 25) and half a second on
-  MariaDB (before 6).
-- **Who waits comes first.** As long as somebody is on the waitlist of a role, a new registration goes behind, also while places
-  are free; before, it took the free place. Only the team gives a place directly. New tick of a role: **New registrations go to the
-  waitlist** – the team gives all places. The public page, portal, public forms, list of dates and API show the same; REST and MCP:
-  `waitlist_first` and `direct_left` of a role ([Waitlist](docs/events/registration.md#keep-the-waitlist)).
-- **Choose people by what they did and offer them a place.** The list of people has the filter and column *Participations* (past
-  events of one series or all, as a participant or in the team) and *Age on* a day with from and to. The new bulk action **Offer a
-  place** offers a place to all selected people at once; before sending it shows who is left out and why, and how many places are free
-  ([Offering places](docs/events/registration.md#offer-places)). REST and MCP: the same filters of `GET /people` (`search_people`).
-- **BREAKING: `POST /events/{id}/offers` takes a list `people`** instead of `person` and answers for every person; with `dry_run` and
-  `more_than_free`. The MCP tool is called `offer_places`.
-- **BREAKING: a line of the bank statement with more than is booked** (*Book → more transferred than booked*, `kind` `overpaid`) puts the
-  difference on *Other receivables* until it comes back, no longer on an advance; the field `person` is gone
-  ([Correcting mistakes](docs/money/correcting-mistakes.md#more-transferred-than-booked)).
-- **An update no longer changes values in `.env`.**
-- **Who registers for a role** is proposed by its kind when nothing is chosen: participants by their legal guardians (without
-  children: by themselves), the team only by the team – the same in the form, the REST API and MCP.
-- **The address of the web cron** never contains `KASMIN_HOOK_TOKEN`, which can also start updates. If the token of the web cron is
-  missing, *System status → Set up the cron job* creates the address.
-- **An update can name the oldest version it works from** (`minimum_from` in `requirements.json` of a release): Kasmin refuses it
-  before anything is downloaded and says which version to install first ([Updating](docs/installation/upgrading.md#upgrade-by-hand)).
-- **Prices by age or registration date** (a list that is empty for most events) come with *Add more functions* in the tab *Prices and instalments* and stay open
-  once they have lines; *Remove* takes them out when the event is saved.
-- **"Save for other dates" of recurring events asks one question: *Also for the following dates?*** The three questions (for this and the following or all dates, what
-  I changed or all details, also roles and prices) are gone from the dialog: *Yes* carries what was changed to the following dates. All dates at once, all details and the
-  roles, prices and payment plan stay with REST and MCP (`apply_to_recurrence`).
-- **BREAKING: one logo and one footer.** *Administration → Organisation* has one field **Logo** instead of *Public logo* and the logo of
-  the mails, and one field **Footer** instead of *Footer (legal notice)* and the footer of the mails. The logo is in the head of the portal and
-  the public forms, in every mail and on documents whose template shows it; the footer is in every mail and at the bottom of invoices and
-  letters. What should differ on invoices is written into the footer of their document template. The logo takes PNG or JPG (no more WebP or
-  GIF: not every mail program and PDF shows them). REST and MCP: `logo` and `organisation_footer` instead of `public_logo` and
-  `organisation_legal_footer`; the old keys answer `422`.
-- **BREAKING: the form of a role is shorter.** The permission *Audit log* no longer chooses *all* or *selected* of ten categories: a role
-  sees the categories of the areas it may see (who sees the finance sees its log; *Login and security* and *Settings and system* go with
-  the settings), a role for the own events only the changes of the registrations of its events. The area *Mail accounts and senders* is part
-  of *Settings*. One standard role **Auditor** (finance: view, with the log of the finance) replaces *Auditor* and *Auditor with audit
-  log*. No standard role sees more of the log than before ([Roles and permissions](docs/administration/roles.md#good-to-know)).
-- **BREAKING: a mail template has no field *Plain-text version* any more** – the plain text part of every mail is made from the formatted
-  text. *Compare with standard* (lines of HTML with + and −) and the mark *New standard* are replaced by **View standard text**: the shipped
-  text as a mail with example data, with *Take over the standard text* or *Keep own text*; the own text stays under *Versions*. REST and
-  MCP: a template has no `text` any more; a `text` sent is ignored.
-- **BREAKING: the Docker container reads only what must be fixed before the first login.** It keeps `KASMIN_PUBLIC_URL`, the
-  set-up (`KASMIN_ORGANISATION`, `KASMIN_ADMIN_EMAIL`, `KASMIN_ADMIN_NAME`, `KASMIN_LOCALE`, `KASMIN_TEMPLATE`,
-  `KASMIN_ORGANISATION_COUNTRY`), the mail server of the first start (`KASMIN_MAIL_HOST`, `_PORT`, `_ENCRYPTION`, `_USERNAME`,
-  `_PASSWORD`, `KASMIN_MAIL_FROM_ADDRESS`, `KASMIN_MAIL_FROM_NAME`) and the technical variables of the container. Everything else is set
-  in the interface after the first login: the currency (from the country), the accounting and its parts (the container begins like the
-  web installer, with invoices only), the data of the organisation, invoices, retention, AI processing, time zone, digest time, approval
-  days, reply-to, sending limits, IMAP and the mail test mode. A removed variable that is still set is named in the log at every start;
-  `KASMIN_MAIL_TEST_ADDRESS` stops the set-up, so that no real mail goes out while somebody tests
-  ([Docker](docs/installation/docker.md#good-to-know)).
-- **Four things less to understand.** The menu item *Consents and opt-outs* is gone: the person page shows the consents of a person, the filter
-  *Newsletter* of the list of people who gets it; every consent stays stored as proof (REST `GET /consents`, the data copy). Expense claims in
-  the portal no longer ask for a *category* and a *cost centre*: the treasurer chooses them at the approval. The import of people from a file no
-  longer asks for a *name of the source*: every file has the source `datei`. The buttons *Import* and *Export* of forms (JSON) are gone from the
-  admin interface; REST and MCP keep the definition of a form.
-- **Mails about a registration a minor made itself go to its legal guardians as well** – the confirmation, the offer of a place, the
-  confirmation of the cancellation and the mails of automations about it, as the portal and the invoice already do. What somebody of legal
-  age at the start of the event registered itself still goes to that person alone.
-- **BREAKING: two kinds of reverse proxy instead of seven.** *Cloudflare* or *Own proxy* (nginx, Apache, Caddy, Traefik, HAProxy …, with the
-  addresses it connects from); the switch moved from the top of the global settings to a section *Technical* at the end. An own proxy is
-  believed the address of the visitor (`X-Forwarded-For`, or `X-Real-IP` without it) and the scheme, only from its addresses – never
-  `X-Forwarded-Host` or `-Port`, so Apache needs `ProxyPreserveHost On` ([Proxy configurations](docs/installation/technical/proxies.md)).
-- **BREAKING (REST, MCP): the sender is part of the mail account and can no longer be changed over the API.** Only an administrator
-  changes name, address and reply-to, on the mail page; an API token could otherwise send every reply of the families elsewhere.
-  `GET /mail-sender` (tool `get_mail_sender`, `mail:read`) reads who sends; `/sender-profiles` and the tools `list_sender_profiles`,
-  `create_sender_profile` and `update_sender_profile` are gone. The table `sender_profiles` is gone, its columns are in `mail_accounts`.
-- **REST, MCP: the audit log shows only the categories of the areas the token may read**, as a role sees only the log of its areas:
-  besides `audit:read`, `people:read` for people, forms and privacy, `events:read`, `health:read`, `finance:read`, `mail:read`,
-  `automations:read`, and `settings:write` for login and security and for the system. Naming another category answers `403`.
-- **REST, MCP: the data copy of a person with invoices needs `finance:read`** as well (`GET /people/{id}/export`, `export_person_data`).
-- **REST, MCP: `PATCH /settings` has the settings of the pages that were missing:** the number format and the next number of the invoices
-  (to go on with the numbers of an earlier program; of the current year with `{year}`), which template prints what
-  (`document_template_*`) and the colour of the mails; the settings of the invoices also with `finance:write`, as for treasurers. The age
-  from which children log in themselves, how long a role for the own events keeps its rights, the updates, the language and the secrets
-  of the backups stay in the admin interface: `422` with the reason; the settings of the newsletter name `PATCH /newsletter`.
-- **BREAKING (REST, MCP): one rule for removed fields.** A field the admin interface no longer has is refused with `422`, whatever its
-  value, named as no longer supported with what to do instead – no longer ignored: an older script gets a clear message instead of the
-  full price for a role discount, a binding registration or another cost centre. This covers among others `registration_binding`,
-  `role_discount`, `installments[].cost_center`, `paid_add_group`, `applies_to`, `groups`, `unique`, `reminder_days` and `edit_area` of a
-  custom field, `carry_over`, `scope`, `sensitivity`, `list_use`, `send_reminders` and `mail_templates` of a form definition, `combine` of a
-  mailing, `text` of a mail template, `use_account_numbers`, `per_person`, `per_supplier`, `confirm_overwrite` and `locale`
-  ([REST API](docs/api/rest.md#basics)). `unique` is no longer in the answer of a custom field: only an automatic number is unique.
-
-### Fixed (N11)
-
-- **SQLite: two requests that write at the same time take turns.** With the database in a file (the Docker image without a database
-  server) one of them failed at once with *database is locked* – a click while another person saved, or while Kasmin worked in the
-  background. Now the second one waits for up to ten seconds until it is its turn. A failed booking names no values of its query in
-  the log or on *Periods* when the database was locked either ([Database](docs/installation/technical/database.md#the-prefix-of-the-tables)).
-- **A second role and a price by age can be added again** in the form of an event; the buttons *Add role* and *Add price* did nothing. The dates of
-  such a price are no longer cut off on a small laptop.
-- **An event from a template no longer gets a hundred times the sibling discount and the cancellation fee**, when the template was chosen in the form
-  *Create event*.
-- **Dates that a template fills into a new event keep their time.** Outside of UTC they were an hour or two later, and a day too early for an event
-  that starts soon after midnight.
-- **Registrations at the same moment no longer take more places than there are.** On MariaDB and MySQL, several registrations in
-  the portal or through public forms within the same moment could all take the last place.
-- **No error page when two people do something at the same moment** on MariaDB 11.6.2 or newer: who had to wait for the other one – for the next
-  member number, a place, a booking – was refused with *Record has changed since last read* instead of going on
-  ([Hosting](docs/installation/technical/requirements.md#database-versions)).
-- **An invoice gets one number, also when two people issue it at the same moment.** It could get two, and the first one was missing in the
-  numbers for ever; and of several invoices issued in the same second most failed. A draft that is being issued can no longer be deleted or
-  recalculated by somebody else either.
-- **Issuing invoices no longer gets stuck.** Saving the invoice settings while somebody issued an invoice set the next number back, and switching on
-  numbers per year in the middle of a year began at 1 again: from then on no invoice could be issued. A number that is taken is skipped now. All
-  settings pages keep what was changed elsewhere since they were opened.
-- **An offered place can be accepted once, and only in time.** An offer that had just run out could still be accepted, and then two
-  people had the same place; a double click sent two confirmations.
-- **Rules of groups and automations tell nobody what a hidden field says.** REST and MCP showed the value of a rule on health data also to
-  tokens without that right, and so did the form and the audit log. Whoever may not see the field now sees that there is such a rule,
-  cannot change it, and gets no number of people who fit. The same holds for a field in the trash.
-- **A mail server that says nothing no longer holds up a page for a minute.** Mails that a page sends itself, a login link for example, wait
-  15 seconds at most for each answer, and the mails about notices of the system go out after the page.
-- **A bank statement does not come in twice**: the same file with other columns is refused, also when its bank account was named only once, and two
-  imports at the same moment no longer end with an error. Read with the wrong columns, it can be read again once its payments are gone.
-- **Who was registered by the team does not disappear from the kitchen list.** Nobody had asked them the questions of the registration yet, e.g. about allergies, and the list
-  took that for "nothing to report". Now it says *Still missing*.
-- **The link *Help for this page* stays.** It was gone as soon as somebody sorted a table or opened a dialog.
-- **Names of downloaded files keep umlauts readable**: `Kueche-….pdf` instead of `Kuche-….pdf`.
-- **In francs an expense claim has no payment code.** The code is always in euro: a banking app would have paid CHF 50 as EUR 50.
-- **A mailing that is prepared twice at the same moment writes to everybody once**, and nobody can send it while it is being prepared again: a part of
-  the people never got it, and it counted as sent. Files taken off a mailing are deleted.
-- **A mail that waits for an approval also says that its invoice was corrected or that the address has changed.**
-- **An `Idempotency-Key` also covers the files of a request**: the same key with another file is refused instead of answered as the first one.
-- **Dates copied from other programs** are read the same way in the browser and on the server, also with no-break spaces.
-- **Notices of undeliverable mails are recognised more often**: also when a mail server quotes the mail only as an attachment.
-- **Date fields of the administration show the date as the language writes it** (*31.12.2026*, *31 Dec 2026*), no longer *Dez. 31, 2026*.
-- **The summary of a collapsed role in the event form showed a hundred times the price** (the price itself was right).
-- **Anonymising a person also deletes the reason of an offer and of a reserve place.** They stayed with the anonymised registration. All
-  fields for such reasons ask for no health data.
-- **The reasons of an offer, a reserve place, a special price, a cancellation and of skipping somebody on a waitlist are no longer in the audit log**, only that there was one: the
-  log stays when a person is anonymised. They are in the copy of the data of the person instead.
-- **An expense claim without a receipt**, e.g. for mileage, can be submitted in the portal with a tick at *There is no receipt*.
-- **The pages with the description of the REST API no longer keep the server busy.** Every call of `/docs/api` made it read the whole
-  program for many seconds, and the pages are public. The Docker image now brings the finished description, as the release package
-  does, and the address in it is the one from the settings, not the one of the request.
-- **Without children, nothing speaks of children**: with *Use children and legal guardians* off, no page, hint, mail or automation of the standard
-  content names legal guardians, siblings or families any more. Some words are simpler for everybody: *View the portal of this person*,
-  *Sign-up for the portal*, the right *People and groups*.
-- **The name of another person can be given without JavaScript** in forms that ask for a person.
-- **An empty list says why it is empty**: *No person yet* only when there is none. When the search or a filter leaves nobody over, the list says
-  that nothing matches, and *Reset search and filters* shows everything again.
-- **The steps of the installer fit on a phone**: all seven numbers are visible on a narrow screen, and no name is broken in pieces.
-- **The cross that empties a select with a search is easier to hit:** 24 px, on a phone 44 px, instead of 16 px.
-- **Every field of the administration has a frame.** The columns of a list of an event, the filter of a person's timeline and the fields above the
-  preview of a mail looked like plain text; the fields of the accounting reports and the backups had a very faint frame.
-- **The set-up script says in plain words what is wrong with the database**: the user or the password, the name, or a server that does not answer.
-  The message of the server stands below, for the hoster. Before, *SQLSTATE[HY000] [1045] Access denied …* was all.
-- **A development build shows the date of its package** in the set-up script, no longer the day the branch was offered for the first time.
-- **The lists of requirements are in the language of the page**, in the installer and before an update: *PHP-Erweiterung intl* instead of
-  *PHP extension intl* on German pages.
-- **Hints name the page where a setting really is**, e.g. *Administration → Global settings → Backup outside the server*. The guide *First steps* names
-  the buttons as they are called now.
-- **The preview of a mail template speaks one language.** Its example data and the examples next to the placeholders are in the language of the page:
-  *Guten Tag Alex Muster … Sommerlager* on German pages, no longer *Guten Tag Alex Example … Summer camp*; dates look as in a real mail.
-- **Confidential questions of an event stay confidential once there are answers.** With the right for forms alone they could be made less
-  confidential, because only answers to person forms counted; answers to registrations and to public forms that still wait count now, too.
-- **A form that was changed in another window is no longer overwritten.** The second window saves nothing and says so; what was entered there
-  stays on the page. The same holds for the choices of a custom field.
-- **The portal says which answers have to be looked at again** when a form could not be saved, with a way to each of them, and puts the focus
-  on the first one.
-- **A sibling or member discount is taken off once per person**, also when several instalments have *Apply discounts*: the first such
-  instalment takes it, a later one only what did not fit. Before, each of them took the whole discount. The statistics count a
-  discount on two invoices as one person.
-- **BREAKING: *Apply discounts* is on for every new instalment, wherever it is created.** In the form it was on already; an instalment created
-  through REST or MCP without `discounts_apply` had it off and gave no sibling discount although one was set up. Send `discounts_apply: false`
-  for an instalment that is to stay the same for everybody.
-- **An offer of a place ends after its deadline in every installation.** Before, it ended only with the automation *Expire unanswered offers*
-  switched on, which is off after the installation: the offer kept the place and could not be accepted any more. The cron job ends it now; with
-  the automation on as well nothing happens twice.
-- **A reminder fee belongs to the day at the same place of the list**, also when the days are not entered in rising order: days `21,7` with
-  fees `0;5` charge 5.00 after 7 days, no longer after 21.
-- **The help of a custom field no longer suggests the area *Health data* as a place for health data.** It says that fields are stored
-  unencrypted and that allergies, medication and diagnoses belong into a form; the documentation says the same next to its example.
-- **Stored keys are no longer shown in place of words**: the portal says *Messages by e-mail: No* instead of *optout_all: No*, the list of consents
-  names kind and source, and the members of a group and the timeline of a person say how somebody joined (*by hand, several at once* instead of *bulk*).
-- **The trigger *A field of a person changes* no longer offers *Language***, which people have not had for a while: an automation with that field
-  alone never started.
-- **The help of *Scope* of a role names where the days after the end of an own event are set**, instead of a fixed 180 that may have been changed.
-- **The public page of an event shows a contact telephone number also when neither a name nor an e-mail address is entered.**
-- **Example addresses fit any club**: `club.example.org`, in German `verein.example.org` (before `camp.…` and `ferienlager.…`), in the field
-  *Public address*, the set-up script, `compose.yaml` and the documentation. The documentation calls the area *Finance*, as the menu does,
-  where it said *Accounting*.
-- **The list of groups reads the column *Last 30 days* with two queries for the whole list**, no longer with two for every group.
-- **The texts for AI assistants (MCP) fit**: Kasmin is described as software for any club, everybody is addressed formally, and `reminder_days_before`
-  of an event is described as days before the due date of an invoice, not before the start.
-- **The `.env` of a new installation has no lines for Redis, Memcached, AWS, broadcasting or Vite any more**: Kasmin uses none of them, and the
-  set-up script copied them from `.env.example`. An existing `.env` stays as it is; the lines do no harm there.
-- `php artisan kasmin:invoices:remind` describes itself correctly: nothing calls it, and it queues the reminders without an approval.
-
-### Removed (N11)
-
-- **BREAKING: the installers ask only *Use accounting?*** Budgets, cost centres and funds start off and are switched on when needed under
-  *Finance → Settings → Accounting*. Gone: the three boxes of the web installer, the options `--budgets`, `--cost-centers` and `--funds` of
-  `kasmin:install` and the container variables `KASMIN_BUDGETS`, `KASMIN_COST_CENTERS` and `KASMIN_FUNDS`
-  ([Installation](docs/installation/technical/installer.md#accounting)).
-- **BREAKING: a fund is no longer assigned to a bank or cash account.** The comparison of a fund with an account said little – a fund counts
-  open invoices and claims, an account does not –, so the field, the column and the difference on the funds page and in the box *Bank and
-  cash accounts* are gone. REST: `account` and `account_difference` of a fund and `funds`/`funds_difference` of a bank account are gone;
-  `account` sent to `POST|PATCH /accounting/funds` is ignored. MCP `create_fund`, `update_fund`, `list_funds` likewise.
-- **The switch *Own numbers per year* is gone: the number format decides.** With `{year}` in it the invoice numbers start with 1 every year
-  (2027-1 … 2028-1), without it they run on over the years; *Next number* is then the next number of the current year. A number given
-  once – also one of the invoice archive – is never given again; importing the archive continues every year after its highest number
-  ([Invoices](docs/money/invoices.md#set-the-invoice-settings)).
-- **BREAKING: the switch *Use account numbers* is gone.** Every account has the field *Number (optional)*; an account shows its number
-  whenever it has one, and the overview offers *Sort by account number* once an account has a number. The export for the tax adviser
-  still says how many accounts of the period have no number. REST: `use_account_numbers` is no longer in `GET /settings`; sent with
-  `PATCH /settings` it is ignored ([Account numbers](docs/accounting/chart-of-accounts.md#editing-accounts-and-groups)).
-- **Reminder fees are gone.** The setting *Reminder fees* (amounts per reminder level, separated by semicolons), the fee invoice that came with
-  a reminder and the system account *Reminder fees* are removed; reminders themselves work as before. An association that charges a fee
-  issues a single invoice for it ([Invoices](docs/money/invoices.md#know-reminders)).
-- **BREAKING: the journal has no PDF any more.** A year of bookings had to be printed in parts on a small web hosting, and nobody reads thousands
-  of rows on paper: the journal comes as Excel or CSV (the export for the tax adviser stays). The report pack names the number of bookings
-  instead of printing the journal. REST: `GET /accounting/reports/journal?format=pdf` answers 422, `part` and the header `X-Journal-Parts`
-  are gone ([Reports](docs/accounting/reports.md#reports)).
-- **BREAKING: a form field has fewer settings.** *Carry over to next year* is gone: every answer is prefilled again, also after the yearly confirmation is
-  due (an outdated note is changed when the form is confirmed). *Confidentiality* in three levels is one tick, **Confidential**: what was *health* or
-  *ID/insurance number* is confidential, as before (encrypted, never in mails, notifications or logs, only for who may see health data), the standard health
-  form keeps all its confidential fields. *Asked: once per family* is gone: the question of an event stands at each child, and nothing is stored for a family any
-  more. REST and MCP: in a form definition `carry_over`, `scope` and `sensitivity` of a field are replaced by `confidential` (true/false); an older definition that
-  still sends `carry_over` or `scope`, or `sensitivity: normal`, is read and the value is ignored, but `sensitivity: health` or `identity` without
-  `confidential: true` answers 422, because ignoring it would show the answers to more people.
-- **BREAKING: one mail template for all forms.** The four mail templates a form could choose (first request, yearly confirmation, reminder) and the
-  six standard templates *Fill in a form*, *Yearly confirmation of a form*, *Health form …* are replaced by one, **Reminder of a form**: it names the form,
-  asks to fill it in or to confirm the prefilled answers, and the association may edit it like any template. The two ticks *Ask for it for events* and
-  *Send reminders* are one: the automation *Form reminders* and the button *Remind* of the list *Forms still missing* go for every form that is asked
-  for for events. REST and MCP: `send_reminders` and `mail_templates` of the form definition (and `send_reminders` of `GET /forms`) are gone; an older
-  definition that still sends `mail_templates` or `send_reminders: true` is read and the values are ignored, `send_reminders: false` for a form with
-  `track_missing: true` answers 422 (ignoring it would send mails nobody wanted).
-- **BREAKING: "Send" sends a large mailing at once.** The setting *Approval for mailings above … mails* is gone: after *Prepare*, *Review* and the question at
-  *Send* nothing waits for a second decision any more. What an AI assistant without the right to approve sets off still waits for an approval (status
-  *Waiting for approval*); the automation for it is now called *Approve mailings of AI assistants*. REST and MCP: `mailing_approval_above` of
-  `PATCH /settings` and `update_settings` is gone (a request that still sends it answers 422).
-- **BREAKING: a group gives no roles any more.** A role is given to a person, with its first and last day and, where it counts for the own
-  events, for one event. The tab *Roles* of a group is gone, and with it the special rules for the members of such groups: whoever may edit
-  people changes the members of every group kept by hand, and forms, payments, imports and automations may fill each of them. The team of an event has its rights as
-  before through the role *Team* or *Leader* and the registration in the team. The rule *Role* of a group stays. REST: `/groups/{id}/roles`, `roles` of a group and
-  `via_groups` of `GET /people/{id}/roles` are gone; MCP: `list_group_roles`, `assign_group_role`, `remove_group_role`
-  ([Roles](docs/administration/roles.md#assign-a-role)).
-- **BREAKING: the second factor** (authenticator app), which only the line `KASMIN_SECOND_FACTOR` in `.env` could switch on, is gone. Kasmin has
-  one way to log in: the link or the code in a mail. Every login with an administrative role is still reported to all administrators, and
-  saving the key still asks for a code by mail. REST `GET /people/{id}/login` and MCP `get_login` have no `second_factor` any more
-  ([Login](docs/administration/login.md)).
-- **Saved views of lists** (the button *Views*) are gone. Search, filters and sorting of a list stay while somebody is logged in; a lasting
-  selection of people is a group with rules ([Lists](docs/events/lists.md#work-with-search-and-filters)).
-- **BREAKING: no more unsubscribing from single event series or groups.** The page behind the link in every mail offers
-  *Unsubscribe from the newsletter*, *Receive no more information about events*, and the deletion of the data; mail programs still unsubscribe
-  with one click (RFC 8058). Mailings no longer leave out people per event series or group; mails about the own registrations and
-  invoices still come to everybody. The consents have no columns `subject_type` and `subject_id` any more; a stored kind that
-  Kasmin no longer knows is shown as it is stored ([Mail](docs/communication/mail.md#who-gets-which-mails)).
-- **BREAKING: a custom field is for everybody.** The setting *For whom: Only members of chosen groups* of a custom field is gone; every
-  place that read a value had to ask first whether the field "applies". A field that does not concern somebody stays empty; values that
-  were hidden are shown again. For a question only a group must answer, make a
-  [form for that group](docs/people/person-fields.md#when-do-i-use-it-when-something-else) – forms for chosen groups stay, and so does
-  who may see and edit a field. The import no longer leaves out a value because of the groups of a person. REST and MCP: `applies_to` and
-  `groups` of a custom field are gone (values sent are ignored), `GET /people/{id}/fields` has no `applies`, `PATCH /people/{id}/fields`
-  no longer refuses a value because of groups, and `affected` of `DELETE /groups/{number}` names only `forms`.
-- **BREAKING: no mail after a form.** The *thank-you mail after filling in* of a form and the *summary by e-mail* are gone: the summary
-  sent the health data of a child as a PDF by unencrypted mail, which Kasmin avoids everywhere else. The portal says that the form is
-  saved, and the answers can be read there at any time. The mail templates *Thank you for a form* and *Thank you, health form confirmed*
-  are no longer installed. REST and MCP: `thanks` in `mail_templates` of a form definition is gone (refused with 422, as every unknown
-  kind).
-- **BREAKING: a registration is always binding.** The tick *Registration binding immediately* of an event and the state *Requested* are
-  gone: such a request was on no list, got no invoice, and nobody was told when the team confirmed it. Where the team decides who takes
-  part, tick *New registrations go to the waitlist* in the role and offer the places from the waitlist
-  ([Waitlist](docs/events/registration.md#keep-the-waitlist)). The dashboard no longer counts *Registration requests to confirm*. REST and MCP:
-  `registration_binding` of an event is gone (a value sent is ignored), and `requested` is no status of a participation any more (refused
-  with 422).
-- **The tick *Edit single mails before sending* of a mailing**: it was saved and had no effect. A single mail is edited in the list of mails of its mailing, as before.
-- **BREAKING: a mailing has no second choice of sending times and no choice between groups and event.** *Send from* takes the date and
-  time typed in; the *quick choice* next to it is gone. Groups and an event always add up, and the preview says so; the choice *Only who
-  is both* is gone – filter the list of people by group and event and use *Write to the selected* instead. REST and MCP: `combine` of a
-  mailing is gone and no longer returned; `combine` = `and` is refused with 422 (an older script would otherwise write to more people),
-  `or` is ignored ([mailings.md](docs/communication/mailings.md#who-gets-a-mailing)).
-- **BREAKING: the mail account has two ways of sending instead of three.** *Mail server* is the server of the provider or a relay; user name
-  and password are optional (a relay without login works), and Kasmin never signs there. *Directly to the mail servers of the recipients*
-  signs with DKIM when a key was generated and sends unsigned without one – the form and the system status (a warning instead of an error)
-  say that many receivers then treat the mails as spam. The way *SMTP relay without signature*, where Kasmin signed for a relay, is gone
-  ([mail.md](docs/installation/mail-server.md#two-ways-of-sending)).
-- **BREAKING: an event has no meeting point and no place of return any more** (`meeting_point`, `return_point` in REST and MCP); only mails
-  could show the first, nothing the second. Write them into the description or the mail. A mail template of your own that still contains
-  `{{ event.meeting_point }}` is refused with a message that names it: take the line out.
-- **BREAKING: registration rounds are gone** – the tab of the event, the automation, `GET|PUT /events/{id}/rounds`, the MCP tools
-  `list_registration_rounds` and `save_registration_rounds`, and accepting an offer by paying (`registration.by_payment` in mail
-  templates). Instead: new registrations go to the waitlist, and the team offers places. An instalment with *Payment confirms the
-  place* still confirms it. The mail template *Place offered* has the key `place_offer`.
-- **BREAKING: kinds of roles are only *Participant* and *Team*.** *Care* is now *Team*. Divisions into groups, rooms and duties propose
-  the roles that legal guardians register for.
-- **BREAKING: role discount, *Counts as sibling* and *Who pays the full price* are gone.** Give a role its lower price directly. For the
-  sibling discount everybody counts whom legal guardians register, and the oldest child is always the first
-  (`role_discount`, `counts_as_sibling`, `sibling_order` in REST and MCP).
-- **BREAKING: one order for every waitlist:** priority first, then the date of the registration. Priority is a tick with a reason of
-  your own; that a sibling takes part is shown, but changes nothing by itself. The order per role and group (`waitlist_order`) and the
-  fixed reasons are gone. REST and MCP can give priority and skip somebody (`priority`, `priority_reason`, `skip_reason`).
-- **BREAKING: the reminder and the automatic release of reserve places are gone** (`reserve_reminder_on`, `reserve_auto_release`).
-  The team releases them by hand.
-- **BREAKING: flat rates of an event are gone** – the tab of the event, `GET|PUT /events/{id}/flat-rates`, `…/flat-rates/copy`,
-  `POST /flat-rates/{id}/assign`, four MCP tools, and `flat_rate` and `quantity` of an expense claim. Mileage and other fixed
-  amounts are ordinary expense claims ([Expense claims](docs/money/expenses.md#enter-a-claim-centrally)).
-- **BREAKING: advances are gone** – the page, the account *Advances*, the report *Open advances*, the choice in the portal, the REST
-  endpoints `/advances…`, seven MCP tools, `advance` and the status `settled` of an expense claim, and the booking kinds `advance`,
-  `advance_return` and `write_off`. Instead, give the kitchen or a team a cash box of its own
-  ([example](docs/money/expenses.md#give-money-in-advance-into-a-cash-box-of-its-own)).
-- **BREAKING: the automation *Notice: child turns 14* is gone** (`age_notice`).
-- **Kasmin no longer reads or stores replies from the mailbox.** With IMAP it loads only the notices that a mail could not be delivered,
-  and keeps only the answer of the server; undeliverable addresses are marked as before
-  ([E-mail](docs/communication/mail.md#check-undeliverable-addresses)).
-- **BREAKING: emergency contacts are no longer linked to the person they name.** The copy of the data has no `emergency_contact_of`
-  any more; anonymising a person deletes the contacts it entered, not those of other people.
-- **BREAKING: legal guardians always see what their minor child registers itself.** The setting *What a child registers itself*
-  (hidden / informed / visible) and its mail template *Notice: own registration* are gone: the legal guardian sees such a registration in the
-  portal, in the calendar feed and in the copy of the data, mailings to the event reach it, and the invoice goes to it as for any other
-  registration of the child (before: to the child). The mails of the registration itself still go to who registered. The setting *Guardianship
-  ends at age* (14–25) is gone too: a guardianship ends at 18 for everybody, a person of 18 or older gets no legal guardian, and new public forms
-  start with the minimum age 18 ([Who pays](docs/people/families.md#who-pays)).
-- **BREAKING: a custom field has one choice *Who sees and edits it*** instead of *Who sees it* and *Who edits it* with eleven areas each:
-  everybody with access to people (default), only who may see health data, or only who may see finance. Who may edit that area edits the
-  field. *Unique* is gone (an automatic number such as the member number stays unique), and so is *Reminder before expiry*: Kasmin reminds
-  nobody of expiring dates any more – the notification topic *Expiring dates*, the command `kasmin:person-fields:remind` and its cron task and
-  the colours *expires in … days* / *expired* on the person page are gone; a filter or a group with the rule `today` to `today+30` finds them
-  ([Custom fields](docs/people/person-fields.md#decide-who-sees-and-changes-a-field)). REST and MCP: `view_area` takes `people`, `health` or `finance`;
-  `edit_area` is gone and refused with `422` when it differs from `view_area`; `unique` and `reminder_days` are ignored; `reminder_days` is no longer returned, `unique` is true for automatic numbers only.
-- **BREAKING: no login before the minimum age for a single child.** *Allow the login before the minimum age* and *Withdraw the early login*
-  on the person page are gone; a child logs in from the minimum age of the settings, without exceptions. Who wants younger children to log in
-  lowers the minimum age (*Administration → Organisation*). REST: `POST /people/{id}/login/early` is gone (`404`) and
-  `GET /people/{id}/login` has no `early_login_allowed_at`; MCP: `set_early_login` is gone; the copy of the data has no early login
-  ([Login](docs/administration/login.md#change-the-minimum-age)).
-- The tables of a job queue and `QUEUE_CONNECTION` (Kasmin never used a queue worker), the developer tool `laravel/tinker`, 129
-  texts that nothing used, and the code that read data, logins, settings, backups and files of versions before 0.66.
-- **BREAKING: five shipped automations that repeat a button are gone** – *Close the event*, *New position on the waitlist*, *Release places of
-  unpaid invoices*, *Deposit invoices* and *Balance invoices*, and *Information before the event*. What they did is a button: *Change status* in the
-  list of registrations, the place on the waitlist in the portal, the filter *overdue* and cancelling by hand, *Invoice run* in the invoices, and a mailing with
-  *Send from*. Whoever wants it automatic builds an own automation. With them go the actions, the column `participations.notified_position`, the mail
-  template *New position on the waitlist* and the settings of these actions in the form. REST and MCP: the `action` values `close_event`,
-  `waitlist_positions`, `payment_followup`, `invoice_run` and `send_template` and the settings `template`, `statuses`, `to`, `installment` and `days` of a
-  standard automation are gone (a request that still sends one is answered with `422`).
-- **BREAKING: the head of an automation is its name, *Active* and the mode** – *Runs by itself* or *Asks first*. The mode *Manual only*, *Maximum
-  actions without approval* (fixed at 200), *Approvals needed* (one decision is enough, a denial cancels) and *Approved by* are gone; whoever has the right
-  *Automations: Edit* decides about the requests and is asked by mail. The table of single approvals and the columns `automations.approver_roles`,
-  `max_items` and `approvals_needed` are gone. The forced approval of mailings started by an AI token is unchanged. REST and MCP: `max_items`,
-  `approvals_needed`, `approver_roles` and `approver_roles_default` are gone from `create_automation`, `update_automation` and the answers; a request that still
-  sends one of them or `mode: manual` is answered with `422` instead of being ignored, so nobody gets one approval where it asked for two.
-- **BREAKING: nobody approves from the mail without a login any more.** The mail about an automation that waits names what is planned and has one button,
-  *Review and decide*; it opens the request in *Administration → Automations → Runs and approvals* after the normal login. The personal links with their own
-  page (`/approvals/…`), the table `automation_approval_tokens` and the closing of such links when a login is locked are gone – a forwarded mail
-  decides nothing. REST and MCP have no approval links; `POST /people/{id}/login/lock` no longer counts `approval_links`.
-- **The trigger *Field of a person changes* and the choice of one form in the reminders of forms are gone.** Changes of a person are told to the team by the
-  notification *Profile changes*; the reminders always cover every form that is asked for for events (the switch of each form stays). REST and MCP: the trigger
-  `on_person_changed`, its setting `trigger_config.fields` and `config.form` of the form reminders are answered with `422`.
-- **BREAKING: a person form has no minimum age.** *Maximum age* stays; who needs a form only from an age takes a form for a group by rules. REST and MCP: `min_age`
-  of a form definition is gone from the answers and refused with `422` (a form that ignored it would be asked of younger people).
-- **A login link opened where somebody else is logged in only says *Please log out first*.** The button *Log in here in this browser instead*, its route and the
-  audit entry `login.switched` are gone; the code for the browser that asked for the login stays, and so does the protection against switching by accident.
-- **A new event comes from a template in one way: *From a template …* (or copy).** The select *Template (optional)* in the empty form of an event is gone (it filled
-  the form first and copied roles, prices and payment plan after saving), and so is the choice of four fixed role templates in each role – the kind of the role already
-  proposes *Registered by*. REST and MCP are unchanged.
-- **BREAKING: the instalment of an event no longer has *After payment: add to group / remove from group*.** The payment still confirms the place; whoever wants more builds
-  an own automation (*Status of a registration changes* → *Confirmed* → *Add to group*). REST and MCP: `paid_add_group` and `paid_remove_group` of an instalment are gone.
-- **The form of an event loses three fields nobody could explain: *Reminder … days before the due date* per event, *Announce on* and *Map*.** The days of the reminder are the
-  setting of the invoices (*Reminder before the due date*), the status *Announced* is set by hand (registration opens and closes by date as before), and the address is the
-  place. REST and MCP: `reminder_days_before`, `announce_at` and `map_url` of an event are gone from the answers and ignored in requests.
-- **A person on a waitlist cannot be skipped any more** (events and groups): the action *Skip* and *No longer skip*, the columns `skipped_at` and `skip_reason` of
-  participations and group waitlist entries and the mark *Skipped* are gone. The first in line gets the offer; the team can offer a place out of turn with a reason or give a reserve place.
-  REST and MCP: `skip_reason` of `PATCH /participations/{id}` (and `update_participation_status`) and `skipped` in the answer are gone; a request that still sends a
-  reason is answered with `422`, as ignoring it would offer the place to somebody who was to be left out.
-- **BREAKING: the personal calendar address is gone.** The portal no longer makes a secret address with the own registrations, those of the children and
-  the events one organises; it showed names of children and the state of every registration to whoever had it, for a few dates a year. The public
-  calendar (all events or per series) and the confirmation mail stay. Gone with it: the button *End the calendar address* on the person page, the
-  address `/calendar/{token}.ics`, REST `GET|DELETE /people/{id}/calendar-link` and the MCP tools `get_calendar_link` and `revoke_calendar_link`.
-- **BREAKING: four commands only for the command line are gone**, each doubling a way of the interface: `kasmin:config:export` and
-  `kasmin:config:import` (templates and automations as a file), `kasmin:import:people` with `KASMIN_WEBLING_KEY` (the wizard *People → Import
-  people* reads files and Webling the same way), and `kasmin:invoices:remind`, which queued every due payment reminder without the approval
-  of the automation *Payment reminders* – reminders now go out only through it.
-- **BREAKING: the field types *Repeatable group* and *Person (choose one or enter a name)* are gone.** Rows of a question (e.g. medicines
-  with dose and time) are a text with several lines, and a person is a text with the name. The health form of a camp asks *Co-insured with*
-  as a name and *Insurance number* as its own text, checked like the number of the child; the own list *Insurance* shows both. REST and MCP:
-  a form definition with a field of the type `repeater` or `person`, or with `options.fields` or `options.number`, is refused with 422
-  ([Forms](docs/events/forms.md)).
-
-<!-- N10 -->
-
-Package N10: feedback on the installer (set-up script and `/install`).
-
-### Changed (N10)
-
-- **The database is set up in stages.** *Install* in step 7 no longer sets up the database in one request (Cloudflare stops a
-request after 100 seconds): the page shows *Setting up the database 4/9*, then *Creating the
-  content*, a few seconds per request, and goes on after a reload or in another browser with the token; one stage at a time
-  ([Installation](docs/installation/technical/installer.md#steps-47-in-install)).
-- **Mail server (step 5).** Proposals with their origin: the MX of the domain of the public address (else of its parent domain),
-  turned into `smtp.office365.com` or `smtp.gmail.com` for Microsoft 365 and Google, and the names of this server's addresses
-  (PTR); only names that resolve; the first fills in the field. Port 587 with STARTTLS to begin with; changing the encryption
-  sets its port, a note names the usual port when a typed one does not fit. *Check* shows the result in the step, *Continue*
-  goes on (unchecked data after one question); checked data stay checked after *Back*. The sender is no longer filled in by
-  itself – `kasmin@`, `no-reply@` and the user name are proposed. The warning about no encryption also knows a typed name that
-  points to this server ([Mail server](docs/installation/technical/installer.md#mail-server)).
-- **Standard content: a base set and "With children".** The standard content always creates a base set for adults (member
-  number, membership types, event types and automations of a club); the box *With children* adds the health form with its
-  mail templates, *General information*, the children's membership types and automations and the camp with sibling discount.
-  New installations no longer get the form *Emergency contact and health*; the role `camp_leader` is named *Leader* there
-(before *Lagerleitung*/*Camp leader*). The role `counsellor` is named *Team* with and without children (before
-*Betreuung*/*Counsellor* with children). The roles are always created, also without standard content; the hints say so
-  ([Templates](docs/installation/technical/installer.md#templates)).
-- **Create children content later:** *Global settings* has the action *Create children content* below the switch for children;
-  it creates only what is missing ([Families](docs/people/families.md#switch-use-children-and-legal-guardians)).
-- **Set-up script:** a step bar that shows what is done; neutral colours; links to the sections of the documentation; a
-  development build without signature needs a confirmation (*Checksum ✓, signature: none (development version)*); a mail
-  server on this server is recognised by the addresses of its network interfaces. It writes `KASMIN_SETUP=script` to `.env`, so
-  `/install` no longer asks again for the table prefix it set.
-- **Step 7:** the disclaimer confirmed in the set-up script is only shown small with its date; the hint on the accounting is
-  shorter.
-- **Colours (WCAG 2.2 AA).** The Kasmin green stays the main colour, but only for buttons, links and active elements; pages
-  are neutral light grey and white with almost black text. Buttons `#187f22` (white text 5.1:1) get clearly darker on hover
-  (`#0e5216`, 9.4:1) – also in the admin interface, where the primary buttons were light green with dark text. One focus ring
-  everywhere: 3 px dark green (`#0b3d10`) with a gap of 2 px. Fields, check boxes and secondary buttons have a frame with
-  4.5:1 (was 1.4:1). Hints have a coloured edge on the left: success green, info blue, warning amber, error red. In the step
-  bar of the installer a done step is a filled green circle, the current one darker with a ring, an open one a white circle
-  with a grey frame. The set-up script and `/install` take their colours from one place (`ks_palette_css()`), the portal and
-  the public forms from named tokens in `resources/css/app.css` (`kasmin-page`, `kasmin-field`, `kasmin-muted`, `notice-*`,
-  …) ([UI guidelines](docs/development/ui-guidelines.md#10-accessibility)).
-
-- **"Ferienlager" instead of "Lager" (glossary B9).** The German texts, standard content and documentation say *Ferienlager*;
-  compounds in general terms: *Mappe der Veranstaltung* (before *Lagermappe*), *Leitung* (*Lagerleitung*), *Unterkunft*
-  (*Lagerhaus*), *Teilnahmebeitrag* (*Lagerbeitrag*), *Rechnung der Veranstaltung* (*Lagerrechnung*); the example *Sommerlager
-  2027* is *Ferienlager 2027*. In English: *event folder* (before *camp folder*), *leader* (*camp leader*), *accommodation*
-  (*camp house*), *participation fee* (*camp fee*), *Holiday camp 2027* (*Summer camp 2027*). The event type *Lager (Kinder,
-mit Übernachtung)* is *Ferienlager (Kinder, mit Übernachtung)*. The German example mail address is
-  `ferienlager@example.org` (before `lager@…`). Keys, addresses and the API (`camp_leader`, `camp-folder`,
-  `start_camp_folder`) stay
-  ([glossary](docs/development/guidelines.md#terms-glossary)).
-
-### Fixed (N10)
-
-- `/install` read settings of the set-up script only through `getenv()`; on hosting where `putenv()` is disabled it now also
-  reads `$_ENV`/`$_SERVER` (the confirmed disclaimer was asked again).
-
-<!-- N9c -->
-
-Package N9c (GUI review 12/2026, part 3 of 3): lists, phones and accessibility of the administration (findings G16–G18, G28–G30,
-G32–G34).
-
-### CI
-
-- **Container images are cleaned up.** The workflow *Clean up container images* deletes, once a week, images in `ghcr.io/kasmin-org/kasmin`
-  that nobody needs: release images and the newest image of `main` and `develop` always stay, the image of a commit (`sha-…`) stays 180 days
-  when it was pushed to `main` and 30 days otherwise, the image of a branch while its pull request is open; signatures go with their image. A
-  manual run only lists what it would delete ([CI](docs/development/ci.md#cleaning-up-container-images)).
-- **A push to `develop` publishes the image of its commit** as `:sha-…`. The tag `:develop` still comes from the nightly run.
-- The pages [CI](docs/development/ci.md) and [Signing releases](docs/development/signing.md) are a third as long: what runs when, what is
-  required, how to reproduce a failure, the settings of the repository, how to sign and verify.
-
-### Documentation
-
-- **The rules for development are shorter and describe how Kasmin is really developed** ([guidelines](docs/development/guidelines.md)): for every
-  association, simple first, explanations where they help, work on `develop`. They are in English only now.
-- New [user interface guidelines](docs/development/ui-guidelines.md) (German and English): how the user interface is built
-  (rules of N5, N7 and N9) and a checklist for every commit; linked from the development guidelines, CONTRIBUTING and the
-  pull request template.
-
-### Dependencies
-
-- **Livewire 4.4.14** (critical advisory of 29 December 2026: code execution on the server for everybody who can log in to the administration).
-- nette/php-generator 4.2.6 (advisory, high; only commands for developers use it).
-- With 0.65.6: egulias/email-validator 4.0.7 and masterminds/html5 2.14.0 (security).
-- With 0.65.5 (Dependabot #232, #233): Laravel 13.49.0, Filament 5.12.7, ImapEngine 1.29.4, Guzzle 8.9.1; for the build and the
-  tests Vite 8.4.6, TypeScript 7.1.2, Playwright 1.66.1.
-- Updated Laravel 13.47, Filament 5.12.6, Livewire 4.4.13, laravel/mcp 1.4.0, ImapEngine 1.28.0, Larastan 3.16.0,
-  Rector 2.9.4, Vite 8.4.2 and Playwright 1.66.0 (minor and patch updates, no security fixes). Larastan 3.16 knows the
-  types better: the PHPStan baseline shrank accordingly.
-
-### Changed (N9c)
-
-- **Lists keep what you searched (G16).** Every list of the administration keeps its search, filters and sorting for the session
-  – after reloading the page or coming back from a record. A link with its own filters (e.g. from the dashboard) still wins
-  ([Lists of the administration](docs/administration/dashboard.md#work-with-lists-and-forms)).
-- **Filters plainly (G17).** *State* and *On* of the membership filter are **Membership status** and **Reference date** (empty:
-  today), an empty choice says **All**, *Reset* is grey instead of red, the number at the filter button only shows while a
-  filter is on, and every active filter is a chip with its own × above the list (also the action and dates of the audit log).
-- **Bulk actions name the count (G18).** The button says *Actions for 3 people* (*registrations*, otherwise *entries*) instead
-  of *Bulk actions*; its menu is wider and no entry is cut off.
-- **Yes/no columns (G30).** Where *no* is the normal case (reserve place, edited mail, administrator role, MCP and health data of
-  an API token), *yes* is a grey badge and *no* an empty cell instead of a red X in every row.
-- **Lists on a phone (G32).** People, events, invoices and the registrations of an event show on a phone the name, the status
-  and the key number per row; the other columns from 768 px on. The list of people has a column *Person* with the age on a phone
-  (not in the export) and shows fewer columns at first: the age instead of the date of birth, *Member since/until* only when
-  switched on. *View*/*Edit* of a row are left out on a phone where the row opens the record.
-- **Tabs below a person on a phone (G34)** are a select list *Section*.
-- **Keyboard, contrast, touch (G28, G29, G33).** A ring of 2 px in the primary colour shows the focus of the keyboard on links,
-  buttons, menus and tabs; placeholders are darker (about 4.8:1); on a phone buttons, icon buttons, menu entries, tabs and page
-  numbers are at least 44 × 44 px and check boxes 22 px
-  ([details](docs/administration/dashboard.md#work-with-lists-and-forms)).
-
-<!-- N9b -->
-
-Package N9b (GUI review 12/2026, part 2 of 3): events, navigation, dashboard and forms of the administration (findings G1, G3–G8,
-G10–G15, G20–G26, G31, G35, G36), the event lists follow hidden fixed fields (243A) and a public logo (247B).
-
-### Added (N9b)
-
-- **Public logo and country of the organisation (247B, G6).** *Administration → Organisation → Public logo*: a PNG, JPG or
-  WebP (checked by its content, at most 1 MB, no SVG) shown in the head of the portal and of the public forms next to the name
-  of the organisation, served without login at `/logo/…` with `nosniff`. *Country of the organisation* is proposed as the
-  country of a new person. REST/MCP: `public_logo` (address in `GET /settings`, base64 in `PATCH /settings` /
-  `update_settings`, `null`/`clear` removes it) and `organisation_country` (ISO code)
-  ([Public forms and portal](docs/events/registration.md)).
-
-### Changed (N9b)
-
-- **Dashboard: to do today (G15, G22, G24, G25, G26).** *To do* is **To do today**: first the warnings of the events (bus
-  overbooked, registration closing within 7 days), then only the tasks with a number above 0; the rest is *Everything else is
-  done.* (*All done – nothing is waiting.* with nothing to do). The registrations of the last 7 days are no task any more. The
-  tile of an event writes the roles out (*Child: 19 of 20 places, 26 on the waiting list*), says *No registration yet.*
-  instead of a dash and leads to the registrations of the event; *Forms for events* is left out while it is empty. The system
-  notices are cards on the dashboard and one line (*2 system notices open – Show – System status →*) on every other page;
-  *Dismiss* is **Remind me later** – a notice comes back after seven days while its cause is not fixed
-  ([Dashboard](docs/administration/dashboard.md#read-the-dashboard), [System notifications](docs/administration/system.md#deal-with-notices)).
-- **Navigation (G21, G23).** The tabs of a section of the finance (e.g. *Payments: Incoming / Outgoing*) stand below the title
-  like normal tabs instead of above it. A number at a menu entry or tab says what it counts as its tooltip (*1 refund is
-  waiting*, *3 payments to assign*).
-- **Forms of the administration (G3, G7, G11, G12, G20, G22).** Sent with empty or wrong fields, every message stands at its
-  field at once and stays – the browser's bubble (in the browser's language, first field only) is gone. E-mail address
-  (with a dot in the domain), mobile number, postcode and date of birth are checked when the field is left. Date fields show
-  the format of the language (*31.12.2026*) instead of the browser's. The person form uses the whole width; a person is named
-  in full (*Edit Julian Baumgartner*); *Country (ISO)* is **Country**, *WL* in the event list **Waiting list**
-  ([Forms of the administration](docs/administration/dashboard.md)).
-- **Pages of an event (G5, G8, G13, G26).** Every event has tabs at the top: **Registrations** (the list of registrations
-  and the waiting list, no longer below the form; also a row action of the event list and a link of the dashboard) · Edit ·
-  Schedule · Groups, rooms, duties. The form is in tabs (*General*, *Roles & places*, *Prices & instalments*, *Registration
-  rounds*); *More details* (address, map, contact, deadlines, reminders) is collapsed, and a saved role is collapsed with its
-  summary (*Child · 20 places · 8–13 years · 420,00 €*). *Cancel the event*, *Take place after all* and *Delete* are under
-  **More actions** (also *Delete* of a person). The forms of events and mailings keep a draft in the browser and offer
-  *Restore* after a lost session ([Events](docs/events/events.md#know-the-pages-of-an-event),
-  [Forms of the administration](docs/administration/dashboard.md#work-with-lists-and-forms)).
-- **Event lists follow hidden fixed fields (243A).** As in the list of people since N8, the event lists and the attendance
-  list leave out the columns of a fixed field hidden in the administration – gender, date of birth with the age, mobile
-  number ([Fixed fields](docs/people/person-fields.md#fixed-fields-of-kasmin)).
-- **Buttons say what they do (G4, G14, G35, G36).** The button of a create page names the record (*Create person*). A new
-  mailing has only **Save as draft**; *End membership on …* for several people says *End the membership of 3 people* (up to
-  five names) and **End 3 memberships**; *Repeat* of an event is **Copy as further dates**. The preview of a mailing says in words who gets it (*Goes to:
-  members of "Choir" and people registered for "Summer camp" (Confirmed); for children to their legal guardians.*); its choice
-  fields have their own placeholders and *Send from* the whole width. An empty list shows a neutral symbol instead of an *X*;
-  mailings, events and people explain themselves and offer the first one
-  ([Mailings](docs/communication/mailings.md#mailings), [Forms of the administration](docs/administration/dashboard.md#work-with-lists-and-forms)).
-
-- **Switches (G1, G10, G31).** A switch that asks first keeps its position until the dialog is confirmed, and the floating
-  *Save* never appears for a switch. A switch that depends on another is locked with a hint while that one is off (*Ask for
-  the newsletter on other public forms* needs *Use the newsletter*). A locked switch is pale and grey; in Docker *Install new
-  versions automatically* shows *off* with *Not available in Docker – update the container image*
-  ([Settings and switches](docs/administration/system.md#change-the-basic-settings)).
-
-<!-- N9a -->
-
-Package N9a (GUI review 12/2026, part 1 of 3): public forms and portal, and one term per thing (findings G2, G9, G12, G19,
-G27, G33, G37, G38).
-
-### Added (N9a)
-
-- **Privacy policy linked on public forms (G38).** New setting *Administration → Organisation → Address of the privacy
-  policy* (REST/MCP `privacy_policy_url`): every public form and the sign-up link it at the tick *I have read the privacy
-  policy …* (in a new tab). While it is missing, the system status shows a warning *Privacy policy*. The head of the portal and
-  of the public forms shows the name of the organisation next to the Kasmin logo, and invoices in the portal say *Invoice R1
-  (PDF)* ([Data protection](docs/administration/privacy.md#link-the-privacy-policy)).
-
-### Changed (N9a)
-
-- **Start page of the portal (G27, G33).** *Open tasks* is now **Please do** and also lists the other missing forms of each
-  child and of the adult (e.g. *General information*), not only the forms asked for for an event. The card of a child says
-  **Details →** and names its missing forms. With children, *My registrations* is **Own registrations (adults)** and shown
-  only when there are own registrations, events open for adults or own forms. Links, ticks, invoice rows and expandable
-  parts of the portal are at least 44 px high; an invoice row can be tapped as a whole
-  ([The portal](docs/portal/overview.md#the-overview-page)).
-- **Public forms: messages at the field (G2, G9, G12, G37).** After sending, each message stands below its field, which gets
-  a red frame (`aria-invalid`, `aria-describedby`) and the focus; above the form only *Please check the marked fields.* The
-  messages use the names the form shows (*Nachname*, *Datenschutzerklärung* instead of *last name*, *privacy*) and say what to
-  do. An e-mail address needs a domain with a dot (*eva@x* is refused, also for the sign-up and the public API). Required
-  fields have the red star, with a note above the form. The browser checks required fields, the e-mail address, the mobile
-  number and dates when a field is left and before sending (without JavaScript the browser's own check stays). An empty tick
-  *I am at least 18 years old* now says *Please confirm that you are at least 18 years old.*; the text for children comes only
-  with a date of birth under the minimum age, in German now with *Sie* like the rest of the page. Ticks are 20 px and their
-  whole row (44 px) can be tapped ([Public forms and portal](docs/events/registration.md)).
-- **One term per thing (G19).** A glossary B1–B8 in the development guidelines
-  ([Terms](docs/development/guidelines.md#terms-glossary)) and the texts follow it: the area at the top is **Finance**
-  (German *Finanzen*); *Accounting* is only the part that can be switched on. The menu entry *Bank* is now **Payments** with
-  the tabs **Incoming** / **Outgoing**, and both pages are titled *Payments*. *Duplicates* are **Duplicate entries**, *Bad
-  addresses* **Undeliverable addresses**, the list of registrations of an event is titled **Registrations** (it also holds the
-  waiting list). The rows of the dashboard are named like the menu entries they open (*Submissions to review*, *Possible
-  duplicate entries*, *Undeliverable addresses*, *Assign payments*), and **Mail log: undeliverable (30 days)** opens the mail log
-  with the new filter *Undeliverable (30 days)*. German only: *… anlegen* instead of *Erstellen* (button and title), *anzeigen*
-  instead of *ansehen* (*R1 anzeigen*), *Suchen* in every search field. Menu paths in messages and in the documentation name
-  the area (*Finance → Settings → Accounting*).
-
-<!-- follow-up N8 -->
-
-Follow-up package N8: anonymising also cleans the update history; lists, export, import and public forms follow the fixed
-fields (numbers of the answers in brackets).
-
-### Changed (follow-up N8)
-
-- **Anonymising a person cleans the update history (240B).** The stored reports of *Administration → Updates* lose the
-  name (also an older spelling next to the number of the person) and the e-mail addresses of the person, in any capitals;
-  names and addresses of other people stay, also one of the same name or an address another person has in another spelling
-  ([Update history](docs/administration/privacy.md#handle-a-deletion-request)).
-- **Lists, export, import and public forms follow the fixed fields (241B).** The list of people, its filters and its export,
-  the event lists, the import wizard (*Own name (technical name)*, also guessed by the own name), public forms and the
-  registration use the own names. A field hidden in the administration has no column or filter in the list and is not offered
-  in the import – a column of the file named like it is still imported; a field hidden in the portal is not asked in public
-  forms (date of birth → the tick for the minimum age; public API: `asks_phone`, `asks_country`). REST and MCP keep their
-  technical field names ([Fixed fields](docs/people/person-fields.md#fixed-fields-of-kasmin)).
-
-<!-- follow-up N7 -->
-
-Follow-up package N7: fixed fields on the page of the custom fields, update history, floating *Save* and answers to open
-questions of N2–N5 (numbers of the answers in brackets).
-
-### Added (follow-up N7)
-
-- **Fixed fields on the page of the custom fields (204A).** *People → Custom fields* lists first name, last name, date of
-  birth, gender, e-mail address, mobile number, address and country with a lock, in **one order** with the custom fields: drag
-  them, rename them (empty: the standard name), put them into a section, show or hide them in the administration and in the
-  portal apart, make them required. Under each name: what Kasmin needs it for; hiding one Kasmin uses (date of birth → age
-  limits, …) asks first and names what stops working. Names and e-mail address are always shown, the names always required,
-  the e-mail address never; a required field is shown somewhere; the type stays and a fixed field cannot be deleted. The
-  person form follows the order and the settings (first the fields without a section under *Person*, then each section;
-  custom fields between the fixed ones), the view of a person the names and the hiding, the portal (own data, adding a child,
-  the page of a child) the order, names, hiding and required – what it does not show it neither asks for nor takes. REST
-  `GET /person-core-fields`, `PATCH /person-core-fields/{key}`, MCP `list_person_core_fields`, `update_person_core_field`;
-  `PATCH /people/{id}` refuses to empty a required fixed field
-  ([Custom fields](docs/people/person-fields.md#fixed-fields-of-kasmin), [Fixed fields](docs/people/person-fields.md)).
-- **Update history (238).** *Administration → Updates* lists every update with its date, from → to, how (automatic, in
-  Kasmin, files by hand), done or failed, and the full report (backup, changes of the data and of `.env`, the changes of the
-  versions in between) – kept for good, only for administrators (the report can name people). REST `GET /system/updates`
-  (`audit:read`), MCP `list_update_history` ([Update history](docs/administration/privacy.md)).
-- **Floating *Save* (229, supplement).** On every form of the administration (create, edit) and every settings page,
-  *Unsaved changes* with *Save* appears at the bottom right as soon as something is unsaved, moves along while scrolling and
-  disappears once it is saved; a normal button for the keyboard, announced once to screen readers, the focus goes to the
-  heading when it disappears ([Settings and switches](docs/administration/system.md#change-the-basic-settings)).
-
-### Changed (follow-up N7)
-
-- **The marker "Kasmin is set up" (211B)** `storage/app/private/kasmin-configured.txt` is also written by the installation
-  itself (web installer, `kasmin:install`, container) and by every update (`kasmin:upgrade`) – installations without the
-set-up script get it with their next update ([Installation](docs/installation/technical/installer.md)).
-- **`requirements.json` only with a valid signature (212B)** once a release key is configured – in the set-up script and the
-  update in Kasmin; without a signature, with one that does not verify or with the version of another release, the
-  requirements of the own version count (fail closed).
-- **Mobile numbers are checked the same everywhere (215A):** digits, spaces and `+ ( ) / . -`, at most 40 characters, on the
-  trimmed value – now also in the person form (before any text), public forms, the numbers of legal guardians over REST and
-  the import (the row is refused) ([Contact data](docs/people/people.md)).
-- **Mail templates of a form over REST/MCP (225B)** only from the groups *Forms* and *Event*, as in the admin interface;
-  others are refused with 422.
-- **Dates move by local calendar days (226B)** when an event is copied, made from *Template (optional)*, gets the parts of a
-  template (prices, payment plan, registration rounds) or a series: an event that starts after local midnight no longer gets
-  its parts a day off, and a time keeps its local time of day across summer time ([Event planning](docs/events/templates.md)).
-- **Undo of a retention period (230A)** that would let the nightly run delete more now says so: how much it would delete, and
-  to flip the switch by hand and type the sentence (before: "The confirmation sentence is wrong").
-- CI: the job *Webhoster limits* runs its suite once more when PHP itself crashed (a segmentation fault in the kernel log);
-  any other failure fails at once ([CI](docs/development/ci.md#webhoster-limits)).
-
-<!-- package 22 -->
-
-One field for choosing people (package 22).
-
-### Added (package 22)
-
-- **Choose people:** every field of the administration that asks for people (single invoice, advance, expense claim, flat
-  rate, overpayment, journal, participants, members and waitlist of a group, legal guardians and children, organiser, single
-  recipients of a mailing) is now the same field. Opened without typing it lists the **groups by hand** as headings with
-  their people in alphabetical order (a person in several groups appears in each, "No group" at the end, 20 per group, then
-  "show N more …"); typing gives a flat list with every person once, its groups in grey and the **found part underlined**
-  (first name, last name, e-mail address; several words narrow the search).
-- **Several people at once:** where several people are chosen, a click on a group heading takes all its people, each
-  removable afterwards. **Events** are on top (running, coming, last 12 months; older ones by the search) with the number of
-  participants; a click takes them all, the arrow shows them by status and by the groups of the event – a fixed list at the
-  moment of the click.
-- **Mailings:** new field *Single people* in the recipients, in addition to groups and event; its hint explains that the
-  fields *Groups*, *Event* and *Status* still work out the recipients only when the mailing is sent.
-- Documentation: [Groups → Choosing people in forms](docs/people/groups.md#choosing-people-in-forms), the new page
-  [Choosing people](docs/people/people.md) under *Operations & technology*, and the mailing form in
-  [Mail](docs/communication/mailings.md#mailings).
-
-### Changed (package 22)
-
-- The field shows only people the role may see: everybody with *People: view* or full access to the area of the field
-  (finance fields with *Finance*, organiser with *Events*, mailing recipients with *Mailings*), otherwise the people of the
-  own events and oneself. Groups and events without such people are left out and the numbers count only them; every id is
-  checked again when the form is saved. Anonymised people are never offered (the field *Add participant* offered them
-  before).
-- Keyboard and screen readers: arrow keys move through the list, Escape closes, chosen people have a *Remove* button, added
-  and removed people and the number of hits are announced; every entry is at least 44 pixels high.
-
-<!-- package 21 -->
-
-The form *Create mailing* (package 21).
-
-### Added (package 21)
-
-- **Ways e-mail and post:** two check boxes, both on by default (a mail, else a letter). Only e-mail leaves out who has no
-  e-mail address or gets letters by post (reason *only e-mail*); only post sends a letter to everybody with a complete postal
-  address, also with an e-mail address. At least one way; a newsletter only by e-mail. Opt-outs count for both ways.
-  REST/MCP `by_email`, `by_post`.
-- **Preview** of the numbers in the form – mails, letters, left out – and the same on *Prepare* and *Review*; REST/MCP
-  `GET /mailings/{number}` has `counts` and the `channel` of each recipient.
-- ***Send from* is a real point in time** in the time zone of the settings. REST/MCP `create_mailing` also takes `scheduled_at` and
-  `one_per_family`.
-- Documentation: [Mailings](docs/communication/mailings.md) in *Operations & technology* (de/en).
-
-### Changed (package 21)
-
-- **Without e-mail address a letter, without any address nobody:** in a mailing a person without e-mail address gets a letter
-  if it has a complete postal address (street, postal code, town), also when it is not set to *by post*; who has neither is
-  left out with the reason *no address* (before: *no e-mail address*). A person *by post* without postal address gets a mail.
-- **Siblings in one mail** (before *One mail per recipient*) shows only when a family has two or more children among the
-  recipients, with the number of families; otherwise it is hidden and has no effect – everybody gets one mail.
-- **Status** offers only the statuses that occur at the chosen event, with their number; statuses that no longer fit drop out
-  of the choice; without an event the field is hidden.
-- **Attach documents of an event** (before *Documents*): the documents of the chosen event come first, with a hint and a link to
-  the event; the difference to *Attachments* is explained.
-- **Help texts completed:** *Status* says that it chooses only among the participants of the event, never among the groups;
-  *Send to* says that whoever has neither an e-mail address nor a complete postal address is left out (*no address*), as
-  *Prepare* shows by name. Ticking *Newsletter* also ticks *By e-mail*, so the locked check boxes show the way it really
-  takes.
-
-<!-- package N6 -->
-
-E-mail addresses in small letters (package N6).
-
-### Changed (package N6)
-
-- **Every e-mail address is stored in small letters** – trimmed and in Unicode NFC as before for people (N3), now also for
-  organisations, the sender and its reply-to address, the address of the organisation, the mail test mode, the contact address
-  of events, emergency contacts, pending address changes and the answers of form fields of the type *e-mail*. In one place for
-  every way in (admin interface, portal, public forms, sign-up, import, REST, MCP, installer): `EmailAddress::normalise()`, the
-  model trait `NormalisesEmails`, `Settings::EMAILS`. The login and the search still find an address however it is typed
-  ([contact-details.md](docs/people/people.md#e-mail-addresses-in-small-letters)).
-
-- **Duplicates:** two people with the same e-mail address are always listed now, whatever their names and birth dates (before,
-  their first names had to sound alike) – an address belongs to one person only.
-
-<!-- package N5 -->
-
-Settings in one way (package N5).
-
-### Changed (package N5)
-
-- **Switches take effect at once** on every settings page (accounting, invoices, global settings, newsletter, mail): saved
-  when flipped, *Saved* with *Undo* at the top right for about five seconds; switches with consequences (use accounting,
-  cost centres off, four-eyes principle off, children and legal guardians) ask first and name them. Sections of fields
-  have their own *Save*; leaving a form with unsaved changes asks first; errors stay until they are closed.
-- **Switches with a value**: the retention of receipt files and IBAN copies, the reverse proxy, numbers per year, the
-  newsletter and the mail test mode open a dialog with the value (proposal filled in); while on, the value and *change*
-  stand next to the switch.
-- **BREAKING:** *Use cost centres*, *Use funds* and *Use budgets* moved from the global settings to *Finance → Settings →
-  Accounting*, below *Use accounting*; whoever may edit the accounting settings switches them (REST: `finance:write` or
-  `settings:write`).
-- **BREAKING:** while cost centres or funds are switched off, their pages answer 403 and their REST/MCP endpoints 409.
-- The column *Active* of forms, public forms, automations, webhooks and organisations, and *Active*/*Required* of own
-  fields of people, are switches with one click (with the right to edit; switching off a public form with open
-  submissions asks first).
-- Forms contain no switches any more: 82 toggles in 27 forms and dialogs are check boxes.
-- The menu is built again at once after a switch that shows or hides parts.
-
-### Added (package N5)
-
-- Documentation *Settings and switches* (operations, de/en) and the rule in the development guidelines.
-
-### Fixed (review of package N5)
-
-- The number format of the invoice settings is checked against *numbers per year* as stored: a browser showing the
-  switch off no longer lets a format without `{year}` in while numbers per year are on.
-- The column *Active* of webhooks is switched only by administrators (the resource had no edit right of its own).
-- The installer and the installation guide name *Accounting → Settings → Accounting* for budgets, cost centres and funds;
-  two translations that still named the global settings and were no longer used are removed.
-
-<!-- package 14 -->
-
-Prefix of the tables and databases shared with other applications (package 14).
-
-### Added
-
-- **Prefix of the tables (96A).** Kasmin can share its database with other applications – many web hosting packages offer only
-  one. Every table gets a prefix (`DB_PREFIX` in `.env`, MariaDB and MySQL): new installations propose `kasmin_` in the set-up
-  script (field *Prefix of the tables*, `--db-prefix=` on the command line), in `/install` (only where nobody set
-  `DB_PREFIX`; written to `.env` before the first table) and in the example `compose.yaml`. Existing installations keep no
-  prefix. Generated index names longer than the 64 characters of MariaDB/MySQL are shortened with a checksum (names without a
-  prefix stay as they were). The prefix cannot be changed later. SQLite never uses one
-  ([database.md](docs/installation/technical/database.md)).
-- **Note on tables that are in the database already (83A).** A database with tables of other applications but without
-  Kasmin's table of the migrations counts as empty, as before – but the set-up script (once, before it downloads anything),
-  `/install` and `kasmin:install` now list them and recommend a prefix (without one) or say that they are left alone (with
-  one). A table that Kasmin is about to create stops `/install` and `kasmin:install` before anything happens, with the way
-  out; another installation of Kasmin with another prefix is named
-  ([database.md](docs/installation/technical/database.md#before-the-installation-tables-that-are-there-already)).
-- The CI runs the test suite of one matrix entry (PHP 8.5, MariaDB 11) with `DB_PREFIX=kasmin_`, and the job *Installer*
-  installs with the proposed prefix ([ci.md](docs/development/ci.md)).
+## [0.66.0] - 2026-12-29
+
+### Important: version 0.66 needs a new installation
+
+**Version 0.66 cannot take over the database or a backup of version 0.65 or older.** From 0.66 on, updates work as usual.
+
+- **What you see:** the old version refuses the update before anything changes. If the files were replaced by hand or by a newer Docker image,
+  Kasmin says that the database is too old and leaves it alone; with the old files it works again. Restoring an older backup is refused too.
+- **What to do:** export the people of the old installation and make a last backup. Install 0.66 next to it, in a folder of its own and an empty
+  database (or the same database with another *Prefix of the tables*), and import the people there. Forms, templates and settings are set up
+  anew; invoices, bookings and registrations stay in the old installation.
+- **Do not forget:** switch off *Install new versions automatically* in the old installation. Otherwise it reports every night that the update
+  did not work. Step by step: [Upgrading](docs/installation/upgrading.md#important-version-066-needs-a-new-installation).
+
+### Highlights
+
+- **Simpler everywhere.** Forms show what everybody needs; the rest comes with *Add more functions*. What a club does not use is off and hidden.
+- **Membership fees by themselves:** monthly, quarterly, half-yearly or yearly, with an approval if you want one.
+- **Income and expenses without debit and credit.** Kasmin asks what for, how much and from which account, and makes the booking.
+- **Your own invoice and letter templates**, built from blocks with a live preview, also with the Swiss QR-bill. Swiss francs are possible.
+- **Own lists for events,** e.g. *Driving licence* or *Instruments*, from the details of the people and the answers to your questions.
+- **Take participants along** when you copy an event, and offer places to many people at once.
+- **Change several at once:** tick rows, choose what shall change, and see before saving what happens.
+- **A dashboard you arrange yourself,** with notes, to-dos, birthdays and quick links.
+- **A guided installation** in seven steps in the browser, and a new, shorter documentation with five example clubs.
+- **Signed releases:** from 0.66.0 on, Kasmin installs updates only if they really come from the project.
+
+### New
+
+**People and memberships:**
+
+- Fee interval, payment term and rules for joining in the middle of a year per membership type
+  ([Memberships](docs/people/memberships.md#membership-types-and-fees)).
+- The joining fee is independent of the membership fee and invoiced at once when somebody joins. *End on non-payment* proposes ending a
+  membership some days after the last reminder, always with an approval.
+- “Who was a member in 2015?” The filter *Membership* and the statistics take a period; the filter *Member for at least … years* finds
+  anniversaries. *Fee paid until* leaves out years paid in the system used before.
+- Rules of groups in blocks with AND, OR and *Not*, shown in words with the number of people who fit; new rules for years of membership and
+  newsletter. Groups are shown as a tree ([Groups](docs/people/groups.md#rules)).
+- The fixed fields (date of birth, gender, address …) can be renamed, hidden and made required
+  ([Custom fields](docs/people/person-fields.md#fixed-fields-of-kasmin)).
+- Postcode and town fill each other in for Austria, Germany, Switzerland and Liechtenstein
+  ([Postcode and town](docs/people/people.md#postcode-and-town)).
+- An import can be repeated and done in parts without duplicates, and takes a history of memberships ([Importing](docs/people/import.md)). One
+  field to choose people everywhere takes whole groups and events at once.
+
+**Events:**
+
+- *New own list* in the tab *Lists* of an event; the kitchen list and others are such lists now
+  ([Lists](docs/events/lists.md#create-an-own-list)).
+- Copying an event asks who comes along and shows who gets a place and who waits ([Copying](docs/events/templates.md#take-over-participants)).
+- *Offer a place* for all selected people; the list of people filters by *Participations* and *Age on* a day. With
+  *New registrations go to the waitlist* at a role the team gives all places ([Waitlist](docs/events/registration.md#keep-the-waitlist)).
+
+**Money and accounting:**
+
+- Invoice and letter templates with GiroCode, Swiss QR-bill or Austrian payment slip ([Templates](docs/communication/templates.md)).
+- *Take over open invoice* keeps the number of the system used before ([Invoices](docs/money/invoices.md#taking-over-open-invoices)).
+- One currency per installation, euro or Swiss franc. The franc transfer file has not been tried with a bank yet: test it with a small payment.
+- *Record a booking* offers every kind of booking in one place ([Booking](docs/accounting/bookings.md#recording-a-booking)).
+- Groups of accounts, an overview in two columns, and *Edit opening balance sheet* ([Chart of accounts](docs/accounting/chart-of-accounts.md)).
+- Bookings can get another cost centre or account afterwards, with a lasting note. A membership fee can be waived when its invoice is cancelled.
+  Expense claims without a receipt, e.g. for mileage, are possible with a tick.
+
+**Mail and administration:**
+
+- Mailings go by e-mail, by post or both, to groups, an event and single people, with a preview of who gets them and who does not.
+- Mails that an AI assistant sets off wait under *Mails to approve* ([Mails](docs/communication/mail.md#mails-that-an-ai-assistant-sets-off)).
+- All mails have one clean frame with logo, colour and a real button, readable in the classic Outlook and in dark mode.
+- *Arrange dashboard* has a general and a personal area ([Dashboard](docs/administration/dashboard.md#arrange-the-dashboard)).
+- A history of all updates, and an *Address of the privacy policy* that public forms link. A *Save* button follows unsaved changes.
+
+**Installation and updates:**
+
+- One wizard for the whole installation, with a download that goes on after an interruption ([Web space](docs/installation/web-hosting.md)).
+- With a prefix of the tables Kasmin can share a database with other applications ([Database](docs/installation/technical/database.md)).
+- The mail server is checked at once, and the commands for the cron job are ready to copy. You begin with the content for a *Club*,
+  *Club with children* or *Camp*, or with none.
 
 ### Changed
 
-- **Backups and restores only touch the tables of Kasmin (96A).** A backup asked the database for every table (`SHOW TABLES`):
-  in a shared database it also took the tables of the other applications (with their user accounts), and a restore dropped
-  every table of the database. Now a backup holds only the tables of the installation (with its prefix; without a prefix those
-  its migrations create) and starts with `-- Table prefix: …`; a restore drops and creates only those and refuses a backup of an
-  installation with another prefix. **A backup made before 0.66 that also contains tables of other applications is refused
-  as a whole (107B)** – before anything changes, with the tables named and the way out (clean it by hand or import it into
-  a database of its own); old backups with only Kasmin's tables are restored as before. The system status, the conversion
-  to InnoDB, the merge of duplicates, the reset of the demos and the change to UTC of package 11 look only at the tables of
-  Kasmin as well
-  ([database.md](docs/installation/technical/database.md#backups-and-restores-in-a-shared-database),
-  [upgrading.md](docs/installation/backup.md#restore-a-backup)).
+**People and memberships:**
+
+- A person has one e-mail address, which is also the login, and one mobile number. Further numbers belong to the emergency contacts.
+- A membership type no longer has a duration. A membership is for the duration of an event when a registration made it, and lasting otherwise.
+- The dates of joining and leaving are worked out from the memberships and no longer typed in. The standard content has three membership types:
+  *Regular member*, *Associate member* and *Honorary member*.
+- A custom field is for everybody and has one choice *Who sees and edits it*. Questions for some people belong in a form.
+- People who only get the newsletter are left out of the list of people until you show them. People have no language of their own.
+
+**Events:**
+
+- Every registration is binding. Who waits comes first: as long as somebody is on the waitlist, a new registration goes behind.
+- One order for every waitlist: priority first, then the date. Waitlist, offer and cancellation have their own actions.
+- The lists are a tab of the event, and a list appears only when it has something to show. The registration closes at the start of the event
+  unless you enter another time. Everybody with a place takes the bus until *Takes the bus* is unticked.
+- Forms have simpler types of fields and one tick *Confidential* instead of three levels. *None* and *not answered* are told apart on every list.
+- The safety sheet is called health form. Any form can ask for health data, be asked for before events and be reminded of.
+
+**Money and accounting:**
+
+- The area *Accounting* is called *Finance*. Expense claims, budgets, cost centres, funds and fixed assets are switched on when needed.
+- The reports open with the income and expenditure account. Balance sheet and income statement need *Fixed assets and deferrals*.
+- A new cost centre counts from now on: Kasmin no longer moves or deletes old bookings.
+- With `{year}` in the *Number format*, the invoice numbers start with 1 every year; the switch for it is gone.
+- A payout of expense claims makes one transfer per person, a payment of supplier invoices one per invoice.
+- Existing documents are booked in blocks in the background, with the progress shown; reopening a period books the documents that waited for it.
+
+**Mail, newsletter and portal:**
+
+- Letters by post are off until *Use letters by post* is switched on. Without them Kasmin says whom it does not reach.
+- A mailing to an event reaches everybody registered, also those who want no more information. *Send* sends a large mailing at once.
+- One logo and one footer serve portal, mails, invoices and letters. The mail account sends through a mail server or directly to the recipients.
+  *View standard text* shows the shipped text of a mail template, and the greeting is normal text of the template.
+- The portal begins with *Please do*, all that is open for the family. Public forms name each mistake at its field.
+- Legal guardians always see what their minor child registers itself and get the mails about it. A guardianship ends at 18 for everybody.
+
+**Administration:**
+
+- An automation has a name, *Active* and one mode: *Runs by itself* or *Asks first*. Whoever may edit automations decides.
+- Roles are given to people only, no longer to groups. *Safety officer* is now *Health officer*. A role sees the audit log of its areas.
+- Switches take effect at once, with *Undo*. Lists keep search and filters during the session and are easier to use on a phone.
+- *Remind me later* hides a system notice for seven days, and each notice has a button to the place where it is fixed. Colours, focus, field
+  frames and touch targets were reworked for accessibility (WCAG 2.2 AA).
+
+**Installation and updates:**
+
+- The set-up script only asks for the database and the version; everything else follows in the wizard. `kasmin:install` takes
+  `--admin-first-name` and `--admin-last-name` instead of `--admin-name`, and `--template` with `club`, `children`, `camp` or `none`.
+- The Docker container reads only what is needed before the first login. A removed variable that is still set is named in the log
+  ([Docker](docs/installation/docker.md#good-to-know)). The administrator is `KASMIN_ADMIN_FIRST_NAME` and `KASMIN_ADMIN_LAST_NAME`.
+- Reverse proxy: *Cloudflare* or *Own proxy*. Apache needs `ProxyPreserveHost On` ([Proxies](docs/installation/technical/proxies.md)).
+
+### Removed
+
+- **Events:** registration rounds, flat rates, role discounts, meeting point and place of return, *Announce on*, the map link, automatic release
+  of reserve places, skipping somebody on the waitlist, and *New season* (copy the event instead).
+- **Money:** advances (use a cash box of its own), reminder fees, budgets as one planned result per cost centre, a bank account per fund, the
+  standard cost centre per account, the page *Bank and cash accounts* and the journal as PDF (use Excel or CSV).
+- **Forms:** repeatable groups, the choice of a person, questions asked once per family, and the mails after a form was filled in.
+- **People:** reminders of expiring dates in custom fields, *Unique* for custom fields, and the login of a single child before the minimum age.
+- **Mail:** unsubscribing from single event series or groups, the relay that Kasmin signs for, the approval of large mailings, the plain-text
+  version of templates, and storing replies from the mailbox.
+- **Automations:** *Manual only*, several approvals, approving with a link from the mail, the trigger for a changed field, and shipped
+  automations that repeated a button (closing an event, deposit and balance invoices, information before the event and others).
+- **Administration:** the second factor, saved views of lists, the page *Consents and opt-outs* (see the person), and import and export of forms.
+- **Portal and website:** the secret calendar address of a person and the page `/register`. The public calendar stays.
+- **Commands:** `kasmin:config:export`, `kasmin:config:import`, `kasmin:import:people`, `kasmin:invoices:remind`, `kasmin:person-fields:remind`.
 
 ### Fixed
 
-- Raw SQL with table names (reports, journal print, deferrals, unclear payments, waiting lists, overlapping memberships) now
-works with a prefix of the tables; without one it does exactly what it did before.
-
-### Fixed (review before 0.66)
-
-- **A prefix with a line break at the end was accepted.** `Tables::validPrefix()`, the set-up script and `EnvFile::set()`
-  checked with `$`, which also matches before a final line break: `kasmin_` followed by a line break passed (on the command
-  line of the set-up script it was written to `.env` in quotes, with the line break). Now refused everywhere.
-- **Restore: a foreign key to a table that is not Kasmin's is refused.** A prepared backup could create a table of Kasmin with a
-  foreign key to a table of another application in the same database (or of another database) – the other application could
-  then no longer delete its own rows. Kasmin never writes such a backup; the restore now stops before anything changes
-  ([database.md](docs/installation/technical/database.md#backups-and-restores-in-a-shared-database)).
-- **Docker: no installation by itself next to another installation of Kasmin.** With `KASMIN_ORGANISATION` and
-  `KASMIN_ADMIN_EMAIL` the container installed into every database without a table of the migrations *with its prefix*: an
-  installation from before 0.66 (no prefix) that got `DB_PREFIX: kasmin_` with a newer example `compose.yaml` started as a
-  new, empty installation next to its data. Now the container names the other installation (and tables in the way) in the
-  log and leaves the installation to `/install`; the note there says to correct `DB_PREFIX` instead
-  ([database.md](docs/installation/technical/database.md#before-the-installation-tables-that-are-there-already), [docker.md](docs/installation/docker.md)).
-  The note of the set-up script on another installation of Kasmin now says how to use that one (enter its prefix).
-- **Documentation:** reinstalling after a failed mail test said to drop *all* tables of the database – in a shared database
-  that would delete the other applications. Now: only the tables with Kasmin's prefix ([installation.md](docs/installation/overview.md)).
-
-<!-- package 15 -->
-
-Counter-bookings after a series changed its cost centre, and bookings locked against such a change (package 15).
-
-### Changed (package 15)
-
-- **The approval of an expense claim reads the cost centre of the series when it books (95A).** A claim of an event books on the
-  cost centre of its series as it is at the moment of the booking – also when it was entered while the series still booked on
-  another one (before, it kept the cost centre of the day it was entered, which nothing moved afterwards). A flat rate with a cost
-  centre of its own keeps it; a cost centre chosen in the form, or `cost_center` over REST/MCP, is booked as chosen. The form
-  proposes the cost centre; left as proposed, it is read again under the lock below
-  ([expenses.md](docs/money/expenses.md#approve-or-reject-a-claim)).
-
-### Fixed (package 15)
-
-- **An event set back from "Finished" or "Archived" keeps the status chosen (105A).** The status by date leaves finished and
-  archived events alone, so their last check was from before: set back to an active status by hand (form, `PATCH
-  /api/v1/events/{id}`, MCP `update_event`), every date that passed meanwhile acted at the next run of the cron job and overrode
-  the status chosen – e.g. *Announced* became *Registration open* a few minutes later. Such a change now counts as the check of
-  the dates, as *Take place after all* since 0.65.1; later dates act as always
-  ([event-planning.md](docs/events/templates.md#understand-the-status-by-date)).
-
-### Fixed (review before 0.66, package 15)
-
-- **Two bookings at the same moment could fail with a deadlock.** Every booking inserted the row of the numbering with INSERT
-  IGNORE before locking it; on an existing row that takes a shared lock (InnoDB), and two bookings that both held it waited for
-  each other. The row is now only inserted while it is missing.
-- **A flat rate with a cost centre of its own lost it after *Cancel approval*.** Taking an approval back forgets the cost centre
-  of a claim of an event with a series (78B), also of such a flat rate (R39) – approved again, it went onto the cost centre of
-  the series. It now keeps its own ([expenses.md](docs/money/expenses.md#approve-or-reject-a-claim)).
-- **The backfill of a cancelled supplier invoice** reads the cost centre of its expense and books in one transaction, as
-  *Cancel the rest* does; the credit note of an invoice locks the invoice first.
-- The documentation of package 15 named 0.67 instead of 0.66.
-
-<!-- test review -->
-
-Test review: when the CI runs what, and the jobs that failed now and then (developers and CI only).
-
-### Changed (test review)
-
-- **No development release `dev-develop` any more.** Every push to `develop` replaced an installable, unsigned pre-release
-  `dev-develop`; `release.yml` now builds packages for tags only. `develop` is tried out on the instance **demo-dev** instead:
-  when the CI of a push to `develop` passed, *Deploy demo instances* builds a package of that commit and uploads it there – once
-  a maintainer has set up the repository variable `DEMO_DEV_HOST` and the secrets of the environment `demo-dev`; without them it
-  only notes that demo-dev is not set up ([ci.md](docs/development/ci.md#demo-dev-the-newest-commit-of-develop)). The set-up
-  script offers its *development mode* only while GitHub lists a development build
-  ([installation.md](docs/installation/overview.md)).
-- **Documentation: how many participants fit into 128 MB.** The attendance and participant lists of one event as PDF work with
-  128 MB up to about 650 participants (measured: 82 MB at 400, 120 MB at 700, 132 MB at 800 – the participant list then fails);
-  with 256 MB about twice as many ([hosting.md](docs/installation/technical/requirements.md#how-many-participants-fit-into-128-mb)).
-
-### CI and tests (test review)
-
-- **A push to `develop` gets a quick run, `develop` a full run every night (decision of the product owner).** A push runs the
-  documentation check, code style/static analysis/audit, the replay and **one** test job (PHP 8.5, MySQL 8.4, prefix
-  `kasmin_`) – about 13 instead of 15–17 minutes and 6 instead of 25 jobs. The new workflow `nightly.yml` starts the full CI on
-  `develop` every night at about 2:20 Vienna time (a manual run with the input `nightly`; nothing when the newest commit has
-  passed a full run already): full matrix plus MariaDB 10.11, webhoster limits, installer, upgrade, Semgrep, ZAP, image
-  `:develop`, container, GUI, Trivy, npm audit, badges of `develop`; a failure opens the issue *Nightly run of develop failed*,
-  as the weekly run does. A pull request to `main` runs everything as before, so all twelve required checks report. It takes
-  effect with the release that brings `nightly.yml` to `main` ([ci.md](docs/development/ci.md#the-quick-run-and-the-nightly-run)).
-- The prefix of the tables is tested on both databases: both PHP 8.5 jobs run with `DB_PREFIX=kasmin_` (before: only MariaDB).
-- **Webhoster limits on MariaDB** with the prefix `kasmin_` (before: a SQLite file), as at a web hoster. `CampOf400ChildrenTest`
-  is now `CampOf400PeopleTest` (`WEBHOSTER_CAMP_SIZE` takes another number). It ended twice in about 100 runs with "child
-  process ended unexpectedly"; it is no memory or time problem (82 of 128 MB, 10 of 30 s; 11 runs in a row with these limits
-  passed), so a failed job now shows what the kernel logged (step *Crashed processes*).
-- **GUI tests on MariaDB** (as the example `compose.yaml`, with the prefix): with a SQLite file the browser and the server wrote
-  to the same file, and a test failed now and then with "database is locked". SQLite, the default of the Docker image, stays in
-  the job *Container* and in one upgrade run (*Upgrade (latest, sqlite)*; the run from v0.10.0 on SQLite is gone).
-- MySQL in the CI gets a redo log of 1 GB (`tests/ci/fast-database.php`): with 100 MB it was full about 25 times per test job,
-  and every write waited.
-- The test jobs write the time of every test as JUnit (`--log-junit`, artifact `junit-php<version>-<database>`, 14 days) and
-  name the runner they got (cores, processor) in the summary; the job *Webhoster limits* keeps its JUnit file and measurements
-  as well ([ci.md](docs/development/ci.md)).
-- *Update develop after a release* no longer starts a development release; *Report a failed weekly or nightly run* also
-  waits for the replay.
-
-<!-- package 16 -->
-
-System notifications with buttons that name their goal, a calmer Cloudflare check, the button *Guide* in the accounting, and the
-membership type with *Duration*, *Membership fee* and a required income account (package 16).
-
-### Added (package 16)
-
-- **Dismissed system notifications can be shown again.** *Dismiss* hides a card only for the person itself; the notification
-  stays open. The dashboard now says *2 dismissed notifications are still open – show*; *show* lists them dimmed, each with
-  **Show again** (a normal card again, for this person only, no second mail). The menu item *System status* has a counter of the
-  open notifications the person dismissed, and the page *System status* lists every open notification at the top with its
-  buttons and *Dismiss* / *Show again* (the cards are not shown above it there). Resolved notifications disappear and ones that
-  come again are cards for everybody, as before ([system.md](docs/administration/system.md#deal-with-notices)).
-- **Button *Guide* on every page of the accounting** (invoices to the accounting settings, top right): opens the matching
-  section of the documentation of the installed version in the language of the installation. The sections have anchors of their
-  own, the same in German and English ([accounting.md](docs/accounting/do-i-need-it.md)).
-- Filter *Memberships at the same time* in the list of people (offered while there are any) – the target of the notification
-  about overlapping memberships.
-
-### Changed (package 16)
-
-- **Buttons that name their goal instead of "Learn more".** Every system notification has a button that leads to the setting or
-  page in Kasmin where its cause is fixed – *Open the proxy settings*, *Check the public URL*, *Save the key*, *Open the system
-  status* (tables without InnoDB), *Open the accounting settings* (four-eyes principle, retention of receipts), *Open the
-  periods* (a receipt not booked), *Open the forms* (labels twice), *Show the people concerned* (memberships at the same time,
-  the filtered list of people), *Open the update* (a new version: the update page in Kasmin, no longer GitHub). The guide is at
-  most a small second link *Guide*. Without a target in Kasmin (cron job missing or stopped too early, PHP too old, APP_DEBUG,
-  database server too old, files that can be downloaded): *Open the guide* + *Open the system status*. The mails to the
-  administrators have the same labelled links ([system.md](docs/administration/system.md#deal-with-notices)).
-- **No notification twice on the dashboard:** the yellow band of the proxy warnings is left out on the dashboard while the same
-  notification stands there as a card; on the other pages, and after the card is dismissed, it stays.
-- **Cloudflare check: "seen directly" instead of "no request".** No request through Cloudflare for a day is no fault any more
-  (an installation may see no visitor for days); the warning *No request through Cloudflare* is gone. Kasmin now
-also notes a request that comes **directly** – not through Cloudflare, from an address that is not local (loopback,
-  private networks, link-local, the address of the server; behind a proxy of `KASMIN_TRUSTED_PROXIES` the address it saw) – in a
-  file next to the proxy cache, touched at most once an hour, without the database. The cron job and the hooks never count,
-  through Cloudflare or not. At night: through Cloudflare → ok; neither → nothing; only directly → warning *Requests come directly
-  instead of through Cloudflare – is the website no longer behind Cloudflare?*; both → only a quiet hint *Reachable past
-  Cloudflare* in the system status ([hosting.md](docs/installation/technical/requirements.md#does-the-setting-fit-the-checks)).
-- **Membership type: *Duration* instead of *Valid for*.** The options are *open-ended* (runs until it is ended; with a
-  membership fee one fee per calendar year) and *for the duration of an event*. "Calendar year" / "yearly type" as the kind of a
-  type is replaced everywhere (admin interface, filter *open-ended only*, setting of automatic numbers *with the first open-ended
-  membership*, API and MCP descriptions, documentation). The API values stay (`validity`: `year`, `event`; `year_membership`) –
-  no breaking change ([memberships.md](docs/people/memberships.md#membership-types-and-fees)).
-- **Membership type: *Membership fee* instead of *Pays a fee*,** with a help text on members who do not pay (they stay members;
-  Kasmin reminds, the membership is ended by hand).
-- **The income account of a membership type is required:** new types have *Membership fees* preselected; an empty one is refused
-  in the admin interface and by REST (`revenue_account: null` or `""` → 422; MCP leaves empty arguments out); a type created over
-  REST or MCP without `revenue_account` gets *Membership fees*.
-
-### Fixed (review of package 16)
-
-- **Cloudflare check: scanners are no direct requests.** A request past Cloudflare counts as *directly* only when it names the
-  host of the installation (public address or `APP_URL`; behind a proxy of `KASMIN_TRUSTED_PROXIES` also its last
-  `X-Forwarded-Host`). Robots that scan the internet call the address of the server with that address as the host – on a
-  server reachable past Cloudflare they would have raised the warning *Requests come directly instead of through Cloudflare*
-  every night for an installation nobody used. The address of the server itself is also recognised mapped to IPv6
-  (`::ffff:192.0.2.80`), and Kasmin's own check of its address (user agent `kasmin-self-check`) never counts as direct – at a
-  webhoster it may come back from another address than the one of the server
-  ([hosting.md](docs/installation/technical/requirements.md#does-the-setting-fit-the-checks)).
-- **Membership type: a deleted income account** (only one without bookings can be deleted, in the admin interface or by REST)
-  hands the types that used it back to *Membership fees* – the required account is never missing afterwards
-  ([memberships.md](docs/people/memberships.md#membership-types-and-fees)).
-- The MCP descriptions of `revenue_account` said "empty is refused"; MCP leaves empty values out, so the account stays – the
-  descriptions now say so.
-- **Accessibility of the new notification parts:** dismissed cards on the dashboard are dimmed by grey text and a dashed border
-  instead of opacity, and the marker *dismissed* in the system status uses a grey with enough contrast – before, grey text at 75 %
-  opacity fell below 4.5:1, in the dark mode far below. Links to the documentation on the cards and the button *Guide* tell
-  screen readers that they open a new tab (the button also has a tooltip).
-
-<!-- package 17 -->
-
-Membership fees per month, quarter, half year or year, invoiced by hand for a year or by Kasmin on a day; the joining fee with a
-switch of its own and its invoice at once; payment terms per membership type (package 17).
-
-### Added (package 17)
-
-- **Fee interval per membership type:** *monthly*, *quarterly*, *half-yearly* or *yearly* (default; every existing type stays
-  yearly). The fee of the type is the fee of one period, and every period has an invoice of its own per paying person; the periods
-  follow the calendar (quarters January–March …, half years January–June and July–December). The invoice line names the period
-  (*Membership fee March 2027 – …*, *quarter 2 2027*). A membership owes every period in which it runs on at least one day
-  ([memberships.md](docs/people/memberships.md#the-fee-interval)).
-- **When the invoices are made, per type:** *by hand for a chosen year* (yearly only – the automation *Membership fees* as
-  before, e.g. in January or as a prepayment in autumn), *by itself on the first day of the period* or *by itself some days
-  before* (1–365). The new standard automation **Membership fees per period** (daily 06:30, with approval like the payment
-  reminders, active) invoices the periods whose day has come; it counts the period, never the day of the run, and never invoices
-  the years before the current one ([memberships.md](docs/people/memberships.md#when-the-invoices-are-made)).
-- **Joining in the middle of a period** of a shorter interval pays the months from the month of joining (quarter April–June,
-  joining on 15 May: 2 of 3 months) – since package 17b a choice per type (*by months* or *full first period*).
-- **Fee in the year of joining:** new rule *no fee in the year of joining (from the next full year)*; the rules are offered only
-  for the yearly interval, with a help text and an example per rule (*by months* now says *from the day of joining* and explains
-  10/12 for 15 March).
-- **Payment terms per type:** *Payment term of the membership fee* and *Payment term of the joining fee* (days, preset from the
-  invoice settings, empty = that setting); the invoices are due after them, reminders count from there
-  ([memberships.md](docs/people/memberships.md#payment-term-and-accounting)).
-- **New trigger *New membership*** (`on_membership_added`) for automations: a membership added on the person page, by REST/MCP or
-  by a confirmed application form (not imports and demo data); own automations can use it with the subject person.
-- **Deferral of membership fees:** with the accounting on, a fee invoiced before its period whose period lies in a later
-  accounting period (January's fee invoiced in December, next year's fee in autumn) is booked on *Deferred income* and moved
-  onto the income account on the first day of that accounting period, like a deposit for a later event – by the nightly run,
-  *Book missing documents* and the closing; a credit note before takes it back
-  ([accounting.md](docs/accounting/advanced.md#membership-fees-for-a-later-period)).
-- REST and MCP: `fee_interval`, `fee_run`, `fee_run_days`, `fee_due_days`, `joining_fee_due_days` and `first_year: none` on the
-  membership types (`manual` with a shorter interval → 422); the automations `membership_period_invoices` and
-  `joining_fee_invoices` like every other.
-
-### Changed (package 17)
-
-- **The joining fee has its own switch, independent of the membership fee** (*Charge a joining fee*; its fields only when it is
-  on). **Its invoice comes at once:** the new standard automation *Joining fee invoice* (trigger *New membership*, automatic,
-  active) makes an invoice of its own for the joining fee (with instalments the first one) as soon as somebody joins – also after
-  the confirmation of an application form. Until now it came with the yearly run. Further instalments come with the first fee
-  invoice of each following year; switched off, the first one comes with the fee invoice as before ([memberships.md](docs/people/memberships.md#the-joining-fee)).
-- **Never a day twice:** what a period owes are its months that no valid fee invoice of the person (any type and interval, also
-  older yearly invoices) and no membership that began earlier covers – the rule "one yearly fee per person and year" extended to
-  every interval and to changes of the type or the interval in the middle of a year
-  ([memberships.md](docs/people/memberships.md#when-the-invoices-are-made)).
-- The kind *Membership fee* in the payment plan of an event offers only yearly types.
-
-### Fixed (review of package 17)
-
-- **Approved after the turn of the year: December is no longer lost.** An item of *Membership fees per period* planned in
-  December and approved in January was skipped as *already invoiced* (the automation only looks at the current calendar year)
-  and never proposed again. Approving an item now invoices its own period – of the interval of the type, once its day has
-  come, at most from the previous calendar year.
-- **A type whose fee is an instalment of an event stays yearly.** Such an instalment invoices the fee once for the whole year of
-  the event; with a monthly interval the fee of one month would have covered the whole year. While an event that has not ended
-  has such an instalment, the form and REST/MCP refuse a shorter interval (422, field `fee_interval`, naming the event).
-- MCP `update_membership_type`: `fee_due_days`/`joining_fee_due_days` left out stay unchanged (MCP cannot send an empty value;
-  REST `null` = the setting of the invoices). Docs: the examples "5 days before" named 27 February and 27 November instead of
-  24 February and 26 November.
-
-<!-- package 18 -->
-
-Memberships end when their fee is not paid – some days after the last reminder, always after an approval (package 18).
-
-### Added (package 18)
-
-- **End on non-payment, per membership type:** *End on non-payment after … days after the last reminder* in the section
-  *Membership fee* (1–365; empty or 0 = off; a new type suggests 14, existing types stay off). When an invoice of the fee is still
-  unpaid that many days after its last reminder (the highest level of *Reminders after the due date*; without levels the due date),
-  the membership is proposed for ending ([memberships.md](docs/people/memberships.md#ending-on-non-payment)).
-- **The last day is the last day of the last period paid:** 31.12. for a yearly fee, the end of the month for a monthly one …;
-  never paid at all, the day before the first day – such a membership never came into effect (it runs on no day, owes no fee and
-  no joining fee, overlaps nothing).
-- **Later unpaid fee invoices are cancelled** with credit notes, the way of *Cancel (credit note)* (booked on the cost centres the
-  lines are on now), with their reminder fees; never paid at all, also the unpaid joining fee invoice.
-- **New standard automation *End memberships on non-payment*** (daily 09:45, active): an approval list like the payment reminders
-  – one click ends all, single ones can be left out; it never runs without an approval (no mode *automatic*, REST/MCP 422). Every
-  entry is computed again under locks when it is executed; with a payment meanwhile it is skipped.
-- **Mails:** the new standard template *Membership ended on non-payment* (group *Membership and groups*, de/en, editable) to the
-  member or its legal guardians, with the new placeholders `membership.member`, `.type`, `.starts_on`, `.ends_on`, `.invoice`,
-  `.cancelled`, `.never_paid`; a summary per run to the administrators (new notification topic *Memberships ended (non-payment)*,
-  at once by default); the audit entry `membership.ended_on_nonpayment`.
-- Not affected (checked): invoices with a payment (also partial, also on a later period), the fee as an instalment of an event or
-  of the joining fee, a moved due date (counts from the new one), cancelled (waived) invoices, single invoices.
-- REST and MCP: `nonpayment_end_days` on the membership types; the list (`POST /automations/membership_nonpayment/preview`, MCP
-  `preview_automation`) and the approval (`POST /automation-runs/{id}/decision` with `excluded`, MCP `decide_approval`) like every
-  automation.
-
-- **Cancelling an invoice of membership fees** (152B) asks *invoice again* (the period is owed again, as before) or *waive the
-  fee* (the period counts as paid, no run invoices it again, no automation proposes it; REST/MCP `waive`, invoices show
-  `fee_waived`) ([invoices.md](docs/money/invoices.md#credit-notes)).
-- **Left out stays out** (152B): an item unticked in the approval of *Membership fees per period* or *End memberships on
-  non-payment* is remembered and not proposed again day after day; a changed item (another last day, the next period) comes back.
-- **January also looks at December** (153B): *Membership fees per period* invoices in January the last period of the previous
-  year as well – only for memberships added in the last 31 days (joined in December, entered in January).
-
-### Changed (package 17b – Felix's decisions 147C, 148B, 150B, 151B)
-
-- **Joining in the middle of a shorter period, per type:** *by months* (as before, the default) or *full first period* (REST/MCP
-  `first_period`) ([memberships.md](docs/people/memberships.md#joining-in-the-middle-of-a-period)).
-- **Approval per membership type:** the switch *Approve the invoices before they are sent* (on for every type) replaces the mode of
-  the automation *Membership fees per period*, which now runs *automatic*: the invoices of types with the switch off are made and
-  sent at once, the others wait in one approval request (REST/MCP `fee_approval`).
-- **One invoice per membership type:** fees of several types of one paying person are no longer on one invoice; each invoice is
-  due after the payment term of its type. Approval items carry the type (`group:2027-03|type:3|payer:12`, yearly
-`group:type:3|payer:12`).
-
-### Changed (package 18)
-
-- A membership that ended on the day before its first day runs in no period: the runs of the fees, the joining fee, the overlap
-  checks and *is member from* leave it out.
-
-### Fixed (review of package 18)
-
-- **January no longer invoices December for imported members.** The look at the last period of the previous year (153B) took
-  every membership added in the last 31 days – also members imported in January who joined years ago (a monthly type invoicing by
-  itself would have charged all of them December, which the old system had charged already), and, on execution, every other
-  membership of the same paying person whose December was open. Now only memberships that **began in that period** count, and the
-  item (`…|payer:12|late`) invoices only them ([memberships.md](docs/people/memberships.md#when-the-invoices-are-made)).
-- **A membership that has ended already is not ended on non-payment.** A member who resigned at the end of January and still owes
-  the fee of the year was proposed for ending on 31 December of the year before: the last day moved back, the claim cancelled and
-  a mail "we have ended your membership" sent. Memberships whose last day is before today are no longer proposed; a last day in the
-  future still is.
-- **An unclear payment holds the end.** A payment of the bank import that is suggested for the unpaid invoice (or one to be
-  cancelled) may be the fee: the membership is no longer proposed, and an approval meanwhile ends nothing, until the payment is
-  assigned or booked elsewhere.
-- **Left out stays out – until the item changes.** A remembered item was recognised by its key only: when a second child of the
-  same paying person joined, the group of that period kept its key and was never proposed again (the new child was never
-  invoiced); a further unpaid invoice never brought a membership left out back. Now an item is remembered as it read (key, names,
-  details); a changed item comes again.
-- **A waived fee is not charged as the instalment *membership fee* of an event.** The instalment only knew valid invoices of the
-  year, so a waived year was charged again with the next invoice run of an event.
-- MCP `update_automation`: the description of `mode` names that *End memberships on non-payment* is never automatic; a test checks
-  the 422 over MCP.
-
-<!-- small package CI/docs -->
-
-CI and documentation: faster installer tests, the security scan on MariaDB, one way to the documentation in the accounting
-(Felix's decisions 136A, 138B, 146B; developers and CI, apart from the last item).
-
-### Changed (CI and documentation)
-
-- **The pages of the accounting show only the button *Guide*** (146B): the link *Help for this page* under the heading is gone
-  there – the button leads to the matching section, the link only led to the top of the page. All other pages keep the link
-  ([accounting.md](docs/accounting/do-i-need-it.md)).
-
-### CI and tests (CI and documentation)
-
-- **The dynamic security scan (OWASP ZAP) runs on MariaDB 11** (138B) instead of a SQLite file – the database type of a real
-  installation; the replay stays on SQLite in memory ([setup.md](docs/development/setup.md#dynamic-security-scan-ci-job-dast)).
-
-<!-- package 19a -->
-
-The chart of accounts as an overview with groups, a view to edit it and the opening balance sheet (package 19, part A).
-
-### Added (package 19a)
-
-- **Overview of the chart of accounts:** *Accounting → Settings → Chart of accounts* shows the chosen period in two columns side
-  by side – income statement (expenses | income, the surplus or deficit below) and balance sheet on the last day of the period
-  (assets | liabilities, funds and equity, with the result not closed yet; both totals always equal). A click on an account
-  opens its ledger for the period ([accounting.md](docs/accounting/chart-of-accounts.md#chart-of-accounts)).
-- **Groups of accounts:** one level under the five fixed types (e.g. Expenses → *Events* → Accommodation, Food, Bus), freely
-  named, sorted and added, each with its total in the overview and in the reports. New installations get standard groups
-  (*Cash and bank*, *Current assets*, *Fixed assets*, *Current liabilities*, *Members and donations*, *Events*, *Administration* …).
-  The funds are shown one by one under the account *Funds (equity)*, not as groups.
-- **Editing the chart of accounts:** per type its groups with their accounts; **drag and drop** of groups and accounts (an account
-  also into another group of the same type) and, for keyboard and phone, the arrows up and down (at the edge of a group into the
-  group before or after); per account the tick *active*, the number of bookings, edit and – only without bookings – delete;
-  *Create account* at the end of every group asks only for the name (the type is that of the group); *+ Group* per type; the
-  filter *Show only active accounts*.
-- **Use account numbers** (accounting settings): off by default, explained at the switch (the export for accounting software of
-  the tax adviser needs the numbers of their chart); on, every account has the field *Number*, the lists show it and the overview
-  sorts by it on request ([accounting.md](docs/accounting/chart-of-accounts.md#editing-accounts-and-groups)).
-- **Opening balance sheet (118):** *Chart of accounts → Edit opening balance sheet* – one form with every account of the assets and
-  liabilities and every fund on the first day of the accounting, adding up while typing; a difference goes to the general fund
-  (with a hint how much it will hold). Every save books only the difference as a booking of the kind *Opening* on the start day
-  (in the journal and the audit log, never a silent change); the open items from the documents are read only; changeable while the
-  first period is open. Opening bookings typed in on the start day move with it when the start of the accounting moves
-  ([accounting.md](docs/accounting/closing.md#opening-balance)).
-- **Deferred membership fees as rows (154B):** the page *Deposits* and the preview of the closing show the membership fees for a
-  later accounting period as a row of their own per first day of their period (*Membership fees from 01/01/2028*).
-- REST and MCP: `GET|POST /accounting/account-groups`, `PATCH|DELETE /accounting/account-groups/{group}` (`list_account_groups`,
-  `create_account_group`, `update_account_group`, `delete_account_group`), the account with `group`, `GET|PUT
-  /accounting/opening-balance` with `preview` (`get_opening_balance`, `set_opening_balance`), `use_account_numbers` in the settings,
-  `membership_fees` in `GET /accounting/deferrals` and in the preview of the closing ([api.md](docs/api/rest.md)).
-
-### Changed (package 19a)
-
-- **BREAKING: the page *Bank and cash accounts* is gone.** The balances are in the overview of the chart (group *Cash and bank*),
-  the ledger is a click on the account, and the comparison with the bank statement, the funds of an account and the unclear
-  payments are in the box *Bank and cash accounts* on the page of the payments (bank import). The old address leads there
-  ([accounting.md](docs/accounting/closing.md#money-accounts)).
-- **Reports by groups:** balance sheet, income statement, income and expenditure account, statement of assets and budget list the
-  accounts under their groups with a total per group. **BREAKING:** the statement of assets has the groups of the assets instead of
-  the sections *Money* and *Receivables and other assets*; REST answers the rows the same way.
-- **The field *Order* of an account is gone** in the admin interface: the order comes from the view to edit the chart. REST keeps
-  `sort` as the place within the group; the whole chart is numbered again in steps of 10 after every change.
-- **The type of an account stays (145B)** while a membership type, an instalment of an event, a flat rate, a budget or a document
-  not booked yet names it (before only for system accounts and accounts with bookings); REST answers `422` with the reason.
-
-### Fixed (review of package 19a)
-
-- The table of the groups has DATETIME columns, never TIMESTAMP (2038), and its changes have the audit category *Finance*.
-- **Opening balance sheet: nothing booked twice.** An opening typed in by hand before on an account without a field in the form
-  (e.g. an income account), or a fund switched off later, made every save – also of unchanged values – book a pointless entry
-  (the general fund credited and debited at once), and the form showed a general fund the books did not hold. What such accounts
-  hold now stays as it is, and a fund that holds something in the opening keeps its field while *Use funds* is off. Two saves at the
-  same moment before the opening existed could also end in a database deadlock; the marker row is now made first.
-- **145B without gaps:** the type of an account also stays while an outgoing line of a bank statement not matched yet, a SEPA
-  file, an advance, a payment of a supplier invoice or an expense claim (as the account it is paid from) names it – e.g. an own
-  bank account turned into an expense account would have booked the bank side of a statement line on it.
-- **Export for the tax adviser:** while *Use account numbers* is off, the hint about accounts without a number says to switch it on
-  (the field *Number* is hidden until then) instead of only asking for numbers.
-- **Balance on the bank statement:** the box *Bank and cash accounts* reads the balance as people type it – `5.700,00` was taken as
-  5.70 and showed a wrong difference.
-- **Opening balance sheet: a field that is no amount** (e.g. `6.000,00 EUR`) is refused by the name of its line; before, it kept
-  its old value silently and the other lines were booked.
-
-<!-- package 19b -->
-
-The accounting in a new order: one list of bookings, a menu of ten sections with tabs and the booking period at its top
-(package 19, part B).
-
-### Added (package 19b)
-
-- **Bookings as one list:** *Accounting → Bookings* shows per booking origin, number, date, text, receipt number, amount and the
-  accounts on the **debit** and the **credit** side – one account as a link to its ledger, several as *several (n)* that unfold
-  with their amounts. The **origin** (typed in, invoice, payment, refund, expense claim, advance, supplier invoice, bank, fixed
-  asset, deferral, opening, closing) is a symbol that opens the document. Search (also receipt number, line notes, account names
-  and numbers), sorting (also by amount), filter *Origin*, columns to choose, saved views, export (the accounts as text) and
-  **Print**; a click on a row shows the booking with its origin and the link to the document
-  ([accounting.md](docs/accounting/bookings.md#bookings)).
-- **Record a booking ▾:** a simple booking, a supplier invoice, an expense claim, an advance and a fixed asset from one place –
-  the documents open on their own pages with their form, each only for whom may enter it.
-- **Booking period at the top of the menu** (*Booking period 2027*): another period is chosen for the session; the overview, the
-  reports and the bookings open with it. A period in the past gets a warning with the way back to the current one; without a
-  period for today or without any period the menu says so, with *Create period* for whom may
-  ([accounting.md](docs/accounting/do-i-need-it.md#booking-period)).
-- REST and MCP: every booking has `origin`, `source` (type and id of the document) and `debit_accounts` / `credit_accounts`;
-  `GET /accounting/bookings` and `list_bookings` filter by `origin`, `search` also finds the receipt number
-  ([api.md](docs/api/rest.md)).
-
-### Changed (package 19b)
-
-- **A slim menu of the accounting:** *Overview*, *Chart of accounts*, *Budget*, *Bookings*, *Invoices*, *Bank*, *Expense claims &
-  advances*, *Reports*, *Periods* and *Settings* instead of about twenty entries; pages that belong together are **tabs** at the top
-  of each of them (*Bookings*: supplier invoices, fixed assets, deposits; *Invoices*: refunds, archive, suppliers & organisations;
-  *Bank*: incoming and outgoing payments; *Settings*: invoices, accounting, cost centres, funds). Without *Use accounting* only
-  *Invoices*, *Bank* and *Settings* remain. The addresses of the pages stay, every page keeps its permission check, and a number
-  at an entry adds up those of its tabs ([accounting.md](docs/accounting/do-i-need-it.md#menu)).
-- The overview of the chart of accounts is called **Overview**; *Chart of accounts* is the view to edit it. The area at the top
-  leads to the overview (without accounting: to the invoices).
-- No clients in one installation: separate accounting stays a separate installation (also in one database with another prefix
-  of the tables).
-- The documentation names the new places in the menu on every page (e.g. *Accounting → Bank → Outgoing payments*).
-- `ListTools` (export and saved views of lists) has typed values, so its pages need no entries of the PHPStan baseline any more.
-
-### Fixed (review of package 19b)
-
-- **List of bookings: a fixed number of queries.** Every account of every row looked up its period for the link to the ledger, and
-  every typed-in booking asked for its reversal and its fixed asset – two to four queries per row. Now the
-  periods are read once per request and the reversal and the asset come with the rows; the search for account names no longer
-  searches the accounts once per line.
-- **Reports of a period that has not begun yet** (chosen as booking period, e.g. to plan the budget) ran from its first day to
-  today – before it began, so they were empty. They now open with the whole period
-  ([accounting.md](docs/accounting/do-i-need-it.md#booking-period)).
-- **Origin *Opening*:** the opening of the open items on the start day opens the opening balance sheet, as documented; before, it
-  had no link. The API documentation lists every `type` of `source` (also `payment`, `refund`, `advance`, `supplier_payment` and
-  `period`) and says that `source` holds no names ([api.md](docs/api/rest.md)).
-- **Accessibility test (CI):** the known exception for the filter button of Filament tables is also recognised by its markup – axe
-  named the same button `.fi-force-enabled` on the outgoing payments, and the GUI job failed there.
-
-<!-- package 20 -->
-
-Templates of invoices and letters with a block editor and a live preview of the real PDF (package 20).
-
-### Added (package 20)
-
-- **Templates of invoices and letters:** *Accounting → Settings → Templates* – as many as wanted, each with a name, made from a
-  design (blank, invoice with GiroCode, invoice without QR code, QR-bill Switzerland, invoice with Austrian payment slip, simple
-  letter, letter with the address left, right, or right with the sender left). Page settings (font, size, margins, header and
-  footer, fold marks) and **blocks** to add, remove, move and duplicate: letterhead, text and image with placeholders, address
-  (in the text or in the window of an envelope, with sender line; empty lines are left out), details, invoice details, invoice
-  items, payment information, GiroCode, Swiss payment part, Austrian payment slip, letter text, space, line, page break; every
-  block with spacing and alignment, several in one row (½, ⅓, ¼ …) or at a fixed position on the page
-  ([templates.md](docs/communication/templates.md)).
-- **Editor with live preview (variant A):** the blocks on the left, on the right the real PDF of the form – also before saving –
-  with sample data (open, paid invoice, credit note; EUR or CHF), made again 800 ms after the last change; notes say what is
-  missing (IBAN, currency, address for the QR-bill, unknown placeholders). Placeholders are checked before saving.
-- **Swiss QR-bill** (receipt and payment part at the bottom of the last page) with the free library *sprain/swiss-qr-bill*
-  (MIT): QR-IBAN with the 27-digit QR reference made from the invoice (recognised by the import of payments), other Swiss IBANs
-  with the RF reference, CHF and EUR, structured addresses.
-- **Austrian payment slip (pre-printed):** prints only the content (recipient, IBAN, BIC, amount, payment reference or purpose)
-  character by character on the grid of pre-printed slips, with offsets and rows/columns to adjust at the printer; a clear warning
-  in the editor (only for pre-printed slips, test the alignment, banks often refuse slips printed on white paper).
-- **Which template prints what** (*Accounting → Settings → Invoices*): invoices, membership fees, invoices of events, payment
-  reminders, credit notes and letters; empty = as invoices ([templates.md](docs/communication/templates.md#assign-templates)).
-- REST and MCP: `GET /document-templates`, `GET /document-templates/{id}`, `GET /document-templates/{id}/preview` (sample data or a
-  real invoice) – `list_document_templates`, `get_document_template`, `preview_document_template` (`finance:read`,
-  [api.md](docs/api/rest.md)).
-
-### Changed (package 20)
-
-- **Invoices and letters are printed with templates.** The fixed invoice and letter are now the standard templates *Standard
-invoice* and *Standard letter*: what is printed does not change. The views `pdf.invoice` and `pdf.letters` are
-  gone.
-- A letters PDF whose letter and invoice templates have different page settings holds 15 letters (10 with a payment part at the
-  bottom) instead of 40, so that it stays within 30 s ([hosting.md](docs/installation/overview.md)).
-- New dependency `sprain/swiss-qr-bill` (MIT) with `endroid/qr-code` (MIT), `bacon/bacon-qr-code` and `dasprid/enum`
-  (BSD-2-Clause), `kmukku/php-iso11649`, `symfony/intl`, `symfony/validator` and `symfony/polyfill-intl-icu` (MIT); no new PHP
-  extension (bcmath and intl were required already).
-
-### Fixed (review of package 20)
-
-- **Security: an image block could point to any file of the private disk.** The browser sends the path of a stored image;
-  a changed path (e.g. to a backup in `backups/`) was saved, and the editor then offered that file as a preview with a signed
-  address – a role that may edit templates (finance) could download a backup. Only images of the templates are accepted now
-  ([templates.md](docs/communication/templates.md)).
-- **Mail templates and texts of document templates could fill the memory (question 189).** The sandbox refused ranges
-  (`1..100000000`), but `{% set s = s ~ s %}` thirty times, a `join` or capture of a text with itself, or loops inside loops
-  ended the PHP process with a fatal error or ran for minutes. Both now render with limits (1 MB per value, 16 MB of memory,
-  10,000 passes of loops, no spread operator `...`) and say in the editor which one was exceeded
-  ([mail.md](docs/communication/mail.md)). The check for `..` of the document texts, which a `%}` in a string got around, is gone:
-  the sandbox refuses ranges itself.
-- **Swiss QR-bill: code and text could differ, an unknown country dropped the payment part.** The library leaves characters a
-  QR-bill does not allow out of the code only: a payer named `Иван Петров` had an empty name in the code and the Cyrillic one
-  in the text beside it. Names and addresses are now written in Latin letters first (`Ivan Petrov`). A payer with an unknown
-  country code made the whole bill invalid, so the invoice was printed without payment part; now only the debtor is left out
-  ([templates.md](docs/communication/templates.md)).
-- **Letters PDF over 30 s with a dated header.** With the same header or footer on the letter and invoice templates, a PDF held
-  40 letters in one document – but a placeholder of the single document (`{{ document.date }}`, `{{ recipient.name }}` …)
-  differs between a letter and its invoice in real data (not in the samples it was checked with), so every letter and invoice
-  became a document of its own, which takes about three times as long. Such a header or footer now counts as other page
-  settings: 15 letters per PDF ([templates.md](docs/communication/templates.md)).
-- **Letters PDF over 128 MB with a logo in the letterhead.** Every letter and invoice embedded the logo as a data URI: with a
-  logo of 1 MB, 40 letters and their invoices made 115 MB of HTML and stopped with *Allowed memory size exhausted* on a web
-  host. Each image of a PDF is now written once to a temporary folder, the only one DomPDF may read (chroot); measured
-  61 MB peak and 7 s, a new test in the web host job ([templates.md](docs/communication/templates.md)).
-- **CI red after package 20:** the changes of templates (`DocumentTemplate.created/updated/deleted`) had no category of the
-  audit log – they belong to *Finance and accounting* now ([privacy.md](docs/administration/privacy.md)); the check of unescaped Blade
-  output still listed the removed view `pdf/letters.blade.php`.
-- **Duplicating a template with a long name failed on MariaDB/MySQL:** the name of the copy (" (copy)", " (2)") is now
-  shortened to the 120 characters of the column.
-
-<!-- follow-up N1 -->
-
-Follow-up package N1: answers to the open questions of packages 18–20 (numbers of the answers in brackets).
-
-### Added (follow-up N1)
-
-- **Propose the ones left out again (163B).** *Membership fees per period* and *End memberships on non-payment* remember the items
-  left out of an approval; the button *Propose the ones left out again* on the page of the automation (shown while it remembers
-  something) forgets them, and the next list proposes them again if they are still due – each needs an approval again. REST
-  `POST /automations/{automation}/left-out/propose-again`, MCP `propose_left_out_again` (`automations:write`); `left_out` of an
-  automation counts the items remembered ([automations.md](docs/administration/automations.md)).
-
-### Changed (follow-up N1)
-
-- **Extend deadline resets the reminders (162B).** A due date moved later deletes the reminders after the due date sent so far:
-  they come again from the new date, and ending a membership on non-payment counts from the new last reminder, not from the old
-  one. A reminder fee of a level invoiced already is not invoiced twice (fee invoices now remember their level). Every change of
-  the due date is in the audit log (`invoice.due_extended`) ([invoices.md](docs/money/invoices.md),
-  [memberships.md](docs/people/memberships.md#ending-on-non-payment)).
-
-- **Joining fee paid, fee never paid (164B).** In *End memberships on non-payment* a joining fee paid (in full or in part) counts
-  as a payment: it is never cancelled, and the membership is listed with a hint naming it (*⚠ joining fee … paid – it counts as
-  a payment …*); a human approves (never came into effect, the joining fee stays) or leaves it out and decides by hand
-  ([memberships.md](docs/people/memberships.md#ending-on-non-payment)).
-- **A membership that never came into effect can be saved in the form (165B).** Last day = the day before the first day (as the
-  end on non-payment sets it) is allowed when editing a membership, in the form and over REST; nothing earlier, and not for a new
-  membership ([memberships.md](docs/people/memberships.md#ending-on-non-payment)).
-- **Ambiguous amounts are refused everywhere (175B).** `0.125` was read as 125.00 (a thousands point). One reading for typed and
-  imported amounts now: the last separator with one or two digits separates the cents, three digits after it are a thousand only
-  with a digit other than 0 before it – `0.125`, `,125`, `1.2345`, `1.234,567` are refused with a clear message. Bank import
-  (rows counted and named in the message, result field `ambiguous`), archive import (row skipped with its number), opening
-  balance sheet, balance of a bank statement; every amount field of the admin forms takes at most two decimal places, as REST
-  does (`12.345` refused, not rounded) ([invoices.md](docs/money/payments.md#import-a-bank-statement)).
-- **Booking period: the earliest one not closed by default (180).** The booking period at the top of the menu of the accounting
-  starts every session with the earliest period that is not closed (the year still being finished), no longer with the period of
-  today; all closed: the latest one ([accounting.md](docs/accounting/do-i-need-it.md#booking-period)).
-- **BREAKING (REST/MCP): an account without a group is refused (171).** `POST /accounting/accounts` (MCP `create_account`) without
-  `group` – and a change of the type without one – no longer puts the account into the first group of the type: `422` *The group
-  is missing …* with `groups`, the groups of the type (`{id, name}`) to choose from ([api.md](docs/api/rest.md)).
-- **QR-IBAN: the QR reference everywhere (192B).** With a QR-IBAN the invoice details and payment information of the PDF,
-  `{{ invoice.reference }}`, the portal and the page of the invoice show the QR reference of the payment part (in blocks) instead
-  of the RF reference a bank refuses for a QR-IBAN; REST/MCP invoices have it as `payment_reference`
-  ([templates.md](docs/communication/templates.md)).
-- **The bank import always looks for QR references (194B),** also after the IBAN changed – payments of invoices sent with an old
-  QR-IBAN are still matched ([templates.md](docs/communication/templates.md)).
-
-### Fixed (follow-up N1)
-
-- **Origin link of the bookings list: the name read out is the tooltip (183B).** Screen readers read *Open Invoice “R-2027-0012”*
-  instead of only *Invoice* ([accounting.md](docs/accounting/do-i-need-it.md)).
-- **Flaky tests (184B and the container test).** `SimpleInstallTest` starts the development server of PHP on a port the system
-  gives (no random guess that another process may hold), waits until it accepts connections, starts it again on a new port if it
-  stopped, and shows its output when the page is not as expected. `tests/docker/container.sh` waits for the log of a container
-  that should stop (wrong key, wrong mail encryption) instead of a fixed `sleep`.
-
-<!-- package N2 -->
-
-Installer in steps and the documentation pilot "Operations & technology" (package N2).
-
-### Added (package N2)
-
-- **One installation wizard in seven steps** with one bar over the set-up script and the web installer: 1 requirements (compact:
-  PHP, the extensions to open, write permissions) and the **disclaimer**, 2 database (*Check and continue*; the access code where
-  it is needed), 3 version, then in `/install` 4 organisation, 5 mail server, 6 first administrator, 7 standard content and
-  accounting. Forward only after a valid step, back at any time, locked steps are no links; every step explains itself (German and
-  English) and links to the documentation ([web hosting](docs/installation/web-hosting.md),
-  [technical details](docs/installation/technical/installer.md#on-ordinary-web-hosting-recommended-way)).
-- **Download in stages with resume:** the set-up script downloads the package in pieces of 5 MB (Range requests), checks
-  checksum and signature and unpacks 500 entries per request, with a progress bar (`fetch`, the token of the form, a lock), without
-  JavaScript by reloading itself; a stopped request or a closed browser goes on where it stopped (state file
-  `kasmin-setup-state.php`). The **self-update** uses the same stages (`ks_job_step()`), with a progress bar and *Go on* for an
-  update that was started and not finished.
-- **Encrypted connection to the database:** a dropdown *none* / *TLS*, with TLS an optional CA certificate; the certificate is
-  checked and an unencrypted session refused; `.env` gets `DB_SSL` and `MYSQL_ATTR_SSL_CA` (`config/database.php`, `--db-tls`,
-  `--db-ca=` on the command line).
-- **The ZIP way:** the package contains the set-up script as `public/setup.php` and a list of checksums
-  (`installer/files.sha256`): opened after an upload by hand, it finds Kasmin, checks the files (500 per request) and goes on
-  with the database; once `.env` exists it opens nothing (403).
-- **Mail server:** encryption **"none"** (for a mail server of the hoster on the same machine), port next to the server, 25 to
-  begin with, STARTTLS "usually 25 or 587"; **proposals to click** – `mail.<domain>` (registrable domain, common second-level
-  suffixes such as `.or.at`, `.co.uk`) and the **PTR name** of the address of the installation (only the own address, cached a
-  day); a **yellow warning** without encryption for a foreign server; sender `kasmin@<domain>` and "Organisation via Kasmin"
-  proposed. The same in *Settings → Mail* ([details](docs/installation/technical/installer.md#mail-server)).
-- **Cron job with ready commands:** the last page of the installer, the system status (*Set up the cron job*) and the notice
-  *Cron job not configured* show the command line of this installation (real PHP and folder) and the web cron address with its
-  token, with a copy button; the installer creates the token on web hosting ([cron](docs/installation/cron.md#show-the-commands)).
-- **Requirements from one source:** `requirements.json` (read by Kasmin and `kasmin:requirements`, built into the set-up script of
-  a release with the texts of `lang/*/setup.php` by `installer/build-setup.php`, published **and signed** with every release); a
-  version that does not fit the server (PHP, extensions, database server) is red with the reason, an older one can be chosen.
-- **Documentation in three levels (pilot):** the new section **Operations & technology** (`docs/operations/`, German and
-  English: overview, installation, hosting, cron job); the task pages *Installation on web hosting*, *Installing Kasmin* and
-  *Hosting* are short and end with "Technical details →". The newest set-up script always at
-  `https://github.com/kasmin-org/kasmin/releases/latest/download/kasmin-setup.php`.
-
-### Changed (package N2)
-
-- **BREAKING:** the set-up script no longer asks for the mail server, the organisation or the administrator – `/install` does
-  (once); the options `--smtp-*`, `--mail-from*`, `--admin-email` and `--skip-mail-test` of its command line are gone (use
-  `kasmin:install`). The web installer always starts at step 4; one form with every field (no `step`) still installs at once.
-- **BREAKING:** `/install` asks in steps; "No, invoices only" is the accounting chosen to begin with (budgets, cost centres and
-  funds only open under "Yes"), the first administrator is asked once, a mail server given by the set-up script or a container
-  is only shown (*Take it like this* / *Change*). The standard content "without children" has no health form (as before); the
-  page says so.
-- **One installation service** for the web installer, `kasmin:install` and the start of a container
-  (`Installer::complete()`); the check of the database server (version, InnoDB) is the function of the set-up script.
-- The empty sender name of an installer is "Organisation via Kasmin"; a STARTTLS server without a port gets 25 (before 587).
-- The file with the access code, opened in the browser, says that it can only be read via FTP (with a link), status 403.
-
-### Fixed (review of package N2)
-
-- **ZIP way: checking the database again deleted the unpacked package.** The check of the files of the ZIP way works in the
-  folder of Kasmin itself; going back to step 2 and pressing *Check and continue* again (or choosing again after the check)
-  dropped that "working folder" – the whole folder with every file of Kasmin. Only the folder of a download is dropped now
-  (`ks_job_drop()`).
-- **ZIP way: every package failed the check.** The names of the list of checksums lost the dot in front (`.htaccess`,
-  `.env.example`), so these files counted as missing. A folder without the list (`installer/files.sha256`) is no longer taken
-  unchecked.
-- **Encrypted connection to the database was unencrypted without a CA file.** PDO asks for TLS only when it gets a CA file; the
-  CA file of the system was looked up under a key that does not exist (`default_cafile`), so the set-up refused every TLS
-  database without a file in the field, and Kasmin with `DB_SSL=tls` connected unencrypted (measured against MariaDB 11.8). Now
-  always with a CA file: the one entered, else the one of the system (`openssl.cafile`, `SSL_CERT_FILE`, the file of OpenSSL);
-  without any, the set-up asks for it and Kasmin fails instead of connecting unencrypted
-  ([installation](docs/installation/technical/installer.md#the-access-code-of-the-set-up-script)).
-- **Security: the web cron got the token of the hooks.** The installer wrote `KASMIN_HOOK_TOKEN` into every installation on web
-  hosting and showed it in the address for a cron service – which then could also start updates and upgrades, and the hooks were
-  switched on everywhere. The web cron now has a token of its own, **`KASMIN_CRON_TOKEN`**, which opens only `/system/cron`; the
-  installer writes that one. An address with `KASMIN_HOOK_TOKEN` keeps working ([cron](docs/installation/cron.md)). Tests no longer
-  write a token into the `.env` of the working copy.
-- **Security: `setup.php` opened again when `.env` went missing.** Locked only by `.env`, the copy in the package opened the
-  set-up of an installed Kasmin after a move of the web space by FTP without hidden files – with a new modification time, i.e.
-  60 minutes without access code. The set-up also leaves the mark `storage/app/private/kasmin-configured.txt`; the script uploaded
-  on its own is locked the same way.
-- **Self-update: no downgrade and no lost run.** An update started in stages and continued later (*Go on*) was installed even when
-  this or a newer version had been installed meanwhile; it now stops with "Kasmin is up to date". Starting or discarding an update
-  waits for a stage of another one (the automatic update, the hook, a second page) instead of deleting its folder under it.
-- **Requirements of a release:** a `requirements.json` must name the version of its release (the signature names only the file).
-- **Cron job:** the command line names the PHP of the same version (`php8.4` before `php`, which is often an older one on servers
-  with several versions); the link "Where do I enter this?" leads to the section of the cron job (anchor `#cron`).
-- **CI on `develop`:** the tests of the release workflow (signed `requirements.json`, built set-up script), the prefix of the
-  tables in step 7, the list of the cron tasks in `docs/operations/cron.md` and the bar of the steps among the checked
-  unescaped outputs.
+- Several registrations at the same moment could take more places than there are, and an offer that had run out could still be accepted.
+- An offered place stayed taken after its deadline unless an automation was switched on.
+- A sibling or member discount was taken off by every instalment with *Apply discounts* instead of once per person.
+- An event set back from *Finished* or *Archived* lost its new status at the next run of the cron job.
+- Dates of a copied event could be a day off when it starts soon after midnight.
+- Two people issuing an invoice at the same moment could give it two numbers; issuing could also get stuck on a number that was taken.
+- The first period of a club with many invoices and payments did not finish within the time limit of web hosting.
+- The same bank statement could come in twice when its columns were assigned differently. An amount like `0,125` was read as 125.00.
+- A mailing prepared twice at the same moment could miss some people. A mailing to an event could not use the details of the event.
+- A mail server that did not answer held up a page for a minute.
+- Two people working at the same moment could get an error page (*database is locked*, *Record has changed since last read*).
+- A form changed in another window was overwritten without a word. Anonymising a person left the reasons of offers and reserve places.
+- Without children and legal guardians, some pages still spoke of them. The page `/docs/api` kept the server busy for seconds.
+
+### Security
+
+- **Releases are signed.** The package, the set-up script and `requirements.json` carry a [minisign](docs/installation/technical/signature.md)
+  signature that is checked before anything is installed. This needs the PHP extension sodium.
+- Backups and restores touch only the tables of Kasmin. Before, a restore in a shared database also replaced those of other applications.
+- Only administrators edit mail accounts, so that nobody else can send the stored password to another server.
+- Nothing is approved by a link in a mail any more, and no mail carries the answers of a health form.
+- Rules of groups on health data no longer show their content to people and tokens without that right.
+- The web cron has a token of its own (`KASMIN_CRON_TOKEN`), which cannot start updates.
+- Mail and document templates have limits for time and memory. The security updates of 0.65.5 to 0.65.7 are included.
+
+### REST and MCP
+
+The full description is at `/docs/api` of your installation, the rules are in [REST API](docs/api/rest.md), the gaps in
+[Missing](docs/api/missing.md).
+
+**Breaking changes:**
+
+- A request with a removed field is refused with `422`; the answer names the field and what to do instead. Nothing of the request is done.
+  The same goes for renamed fields such as `phone`, `travel`, `applies_until_age` and `safety_confirm_days`.
+- Records are named by id or exact name only. Internal keys such as `deposit` or `safety_sheet`, `role` in the `roles` of an event and `key` in
+  its `installments` are no longer accepted. Texts per language (`{"de": …, "en": …}`) are plain text.
+- Parts that are switched off answer `409`: expense claims, fixed assets and deferrals, letters, cost centres, funds and the reports about them.
+- The audit log shows only the categories whose area the token reads; `GET /people/{id}/export` with invoices also needs `finance:read`.
+- `GET /me` has `health_data` instead of `safety_data`; the area `safety` of custom fields and the audit log is `health`.
+- **Removed endpoints:** `/advances…`, `/people/{id}/contact-points`, `/people/{id}/calendar-link`, `/people/{id}/login/early`,
+  `/groups/{id}/roles`, `/events/{id}/rounds`, `/events/{id}/flat-rates`, `/flat-rates/{id}/assign`, `/event-series/{id}/deletion`,
+  `/sender-profiles` (read `GET /mail-sender`), `/accounting/cost-centers/switch-on`, `/accounting/cost-centers/{id}/default` and
+  `/accounting/cost-centers/{id}/periods/{period}`.
+- **Renamed endpoints:** `/events/{id}/camp-folder` is `/events/{id}/folder`, `/camp-folder/jobs` is `/event-folder/jobs`.
+- **People:** `email`, `mobile` and `notes` replace `contacts` and `phone`; `guardian1_mobile` and `guardian2_mobile` replace `…_phone`. `locale`
+  is gone. `gender` is `female`, `male`, `diverse` or `unspecified`, `country` a valid ISO code. `second_factor` and `early_login_allowed_at` of
+  a login and `roles` of a group are gone. `GET /imports` comes in pages.
+- **Memberships:** types have no `validity`; a role of an event has `event_membership_type` and `event_membership_fee`. In `GET /statistics`,
+  `members.total` counts lasting members, `members.event_only` those of an event only, and `members.types[]` has `for_event`.
+- **Custom fields:** `choice` with `multiple` replaces the type `choices`; `view_area` is `people`, `health` or `finance`; `edit_area`,
+  `applies_to`, `groups`, `unique` and `reminder_days` are gone. A choice, also in forms, is `{"option": 12, "label": "Vegan"}`
+  ([Choices](docs/api/rest.md#choices-in-forms-and-custom-fields)).
+- **Form definitions:** the types are `text`, `choice`, `number`, `date`, `year_since_birth`, `phone`, `email`, `consent` and `person_field`.
+  `confidential` replaces `sensitivity`, `max_age` (inclusive) replaces `applies_until_age`; `carry_over`, `scope`, `list_use` and
+  `mail_templates` are gone.
+- **Events:** `registration_binding`, `reminder_days_before`, `announce_at`, `map_url`, `meeting_point`, `return_point`, `waitlist_order`,
+  `reserve_reminder_on` and `reserve_auto_release` are gone, in roles `role_discount`, `counts_as_sibling` and `sibling_order`, in instalments
+  `cost_center`, `paid_add_group` and `paid_remove_group`. The kind of a role is `participant` or `team`. `forms_confirm_days` replaces
+  `safety_confirm_days`. A new instalment has `discounts_apply` on unless you send `false`.
+- **Registrations:** `PATCH /participations/{number}` takes `registered`, `confirmed`, `attended`, `no_show` or `cancelled`, and `bus` (`true`,
+  `false`) instead of `travel`; `requested` and `skip_reason` are gone. `POST /events/{id}/offers` takes a list `people` instead of `person`.
+- **Lists and dashboard:** the list `cars` is `not_on_bus`; `kitchen`, `medical`, `medication`, `consents`, `insurance` and `swimmers` are own
+  lists, named by id or name. `safety_sheets` of `GET /dashboard` is `forms`.
+- **Money:** `advance`, `flat_rate` and `quantity` of expense claims, `discount_kind` of invoice lines, `per_person`, `per_supplier`, `account`
+  of a fund, `default_cost_center` of an account and `person` of `overpaid` outgoing payments are gone.
+- **Accounting:** cost centres have `active` instead of `active_periods` and `sort`; `DELETE` takes only `move_to`. `PATCH /event-series/{id}`
+  has no `confirm`. `POST /accounting/accounts` needs `group`. Budgets need `account` in every item and are copied only into a period without
+  one. `POST /accounting/book-documents` answers `202` while documents are left: send it again. Reports list the accounts under their groups; the
+  journal as JSON comes in pages (`page`), no longer as PDF.
+- **Mail and settings:** mail templates have `group` instead of `category` and no `text` or `contents`. `organisation_footer` replaces
+  `organisation_legal_footer`; `mailing_approval_above` is gone.
+- **Automations:** the modes are `automatic` and `confirm`; `manual`, `max_items`, `approvals_needed`, `approver_roles`, the trigger
+  `on_person_changed` and the actions of the removed automations are gone.
+- **MCP:** `update_participation` replaces `update_participation_status` and `set_participation_travel`, `offer_places` replaces `offer_place`;
+  the tools for the camp folder are now `download_event_folder` and `start_`, `get_`, `continue_` and `download_event_folder_job`. Tools of parts
+  that are switched off are not listed.
+
+**New:**
+
+- Change many at once, with `dry_run`: `/people/change`, `/events/{id}/participations/change`, `/expense-claims/change`,
+  `/accounting/bookings/change`, `/accounting/supplier-invoices/change`.
+- Taking over a club: `POST /invoices/opening`, `POST /bank-statements`, `quiet` for registrations and payments of the past, `preview_id` and
+  `GET /imports/{number}/people` for imports ([AI assistants](docs/api/ai-assistants.md)).
+- People and events: `/own-lists`, `/person-core-fields`, `/places`, many filters of `GET /people`, `take_over` when copying an event.
+- Accounting: `/accounting/bookings/simple`, `/accounting/account-groups`, `/accounting/opening-balance`, `GET /document-templates`.
+- Mail and administration: `/held-mails`, `POST /mail-templates`, changing and deleting mailings and their files, `/dashboard/layout` (scopes
+  `notes:read` and `notes:write` for private notes), `GET /system/updates`, more keys in `PATCH /settings`.
+- MCP: tools for all of this, an `idempotency_key` for writing tools, and `whoami` names the functions that are on.
+
+### For developers
+
+- Releases are signed with the minisign key `6B8D7709B3A27C96` from 0.66.0 on ([Signing releases](docs/development/signing.md)).
+- A nightly workflow updates and tests the dependencies and releases security updates as patch versions
+  ([Dependency updates](docs/development/dependency-automation.md)).
+- A push to `develop` gets a quick CI run, every night a full one with MariaDB and MySQL ([CI](docs/development/ci.md)).
+- The documentation is written anew, the API pages in English only. New: [user interface guidelines](docs/development/ui-guidelines.md); the
+  [development guidelines](docs/development/guidelines.md) are shorter.
+- The database has a new set of migrations. New dependency: `sprain/swiss-qr-bill`; gone: `laravel/tinker` and the tables of a job queue.
+
+The detailed notes of the development are in the [history of this file](https://github.com/kasmin-org/kasmin/blob/32da8b7d/CHANGELOG.md).
 
 ## [0.65.7] - 2026-12-29
 
@@ -5862,7 +4248,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.7...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.0...develop
+[0.66.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.0
 [0.65.7]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.7
 [0.65.6]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.6
 [0.65.5]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.5

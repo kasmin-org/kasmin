@@ -6,6 +6,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Security
+
+- Reading a crafted Excel file could use up the memory of the server (openspout 4.33.2, GHSA-7g7f-p94m-g5hm and GHSA-pq3h-25qj-3r5g, medium).
+  Only people who may import files could do that.
+
 ### Fixed
 
 - Docker: the PHP extension *sodium* was missing in the image. Without it the key backup as an encrypted file and the check of signatures did not work.

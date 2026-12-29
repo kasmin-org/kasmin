@@ -6,6 +6,13 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.66.1] - 2026-12-30
+
+### Security
+
+- Reading a crafted Excel file could use up the memory of the server (openspout 4.33.2, GHSA-7g7f-p94m-g5hm and GHSA-pq3h-25qj-3r5g, medium).
+  Only people who may import files could do that.
+
 ### Fixed
 
 - Docker: the PHP extension *sodium* was missing in the image. Without it the key backup as an encrypted file and the check of signatures did not work.
@@ -4257,7 +4264,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.1...develop
+[0.66.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.1
 [0.66.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.0
 [0.65.7]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.7
 [0.65.6]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.6

@@ -4,8 +4,7 @@ name: Release packages
 # release tag vMAJOR.MINOR.PATCH: a GitHub release with notes from CHANGELOG.md (a tag with a suffix, e.g. v1.0.0-rc.1,
 # becomes a pre-release). A stable tag must be on main and match VERSION and CHANGELOG.md (step "Check the release tag").
 # "Deploy demo instances" follows a stable release, "Update develop after a release" brings develop up to the release.
-# No branch gets a package: before, every push to develop replaced the development release
-# "dev-develop"; develop is now tried out on the instance demo-dev (deploy-demo.yml), which gets a package of its own.
+# No branch gets a package here; the test package "dev-develop" comes from develop-package.yml.
 # The package and its checksum are signed with minisign (Ed25519) – <zip>.minisig and <zip>.sha256.minisig
 # next to them. The secret key is the secret KASMIN_SIGNING_KEY of the environment "release"; the public key is in
 # config/kasmin.php and installer/kasmin-setup.php. docs/development/signing.md.

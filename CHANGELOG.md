@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.65.7] - 2026-12-29
+
 ### Security
 
 - **Livewire 4.4.14** (advisory of 29 December 2026, critical): whoever could log in to the administration could run code of their own on the
@@ -3870,7 +3872,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.6...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.7...develop
+[0.65.7]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.7
 [0.65.6]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.6
 [0.65.5]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.5
 [0.65.4]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.4

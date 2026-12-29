@@ -58,11 +58,11 @@ const KASMIN_CODE_FILE = 'kasmin-setup-code.php';
 // config/kasmin.php (key id as minisign prints it => the second line of minisign.pub; docs/development/signing.md). Empty: the
 // checksum only, as before. Once a key is here, a package needs a valid signature.
 const KASMIN_RELEASE_KEYS = [
-    // 'ABCDEF0123456789' => 'RW…',
+    '6B8D7709B3A27C96' => 'RWSWfKKzCXeNaz0YdLbaHOSgLOQDd2wGEECZ2WVxv3vQKiJ3dFhUwdoT',
 ];
 // The first version whose release is signed (set together with the first key): an older release has no signature and is only
 // installed with --allow-unsigned or the box in the form, after a warning. Empty: no release may be unsigned.
-const KASMIN_SIGNED_SINCE = '';
+const KASMIN_SIGNED_SINCE = '0.66.0';
 // A wrong access code is answered after this delay (seconds), one second more for every further wrong code from the same
 // address within KASMIN_CODE_WINDOW seconds, at most KASMIN_CODE_MAX_DELAY (0.47.1; before, 5 wrong codes locked the script).
 const KASMIN_CODE_DELAY = 2;

@@ -184,6 +184,11 @@ jobs:
         run: |
           awk -v v="$PKG_VERSION" '
             $0 ~ "^## \\[" v "\\]" {p=1; next} p && /^## \[/ {exit} p {print}' CHANGELOG.md > /tmp/notes.md
+          # GitHub takes 125,000 characters at most; without this a long section would stop the release after it was built.
+          if [ "$(wc -m < /tmp/notes.md)" -gt 100000 ]; then
+            head -c 95000 /tmp/notes.md | sed '$d' > /tmp/short.md
+            printf '\n… The rest is in [CHANGELOG.md](https://github.com/%s/blob/%s/CHANGELOG.md).\n' "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" >> /tmp/short.md; mv /tmp/short.md /tmp/notes.md
+          fi
       - name: Publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -225,6 +230,11 @@ jobs:
         run: |
           awk -v v="$PKG_VERSION" '
             $0 ~ "^## \\[" v "\\]" {p=1; next} p && /^## \[/ {exit} p {print}' CHANGELOG.md > /tmp/notes.md
+          # GitHub takes 125,000 characters at most; without this a long section would stop the release after it was built.
+          if [ "$(wc -m < /tmp/notes.md)" -gt 100000 ]; then
+            head -c 95000 /tmp/notes.md | sed '$d' > /tmp/short.md
+            printf '\n… The rest is in [CHANGELOG.md](https://github.com/%s/blob/%s/CHANGELOG.md).\n' "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" >> /tmp/short.md; mv /tmp/short.md /tmp/notes.md
+          fi
           printf '\nNot signed (only stable releases are): the set-up script installs it only with --allow-unsigned.\n' >> /tmp/notes.md
       - name: Publish
         env:

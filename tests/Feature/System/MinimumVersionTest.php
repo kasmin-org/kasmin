@@ -36,7 +36,7 @@ class MinimumVersionTest extends TestCase
         app()->setLocale('en');
         app(Defaults::class)->install('en');
         Cache::flush();
-        config(['kasmin.version' => '0.66.0', 'kasmin.runtime' => null]);
+        config(['kasmin.version' => '0.66.0', 'kasmin.runtime' => null, 'kasmin.release_keys' => []]); // the invented releases are not signed
     }
 
     /** @param  array<string, mixed>  $requirements  what the requirements.json of the release 1.2.0 says */

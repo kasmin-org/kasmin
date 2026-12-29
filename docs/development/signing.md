@@ -44,7 +44,8 @@ that name, so the package of one version cannot be offered as another.
 
 ## One-time set-up (maintainer)
 
-Until these steps are done, releases are published unsigned and installations check the checksum only.
+Done on 29 December 2026: version 0.66.0 is the first signed release, key `6B8D7709B3A27C96`. The steps stay here for a new key
+([Key rotation](#key-rotation)). Without a key, releases are published unsigned and installations check the checksum only.
 
 1. **Create the key pair** on your own computer – never in a CI job, never on a server:
 

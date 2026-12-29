@@ -114,6 +114,8 @@ class ReleaseSignatureTest extends TestCase
 
     public function test_the_keys_come_from_the_configuration_and_a_wrong_key_id_is_refused(): void
     {
+        $this->assertTrue(ReleaseSignature::required(), 'the public key of the project is part of the code');
+        config(['kasmin.release_keys' => []]);
         $this->assertFalse(ReleaseSignature::required());
         $this->assertSame('info', ReleaseSignature::status()['status']);
         $key = Minisign::keyPair();
@@ -167,6 +169,7 @@ class ReleaseSignatureTest extends TestCase
     {
         $key = Minisign::keyPair();
         $file = $this->package();
+        config(['kasmin.release_keys' => []]);
         // Without a key nothing is verified – code 1, so that a script never takes it for a valid signature.
         $this->assertSame(1, Artisan::call('kasmin:release:verify', ['package' => $file]), 'no key yet: nothing verified');
         $this->assertStringContainsString('the package was not verified', Artisan::output());

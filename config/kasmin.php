@@ -32,13 +32,12 @@ return [
     /*
      * Public keys of the release signatures (docs/development/signing.md): key id (16 hexadecimal digits, as
      * minisign prints it) => public key (the second line of minisign.pub). Never read from .env – the key is part of the
-     * code, like the set-up script (KASMIN_RELEASE_KEYS in installer/kasmin-setup.php, the same list). Empty: packages are
-     * checked by their SHA-256 checksum only. Once a key is here, the self-update installs a package only with a valid
-     * signature. Key rotation: add the new key, release, sign with the new key from the next release on, then remove
+     * code, like the set-up script (KASMIN_RELEASE_KEYS in installer/kasmin-setup.php, the same list). The self-update
+     * installs a package only with a valid signature of one of these keys (without any key: the SHA-256 checksum only). Key rotation: add the new key, release, sign with the new key from the next release on, then remove
      * the old key.
      */
     'release_keys' => [
-        // 'ABCDEF0123456789' => 'RW…',
+        '6B8D7709B3A27C96' => 'RWSWfKKzCXeNaz0YdLbaHOSgLOQDd2wGEECZ2WVxv3vQKiJ3dFhUwdoT',
     ],
 
     /*

@@ -283,6 +283,8 @@ class SystemStatusTest extends TestCase
         $this->app->instance(Updater::class, $updater);
         /** @return array<string, mixed>|null */
         $check = fn (): ?array => collect(app(SystemStatus::class)->checks())->firstWhere('key', 'release_signature');
+        $this->assertSame(['ok', __('system.signature.on', ['ids' => '6B8D7709B3A27C96'])], [$check()['status'] ?? null, $check()['detail'] ?? null], 'the key of the project');
+        config(['kasmin.release_keys' => []]);
         $this->assertSame(['info', __('system.signature.no_key')], [$check()['status'] ?? null, $check()['detail'] ?? null], 'no key yet: the checksum only');
 
         $key = Minisign::keyPair();

@@ -384,21 +384,21 @@ class SetupScriptTest extends TestCase
 
         foreach ([null, ''] as $missing) {
             try {
-                \ks_download_and_verify($zip, $missing, $this->dir.'/tmp');
+                \ks_download_and_verify($zip, $missing, $this->dir.'/tmp', allowUnsigned: true);
                 $this->fail('installed without a checksum');
             } catch (RuntimeException $e) {
                 $this->assertStringContainsString('has no SHA-256 checksum', $e->getMessage());
             }
         }
         try {
-            \ks_download_and_verify($zip, str_repeat('0', 64), $this->dir.'/tmp');
+            \ks_download_and_verify($zip, str_repeat('0', 64), $this->dir.'/tmp', allowUnsigned: true);
             $this->fail('installed with a wrong checksum');
         } catch (RuntimeException $e) {
             $this->assertStringContainsString('Checksum mismatch', $e->getMessage());
         }
         file_put_contents($zip.'.sha256', $hash.'  package.zip'."\n");
-        $this->assertFileExists(\ks_download_and_verify($zip, $zip.'.sha256', $this->dir.'/tmp'));
-        $this->assertFileExists(\ks_download_and_verify($zip, strtoupper($hash), $this->dir.'/tmp'));
+        $this->assertFileExists(\ks_download_and_verify($zip, $zip.'.sha256', $this->dir.'/tmp', allowUnsigned: true));
+        $this->assertFileExists(\ks_download_and_verify($zip, strtoupper($hash), $this->dir.'/tmp', allowUnsigned: true));
     }
 
     public function test_the_configuration_gets_a_one_time_token_for_install_and_a_daily_log(): void
@@ -602,21 +602,27 @@ class SetupScriptTest extends TestCase
         $this->assertSame([], preg_grep('/extension|downloads/', $labels('de')));
     }
 
-    public function test_without_a_public_key_the_checksum_decides_as_before(): void
+    /** Since 0.66.0 every release is signed, and this script holds the public key of the project (docs/development/signing.md). */
+    public function test_a_package_without_a_signature_is_installed_only_when_that_is_allowed(): void
     {
-        $this->assertSame([], \KASMIN_RELEASE_KEYS, 'the coordinator sets the first key (docs/development/signing.md)');
+        $this->assertSame(['6B8D7709B3A27C96'], array_keys(\KASMIN_RELEASE_KEYS));
         $zip = $this->dir.'/package.zip';
         file_put_contents($zip, 'package');
         File::ensureDirectoryExists($this->dir.'/tmp');
-        $this->assertFileExists(\ks_download_and_verify($zip, hash('sha256', 'package'), $this->dir.'/tmp'));
-        $this->assertTrue(\ks_unsigned_allowed('v1.2.0'));
-        $this->assertTrue(\ks_unsigned_allowed('dev-develop'));
-        $this->assertNotContains('PHP extension sodium (signature of the package)', array_column(\ks_requirements($this->dir), 'label'));
+        try {
+            \ks_download_and_verify($zip, hash('sha256', 'package'), $this->dir.'/tmp');
+            $this->fail('installed without a signature');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('The package has no signature', $e->getMessage());
+        }
+        $this->assertFileExists(\ks_download_and_verify($zip, hash('sha256', 'package'), $this->dir.'/tmp', allowUnsigned: true));
+        $this->assertSame([true, false, false, true], array_map('ks_unsigned_allowed', ['v0.65.7', 'v0.66.0', 'v1.2.0', 'dev-develop']));
+        $this->assertContains('PHP extension sodium (signature of the package)', array_column(\ks_requirements($this->dir), 'label'));
     }
 
     /**
      * The set-up script with a public key – a copy of it with KASMIN_RELEASE_KEYS and KASMIN_SIGNED_SINCE set,
-     * run in a process of its own (the constants of the real script are empty until the first key).
+     * run in a process of its own (nobody here has the secret key of the real one).
      */
     public function test_with_a_public_key_a_package_needs_a_valid_signature(): void
     {
@@ -624,7 +630,7 @@ class SetupScriptTest extends TestCase
         (new Process([PHP_BINARY, base_path('installer/build-setup.php'), $this->dir.'/kasmin-setup.php']))->mustRun(); // as a release builds it, with its texts
         $script = (string) file_get_contents($this->dir.'/kasmin-setup.php');
         $script = (string) preg_replace('/^const KASMIN_RELEASE_KEYS = \[.*?\];$/ms', 'const KASMIN_RELEASE_KEYS = ['.var_export($key['id'], true).' => '.var_export($key['public'], true).'];', $script, 1, $keys);
-        $script = (string) preg_replace("/^const KASMIN_SIGNED_SINCE = '';$/m", "const KASMIN_SIGNED_SINCE = '0.48.0';", $script, 1, $since);
+        $script = (string) preg_replace("/^const KASMIN_SIGNED_SINCE = '[\\d.]+';$/m", "const KASMIN_SIGNED_SINCE = '0.48.0';", $script, 1, $since);
         $this->assertSame([1, 1], [$keys, $since]);
         file_put_contents($this->dir.'/kasmin-setup.php', $script);
         file_put_contents($this->dir.'/kasmin-v1.2.0.zip', 'package');

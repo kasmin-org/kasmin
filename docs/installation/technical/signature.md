@@ -4,7 +4,13 @@ Every stable release (`vX.Y.Z`) – package, set-up script and `requirements.jso
 (the `….minisig` file next to it), every Docker image from `main`, `develop` or a release tag with [cosign](https://docs.sigstore.dev/cosign/).
 Pre-releases, development builds and images of pull requests are not signed. The checksum (SHA-256) finds a damaged download; only the
 signature shows that the package comes unchanged from the project. The public key comes with the code of Kasmin (`release_keys` in
-`config/kasmin.php`, the same list in the set-up script), not from GitHub.
+`config/kasmin.php`, the same list in the set-up script), not from GitHub. Releases are signed from version 0.66.0 on.
+
+The public key of the project (key ID `6B8D7709B3A27C96`):
+
+```text
+RWSWfKKzCXeNaz0YdLbaHOSgLOQDd2wGEECZ2WVxv3vQKiJ3dFhUwdoT
+```
 
 ## Verify a package or the set-up script
 

@@ -5,7 +5,13 @@ signiert (Datei `….minisig` daneben), jedes Docker-Image aus `main`, `develop`
 [cosign](https://docs.sigstore.dev/cosign/). Vorabversionen, Entwicklungs-Builds und Images von Pull Requests sind nicht signiert.
 Die Prüfsumme (SHA-256) findet einen beschädigten Download; nur die Signatur zeigt, dass das Paket unverändert vom Projekt kommt. Den
 öffentlichen Schlüssel liefert der Code von Kasmin mit (`release_keys` in `config/kasmin.php`, dieselbe Liste im Setup-Skript), nicht
-GitHub.
+GitHub. Signiert sind die Releases ab Version 0.66.0.
+
+Der öffentliche Schlüssel des Projekts (Schlüssel-ID `6B8D7709B3A27C96`):
+
+```text
+RWSWfKKzCXeNaz0YdLbaHOSgLOQDd2wGEECZ2WVxv3vQKiJ3dFhUwdoT
+```
 
 ## Ein Paket oder das Setup-Skript prüfen
 

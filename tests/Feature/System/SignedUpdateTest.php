@@ -56,7 +56,7 @@ class SignedUpdateTest extends TestCase
         app()->setLocale('en');
         app(Defaults::class)->install('en');
         Cache::flush();
-        config(['kasmin.version' => '1.0.0', 'kasmin.runtime' => null]);
+        config(['kasmin.version' => '1.0.0', 'kasmin.runtime' => null, 'kasmin.release_keys' => []]);
         $this->key = Minisign::keyPair();
         // The database backup is the step right after the checks: reaching it means the package was accepted.
         $backup = Mockery::mock(DatabaseBackup::class);

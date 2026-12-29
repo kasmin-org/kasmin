@@ -404,7 +404,7 @@ class DependencyAutomationTest extends TestCase
         }
         $this->assertSame('ok', Verdict::decide(['{"verdict":"ok","read":["/tmp/data/a.txt"],"summary":"","reasons":[]}'], $files)['state'], 'the full path is the same file');
         // Each cause has its own sentence, and "withheld" is more than a missing answer (H2).
-        $this->assertStringContainsString('it has expired or was revoked', Verdict::decide(['token'], $files)['reasons'][0]);
+        $this->assertStringContainsString('Anthropic refused the sign-in', Verdict::decide(['token'], $files)['reasons'][0]);
         $this->assertSame('withheld', Verdict::decide([$ok, 'withheld'], [...$files, ...$files])['state']);
         $stop = Verdict::decide(['{"verdict":"stop","read":[],"summary":"","reasons":[{"package":"a/b","file":"x.php","why":"sends @keys to https://evil.example [now](x)"}]}'], $files);
         $this->assertSame(['state' => 'suspicious', 'reasons' => ['a/b x.php: sends keys to evil.example now (x)']], $stop);

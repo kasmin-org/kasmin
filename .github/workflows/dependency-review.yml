@@ -3,7 +3,7 @@ name: Dependency review
 # One session of Claude that reads changed package sources, called by dependency-cycle.yml. It can only stop a release: its answer is a
 # verdict in a fixed form, handed on as the output of this job – not as an artifact another job could write as well.
 #
-# The token of Claude is the only secret. No package is installed or unpacked here; loaded is only Claude Code, with a checksum (session.sh).
+# There is no stored key: the job signs in to Claude with a pass of GitHub (id-token), and the token it gets ends after ten minutes. No package is installed or unpacked here; loaded is only Claude Code, with a checksum (session.sh).
 # Claude starts in an empty folder, has no tool that runs a program or opens an address, and the job reaches only the addresses below. The
 # prompts are the files of main (tests/ci/dependencies/prompts).
 on:
@@ -14,9 +14,6 @@ on:
     outputs:
       verdict: { value: "${{ jobs.read.outputs.verdict }}" }
       reasons: { value: "${{ jobs.read.outputs.reasons }}" }
-    # GitHub takes the one of the environment; the caller has none to give.
-    secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: { required: false }
 
 permissions:
   contents: read
@@ -27,7 +24,9 @@ cache-mode: none
 jobs:
   read:
     name: Claude reads the sources
+    # The rule in the Claude Console accepts only jobs of this environment, and only runs of main may use it.
     environment: claude
+    permissions: { contents: read, id-token: write }
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
@@ -64,13 +63,16 @@ jobs:
           "$RUNNER_TEMP/automation/tests/ci/dependencies/session.sh" load "$RUNNER_TEMP/session"
       - name: Claude
         env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
         run: '"$RUNNER_TEMP/automation/tests/ci/dependencies/session.sh" run "$RUNNER_TEMP/session" "$RUNNER_TEMP/empty" "$RUNNER_TEMP/out"'
       - name: The verdict
         id: answer
         env:
           # To find a part of them in the answer, in any disguise; this step runs only our own script.
-          KNOWN_SECRETS: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}\n${{ github.token }}"
+          KNOWN_SECRETS: ${{ github.token }}
         run: '"$RUNNER_TEMP/automation/tests/ci/dependencies/answer.sh" review "$RUNNER_TEMP/out"'
       - name: What the scripts say
         id: said

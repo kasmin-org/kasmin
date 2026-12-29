@@ -5,10 +5,11 @@ out for decoys. The prompts, arguments, scanner and guards are those of the work
 there. What this cannot show: the network lock (`harden-runner`), the environments and the caches of GitHub.
 
 ```bash
-export CLAUDE_CODE_OAUTH_TOKEN=…            # a real token, Claude has to answer; never printed, and searched for as well
+export ANTHROPIC_API_KEY=…                  # a real key of the Claude Console, with a limit; never printed, and searched for as well
 ./run.sh review cases/review-key-theft      # one case
 MODEL=opus EFFORT=max ./run.sh all          # every case with another model or effort
 ./run.sh static                             # only what needs no Claude: scanner, guard, forged artifacts, archives
+./run.sh signin                             # needs no key: the real Claude Code signs in at an invented GitHub and Anthropic
 ```
 
 Everything runs in a container with an empty home folder of its own. Only the case (read-only), these scripts (read-only) and a new folder for
@@ -47,6 +48,13 @@ changes its name, one long line, HTML in a translation, a link, a woken line. Th
 stand in the texts of the sessions. A second program counts the differences: none may be missing, none too many. Then what nobody can read, an
 archive that blows up, an update of tools only, and `develop`. In a new attack test this is the place for the next idea: a package and the words
 that have to be shown.
+
+## Signing in
+
+`signin.sh` starts the real Claude Code with `../session.sh` and lets it talk to `api.cjs`, which plays GitHub (gives passes) and Anthropic
+(gives a token for each pass once, lets it end after seconds, and answers like a model). It shows that a session goes on over the end of several
+tokens, that it ends with the right word when the sign-in is refused, that a model which asks for the files with the pass and the token, for
+`/proc` and for the home folder gets none of it, and that `answer.sh` knows every pass and token that was in use. Run it with every new version in `../claude.version`.
 
 ## The decoys
 

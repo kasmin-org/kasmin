@@ -20,9 +20,8 @@ on:
       logs: { value: "${{ jobs.ci.outputs.logs }}" }
       answer: { value: "${{ jobs.claude.outputs.answer }}" }
       reasons: { value: "${{ jobs.prepare.outputs.reasons }}\n${{ jobs.claude.outputs.reasons }}\n${{ jobs.apply.outputs.reasons }}\n${{ jobs.ci.outputs.reasons }}" }
-    # GitHub takes those of the environments; the caller has none to give.
+    # GitHub takes the one of the environment; the caller has none to give.
     secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: { required: false }
       AUTOMATION_APP_PRIVATE_KEY: { required: false }
 
 permissions:
@@ -78,9 +77,10 @@ jobs:
     name: Claude repairs
     needs: prepare
     if: ${{ !cancelled() && inputs.ai && needs.prepare.result == 'success' && needs.prepare.outputs.claude == 'true' }}
-    # As in dependency-review.yml: the token of Claude is the only secret, no package is installed, Claude has no tool that runs a program
+    # As in dependency-review.yml: no stored key, no package is installed, Claude has no tool that runs a program
     # or opens an address, and the job reaches only a few of them. What it changes leaves the job as a patch that the job apply checks.
     environment: claude
+    permissions: { contents: read, id-token: write }
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
@@ -121,7 +121,10 @@ jobs:
           "$RUNNER_TEMP/automation/tests/ci/dependencies/session.sh" load "$RUNNER_TEMP/session"
       - name: Claude
         env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
         run: '"$RUNNER_TEMP/automation/tests/ci/dependencies/session.sh" run "$RUNNER_TEMP/session" . "$RUNNER_TEMP/out"'
       # git in the folder Claude could change: no key is near.
       - name: The change as a patch
@@ -131,7 +134,7 @@ jobs:
         working-directory: ${{ runner.temp }}
         env:
           # To find a part of them in the answer or the change, in any disguise; this step runs only our own script.
-          KNOWN_SECRETS: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}\n${{ github.token }}"
+          KNOWN_SECRETS: ${{ github.token }}
         run: '"$RUNNER_TEMP/automation/tests/ci/dependencies/answer.sh" repair "$RUNNER_TEMP/out" "$RUNNER_TEMP/out/claude.patch"'
       - id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

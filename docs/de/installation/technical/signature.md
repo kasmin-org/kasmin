@@ -18,7 +18,8 @@ RWSWfKKzCXeNaz0YdLbaHOSgLOQDd2wGEECZ2WVxv3vQKiJ3dFhUwdoT
 Laden Sie die Datei und ihre `.minisig` aus demselben Release in einen Ordner:
 
 ```sh
-minisign -Vm kasmin-v1.2.0.zip -P <öffentlicher Schlüssel>      # oder kasmin-setup.php
+# oder kasmin-setup.php
+minisign -Vm kasmin-v1.2.0.zip -P RWSWfKKzCXeNaz0YdLbaHOSgLOQDd2wGEECZ2WVxv3vQKiJ3dFhUwdoT
 php artisan kasmin:release:verify kasmin-v1.2.0.zip              # mit den Schlüsseln der installierten Version
 ```
 

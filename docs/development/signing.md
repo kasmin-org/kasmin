@@ -68,7 +68,7 @@ Done on 29 December 2026: version 0.66.0 is the first signed release, key `6B8D7
    - `installer/kasmin-setup.php`: the same entry in `KASMIN_RELEASE_KEYS`, and `KASMIN_SIGNED_SINCE` = the version of
      this release. Older releases have no signature and are installed only after a warning.
 
-   From this release on, installations require the signature. Publish the new set-up script on the website too.
+   From this release on, installations require the signature.
 6. Delete `kasmin-release.key` from your computer.
 
 ## Key rotation
@@ -91,8 +91,8 @@ The public key of the project is the value of `release_keys` in `config/kasmin.p
 
 ```sh
 # with minisign: the package or the set-up script, each with its .minisig next to it
-minisign -Vm kasmin-v1.2.0.zip -P <public key>
-minisign -Vm kasmin-setup.php -P <public key>
+minisign -Vm kasmin-v1.2.0.zip -P RWSWfKKzCXeNaz0YdLbaHOSgLOQDd2wGEECZ2WVxv3vQKiJ3dFhUwdoT
+minisign -Vm kasmin-setup.php -P RWSWfKKzCXeNaz0YdLbaHOSgLOQDd2wGEECZ2WVxv3vQKiJ3dFhUwdoT
 # with Kasmin itself (the public keys of the installed version)
 php artisan kasmin:release:verify kasmin-v1.2.0.zip [--signature=other.minisig] [--name=kasmin-v1.2.0.zip]
 ```

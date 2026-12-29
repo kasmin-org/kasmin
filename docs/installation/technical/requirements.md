@@ -3,7 +3,7 @@
 This page says what a server must offer for Kasmin, why the limits are enough, and how to work behind a reverse proxy or Cloudflare. The
 steps of the installation are under [Web space step by step](../web-hosting.md). *Administration → System status* checks every point on your server.
 
-At least: PHP 8.3 (also 8.4–8.6), 128 MB `memory_limit` (256 MB recommended), 30 seconds per request, MariaDB 10.11 or MySQL 8.4 with InnoDB, a cron job every 5
+At least: PHP 8.3 (also 8.4 and 8.5), 128 MB `memory_limit` (256 MB recommended), 30 seconds per request, MariaDB 10.11 or MySQL 8.4 with InnoDB, a cron job every 5
 minutes ([Cron job](../cron.md)), JavaScript in the browser of the administration.
 
 ## Why 128 MB and 30 seconds are enough

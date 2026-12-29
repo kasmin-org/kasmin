@@ -17,7 +17,8 @@ RWSWfKKzCXeNaz0YdLbaHOSgLOQDd2wGEECZ2WVxv3vQKiJ3dFhUwdoT
 Download the file and its `.minisig` from the same release into one folder:
 
 ```sh
-minisign -Vm kasmin-v1.2.0.zip -P <public key>      # or kasmin-setup.php
+# or kasmin-setup.php
+minisign -Vm kasmin-v1.2.0.zip -P RWSWfKKzCXeNaz0YdLbaHOSgLOQDd2wGEECZ2WVxv3vQKiJ3dFhUwdoT
 php artisan kasmin:release:verify kasmin-v1.2.0.zip # with the keys of the installed version
 ```
 

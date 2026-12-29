@@ -4,7 +4,7 @@ Diese Seite sagt, was ein Server für Kasmin bieten muss, warum die Grenzen reic
 oder Cloudflare arbeiten. Die Schritte der Installation stehen unter [Webspace Schritt für Schritt](../web-hosting.md).
 *Administration → Systemstatus* prüft jeden Punkt auf Ihrem Server.
 
-Mindestens: PHP 8.3 (auch 8.4–8.6), 128 MB `memory_limit` (empfohlen 256 MB), 30 Sekunden je Anfrage, MariaDB 10.11 oder MySQL 8.4 mit InnoDB, ein
+Mindestens: PHP 8.3 (auch 8.4 und 8.5), 128 MB `memory_limit` (empfohlen 256 MB), 30 Sekunden je Anfrage, MariaDB 10.11 oder MySQL 8.4 mit InnoDB, ein
 Cronjob alle 5 Minuten ([Cronjob](../cron.md)), JavaScript im Browser der Verwaltung.
 
 ## Warum 128 MB und 30 Sekunden reichen

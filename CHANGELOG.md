@@ -8,6 +8,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Security
 
+- **Livewire 4.4.14** (advisory of 29 December 2026, critical): whoever could log in to the administration could run code of their own on the
+  server. Pages without a login – the login itself, the portal, public forms – do not use Livewire and were not affected. Please update soon;
+  if you distrust a former team login, change `APP_KEY` and the passwords in the configuration as well.
 - nette/php-generator 4.2.6 (advisory of 28 December 2026, high: input could be printed as code). Only the commands of Filament that write
   code for developers use it; a running installation is not affected.
 

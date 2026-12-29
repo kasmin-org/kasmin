@@ -71,8 +71,8 @@ class Changelog
         foreach ($blocks as $n => [$type, $text]) {
             $html .= match ($type) {
                 'h' => "<h{$heading}>".e($text)."</h{$heading}>",
-                'p' => '<p>'.self::inline($text).'</p>',
                 'li' => (($blocks[$n - 1][0] ?? '') === 'li' ? '' : '<ul>').'<li>'.self::inline($text).'</li>'.(($blocks[$n + 1][0] ?? '') === 'li' ? '' : '</ul>'),
+                default => '<p>'.self::inline($text).'</p>',
             };
         }
 

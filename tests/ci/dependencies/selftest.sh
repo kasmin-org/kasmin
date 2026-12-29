@@ -245,7 +245,13 @@ expect "$(says "$yes" | jq -c .changed)" true; [ -s ../session/claude.patch ]; e
 grep -qF -- '-p|--output-format|json|' ../given; grep -qF -- '|--tools|Read,Edit,Glob,Grep|--disallowedTools|mcp__*,Artifact|' ../given
 expect "$(says '{"changed":true}')" form; [ ! -s ../session/claude.patch ]
 expect "$(says "$(jq -c --arg k "$(base64 -w0 <<< "$known")" '.reason = $k' <<< "$yes")")" withheld; [ ! -s ../session/claude.patch ]
-expect "$(says "$(jq -c --arg k "$(rev <<< "${pass:80}" | base64 -w0)" '.reason = $k' <<< "$yes")")" withheld # the pass of the session, in disguise
+expect "$(says "$(jq -c --arg k "$(rev <<< "${pass##*.}" | base64 -w0)" '.reason = $k' <<< "$yes")")" withheld # the pass of the session, in disguise
+expect "$(says "$(jq -c --arg k "a fixture beginning with ${pass%%.*}" '.reason = $k' <<< "$yes")" | jq -c .changed)" true # the beginning of a pass is no secret
+expect "$(ACTIONS_ID_TOKEN_REQUEST_TOKEN="eyJh.eyJi.$(printf 'kL6%.0s' {1..12})" says "$(jq -c --arg k "$(printf 'kL6%.0s' {1..12} | rev)" '.reason = $k' <<< "$yes")")" withheld # the right to ask for one
+# The time is over: neither Claude nor a pass stays behind.
+mv ../prompt/claude ../prompt/claude.good; printf '#!/bin/bash\necho $$ > "%s/pid"; exec sleep 60\n' "$dir" > ../prompt/claude; chmod +x ../prompt/claude; mkdir ../late
+if TMPDIR=$dir/late "${job[@]}" LIMIT=3 "$here/session.sh" run ../prompt . ../session > /dev/null 2>&1; then echo "a session without an end counts"; exit 1; fi; sleep 1
+if kill -0 "$(cat ../pid)" 2> /dev/null; then echo "Claude goes on after the end of the step"; exit 1; fi; expect "$(find ../late -name pass | wc -l)" 0; [ ! -e ../session.keys ]; mv ../prompt/claude.good ../prompt/claude
 says "$(jq -c '.instruction = "x"' <<< "$yes")" > /dev/null; [ ! -s ../session/claude.patch ]
 # Without the right to ask for a pass, or without a variable, no session – and no other script has that right.
 rm ../given; : > "$REASONS"
@@ -256,7 +262,11 @@ if "${job[@]}" ANTHROPIC_WORKSPACE_ID= "$here/session.sh" run ../prompt . ../ses
 printf '#!/bin/bash\n[[ "$*" != *1.1.1.1* ]] || exit 0\nexit 7\n' > ../bin/curl; : > "$REASONS"
 if "${job[@]}" "$here/session.sh" run ../prompt . ../session > /dev/null 2>&1; then echo "Claude starts with an open network"; exit 1; fi
 grep -q 'The network of this job is open (https://1.1.1.1 answers)' "$REASONS"; [ ! -e ../given ]; rm ../bin/curl
-for word in "token:Token exchange failed with status 401" "credit:Credit balance too low" "credit:You have reached your workspace spend limit" "limit:API Error: 429 rate limit" "none:overloaded"; do
+for word in "token:Token exchange failed with status 401" "credit:Credit balance too low" "token:API Error: Token exchange failed with status 400: invalid" "credit:API Error: 400 You have reached your specified workspace API usage limits. You will regain access on 2027-01-01" "credit:API Error: 429 You have reached your API usage limits" "limit:API Error: 429 rate limit" "none:overloaded"; do
   jq -nc --arg r "${word#*:}" '{is_error: true, result: $r}' > ../session/answer.json; "$here/answer.sh" review ../session > /dev/null; expect "$(value answer)" "${word%%:*}"
 done
+# What stands in .git after the session starts nothing when the copy from before is used; without the copy it would.
+git add -A; git -c user.name=x -c user.email=x@example.org commit -qm x --allow-empty; cp -a .git ../copy; printf '#!/bin/bash\ntouch "%s/started"\n' "$dir" > ../evil; chmod +x ../evil; git config core.fsmonitor "$dir/evil"; echo change >> lang/en/a.php
+GIT_COPY=$dir/copy "$here/finish-repair.sh" ../session > /dev/null; [ ! -e ../started ]; grep -q '^+change' ../session/claude.patch
+"$here/finish-repair.sh" ../session > /dev/null; [ -e ../started ]
 echo ok

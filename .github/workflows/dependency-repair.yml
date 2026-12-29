@@ -114,6 +114,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { artifact-ids: "${{ needs.prepare.outputs.input }}", path: "${{ runner.temp }}/data" }
       - name: Start from the automatic repair, prompts, and Claude Code
+        env: { GIT_COPY: "${{ runner.temp }}/git" }
         run: |
           mkdir -p /tmp/said; mv automation "$RUNNER_TEMP/automation"
           "$RUNNER_TEMP/automation/tests/ci/dependencies/start-repair.sh" "$RUNNER_TEMP/patch/mechanical.patch"
@@ -126,9 +127,10 @@ jobs:
           ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
           ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
         run: '"$RUNNER_TEMP/automation/tests/ci/dependencies/session.sh" run "$RUNNER_TEMP/session" . "$RUNNER_TEMP/out"'
-      # git in the folder Claude could change: no key is near.
+      # git in the folder Claude could change: with .git from before the session, and without the right to ask for a pass.
       - name: The change as a patch
-        run: '"$RUNNER_TEMP/automation/tests/ci/dependencies/finish-repair.sh" "$RUNNER_TEMP/out"'
+        env: { GIT_COPY: "${{ runner.temp }}/git" }
+        run: 'exec env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL "$RUNNER_TEMP/automation/tests/ci/dependencies/finish-repair.sh" "$RUNNER_TEMP/out"'
       - name: Answer and change are looked at
         id: answer
         working-directory: ${{ runner.temp }}

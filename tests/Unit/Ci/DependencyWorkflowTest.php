@@ -100,7 +100,7 @@ class DependencyWorkflowTest extends TestCase
             $this->assertStringNotContainsString('claude-code-action', $this->file($file), 'only session.sh starts Claude');
             foreach ((array) ($workflow['jobs'] ?? []) as $name => $job) {
                 $steps = $this->steps((array) $job);
-                foreach ($steps as $n => $step) {
+                foreach ($steps as $step) {
                     // Nothing somebody can write on GitHub is pasted into a script or a prompt.
                     $this->assertDoesNotMatchRegularExpression('/\$\{\{[^}]*github\.event\.(issue|comment|review|discussion|pull_request\.(title|body)|head_commit\.message)/', Yaml::dump($step, 6), "{$file}/{$name}");
                     if (! str_contains($this->text($step, 'run'), 'session.sh" run')) {
@@ -138,6 +138,10 @@ class DependencyWorkflowTest extends TestCase
         }
         // Images are signed as well: none of main or a release while something in it was read by nobody.
         $this->assertMatchesRegularExpression('/GITHUB_EVENT_NAME" != pull_request \] && \[ "\$GITHUB_REF" != refs\/heads\/develop \].*unread\.json.*exit 1/', $this->file('ci'));
+        // git in the folder Claude could change works with .git from before the session, and nothing around it may ask for a pass.
+        $repair = $this->file('dependency-repair');
+        $this->assertStringContainsString('exec env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL "$RUNNER_TEMP/automation/tests/ci/dependencies/finish-repair.sh"', $repair);
+        $this->assertSame(2, substr_count($repair, 'GIT_COPY: "${{ runner.temp }}/git"'));
         $scripts = dirname(__DIR__, 2).'/ci/dependencies';
         $this->assertDoesNotMatchRegularExpression('/^(?!#).*\bgit\b/m', (string) file_get_contents("{$scripts}/answer.sh"));
         $this->assertStringContainsString('"$RUNNER_TEMP/session" "$RUNNER_TEMP/empty"', $this->file('dependency-review'), 'the review starts in an empty folder');

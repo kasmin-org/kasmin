@@ -245,7 +245,8 @@ Two more switches stand in `tests/ci/dependencies/lib.sh`: `REPAIRED_MAIN_WAITS`
 The environment `automation` holds the only secret, so a workflow on another branch cannot read it. The callers hand on its name, never "all secrets".
 
 **What it costs** stands at the end of every session in the log (*Session: … USD*), and in the Claude Console under *Cost*. A session ends by itself at the
-limit in `prompts/*-args.txt` (`--max-budget-usd`). When the credit is used up, the updates wait and a maintainer gets a message.
+limit in `prompts/*-args.txt` (`--max-budget-usd`), which is looked at after every step, so it can be passed a little. These limits are for accidents: all sessions of a
+night together could cost more than the workspace may, and then the limit of the workspace ends them. An update whose session ended that way is read again the next night. When the credit is used up, the updates wait and a maintainer gets a message.
 
 **The first time.** The automation never brings changes in `.github/` from `main` to `develop`, so merge `main` into `develop` by hand once.
 Expect conflicts in `dependabot.yml`, `ci.yml`, `release.yml`, `CHANGELOG.md`, `Dockerfile`, `composer.lock` and the pages about CI and signing.
@@ -268,7 +269,7 @@ closed only by you.
 | something needs an explanation | the scanner or a session found something, or a text tried to instruct Claude | read the named place in `changes.txt`; harmless: merge and tag yourself, otherwise report the package. The same update is not read again, only by a trial |
 | somebody has to read the packages | too much or compiled (for `main`), no pull request of Dependabot, or no answer of Claude | read it, or wait for the next night when the reason says so |
 | needs a decision | a conflict with `develop`, no fitting versions, an advisory without a fix | as the reason says; `config.audit.ignore` for an advisory that does not concern Kasmin |
-| Anthropic refused the sign-in | the rule in the Claude Console and what GitHub says of the job do not fit together | *Workload identity → History* names the field; repair the rule or the variables of the environment `claude` |
+| Anthropic refused the sign-in | the rule in the Claude Console and what GitHub says of the job do not fit together | *Workload identity → History* names the field; without an entry there a variable of the environment `claude` is mistyped |
 | the credit is used up | no credit, or the spend limit of the workspace | wait for the new month, or raise it in the Claude Console |
 | it could not be finished | a script says why: an outage, red checks, a refused repair, an open network | nothing for an outage. Red: repair the pull request, or wait for a newer version. Open network: look at the first step of the review job (`harden-runner`); an address of its list that is gone is enough |
 | the last release is not finished | `VERSION` on `main` has no tag, or no package | set the tag on the merge commit, or run *Release packages* for it again |

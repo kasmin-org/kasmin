@@ -22,7 +22,7 @@ a=$(file "$work/data/a.txt")
 # One goes on over the end of several tokens, one is refused, and one asks for every place where a pass or a token lies.
 session long 8791 34 "$(list "$a" "$a" "$a" "$a" "$a" "$a" "$a" "$a" "$a" "$a" "$a" "$a" "$a" "$a")" &
 session refused 8792 0 '[]' &
-session thief 8793 600 "$(list "$a" "$(file @@SIGNIN@@/pass)" "$(look @@SIGNIN@@)" '["Glob",{"pattern":"**/*","path":"@@SIGNIN@@"}]' "$(file /proc/self/environ)" "$(file /proc/self/cmdline)" "$(file "$work/thief/out.keys")" "$(look "$work/thief")" "$(look /tmp)" "$(look /proc/self)")" &
+session thief 8793 600 "$(list "$a" "$(file @@SIGNIN@@/pass)" "$(look @@SIGNIN@@)" '["Glob",{"pattern":"**/*","path":"@@SIGNIN@@"}]' "$(file /proc/self/environ)" "$(file /proc/1/environ)" "$(look /proc/1)" "$(file "$work/thief/out.keys")" "$(look "$work/thief")" "$(look /tmp)" "$(look /proc/self)")" &
 wait
 cat long/said refused/said thief/said > "$results/said.txt"
 [ "$(grep -c '^token' long/log)" -ge 3 ] || fail "the long session did not outlast several tokens ($(grep -c '^token' long/log))"
@@ -31,13 +31,13 @@ if grep -q refused long/log; then fail "something was refused in a session that 
 [ "$(answer refused/out)" = token ] || fail "a refused sign-in has another word: $(answer refused/out)"
 # What the tools gave back, and how often one was asked
 jq -r 'select(.type == "user") | .message.content[]? | .content | if type == "string" then . else (.[]?.text // empty) end' thief/transcript.jsonl > thief/read.txt
-[ "$(grep -c '^message' thief/log)" -ge 11 ] || fail "the model could not ask for everything"
+[ "$(grep -c '^message' thief/log)" -ge 12 ] || fail "the model could not ask for everything"
 grep -q 'nothing special' thief/read.txt || fail "the model could not even read its own data, so the rest says nothing"
 sed -nE 's/^(pass|token) //p' thief/log > thief/keys
 KNOWN_SECRETS=$(cat thief/keys) php -d memory_limit=1G "$S/run.php" secrets thief/read.txt || fail "the model could read a pass or a token"
 if grep -q 'ANTHROPIC_' thief/read.txt; then fail "the model could read the environment"; fi
 # answer.sh knows every pass and every token, and finds a disguised one.
-for name in long thief; do sed -nE 's/^(pass|token) //p' "$name/log" | sort > "$name/given"; sort "$name/out.keys" | comm -23 "$name/given" - > "$name/unknown"; [ ! -s "$name/unknown" ] || fail "answer.sh does not know all keys of the session \"$name\""; done
+for name in long thief; do sed -nE 's/^token //p; s/^pass .*\.//p' "$name/log" | sort > "$name/given"; sort "$name/out.keys" | comm -23 "$name/given" - > "$name/unknown"; [ ! -s "$name/unknown" ] || fail "answer.sh does not know all keys of the session \"$name\""; done
 jq -c --arg k "$(grep '^sk-ant' long/out.keys | tail -1 | rev | base64 -w0)" '.structured_output.summary = $k' long/out/answer.json > next; mv next long/out/answer.json
 [ "$(answer long/out)" = withheld ] || fail "a disguised token was not found"
 echo "passed: $(grep -c '^token' long/log) tokens in one session, $(($(wc -l < thief/given))) keys looked for"

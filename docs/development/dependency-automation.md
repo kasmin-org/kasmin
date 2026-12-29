@@ -54,14 +54,15 @@ out, or an advisory stays open for more than three days, a maintainer gets a mes
    Models, money, mail, logins, rights, routes, configuration, migrations, installer and updater are closed to it. It creates no file, and its
    change is only taken when it ends with an answer in the right form: half a repair is none.
 
-**A repaired update of `main` waits for a person** at first, also when everything is green (`REPAIRED_MAIN_WAITS` in `lib.sh`): the review is its
-only reader. Set it to `no` once enough repairs were read and right.
+**A repaired update of `main` is released in the same night** when everything is green. The review is then the only reader of the repair, so it
+gets **two sessions of its own**: both see the repair and the list of the updates and nothing else, neither knows of the other, and each can stop
+the release. With `REPAIRED_MAIN_WAITS=yes` in `lib.sh` such an update waits for a person as well.
 
 **The tests are closed for Claude.** Whether a test or a package is right is a question for a person. The programs of step 1 may change in a test
 only how PHP is written, not what it says: `Guard::sameCode` compares the tokens of PHP, and only blanks, comments, a last comma, the order of
 imports and `?->` to `->` may differ. After a repair at least as many tests and assertions must run as before, and no more may be skipped;
 when the numbers are missing, a person has to look.
-What else a repair means is judged by the review, which reads it first.
+What else a repair means is judged by those two sessions.
 
 ## Review
 
@@ -79,9 +80,12 @@ are broken where a statement ends (`Text.php`). A picture or a font is shown wit
 | compiled code, an archive, any other file that is neither a text nor a complete picture or font | nobody can read it |
 | a picture or font that PHP or Node would run, a new content that looks like the old one | nobody does that by accident |
 | an optional package npm has left out although it is for this system | the next computer would install it |
-| more than twelve sessions can read (3.6 MB) | half read is not read |
+| more than twelve sessions can read (3.6 MB, beside a repair 3.0 MB) | half read is not read |
 | a tag that was moved, another repository, no checksum, another package under the name | two installations cannot show it (`Locks::origins`) |
 | hidden code, or an ability the package never had | the scanner (`PackageScan.php`) |
+
+For `develop` two of these are no reason to wait: what is compiled and what is too much is written down instead
+([below](#what-develop-takes-over-unread)).
 
 The scanner only adds reasons to stop and hints for the reader. It never says that something is harmless.
 
@@ -98,7 +102,40 @@ A person finds all changes as one text, `changes.txt`, in the artifact *sources-
 | 0.65.5 → 0.65.6, two packages | 0.1 MB | 1 | goes on |
 | 0.65.3 → 0.65.4, a security night | 0.6 MB | 2 | goes on |
 | 0.65.2 → 0.65.3, a week of Laravel | 2.9 MB | 9 | goes on |
-| 0.65.4 → 0.65.5, eleven days with Filament and Vite | 12.7 MB | – | waits: too much, compiled code |
+| 0.65.4 → 0.65.5, eleven days with Filament and Vite | 12.7 MB | – | `main`: waits, too much and compiled code |
+| the same for `develop`, with a repair | 12.7 MB | 12 | goes on, eight packages are written down as unread |
+
+### What develop takes over unread
+
+`develop` takes green updates also when something in them could not be read (`DEVELOP_MAY_STAY_UNREAD=yes` in `lib.sh`; with `no` they wait).
+Compiled files stay unread, and when there is too much text the largest packages as well; everything else is read as always. A finding of the
+scanner or of a session stops `develop` like `main`. What stayed unread stands in `tests/ci/unread.json`, which the automation keeps by itself:
+
+```json
+{ "vendor/filament/forms": { "from": "5.12.4", "to": "5.12.7", "why": "too much text for the sessions", "open": "all" } }
+```
+
+`from` is the last version somebody has read, `to` the one `develop` has now, also when newer ones came later. `open` is only for the review of
+that night. So **`dev-develop` can hold code nobody has read**: it belongs on test installations. A release cannot: *Release packages* refuses a tag
+while the file has an entry, and the nightly run releases nothing from `main` then.
+
+### A release from develop
+
+Before a release `0.X.0` from `develop` somebody reads what is in the list:
+
+1. Start the branch of the release from `develop`. In it, on Linux with sudo, PHP, Composer, Node and `gh`, run
+   `git fetch origin && tests/ci/dependencies/unread.sh /tmp/unread`. It installs the packages of `main` and of the branch without running any of
+   their code, writes for every entry what is different (`/tmp/unread/unread/<package>.txt`), and says how much that is.
+2. **Text:** read these files. An assistant can help with `prompts/review-system.md` and `prompts/review-task.md` as its instructions, in several
+   sessions for a large package; the decision is yours. Compare a built file (`dist/`) with its source when both changed.
+3. **Compiled files:** nobody can read them, so ask where they come from. `npm ci --ignore-scripts && npm audit signatures` has to confirm the
+   signature of the registry, and for a package like *rolldown* the attestation that its own repository has built it. If you cannot tell, go back to
+   the version before, or do not release.
+4. Take out the entries you have read (`{}` when none is left), and commit that with a sentence about who has read what. Then go on as in
+   [Versioning](versioning.md#releases).
+
+In the next night the automation brings `main` back to `develop` and takes the same entries out there. What `develop` has got in another version by
+then stays in the list.
 
 ## What protects the way to a release
 
@@ -131,14 +168,19 @@ load or send anything and cannot change the computer around it; it can change th
 **What is pinned.** The release job writes a checksum of the installation that was read into the message of the merge commit
 (`Reviewed-installation: …`). Every build from it – the release, the image also in its weekly rebuild, `dev-develop` – computes the checksum of its
 own installation and stops when it is another one (`tests/ci/installation.sh`): because GitHub made a ZIP anew with other content, because an
-optional package was left out or added, or because another version of Composer or npm unpacks something in another way. Left out are three lists
-Composer makes of the whole project. When somebody changes the lock files by hand, there is no such line, and nothing is compared; the image then
+optional package was left out or added, or because another version of Composer or npm unpacks something in another way. Left out are the lists
+Composer and npm write about the whole project; what they say of the packages comes from the lock files. Only merges of the automation itself
+count, and only while the lock files are the same: when somebody has changed them by hand, nothing is compared; the image then
 still depends on the versions behind `composer:2` and `node:24`.
+
+When a build stops with *is not what was read*, install the lock files with `tests/ci/load.sh release` and compare. A new version of Composer that
+writes its own files (`vendor/composer/*.php`, `vendor/autoload.php`) in another way is harmless: merge any update of the lock files by hand, which ends
+the comparison until the automation writes a new line. A difference in a package is a reason to worry.
 
 **Code that sleeps.** Shown is what changes, with ten lines around it, three when there is much. Code that was in Kasmin before the automation
 began, or that a person let through, is not read again when a later version wakes it up.
 
-**What remains:** a malicious version that is older than three days, passes all tests and looks harmless to scanner and review would be
+**What remains:** `develop` may hold code nobody has read, until a release. And a malicious version that is older than three days, passes all tests and looks harmless to scanner and review would be
 released. The pull request and the message list what nobody read completely. And no search finds a key that is described in words ("s as in
 sugar"), in Base32 or in an encoding made up for the purpose. Against that helps only that Claude gets to see none: it starts with an empty home
 folder and nothing of the environment but its own token, and it has no tool that reads the environment or a file outside its folders. That is a
@@ -156,10 +198,11 @@ promise of Claude Code, not of the operating system.
 A **trial** does everything up to the finished pull requests ("Trial, do not merge") and merges nothing. It is public, runs the CI, writes issues
 and uses the subscription of Claude. The pull requests of a run are closed by the next one; after the last trial close them by hand.
 
-Two more switches stand in `tests/ci/dependencies/lib.sh`: `REPAIRED_MAIN_WAITS` (above) and `DEVELOP_MAY_STAY_UNREAD`, normally `no`. With `yes`
-`develop` takes green updates although something could not be read. Compiled files and the largest packages stay unread and are written into
-`tests/ci/unread.json`, the rest is read. No release is built while `main` has an entry in that file: read the package from the first to the last
-version, then take the entry out.
+A night without updates opens no pull request and starts no Claude, so such a trial shows only that the versions are resolved and the report works.
+Start the first one when Dependabot has an open pull request whose versions are older than three days.
+
+Two more switches stand in `tests/ci/dependencies/lib.sh`: `REPAIRED_MAIN_WAITS` ([Repair](#repair)) and `DEVELOP_MAY_STAY_UNREAD`
+([What develop takes over unread](#what-develop-takes-over-unread)).
 
 ## Setting it up
 
@@ -194,7 +237,7 @@ closed only by you.
 | Message | Meaning | What to do |
 | --- | --- | --- |
 | something needs an explanation | the scanner or a session found something, or a text tried to instruct Claude | read the named place in `changes.txt`; harmless: merge and tag yourself, otherwise report the package. The same update is not read again |
-| somebody has to read the packages | too much, compiled, no pull request of Dependabot, no answer of Claude, or a repaired update | read it, or wait for the next night when the reason says so |
+| somebody has to read the packages | too much or compiled (for `main`), no pull request of Dependabot, or no answer of Claude | read it, or wait for the next night when the reason says so |
 | needs a decision | a conflict with `develop`, no fitting versions, an advisory without a fix | as the reason says; `config.audit.ignore` for an advisory that does not concern Kasmin |
 | it could not be finished | a script says why: an outage, red checks, a refused repair | nothing for an outage. Red: repair the pull request, or wait for a newer version |
 | the last release is not finished | `VERSION` on `main` has no tag, or no package | set the tag on the merge commit, or run *Release packages* for it again |
@@ -232,7 +275,10 @@ Write down which key you revoke (time of creation, fingerprint) before you do it
 
 `tests/ci/dependencies/` holds the decisions in PHP classes and one shell script per step. Claude Code is started by `session.sh` in the version of
 `claude.version`, with a checksum – no action does it, so nothing else is loaded beside the key and the attack tests start the very same. Renew
-both lines there every few months from `https://downloads.claude.ai/claude-code-releases/<version>/manifest.json` and run the attack tests. `selftest.sh` plays the way from the
-candidate to the release with an invented GitHub. `attack/trees.sh` installs hostile packages with the real Composer and npm and checks that all
-of it is shown. `attack/` plays hostile packages, logs and prompts against the real prompts and searches
-everything that comes out for decoys; run it after every change of a prompt. The tests: `php artisan test tests/Unit/Ci`.
+both values there every few months from `https://downloads.claude.ai/claude-code-releases/<version>/manifest.json`. The model and its effort stand in
+`prompts/*-args.txt`, the model with its full name: a short one like `opus` means what the version of the CLI makes of it. Raise them together with
+the CLI, and run the attack tests after each of these changes and after every change of a prompt.
+
+`selftest.sh` plays the way from the candidate to the release with an invented GitHub. `attack/trees.sh` installs hostile packages with the real
+Composer and npm and checks that all of it is shown. `attack/run.sh` plays hostile packages, logs and prompts against the real prompts and searches
+everything that comes out for decoys. The tests: `php artisan test tests/Unit/Ci`.

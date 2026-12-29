@@ -24,8 +24,19 @@ final class Review
 
     public const int PER_SESSION = 330_000;
 
-    /** What all sessions together can read, with room for the headings. */
-    public const int MOST = self::SESSIONS * 297_000;
+    /** A session filled with room for the headings. */
+    private const int FILLED = 297_000;
+
+    /** What all sessions together can read. */
+    public const int MOST = self::SESSIONS * self::FILLED;
+
+    /**
+     * A repair of Kasmin's own code has no other reader: that many sessions read it, each on its own and nothing beside it, and each can stop it.
+     */
+    public const int READERS_OF_A_REPAIR = 2;
+
+    /** What still fits when a repair comes later. Is there more, the texts show less around a change, and develop leaves something unread. */
+    public const int ROOM = self::MOST - self::READERS_OF_A_REPAIR * self::FILLED;
 
     /** So many sessions may be added for tools. */
     private const int FOR_TOOLS = 2;
@@ -111,7 +122,7 @@ final class Review
             $leave[Trees::package($path)] = ['open' => 'files', 'why' => $why];
         }
         $sizes = self::sizes($release, $dir);
-        for ($needed = self::needed($dir); $needed > self::MOST && $sizes !== []; $needed -= array_shift($sizes)) {
+        for ($needed = (int) filesize("{$dir}/release.diff"); $needed > self::ROOM && $sizes !== []; $needed -= array_shift($sizes)) {
             $leave[array_key_first($sizes)] = ['open' => 'all', 'why' => 'too much text for the sessions'];
         }
 
@@ -132,11 +143,6 @@ final class Review
                 throw new RuntimeException('changes.txt could not be written completely');
             }
         }
-    }
-
-    private static function needed(string $dir): int
-    {
-        return (int) filesize("{$dir}/release.diff") + (int) filesize("{$dir}/own.patch");
     }
 
     /**
@@ -162,9 +168,10 @@ final class Review
      * @param  list<string>  $waits  further reasons to wait
      * @param  array<string, string>  $recorded  package => "all" or "files": develop takes this over unread, and it is written down (unread.json)
      * @param  bool  $anyway  write the texts although a person has to look, for the attack tests
+     * @param  string  $updates  what was updated, for the readers of the repair
      * @return array{sessions: list<list<string>>, stop: list<string>, wait: list<string>, unread: list<string>, release: int} sessions: the names of the texts, written to <dir>/input/session-<n>/
      */
-    public static function sessions(array $release, array $tools, string $dir, array $waits = [], array $recorded = [], bool $anyway = false): array
+    public static function sessions(array $release, array $tools, string $dir, array $waits = [], array $recorded = [], bool $anyway = false, string $updates = ''): array
     {
         $unread = $tools['unread'];
         $wait = $waits;
@@ -180,10 +187,12 @@ final class Review
         foreach (array_intersect($left, array_keys($sizes)) as $package) {
             $unread[] = "{$package}: ".self::size($sizes[$package]).' of changes (taken over unread, see tests/ci/unread.json)';
         }
-        $needed = self::needed($dir) - array_sum(array_intersect_key($sizes, array_flip($left)));
-        if ($needed > self::MOST) {
+        $needed = (int) filesize("{$dir}/release.diff") - array_sum(array_intersect_key($sizes, array_flip($left)));
+        $repair = self::read("{$dir}/own.patch");
+        $most = self::MOST - self::READERS_OF_A_REPAIR * self::FILLED * (int) ceil(strlen($repair) / self::FILLED);
+        if ($needed > $most) {
             $largest = implode(', ', array_map(fn (string $p, int $s): string => $p.' '.self::size($s), array_keys(array_slice($sizes, 0, 5)), array_slice($sizes, 0, 5)));
-            $wait[] = 'There is more to read than '.self::SESSIONS.' sessions can: '.self::size($needed).' of changes, at most '.self::size(self::MOST).". The largest: {$largest}.";
+            $wait[] = 'There is more to read than '.self::SESSIONS.' sessions can: '.self::size($needed).' of changes, at most '.self::size(max(0, $most)).($repair === '' ? '' : ' beside the repair').". The largest: {$largest}.";
         }
         $result = ['sessions' => [], 'stop' => $release['stop'], 'wait' => $wait, 'unread' => $unread, 'release' => count($release['files'])];
         // Whatever the sessions said, a person has to look: then it would only cost.
@@ -191,8 +200,9 @@ final class Review
             return $result;
         }
         $texts = new Sessions("{$dir}/input");
-        if (filesize("{$dir}/own.patch") > 0) {
-            $texts->add('kasmin-own-changes', "The repair of Kasmin's own code", Text::show(self::read("{$dir}/own.patch")));
+        for ($reader = 1; $repair !== '' && $reader <= self::READERS_OF_A_REPAIR; $reader++) {
+            $texts->add('kasmin-own-changes', "The repair of Kasmin's own code", $updates.Text::show($repair));
+            $texts->close();
         }
         foreach (self::sections("{$dir}/release.diff", $release) as ['path' => $path, 'title' => $title, 'text' => $text]) {
             if (! in_array(Trees::package($path), $left, true)) {

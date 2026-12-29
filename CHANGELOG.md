@@ -17,6 +17,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   the updates Dependabot proposes and every published advisory are resolved, tested together, repaired where needed, reviewed for
   back doors and released as one patch version; `develop` and its test package follow. Versions younger than three days wait unless a
   high or critical advisory is open. Nothing starts by itself until the repository variable `KASMIN_DEPENDENCY_AUTOMATION` says so.
+- `develop` – and so `dev-develop` – may hold packages nobody could read completely; they are listed in `tests/ci/unread.json`, and no release
+  is built while one stands there ([A release from develop](docs/development/dependency-automation.md#a-release-from-develop)).
 - Releases, images and `dev-develop` compare their packages with those that were read before the update was taken over.
 - Images of `main` and of a release are built without the cache of GitHub, and no other workflow uses it: code of a package that ran in
   another run can leave nothing there that would be released.

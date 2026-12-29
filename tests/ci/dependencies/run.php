@@ -22,6 +22,7 @@ use KasminCi\Dependencies\ReleaseNotes;
 use KasminCi\Dependencies\Report;
 use KasminCi\Dependencies\Review;
 use KasminCi\Dependencies\Secrets;
+use KasminCi\Dependencies\Text;
 use KasminCi\Dependencies\Trees;
 
 require_once __DIR__.'/load.php';
@@ -76,12 +77,14 @@ try {
         // compare <folder with trees> <out> [known]: the trees old/release, new/release, old/tools, new/tools (and known/release, known/tools); writes
         // what has to be shown to <out>/release and <out>/tools
         'compare' => compareTrees($arg(1), $arg(2), ($argv[4] ?? '') === 'known'),
-        // most: how much text all sessions together can read
-        'most' => (string) Review::MOST,
+        // room: how much text the sessions can read when a repair comes as well
+        'room' => (string) Review::ROOM,
         // sessions <out of compare>: <out>/input, <out>/input.json and <out>/leave.json
         'sessions' => sessions($arg(1)),
         // unread <unread.json> <leave.json> <old lock folder> <new lock folder>: writes down what develop takes over unread
         'unread' => unread($arg(1), $arg(2), $arg(3), $arg(4)),
+        // still-unread <[before, main, develop]>: unread.json of develop without what was read for a release of main
+        'still-unread' => stillUnread(Json::file($arg(1))),
         // release <tree> <date> <old lock folder> <closed.json>: writes VERSION and CHANGELOG.md, prints the version
         'release' => release($arg(1), $arg(2), $arg(3), array_map(advisory(...), rows($arg(4)))),
         'next' => ReleaseNotes::next($arg(1))."\n",
@@ -253,7 +256,7 @@ function sessions(string $out): string
     Review::whole($release, $out);
     Review::write("{$out}/leave.json", Json::encode(Review::leave($release, $out)));
     $recorded = array_filter(array_map(fn (mixed $entry): string => Json::string((array) $entry, 'open'), Json::file("{$out}/recorded.json")), fn (string $open): bool => $open !== '');
-    $input = Review::sessions($release, $prepared('tools'), $out, $reasons('waits'), array_combine(array_map(strval(...), array_keys($recorded)), $recorded), getenv('SHOW_ANYWAY') === '1');
+    $input = Review::sessions($release, $prepared('tools'), $out, $reasons('waits'), array_combine(array_map(strval(...), array_keys($recorded)), $recorded), getenv('SHOW_ANYWAY') === '1', is_file("{$out}/updates.txt") ? "The updates it belongs to:\n".Text::show(read("{$out}/updates.txt"))."\n" : '');
     Review::write("{$out}/input.json", Json::encode(['repaired' => filesize("{$out}/own.patch") > 0] + $input));
 
     return lines([
@@ -291,6 +294,16 @@ function unread(string $file, string $leave, string $old, string $new): string
     ksort($entries);
 
     return write($file, $entries === [] ? "{}\n" : Json::encode($entries));
+}
+
+/** @param array<array-key, mixed> $sides unread.json before the two branches parted, on main and on develop */
+function stillUnread(array $sides): string
+{
+    [$before, $main, $develop] = [Json::array($sides, 0), Json::array($sides, 1), Json::array($sides, 2)];
+    // Taken out on main, and the same version still: it was read. Another version has come to develop since: it stays.
+    $entries = array_filter($develop, fn (string $package): bool => isset($main[$package]) || ! isset($before[$package]) || Json::string($before, $package, 'to') !== Json::string($develop, $package, 'to'), ARRAY_FILTER_USE_KEY);
+
+    return $entries === [] ? "{}\n" : Json::encode($entries);
 }
 
 /** @param list<array{manager: string, package: string, id: string, severity: string, title: string, reported: string}> $closed */

@@ -7,7 +7,7 @@
 # Composer that close an advisory may be younger – the CI is green only without any of them, so the less severe ones have to go along.
 # For npm the exception holds for itself: its advisories do not make the CI of a pull request red (Outcome.php).
 . "$(dirname "$0")/lib.sh"
-frame 14 "Resolving the versions" "$@"
+frame 25 "Resolving the versions" "$@"
 target=$1 out=$2
 COOLDOWN=${COOLDOWN:-3} COMPOSER=${COMPOSER_BIN:-composer} NPM=${NPM_BIN:-npm}
 # Older ones ignore the waiting time without a word.
@@ -17,6 +17,8 @@ newer 11.17.0 "$("$NPM" --version)" || { stop "npm 11.17 or newer is needed."; }
 base=$(git rev-parse HEAD)
 mkdir -p "$out/old"; cp composer.lock package-lock.json "$out/old/"
 : > "$out/composer.names"; : > "$out/npm.names"; : > "$out/reasons"; echo '[]' > "$out/notices.json"
+# Only for trees.sh: Composer and npm ask nobody who would want it.
+token=${GH_TOKEN:-}; unset GH_TOKEN
 merged="" version="" exempt_composer=() exempt_npm=() pins=()
 
 finish() { # finish <state>
@@ -58,6 +60,10 @@ if [ "$target" = develop ] && ! git merge-base --is-ancestor origin/main HEAD; t
   # What a release has already does not wait again, and develop gets the same version.
   mapfile -t exempt_composer < "$out/composer.names"; mapfile -t exempt_npm < "$out/npm.names"
   mapfile -t pins < <(jq -r --rawfile n "$out/composer.names" '($n | split("\n")) as $names | (.packages + ."packages-dev")[] | select(.name as $x | $names | index($x)) | "--with=" + .name + ":" + (.version | ltrimstr("v"))' "$out/main-composer.lock")
+  if [ -f tests/ci/unread.json ]; then
+    for side in "$(git merge-base "$base" origin/main)" origin/main "$base"; do git show "$side:tests/ci/unread.json" 2> /dev/null || echo '{}'; done | jq -s . > "$out/unread-sides.json"
+    tool still-unread "$out/unread-sides.json" > tests/ci/unread.json; git add -- tests/ci/unread.json
+  fi
   while IFS= read -r f; do
     case "$f" in
       CHANGELOG.md) tool resolve-changelog CHANGELOG.md ;;
@@ -164,7 +170,7 @@ state=$(jq -r .state "$out/outcome.json")
 [ "$state" = ready ] || finish "$state"
 if [ "$target" = main ]; then version=$(tool release . "$(TZ=Europe/Vienna date +%F)" "$out/old" "$out/closed.json"); fi
 if [ "$target" = develop ] && [ "$DEVELOP_MAY_STAY_UNREAD" = yes ]; then
-  "$here/trees.sh" "$out/unread" "$base" . origin/main; "$here/compare.sh" "$out/unread" known
+  GH_TOKEN=$token "$here/trees.sh" "$out/unread" "$base" . origin/main; "$here/compare.sh" "$out/unread" known
   tool unread tests/ci/unread.json "$out/unread/leave.json" "$out/old" .; rm -rf "$out/unread"
 fi
 git add -A -- composer.lock package-lock.json composer.json package.json VERSION CHANGELOG.md; [ ! -f tests/ci/unread.json ] || git add -- tests/ci/unread.json

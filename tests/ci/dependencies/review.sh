@@ -16,6 +16,7 @@ files=(composer.json composer.lock package.json package-lock.json .npmrc)
 git diff --quiet "$first" HEAD -- "${files[@]}" VERSION CHANGELOG.md || stop "The repair changed the versions."
 # Code first; the baseline of PHPStan is checked by program (Baseline.php) and would only hide the rest by its size.
 { changed "$first" HEAD -- ':(exclude)phpstan-baseline.neon' ':(exclude)tests' ':(exclude)lang'; changed "$first" HEAD -- tests lang; } > "$out/own.patch"
+jq -r '.updates // [] | .[] | select(.platform | not) | "\(.name) \(if .from == "" then "new" else .from end) → \(.to)"' "$result" > "$out/updates.txt"
 
 target=$(jq -r .target "$result"); known=()
 if [ "$target" = develop ]; then known=(origin/main); fi

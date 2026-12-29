@@ -24,12 +24,12 @@ frame() {
 doing() { echo "$1" > "${DOING:-/dev/null}"; } # doing <what>: for the message, when it goes wrong
 # The two switches of the automation. Each is decided here and nowhere else.
 #
-# A repaired update of main waits for a person although the CI and the sessions found nothing: the review is the only reader of a repair. "no"
-# once enough repairs were read and right.
-export REPAIRED_MAIN_WAITS=yes
+# Does a repaired update of main wait for a person although the CI and the sessions found nothing? "no": it is released in the same night. The
+# only readers of the repair are then two sessions that see nothing else (Review.php), and each of them can stop it.
+export REPAIRED_MAIN_WAITS=no
 # May develop take an update although something in it could not be read (compiled code, too much text)? "yes": what stayed unread is written
 # down in unread.json (candidate.sh), and no release is built while main has an entry in it (release.yml).
-export DEVELOP_MAY_STAY_UNREAD=no
+export DEVELOP_MAY_STAY_UNREAD=yes
 # The issue that stops all publishing until a person closes it (report.sh, gate.sh).
 export HALTED="Dependency automation is halted"
 tool() { php -d memory_limit=1G -d display_errors=stderr "$here/run.php" "$@"; }
@@ -78,7 +78,7 @@ wait_for_run() {
   local state="" i
   RUN="" CONCLUSION=""
   for ((i = 0; i < ${TRIES:-90}; i++)); do
-    read -r RUN state < <(gh api "repos/$R/actions/runs?head_sha=$1&event=pull_request&per_page=30" --jq "[.workflow_runs[] | select(.name == \"$2\" and .head_branch == \"$3\" and .head_repository.full_name == \"$R\")][0] | \"\\(.id // \"\") \\(.status // \"\"):\\(.conclusion // \"\")\"" || true) || true
+    read -r RUN state < <(gh api "repos/$R/actions/runs?head_sha=$1&branch=$3&event=pull_request&per_page=100" --jq "[.workflow_runs[] | select(.name == \"$2\" and .head_branch == \"$3\" and .head_repository.full_name == \"$R\")][0] | \"\\(.id // \"\") \\(.status // \"\"):\\(.conclusion // \"\")\"" || true) || true
     if [[ "$state" == completed:* ]]; then CONCLUSION=${state#completed:}; return 0; fi
     if [[ ! "$RUN" =~ ^[0-9]+$ ]]; then RUN=""; [ "$i" -lt 15 ] || return 0; fi
     sleep "${PAUSE:-60}"

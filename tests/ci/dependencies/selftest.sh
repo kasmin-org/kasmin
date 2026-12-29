@@ -85,7 +85,7 @@ expect "$(framed ls /nowhere)" "The step: failed at \"counting\". ls: cannot acc
 grep -q 'was ended after' <<< "$(LIMIT=1 framed sleep 9)"; grep -q 'Allowed memory size' <<< "$(framed php -d memory_limit=2M -d display_errors=stderr -r 'str_repeat("x", 1 << 24);')"
 
 # The CI: red with logs, then green.
-runs="GET/repos/o/r/actions/runs?head_sha=$fixed&event=pull_request&per_page=30"
+runs="GET/repos/o/r/actions/runs?head_sha=$fixed&branch=automation/dependencies-main-1&event=pull_request&per_page=100"
 ours='"head_branch":"automation/dependencies-main-1","head_repository":{"full_name":"o/r"}' theirs='"head_branch":"automation/dependencies-main-1","head_repository":{"full_name":"mallory/r"}'
 ci() { printf '{"name":"CI","id":%s,"status":"completed","conclusion":"%s",%s}' "$1" "$2" "$3"; } # ci <number> <conclusion> <whose>
 # Newer runs of the same name and commit from the pull request of a stranger do not count (H1).

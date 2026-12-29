@@ -133,6 +133,8 @@ class DependencyWorkflowTest extends TestCase
             foreach (['--restricted', '--strict-mcp-config', '--disable-slash-commands', "--tools {$tools}", '--disallowedTools mcp__*,Artifact', '--permission-mode '.($kind === 'repair' ? 'acceptEdits' : 'default')] as $argument) {
                 $this->assertContains($argument, $arguments, $kind);
             }
+            // A short name means another model with every version of the CLI.
+            $this->assertCount(2, (array) preg_grep('/^--(model claude-[a-z]+-\d[\d-]*|effort (high|xhigh|max))$/', $arguments), $kind);
             $this->assertSame([], preg_grep('/^--(settings|mcp-config|allowed-?tools|dangerously|plugin|agents|chrome)/i', $arguments), $kind);
         }
     }
@@ -194,6 +196,12 @@ class DependencyWorkflowTest extends TestCase
         $sources = $this->jobs()['dependency-cycle/sources'];
         $this->assertArrayNotHasKey('environment', $sources);
         $this->assertStringNotContainsString('secrets.', Yaml::dump($sources, 10));
+        // For develop the candidate installs them as well, to see what would stay unread: with the same programs, or it would see something else.
+        $candidate = $this->jobs()['dependency-cycle/candidate'];
+        $this->assertArrayNotHasKey('environment', $candidate);
+        $programs = fn (array $job): array => array_values(array_filter(array_map(fn (array $s): mixed => str_contains($this->text($s, 'uses'), '/setup-') ? [$s['uses'], $s['with'] ?? null] : null, $this->steps($job))));
+        $this->assertSame($programs($sources), $programs($candidate));
+        $this->assertCount(2, $programs($sources));
         // The same programs as in the build of a release.
         foreach ($this->steps($sources) as $step) {
             if (str_contains($this->text($step, 'uses'), 'setup-node@')) {
@@ -245,7 +253,7 @@ class DependencyWorkflowTest extends TestCase
         $this->assertFalse(((array) ($jobs['dependency-updates/main']['with'] ?? []))['ai'] ?? null);
         $this->assertSame('${{ steps.sources.outputs.ai }}', $this->text($jobs['dependency-cycle/sources'], 'outputs', 'ai'));
         $lib = (string) file_get_contents(dirname(__DIR__, 2).'/ci/dependencies/lib.sh');
-        foreach (['REPAIRED_MAIN_WAITS=yes', 'DEVELOP_MAY_STAY_UNREAD=no'] as $switch) {
+        foreach (['REPAIRED_MAIN_WAITS=no', 'DEVELOP_MAY_STAY_UNREAD=yes'] as $switch) {
             $this->assertStringContainsString("\nexport {$switch}\n", $lib, 'a switch is changed on purpose');
         }
         $this->assertStringContainsString("needs.main.outputs.dependabot == 'true'", $this->text($jobs['dependency-updates/develop'], 'with', 'ai'));
@@ -301,7 +309,7 @@ class DependencyWorkflowTest extends TestCase
         // GitHub skips every job behind a skipped one, unless its condition has a status function: a repair without Claude never got green.
         foreach ($this->jobs() as $name => $job) {
             if ((array) ($job['needs'] ?? []) !== [] && str_starts_with($name, 'dependency-')) {
-                $this->assertMatchesRegularExpression('/!cancelled\(\)|always\(\)/', $this->text($job, 'if'), $name);
+                $this->assertMatchesRegularExpression('/cancelled\(\)|always\(\)/', $this->text($job, 'if'), $name);
             }
         }
     }
@@ -325,6 +333,9 @@ class DependencyWorkflowTest extends TestCase
             }
         }
         $this->assertSame(['dependency-updates/package actions', 'dependency-updates/report issues', 'develop-package/publish contents'], $write);
+        // "cancelled()" in a step of a job that runs in any case never becomes true (actions/runner), so a job of its own asks.
+        $this->assertSame('${{ cancelled() }}', $this->text($jobs['dependency-updates/ended'], 'if'));
+        $this->assertStringContainsString("CANCELLED: \${{ needs.ended.result == 'success' }}", $this->file('dependency-updates'));
         $this->assertStringContainsString("!startsWith(github.head_ref, 'automation/')", $this->file('ci'), 'no image of packages nobody has reviewed');
     }
 

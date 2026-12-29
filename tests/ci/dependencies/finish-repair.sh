@@ -5,4 +5,4 @@
 frame 5 "Taking over the repair of Claude" "$@"
 out=$1; mkdir -p "$out"
 git add -A; changed --cached HEAD > "$out/claude.patch"
-git diff --cached --stat HEAD | tail -5
+git diff --cached --shortstat HEAD # no names: everybody can read this log, and nothing has looked for a key in them yet

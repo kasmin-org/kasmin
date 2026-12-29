@@ -141,7 +141,11 @@ class DependencyReviewTest extends TestCase
         file_put_contents("{$this->dir}/own.patch", "+own\n");
         $diff('release', 30, 1000);
         $diff('tools', 40, 1500);
-        $result = Review::sessions($prepared(31, 'a/b'), $prepared(40, 'c/tool'), $this->dir);
+        $result = Review::sessions($prepared(31, 'a/b'), $prepared(40, 'c/tool'), $this->dir, [], [], false, "The updates it belongs to:\na/b 1 → 2\n\n");
+        // A repair is read twice, by sessions that have nothing else to do.
+        $this->assertSame([['kasmin-own-changes-001.txt'], ['kasmin-own-changes-002.txt']], array_slice($result['sessions'], 0, 2));
+        $this->assertStringContainsString("a/b 1 → 2\n\n+own\n", (string) file_get_contents("{$this->dir}/input/session-2/kasmin-own-changes-002.txt"));
+        $this->assertSame([], preg_grep('/^kasmin/', array_merge(...array_slice($result['sessions'], 2))));
         $this->assertSame([[], [], 31], [$result['stop'], $result['wait'], $result['release']]);
         $all = '';
         foreach ($result['sessions'] as $i => $names) {
@@ -149,7 +153,7 @@ class DependencyReviewTest extends TestCase
             $this->assertLessThanOrEqual(Review::PER_SESSION, strlen(implode('', $texts)));
             $all .= implode('', $texts);
         }
-        $this->assertSame([30_000, 1], [preg_match_all('/^\+--- line \d+ \d+ of the code$/m', (string) preg_replace('~^=== vendor/c/tool.*?(?==== vendor/a|\z)~ms', '', $all)), substr_count($all, '+own')], 'every line of a release and of the own repair is there');
+        $this->assertSame([30_000, 2], [preg_match_all('/^\+--- line \d+ \d+ of the code$/m', (string) preg_replace('~^=== vendor/c/tool.*?(?==== vendor/a|\z)~ms', '', $all)), substr_count($all, '+own')], 'every line of a release is there, and the own repair twice');
         $this->assertStringContainsString('=== vendor/a/b/f30.php: new file 644', $all, 'a file without a difference in its text is named');
         // The tools take what room there is, and what is left is named.
         $this->assertStringContainsString('=== vendor/c/tool/f0.php', $all);

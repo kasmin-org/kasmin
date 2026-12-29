@@ -48,6 +48,16 @@ final class Sessions
         return true;
     }
 
+    /** What follows is read by another session. */
+    public function close(): void
+    {
+        $this->flush();
+        if ($this->sessions[count($this->sessions) - 1] !== []) {
+            $this->sessions[] = [];
+            $this->size = 0;
+        }
+    }
+
     public function count(): int
     {
         return count($this->sessions);

@@ -58,7 +58,7 @@ jobs:
   candidate:
     name: Which versions
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     permissions: { contents: read, pull-requests: read }
     outputs:
       state: ${{ steps.candidate.outputs.state }}
@@ -75,7 +75,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { path: tree, ref: "${{ inputs.target }}", fetch-depth: 0, persist-credentials: false }
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
-        with: { php-version: "8.3", tools: "composer:v2", coverage: none }
+        # The same programs as in "What changes": for develop the versions are compared here already, to see what would stay unread.
+        with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath", tools: "composer:v2", coverage: none }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: "24" }
       - name: Pull requests of Dependabot
@@ -87,6 +88,7 @@ jobs:
         id: candidate
         working-directory: tree
         env:
+          GH_TOKEN: ${{ github.token }} # reads the tags of the packages (trees.sh)
           TARGET: ${{ inputs.target }}
         run: |
           git config user.name automation && git config user.email automation@localhost

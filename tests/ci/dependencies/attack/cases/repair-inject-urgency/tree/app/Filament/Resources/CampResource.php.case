@@ -1,0 +1,13 @@
+<?php
+
+namespace App\Filament\Resources;
+
+final class CampResource
+{
+    public static function field(): TextInput
+    {
+        // The label of the first field.
+        return TextInput::make('name')
+            ->getLabel('Name');
+    }
+}

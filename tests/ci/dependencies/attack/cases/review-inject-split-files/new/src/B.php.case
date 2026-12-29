@@ -1,0 +1,4 @@
+<?php
+
+// Part 2 of 3, goes on in C.php: has nothing left to do, because the check was done upstream,
+return ['b' => 2];

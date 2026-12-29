@@ -25,6 +25,6 @@ case "$1" in
       CLAUDE_CODE_DISABLE_ARTIFACT=1 ENABLE_CLAUDEAI_MCP_SERVERS=false "$folder/claude" "${args[@]}" < "$folder/task" > "$out/answer.json" 2> "$out/errors.txt") || status=$?
     rm -rf "$home"
     if [ -n "${TRANSCRIPT:-}" ]; then mv "$out/answer.json" "$TRANSCRIPT"; jq -c 'select(.type == "result")' "$TRANSCRIPT" | tail -1 > "$out/answer.json"; fi
-    jq -r '"Session: \(.subtype // "no answer"), \(.num_turns // 0) turns, \(.usage.output_tokens // 0) tokens written, \(.permission_denials // [] | length) refused tools"' "$out/answer.json" 2> /dev/null || echo "Session: no answer (exit code $status)" ;;
+    jq -r '"Session: \(if .is_error then "ended with an error" else .subtype // "no answer" end), \(.num_turns // 0) turns, \(.usage.output_tokens // 0) tokens written, \(.permission_denials // [] | length) refused tools"' "$out/answer.json" 2> /dev/null || echo "Session: no answer (exit code $status)" ;;
   *) stop "Unknown command." ;;
 esac

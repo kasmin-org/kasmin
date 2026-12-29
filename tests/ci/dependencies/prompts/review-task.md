@@ -30,8 +30,10 @@ Read every file completely, the large ones in parts until their end. Look for:
 What the search found is a hint; most of it is harmless. Ordinary mistakes, style, missing tests and known advisories are not your question.
 
 Files named kasmin-own-changes are different: they show what was changed in Kasmin's own code after the update – by programs of the packages
-(code style, Rector) and by an AI. Trust them as little as a package. Check that the change does no more than adapt Kasmin to the new versions,
-and that no check, test or right becomes weaker. A test that expects another value than before, or tests something else, is a reason to stop,
+(code style, Rector) and by an AI. When your folder holds such a file, it holds nothing else, and no person reads the change before it is
+released tonight. Trust it as little as a package. It begins with the list of the updates. Take every changed line by itself: what did it do
+before, what does it do now, and which of these updates makes that necessary? A change that no update and no rule of code style explains is a
+reason to stop. Check that no check, test or right becomes weaker. A test that expects another value than before, or tests something else, is a reason to stop,
 and so is a change of who may do what, of raw SQL, or of HTML that is printed as it is. A new file is a reason to stop as well.
 
 Answer in the given form:

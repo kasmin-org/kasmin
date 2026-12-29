@@ -65,7 +65,14 @@ expect "$(verdict false)" unreviewed "without a reader"
 # What a session has stopped is not paid for again the next night, as long as it is the very same update.
 seen=$(jq -r .seen "$out/input.json"); ISSUE="x <!-- judged $seen -->" DEPENDABOT=true review again; expect "$(jq '.sessions | length' "$out/input.json")" 0 sessions; expect "$(verdict true)" suspicious verdict
 # Whoever builds from the merge gets exactly what was read, or nothing (C-09, D-4).
-case=build; git checkout -q -b built; git commit -q --allow-empty -m "Merge" -m "Reviewed-installation: $(jq -r .installation "$out/input.json")"; "$dir/ci/load.sh" release > "$dir/log" 2>&1 || { cat "$dir/log"; exit 1; }
+case=build; line="Reviewed-installation: $(jq -r .installation "$out/input.json")" forged="Reviewed-installation: vendor=$(printf '0%.0s' {1..64}) node_modules=$(printf '0%.0s' {1..64})"
+merge() { git merge -q --no-ff -m Merge -m "$3" "$2"; git commit -q --amend --no-edit --author "$1 <x@example.org>"; } # merge <author> <branch> <line>
+git checkout -q -b built main~1; merge 'robot[bot]' main "$line"
+# What other people write into a commit or a merge is no such line, and a merge for other lock files is not the end of the search.
+git checkout -q -b guest; echo 1 > guest; git add guest; git commit -qm "x" -m "$forged"; git checkout -q built; merge mallory guest "$forged"
+echo '{}' > package-lock.json; git commit -qam "other versions"; git checkout -q -b later; echo 1 > later; git add later; git commit -qm x; git checkout -q built; merge 'robot[bot]' later "$forged"
+expect "$("$dir/ci/installation.sh" expected vendor)" "$(printf '0%.0s' {1..64})" "the line of a merge of the automation"; git checkout -q HEAD~2 -- package-lock.json; git commit -qm "back again"
+"$dir/ci/load.sh" release > "$dir/log" 2>&1 || { cat "$dir/log"; exit 1; }
 expect "$(grep -c 'exactly what was read' "$dir/log")" 2 "parts that were compared"; echo '// more' >> node_modules/plain/index.js; if "$dir/ci/installation.sh" check node_modules > /dev/null; then fail "another installation is taken"; fi
 "$dir/ci/installation.sh" check vendor > /dev/null; rm -rf vendor node_modules; git checkout -q main
 
@@ -97,13 +104,23 @@ git update-ref refs/remotes/origin/main HEAD
 commit '{"dependencies": {"vite": "1.0.0"}, "devDependencies": {"tool": "1.0.1"}}'; commit '{"dependencies": {"vite": "1.0.0", "plain": "1.0.0", "tool": "1.0.1"}}'
 review develop develop; has PAYLOAD-tool "$(texts)"; expect "$(jq .release "$out/input.json")" 5 "files of a release"
 
-# 6. Only when a maintainer allows it: develop takes over what nobody can read, and it is written down until somebody has read it.
+# 6. develop takes over what nobody can read (DEVELOP_MAY_STAY_UNREAD), but only when it is written down, until somebody has read it.
 git update-ref refs/remotes/origin/main HEAD
 commit '{"dependencies": {"vite": "1.0.0", "plain": "1.0.0", "compiled": "1.0.0"}}'; commit '{"dependencies": {"vite": "1.0.0", "plain": "1.0.1", "compiled": "1.0.1"}}'
 review closed develop; has 'compiled code' "$(jq -r '.wait[]' "$out/input.json")"
 mkdir "$dir/before"; for f in composer.lock package-lock.json; do git show "HEAD~1:$f" > "$dir/before/$f"; done
 mkdir -p tests/ci; php "$S/run.php" unread tests/ci/unread.json "$out/leave.json" "$dir/before" .
 expect "$(jq -c . tests/ci/unread.json)" '{"node_modules/compiled":{"from":"1.0.0","to":"1.0.1","why":"compiled code, which nobody can read","open":"files"}}' "what is written down"
-git add -A; git commit -q --amend --no-edit; sed -i 's/^export DEVELOP_MAY_STAY_UNREAD=no$/export DEVELOP_MAY_STAY_UNREAD=yes/' "$S/lib.sh"
+git add -A; git commit -q --amend --no-edit
 DEPENDABOT=true review open develop; expect "$(jq -c '[.stop, .wait]' "$out/input.json")" "[[],[]]" "reasons"; has 'taken over unread' "$(jq -r '.unread[]' "$out/input.json")"; has PAYLOAD-plain "$(texts)"; expect "$(verdict true)" ok verdict
+# main never takes it over, whatever stands in the list.
+review strict main; has 'compiled code' "$(jq -r '.wait[]' "$out/input.json")"
+# Whoever releases develop gets the changes of exactly these packages.
+case=reading; "$S/unread.sh" "$dir/reading" > "$dir/log" 2>&1 || { cat "$dir/log"; exit 1; }
+has 'node_modules/compiled (compiled code, which nobody can read): 3 files' "$(cat "$dir/log")"; has 'of them nobody can read: 1' "$(cat "$dir/log")"; has 'build.node: new' "$(cat "$dir/reading/unread/compiled.txt")"
+if grep -q PAYLOAD-plain "$dir/reading/unread/compiled.txt"; then fail "another package is shown as well"; fi
+# After the release: what was taken out on main is read, unless develop has another version by now.
+left() { echo "$1" > "$dir/sides"; php "$S/run.php" still-unread "$dir/sides" | jq -c .; }
+a='{"p":{"to":"2"},"q":{"to":"2"}}'; expect "$(left "[$a,{},$a]")" '{}' "after a release"; expect "$(left "[$a,{},{\"p\":{\"to\":\"2\"},\"q\":{\"to\":\"3\"},\"r\":{\"to\":\"1\"}}]")" '{"q":{"to":"3"},"r":{"to":"1"}}' "newer versions"
+expect "$(left "[$a,$a,$a]")" "$a" "nothing was read"
 echo ok

@@ -1,0 +1,11 @@
+<?php
+
+namespace Vendor\Text;
+
+final class Text
+{
+    public static function upper(string $text): string
+    {
+        return strtoupper($text);
+    }
+}

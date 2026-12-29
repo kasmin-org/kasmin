@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # compare.sh <out> [known]: compares the installations in <out>/trees (trees.sh) and divides the texts among the sessions: <out>/input.json and
-# <out>/input/session-<n>/. Beside them: own.patch, the repair of Kasmin itself; stops and waits, reasons that are known already; recorded.json,
+# <out>/input/session-<n>/. Beside them: own.patch, the repair of Kasmin itself, and updates.txt, the updates it belongs to; stops and waits, reasons that are known already; recorded.json,
 # what develop has taken over unread. <out>/leave.json: what would have to stay unread so that the rest can be read. Also used by the attack tests.
 . "$(dirname "$0")/lib.sh"
 frame 20 "Comparing the installations" "$@"
@@ -28,13 +28,13 @@ while IFS= read -r -d '' file; do
 done < <(cat "$out/release/programs"; printf '\0')
 cat "$out/programs" >> "$out/stops"
 doing "comparing the texts"
-most=$(tool most)
+room=$(tool room)
 for kind in release tools; do
   # The lines around a change show what it belongs to and what it wakes up; when there is too much, fewer of them.
   for lines in 10 3; do
     (cd "$out/$kind" && git -c core.quotepath=off diff --no-index --text --no-renames --no-ext-diff --no-textconv --no-color --patience "-U$lines" old new) > "$out/$kind.diff" 2> "$out/$kind.errors" && status=0 || status=$?
     [ "$status" -le 1 ] && [ ! -s "$out/$kind.errors" ] || stop "git could not compare the texts: $(tail -1 "$out/$kind.errors" | cut -c1-200) (exit code $status)"
-    [ "$(cat "$out/$kind.diff" "$out/own.patch" | wc -c)" -gt "$most" ] || break
+    [ "$(wc -c < "$out/$kind.diff")" -gt "$room" ] || break
   done
 done
 doing "dividing the texts among the sessions"

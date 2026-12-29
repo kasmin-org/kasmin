@@ -6,6 +6,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- Docker: the PHP extension *sodium* was missing in the image. Without it the key backup as an encrypted file and the check of signatures did not work.
+
 ## [0.66.0] - 2026-12-29
 
 ### Important: version 0.66 needs a new installation

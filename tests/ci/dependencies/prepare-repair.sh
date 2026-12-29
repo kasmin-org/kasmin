@@ -10,7 +10,7 @@ wait_for_run "$sha" "Dependency quality" "$branch"
 if [ -n "$RUN" ] && [ "$CONCLUSION" = success ]; then
   id=$(gh api "repos/$R/actions/runs/$RUN/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "mechanical" and .size_in_bytes < 20000000)][0].id // empty')
   if [ -n "$id" ]; then
-    gh api "repos/$R/actions/artifacts/$id/zip" > "$out/raw.zip"
+    download "repos/$R/actions/artifacts/$id/zip" "$out/raw.zip"
     # Three files by name; whatever else is in the archive is not unpacked.
     mkdir "$out/raw"; unzip -q -o "$out/raw.zip" mechanical.patch quality quality.txt -d "$out/raw" || true
     find "$out/raw" ! -type f ! -type d -delete

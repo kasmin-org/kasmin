@@ -6,23 +6,6 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
-### CI (automatic dependency updates)
-
-- **Dependency updates can run by themselves every night** ([Automatic dependency updates](docs/development/dependency-automation.md)):
-  the updates Dependabot proposes and every published advisory are resolved, tested together, repaired where needed, reviewed for
-  back doors and released as one patch version; `develop` and its test package follow. Versions younger than three days wait unless a
-  high or critical advisory is open. Nothing starts by itself until the repository variable `KASMIN_DEPENDENCY_AUTOMATION` says so.
-- `develop` – and so `dev-develop` – may hold packages nobody could read completely; they are listed in `tests/ci/unread.json`, and no release
-  is built while one stands there ([A release from develop](docs/development/dependency-automation.md#a-release-from-develop)).
-- The package no longer holds the `Dockerfile` and `docker/`: an image can be built from the repository only, and it is published ready to use.
-- Releases, images and `dev-develop` compare their packages with those that were read before the update was taken over.
-- Images of `main` and of a release are built without the cache of GitHub, and no other workflow uses it: code of a package that ran in
-  another run can leave nothing there that would be released.
-- Dependabot proposes version updates for `develop`; security updates still go to `main`.
-- A release, `dev-develop` and the image are built without the tools for checks and tests (`package.json` separates them now), and code of
-  packages runs in these builds without a network and can write only into the package. The unused web font
-  *Instrument Sans*, which the build loaded from another server, is gone.
-
 ### BREAKING: version 0.66 needs a new installation
 
 **Version 0.66 cannot take over the database or a backup of version 0.65 or older.** Its database begins anew: nine files
@@ -1888,6 +1871,33 @@ Installer in steps and the documentation pilot "Operations & technology" (packag
 - **CI on `develop`:** the tests of the release workflow (signed `requirements.json`, built set-up script), the prefix of the
   tables in step 7, the list of the cron tasks in `docs/operations/cron.md` and the bar of the steps among the checked
   unescaped outputs.
+
+## [0.65.7] - 2026-12-29
+
+### Security
+
+- **Livewire 4.4.14** (advisory of 29 December 2026, critical): whoever could log in to the administration could run code of their own on the
+  server. Pages without a login – the login itself, the portal, public forms – do not use Livewire and were not affected. Please update soon;
+  if you distrust a former team login, change `APP_KEY` and the passwords in the configuration as well.
+- nette/php-generator 4.2.6 (advisory of 28 December 2026, high: input could be printed as code). Only the commands of Filament that write
+  code for developers use it; a running installation is not affected.
+
+### CI
+
+- **Dependency updates can run by themselves every night** ([Automatic dependency updates](docs/development/dependency-automation.md)):
+  the updates Dependabot proposes and every published advisory are resolved, tested together, repaired where needed, reviewed for
+  back doors and released as one patch version; `develop` and its test package follow. Versions younger than three days wait unless a
+  high or critical advisory is open. Nothing starts by itself until the repository variable `KASMIN_DEPENDENCY_AUTOMATION` says so.
+- `develop` – and so `dev-develop` – may hold packages nobody could read completely; they are listed in `tests/ci/unread.json`, and no release
+  is built while one stands there ([A release from develop](docs/development/dependency-automation.md#a-release-from-develop)).
+- The package no longer holds the `Dockerfile` and `docker/`: an image can be built from the repository only, and it is published ready to use.
+- Releases, images and `dev-develop` compare their packages with those that were read before the update was taken over.
+- Images of `main` and of a release are built without the cache of GitHub, and no other workflow uses it: code of a package that ran in
+  another run can leave nothing there that would be released.
+- Dependabot proposes version updates for `develop`; security updates still go to `main`.
+- A release, `dev-develop` and the image are built without the tools for checks and tests (`package.json` separates them now), and code of
+  packages runs in these builds without a network and can write only into the package. The unused web font
+  *Instrument Sans*, which the build loaded from another server, is gone.
 
 ## [0.65.6] - 2026-12-28
 
@@ -5852,7 +5862,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.6...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.7...develop
+[0.65.7]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.7
 [0.65.6]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.6
 [0.65.5]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.5
 [0.65.4]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.4

@@ -37,6 +37,22 @@ return [
         'send' => 'Die Anmeldung hat geklappt, aber der Server hat die Testmail abgelehnt.',
         'other' => 'Die Verbindung zum Mailserver hat nicht geklappt. Bitte prüfen Sie die Angaben.',
     ],
+    // Direktversand: warum eine Mail nicht zugestellt werden konnte (DirectDeliveryFailed).
+    'direct_problem' => [
+        'no_domain' => 'Die Adresse „:to“ gibt es nicht: Die Domain „:domain“ ist nicht vergeben. Bitte prüfen Sie die Schreibweise.',
+        'no_mail' => '„:domain“ nimmt keine E-Mails an. Bitte prüfen Sie die Adresse „:to“.',
+        'no_server' => 'Für „:domain“ gibt es keinen erreichbaren Mailserver. Bitte prüfen Sie die Adresse „:to“.',
+        'dns' => 'Der Mailserver von „:domain“ lässt sich gerade nicht ermitteln. Bitte versuchen Sie es in ein paar Minuten noch einmal.',
+        'no_answer' => 'Der Mailserver von „:domain“ antwortet nicht. Vielleicht ist er gerade nicht erreichbar, oder Ihr Hosting sperrt den Direktversand (Port 25).',
+        'no_starttls' => 'Der Mailserver von „:domain“ bietet keine Verschlüsselung an. Kasmin sendet nur verschlüsselt.',
+        'certificate' => 'Das Zertifikat des Mailservers von „:domain“ ist ungültig. Kasmin sendet dorthin nichts, weil es den Server nicht sicher erkennt.',
+        'recipient' => 'Die Adresse „:to“ gibt es bei „:domain“ nicht. Bitte prüfen Sie die Schreibweise.',
+        'full' => 'Das Postfach „:to“ ist voll.',
+        'later' => 'Der Mailserver von „:domain“ nimmt die Mail noch nicht an. Viele Server lassen unbekannte Absender zuerst warten. Bitte versuchen Sie es in einigen Minuten noch einmal.',
+        'too_big' => 'Die Mail ist dem Mailserver von „:domain“ zu groß.',
+        'not_trusted' => 'Der Mailserver von „:domain“ vertraut diesem Server nicht. Bitte prüfen Sie unter E-Mail-Versand den Servernamen, SPF und DKIM.',
+        'refused' => 'Der Mailserver von „:domain“ hat die Mail abgelehnt.',
+    ],
     'technical_details' => 'Technische Details',
     'held' => [
         'singular' => 'Mail zur Freigabe', 'plural' => 'Mails zur Freigabe', 'token' => 'Ausgelöst von', 'read' => 'Lesen',

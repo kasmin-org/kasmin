@@ -11,7 +11,8 @@ use Illuminate\Database\QueryException;
 
 /**
  * Applies settings from the database to the running application: public URL, time zone, digest time, approval days, and the default
- * mail account for mails sent directly (login links). The database wins over environment variables.
+ * mail account for mails sent at once (login links) – through a mail server or directly to the recipients. The database wins over
+ * environment variables.
  */
 class RuntimeSettings
 {
@@ -54,8 +55,9 @@ class RuntimeSettings
                 config(['mail.to' => ['address' => Sender::testAddress(), 'name' => 'Kasmin test mode']]);
             }
             $account = MailAccount::main();
-            $account = $account !== null && ! $account->isDirect() && $account->smtp_host ? $account : null;
-            if ($account !== null) {
+            if ($account !== null && $account->isDirect()) {
+                config(['mail.default' => 'direct', 'mail.mailers.direct' => ['transport' => 'direct']]); // DirectDelivery::transport()
+            } elseif ($account !== null && $account->smtp_host !== '') {
                 config([
                     'mail.default' => 'smtp',
                     'mail.mailers.smtp' => [
@@ -69,9 +71,9 @@ class RuntimeSettings
                         },
                     ],
                 ]);
-                if (filled($account->from_address)) {
-                    config(['mail.from' => ['address' => $account->from_address, 'name' => $account->from_name]]);
-                }
+            }
+            if ($account !== null && ($account->isDirect() || $account->smtp_host !== '') && filled($account->from_address)) {
+                config(['mail.from' => ['address' => $account->from_address, 'name' => $account->from_name]]);
             }
         } catch (QueryException) {
             // Not installed yet, or an older database that needs the upgrade first.

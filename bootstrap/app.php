@@ -6,6 +6,7 @@ use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TrustProxies;
 use App\Support\Accounting\AccountingException;
 use App\Support\Input\TrimInput;
+use App\Support\Mail\Direct\DirectDeliveryFailed;
 use App\Support\System\BootCache;
 use App\Support\System\DatabaseErrors;
 use Illuminate\Foundation\Application;
@@ -61,6 +62,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // A booking or change of the accounting that is not allowed: in the API 422 with the reason the admin
         // interface shows as a message.
         $exceptions->render(fn (AccountingException $e, Request $request) => $request->is('api/*') ? response()->json(['message' => $e->getMessage()], 422) : null);
+        // Direct delivery talks to the mail server of the address somebody just typed: what is wrong with it is said at the field.
+        $exceptions->render(fn (DirectDeliveryFailed $e, Request $request) => match (true) {
+            $request->is('api/*') => response()->json(['message' => $e->sentenceForVisitors()], 502),
+            $request->hasHeader('X-Livewire') => null,
+            default => back()->withInput()->withErrors(['email' => $e->sentenceForVisitors()]),
+        });
         // A database error is logged without the values of the query (names, addresses, dates of birth) – also when
         // another exception wraps it (an error in a template, after 0.46.2).
         $exceptions->report(function (Throwable $e): ?bool {

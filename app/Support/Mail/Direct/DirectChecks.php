@@ -1,0 +1,248 @@
+<?php
+
+namespace App\Support\Mail\Direct;
+
+use App\Support\Dns\DnsAnswer;
+use App\Support\Dns\DnsName;
+use App\Support\Dns\DnsResolver;
+use App\Support\Dns\Ip;
+use App\Support\Dns\SpfCheck;
+use App\Support\Install\MailSuggestions;
+use App\Support\Install\NetworkLookup;
+use App\Support\System\TimeBudget;
+
+/**
+ * The checks for direct delivery: port 25, the name of the server (PTR), where answers arrive (MX), SPF, DKIM and DMARC. One service for the page
+ * E-mail sending, the system status, the cron job and the installer – it needs plain values and no database. Sends no mail, only
+ * questions to the DNS and connections to mail servers, and ends within about 20 seconds.
+ */
+class DirectChecks
+{
+    public const array ALL = ['port', 'name', 'mx', 'spf', 'dkim', 'dmarc'];
+
+    public function __construct(private readonly SmtpConnector $connector, private readonly NetworkLookup $net, private readonly float $seconds = 20.0) {}
+
+    /**
+     * @param  DirectReport|null  $before  an earlier result: what is not checked again stays
+     * @param  list<string>|null  $only  some of ALL (a "check" button); null: all
+     */
+    public function run(DirectSetup $setup, ?DirectReport $before = null, ?array $only = null): DirectReport
+    {
+        $dns = app(DnsResolver::class); // a new one: nothing an earlier check was told
+        $deadline = TimeBudget::deadline(); // of the cron job
+        $until = $deadline === null ? microtime(true) + $this->seconds : min(microtime(true) + $this->seconds, $deadline);
+        $domain = (string) $setup->domain;
+        $only = $before === null || $before->domain !== $domain || $only === null ? self::ALL : array_values(array_intersect(self::ALL, $only));
+        if ($before !== null && $before->fingerprint !== $setup->fingerprint()) {
+            $only[] = 'dkim';
+        }
+        [$checks, $addresses, $names, $allowed] = $before === null ? [[], [], [], []] : [$before->checks, $before->addresses, $before->names, $before->allowed];
+        if (in_array('port', $only, true)) {
+            $port = new PortCheck($dns, $this->connector, $this->net, array_values($names)[0] ?? ServerName::fallback($this->net), $until - 6);
+            $checks['port'] = $port->result($setup->recipient);
+            if ($port->addresses !== $addresses) {
+                $only = [...$only, 'name', 'mx', 'spf']; // they are about the address
+            }
+            $addresses = $port->addresses;
+        }
+        if (in_array('name', $only, true)) {
+            [$checks['name'], $names] = $this->name($dns, $addresses);
+        }
+        if ($domain === '') {
+            return new DirectReport($checks, $addresses, $names, [], '', $setup->fingerprint(), time());
+        }
+        if (in_array('mx', $only, true)) {
+            $checks['mx'] = $this->mx($dns, $domain, $addresses);
+        }
+        if (array_intersect(['spf', 'name'], $only) !== []) {
+            // IPv6 without a name is not used (DirectReport::families()), so SPF need not know it.
+            $used = isset($addresses[4]) && ! isset($names[6]) ? [4 => $addresses[4]] : $addresses;
+            $spf = new SpfAdvice($dns, $domain, $setup->sender, $used, $names);
+            $checks['spf'] = $spf->result();
+            $allowed = $spf->allowed;
+        }
+        if (in_array('dkim', $only, true)) {
+            $checks['dkim'] = $this->dkim($dns, $setup->dkim);
+        }
+        if (in_array('dmarc', $only, true)) {
+            $checks['dmarc'] = $this->dmarc($dns, $domain, $setup->dkim->domain ?? $domain);
+        }
+
+        return new DirectReport($checks, $addresses, $names, $allowed, $domain, $setup->fingerprint(), time());
+    }
+
+    /**
+     * SPF and DMARC of a sender whose mails go through a mail server: only whether there are records, because Kasmin does not know the addresses
+     * that server sends from. It signs with a key of its own, so there is nothing to say about DKIM.
+     *
+     * @return list<CheckResult>
+     */
+    public function throughMailServer(string $domain, string $host): array
+    {
+        $dns = app(DnsResolver::class);
+        $records = SpfCheck::records($dns, $domain, true);
+        $wrong = array_values(array_filter(SpfCheck::terms($records[0] ?? ''), is_string(...)));
+        $values = ['domain' => $domain, 'count' => (string) count($records ?? []), 'term' => $wrong[0] ?? ''];
+        $found = $records === null || $records === [] ? null : implode("\n", $records);
+        $spf = match (true) {
+            $records === null => new CheckResult('spf', CheckResult::WARNING, 'unknown', $values),
+            $records === [] => new CheckResult('spf', CheckResult::ERROR, 'server_missing', $values, null, ProposedRecord::whole($domain, 'v=spf1 mx'.($host === '' ? '' : ' a:'.$host).' ~all')),
+            count($records) > 1 => new CheckResult('spf', CheckResult::ERROR, 'two', $values, $found),
+            $wrong !== [] => new CheckResult('spf', CheckResult::ERROR, 'syntax', $values, $found),
+            default => new CheckResult('spf', CheckResult::OK, 'server_found', $values, $found),
+        };
+        $dmarc = $this->dmarc($dns, $domain, $domain);
+
+        return [$spf, $dmarc->code === 'found' ? $dmarc->with(code: 'server_found') : $dmarc];
+    }
+
+    /**
+     * The name of each address, and whether it leads back to it. Asked at the name servers: the resolver of a server often answers its own name
+     * with 127.0.1.1.
+     *
+     * @param  array<int, string>  $addresses
+     * @return array{CheckResult, array<int, string>}
+     */
+    private function name(DnsResolver $dns, array $addresses): array
+    {
+        if ($addresses === []) {
+            return [new CheckResult('name', CheckResult::WARNING, 'no_address'), []];
+        }
+        $names = $wrong = [];
+        $known = true;
+        $delayed = false;
+        foreach ($addresses as $family => $address) {
+            $answer = $dns->query((string) Ip::reverseName($address), 'PTR', true);
+            $known = $known && $answer->definite();
+            $delayed = $delayed || ! $answer->direct;
+            foreach (array_slice($answer->values, 0, 5) as $name) {
+                if (DnsName::isFullHostName($name) && in_array($address, $dns->query($name, $family === 4 ? 'A' : 'AAAA', true)->values, true)) {
+                    $names[$family] ??= $name;
+                }
+                $wrong[$family] ??= $name;
+            }
+        }
+        $main = isset($addresses[4]) ? 4 : 6;
+        $values = ['name' => $names[$main] ?? $wrong[$main] ?? '', 'address' => $addresses[$main]];
+        if (isset($names[$main])) {
+            $notes = isset($addresses[6]) && ! isset($names[6]) ? ['ipv6_no_name'] : [];
+
+            return [new CheckResult('name', CheckResult::OK, 'right', $values, notes: $notes, delayed: $delayed), $names];
+        }
+
+        return [new CheckResult('name', CheckResult::WARNING, isset($wrong[$main]) ? 'one_way' : ($known ? 'none' : 'unknown'), $values, delayed: $delayed), $names];
+    }
+
+    /**
+     * Only information: for sending it does not matter where answers arrive.
+     *
+     * @param  array<int, string>  $addresses
+     */
+    private function mx(DnsResolver $dns, string $domain, array $addresses): CheckResult
+    {
+        $answer = $dns->query($domain, 'MX', true);
+        $hosts = array_values(array_filter($answer->mailServers(), fn (string $host): bool => $host !== ''));
+        if ($answer->status !== DnsAnswer::FOUND && ($dns->query($domain, 'A', true)->values !== [] || $dns->query($domain, 'AAAA', true)->values !== [])) {
+            $hosts = [$domain]; // without an MX, mails go to the domain itself
+        }
+        $values = ['domain' => $domain, 'host' => $hosts[0] ?? ''];
+        if (! $answer->definite()) {
+            return new CheckResult('mx', CheckResult::INFO, 'unknown', $values);
+        }
+        $here = array_filter(array_slice($hosts, 0, 5), fn (string $host): bool => array_filter($addresses,
+            fn (string $address, int $family): bool => in_array($address, $dns->query($host, $family === 4 ? 'A' : 'AAAA', true)->values, true), ARRAY_FILTER_USE_BOTH) !== []);
+
+        return new CheckResult('mx', CheckResult::INFO, $hosts === [] ? 'none' : ($here !== [] ? 'here' : 'elsewhere'), $here !== [] ? ['host' => array_values($here)[0]] + $values : $values, delayed: ! $answer->direct);
+    }
+
+    /** The TXT record of the key, compared with the key itself. */
+    private function dkim(DnsResolver $dns, ?DkimKey $key): CheckResult
+    {
+        if (! DkimKey::supported()) {
+            return new CheckResult('dkim', CheckResult::INFO, 'unsupported');
+        }
+        if ($key === null) {
+            return new CheckResult('dkim', CheckResult::INFO, 'off');
+        }
+        $name = $key->recordName();
+        $answer = $dns->query($name, 'TXT', true);
+        $proposal = ProposedRecord::whole($name, $key->record());
+        $found = array_values(array_filter($answer->values, fn (string $text): bool => str_contains($text, 'p=') || str_contains(strtolower($text), 'dkim')));
+        $made = fn (string $status, string $code): CheckResult => new CheckResult('dkim', $status, $code, ['name' => $name], $found === [] ? null : implode("\n", $found), $proposal,
+            $answer->agree || $code === 'spreading' ? [] : ['servers_differ'], ! $answer->direct, $answer->servers);
+        if (! $answer->definite()) {
+            return $made(CheckResult::WARNING, 'unknown');
+        }
+        if ($found === []) {
+            // Many forms add the domain themselves; who enters the full name gets it twice.
+            $twice = $dns->query($name.'.'.(MailSuggestions::registrableDomain($key->domain) ?? $key->domain), 'TXT', true)->values !== [];
+
+            return $made(CheckResult::WARNING, ! $answer->agree ? 'spreading' : ($twice ? 'domain_twice' : 'missing'));
+        }
+        if (count($found) > 1) {
+            return $made(CheckResult::WARNING, 'two');
+        }
+        $problem = self::keyProblem($found[0], $key->record());
+
+        return $problem !== null ? $made(CheckResult::WARNING, $problem) : ($answer->agree ? $made(CheckResult::OK, 'right') : $made(CheckResult::WARNING, 'spreading'));
+    }
+
+    /** What is wrong with a published key, null when it is the one of Kasmin (RFC 6376, section 3.6.1). */
+    private static function keyProblem(string $found, string $expected): ?string
+    {
+        [$is, $should] = [self::tags($found), self::tags($expected)];
+        $public = (string) preg_replace('/\s+/', '', $is['p'] ?? '');
+        $first = strtolower((string) array_key_first($is));
+
+        return match (true) {
+            str_starts_with(trim($found), '"') || str_contains($public, '"') => 'quotes',
+            $public === '' => 'other',
+            $public !== $should['p'] => str_starts_with($should['p'], $public) ? 'cut' : 'other',
+            isset($is['v']) && ($first !== 'v' || $is['v'] !== 'DKIM1'), strtolower($is['k'] ?? 'rsa') !== 'rsa',
+            isset($is['h']) && ! str_contains(strtolower($is['h']), 'sha256'), isset($is['s']) && preg_match('/\*|email/i', $is['s']) !== 1 => 'changed',
+            default => null,
+        };
+    }
+
+    /** Only information, and never a proposal to change a record: it is about all mails of the domain, not only those of Kasmin. */
+    private function dmarc(DnsResolver $dns, string $domain, string $signs): CheckResult
+    {
+        $parent = MailSuggestions::registrableDomain($domain) ?? $domain;
+        foreach (array_unique([$domain, $parent]) as $place) {
+            $answer = $dns->query('_dmarc.'.$place, 'TXT', true);
+            $records = array_values(array_filter($answer->values, fn (string $text): bool => preg_match('/^v=DMARC1\s*(;|$)/i', $text) === 1));
+            $values = ['domain' => $domain, 'name' => '_dmarc.'.$place];
+            if (! $answer->definite()) {
+                return new CheckResult('dmarc', CheckResult::INFO, 'unknown', $values);
+            }
+            if ($records === []) {
+                continue;
+            }
+            $tags = self::tags($records[0]);
+            $policy = strtolower($place !== $domain ? ($tags['sp'] ?? $tags['p'] ?? '') : ($tags['p'] ?? ''));
+            if (count($records) > 1 || ! in_array($policy, ['none', 'quarantine', 'reject'], true)) {
+                return new CheckResult('dmarc', CheckResult::INFO, count($records) > 1 ? 'two' : 'broken', $values, implode("\n", $records), delayed: ! $answer->direct, servers: $answer->servers);
+            }
+            $aligned = $signs === $domain || (strtolower($tags['adkim'] ?? 'r') !== 's' && MailSuggestions::registrableDomain($signs) === $parent);
+
+            return new CheckResult('dmarc', CheckResult::INFO, 'found', $values + ['policy' => $policy, 'aligned' => $aligned ? '1' : ''], $records[0], delayed: ! $answer->direct, servers: $answer->servers);
+        }
+
+        return new CheckResult('dmarc', CheckResult::INFO, 'missing', ['domain' => $domain, 'name' => '_dmarc.'.$domain], null, ProposedRecord::whole('_dmarc.'.$domain, 'v=DMARC1; p=none'),
+            delayed: isset($answer) && $answer->status !== DnsAnswer::FAILED && ! $answer->direct);
+    }
+
+    /** @return array<string, string> the tags of a record like "v=DKIM1; k=rsa; p=…" */
+    private static function tags(string $record): array
+    {
+        $tags = [];
+        foreach (explode(';', $record) as $part) {
+            [$name, $value] = explode('=', $part, 2) + [1 => ''];
+            if (trim($name) !== '') {
+                $tags[strtolower(trim($name))] ??= trim($value);
+            }
+        }
+
+        return $tags;
+    }
+}

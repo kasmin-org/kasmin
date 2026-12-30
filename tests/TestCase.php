@@ -9,6 +9,7 @@ use App\Support\Accounting\Backfill;
 use App\Support\Accounting\FourEyes;
 use App\Support\Api\ApiContext;
 use App\Support\Auth\Logins;
+use App\Support\Dns\DnsResolver;
 use App\Support\Install\StagedInstallation;
 use App\Support\Places\PlaceUpdate;
 use App\Support\Settings;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event as EventFacade;
 use Illuminate\Support\Once;
 use Illuminate\Testing\ParallelTesting;
+use Tests\Support\FakeDns;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -135,6 +137,8 @@ abstract class TestCase extends BaseTestCase
         // 0.47.1: the installer changes the file .env itself (EnvFile, InstallToken) – never that of the checkout the tests
         // run in. A test that needs one writes it into a folder of its own.
         $this->app->useEnvironmentPath(sys_get_temp_dir().'/kasmin-tests-without-env');
+        // No test asks the real DNS: without records of its own nothing exists, so no mail server is found or called either.
+        $this->app->instance(DnsResolver::class, new FakeDns);
     }
 
     /**

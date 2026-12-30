@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AnswerBeforeWork;
 use App\Http\Middleware\EnsureSchemaIsCompatible;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
@@ -44,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(EnsureSchemaIsCompatible::class);
         $middleware->append(SetLocale::class); // web, API and hooks: the language of the installation
         $middleware->append(SecurityHeaders::class);
+        $middleware->append(AnswerBeforeWork::class);
         // Spaces at the beginning and end of every field are removed – except in secrets (TrimInput).
         $middleware->trimStrings(except: TrimInput::HTTP_EXCEPT);
         // Public forms work in frames of other websites, where browsers send no cookies. They change nothing before the

@@ -17,10 +17,10 @@ use App\Support\Auth\ProofOfWork;
 use App\Support\Events\PublicForms;
 use App\Support\Input\EmailAddress;
 use App\Support\Input\EmailWithDomain;
-use App\Support\Language;
 use App\Support\Mail\MailLinks;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
+use App\Support\Mail\PersonalMails;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -94,6 +94,8 @@ class SignUps
     public function request(array $data): ?int
     {
         $email = EmailAddress::normalise($data['email']);
+        PersonalMails::refuseUndeliverable($email);
+        PersonalMails::answerFirst(null); // the same answer also where no mail goes out
         if (! $this->links->mayMail($email)) {
             return null; // Same answer as always; the address gets no further mail for a while.
         }
@@ -104,7 +106,7 @@ class SignUps
         if ($known !== null) {
             if ($known->mayLogIn()) {
                 ['token' => $token, 'code' => $code] = $this->links->issue($known, sentTo: $email, browser: $browser);
-                Mail::to($email)->locale(Language::current())->send(new LoginLinkMail($data['first_name'], MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+                PersonalMails::afterAnswer(new LoginLinkMail($data['first_name'], MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES), $email, now()->addMinutes(LoginLinks::LINK_MINUTES));
             }
 
             return null;
@@ -113,7 +115,7 @@ class SignUps
         $code = $browser !== null ? LoginLinks::codeOf($token, 'sign_up') : null;
         $binding = $code !== null ? ['code_hash' => hash('sha256', $code), 'browser_hash' => LoginLinks::browserHash($browser)] : [];
         $signUp = SignUp::query()->create(['token_hash' => hash('sha256', $token), 'data' => ['email' => $email] + $data + $binding, 'expires_at' => now()->addDays(self::DAYS)]);
-        Mail::to($email)->locale(Language::current())->send(new ConfirmSignUpMail(trim($data['first_name'].' '.$data['last_name']), MailLinks::route('register.confirm', $token), self::DAYS, $code !== null ? Base32H::format($code) : null));
+        PersonalMails::afterAnswer(new ConfirmSignUpMail(trim($data['first_name'].' '.$data['last_name']), MailLinks::route('register.confirm', $token), self::DAYS, $code !== null ? Base32H::format($code) : null), $email, now()->addDays(self::DAYS));
 
         return $signUp->id;
     }

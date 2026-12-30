@@ -7,12 +7,14 @@ use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Auth\Reconfirm;
 use App\Support\LocalTime;
+use App\Support\Mail\Direct\DirectDeliveryFailed;
 use App\Support\System\KeyBackup;
 use Filament\Notifications\Notification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * "Save the key" on the backups page (it was on the system page before), for administrators only: after confirming once more with a code
@@ -30,7 +32,14 @@ class KeyBackupController extends Controller
     public function code(Request $request): RedirectResponse
     {
         $person = $this->administrator($request);
-        $this->reconfirm->sendCode($person, self::PURPOSE);
+        try {
+            $this->reconfirm->sendCode($person, self::PURPOSE);
+        } catch (TransportExceptionInterface $e) {
+            report($e);
+            Notification::make()->title(__('auth_link.unconfirmed_failed', ['address' => $person->loginEmail()]))->body($e instanceof DirectDeliveryFailed ? $e->sentence() : null)->danger()->persistent()->send();
+
+            return redirect(KeyBackup::pageUrl());
+        }
         Notification::make()->title(__('system.key_backup.code_sent', ['address' => $person->loginEmail()]))->success()->send();
 
         return redirect(KeyBackup::pageUrl());

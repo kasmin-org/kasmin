@@ -11,8 +11,8 @@ use App\Support\Accounting\FourEyes;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Logins;
 use App\Support\Input\EmailAddress;
-use App\Support\Language;
 use App\Support\Mail\MailLinks;
+use App\Support\Mail\PersonalMails;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -29,15 +29,18 @@ class Addresses
     public function request(Person $person, string $email): void
     {
         $email = EmailAddress::normalise($email);
-        EmailChange::query()->where('person_id', $person->id)->delete();
-        if (Logins::takenByOther($email, $person->id)) {
-            return;
-        }
-        $token = Str::random(48);
-        $current = $person->contactPoints()->where('type', 'email')->first();
-        EmailChange::query()->create(['person_id' => $person->id, 'contact_point_id' => $current?->id, 'token_hash' => hash('sha256', $token), 'email' => $email, 'expires_at' => now()->addHours(self::HOURS)]);
-        Audit::record('address.change_requested', $person);
-        Mail::to($email)->locale(Language::current())->send(new ConfirmAddressMail($person->fullName(), MailLinks::route('address.confirm', $token), $current?->value, $email));
+        PersonalMails::refuseUndeliverable($email);
+        PersonalMails::answerFirst(function () use ($person, $email): void {
+            EmailChange::query()->where('person_id', $person->id)->delete();
+            if (Logins::takenByOther($email, $person->id)) {
+                return;
+            }
+            $token = Str::random(48);
+            $current = $person->contactPoints()->where('type', 'email')->first();
+            EmailChange::query()->create(['person_id' => $person->id, 'contact_point_id' => $current?->id, 'token_hash' => hash('sha256', $token), 'email' => $email, 'expires_at' => now()->addHours(self::HOURS)]);
+            Audit::record('address.change_requested', $person);
+            PersonalMails::afterAnswer(new ConfirmAddressMail($person->fullName(), MailLinks::route('address.confirm', $token), $current?->value, $email), $email, now()->addHours(self::HOURS));
+        });
     }
 
     public function find(string $token): ?EmailChange
@@ -74,7 +77,8 @@ class Addresses
         });
         FourEyes::checkAfterCommit();
         if (is_string($old) && $old !== $change->email) {
-            Mail::to($old)->locale(Language::current())->send(new AddressChangedMail($person->fullName()));
+            // The change is done: whatever happens to this mail must not make it look as if it were not.
+            PersonalMails::afterAnswer(new AddressChangedMail($person->fullName()), $old, now()->addHours(self::HOURS));
         }
     }
 

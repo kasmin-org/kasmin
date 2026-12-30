@@ -8,15 +8,14 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\LoginLock;
 use App\Support\Auth\Permissions;
-use App\Support\Language;
 use App\Support\Mail\Direct\DirectDeliveryFailed;
 use App\Support\Mail\MailLinks;
+use App\Support\Mail\PersonalMails;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -42,7 +41,7 @@ final class LoginActions
                 }
                 ['token' => $token, 'code' => $code] = app(LoginLinks::class)->issue($record, sentTo: $email);
                 try {
-                    Mail::to($email)->locale(Language::current())->send(new LoginLinkMail($record->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+                    PersonalMails::now(new LoginLinkMail($record->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES), $email, now()->addMinutes(LoginLinks::LINK_MINUTES));
                 } catch (DirectDeliveryFailed $e) {
                     Notification::make()->title(__('auth_link.unconfirmed_failed', ['address' => $email]))->body($e->sentence())->danger()->send();
 

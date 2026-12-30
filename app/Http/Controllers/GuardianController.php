@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Person;
 use App\Support\Auth\PortalPerson;
+use App\Support\Mail\Direct\DirectDeliveryFailed;
 use App\Support\People\Guardians;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use RuntimeException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Own logins of children, given by their legal guardian in the portal. Since 0.44 a child has exactly one
@@ -24,6 +26,10 @@ class GuardianController extends Controller
         $email = (string) $request->validate(['email' => ['required', 'email', 'max:254']])['email'];
         try {
             $this->guardians->createLogin($model, $person, $email);
+        } catch (TransportExceptionInterface $e) {
+            report($e);
+
+            return back()->withInput()->withErrors(['email' => $e instanceof DirectDeliveryFailed ? $e->sentenceForVisitors() : __('auth_link.unconfirmed_failed', ['address' => $email])]);
         } catch (RuntimeException $e) {
             return back()->withErrors(['email' => $e->getMessage()]);
         }

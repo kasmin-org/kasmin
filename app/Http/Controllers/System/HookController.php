@@ -9,17 +9,19 @@ use App\Support\Install\Installer;
 use App\Support\Mail\MailLinks;
 use App\Support\Proxy\ProxyMonitor;
 use App\Support\Schema\SchemaGuard;
+use App\Support\Schema\SchemaStatus;
 use App\Support\Schema\Tables;
 use App\Support\Settings;
 use App\Support\System\Cron;
 use App\Support\System\Releases;
 use App\Support\System\Updater;
+use App\Support\System\WebCronBrake;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Throwable;
 
 /**
@@ -32,9 +34,12 @@ use Throwable;
  *                                  with ?reset=1 everything is deleted first
  * - GET|POST /system/cron        – runs the scheduler once (web cron)
  *
- * All endpoints are disabled unless KASMIN_HOOK_TOKEN is set (at least 32 characters) – the web cron also opens with its own
- * KASMIN_CRON_TOKEN, which opens nothing else. The token is sent as "Authorization: Bearer <token>" (or ?token=
- * for cron services that cannot send headers).
+ * The hooks are disabled unless KASMIN_HOOK_TOKEN is set (at least 32 characters). The token is sent as
+ * "Authorization: Bearer <token>" (or ?token= for services that cannot send headers).
+ *
+ * The web cron needs no token, like wp-cron.php: it only starts what is due, its answer says nothing about the
+ * installation, and WebCronBrake lets a run start at most once a minute. With the hook token the answer names the details
+ * of the run. A token that does not fit is ignored, so an older cron job with "?token=…" goes on working.
  */
 class HookController extends Controller
 {
@@ -141,14 +146,23 @@ class HookController extends Controller
 
     public function cron(Request $request): JsonResponse
     {
-        // The token of the web cron (KASMIN_CRON_TOKEN) opens only this address; KASMIN_HOOK_TOKEN opens it as well.
-        $this->authorizeHook($request, is_string($cronToken = config('kasmin.cron_token')) ? $cronToken : '');
-        if (! Schema::hasTable('migrations')) {
+        // Also while the web installer still creates the database: nothing runs on half of it.
+        if (app(SchemaGuard::class)->status() === SchemaStatus::NotInstalled) {
             return response()->json(['ok' => false, 'message' => 'Not installed.'], 503);
         }
         // A cron service that stops waiting for the answer must not stop the tasks half way (0.45): they finish, and their
         // locks are released.
         ignore_user_abort(true);
+        try {
+            $brake = WebCronBrake::claim();
+        } catch (Throwable $e) {
+            report($e); // without the brake nothing runs
+
+            return response()->json(['ok' => false], 503);
+        }
+        if ($brake === null) {
+            return response()->json(['ok' => true, 'message' => 'Nothing to do now: Kasmin ran a moment ago or is still working.']);
+        }
         // 0.48: Kasmin's runner directly (no "schedule:run", which needs proc_open() for every command): the tasks within the
         // shared budget, as own PHP commands or – without proc_open() – in this request.
         $cron = app(Cron::class);
@@ -156,10 +170,21 @@ class HookController extends Controller
         // command line – on the address of the installation, not on the host and scheme the cron service called (an "http://"
         // address or the name of the server would put login links into mails that way).
         MailLinks::useInstallationAddress();
+        // Anybody may call, with any Host header: without a usable address of the installation, links are built as on the command
+        // line, never on the host of the call.
+        if (! in_array(parse_url((string) config('app.url'), PHP_URL_SCHEME), ['http', 'https'], true)) {
+            URL::useOrigin('http://localhost');
+        }
         // Cloudflare ends a request without an answer after 100 seconds – a call through it gets at most 90 seconds (10 %
         // below, as a measured stop of a hoster). The measurement after the answer is not affected.
-        $result = $cron->run(probeNow: false, maxSeconds: ProxyMonitor::throughCloudflare($request) ? ProxyMonitor::CLOUDFLARE_BUDGET : null);
-        $response = response()->json(['ok' => true] + $result);
+        try {
+            $result = $cron->run(probeNow: false, maxSeconds: ProxyMonitor::throughCloudflare($request) ? ProxyMonitor::CLOUDFLARE_BUDGET : null, brake: $brake);
+        } catch (Throwable $e) {
+            $brake->release();
+            throw $e;
+        }
+        // The names of the tasks and the budget only for whoever holds the hook token (pipelines, support).
+        $response = response()->json(['ok' => true] + ($this->holdsHookToken($request) ? $result : []));
         if ($result['probe']) {
             // The daily measurement only waits: after the answer (PHP-FPM sends it and goes on), so that the cron service gets
             // its "ok" at once and does not report a timeout; the hoster's limit still counts for the process.
@@ -188,15 +213,17 @@ class HookController extends Controller
         return response()->view('system.updated', ['version' => config('kasmin.version'), 'report' => $updater->report]);
     }
 
-    /** @param  string  $also  a further token that opens this hook (the web cron: KASMIN_CRON_TOKEN) */
-    private function authorizeHook(Request $request, string $also = ''): void
+    private function holdsHookToken(Request $request): bool
     {
-        $given = (string) ($request->bearerToken() ?? $request->query('token', ''));
-        $valid = false;
-        foreach ([(string) config('kasmin.hook_token'), $also] as $expected) {
-            $valid = $valid || (strlen($expected) >= 32 && hash_equals($expected, $given));
-        }
-        abort_unless($valid, 404);
+        $given = $request->bearerToken() ?? $request->query('token');
+        $expected = (string) config('kasmin.hook_token');
+
+        return strlen($expected) >= 32 && is_string($given) && hash_equals($expected, $given);
+    }
+
+    private function authorizeHook(Request $request): void
+    {
+        abort_unless($this->holdsHookToken($request), 404);
         // The schema check would block the upgrade itself.
         app(SchemaGuard::class)->status(fresh: true);
     }

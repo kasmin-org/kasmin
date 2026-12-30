@@ -8,6 +8,7 @@ use App\Support\Import\PeopleImporter;
 use App\Support\System\Cron;
 use App\Support\System\CronBudget;
 use App\Support\System\TimeBudget;
+use App\Support\System\WebCronBrake;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -58,6 +59,7 @@ class WebCronBudgetTest extends WebhosterTestCase
         $this->assertGreaterThan($done, $after, 'the import went on in the same call');
         $this->assertFalse($answer->json('probe'), 'not quiet: no measurement');
 
+        DB::table('system_meta')->where('key', WebCronBrake::KEY)->delete(); // as if a minute had passed (the budget runs on the real clock)
         $this->measure('Web cron without proc_open(): the next call goes on', fn () => $this->getJson('/system/cron?token='.str_repeat('h', 40))->assertOk(), seconds: 27);
         $next = (int) (ImportBatch::query()->findOrFail($batch->id)->stats['done'] ?? 0);
         // On a fast runner the first call may already finish the whole import; then the second call has nothing left.

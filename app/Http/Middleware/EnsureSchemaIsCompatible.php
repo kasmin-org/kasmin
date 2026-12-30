@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureSchemaIsCompatible
 {
-    /** Hooks with their own token (upgrade, cron, second step of the update) and the health check. */
+    /** Hooks (upgrade, second step of the update), the web cron and the health check. */
     public const ALWAYS = ['system/hooks/*', 'system/cron', 'system/update/finish', 'up'];
 
     /** Pages that work while an upgrade is pending. */

@@ -53,21 +53,25 @@ Did you already unpack the ZIP package of Kasmin yourself? Then open `https://ka
 
 Enter the *Name of the organisation*, the *Country of the organisation*, the *Currency* and the *Language*. The *Public URL of this installation* is filled in: check it. Every link in a mail leads there. Click **Continue**.
 
-### 5. Enter the mail server
+### 5. Create the first person with administration rights
 
-Kasmin sends the login link by mail, so enter the outgoing mail server (SMTP) of the mailbox:
+Enter your first name, your last name and your e-mail address. You log in with this address later. Click **Continue**.
+
+### 6. Set up sending e-mails
+
+Kasmin has no passwords: everybody logs in with a link or a code from a mail. So sending has to work before you go on. Kasmin sends you a code, which checks the sending and your address at once.
+
+Leave **Through a mail server** chosen and enter the outgoing mail server (SMTP) of the mailbox:
 
 1. *Server (host)*: Kasmin proposes the mail server of your domain, with its origin under the field. Your hosting company names the data, often in the help for mail programs.
 2. *Encryption*: choose **STARTTLS** with port 587 or **SSL/TLS** with port 465. The port adjusts. “No encryption” only if the mail server is on the same server.
 3. Enter *User name* (often the mail address), *Password*, *Sender address* and *Sender name*.
-4. Click **Check**. Kasmin logs in to the server. With an address under *Send a test mail to* it also sends a test mail.
-5. Click **Continue**. Without a check Kasmin asks: *Check now* or *Continue without a check*.
+4. Click **Send code**. If something is wrong, Kasmin says what. Otherwise you get a mail with six digits.
+5. Enter the digits under *Code from the mail* and click **Continue**. The code is valid for 30 minutes.
 
-To enter the mail server later, choose *No mail server now – I set it up later*. Then no login link arrives after you log out. Enter it under *Administration → E-mail sending* beforehand ([Sending e-mail](mail-server.md)).
+**No mail arrives?** Look in the spam folder and wait a few minutes: some mail servers take mails of new senders only at the second try. After a minute, **Send again** works. If your address is misspelt, click **Change address**. What you have entered stays.
 
-### 6. Create the first person with administration rights
-
-Enter your first name, your last name and your e-mail address. You log in with this address later. Click **Continue**.
+**Directly from this server** is only for experts with a server of their own. Kasmin then first checks port 25, the server name, SPF and DKIM and says what is missing ([Sending directly](mail-server.md#sending-directly)). A new record in the DNS sometimes takes hours. You can close the page and go on up to a day later in the same browser: open `https://kasmin.example.org/install`. If the page then asks for the one-time token, it is in the file `.env` ([the one-time token](technical/installer.md#the-one-time-token-of-install)). The DKIM key stays the same in any case.
 
 ### 7. Choose the content and install
 
@@ -81,14 +85,14 @@ The last page shows the ready commands of your installation with a copy button. 
 
 ### Afterwards: open Kasmin
 
-Click **Open Kasmin**. You are logged in at once. The button works once and for an hour. Then open the mail to your address: the link in it confirms your address for future logins. Go on with [Your club in an hour](../getting-started/first-setup.md). Also save the [key of the installation](backup.md#saving-the-key).
+Click **Open Kasmin**. You are logged in at once. The button works once and for an hour. Go on with [Your club in an hour](../getting-started/first-setup.md). Also save the [key of the installation](backup.md#saving-the-key).
 
 ## Typical mistakes
 
 - **The access code is asked for, but the file shows nothing.** That is right: download it by FTP instead of opening it in the browser.
 - **“The folder is not empty”.** Kasmin unpacks only into an empty folder. Create a new one.
 - **Nothing happens after “Install”.** Keep the page open or reload it.
-- **No login link in the mail.** Check the mail server and the [cron job](cron.md).
+- **The code does not arrive.** Look in the spam folder, wait a few minutes and check the address of step 5. More: [Typical mistakes with sending e-mail](mail-server.md#typical-mistakes).
 
 More under [Problems and solutions](troubleshooting.md).
 

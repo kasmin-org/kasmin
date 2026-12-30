@@ -9,30 +9,26 @@ use App\Support\Install\InstallationRequest;
 use App\Support\Install\Installer;
 use App\Support\Install\MailSuggestions;
 use App\Support\Install\NetworkLookup;
+use App\Support\Install\StagedInstallation;
 use App\Support\Mail\MailEncryption;
-use App\Support\Mail\SmtpCheck;
-use App\Support\Mail\SmtpCheckFailed;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Settings;
 use App\Support\System\CronCommands;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Schema;
 use Mockery;
 use Tests\TestCase;
 
 /**
- * The web installer in steps (4 organisation, 5 mail server, 6 administrator, 7 content), the proposals for the mail server,
+ * The web installer in steps (4 organisation, 5 administrator, 6 sending e-mails, 7 content), the proposals for the mail server,
  * the one installation service of all three ways and the commands of the cron job.
  */
 class InstallWizardTest extends TestCase
 {
     use OpensWizardSteps;
-
-    /** @var list<array{what: string, smtp: array<string, mixed>, to: ?string}> */
-    private static array $checks = [];
-
-    private static ?SmtpCheckFailed $failure = null;
 
     protected function setUp(): void
     {
@@ -40,20 +36,6 @@ class InstallWizardTest extends TestCase
         $this->withoutVite();
         $this->withoutMiddleware(ThrottleRequests::class);
         Schema::dropAllTables();
-        self::$checks = [];
-        self::$failure = null;
-        $this->app->instance(SmtpCheck::class, new class extends SmtpCheck
-        {
-            public function check(array $smtp, string $to, string $subject, string $text): void
-            {
-                InstallWizardTest::record('mail', $smtp, $to);
-            }
-
-            public function login(array $smtp): void
-            {
-                InstallWizardTest::record('login', $smtp, null);
-            }
-        });
     }
 
     protected function tearDown(): void
@@ -61,15 +43,6 @@ class InstallWizardTest extends TestCase
         Schema::dropAllTables();
         RefreshDatabaseState::$migrated = false;
         parent::tearDown();
-    }
-
-    /** @param  array<string, mixed>  $smtp */
-    public static function record(string $what, array $smtp, ?string $to): void
-    {
-        if (self::$failure !== null) {
-            throw self::$failure;
-        }
-        self::$checks[] = ['what' => $what, 'smtp' => $smtp, 'to' => $to];
     }
 
     public function test_a_step_opens_only_after_the_steps_before_it_and_back_needs_no_valid_fields(): void
@@ -86,57 +59,73 @@ class InstallWizardTest extends TestCase
         $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 4, 'action' => 'next', 'locale' => 'en', 'organisation' => 'Example Club', 'public_url' => 'https://club.example.org'])
             ->assertRedirect('/install?step=5');
         // Back without valid fields; the steps 1–3 of the set-up script are done and no links.
-        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 5, 'action' => 'back', 'smtp_host' => 'https://wrong'])->assertRedirect('/install?step=4');
+        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 5, 'action' => 'back', 'admin_email' => 'half-typed'])->assertRedirect('/install?step=4');
         $page = $this->get('/install?step=5&lang=en')->assertOk()->assertSeeHtml('href="'.url('/install').'?step=4"');
         $this->assertMatchesRegularExpression('/<li class="done" data-step="3"><span>/', (string) $page->getContent());
+        $page->assertSeeHtml('value="half-typed"'); // what was typed before going back
         $this->get('/install?step=4&lang=en')->assertSeeHtml('value="Example Club"')->assertSee('Server checked: PHP');
     }
 
-    public function test_going_on_without_a_mail_server_is_a_warning_and_the_name_has_two_fields(): void
+    public function test_the_language_of_the_page_changes_without_losing_anything_and_stays(): void
     {
-        $this->assertMatchesRegularExpression('/<p class="ki-warning text-sm" data-mail-later/', (string) $this->wizardStep(5)->getContent());
-        $this->wizardStep(6)->assertSeeHtml('name="admin_first_name" required')->assertSeeHtml('name="admin_last_name" required')->assertDontSeeHtml('name="admin_name"');
+        $this->get('/install?token='.self::INSTALL_TOKEN)->assertSeeHtml('value="lang-en" formnovalidate lang="en"')->assertSeeHtml('<option value="DE" selected>');
+        $step = ['step' => 4, 'organisation' => 'Example Club', 'country' => 'DE', 'locale' => 'de', 'public_url' => 'half'];
+        $this->post('/install', ['action' => 'lang-en'] + $step)->assertRedirect('/install?step=4');
+        // What was typed is there; what only followed the language of the page follows it again.
+        $this->get('/install?step=4')->assertSee('4 · Organisation')->assertSeeHtml('value="Example Club"')->assertSeeHtml('value="half"')->assertSeeHtml('<option value="US" selected>')
+            ->assertSeeHtml('<option value="en" selected>');
+        $this->post('/install', ['action' => 'next', 'country' => 'AT', 'public_url' => 'https://club.example.org'] + $step)->assertRedirect('/install?step=5');
+        $this->get('/install?step=5')->assertSee('5 · Erste Person mit Administrationsrechten'); // the language chosen for the installation
+
+        $this->post('/install', ['step' => 5, 'action' => 'lang-en', 'admin_first_name' => 'Alex', 'admin_email' => 'alex@'])->assertRedirect('/install?step=5');
+        $this->get('/install?step=5')->assertSee('5 · First person with administration rights')->assertSeeHtml('value="Alex"')->assertSeeHtml('value="alex@"');
+        $this->post('/install', ['step' => 5, 'admin_first_name' => 'Alex', 'admin_last_name' => '', 'admin_email' => 'alex@'])->assertSessionHasErrors(['admin_last_name', 'admin_email']);
+        $this->post('/install', ['step' => 5, 'admin_first_name' => 'Alex', 'admin_last_name' => '', 'admin_email' => 'alex@']);
+        $this->get('/install?step=5')->assertSee('Please check the marked fields.')->assertSee('The E-mail address field must be a valid email address.')->assertSeeHtml('aria-invalid="true"  aria-describedby="admin_email-error');
+        $this->post('/install', ['step' => 5, 'admin_first_name' => 'Alex', 'admin_last_name' => 'Example', 'admin_email' => 'alex@example.org'])->assertRedirect('/install?step=6');
+        $this->get('/install')->assertSee('6 · Sending e-mails'); // stays English, the installation is German
+        $this->get('/install?step=4')->assertSeeHtml('<option value="de" selected>');
+    }
+
+    public function test_a_form_that_outlived_its_session_opens_the_installer_again(): void
+    {
+        $this->app->instance(PreventRequestForgery::class, new class
+        {
+            public function handle(): never
+            {
+                throw new TokenMismatchException;
+            }
+        });
+        $this->postJson('/install', ['step' => 5])->assertStatus(419);
+        $this->post('/install', ['step' => 5])->assertRedirect('/install');
+        $this->app->offsetUnset(PreventRequestForgery::class);
+
+        // Browsers that say where a request comes from need no form token: then the one-time token in the form opens a new session, with what was typed.
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $form = ['token' => self::INSTALL_TOKEN, 'step' => 6, 'action' => 'send'] + self::smtpFields();
+        $this->postJson('/install', $form)->assertExactJson(['redirect' => url('/install?step=4')]);
+        $this->get('/install?step=4&lang=en')->assertOk()->assertSee('The page was open too long.');
+        $this->get('/install?step=4')->assertDontSee('The page was open too long.');
+        $this->wizardStep(6)->assertSeeHtml('value="smtp.example.org"')->assertSee('Entered already.');
     }
 
     public function test_the_whole_wizard_installs_with_one_question_each(): void
     {
-        $this->wizardStep(5);
-        // Step 5: "Check" logs in (or sends a test mail to an address) and stays on the step; the password is kept
-        // encrypted until step 7.
-        $smtp = ['token' => self::INSTALL_TOKEN, 'step' => 5, 'action' => 'check', 'mail' => 'smtp', 'smtp_host' => 'w0123.webhost.example', 'smtp_port' => '25',
-            'smtp_encryption' => 'none', 'smtp_username' => 'kasmin@club.example.org', 'smtp_password' => 'pw-Secret#1', 'mail_from_address' => 'kasmin@example.org', 'mail_from_name' => ''];
-        self::$failure = new SmtpCheckFailed('login', '535 Authentication failed');
-        $this->post('/install', $smtp)->assertRedirect('/install?step=5#mail-result')->assertSessionHas('mail_problem');
-        $this->assertStringNotContainsString('pw-Secret#1', (string) json_encode(session()->all()), 'never the password in the session in plain text');
-        self::$failure = null;
-        $this->post('/install', $smtp + ['mail_test_to' => 'Office@Example.org'])->assertRedirect('/install?step=5#mail-result');
-        $this->assertSame(['mail', 'office@example.org', 'none', 25], [self::$checks[0]['what'], self::$checks[0]['to'], self::$checks[0]['smtp']['encryption'], self::$checks[0]['smtp']['port']]);
-        $this->assertStringNotContainsString('pw-Secret#1', (string) json_encode(session()->all()));
-        $checked = $this->get('/install?step=5&lang=en')->assertSee('The test mail to office@example.org was sent.')->assertSeeHtml('data-mail-checked');
-        $this->assertMatchesRegularExpression('/class="ki-btn ki-secondary" data-check-mail/', (string) $checked->getContent(), '"Check" is no longer the green button');
-        // "Continue" with the fields that were checked (the password field stays empty: the checked one is kept).
-        $next = ['action' => 'next', 'smtp_password' => ''] + $smtp;
-        $this->post('/install', $next)->assertRedirect('/install?step=6');
-        $this->assertCount(1, self::$checks, 'continued without a second check');
-        // Back from step 6: the step shows the checked state; a changed field needs a new check (or "Continue without a check").
-        $this->get('/install?step=5&lang=en')->assertSeeHtml('data-mail-checked')->assertSeeHtml('value="w0123.webhost.example"')->assertSee('Leave empty to keep the password');
-        $this->post('/install', ['smtp_port' => '587'] + $next)->assertRedirect('/install?step=5#mail-result')->assertSessionHas('mail_unchecked');
-        $this->get('/install?step=5&lang=en')->assertSeeHtml('data-mail-unchecked')->assertDontSeeHtml('data-mail-checked>');
-        $this->post('/install', $next)->assertRedirect('/install?step=6');
-        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 6, 'action' => 'next', 'admin_first_name' => 'Alex', 'admin_last_name' => 'Example', 'admin_email' => 'Admin@Example.org'])->assertRedirect('/install?step=7');
-        $this->get('/install?step=7&lang=en')->assertOk()->assertSeeHtml('data-accounting')->assertDontSeeHtml('data-accounting-parts');
+        $this->wizardStep(5)->assertSeeHtml('name="admin_first_name" id="admin_first_name"')->assertDontSeeHtml('name="admin_name"');
+        $this->wizardStep(7)->assertOk()->assertSeeHtml('data-accounting')->assertDontSeeHtml('data-accounting-parts');
         // "Install" begins the installation in stages; the page shows the progress.
         $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 7, 'action' => 'next', 'template' => 'camp', 'accounting' => 'no', 'budgets' => '1', 'disclaimer' => '1'])
             ->assertRedirect('/install');
         $this->get('/install?lang=en')->assertOk()->assertSeeHtml('data-install-progress')->assertSee('Please keep this page open');
+        $this->assertStringNotContainsString('secret-Pass#1', (string) file_get_contents(StagedInstallation::file()));
         $done = $this->runInstallation();
         $html = self::str($done->json('html'));
         $this->assertStringContainsString('Kasmin is installed', $html);
-        $this->assertStringContainsString('The test mail to office@example.org was sent.', $html);
         $this->assertStringContainsString('data-install-cron', $html);
+        $this->assertStringNotContainsString('admin@example.org', $html, 'nothing about mails: that is done');
 
         $account = MailAccount::main();
-        $this->assertSame(['w0123.webhost.example', 25, 'none', 'pw-Secret#1'], [$account?->smtp_host, $account?->smtp_port, $account?->smtp_encryption, $account?->smtp_password]);
+        $this->assertSame(['smtp.example.org', 587, 'tls', 'secret-Pass#1'], [$account?->smtp_host, $account?->smtp_port, $account?->smtp_encryption, $account?->smtp_password]);
         $this->assertSame('Example Camp via Kasmin', MailAccount::main()?->from_name, 'the proposed sender name');
         $this->assertSame(['0', '0'], [Settings::get('use_accounting'), Settings::get('use_budgets')], '"No": only invoices');
         // The cron job: the command line of this installation and the address of the web cron, which needs no password.
@@ -161,42 +150,24 @@ class InstallWizardTest extends TestCase
         $this->get('/install?step=7&lang=en')->assertSeeHtml('name="disclaimer"');
     }
 
-    public function test_the_mail_server_of_the_set_up_script_or_a_container_is_not_asked_again(): void
-    {
-        foreach (['KASMIN_MAIL_HOST=smtp.example.org', 'KASMIN_MAIL_ENCRYPTION=tls', 'KASMIN_MAIL_FROM_ADDRESS=camp@example.org', 'KASMIN_MAIL_PASSWORD=from-setup'] as $variable) {
-            putenv($variable);
-        }
-        try {
-            $this->wizardStep(5)->assertSeeHtml('data-mail-given')->assertSee('Server smtp.example.org, port 587, encryption: STARTTLS')->assertDontSeeHtml('name="smtp_host"');
-            $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 5, 'mail' => 'given'])->assertRedirect('/install?step=6');
-            $this->assertSame([], self::$checks, 'taken as it is');
-            $this->get('/install?step=5&change_mail=1&lang=en')->assertSeeHtml('value="smtp.example.org"')->assertDontSee('from-setup');
-        } finally {
-            foreach (['KASMIN_MAIL_HOST', 'KASMIN_MAIL_ENCRYPTION', 'KASMIN_MAIL_FROM_ADDRESS', 'KASMIN_MAIL_PASSWORD'] as $name) {
-                putenv($name);
-            }
-        }
-    }
-
     public function test_the_mail_step_proposes_server_sender_and_warns_without_encryption(): void
     {
         // The MX of the domain (club.example.org has none, example.org has one) is the value the field starts with.
         $this->app->instance(NetworkLookup::class, new FakeNetwork(a: ['mx.example.org' => ['203.0.113.25'], 'mail.example.org' => ['203.0.113.26']], mx: ['example.org' => ['mx.example.org']]));
-        $page = $this->wizardStep(5)->assertOk();
+        $page = $this->wizardStep(6)->assertOk();
         // The sender starts empty, with proposals of the domain of this installation.
         $page->assertSeeHtml('data-sender="kasmin@example.org"')->assertSeeHtml('data-sender="no-reply@example.org"')->assertSeeHtml('value="Example Camp via Kasmin"')
             ->assertSeeHtml('data-suggest="mx.example.org"')->assertSee('mail server (MX) of example.org')->assertSeeHtml('value="mx.example.org"')
             ->assertSeeHtml('value="587"');
         $this->assertMatchesRegularExpression('/data-mail-warning data-own="[^"]*" data-check="[^"]*"\s+hidden/', (string) $page->getContent(), 'no warning with encryption');
-        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 5, 'action' => 'next', 'mail' => 'smtp', 'smtp_host' => 'mail.example.org', 'smtp_encryption' => 'none',
-            'mail_from_address' => 'no'])->assertSessionHasErrors('mail_from_address');
-        $again = $this->get('/install?step=5&lang=en');
+        $send = fn (array $fields) => $this->post('/install', ['step' => 6, 'action' => 'send', 'delivery' => 'smtp', 'smtp_host' => 'mail.example.org', 'mail_from_address' => 'no'] + $fields);
+        $send(['smtp_encryption' => 'none']);
+        $again = $this->get('/install?step=6&lang=en');
         $this->assertDoesNotMatchRegularExpression('/data-mail-warning data-own="[^"]*" data-check="[^"]*"\s+hidden/', (string) $again->getContent(), 'the yellow warning for a foreign server');
         $again->assertSee('Encryption strongly recommended');
         // SSL/TLS on port 587 – a hint.
-        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 5, 'action' => 'next', 'mail' => 'smtp', 'smtp_host' => 'mail.example.org', 'smtp_encryption' => 'ssl',
-            'smtp_port' => '587', 'mail_from_address' => 'no']);
-        $this->assertDoesNotMatchRegularExpression('/data-port-mismatch\s+hidden/', (string) $this->get('/install?step=5&lang=en')->getContent());
+        $send(['smtp_encryption' => 'ssl', 'smtp_port' => '587']);
+        $this->assertDoesNotMatchRegularExpression('/data-port-mismatch\s+hidden/', (string) $this->get('/install?step=6&lang=en')->getContent());
     }
 
     public function test_the_proposals_for_the_mail_server_and_this_server(): void
@@ -263,7 +234,7 @@ class InstallWizardTest extends TestCase
     public function test_a_typed_mail_server_is_asked_whether_it_is_this_server(): void
     {
         $this->app->instance(NetworkLookup::class, new FakeNetwork(a: ['w0123.webhost.example' => ['198.51.100.20'], 'other.example' => ['203.0.113.9']]));
-        $this->wizardStep(5);
+        $this->wizardStep(6);
         $this->withServerVariables(['SERVER_ADDR' => '198.51.100.20']);
         $this->getJson('/install/mail-host?host=w0123.webhost.example')->assertOk()->assertExactJson(['local' => true]);
         $this->getJson('/install/mail-host?host=other.example')->assertExactJson(['local' => false]);

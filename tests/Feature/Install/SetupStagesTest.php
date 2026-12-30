@@ -56,7 +56,7 @@ class SetupStagesTest extends TestCase
         $this->assertStringNotContainsString('href="?step=3"', $bar, 'a locked step cannot be clicked');
         $this->assertStringContainsString('aria-current="step" data-step="2"', $bar);
         $this->assertSame(7, substr_count($bar, '<li '), 'one bar over the set-up script and the web installer');
-        $this->assertStringContainsString('Mail server', $bar);
+        $this->assertStringContainsString('E-mails', $bar);
         $this->assertStringNotContainsString('<a ', \ks_step_bar(3, [1, 2], 'en', true), 'no link while the download runs');
     }
 
@@ -79,13 +79,13 @@ class SetupStagesTest extends TestCase
         // The script of a release has requirements and texts built in: it needs no other file.
         $built = $this->dir.'/kasmin-setup.php';
         (new Process([PHP_BINARY, base_path('installer/build-setup.php'), $built]))->mustRun();
-        file_put_contents($this->dir.'/run.php', '<?php define("KASMIN_SETUP_FUNCTIONS_ONLY", true); require __DIR__."/kasmin-setup.php"; echo json_encode([ks_requirements_spec()["php"], ks_t("steps.5", "de"), ks_t("step2.check", "en"), ks_t("code.explain", "de", ["file" => "X.php"])]);');
+        file_put_contents($this->dir.'/run.php', '<?php define("KASMIN_SETUP_FUNCTIONS_ONLY", true); require __DIR__."/kasmin-setup.php"; echo json_encode([ks_requirements_spec()["php"], ks_t("steps.6", "de"), ks_t("step2.check", "en"), ks_t("code.explain", "de", ["file" => "X.php"])]);');
         $run = new Process([PHP_BINARY, $this->dir.'/run.php']);
         $run->mustRun();
         /** @var array{0: string, 1: string, 2: string, 3: string} $built */
         $built = json_decode($run->getOutput(), true);
         [$php, $mail, $check, $code] = $built;
-        $this->assertSame([$json['php'], 'Mailserver', 'Check and continue'], [$php, $mail, $check]);
+        $this->assertSame([$json['php'], 'E-Mail-Versand', 'Check and continue'], [$php, $mail, $check]);
         $this->assertStringContainsString('Zugangscode. Er steht in der Datei X.php', $code);
         $this->assertStringContainsString("\n\nSo kommen Sie an den Code", $code, 'line breaks survive the build');
     }

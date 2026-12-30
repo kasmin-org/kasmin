@@ -89,7 +89,7 @@ Was genau gebraucht wird: [Voraussetzungen](technical/requirements.md).
 
 ## Der Test des Mailservers schlägt fehl
 
-Fehlermeldung und Abhilfe stehen unter [E-Mail-Versand → Typische Fehler](mail-server.md#typische-fehler). Sind Sie sicher, dass die Angaben stimmen, können Sie bei der Installation *Ohne Prüfung weiter* wählen. Prüfen Sie den Mailserver aber später mit **Testmail**.
+Fehlermeldung und Abhilfe stehen unter [E-Mail-Versand → Typische Fehler](mail-server.md#typische-fehler). Bei der Installation geht es erst weiter, wenn der Code angekommen ist. Hilft nichts, nehmen Sie vorerst ein Postfach bei einem anderen Anbieter; später ändern Sie es unter *Administration → E-Mail-Versand*.
 
 ## Der Anmeldelink kommt nicht an
 
@@ -98,7 +98,7 @@ Kasmin kennt keine Passwörter: Wer sich anmeldet, bekommt einen Link per Mail. 
 1. Prüfen Sie den Spam-Ordner und die Adresse, mit der Sie sich anmelden.
 2. Prüfen Sie den Mailversand: [E-Mail-Versand → Typische Fehler](mail-server.md#typische-fehler). Meist sind Server, Port, Benutzer oder Passwort falsch, oder der [Cronjob](cron.md) läuft nicht.
 3. Haben Sie eine Kommandozeile (SSH), gibt `php artisan kasmin:login-link admin@example.org` einen Link aus, der 30 Minuten gilt. Mit dem melden Sie sich an und korrigieren den Mailversand.
-4. Ohne Kommandozeile hilft die Datenbank: [Der Mailserver bei der Installation](technical/installer.md#mailserver).
+4. Ohne Kommandozeile hilft die Datenbank: [Der E-Mail-Versand bei der Installation](technical/installer.md#e-mail-versand).
 
 ## Mails kommen nicht an
 

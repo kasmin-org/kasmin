@@ -10,9 +10,8 @@ use Symfony\Component\Mime\Email;
 use Throwable;
 
 /**
- * Checks the SMTP data of the mail account before it is used: logs in to the mail server, then sends
- * a test mail. The installers use it, so that the first administrator gets the mail with the login link on web hosting, and
- * Communication → Mail accounts for its test mail.
+ * Checks the SMTP data of the mail account before it is used: logs in to the mail server, then sends a mail. The web installer sends
+ * the code that proves the address of the first administrator this way, kasmin:install and the page E-mail sending a test mail.
  *
  * Like Sender: "ssl" is TLS from the first byte (usually port 465), "tls" is STARTTLS (usually port 25 or 587) without a
  * fallback to an unencrypted connection, "none" no encryption – for a mail server of the hoster on this machine or in its
@@ -33,23 +32,22 @@ class SmtpCheck
      */
     public function check(array $smtp, string $to, string $subject, string $text): void
     {
-        $this->connected($smtp, $to, function (EsmtpTransport $transport) use ($smtp, $to, $subject, $text): void {
-            $from = new Address($smtp['from_address'], (string) ($smtp['from_name'] ?? ''));
-            $mail = (new Email)->from($from)->to($to)->subject($subject)->text($text);
-            $transport->send($mail, new Envelope($from, [new Address($to)]));
-        });
+        $this->send($smtp, $to, (new Email)->subject($subject)->text($text));
     }
 
     /**
-     * Only connects and logs in (the mail step without a test address).
+     * The same with a mail of its own: the sender and the recipient are filled in here.
      *
      * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}  $smtp
      *
      * @throws SmtpCheckFailed
      */
-    public function login(array $smtp): void
+    public function send(array $smtp, string $to, Email $mail): void
     {
-        $this->connected($smtp, null, fn () => null);
+        $this->connected($smtp, $to, function (EsmtpTransport $transport) use ($smtp, $to, $mail): void {
+            $from = new Address($smtp['from_address'], (string) ($smtp['from_name'] ?? ''));
+            $transport->send($mail->from($from)->to($to), new Envelope($from, [new Address($to)]));
+        });
     }
 
     /**
@@ -60,7 +58,7 @@ class SmtpCheck
      *
      * @throws SmtpCheckFailed
      */
-    private function connected(array $smtp, ?string $to, Closure $work): void
+    private function connected(array $smtp, string $to, Closure $work): void
     {
         $transport = $this->transport($smtp);
         $step = 'login';

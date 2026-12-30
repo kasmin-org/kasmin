@@ -1,5 +1,5 @@
 {{-- The checks for direct delivery as a list. "only": some of them (the DKIM record has a place of its own next to its fields). When port 25 is closed,
-     nothing else matters, and the slot (the way out) stands next to it. --}}
+     nothing else matters, and the slot (the way out) stands below it. --}}
 @props(['report', 'only' => null, 'mode' => 'livewire'])
 @php $rows = array_filter($report->results(), fn ($result) => $report->portOpen() ? $only === null || in_array($result->check, $only, true) : $result->check === 'port'); @endphp
 @if ($rows !== [])

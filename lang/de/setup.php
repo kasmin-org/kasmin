@@ -5,7 +5,7 @@
 return [
     'steps' => [
         'label' => 'Schritte der Installation',
-        '1' => 'Voraussetzungen', '2' => 'Datenbank', '3' => 'Version', '4' => 'Organisation', '5' => 'Mailserver', '6' => "Admini\u{AD}strator:in", '7' => 'Inhalte',
+        '1' => 'Voraussetzungen', '2' => 'Datenbank', '3' => 'Version', '4' => 'Organisation', '5' => "Admini\u{AD}strator:in", '6' => 'E-Mail-Versand', '7' => 'Inhalte',
         'later' => 'Folgt im Installationsassistenten (/install)',
         'locked' => 'Bitte schließen Sie zuerst die Schritte davor ab.',
     ],

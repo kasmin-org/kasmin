@@ -53,21 +53,25 @@ Haben Sie das ZIP-Paket von Kasmin schon selbst entpackt? Öffnen Sie dann `http
 
 Tragen Sie den *Namen der Organisation*, das *Land*, die *Währung* und die *Sprache* ein. Die *Öffentliche Adresse dieser Installation* ist vorausgefüllt: Prüfen Sie sie. Alle Links in Mails führen dorthin. Klicken Sie **Weiter**.
 
-### 5. Den Mailserver eintragen
+### 5. Die erste Person mit Administrationsrechten anlegen
 
-Kasmin schickt den Anmeldelink per Mail. Tragen Sie darum den Postausgangsserver (SMTP) des Postfachs ein:
+Tragen Sie Ihren Vornamen, Ihren Nachnamen und Ihre E-Mail-Adresse ein. Mit dieser Adresse melden Sie sich später an. Klicken Sie **Weiter**.
+
+### 6. Den E-Mail-Versand einrichten
+
+Kasmin hat keine Passwörter: Alle melden sich mit einem Link oder Code aus einer Mail an. Darum muss der Versand funktionieren, bevor es weitergeht. Kasmin schickt Ihnen einen Code und prüft so den Versand und Ihre Adresse zugleich.
+
+Lassen Sie **Über einen Mailserver** gewählt, und tragen Sie den Postausgangsserver (SMTP) des Postfachs ein:
 
 1. *Server (Host)*: Kasmin schlägt den Mailserver Ihrer Domain vor, mit Herkunft unter dem Feld. Die Daten nennt Ihr Hoster, oft in der Hilfe für Mailprogramme.
 2. *Verschlüsselung*: Nehmen Sie **STARTTLS** mit Port 587 oder **SSL/TLS** mit Port 465. Der Port passt sich an. „Keine Verschlüsselung“ nur, wenn der Mailserver auf demselben Server liegt.
 3. Tragen Sie *Benutzername* (oft die Mailadresse), *Passwort*, *Absenderadresse* und *Absendername* ein.
-4. Klicken Sie **Prüfen**. Kasmin meldet sich am Server an. Mit einer Adresse bei *Testmail senden an* schickt es auch eine Testmail.
-5. Klicken Sie **Weiter**. Ohne Prüfung fragt Kasmin nach: *Jetzt prüfen* oder *Ohne Prüfung weiter*.
+4. Klicken Sie **Code senden**. Stimmt etwas nicht, sagt Kasmin, was. Sonst bekommen Sie eine Mail mit sechs Ziffern.
+5. Tragen Sie die Ziffern bei *Code aus der Mail* ein, und klicken Sie **Weiter**. Der Code gilt 30 Minuten.
 
-Möchten Sie den Mailserver später eintragen, wählen Sie *Jetzt keinen Mailserver – ich richte ihn später ein*. Dann kommt nach dem Abmelden kein Anmeldelink an. Tragen Sie ihn vorher unter *Administration → E-Mail-Versand* ein ([E-Mail-Versand](mail-server.md)).
+**Es kommt keine Mail an?** Sehen Sie im Spam-Ordner nach, und warten Sie ein paar Minuten: Manche Mailserver nehmen Mails von neuen Absendern erst beim zweiten Versuch an. Nach einer Minute geht **Neu senden**. Ist Ihre Adresse falsch geschrieben, klicken Sie **Adresse ändern**. Was Sie eingetragen haben, bleibt.
 
-### 6. Die erste Person mit Administrationsrechten anlegen
-
-Tragen Sie Ihren Vornamen, Ihren Nachnamen und Ihre E-Mail-Adresse ein. Mit dieser Adresse melden Sie sich später an. Klicken Sie **Weiter**.
+**Direkt von diesem Server** ist nur für Fachleute mit eigenem Server. Kasmin prüft dann zuerst Port 25, den Servernamen, SPF und DKIM und sagt, was fehlt ([Direkt versenden](mail-server.md#direkt-versenden)). Ein neuer Eintrag im DNS braucht manchmal Stunden. Sie können die Seite schließen und bis zu einem Tag später im selben Browser weitermachen: Öffnen Sie `https://kasmin.example.org/install`. Fragt die Seite dann nach dem Einmal-Token, steht es in der Datei `.env` ([das Einmal-Token](technical/installer.md#das-einmal-token-von-install)). Der DKIM-Schlüssel bleibt in jedem Fall derselbe.
 
 ### 7. Die Inhalte wählen und installieren
 
@@ -81,14 +85,14 @@ Die letzte Seite zeigt die fertigen Befehle Ihrer Installation mit Kopier-Knopf.
 
 ### Danach: Kasmin öffnen
 
-Klicken Sie **Kasmin öffnen**. Sie sind gleich angemeldet. Der Knopf gilt einmal und eine Stunde lang. Öffnen Sie dann die Mail an Ihre Adresse: Mit dem Link darin bestätigen Sie Ihre Adresse für künftige Anmeldungen. Weiter mit [Ihr Verein in einer Stunde](../getting-started/first-setup.md). Sichern Sie auch den [Schlüssel der Installation](backup.md#schlüssel-sichern).
+Klicken Sie **Kasmin öffnen**. Sie sind gleich angemeldet. Der Knopf gilt einmal und eine Stunde lang. Weiter mit [Ihr Verein in einer Stunde](../getting-started/first-setup.md). Sichern Sie auch den [Schlüssel der Installation](backup.md#schlüssel-sichern).
 
 ## Typische Fehler
 
 - **Zugangscode verlangt, aber die Datei zeigt nichts.** Das ist richtig: Laden Sie sie per FTP herunter, statt sie im Browser zu öffnen.
 - **„Der Ordner ist nicht leer“.** Kasmin entpackt nur in einen leeren Ordner. Legen Sie einen neuen an.
 - **Nichts passiert nach „Installieren“.** Lassen Sie die Seite offen oder laden Sie sie neu.
-- **Kein Anmeldelink in der Mail.** Prüfen Sie den Mailserver und den [Cronjob](cron.md).
+- **Der Code kommt nicht an.** Sehen Sie im Spam-Ordner nach, warten Sie ein paar Minuten, und prüfen Sie die Adresse aus Schritt 5. Mehr: [Typische Fehler beim E-Mail-Versand](mail-server.md#typische-fehler).
 
 Mehr unter [Probleme und Lösungen](troubleshooting.md).
 

@@ -3,6 +3,6 @@
 <div {{ $attributes->class('mc-row') }} data-mail-check="{{ $result->check }}" data-status="{{ $result->status }}" data-code="{{ $result->code }}">
     <x-mail-check.icon :status="$result->status" />
     <span class="mc-title">{{ $result->title() }}</span>
-    <div class="mc-body"><x-mail-check.details :result="$result" /></div>
-    <div class="mc-action">{{ $slot }}<x-mail-check.button :check="$result->check" :mode="$mode" :what="$result->title()" /></div>
+    <div class="mc-body"><x-mail-check.details :result="$result" />{{ $slot }}</div>
+    <div class="mc-action"><x-mail-check.button :check="$result->check" :mode="$mode" :what="$result->title()" /></div>
 </div>

@@ -2,21 +2,40 @@
 
 namespace Tests\Feature\Install;
 
+use App\Support\Install\InstallDkimKey;
 use App\Support\Install\NetworkLookup;
 use App\Support\Install\StagedInstallation;
+use App\Support\Mail\SmtpCheck;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\FakeSmtpCheck;
 
 /**
- * The web installer shows one step at a time (4 organisation, 5 mail server, 6 administrator, 7 content); a test opens a
- * later step as if the steps before were done.
+ * The web installer shows one step at a time (4 organisation, 5 administrator, 6 sending e-mails, 7 content); a test opens a
+ * later step as if the steps before were done. The mails go to a mail server of the tests, which knows the code.
  */
 trait OpensWizardSteps
 {
+    protected FakeSmtpCheck $mailServer;
+
+    protected function setUpOpensWizardSteps(): void
+    {
+        $this->app->instance(SmtpCheck::class, $this->mailServer = new FakeSmtpCheck);
+        InstallDkimKey::forget();
+    }
+
+    /** @return array<string, string> a mail server as somebody types it in */
+    protected static function smtpFields(): array
+    {
+        return ['delivery' => 'smtp', 'smtp_host' => 'smtp.example.org', 'smtp_port' => '587', 'smtp_encryption' => 'tls', 'smtp_username' => 'camp@example.org', 'smtp_password' => 'secret-Pass#1',
+            'mail_from_address' => 'camp@example.org', 'mail_from_name' => ''];
+    }
+
     /**
      * Before the installation the session is kept in files (EnsureSchemaIsCompatible), so the steps before are sent as a person
-     * would: organisation, no mail server for now, the administrator.
+     * would: organisation, the administrator, the mail server with the code from the mail.
      *
      * @param  array<string, mixed>  $data
      * @return TestResponse<Response>
@@ -24,20 +43,27 @@ trait OpensWizardSteps
     protected function wizardStep(int $step, string $lang = 'en', array $data = [], ?string $token = null): TestResponse
     {
         $token ??= self::INSTALL_TOKEN;
-        $this->withoutMiddleware(ThrottleRequests::class); // the installer allows 10 requests a minute per address
+        $this->withoutMiddleware(ThrottleRequests::class); // the installer allows some requests a minute per address
+        Cache::store('file')->flush(); // and some codes per address
         if (! app()->bound(NetworkLookup::class)) {
-            app()->instance(NetworkLookup::class, new FakeNetwork); // The proposals of step 5 without the DNS
+            app()->instance(NetworkLookup::class, new FakeNetwork); // The proposals of step 6 without the DNS
         }
         $answers = [
             4 => ['locale' => $lang, 'organisation' => 'Example Camp', 'public_url' => 'https://club.example.org'],
-            5 => ['mail' => 'later'],
-            6 => ['admin_first_name' => 'Alex', 'admin_last_name' => 'Example', 'admin_email' => 'admin@example.org'],
+            5 => ['admin_first_name' => 'Alex', 'admin_last_name' => 'Example', 'admin_email' => 'admin@example.org'],
+            6 => self::smtpFields(),
         ];
         $this->get('/install?lang='.$lang.'&token='.$token);
         foreach ($answers as $done => $fields) {
-            if ($done < $step) {
-                $this->post('/install', ['token' => $token, 'step' => $done, 'action' => 'next', ...$fields, ...$data])->assertRedirect('/install?step='.($done + 1));
+            if ($done >= $step) {
+                break;
             }
+            $fields = ['token' => $token, 'step' => $done, ...$fields, ...$data];
+            if ($done === 6) {
+                $this->post('/install', ['action' => 'send'] + $fields)->assertRedirect('/install?step=6#mail-result');
+                $fields['code'] = $this->mailServer->code();
+            }
+            $this->post('/install', ['action' => 'next'] + $fields)->assertRedirect('/install?step='.($done + 1));
         }
 
         return $this->get('/install?step='.$step.'&lang='.$lang);
@@ -45,21 +71,13 @@ trait OpensWizardSteps
 
     /**
      * The whole installation in the browser: every step is sent with these answers (those left out as usual), then the stages run.
-     * A mail server is checked first ("Check"), unless the action is "next_unchecked". Returns the last answer of the stages, see
-     * assertInstalled() – or the answer of the step that was refused.
+     * Returns the last answer of the stages, see assertInstalled() – or the answer of the step that was refused.
      *
      * @param  array<string, mixed>  $answers
      * @return TestResponse<Response>
      */
     protected function installInSteps(array $answers = [], ?string $token = null): TestResponse
     {
-        if (($answers['mail'] ?? null) === 'smtp' && ! isset($answers['action'])) {
-            $this->wizardStep(5, 'en', $answers, $token);
-            $check = $this->post('/install', ['step' => 5, 'action' => 'check', ...$answers]);
-            if (session()->has('errors') || session()->has('mail_problem')) {
-                return $check;
-            }
-        }
         $this->wizardStep(7, 'en', $answers, $token)->assertOk();
         $response = $this->post('/install', ['step' => 7, 'action' => 'next', ...$answers] + ['template' => 'none', 'accounting' => 'no', 'disclaimer' => '1']);
 

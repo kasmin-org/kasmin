@@ -19,6 +19,13 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Changed
 
+- **Installation: a code instead of a test mail.** The installer first asks for the first person with administration rights and then for sending e-mails. *Send code*
+  checks the mail server and sends six digits to that person; whoever enters them has proved both, the sending and the address. So the mail that confirmed the address
+  after the installation and the yellow bar are gone. The step is required: *No mail server now* and *Continue without a check* no longer exist, because nobody can
+  log in without mails. On the command line `--no-mail` and `--skip-mail-test` stay.
+- **Installation: sending directly.** On a server of your own the installer can send directly as well. It checks port 25, the name of the server, SPF and DKIM and says
+  what to do; the DKIM key stays the same if you go on later. The installer keeps your answers for a day.
+- Installation: going back or changing the language of the page keeps what was typed, also half-finished answers.
 - **The web cron needs no token any more:** its address is `https://<your installation>/system/cron`, like `wp-cron.php` of WordPress. A call only starts what is due,
   through this address at most once a minute, and the answer says nothing about the installation. Cron jobs with an older address (`…?token=…`) keep working, also after
   a new installation. The line `KASMIN_CRON_TOKEN` in `.env` is no longer used; it can stay or be removed.
@@ -891,7 +898,7 @@ zone of the settings, which can now be changed at any time.
   `mail_accounts` and its columns (`smtp_host`, `smtp_port`, `smtp_encryption`, `smtp_username`), the sender in `sender_profiles`,
   what to do with a wrong (encrypted) password, when installing again with the set-up script works (empty folder and empty
   database) and `kasmin:login-link` for a command line
-  ([installation.md](docs/installation/technical/installer.md#mail-server)).
+  ([installation.md](docs/installation/technical/installer.md#sending-e-mails)).
 - **New page *Proxy configurations* (35A).** For every kind of proxy Kasmin knows (Cloudflare, nginx, Apache, Caddy, Traefik,
   HAProxy, another one): what to set in Kasmin (kind, addresses, `KASMIN_TRUSTED_PROXIES`) and a configuration to start from; in
   detail Cloudflare → own nginx → Kasmin – kind *Cloudflare*, `KASMIN_TRUSTED_PROXIES` with the address of nginx, a complete nginx

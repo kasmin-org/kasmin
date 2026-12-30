@@ -55,8 +55,8 @@ class InstallerTest extends TestCase
     {
         $this->get('/install?token='.self::INSTALL_TOKEN);
         $this->post('/install', ['step' => 4, 'organisation' => '', 'locale' => 'xx'])->assertSessionHasErrors(['organisation', 'locale', 'public_url']);
-        $this->wizardStep(6);
-        $this->post('/install', ['step' => 6, 'admin_email' => 'no'])->assertSessionHasErrors(['admin_first_name', 'admin_last_name', 'admin_email']);
+        $this->wizardStep(5);
+        $this->post('/install', ['step' => 5, 'admin_email' => 'no'])->assertSessionHasErrors(['admin_first_name', 'admin_last_name', 'admin_email']);
         $this->wizardStep(7);
         $this->post('/install', ['step' => 7, 'template' => 'all', 'accounting' => 'maybe'])->assertSessionHasErrors(['template', 'accounting', 'disclaimer']);
         $this->assertFalse(Schema::hasTable('migrations'));

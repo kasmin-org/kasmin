@@ -11,7 +11,7 @@ your own.
 ## Before you start
 
 - Kasmin is installed and you are logged in with your e-mail address (at `/admin`). During the installation you named
-  your club and entered the mail server.
+  your club and set up sending e-mails.
 - If you created the **standard content**, there are already membership types (*Ordentliches Mitglied*,
   *Außerordentliches Mitglied*, *Ehrenmitglied*), a custom field *Mitgliedsnummer* and event templates. Change or delete
   what does not fit.

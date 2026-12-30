@@ -25,7 +25,8 @@ gegangen. Eine Stunde später ist die Zeile grün, die Meldung verschwindet für
 - installierte und neueste Version von Kasmin, PHP-Version samt Ende der Sicherheitsupdates, Datenbank;
 - ob der **Cronjob** läuft (Fehler nach 15 Minuten ohne Lauf) und wie lange ein Aufruf arbeiten darf;
 - die **Mail-Warteschlange** (Mails, die länger als 30 Minuten warten), den **Mail-Testmodus** und die **DNS-Einträge** (SPF, DKIM,
-  DMARC) jedes Absenders, mit einem Vorschlag für den Eintrag;
+  DMARC) des Absenders, mit einem Vorschlag für fehlende Einträge; beim [Direktversand](../installation/mail-server.md#direkt-versenden) auch
+  Port 25 und den Servernamen;
 - die **Datensicherung** und ob der **Schlüssel der Installation** schon gesichert wurde;
 - die **öffentliche Adresse**, die **Adresse der Datenschutzerklärung**, den Reverse-Proxy, wie alt die [Verzeichnisse der Postleitzahlen](../people/people.md#postleitzahl-und-ort) sind, ob Dateien wie `.env` von außen abrufbar
   sind, Fehlerdetails (`APP_DEBUG`) und das Protokoll.

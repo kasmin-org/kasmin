@@ -51,7 +51,7 @@ Empfohlen, Kasmin läuft auch ohne:
 
 - `curl`: ohne sie gehen Versionssuche, Sicherung außerhalb des Servers und Webhooks womöglich nicht.
 - `sodium`: ohne sie prüft Kasmin keine Signaturen und installiert keine Updates ([Signatur](signature.md)); der Schlüssel der Installation lässt sich nicht als Datei laden.
-- `proc_open()`: Der Cronjob führt die Aufgaben nacheinander im Aufruf selbst aus. `set_time_limit()`, `dns_get_record()`: ohne sie stoßen lange Vorgänge an die Zeitgrenze, und SPF, DKIM, DMARC lassen sich nicht prüfen.
+- `proc_open()`: Der Cronjob führt die Aufgaben nacheinander im Aufruf selbst aus. `set_time_limit()`, `dns_get_record()`: ohne sie stoßen lange Vorgänge an die Zeitgrenze, und Kasmin kann keinen Mailserver vorschlagen.
 
 *Administration → Systemstatus → PHP-Konfiguration (phpinfo)* zeigt Ihrem Hoster, was installiert ist; nur Administrator:innen sehen es.
 

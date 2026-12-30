@@ -45,6 +45,7 @@ Jeder Aufruf startet, was gerade fällig ist. Die Aufgaben, mit ihren Namen:
 | --- | --- | --- |
 | `kasmin:mail:send` | sendet die Mail-Warteschlange | jeder Aufruf |
 | `kasmin:mail:fetch` | sucht unzustellbare Mails im Postfach | alle 5 Minuten |
+| `kasmin:mail:check` | prüft den [Direktversand](mail-server.md#direkt-versenden): Port 25 und DNS-Einträge; signiert mit DKIM, sobald der Eintrag da ist | täglich ab 4:20, stündlich, solange der DKIM-Eintrag fehlt |
 | `kasmin:notifications:digest` | tägliche Zusammenfassung der Benachrichtigungen | täglich 7:00 |
 | `kasmin:system:check` | Systemprüfung für den Systemstatus | stündlich |
 | `kasmin:backup` | tägliche Sicherung und Kopie außerhalb des Servers | täglich ab 2:30 |

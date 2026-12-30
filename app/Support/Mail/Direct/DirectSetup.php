@@ -14,8 +14,9 @@ final readonly class DirectSetup
      * @param  string  $sender  the address the mails come from
      * @param  DkimKey|null  $dkim  the key, when mails are to be signed
      * @param  string|null  $recipient  whose mail server port 25 is tried with, e.g. the person who sets Kasmin up; it gets no mail
+     * @param  bool  $signs  Kasmin signs already, with this key or – while this one is new – with the one before
      */
-    public function __construct(public string $sender, public ?DkimKey $dkim = null, public ?string $recipient = null)
+    public function __construct(public string $sender, public ?DkimKey $dkim = null, public ?string $recipient = null, public bool $signs = false)
     {
         $this->domain = DnsName::ofAddress($sender);
     }

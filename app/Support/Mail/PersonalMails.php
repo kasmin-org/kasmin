@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
@@ -105,6 +106,9 @@ final class PersonalMails
     /** The mails whose time has come (the cron job, before the queue: somebody waits for them). Returns how many went out. */
     public static function retry(TimeBudget $budget): int
     {
+        if (! self::canWait()) {
+            return 0;
+        }
         DB::table('pending_mails')->where('until', '<=', now())->delete();
         $sent = 0;
         $most = $budget->remaining() / 2; // the other half is for the queue
@@ -133,7 +137,7 @@ final class PersonalMails
         $kept = clone $mail; // sending fills it in
         $tries = $attempts ?? 0;
         $key = hash('sha256', $mail::class.'|'.mb_strtolower($to));
-        if ($attempts === null) {
+        if ($attempts === null && self::canWait()) {
             DB::table('pending_mails')->where('key', $key)->delete(); // the code of an older mail would no longer work
         }
         $work = fn () => Mail::send($mail);
@@ -143,7 +147,7 @@ final class PersonalMails
             return true;
         } catch (TransportExceptionInterface $e) {
             $next = now()->addMinutes(self::NEXT[$tries] ?? 0);
-            if (! $retry || ! self::temporary($e) || ! isset(self::NEXT[$tries]) || $next >= $until) {
+            if (! $retry || ! self::temporary($e) || ! isset(self::NEXT[$tries]) || $next >= $until || ! self::canWait()) {
                 throw $e;
             }
             DB::table('pending_mails')->insertOrIgnore(['key' => $key, 'mail' => Crypt::encryptString(serialize([$kept, $to])), 'attempts' => $tries + 1,
@@ -151,6 +155,15 @@ final class PersonalMails
 
             return false;
         }
+    }
+
+    /**
+     * Whether mails can wait for the cron job. After an update from 0.66 the table is only there once somebody has logged in and started the
+     * upgrade of the database – and the mail for this login must go out before.
+     */
+    private static function canWait(): bool
+    {
+        return Schema::hasTable('pending_mails');
     }
 
     /** @return array{Mailable, string} */

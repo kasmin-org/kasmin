@@ -386,6 +386,7 @@ jobs:
         working-directory: /tmp/kasmin
         run: |
           php -S 127.0.0.1:8090 -t public >/tmp/server.log 2>&1 &
+          php "$GITHUB_WORKSPACE/tests/ci/mail-server.php" 2525 /tmp/mail-subject &
           sleep 2
           curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8090/ | grep -q 302
           # /install needs the one-time token the set-up script wrote to .env and printed (0.46.2).
@@ -397,13 +398,22 @@ jobs:
           # Steps 4 to 7 as a person sends them, each answered with the address of the next one …
           step() {
             next=$1; shift
-            to=$(curl -s -o /dev/null -w '%{redirect_url}' -c /tmp/c -b /tmp/c http://127.0.0.1:8090/install --data-urlencode "_token=$token" -d action=next "$@")
+            to=$(curl -s -o /dev/null -w '%{redirect_url}' -c /tmp/c -b /tmp/c http://127.0.0.1:8090/install --data-urlencode "_token=$token" "$@")
             [ "$to" = "http://127.0.0.1:8090/install$next" ] || { echo "::error::expected /install$next, got $to"; exit 1; }
           }
-          step '?step=5' -d step=4 -d locale=en --data-urlencode "organisation=Example Camp" --data-urlencode "public_url=http://127.0.0.1:8090"
-          step '?step=6' -d step=5 -d mail=later
-          step '?step=7' -d step=6 -d admin_first_name=Alex -d admin_last_name=Example -d admin_email=admin@example.org
-          step '' -d step=7 -d template=camp -d accounting=yes -d disclaimer=1
+          step '?step=5' -d action=next -d step=4 -d locale=en --data-urlencode "organisation=Example Camp" --data-urlencode "public_url=http://127.0.0.1:8090"
+          step '?step=6' -d action=next -d step=5 -d admin_first_name=Alex -d admin_last_name=Example -d admin_email=admin@example.org
+          # The sending of mails is proved with a code: a wrong one leads nowhere, the one from the mail leads on.
+          mail="-d step=6 -d delivery=smtp -d smtp_host=127.0.0.1 -d smtp_port=2525 -d smtp_encryption=none -d mail_from_address=kasmin@example.org"
+          # shellcheck disable=SC2086 # the options of curl, separated by blanks
+          {
+            step '?step=6#mail-result' -d action=send $mail
+            code=$(grep -oE '^[0-9]{3} [0-9]{3}' /tmp/mail-subject | tr -d ' ') # "123 456 is your code …"
+            test -n "$code"
+            step '?step=6#mail-result' -d action=next $mail -d "code=$(printf '%06d' $(( (10#$code + 1) % 1000000 )))"
+            step '?step=7' -d action=next $mail -d "code=$code"
+          }
+          step '' -d action=next -d step=7 -d template=camp -d accounting=yes -d disclaimer=1
           # … then the stages of the installation, which the page asks for one after the other.
           phase=migrate
           for _ in $(seq 1 50); do

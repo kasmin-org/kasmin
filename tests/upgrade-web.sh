@@ -24,7 +24,13 @@ grep -q 'name="email"' /tmp/start.html || fail "no login form"
 
 T=$(curl -s -c "$J" -b "$J" "$B/login" | token)
 curl -s -o /dev/null -c "$J" -b "$J" --data-urlencode "_token=$T" --data-urlencode "email=admin@example.org" "$B/login"
-LINK=$(php -r 'echo quoted_printable_decode((string) file_get_contents("storage/logs/laravel.log"));' | grep -o "$B/login/link/[A-Za-z0-9]*" | tail -1)
+# The mail goes out after the answer: wait for it.
+LINK=
+for i in $(seq 1 20); do
+    LINK=$(php -r 'echo quoted_printable_decode((string) file_get_contents("storage/logs/laravel.log"));' | grep -o "$B/login/link/[A-Za-z0-9]*" | tail -1)
+    [ -z "$LINK" ] || break
+    sleep 1
+done
 [ -n "$LINK" ] || fail "no login link in the mail"
 T=$(curl -s -c "$J" -b "$J" "$LINK" | token)
 curl -s -o /dev/null -c "$J" -b "$J" --data-urlencode "_token=$T" "$LINK"

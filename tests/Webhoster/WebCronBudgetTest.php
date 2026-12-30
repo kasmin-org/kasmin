@@ -7,6 +7,7 @@ use App\Models\OutgoingMail;
 use App\Support\Import\PeopleImporter;
 use App\Support\System\Cron;
 use App\Support\System\CronBudget;
+use App\Support\System\CronCaller;
 use App\Support\System\TimeBudget;
 use App\Support\System\WebCronBrake;
 use Illuminate\Support\Facades\DB;
@@ -46,7 +47,7 @@ class WebCronBudgetTest extends WebhosterTestCase
                 OutgoingMail::query()->create(['to_address' => 'guest'.$i.'@example.org', 'subject' => 'Welcome', 'html' => '<p>Hello</p>', 'text' => 'Hello']);
             }
         });
-        CronBudget::update(['measured' => 23, 'measured_at' => now()->toIso8601String()]); // the hoster stops calls after 23 s
+        CronBudget::update(['measured' => 23, 'measured_at' => now()->toIso8601String()], CronCaller::Web); // the hoster stops calls after 23 s
         $this->travelBack(); // the budget runs on the real clock
         $done = (int) ($batch->stats['done'] ?? 0);
 

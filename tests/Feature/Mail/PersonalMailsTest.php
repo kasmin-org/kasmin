@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Exception\TransportException;
@@ -142,6 +143,21 @@ class PersonalMailsTest extends TestCase
         Mail::assertSent(ConfirmAddressMail::class, 1);
         // A server that cannot finish the answer before (Apache with mod_php) tells the browser that it is complete.
         $this->assertSame([(string) strlen((string) $known->baseResponse->getContent()), 'close'], [$known->headers->get('Content-Length'), $known->headers->get('Connection')]);
+    }
+
+    /** After an update from 0.66 somebody has to log in to start the upgrade of the database: the table comes only with it. */
+    public function test_a_login_mail_goes_out_before_the_upgrade_of_the_database(): void
+    {
+        $this->direct();
+        self::loginAddress(Person::factory()->create(), 'kim@example.org');
+        Schema::drop('pending_mails');
+        $this->post('/login', ['email' => 'kim@example.org'])->assertRedirect('/login/code');
+        $this->assertSame(1, $this->taken->count());
+        $this->later();
+        $this->travel(2)->minutes();
+        $this->post('/login', ['email' => 'kim@example.org'])->assertRedirect('/login/code');
+        $this->cronJob();
+        $this->assertSame(1, $this->taken->count(), 'it cannot wait, and nothing breaks');
     }
 
     public function test_a_login_mail_the_server_wants_later_is_sent_again_while_its_link_is_valid(): void

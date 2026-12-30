@@ -216,9 +216,9 @@ class HookController extends Controller
     private function holdsHookToken(Request $request): bool
     {
         $given = $request->bearerToken() ?? $request->query('token');
-        $expected = (string) config('kasmin.hook_token');
+        $expected = config('kasmin.hook_token');
 
-        return strlen($expected) >= 32 && is_string($given) && hash_equals($expected, $given);
+        return is_string($expected) && strlen($expected) >= 32 && is_string($given) && hash_equals($expected, $given);
     }
 
     private function authorizeHook(Request $request): void

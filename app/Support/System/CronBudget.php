@@ -324,7 +324,9 @@ final class CronBudget
         while (now()->getTimestampMs() / 1000 - $started < $cap) {
             self::$sleep !== null ? (self::$sleep)(1) : sleep(1);
             self::writeProbe($started, $cap);
-            $tick !== null && $tick();
+            if ($tick !== null) {
+                $tick();
+            }
         }
         DB::table('system_meta')->where('key', self::PROBE_KEY)->delete();
         self::store($cap, false, $cap);

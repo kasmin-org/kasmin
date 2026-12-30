@@ -41,6 +41,8 @@ final class WebCronBrake
     /**
      * Lets this call start a run, or null: one started a moment ago or is still working. Throws when the database cannot
      * be read or written – then no run starts.
+     *
+     * @phpstan-impure
      */
     public static function claim(): ?self
     {
@@ -93,12 +95,12 @@ final class WebCronBrake
 
     private static function blocks(string $stored, int $now): bool
     {
-        $state = json_decode($stored, true);
-        if (! is_array($state)) {
+        $state = self::decode($stored);
+        if ($state === null) {
             return false; // damaged: never closed for ever
         }
-        $at = (int) ($state['at'] ?? 0);
-        $left = (int) ($state['until'] ?? 0) - $now;
+        $at = $state['at'];
+        $left = $state['until'] - $now;
 
         return abs($now - $at) < self::INTERVAL * 1000 || ($left > 0 && $left <= self::MAX_LEASE * 1000);
     }
@@ -106,14 +108,26 @@ final class WebCronBrake
     /** With an id of its own for each run, so that a run never changes the row of another one. */
     private static function encode(int $at, int $until, ?string $before = null): string
     {
-        $id = $before !== null ? (json_decode($before, true)['id'] ?? null) : null;
+        $id = $before !== null ? (self::decode($before)['id'] ?? '') : '';
 
-        return (string) json_encode(['at' => $at, 'until' => $until, 'id' => is_string($id) ? $id : Str::random(12)]);
+        return (string) json_encode(['at' => $at, 'until' => $until, 'id' => $id !== '' ? $id : Str::random(12)]);
+    }
+
+    /** @return array{at: int, until: int, id: string}|null */
+    private static function decode(string $stored): ?array
+    {
+        $state = json_decode($stored, true);
+
+        return is_array($state) ? [
+            'at' => is_numeric($state['at'] ?? null) ? (int) $state['at'] : 0,
+            'until' => is_numeric($state['until'] ?? null) ? (int) $state['until'] : 0,
+            'id' => is_string($state['id'] ?? null) ? $state['id'] : '',
+        ] : null;
     }
 
     /** Unix time in milliseconds (the clock of Laravel, so that tests can move it). */
     private static function now(): int
     {
-        return (int) now()->getTimestampMs();
+        return now()->getTimestampMs();
     }
 }

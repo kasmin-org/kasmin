@@ -93,7 +93,7 @@ class WebCronBrakeTest extends TestCase
         }
         $queries = collect(DB::getQueryLog())->pluck('query');
         DB::disableQueryLog();
-        $this->assertSame([], $queries->filter(fn (string $q) => preg_match('/^(insert|update|delete)/i', $q) === 1)->values()->all(), 'a refused call writes nothing');
+        $this->assertSame([], $queries->filter(fn (mixed $q) => is_string($q) && preg_match('/^(insert|update|delete)/i', $q) === 1)->values()->all(), 'a refused call writes nothing');
         $this->assertSame(1, $this->runs);
         $this->assertSame($before, [CronBudget::calls(), CronBudget::state(), DB::table('system_meta')->where('key', '!=', WebCronBrake::KEY)->orderBy('key')->pluck('value', 'key')->all()]);
     }
@@ -104,7 +104,7 @@ class WebCronBrakeTest extends TestCase
         $this->tasks(function () use (&$inside): void {
             $this->runs++;
             $this->travel(80)->seconds(); // a long task that says it lives
-            TimeBudget::$heartbeat !== null && (TimeBudget::$heartbeat)();
+            (TimeBudget::$heartbeat ?? fn () => null)();
             $this->travel(80)->seconds(); // 160 s after the start: past the budget and 90 s more
             $inside[] = WebCronBrake::claim();
         });
@@ -157,19 +157,17 @@ class WebCronBrakeTest extends TestCase
 
         // Stopped by the hoster, nothing released: the lease ends half a minute after the last second.
         $this->travel(1)->days();
-        CronBudget::$sleep = null;
-        $lease = null;
-        $calls = 0;
-        CronBudget::$sleep = function (int $s) use (&$lease, &$calls): void {
+        $leases = [];
+        CronBudget::$sleep = function (int $s) use (&$leases): void {
             $this->travel($s)->seconds();
-            if (++$calls === 40) {
-                $state = json_decode((string) DB::table('system_meta')->where('key', WebCronBrake::KEY)->value('value'), true);
-                $lease = ((int) $state['until'] - (int) now()->getTimestampMs()) / 1000;
-            }
+            $row = DB::table('system_meta')->where('key', WebCronBrake::KEY)->first(['value']);
+            $state = is_string($row?->value) ? json_decode($row->value, true) : null;
+            $until = is_array($state) && is_int($state['until'] ?? null) ? $state['until'] : 0;
+            $leases[] = $until - now()->getTimestampMs();
         };
         $this->getJson('/system/cron')->assertOk();
-        $this->assertNotNull($lease);
-        $this->assertTrue($lease > 0 && $lease <= WebCronBrake::PROBE_LEASE, (string) $lease);
+        $this->assertNotSame([], $leases);
+        $this->assertSame([], array_filter($leases, fn (int $left): bool => $left <= 0 || $left > WebCronBrake::PROBE_LEASE * 1000));
     }
 
     public function test_without_a_usable_database_nothing_runs(): void

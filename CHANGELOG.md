@@ -22,11 +22,14 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **The web cron needs no token any more:** its address is `https://<your installation>/system/cron`, like `wp-cron.php` of WordPress. A call only starts what is due,
   through this address at most once a minute, and the answer says nothing about the installation. Cron jobs with an older address (`…?token=…`) keep working, also after
   a new installation. The line `KASMIN_CRON_TOKEN` in `.env` is no longer used; it can stay or be removed.
+- While a cron job on the command line runs, the web address does nothing.
+- The time budget of the cron job is measured for the command line and the web address separately. After the update Kasmin measures anew; until then a call gets 25 seconds.
 - The mail that confirms the address of the first administrator says so: the button is *Confirm e-mail address*, no longer *Log in now*.
 - System status: for DMARC Kasmin recommends `v=DMARC1; p=none` when there is no record, and never a change of an existing one.
 
 ### Fixed
 
+- A cron job that the server stopped in the middle of a task no longer leaves that task locked for up to a day: the next call notices it and frees the lock.
 - **Sending directly: login links, codes and confirmations did not arrive.** Only the mail queue delivered directly; everything sent at once
   ended in the log. Now all mails take the same way, with the name of the server, short waiting times and the DKIM signature.
 - Sending directly: when the first mail server of a domain does not answer or has no time, the next one gets the mail. Errors are said in plain

@@ -17,6 +17,8 @@ Kasmin shows you two ready commands with a copy button. Take the one your hostin
 
 Every 5 minutes is enough. Every minute works too: login codes then arrive faster. More often brings nothing: through the web address Kasmin runs at most once a minute.
 
+One of the two ways is enough. While a cron job on the command line runs (in Docker always), the web address does nothing; if that cron job stops for good, the address works again after 10 minutes.
+
 ## Example
 
 Kleingartenverein Sonnenwiese has web space at a hosting company. It offers calls of web addresses under *Cron jobs*. The treasurer copies the web cron address and has it called every 5 minutes. A quarter of an hour later the system status says: *Cron job: last run 3 minutes ago*.
@@ -82,13 +84,17 @@ A daily or hourly task runs at the first call after its time. A late call theref
 
 ### How Kasmin measures the budget
 
-All tasks of a call share one **time budget**, so that a call never takes longer than the hosting company allows. How long that is is written nowhere, so Kasmin measures it:
+All tasks of a call share one **time budget**, so that a call never takes longer than the hosting company allows. How long that is is written nowhere, so Kasmin measures it – for the command line and the web address separately, because a web server usually stops a call much earlier:
 
 1. Once a day, in the first quiet call, Kasmin waits after the tasks and notes the time every second.
 2. If the hosting company stops the call, the next call reads the last time. The budget is that time minus 10 %, at least 20 seconds. The waiting ends by itself after 80 % of the gap between two calls, after 5 minutes at most.
 3. Until the first measurement the budget is 25 seconds. It is measured again daily, at once after an unexpected stop, and with *Measure now* in the system status (**Cron job: time budget per call**).
 
 If the hosting company stops calls before 20 seconds (two measurements in a row), the system status shows red **Cron job: the hoster stops calls too early** with a text to forward to the hosting company. Ask for at least 30 seconds per request.
+
+### When a call is stopped
+
+A running call holds a lock on a file in `storage/framework/cron`, which the operating system releases when the process ends, also when the server stops it. The next call sees that and frees what the stopped one had locked, such as the lock of the nightly backup. A task that was stopped runs again at its next time. Where the file system knows no such locks, the locks end by themselves, at the latest after a day.
 
 ### Without `proc_open()` or with the wrong PHP
 

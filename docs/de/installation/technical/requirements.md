@@ -61,7 +61,7 @@ Viele Pakete haben kein SSH und führen Cronjobs nur als Webaufruf aus. Dafür g
 
 - `GET` oder `POST /system/cron` führt aus, was fällig ist ([Cronjob](../cron.md)). Die Adresse braucht kein Token. Über sie startet höchstens einmal in der Minute ein Durchgang (50 Sekunden von Start zu Start,
   damit ein Cronjob jede Minute keinen Aufruf verliert) und keiner, solange einer noch arbeitet; jeder andere Aufruf endet sofort mit `{"ok":true}`. Mit `KASMIN_HOOK_TOKEN` nennt die Antwort auch die Aufgaben
-  und das Zeitbudget. Für die Kommandozeile gilt diese Grenze nicht.
+  und das Zeitbudget. Für die Kommandozeile gilt diese Grenze nicht; lief dort in den letzten 10 Minuten ein Cronjob, tut die Adresse nichts. Zeitbudget und Messung werden für beide getrennt geführt.
 
 Die Hooks für Deployments sind ohne `KASMIN_HOOK_TOKEN` in `.env` abgeschaltet (mindestens 32 zufällige Zeichen); senden Sie es als `Authorization: Bearer <Token>` (oder `?token=<Token>`). Ein falsches Token ergibt
 „404 Not Found“.

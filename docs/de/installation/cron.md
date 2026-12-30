@@ -17,6 +17,8 @@ Kasmin zeigt Ihnen zwei fertige Befehle mit Kopier-Knopf. Nehmen Sie den, den Ih
 
 Alle 5 Minuten reichen. Jede Minute geht auch: Anmeldecodes kommen dann schneller an. Öfter bringt nichts: Über die Webadresse läuft Kasmin höchstens einmal in der Minute.
 
+Einer der beiden Wege reicht. Solange ein Cronjob auf der Kommandozeile läuft (in Docker immer), tut die Webadresse nichts; fällt dieser Cronjob ganz aus, wirkt die Adresse nach 10 Minuten wieder.
+
 ## Beispiel
 
 Der Kleingartenverein Sonnenwiese hat Webspace bei einem Hoster. Der Hoster bietet unter *Cronjobs* Aufrufe von Webadressen an. Der Kassier kopiert die Web-Cron-Adresse und lässt sie alle 5 Minuten aufrufen. Eine Viertelstunde später zeigt der Systemstatus: *Cronjob: zuletzt vor 3 Minuten*.
@@ -82,13 +84,17 @@ Eine tägliche oder stündliche Aufgabe läuft beim ersten Aufruf nach ihrer Uhr
 
 ### Wie Kasmin das Budget misst
 
-Alle Aufgaben eines Aufrufs teilen sich ein **Zeitbudget**, damit ein Aufruf nie länger dauert, als der Hoster erlaubt. Wie lange das ist, steht nirgends. Darum misst Kasmin es:
+Alle Aufgaben eines Aufrufs teilen sich ein **Zeitbudget**, damit ein Aufruf nie länger dauert, als der Hoster erlaubt. Wie lange das ist, steht nirgends. Darum misst Kasmin es – für die Kommandozeile und die Webadresse getrennt, weil ein Webserver einen Aufruf meist viel früher abbricht:
 
 1. Einmal täglich, im ersten ruhigen Aufruf, wartet Kasmin nach den Aufgaben und notiert jede Sekunde die Uhrzeit.
 2. Bricht der Hoster den Aufruf ab, liest der nächste die letzte Zeit. Das Budget ist diese Zeit minus 10 %, mindestens 20 Sekunden. Das Warten endet von selbst nach 80 % des Abstands zweier Aufrufe, höchstens nach 5 Minuten.
 3. Bis zur ersten Messung gelten 25 Sekunden. Neu gemessen wird täglich, sofort nach einem unerwarteten Abbruch und mit *Jetzt messen* im Systemstatus (**Cronjob: Zeitbudget je Aufruf**).
 
 Bricht der Hoster Aufrufe vor 20 Sekunden ab (zwei Messungen nacheinander), zeigt der Systemstatus rot **Cronjob: Hoster bricht Aufrufe zu früh ab** mit einem Text zum Weiterleiten an den Hoster. Verlangen Sie mindestens 30 Sekunden je Anfrage.
+
+### Wenn ein Aufruf abgebrochen wird
+
+Ein laufender Aufruf hält eine Sperre auf eine Datei in `storage/framework/cron`, die das Betriebssystem freigibt, sobald der Prozess endet, auch wenn der Server ihn abbricht. Der nächste Aufruf sieht das und gibt frei, was der abgebrochene gesperrt hatte, etwa die Sperre der nächtlichen Sicherung. Eine abgebrochene Aufgabe läuft zu ihrem nächsten Zeitpunkt wieder. Kennt das Dateisystem solche Sperren nicht, laufen die Sperren von selbst ab, spätestens nach einem Tag.
 
 ### Ohne `proc_open()` oder mit dem falschen PHP
 

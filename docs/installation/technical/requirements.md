@@ -54,7 +54,7 @@ Many packages have no SSH and run cron jobs only as a web call. For them there a
 
 - `GET` or `POST /system/cron` runs what is due ([Cron job](../cron.md)). It needs no token. Through this address a run starts at most once a minute (50 seconds from start to start, so that a job set to every
   minute does not lose calls) and none while one is still working; every other call ends at once with `{"ok":true}`. With `KASMIN_HOOK_TOKEN` the answer also names the tasks and the time budget. The command line knows
-  no such limit.
+  no such limit; while a cron job there was seen within the last 10 minutes, the address does nothing. Time budget and measurement are kept apart for both.
 
 The hooks for deployments are switched off without `KASMIN_HOOK_TOKEN` in `.env` (at least 32 random characters); send it as `Authorization: Bearer <token>` (or `?token=<token>`). A wrong token gives "404 Not Found".
 

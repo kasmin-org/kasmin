@@ -5,7 +5,7 @@
 return [
     'steps' => [
         'label' => 'Steps of the installation',
-        '1' => 'Requirements', '2' => 'Database', '3' => 'Version', '4' => 'Organisation', '5' => 'Administrator', '6' => 'E-mails', '7' => 'Content',
+        '1' => "Require\u{AD}ments", '2' => 'Database', '3' => 'Version', '4' => "Organi\u{AD}sation", '5' => "Admini\u{AD}strator", '6' => 'E-mails', '7' => 'Content',
         'later' => 'Comes in the installation wizard (/install)',
         'locked' => 'Please finish the steps before this one first.',
     ],

@@ -6469,16 +6469,16 @@
         },
         {
             "name": "sprain/swiss-qr-bill",
-            "version": "v5.5.1",
+            "version": "v5.6.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sprain/php-swiss-qr-bill.git",
-                "reference": "da59c91aa6d7ce236db8e597a12818a4d999900c"
+                "reference": "c63ef9d879f6c5fca1814e53fba878ba95370e4c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sprain/php-swiss-qr-bill/zipball/da59c91aa6d7ce236db8e597a12818a4d999900c",
-                "reference": "da59c91aa6d7ce236db8e597a12818a4d999900c",
+                "url": "https://api.github.com/repos/sprain/php-swiss-qr-bill/zipball/c63ef9d879f6c5fca1814e53fba878ba95370e4c",
+                "reference": "c63ef9d879f6c5fca1814e53fba878ba95370e4c",
                 "shasum": ""
             },
             "require": {
@@ -6525,7 +6525,7 @@
             "description": "A PHP library to create Swiss QR bills",
             "support": {
                 "issues": "https://github.com/sprain/php-swiss-qr-bill/issues",
-                "source": "https://github.com/sprain/php-swiss-qr-bill/tree/v5.5.1"
+                "source": "https://github.com/sprain/php-swiss-qr-bill/tree/v5.6.1"
             },
             "funding": [
                 {
@@ -6533,8 +6533,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-07T10:51:54+00:00",
-            "published-time": "2026-12-07T10:52:05+00:00"
+            "time": "2026-12-14T12:33:03+00:00",
+            "published-time": "2026-12-14T12:33:12+00:00"
         },
         {
             "name": "symfony/clock",

@@ -225,7 +225,7 @@ return [
         'shown_warning' => 'Whoever has this key and a copy of the database can read the encrypted data. Never send it by e-mail or chat, and do not keep it next to the backups.',
         'shown_done' => 'Done – back to the backups',
         'notification_title' => 'Save the key of the installation', 'notification' => 'The key of this installation (APP_KEY) has never been saved. It is not part of any backup: if the server is lost, health data and IBANs cannot be read again. Save it on the Backups page.',
-        'mail_subject' => ':organisation: code to confirm', 'mail_text' => 'Hello :name, your code to confirm saving the key of the installation: :code', 'mail_note' => 'The code is valid for :minutes minutes and only once. If you did not ask for it, somebody is logged in with your account: end the sessions and tell the other administrators.',
+        'mail_subject' => ':organisation: code to confirm', 'mail_text' => 'Hello :name, with this code you confirm that you want to save the key of the installation.', 'mail_where' => 'Enter it on the page Backups.', 'mail_note' => 'The code is valid for :minutes minutes and only once. If you did not ask for it, somebody is logged in with your account: end the sessions and tell the other administrators.',
     ],
     // 0.45: the admin interface needs JavaScript
     'javascript' => [

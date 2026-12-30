@@ -171,7 +171,7 @@ return [
         'delivery_direct' => 'Direkt an den Mailserver der Empfänger',
         'dkim_domain' => 'DKIM-Domain', 'dkim_selector' => 'Selektor',
         'dkim_switch' => 'Mails signieren (DKIM, empfohlen)', 'dkim_switch_hint' => 'Empfänger erkennen an der Signatur, dass die Mail wirklich von Ihnen kommt. Kasmin erzeugt dafür einen Schlüssel; Sie legen einen Eintrag im DNS Ihrer Domain an.',
-        'dkim_renew' => 'Neuer DKIM-Schlüssel', 'dkim_renew_hint' => 'Nur nötig, wenn jemand anderes den Schlüssel gesehen haben könnte. Der neue Schlüssel bekommt einen eigenen Namen und braucht einen neuen DNS-Eintrag. Bis der Eintrag da ist, sendet Kasmin ohne Signatur.', 'dkim_renewed' => 'Neuer Schlüssel erzeugt. Bitte legen Sie den neuen DNS-Eintrag an.',
+        'dkim_renew' => 'Neuer DKIM-Schlüssel', 'dkim_renew_hint' => 'Nur nötig, wenn jemand anderes den Schlüssel gesehen haben könnte. Der neue Schlüssel bekommt einen eigenen Namen und braucht einen neuen DNS-Eintrag. Bis der Eintrag da ist, signiert Kasmin mit dem bisherigen Schlüssel; lassen Sie dessen Eintrag so lange stehen.', 'dkim_renewed' => 'Neuer Schlüssel erzeugt. Bitte legen Sie den neuen DNS-Eintrag an.',
         'delivery_via' => 'Versand über',
         'delivery_provider' => 'Mailserver', 'delivery_provider_hint' => 'Der übliche Weg: über den Mailserver Ihres Webhosters oder Postfachs.',
         'login_optional_hint' => 'Leer lassen, wenn der Mailserver keine Anmeldung verlangt (z. B. ein Relay im eigenen Netz).',

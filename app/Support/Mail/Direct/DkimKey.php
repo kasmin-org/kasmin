@@ -35,12 +35,12 @@ final readonly class DkimKey
      * The proposed name of a key: kasmin and the month. A new key gets a new name – the record of the old one stays, so mails that are still on
      * their way can be checked, and until the new record is there nothing is wrong.
      */
-    public static function proposedSelector(?string $taken = null): string
+    public static function proposedSelector(?string ...$taken): string
     {
         $name = 'kasmin'.LocalTime::now()->format('Ym');
 
         foreach (['', ...range('b', 'z')] as $letter) {
-            if ($name.$letter !== $taken) {
+            if (! in_array($name.$letter, $taken, true)) {
                 return $name.$letter;
             }
         }

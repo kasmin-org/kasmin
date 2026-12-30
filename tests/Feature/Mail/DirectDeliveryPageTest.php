@@ -18,6 +18,7 @@ use App\Support\Mail\Direct\SmtpConnector;
 use App\Support\Mail\Sender;
 use App\Support\System\TimeBudget;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
@@ -145,19 +146,53 @@ class DirectDeliveryPageTest extends TestCase
         $this->assertSame($key->private, $account->dkim_private_key);
     }
 
-    public function test_another_name_or_key_signs_only_once_it_is_found_too(): void
+    /** Between two keys there is no mail without a signature. */
+    public function test_another_name_or_key_signs_only_once_it_is_found_and_the_old_one_until_then(): void
     {
         $account = $this->signing();
+        $signs = fn (): ?string => $account->refresh()->directSettings()->dkim?->recordName();
+        $old = $account->dkim_private_key;
         Livewire::test(EditMailAccount::class, ['record' => $account->id])->fillForm(['dkim_selector' => 'k2'])->call('save')->assertHasNoFormErrors();
-        $this->assertSame(['k2', 'waiting'], [$account->refresh()->dkim_selector, $account->dkim_state]);
-        $this->assertSame(0, SystemNotification::query()->where('key', DirectMonitor::NOTIFICATION)->count(), 'changed on purpose: no notice');
+        $this->assertSame('k1._domainkey.verein.example', $signs());
+        $this->assertSame(['k2', $old], [$account->dkimKey()?->selector, $account->dkimKey()?->private]);
+        Livewire::test(EditMailAccount::class, ['record' => $account->id])->assertFormSet(['dkim_selector' => 'k2'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame(['k1._domainkey.verein.example', 'k2'], [$signs(), $account->dkim_next_selector]);
         Livewire::test(EditMailAccount::class, ['record' => $account->id])->fillForm(['dkim_selector' => 'k1'])->call('save')->assertHasNoFormErrors();
-        $this->assertTrue($account->refresh()->signs());
+        $this->assertSame(['k1._domainkey.verein.example', null], [$signs(), $account->dkim_next_selector], 'back again');
 
-        $before = $account->dkim_private_key;
-        Livewire::test(EditMailAccount::class, ['record' => $account->id])->callAction('dkim')->assertFormSet(['dkim_selector' => DkimKey::proposedSelector()])->assertSee('The record is not in the DNS yet.');
-        $this->assertNotSame($before, $account->refresh()->dkim_private_key);
-        $this->assertFalse($account->signs());
+        $new = DkimKey::proposedSelector();
+        $page = Livewire::test(EditMailAccount::class, ['record' => $account->id])->callAction('dkim')->assertFormSet(['dkim_selector' => $new])->assertSee('The record is not in the DNS yet.');
+        $this->assertStringNotContainsString('PRIVATE KEY', $page->html().json_encode($page->get('data')));
+        $this->assertSame(['k1._domainkey.verein.example', $old], [$signs(), $account->dkim_private_key]);
+        $this->assertNotSame($old, $account->dkimKey()?->private);
+        $this->dns->set($new.'._domainkey.verein.example', 'TXT', [(string) $account->dkimKey()?->record()]);
+        $this->cronJob();
+        $this->assertSame([$new.'._domainkey.verein.example', null], [$signs(), $account->dkim_next_key]);
+        $this->assertNotSame($old, $account->dkim_private_key);
+        $this->assertSame(0, SystemNotification::query()->where('key', DirectMonitor::NOTIFICATION)->count(), 'changed on purpose: no notice');
+    }
+
+    public function test_while_a_new_key_waits_the_old_one_is_still_watched(): void
+    {
+        $account = $this->signing();
+        $account->generateDkimKey('k2');
+        $this->assertTrue($account->signs());
+        $this->dns->set('k1._domainkey.verein.example', 'TXT', []);
+        $this->cronJob();
+        $this->assertSame([false, 'k2', null], [$account->refresh()->signs(), $account->dkim_selector, $account->dkim_next_key]);
+        $this->assertStringContainsString('k1._domainkey', SystemNotification::query()->where('key', DirectMonitor::NOTIFICATION)->sole()->text('message'));
+    }
+
+    /** The checks can take a while: a result for what was stored before must not change what is stored now. */
+    public function test_a_result_for_an_older_state_of_the_account_changes_nothing(): void
+    {
+        $account = $this->signing();
+        $monitor = app(DirectMonitor::class);
+        $report = $monitor->refresh($account);
+        MailAccount::query()->findOrFail($account->id)->forceFill(['from_address' => 'office@other.example', 'dkim_state' => 'waiting', 'direct_checks' => null])->save();
+        $monitor->keep($account, $report);
+        $this->assertSame(['waiting', null, 'office@other.example'], [$account->dkim_state, $account->direct_checks, $account->from_address]);
+        $this->assertSame('waiting', $account->fresh()?->dkim_state);
     }
 
     /** The signature may be what makes it possible, so the record is there before the account is saved. */
@@ -248,6 +283,8 @@ class DirectDeliveryPageTest extends TestCase
         $this->assertInstanceOf(Migration::class, $migration);
         $this->assertTrue(method_exists($migration, 'up'));
         Schema::dropColumns('mail_accounts', ['dkim_state', 'direct_checks']);
+        // Stopped in the middle of an earlier try: the column is there, the values are not.
+        Schema::table('mail_accounts', fn (Blueprint $table) => $table->string('dkim_state', 8)->nullable());
         $migration->up();
         $migration->up(); // once more: nothing happens
         $this->assertSame(['active', 'waiting', 'off'], [$direct->refresh()->dkim_state, $relay->refresh()->dkim_state, $none->refresh()->dkim_state]);
@@ -275,7 +312,7 @@ class DirectDeliveryPageTest extends TestCase
             ->assertDontSeeHtml('data-mail-check="dkim"')->assertDontSeeHtml('$wire.checkMail()');
         $this->dns->set('verein.example', 'TXT', []);
         $this->dns->set('_dmarc.verein.example', 'TXT', ['v=DMARC1; p=quarantine']);
-        $this->get('/admin/system')->assertOk()->assertSee('There is no SPF record for verein.example.')->assertSeeHtml('v=spf1 mx a:smtp.example.org ~all')->assertSeeHtml('v=DMARC1; p=quarantine')
+        $this->get('/admin/system')->assertOk()->assertSee('There is no SPF record for verein.example.')->assertSee('The provider of your mail server tells you the right record.')->assertDontSeeHtml('v=spf1')->assertSeeHtml('v=DMARC1; p=quarantine')
             ->assertDontSee('do not fit it');
         $this->assertSame([], $this->servers->called);
     }

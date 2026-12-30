@@ -9,6 +9,7 @@ use App\Support\Mail\Direct\DirectReport;
 use App\Support\Mail\Direct\DirectSettings;
 use App\Support\Mail\Direct\DkimKey;
 use Illuminate\Support\Str;
+use SensitiveParameter;
 
 /**
  * SMTP account for sending and optionally IMAP for copies of sent mails and for notices of undeliverable ones. The account
@@ -37,6 +38,8 @@ use Illuminate\Support\Str;
  * @property string|null $dkim_selector
  * @property string|null $dkim_private_key
  * @property string $dkim_state off, waiting (the DNS does not have the key yet: mails go out unsigned) or active
+ * @property string|null $dkim_next_selector a new key or name that is not in the DNS yet, while the one before still signs
+ * @property string|null $dkim_next_key
  * @property array<string, mixed>|null $direct_checks what the last checks of direct delivery found (DirectReport)
  */
 class MailAccount extends BaseModel
@@ -48,14 +51,14 @@ class MailAccount extends BaseModel
     /** @var array<string, mixed> direct delivery has no server */
     protected $attributes = ['smtp_host' => '', 'dkim_state' => 'off'];
 
-    protected $hidden = ['smtp_password', 'imap_password', 'dkim_private_key'];
+    protected $hidden = ['smtp_password', 'imap_password', 'dkim_private_key', 'dkim_next_key'];
 
     /** @var list<string> written by every check */
     protected array $auditIgnored = ['direct_checks'];
 
     protected function casts(): array
     {
-        return ['smtp_password' => 'encrypted', 'imap_password' => 'encrypted', 'dkim_private_key' => 'encrypted', 'last_imap_check_at' => 'datetime', 'direct_checks' => 'array'];
+        return ['smtp_password' => 'encrypted', 'imap_password' => 'encrypted', 'dkim_private_key' => 'encrypted', 'dkim_next_key' => 'encrypted', 'last_imap_check_at' => 'datetime', 'direct_checks' => 'array'];
     }
 
     /**
@@ -78,8 +81,14 @@ class MailAccount extends BaseModel
         return DnsName::normal($domain) ?? strtolower($domain);
     }
 
-    /** The key for DKIM, whether Kasmin signs with it already or not; null when there is none. */
+    /** The key whose record the DNS should have: a new one that waits, else the one there is; null when there is none. */
     public function dkimKey(): ?DkimKey
+    {
+        return filled($this->dkim_next_key) && filled($this->dkim_next_selector) ? new DkimKey($this->dkim_next_key, $this->dkimDomain(), $this->dkim_next_selector) : $this->signingKey();
+    }
+
+    /** The key Kasmin signs with while signs() says so. */
+    public function signingKey(): ?DkimKey
     {
         return filled($this->dkim_private_key) && filled($this->dkim_selector) ? new DkimKey($this->dkim_private_key, $this->dkimDomain(), $this->dkim_selector) : null;
     }
@@ -87,14 +96,37 @@ class MailAccount extends BaseModel
     /** Whether the mails go out signed: only in direct delivery, and only once the DNS has the key (DirectMonitor). */
     public function signs(): bool
     {
-        return $this->isDirect() && $this->dkim_state === 'active' && $this->dkimKey() !== null && DkimKey::supported();
+        return $this->isDirect() && $this->dkim_state === 'active' && $this->signingKey() !== null && DkimKey::supported();
+    }
+
+    /**
+     * Another key, or another name of the same: it signs once its record is found. Until then the one before goes on signing. Not saved yet.
+     */
+    public function changeDkimKey(#[SensitiveParameter] string $private, string $selector): void
+    {
+        if ($this->signs() && $this->signingKey()?->selector === $selector && $this->signingKey()->private === $private) {
+            $this->forceFill(['dkim_next_key' => null, 'dkim_next_selector' => null]); // back to the one that signs
+        } elseif ($this->signs()) {
+            $this->forceFill(['dkim_next_key' => $private, 'dkim_next_selector' => $selector]);
+        } else {
+            $this->forceFill(['dkim_private_key' => $private, 'dkim_selector' => $selector, 'dkim_next_key' => null, 'dkim_next_selector' => null, 'dkim_state' => 'waiting']);
+        }
+    }
+
+    /** The key that waited is the one from now on. Not saved yet. */
+    public function takeNextDkimKey(): void
+    {
+        if (filled($this->dkim_next_key)) {
+            $this->forceFill(['dkim_private_key' => $this->dkim_next_key, 'dkim_selector' => $this->dkim_next_selector, 'dkim_next_key' => null, 'dkim_next_selector' => null]);
+        }
     }
 
     /** Creates a new key; it signs once its record is found. Returns the value of the TXT record to publish. */
     public function generateDkimKey(?string $selector = null): string
     {
         $key = DkimKey::generate($this->dkimDomain(), filled($selector) ? $selector : $this->dkim_selector);
-        $this->forceFill(['dkim_private_key' => $key->private, 'dkim_selector' => $key->selector, 'dkim_state' => 'waiting'])->save();
+        $this->changeDkimKey($key->private, $key->selector);
+        $this->save();
 
         return $key->record();
     }
@@ -107,7 +139,7 @@ class MailAccount extends BaseModel
     /** How this account delivers directly. */
     public function directSettings(): DirectSettings
     {
-        return DirectSettings::of($this->directReport(), $this->signs() ? $this->dkimKey() : null);
+        return DirectSettings::of($this->directReport(), $this->signs() ? $this->signingKey() : null);
     }
 
     public function canReceive(): bool

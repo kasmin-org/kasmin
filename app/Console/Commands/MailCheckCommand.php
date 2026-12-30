@@ -32,7 +32,7 @@ class MailCheckCommand extends Command
         $time = $deadline === null || $deadline - microtime(true) >= self::SECONDS;
         $daily = $time && DueOnce::day('kasmin:mail:check:all', '04:20');
         $all = $daily || $this->option('all') === true || ($time && $account->directReport() === null);
-        if ($all || ($account->dkim_state === 'waiting' && $account->directReport() !== null)) {
+        if ($all || (($account->dkim_state === 'waiting' || $account->dkim_next_key !== null) && $account->directReport() !== null)) {
             $report = $monitor->refresh($account, $all ? null : ['dkim']);
             foreach ($report->results() as $result) {
                 $this->line(str_pad($result->status, 8).$result->title().': '.$result->sentence());

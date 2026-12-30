@@ -22,6 +22,7 @@ use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
+use App\Support\Mail\PersonalMails;
 use App\Support\People\Children;
 use App\Support\People\CoreFields;
 use App\Support\People\EventMemberships;
@@ -75,8 +76,7 @@ class PublicForms
                 'public_form_id' => $form->id, 'token_hash' => hash('sha256', $token), 'data' => $data, 'expires_at' => now()->addDays(self::CONFIRM_DAYS),
             ]);
         });
-        Mail::to((string) $data['email'])->locale(Language::current())
-            ->send(new ConfirmSubmissionMail((string) $data['first_name'], $form->titleText(), MailLinks::route('public.confirm', $token), self::CONFIRM_DAYS));
+        PersonalMails::afterAnswer(new ConfirmSubmissionMail((string) $data['first_name'], $form->titleText(), MailLinks::route('public.confirm', $token), self::CONFIRM_DAYS), (string) $data['email'], now()->addDays(self::CONFIRM_DAYS));
     }
 
     public function find(string $token): ?PublicSubmission

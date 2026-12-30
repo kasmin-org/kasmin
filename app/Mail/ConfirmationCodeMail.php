@@ -24,7 +24,8 @@ class ConfirmationCodeMail extends Mailable
     public function content(): Content
     {
         return new Content(view: 'mail.simple', text: 'mail.simple-text', with: [
-            'text' => __('system.key_backup.mail_text', ['name' => $this->name, 'code' => $this->code]), 'button' => '', 'url' => null,
+            'text' => __('system.key_backup.mail_text', ['name' => $this->name]), 'button' => '', 'url' => null,
+            'codeLabel' => __('auth_link.code'), 'codeWhere' => __('system.key_backup.mail_where'), // the code itself is the property
             'note' => __('system.key_backup.mail_note', ['minutes' => $this->minutes]),
         ]);
     }

@@ -12,7 +12,8 @@ use App\Support\Dns\SpfTerm;
 /**
  * Whether the SPF record of the sender's domain allows this server, for IPv4 and IPv6 apart, and how the record should be when it does not. The
  * proposal keeps what is there and adds as little as possible: "mx" when the server is the mail server of the domain, "a" when the domain leads to
- * it, "a:name" when its name is in the domain, else its address.
+ * it, "a:name" when its name is in the domain, else its address. It never stops mails that arrive today: nobody who is allowed now is left out, the end
+ * is not stricter than before, and a proposal that does not allow this server or asks too many questions is not made.
  */
 final class SpfAdvice
 {
@@ -46,10 +47,9 @@ final class SpfAdvice
         if ($records === []) {
             $this->allowed = array_map(fn (): bool => false, $this->addresses);
             [$terms, $note] = $this->terms(array_keys($this->addresses), 0);
-            // Where the mails of the domain arrive elsewhere, other servers probably send for it as well: a hard "no" to all others could stop them.
-            $all = $this->ownMx() ? '-all' : '~all';
 
-            return $this->made($answer, CheckResult::ERROR, 'missing', [], null, ProposedRecord::whole($this->domain, implode(' ', ['v=spf1', ...$terms, $all])), [$note, $all === '-all' ? '' : 'others_send_too']);
+            // Who else sends for the domain is not known: "~all", because a hard "no" could stop their mails.
+            return $this->made($answer, CheckResult::ERROR, 'missing', [], null, $this->working(ProposedRecord::whole($this->domain, self::line($terms, '~all'))), [$note, 'others_send_too']);
         }
         $found = implode("\n", $records);
         if (count($records) > 1) {
@@ -77,7 +77,7 @@ final class SpfAdvice
         }
         [$proposal, $note] = $this->extended($records[0], $missing);
 
-        return $this->made($answer, $partly ? CheckResult::WARNING : CheckResult::ERROR, $partly ? 'only_ipv4' : 'not_allowed', [], $found, $proposal, [$note, $partly ? '' : 'change_not_add']);
+        return $this->made($answer, $partly ? CheckResult::WARNING : CheckResult::ERROR, $partly ? 'only_ipv4' : 'not_allowed', [], $found, $proposal, $proposal === null ? ['no_proposal'] : [$note, $partly ? '' : 'change_not_add']);
     }
 
     /**
@@ -90,73 +90,119 @@ final class SpfAdvice
             array_values(array_filter([...$notes, $answer->agree ? '' : 'servers_differ'], fn (string $note): bool => $note !== '')), ! $answer->direct, $answer->servers);
     }
 
+    /** The proposal, if it allows this server and the whole of it is a record that counts; else none. */
+    private function working(ProposedRecord $proposal): ?ProposedRecord
+    {
+        $record = $proposal->value();
+        foreach ($this->addresses as $address) {
+            if (! $this->check($address, $record)->passes()) {
+                return null;
+            }
+        }
+
+        return $this->check(self::NOBODY, $record)->result === 'permerror' ? null : $proposal;
+    }
+
     /**
      * The record with what is missing, before "all" or "redirect"; an earlier term that already says no comes after it.
      *
      * @param  list<int>  $missing
-     * @return array{ProposedRecord, string}
+     * @return array{ProposedRecord|null, string}
      */
     private function extended(string $record, array $missing): array
     {
-        [$terms, $note] = $this->terms($missing, (new SpfCheck($this->dns, self::NOBODY, $this->sender, $this->domain))->run($this->domain)->lookups);
         $there = preg_split('/ +/', trim($record), -1, PREG_SPLIT_NO_EMPTY);
         $there = $there === false ? [$record] : $there;
-        $at = count($there);
+        $end = count($there);
         foreach ($there as $i => $text) {
             $term = $i > 0 ? SpfTerm::read($text) : null;
             if ($term !== null && in_array($term->name, ['all', 'redirect'], true)) {
-                $at = $i;
+                $end = $i;
                 break;
             }
         }
-        foreach ([$at, 1] as $place) {
-            $list = $there;
-            array_splice($list, $place, 0, $terms);
-            $fits = true;
-            foreach ($missing as $family) {
-                $fits = $fits && $this->check($this->addresses[$family], implode(' ', $list))->passes();
-            }
-            if ($fits) {
-                $at = $place;
-                break;
-            }
-        }
-        $parts = [];
-        foreach ([[array_slice($there, 0, $at), false], [$terms, true], [array_slice($there, $at), false]] as [$texts, $added]) {
-            if ($texts !== []) {
-                $parts[] = ['text' => implode(' ', $texts), 'added' => $added];
+        // An address asks no question: where "mx" or "a" would be one too many, it stands there instead.
+        foreach ([$this->check(self::NOBODY)->lookups, SpfCheck::MOST_LOOKUPS] as $lookups) {
+            [$terms, $note] = $this->terms($missing, $lookups);
+            foreach ([$end, 1] as $place) {
+                $parts = [];
+                foreach ([[array_slice($there, 0, $place), false], [$terms, true], [array_slice($there, $place), false]] as [$texts, $added]) {
+                    if ($texts !== []) {
+                        $parts[] = ['text' => implode(' ', $texts), 'added' => $added];
+                    }
+                }
+                $proposal = $this->working(new ProposedRecord($this->domain, $parts));
+                if ($proposal !== null) {
+                    return [$proposal, $note];
+                }
             }
         }
 
-        return [new ProposedRecord($this->domain, $parts), $note];
+        return [null, ''];
     }
 
     /**
-     * One record out of several: all of them together are worth nothing.
+     * One record out of several: whoever one of them allows is allowed, and the softest end counts. Null where that cannot be said for sure.
      *
      * @param  list<string>  $records
      */
     private function merged(array $records): ?ProposedRecord
     {
-        $terms = $end = [];
+        $terms = $ends = [];
         foreach ($records as $record) {
+            $end = null;
             foreach (SpfCheck::terms($record) as $term) {
-                if (is_string($term)) {
-                    return null; // first the wrong term has to be put right
+                if (is_string($term) || ($term->name === 'redirect' && str_contains($term->value, '%'))) {
+                    return null; // first the wrong term has to be put right; or a name with macros
                 }
-                in_array($term->name, ['all', 'redirect'], true) ? $end[$term->name] ??= $term->text : $terms[] = $term->text;
+                if ($term->name === 'all') {
+                    $end = $term->qualifier;
+                } elseif ($term->name === 'redirect') {
+                    $terms[] = 'include:'.$term->value;
+                    $end ??= $this->endOf($term->value);
+                } elseif ($term->modifier) {
+                    continue; // exp= and unknown ones allow nobody
+                } elseif ($term->qualifier !== '+') {
+                    return null; // it says no to somebody: then the order of all terms matters
+                } else {
+                    $terms[] = $term->text;
+                }
+            }
+            $ends[] = $end ?? '';
+        }
+        $last = match (true) {
+            in_array('', $ends, true) => '',
+            array_intersect(['+', '?'], $ends) !== [] => '?all',
+            in_array('~', $ends, true) => '~all',
+            default => '-all',
+        };
+        $missing = array_keys(array_filter($this->addresses, fn (string $address): bool => ! $this->check($address, self::line($terms, $last))->passes()));
+        foreach ([$this->check(self::NOBODY, self::line($terms, $last))->lookups, SpfCheck::MOST_LOOKUPS] as $lookups) {
+            $proposal = $this->working(ProposedRecord::whole($this->domain, self::line([...$this->terms($missing, $lookups)[0], ...$terms], $last)));
+            if ($proposal !== null) {
+                return $proposal;
             }
         }
-        $last = $end['all'] ?? $end['redirect'] ?? '-all';
-        $missing = array_keys(array_filter($this->addresses, fn (string $address): bool => ! $this->check($address, self::line($terms, $last))->passes()));
 
-        return ProposedRecord::whole($this->domain, self::line([...$this->terms($missing, 0)[0], ...$terms], $last));
+        return null;
+    }
+
+    /** How the record another one leads to (redirect) ends, "" when that is not known. */
+    private function endOf(string $domain): string
+    {
+        foreach (SpfCheck::terms((SpfCheck::records($this->dns, $domain) ?? [])[0] ?? '') as $term) {
+            if ($term instanceof SpfTerm && $term->name === 'all') {
+                return $term->qualifier;
+            }
+        }
+
+        return '';
     }
 
     /** @param  list<string>  $terms */
     private static function line(array $terms, string $last): string
     {
-        return implode(' ', ['v=spf1', ...array_unique($terms), $last]);
+        return implode(' ', array_filter(['v=spf1', ...array_unique($terms), $last], fn (string $term): bool => $term !== ''));
     }
 
     /**
@@ -195,18 +241,6 @@ final class SpfAdvice
     private function check(string $address, ?string $record = null): SpfResult
     {
         return (new SpfCheck($this->dns, $address, $this->sender, $this->domain))->run($this->domain, $record);
-    }
-
-    private function ownMx(): bool
-    {
-        $hosts = $this->mxHosts();
-        foreach ($this->addresses as $family => $address) {
-            if ($hosts === [] || in_array($address, $this->mxAddresses($family), true)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /** @return list<string> */

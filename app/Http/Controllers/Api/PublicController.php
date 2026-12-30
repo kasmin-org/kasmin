@@ -13,6 +13,7 @@ use App\Support\Auth\ProofOfWork;
 use App\Support\Events\Organisers;
 use App\Support\Events\PublicForms;
 use App\Support\Mail\Newsletter;
+use App\Support\Mail\PersonalMails;
 use App\Support\People\EventMemberships;
 use App\Support\People\SignUps;
 use Dedoc\Scramble\Attributes\BodyParameter;
@@ -111,6 +112,7 @@ class PublicController extends Controller
                 'public_form_id' => $form->id,
             ]);
         } else {
+            PersonalMails::refuseUndeliverable($data['email']);
             $this->forms->submit($form, $data);
         }
 

@@ -100,7 +100,7 @@ class EditMailAccount extends EditRecord
     {
         $this->mustDeliver($data);
         $account = $this->account();
-        $this->signedAs = $account->signs() ? $account->dkimKey()?->recordName() : null;
+        $this->signedAs = $account->signs() ? $account->signingKey()?->recordName() : null;
 
         return $this->takeDkim($this->takeSender($data));
     }
@@ -139,10 +139,10 @@ class EditMailAccount extends EditRecord
                 ->visible(fn () => $this->account()->isDirect() && $this->account()->dkim_state !== 'off')
                 ->modalDescription(__('admin.mail.dkim_renew_hint'))
                 ->action(function (): void {
-                    $this->account()->generateDkimKey(DkimKey::proposedSelector($this->account()->dkim_selector));
+                    $this->account()->generateDkimKey(DkimKey::proposedSelector($this->account()->dkim_selector, $this->account()->dkim_next_selector));
                     app(DirectMonitor::class)->refresh($this->account(), ['dkim']);
                     session()->forget(self::REPORT);
-                    $this->data = ['dkim_selector' => $this->account()->dkim_selector] + ($this->data ?? []);
+                    $this->data = ['dkim_selector' => $this->account()->dkimKey()?->selector] + ($this->data ?? []);
                     $this->markSaved(['dkim_selector']);
                     Notification::make()->title(__('admin.mail.dkim_renewed'))->success()->send();
                 }),

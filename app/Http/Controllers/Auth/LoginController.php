@@ -13,9 +13,9 @@ use App\Support\Auth\AdminLoginNotice;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Input\EmailAddress;
-use App\Support\Language;
 use App\Support\Mail\Direct\DirectDeliveryFailed;
 use App\Support\Mail\MailLinks;
+use App\Support\Mail\PersonalMails;
 use App\Support\Mail\SmtpCheckFailed;
 use App\Support\People\SignUps;
 use App\Support\Proxy\ProxyMonitor;
@@ -25,7 +25,6 @@ use Filament\Notifications\Notification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
@@ -72,20 +71,18 @@ class LoginController extends Controller
 
     public function sendTo(string $email): RedirectResponse
     {
-        $person = Logins::find($email);
-
-        if ($person !== null && $person->mayLogIn() && (! $this->upgradePending() || $person->isAdministrator()) && $this->links->mayMail($email)) {
-            // The code only for this browser: the mail may show it on a locked phone.
-            ['token' => $token, 'code' => $code] = $this->links->issue($person, sentTo: $email, browser: LoginLinks::browser(request()->session()));
-            try {
-                Mail::to($email)->locale(Language::current())
-                    ->send(new LoginLinkMail($person->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
-            } catch (DirectDeliveryFailed $e) {
-                report($e); // the mail server of this one address: the page must not show that the address is known
+        // The code only for this browser: the mail may show it on a locked phone.
+        $browser = LoginLinks::browser(request()->session());
+        PersonalMails::answerFirst(function () use ($email, $browser): void {
+            $person = Logins::find($email);
+            if ($person === null || ! $person->mayLogIn() || ($this->upgradePending() && ! $person->isAdministrator()) || ! $this->links->mayMail($email)) {
+                return;
             }
-        }
+            ['token' => $token, 'code' => $code] = $this->links->issue($person, sentTo: $email, browser: $browser);
+            PersonalMails::afterAnswer(new LoginLinkMail($person->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES), $email, now()->addMinutes(LoginLinks::LINK_MINUTES));
+        });
 
-        // Same answer whether or not the address exists (no account enumeration).
+        // Same answer, and as fast, whether or not the address exists (no account enumeration).
         return to_route('login.code')->with('email', $email)->with('status', __('auth_link.sent'));
     }
 
@@ -220,8 +217,7 @@ class LoginController extends Controller
             return false;
         }
         ['token' => $token] = $this->links->issue($person, sentTo: $address);
-        Mail::to($address)->locale(Language::current())
-            ->send(new ConfirmLoginAddressMail($person->first_name, MailLinks::route('login.link', $token), LoginLinks::LINK_MINUTES));
+        PersonalMails::now(new ConfirmLoginAddressMail($person->first_name, MailLinks::route('login.link', $token), LoginLinks::LINK_MINUTES), $address, now()->addMinutes(LoginLinks::LINK_MINUTES));
 
         return true;
     }

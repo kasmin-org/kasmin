@@ -57,6 +57,8 @@ class SpfCheckTest extends TestCase
         yield 'upper case' => ['V=SPF1 MX -ALL', '203.0.113.25', 'pass', 'MX'];
         yield 'a wrong word' => ['v=spf1 ipv4:203.0.113.25 -all', '203.0.113.25', 'permerror', 'syntax'];
         yield 'a wrong address' => ['v=spf1 ip4:203.0.113 -all', '203.0.113.25', 'permerror', 'syntax'];
+        yield 'an address in brackets' => ['v=spf1 ip4:[203.0.113.25] -all', '203.0.113.25', 'permerror', 'syntax'];
+        yield 'IPv6 in brackets' => ['v=spf1 ip6:[2001:db8::25] -all', '2001:db8::25', 'permerror', 'syntax'];
         yield 'an error behind the term that fits' => ['v=spf1 mx include: -all', '203.0.113.25', 'permerror', 'syntax'];
         yield 'an unknown modifier is allowed' => ['v=spf1 mx note=hello -all', '203.0.113.25', 'pass', 'mx'];
         yield 'itself again and again' => ['v=spf1 include:loop.example -all', '203.0.113.25', 'permerror', 'lookups'];

@@ -165,8 +165,8 @@ class DirectChecksTest extends TestCase
     /** @return iterable<string, array{string|null, list<string>, string, string}> record, MX and A of the domain => code, record as it should be with [the new part] */
     public static function spf(): iterable
     {
-        yield 'no record, own mail server' => [null, ['server.verein.example', '198.51.100.80'], 'missing', 'v=spf1 mx -all'];
-        yield 'no record, own mail server and website' => [null, ['server.verein.example', '203.0.113.25'], 'missing', 'v=spf1 mx -all'];
+        yield 'no record, own mail server' => [null, ['server.verein.example', '198.51.100.80'], 'missing', 'v=spf1 mx ~all'];
+        yield 'no record, own mail server and website' => [null, ['server.verein.example', '203.0.113.25'], 'missing', 'v=spf1 mx ~all'];
         yield 'no record, own website, mail elsewhere' => [null, ['mail.provider.example', '203.0.113.25'], 'missing', 'v=spf1 a ~all'];
         yield 'mx' => ['v=spf1 -all', ['server.verein.example', '198.51.100.80'], 'not_allowed', 'v=spf1 [mx] -all'];
         yield 'a' => ['v=spf1 include:news.example -all', ['mail.provider.example', '203.0.113.25'], 'not_allowed', 'v=spf1 include:news.example [a] -all'];
@@ -260,6 +260,69 @@ class DirectChecksTest extends TestCase
         $this->dns->set('verein.example', 'TXT', 'fail');
         $this->assertSame(['warning', 'unknown'], [$this->said($this->checked(), 'spf')->status, $this->said($this->checked(), 'spf')->code]);
         $this->assertSame('no_domain', $this->said($this->checked(sender: 'office@gone.example'), 'spf')->code);
+    }
+
+    /** Several records become one that allows everybody whom one of them allows, and is not stricter than they are. */
+    public function test_a_proposal_never_stops_mails_that_arrive_today(): void
+    {
+        $merged = function (string ...$records): ?string {
+            $this->dns->set('verein.example', 'TXT', array_values($records));
+
+            return $this->said($this->checked(), 'spf')->proposal?->value();
+        };
+        $this->dns->set('news.example', 'TXT', ['v=spf1 ip4:198.51.100.200 ~all']);
+        $this->assertSame('v=spf1 a:server.verein.example mx include:news.example ~all', $merged('v=spf1 mx -all', 'v=spf1 redirect=news.example'));
+        $this->assertSame('v=spf1 a:server.verein.example mx ip4:198.51.100.7', $merged('v=spf1 mx', 'v=spf1 ip4:198.51.100.7 -all'), 'one without an end stays neutral');
+        $this->assertSame('v=spf1 a:server.verein.example mx ip4:198.51.100.7 ?all', $merged('v=spf1 mx ?all', 'v=spf1 ip4:198.51.100.7 -all'));
+        $this->assertSame('v=spf1 a:server.verein.example ip4:198.51.100.7 mx ~all', $merged('v=spf1 ip4:198.51.100.7 -all', 'v=spf1 mx ~all'), 'the softest end');
+        $this->assertNull($merged('v=spf1 -ip4:198.51.100.7 mx -all', 'v=spf1 ip4:198.51.100.0/24 -all'), 'the order matters: no guess');
+        $this->assertNull($merged('v=spf1 '.str_repeat('mx ', 6).'-all', 'v=spf1 '.implode(' ', array_map(fn (int $i): string => 'a:h'.$i.'.verein.example', range(1, 6))).' -all'), 'more than ten questions');
+        $this->dns->set('ten.example', 'TXT', ['v=spf1 '.str_repeat('mx:recipient.example ', 9).'-all']);
+        $this->assertStringContainsString('ip4:203.0.113.25', (string) $merged('v=spf1 include:ten.example -all'), 'an address asks no further question');
+    }
+
+    public function test_a_new_record_never_shuts_out_others(): void
+    {
+        $this->dns->set('verein.example', 'TXT', []);
+        foreach (['server.verein.example', 'mail.provider.example'] as $mx) {
+            $this->dns->set('verein.example', 'MX', ['10 '.$mx]);
+            $spf = $this->said($this->checked(), 'spf');
+            $this->assertStringEndsWith(' ~all', (string) $spf->proposal?->value());
+            $this->assertContains('others_send_too', $spf->notes);
+        }
+    }
+
+    // --- A check that fails for a moment ---
+
+    public function test_a_failed_check_keeps_what_is_known(): void
+    {
+        $this->ipv6();
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 a:server.verein.example -all']);
+        $good = $this->checked();
+        $this->assertSame([4, 6], $good->families());
+
+        [$says, $this->servers->says] = [$this->servers->says, []];
+        $closed = $this->checked(before: $good);
+        $this->assertSame(['closed', false], [$this->said($closed, 'port')->code, $closed->canSend()]);
+        $this->assertSame([$good->addresses, $good->names, $good->allowed, [4, 6]], [$closed->addresses, $closed->names, $closed->allowed, $closed->families()]);
+
+        $this->servers->says = $says;
+        $this->dns->set('verein.example', 'TXT', 'fail');
+        $this->dns->set('25.113.0.203.in-addr.arpa', 'PTR', 'fail');
+        $silent = $this->checked(before: $good);
+        $this->assertSame(['unknown', 'unknown'], [$this->said($silent, 'name')->code, $this->said($silent, 'spf')->code]);
+        $this->assertSame([$good->names[4] ?? '', $good->allowed], [$silent->names[4] ?? null, $silent->allowed]);
+    }
+
+    public function test_spf_of_a_mail_server_is_only_proposed_for_one_of_the_domain(): void
+    {
+        $this->dns->set('verein.example', 'TXT', []);
+        $checks = new DirectChecks($this->servers, new NetworkLookup);
+        $spf = fn (string $host): ?string => $checks->throughMailServer('verein.example', $host)[0]->proposal?->value();
+        $this->assertSame('v=spf1 mx a:mail.verein.example ~all', $spf('mail.verein.example'));
+        foreach (['localhost', '127.0.0.1', '10.0.0.5', 'smtp.office365.com', 'mail.provider.example', ''] as $host) {
+            $this->assertNull($spf($host), $host);
+        }
     }
 
     // --- DKIM ---

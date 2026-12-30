@@ -171,7 +171,7 @@ return [
         'delivery_direct' => 'Directly to the mail servers of the recipients',
         'dkim_domain' => 'DKIM domain', 'dkim_selector' => 'Selector',
         'dkim_switch' => 'Sign mails (DKIM, recommended)', 'dkim_switch_hint' => 'The signature shows recipients that the mail really comes from you. Kasmin makes a key for it; you create a record in the DNS of your domain.',
-        'dkim_renew' => 'New DKIM key', 'dkim_renew_hint' => 'Only needed when somebody else may have seen the key. The new key gets a name of its own and needs a new DNS record. Until the record is there, Kasmin sends without a signature.', 'dkim_renewed' => 'New key created. Please create the new DNS record.',
+        'dkim_renew' => 'New DKIM key', 'dkim_renew_hint' => 'Only needed when somebody else may have seen the key. The new key gets a name of its own and needs a new DNS record. Until the record is there, Kasmin signs with the key before; leave its record until then.', 'dkim_renewed' => 'New key created. Please create the new DNS record.',
         'delivery_via' => 'Send through',
         'delivery_provider' => 'Mail server', 'delivery_provider_hint' => 'The usual way: through the mail server of your web host or mailbox.',
         'login_optional_hint' => 'Leave empty if the mail server asks for no login (e.g. a relay in your own network).',

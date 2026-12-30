@@ -34,6 +34,17 @@ class Sender
 {
     public const MAX_ATTEMPTS = 5;
 
+    /** A direct mail starts only while this many seconds are left, but never more than this share of the time of the run: many servers look through a mail for a while before they answer. */
+    private const float DIRECT_SECONDS = 20.0;
+
+    private const float DIRECT_SHARE = 0.6;
+
+    /** A mail that is "being sent" for longer than this belongs to a run that was stopped; no run is that long. */
+    private const int STUCK_MINUTES = 60;
+
+    /** A mail whose server did not answer at its end has probably arrived: once more, after this long. */
+    private const int UNSURE_MINUTES = 60;
+
     /** @var array<int, TransportInterface> */
     private array $transports = [];
 
@@ -47,13 +58,15 @@ class Sender
     {
         $result = ['sent' => 0, 'failed' => 0, 'deferred' => 0];
         $budget = new TimeBudget;
+        self::failStuck();
         $mails = OutgoingMail::query()->where('status', 'queued')
             ->where(fn ($q) => $q->whereNull('send_after')->orWhere('send_after', '<=', now()))
             ->orderBy('id')->limit($limit)->get();
         $account = MailAccount::main(); // one account and one sender for all mails
+        $needed = $account?->isDirect() === true ? min(self::DIRECT_SECONDS, $budget->remaining() * self::DIRECT_SHARE) : 0.0;
 
         foreach ($mails as $mail) {
-            if ($result['sent'] + $result['failed'] > 0 && $budget->over()) {
+            if ($result['sent'] + $result['failed'] > 0 && ($budget->over() || $budget->remaining() < $needed)) {
                 break; // at least one mail per run
             }
             if (self::notSubscribedAnyMore($mail)) {
@@ -92,6 +105,22 @@ class Sender
         return true;
     }
 
+    /**
+     * Mails of a run that was stopped in the middle (by the hoster, a restart): nobody knows whether they went out, so they are not sent again by
+     * themselves, but shown as failed with this reason; the mail log has a button to send them again.
+     */
+    private static function failStuck(): void
+    {
+        $stuck = OutgoingMail::query()->where('status', 'sending')->where('updated_at', '<', now()->subMinutes(self::STUCK_MINUTES))->orderBy('id')->limit(200)->get();
+        foreach ($stuck as $mail) {
+            $values = ['status' => 'failed', 'last_error' => (string) __('mail.stopped')];
+            if (OutgoingMail::query()->whereKey($mail->id)->where('status', 'sending')->where('attempts', $mail->attempts)->update($values) === 1) {
+                Audit::record('mail.failed', $mail, null, ['to' => $mail->to_address, 'error' => 'stopped while it was being sent'], 'system');
+                app(Notifier::class)->event('bounces', __('mail.notify_unsure', ['to' => $mail->to_address]));
+            }
+        }
+    }
+
     /** Sends one mail at once. False when it could not be sent – or when another sender has it already. */
     public function send(OutgoingMail $mail, ?MailAccount $account): bool
     {
@@ -123,6 +152,7 @@ class Sender
             return true;
         } catch (Throwable $e) {
             $bad = self::testAddress() === null && BadAddresses::permanent($e);
+            $unsure = $e instanceof DirectDeliveryFailed && $e->kind === 'unsure';
             $final = $bad || $mail->attempts >= self::MAX_ATTEMPTS;
             if ($bad) {
                 app(BadAddresses::class)->mark($mail, $e->getMessage());
@@ -130,11 +160,12 @@ class Sender
             $mail->forceFill([
                 'status' => $final ? 'failed' : 'queued',
                 'last_error' => Str::limit($e instanceof DirectDeliveryFailed ? $e->sentence().' ('.$e->getMessage().')' : $e->getMessage(), 1000),
-                'send_after' => $final ? null : now()->addMinutes(2 ** $mail->attempts),
+                'send_after' => $final ? null : now()->addMinutes($unsure ? self::UNSURE_MINUTES : 2 ** $mail->attempts),
+                'attempts' => $unsure ? max($mail->attempts, self::MAX_ATTEMPTS - 1) : $mail->attempts, // the next try is the last one
             ])->save();
             if ($final) {
                 Audit::record('mail.failed', $mail, null, ['to' => $mail->to_address, 'error' => Str::limit($e->getMessage(), 200)], 'system');
-                app(Notifier::class)->event('bounces', __('mail.notify_failed', ['to' => $mail->to_address]));
+                app(Notifier::class)->event('bounces', __($unsure ? 'mail.notify_unsure' : 'mail.notify_failed', ['to' => $mail->to_address]));
             }
 
             return false;

@@ -15,17 +15,22 @@ use Throwable;
 class DirectDeliveryFailed extends TransportException
 {
     /** @param  string  $kind  one of the keys of mail.direct_problem */
-    public function __construct(public readonly string $kind, string $message, public readonly string $to, public readonly string $host = '', int $code = 0, ?Throwable $previous = null)
+    public function __construct(public readonly string $kind, string $message, public readonly string $to, public readonly string $host = '', int $code = 0)
     {
-        parent::__construct($message, $code, $previous);
+        parent::__construct($message, $code);
     }
 
     /** What went wrong on the way to the server (before the mail) or when it was handed over. */
-    public static function from(Throwable $e, string $to, string $host, bool $connected): self
+    public static function from(Throwable $e, string $to, string $host, bool $connected, bool $handedOver = false): self
     {
-        $message = mb_strimwidth(trim((string) preg_replace('/\s+/', ' ', $e->getMessage())), 0, 500, '…');
+        // Not as the previous exception: the text of a stranger goes into the log only cleaned.
+        return new self($handedOver && $e->getCode() === 0 ? 'unsure' : self::kindOf($e, $connected), $host.': '.self::clean($e->getMessage()), $to, $host, is_int($e->getCode()) ? $e->getCode() : 0);
+    }
 
-        return new self(self::kindOf($e, $connected), $host.': '.$message, $to, $host, is_int($e->getCode()) ? $e->getCode() : 0, $e);
+    /** The text of a mail server on one line, without characters that could write lines of their own into a log or change a terminal. */
+    public static function clean(string $text): string
+    {
+        return mb_strimwidth(trim((string) preg_replace('/[\s\p{C}]+/u', ' ', mb_scrub($text, 'UTF-8'))), 0, 500, '…');
     }
 
     /** One plain sentence with what can be done about it. */
@@ -38,6 +43,12 @@ class DirectDeliveryFailed extends TransportException
     public function sentenceForVisitors(): string
     {
         return in_array($this->kind, ['no_domain', 'no_mail', 'no_server', 'recipient', 'full', 'later', 'dns'], true) ? $this->sentence() : (string) __('auth_link.unconfirmed_failed', ['address' => $this->to]);
+    }
+
+    /** It can work a little later without anybody doing something. */
+    public function temporary(): bool
+    {
+        return in_array($this->kind, ['later', 'no_answer', 'dns'], true);
     }
 
     /** Sending again changes nothing: the address does not exist. */

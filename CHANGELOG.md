@@ -13,7 +13,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
   missing in an existing SPF record is marked. Kasmin asks the name servers of the domain directly, so a new record usually shows within minutes.
   Sending directly can be chosen once SPF or DKIM is right ([Sending directly](docs/installation/mail-server.md#sending-directly)).
 - **DKIM by itself.** Kasmin makes the key and signs as soon as its record is in the DNS. If the record disappears, mails go out unsigned and
-  administrators get a notice. Installations that sign already go on signing.
+  administrators get a notice. Installations that sign already go on signing, and a new key takes over only once its record is there.
 - REST and MCP: `GET /mail-sender` also says how mails are sent and what the checks found; `POST /mail-sender/check` and the tool
   `check_mail_sending` run them.
 
@@ -25,6 +25,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - While a cron job on the command line runs, the web address does nothing.
 - The time budget of the cron job is measured for the command line and the web address separately. After the update Kasmin measures anew; until then a call gets 25 seconds.
 - The mail that confirms the address of the first administrator says so: the button is *Confirm e-mail address*, no longer *Log in now*.
+- Login and confirmation mails go out after the page has answered, so the time of the answer no longer shows whether an address is known. When a
+  mail server wants such a mail later (many do with senders they do not know), Kasmin tries again while the link is valid.
 - System status: for DMARC Kasmin recommends `v=DMARC1; p=none` when there is no record, and never a change of an existing one.
 
 ### Fixed
@@ -34,6 +36,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   ended in the log. Now all mails take the same way, with the name of the server, short waiting times and the DKIM signature.
 - Sending directly: when the first mail server of a domain does not answer or has no time, the next one gets the mail. Errors are said in plain
   words, and an address whose domain does not exist is marked as undeliverable.
+- **Saving the key of the installation:** the mail with the code could not be written, and the page showed an error.
+- A mail of a cron job that was stopped in the middle stayed *Sending* for ever. It is shown as failed after an hour and can be sent again.
+- The own e-mail address was changed, but the page said the link was no longer valid when the notice to the old address could not be sent.
 - *E-mail sending*: a new mail account that sends directly could not be saved.
 - A new installation no longer says at once, and by mail, that the cron job has been missing for 15 minutes.
 

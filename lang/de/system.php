@@ -218,7 +218,7 @@ return [
         'shown_warning' => 'Wer diesen Schlüssel und eine Kopie der Datenbank hat, kann die verschlüsselten Daten lesen. Schicken Sie ihn nie per E-Mail oder Chat und bewahren Sie ihn nicht neben den Backups auf.',
         'shown_done' => 'Fertig – zurück zu den Datensicherungen',
         'notification_title' => 'Schlüssel der Installation sichern', 'notification' => 'Der Schlüssel dieser Installation (APP_KEY) wurde noch nie gesichert. Er ist in keinem Backup enthalten: Geht der Server verloren, lassen sich Gesundheitsdaten und IBANs nicht mehr lesen. Sichern Sie ihn auf der Seite Datensicherungen.',
-        'mail_subject' => ':organisation: Code zur Bestätigung', 'mail_text' => 'Guten Tag :name, Ihr Code, um das Sichern des Schlüssels der Installation zu bestätigen: :code', 'mail_note' => 'Der Code gilt :minutes Minuten und nur einmal. Wenn Sie ihn nicht angefordert haben, ist jemand mit Ihrem Konto angemeldet: Beenden Sie die Sitzungen und informieren Sie die anderen Administrator:innen.',
+        'mail_subject' => ':organisation: Code zur Bestätigung', 'mail_text' => 'Guten Tag :name, mit diesem Code bestätigen Sie, dass Sie den Schlüssel der Installation sichern wollen.', 'mail_where' => 'Geben Sie ihn auf der Seite Datensicherungen ein.', 'mail_note' => 'Der Code gilt :minutes Minuten und nur einmal. Wenn Sie ihn nicht angefordert haben, ist jemand mit Ihrem Konto angemeldet: Beenden Sie die Sitzungen und informieren Sie die anderen Administrator:innen.',
     ],
     // 0.45: die Verwaltung braucht JavaScript
     'javascript' => [

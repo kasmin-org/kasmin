@@ -27,7 +27,7 @@ final readonly class SpfTerm
         $bits6 = $name === 'ip6' ? (int) ($m[4] ?? 128) : (int) ($m[5] ?? 128);
         $fine = match ($name) {
             'all' => $value === null && $m[4] === null && $m[5] === null,
-            'ip4', 'ip6' => Ip::family((string) $value) === ($name === 'ip4' ? 4 : 6) && $m[5] === null,
+            'ip4', 'ip6' => preg_match('/^[0-9a-f.:]+$/iD', (string) $value) === 1 && Ip::family((string) $value) === ($name === 'ip4' ? 4 : 6) && $m[5] === null,
             'include', 'exists' => self::isDomain((string) $value) && $m[4] === null && $m[5] === null,
             'ptr' => ($value === null || self::isDomain($value)) && $m[4] === null && $m[5] === null,
             default => $value === null || self::isDomain($value),

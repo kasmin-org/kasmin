@@ -73,7 +73,7 @@ trait ChecksDirectDelivery
             $account->dkimKey() === null ? $account->generateDkimKey($this->selectorEntered()) : $account->forceFill(['dkim_state' => 'waiting'])->save();
         }
         if ($on && $this->mailField('dkim_selector') === '') {
-            $this->data = ['dkim_selector' => $account->dkim_selector ?? DkimKey::proposedSelector()] + ($this->data ?? []);
+            $this->data = ['dkim_selector' => $account?->dkimKey()->selector ?? DkimKey::proposedSelector()] + ($this->data ?? []);
         }
         $this->dkimChanged();
     }
@@ -110,7 +110,8 @@ trait ChecksDirectDelivery
     }
 
     /**
-     * What the form says about DKIM as it is stored: another name of the key is another record, which has to be found first.
+     * What the form says about DKIM as it is stored: another name of the key is another record, which has to be found first; until then the name
+     * before goes on signing (MailAccount::changeDkimKey()).
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -121,6 +122,13 @@ trait ChecksDirectDelivery
             $account = $this->storedAccount();
             $data['dkim_state'] = $data['dkim_enabled'] === true ? ($account !== null && $account->dkim_state === 'active' ? 'active' : 'waiting') : 'off';
             unset($data['dkim_enabled']);
+            $key = $account?->dkimKey();
+            if ($account !== null && $key !== null) {
+                if ($data['dkim_state'] !== 'off' && is_string($data['dkim_selector'] ?? null) && $data['dkim_selector'] !== $key->selector) {
+                    $account->changeDkimKey($key->private, $data['dkim_selector']); // saved with the rest of the form
+                }
+                unset($data['dkim_selector']);
+            }
         }
 
         return $data;
@@ -136,7 +144,8 @@ trait ChecksDirectDelivery
             $account->forceFill(['dkim_private_key' => $this->privateKey()]);
             $account->dkimKey() === null ? $account->generateDkimKey() : $account->save();
         }
-        if ($account->dkim_state === 'active' && $signedAs !== $account->dkimKey()?->recordName()) {
+        if ($account->dkim_state === 'active' && $signedAs !== $account->signingKey()?->recordName()) {
+            $account->takeNextDkimKey(); // another domain: the old name is of no use there
             $account->forceFill(['dkim_state' => 'waiting'])->save();
         }
         $monitor = app(DirectMonitor::class);
@@ -178,14 +187,17 @@ trait ChecksDirectDelivery
         $key = $private !== null && $this->selectorEntered() !== null
             ? (new MailAccount(['from_address' => $sender, 'dkim_domain' => $this->mailField('dkim_domain'), 'dkim_selector' => $this->selectorEntered(), 'dkim_private_key' => $private]))->dkimKey() : null;
 
-        return new DirectSetup($sender, $key, $this->ownAddress());
+        // Another key or name than the one that signs, for the same domain: that one goes on until this one is found.
+        $signs = $this->storedAccount()?->signs() === true ? $this->storedAccount()->signingKey() : null;
+
+        return new DirectSetup($sender, $key, $this->ownAddress(), $signs !== null && $key !== null && $signs->domain === $key->domain && $signs->recordName().$signs->private !== $key->recordName().$key->private);
     }
 
     private function privateKey(): ?string
     {
-        $account = $this->storedAccount();
-        if ($account !== null && filled($account->dkim_private_key)) {
-            return $account->dkim_private_key;
+        $key = $this->storedAccount()?->dkimKey();
+        if ($key !== null) {
+            return $key->private;
         }
         $kept = session(self::KEY);
 

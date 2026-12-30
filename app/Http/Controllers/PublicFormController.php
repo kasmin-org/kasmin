@@ -14,6 +14,7 @@ use App\Support\Input\DateText;
 use App\Support\Input\EmailWithDomain;
 use App\Support\LocalTime;
 use App\Support\Mail\Newsletter;
+use App\Support\Mail\PersonalMails;
 use App\Support\People\Children;
 use App\Support\People\ContactDetails;
 use App\Support\People\EventMemberships;
@@ -89,6 +90,7 @@ class PublicFormController extends Controller
                 if (! ProofOfWork::valid($request->input('pow'))) {
                     throw ValidationException::withMessages(['pow' => __('public.check_failed')]);
                 }
+                PersonalMails::refuseUndeliverable($data['email']);
                 if (Newsletter::asks($form) && $request->boolean('newsletter')) {
                     $data['newsletter'] = (string) __('public.newsletter_consent');
                 }

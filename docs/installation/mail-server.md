@@ -69,7 +69,7 @@ SPF, DKIM and DMARC are **TXT records** in the DNS of your domain. You create th
 
 | Record | Name | Value (example) |
 | --- | --- | --- |
-| SPF | `@` (stands for the domain itself; sometimes the field stays empty) | `v=spf1 mx -all` |
+| SPF | `@` (stands for the domain itself; sometimes the field stays empty) | `v=spf1 mx ~all` |
 | DKIM | `kasmin202612._domainkey` | `v=DKIM1; k=rsa; p=MIIBIjANBgkq…` |
 | DMARC | `_dmarc` | `v=DMARC1; p=none` |
 
@@ -114,7 +114,7 @@ The SPF record lists which servers may send mails with your domain. Kasmin shows
 | `a:server.verein.example` | the address of this name | the name of the server is in your domain |
 | `ip4:203.0.113.25`, `ip6:2001:db8::25` | exactly this address | otherwise |
 | `include:…` | the servers of a service | never; such a part comes from your provider and stays as it is |
-| `-all`, `~all` | all others may not (`~all`: rather not) | always at the end |
+| `-all`, `~all` | all others may not (`~all`: rather not) | at the end; for a new record always `~all`, an existing end stays |
 
 Example: a newsletter service is in the record already, this server is missing.
 
@@ -124,7 +124,7 @@ How it should be:   v=spf1 include:spf.newsletter.example a -all
 ```
 
 - **There may be only one SPF record.** Change the existing one. With two records none counts.
-- If there is none yet, think of **everybody** who sends with your domain: your mailboxes, a newsletter service, the website. If somebody is missing, their mails are more likely to land in the spam folder.
+- If there is none yet, think of **everybody** who sends with your domain: your mailboxes, a newsletter service, the website. If somebody is missing, their mails are more likely to land in the spam folder. So Kasmin proposes `~all`. When you are sure that everybody is listed, you can change it to `-all`.
 - A record may cause at most ten further DNS lookups. With many `include:` parts the limit is reached quickly. Remove services you no longer use.
 - Kasmin checks IPv4 and IPv6 separately. If only IPv4 is allowed, Kasmin sends over IPv4 only.
 
@@ -139,7 +139,7 @@ With DKIM Kasmin signs every mail. Recipients check the signature with the key f
 
 As long as the record is missing or wrong, Kasmin sends **without** a signature. You need not wait: Kasmin looks every hour and signs by itself as soon as the record is right. If it disappears later, Kasmin sends without a signature again and tells all administrators.
 
-You need the *DKIM domain* only to sign with another domain than that of the sender. **New DKIM key** (at the top) is only needed when somebody may have seen the key. Then leave the old record for a few days, so that mails still on their way stay valid.
+You need the *DKIM domain* only to sign with another domain than that of the sender. **New DKIM key** (at the top) is only needed when somebody may have seen the key. Kasmin goes on signing with the old key until the record of the new one is there. Leave the old record until then and for a few more days, so that mails still on their way stay valid.
 
 ### <a id="dmarc"></a>DMARC
 
@@ -167,7 +167,8 @@ If you forget a service, its mails are refused without you noticing. When in dou
 - **The test fails.** *Authentication failed*: user or password wrong (often the user is the whole mail address). *Connection could not be established*: server, port or encryption wrong, or the hosting blocks the port. *Sender address rejected*: the sender must belong to the mailbox.
 - **Mails stay in the queue.** The [cron job](cron.md) is not running.
 - **Mails land in spam.** Check SPF, DKIM and DMARC in the system status. When you send through a mail server, that server signs the mails, not Kasmin; ask your provider about DKIM.
-- **When sending directly, a mail arrives only later.** Many mail servers make unknown senders wait the first time. Kasmin tries again by itself; only a login link has to be requested again after a few minutes.
+- **When sending directly, a mail arrives only later.** Many mail servers make unknown senders wait the first time. Kasmin tries again by itself, a login link as long as it is valid (30 minutes). For that the [cron job](cron.md) must run.
+- **The mail log says a mail has probably arrived.** The other mail server got the mail but did not confirm it in time. Kasmin tries once more after an hour, not more often, so that nobody gets the mail five times.
 - **Nobody can log in.** The test mode is on, or the mail account is wrong.
 
 ## Related topics

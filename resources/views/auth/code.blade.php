@@ -25,5 +25,6 @@
         </label>
         <button class="w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 font-semibold text-white">{{ __('auth_link.continue') }}</button>
     </form>
+    <p class="mt-4 text-sm text-kasmin-muted" data-nothing-arrived>{{ __('auth_link.nothing_arrived') }}</p>
     <p class="mt-4 text-sm"><a class="underline" href="{{ route('login') }}">{{ __('auth_link.new_link') }}</a></p>
 @endsection

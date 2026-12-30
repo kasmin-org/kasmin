@@ -40,13 +40,19 @@ class DirectChecks
         if (in_array('port', $only, true)) {
             $port = new PortCheck($dns, $this->connector, $this->net, array_values($names)[0] ?? ServerName::fallback($this->net), $until - 6);
             $checks['port'] = $port->result($setup->recipient);
-            if ($port->addresses !== $addresses) {
+            if ($port->addresses === [] && $addresses !== []) {
+                // Nothing goes out at the moment, which says nothing new about the addresses of this server: what is known of them stays, so that a
+                // failure for some minutes does not change how the mails go out afterwards.
+                $only = array_diff($only, ['name', 'mx', 'spf']);
+            } elseif ($port->addresses !== $addresses) {
                 $only = [...$only, 'name', 'mx', 'spf']; // they are about the address
+                $addresses = $port->addresses;
             }
-            $addresses = $port->addresses;
         }
         if (in_array('name', $only, true)) {
-            [$checks['name'], $names] = $this->name($dns, $addresses);
+            [$checks['name'], $found] = $this->name($dns, $addresses);
+            // Without an answer of the DNS the name found before still counts, for the same address.
+            $names = $found + ($checks['name']->code === 'unknown' && $before !== null ? array_filter($before->names, fn (int $family): bool => ($before->addresses[$family] ?? '') === ($addresses[$family] ?? null), ARRAY_FILTER_USE_KEY) : []);
         }
         if ($domain === '') {
             return new DirectReport($checks, $addresses, $names, [], '', $setup->fingerprint(), time());
@@ -59,10 +65,11 @@ class DirectChecks
             $used = isset($addresses[4]) && ! isset($names[6]) ? [4 => $addresses[4]] : $addresses;
             $spf = new SpfAdvice($dns, $domain, $setup->sender, $used, $names);
             $checks['spf'] = $spf->result();
-            $allowed = $spf->allowed;
+            // The same for SPF, for the same addresses and domain.
+            $allowed = $checks['spf']->code === 'unknown' && $before !== null && $before->domain === $domain && $before->addresses === $addresses ? $allowed : $spf->allowed;
         }
         if (in_array('dkim', $only, true)) {
-            $checks['dkim'] = $this->dkim($dns, $setup->dkim);
+            $checks['dkim'] = $this->dkim($dns, $setup->dkim, $setup->signs);
         }
         if (in_array('dmarc', $only, true)) {
             $checks['dmarc'] = $this->dmarc($dns, $domain, $setup->dkim->domain ?? $domain);
@@ -86,7 +93,10 @@ class DirectChecks
         $found = $records === null || $records === [] ? null : implode("\n", $records);
         $spf = match (true) {
             $records === null => new CheckResult('spf', CheckResult::WARNING, 'unknown', $values),
-            $records === [] => new CheckResult('spf', CheckResult::ERROR, 'server_missing', $values, null, ProposedRecord::whole($domain, 'v=spf1 mx'.($host === '' ? '' : ' a:'.$host).' ~all')),
+            // Only for a mail server of the domain: what another provider needs, only it knows.
+            $records === [] => DnsName::isFullHostName($host) && DnsName::isWithin((string) DnsName::normal($host), MailSuggestions::registrableDomain($domain) ?? $domain)
+                ? new CheckResult('spf', CheckResult::ERROR, 'server_missing', $values, null, ProposedRecord::whole($domain, 'v=spf1 mx a:'.DnsName::normal($host).' ~all'), ['others_send_too'])
+                : new CheckResult('spf', CheckResult::ERROR, 'ask_provider', $values),
             count($records) > 1 => new CheckResult('spf', CheckResult::ERROR, 'two', $values, $found),
             $wrong !== [] => new CheckResult('spf', CheckResult::ERROR, 'syntax', $values, $found),
             default => new CheckResult('spf', CheckResult::OK, 'server_found', $values, $found),
@@ -156,7 +166,7 @@ class DirectChecks
     }
 
     /** The TXT record of the key, compared with the key itself. */
-    private function dkim(DnsResolver $dns, ?DkimKey $key): CheckResult
+    private function dkim(DnsResolver $dns, ?DkimKey $key, bool $signs): CheckResult
     {
         if (! DkimKey::supported()) {
             return new CheckResult('dkim', CheckResult::INFO, 'unsupported');
@@ -169,7 +179,7 @@ class DirectChecks
         $proposal = ProposedRecord::whole($name, $key->record());
         $found = array_values(array_filter($answer->values, fn (string $text): bool => str_contains($text, 'p=') || str_contains(strtolower($text), 'dkim')));
         $made = fn (string $status, string $code): CheckResult => new CheckResult('dkim', $status, $code, ['name' => $name], $found === [] ? null : implode("\n", $found), $proposal,
-            $answer->agree || $code === 'spreading' ? [] : ['servers_differ'], ! $answer->direct, $answer->servers);
+            [...(in_array($code, ['right', 'unknown'], true) ? [] : [$signs ? 'old_key_signs' : 'unsigned']), ...($answer->agree || $code === 'spreading' ? [] : ['servers_differ'])], ! $answer->direct, $answer->servers);
         if (! $answer->definite()) {
             return $made(CheckResult::WARNING, 'unknown');
         }

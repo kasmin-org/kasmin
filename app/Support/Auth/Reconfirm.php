@@ -5,9 +5,11 @@ namespace App\Support\Auth;
 use App\Mail\ConfirmationCodeMail;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Mail\PersonalMails;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Confirming once more before something that gives away a secret (the key of the installation). Kasmin has no
@@ -23,12 +25,16 @@ class Reconfirm
 
     public const LOCK_SECONDS = 15 * 60;
 
-    /** Sends a new code (the one sent before stops working). */
+    /**
+     * Sends a new code (the one sent before stops working).
+     *
+     * @throws TransportExceptionInterface when the mail server does not take it
+     */
     public function sendCode(Person $person, string $purpose): void
     {
         $code = Base32H::random(LoginLinks::CODE_LENGTH);
         Cache::put($this->cacheKey($person, $purpose), hash('sha256', $person->id.'|'.$purpose.'|'.$code), now()->addMinutes(self::CODE_MINUTES));
-        Mail::to((string) $person->loginEmail())->send(new ConfirmationCodeMail($person->fullName(), Base32H::format($code), self::CODE_MINUTES));
+        PersonalMails::now(new ConfirmationCodeMail($person->fullName(), Base32H::format($code), self::CODE_MINUTES), (string) $person->loginEmail(), now()->addMinutes(self::CODE_MINUTES));
         Audit::record('reconfirm.code_sent', $person, null, ['purpose' => $purpose]);
     }
 

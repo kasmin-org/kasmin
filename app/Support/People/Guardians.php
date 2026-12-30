@@ -8,13 +8,14 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Input\EmailAddress;
-use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
+use App\Support\Mail\PersonalMails;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * The legal guardian and its child: own login address of a child, end at the legal age. Since 0.44
@@ -33,20 +34,35 @@ class Guardians
             && Logins::addresses($child)->isEmpty() && ($child->ageAt() ?? 0) >= Logins::minimumAge();
     }
 
-    /** The legal guardian gives the child an own login address; the first login with it confirms it. */
+    /**
+     * The legal guardian gives the child an own login address; the first login with it confirms it.
+     *
+     * @throws RuntimeException when this address is not possible
+     * @throws TransportExceptionInterface when the mail cannot be delivered: then nothing is changed
+     */
     public function createLogin(Person $child, Person $by, string $email): void
     {
         $email = EmailAddress::normalise($email);
         if (! $this->mayHaveLogin($child) || Logins::takenByOther($email, $child->id)) {
             throw new RuntimeException(__('portal.login_not_possible'));
         }
-        $child->contactPoints()->create(['type' => 'email', 'value' => $email]);
-        Audit::record('child_login.created', $child, null, ['by' => $by->id]);
+        $point = $child->contactPoints()->create(['type' => 'email', 'value' => $email]);
         if (! $child->mayLogIn()) {
+            Audit::record('child_login.created', $child, null, ['by' => $by->id]);
+
             return;
         }
-        ['token' => $token, 'code' => $code] = app(LoginLinks::class)->issue($child, sentTo: $email);
-        Mail::to($email)->locale(Language::current())->send(new LoginLinkMail($child->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+        ['token' => $token, 'code' => $code, 'model' => $model] = app(LoginLinks::class)->issue($child, sentTo: $email);
+        try {
+            PersonalMails::now(new LoginLinkMail($child->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES), $email, now()->addMinutes(LoginLinks::LINK_MINUTES), retry: true);
+        } catch (TransportExceptionInterface $e) {
+            // Without the mail there is no login: the address goes again, so that the legal guardian can correct it.
+            $model->delete();
+            $point->delete();
+
+            throw $e;
+        }
+        Audit::record('child_login.created', $child, null, ['by' => $by->id]);
     }
 
     /** Guardianships end at 18 (Children::ADULT_AGE); both sides are told. */

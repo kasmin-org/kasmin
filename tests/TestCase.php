@@ -10,6 +10,7 @@ use App\Support\Accounting\FourEyes;
 use App\Support\Api\ApiContext;
 use App\Support\Auth\Logins;
 use App\Support\Dns\DnsResolver;
+use App\Support\Dns\Ip;
 use App\Support\Install\StagedInstallation;
 use App\Support\Places\PlaceUpdate;
 use App\Support\Settings;
@@ -139,6 +140,7 @@ abstract class TestCase extends BaseTestCase
         $this->app->useEnvironmentPath(sys_get_temp_dir().'/kasmin-tests-without-env');
         // No test asks the real DNS: without records of its own nothing exists, so no mail server is found or called either.
         $this->app->instance(DnsResolver::class, new FakeDns);
+        Ip::$examples = true; // 203.0.113.25 stands for a server on the internet
     }
 
     /**

@@ -69,7 +69,7 @@ SPF, DKIM und DMARC sind **TXT-Einträge** im DNS Ihrer Domain. Sie legen sie be
 
 | Eintrag | Name | Wert (Beispiel) |
 | --- | --- | --- |
-| SPF | `@` (steht für die Domain selbst; manchmal bleibt das Feld leer) | `v=spf1 mx -all` |
+| SPF | `@` (steht für die Domain selbst; manchmal bleibt das Feld leer) | `v=spf1 mx ~all` |
 | DKIM | `kasmin202612._domainkey` | `v=DKIM1; k=rsa; p=MIIBIjANBgkq…` |
 | DMARC | `_dmarc` | `v=DMARC1; p=none` |
 
@@ -114,7 +114,7 @@ Der SPF-Eintrag zählt auf, welche Server Mails mit Ihrer Domain senden dürfen.
 | `a:server.verein.example` | die Adresse dieses Namens | der Server heißt wie ein Name in Ihrer Domain |
 | `ip4:203.0.113.25`, `ip6:2001:db8::25` | genau diese Adresse | sonst |
 | `include:…` | die Server eines Dienstes | nie; so ein Teil kommt von Ihrem Anbieter und bleibt, wie er ist |
-| `-all`, `~all` | alle anderen dürfen nicht (`~all`: eher nicht) | steht immer am Ende |
+| `-all`, `~all` | alle anderen dürfen nicht (`~all`: eher nicht) | am Ende; bei einem neuen Eintrag immer `~all`, ein vorhandenes Ende bleibt |
 
 Beispiel: Ein Newsletter-Dienst steht schon im Eintrag, dieser Server fehlt.
 
@@ -124,7 +124,7 @@ So soll er lauten:  v=spf1 include:spf.newsletter.example a -all
 ```
 
 - **Es darf nur einen SPF-Eintrag geben.** Ändern Sie den vorhandenen. Mit zwei Einträgen gilt keiner.
-- Gibt es noch keinen, denken Sie an **alle**, die mit Ihrer Domain senden: Ihre Postfächer, einen Newsletter-Dienst, die Website. Fehlt jemand, landen dessen Mails eher im Spam-Ordner.
+- Gibt es noch keinen, denken Sie an **alle**, die mit Ihrer Domain senden: Ihre Postfächer, einen Newsletter-Dienst, die Website. Fehlt jemand, landen dessen Mails eher im Spam-Ordner. Darum schlägt Kasmin `~all` vor. Sind Sie sicher, dass alle im Eintrag stehen, können Sie es auf `-all` ändern.
 - Ein Eintrag darf höchstens zehn weitere DNS-Abfragen auslösen. Bei vielen `include:` ist die Grenze schnell erreicht. Entfernen Sie Dienste, die Sie nicht mehr verwenden.
 - IPv4 und IPv6 prüft Kasmin getrennt. Ist nur IPv4 erlaubt, sendet Kasmin nur über IPv4.
 
@@ -139,7 +139,7 @@ Mit DKIM unterschreibt Kasmin jede Mail. Empfänger prüfen die Unterschrift mit
 
 Solange der Eintrag fehlt oder nicht stimmt, sendet Kasmin **ohne** Signatur. Sie müssen nicht warten: Kasmin sieht jede Stunde nach und signiert von selbst, sobald der Eintrag richtig ist. Verschwindet er später, sendet Kasmin wieder ohne Signatur und meldet es allen Administrator:innen.
 
-*DKIM-Domain* brauchen Sie nur, wenn mit einer anderen Domain als der des Absenders signiert werden soll. **Neuer DKIM-Schlüssel** (oben) ist nur nötig, wenn jemand den Schlüssel gesehen haben könnte. Lassen Sie den alten Eintrag dann noch ein paar Tage stehen, damit Mails gültig bleiben, die noch unterwegs sind.
+*DKIM-Domain* brauchen Sie nur, wenn mit einer anderen Domain als der des Absenders signiert werden soll. **Neuer DKIM-Schlüssel** (oben) ist nur nötig, wenn jemand den Schlüssel gesehen haben könnte. Kasmin signiert mit dem alten Schlüssel weiter, bis der Eintrag des neuen da ist. Lassen Sie den alten Eintrag bis dahin und noch ein paar Tage stehen, damit Mails gültig bleiben, die noch unterwegs sind.
 
 ### <a id="dmarc"></a>DMARC
 
@@ -167,7 +167,8 @@ Vergessen Sie einen Dienst, werden dessen Mails abgelehnt, ohne dass Sie es merk
 - **Der Test schlägt fehl.** *Authentication failed*: Benutzer oder Passwort falsch (oft ist der Benutzer die ganze Mailadresse). *Connection could not be established*: Server, Port oder Verschlüsselung falsch, oder das Hosting sperrt den Port. *Sender address rejected*: Der Absender muss zum Postfach gehören.
 - **Die Mails bleiben liegen.** Der [Cronjob](cron.md) läuft nicht.
 - **Mails landen im Spam.** Prüfen Sie SPF, DKIM und DMARC im Systemstatus. Beim Versand über einen Mailserver signiert dieser die Mails, nicht Kasmin; fragen Sie Ihren Anbieter nach DKIM.
-- **Beim Direktversand kommt eine Mail erst später an.** Viele Mailserver lassen unbekannte Absender beim ersten Mal warten. Kasmin versucht es von selbst wieder; nur einen Anmeldelink müssen Sie nach ein paar Minuten noch einmal anfordern.
+- **Beim Direktversand kommt eine Mail erst später an.** Viele Mailserver lassen unbekannte Absender beim ersten Mal warten. Kasmin versucht es von selbst wieder, einen Anmeldelink so lange, wie er gültig ist (30 Minuten). Dafür muss der [Cronjob](cron.md) laufen.
+- **Im Mailprotokoll steht, dass eine Mail wahrscheinlich angekommen ist.** Der andere Mailserver hat die Mail bekommen, aber nicht rechtzeitig bestätigt. Kasmin versucht es nach einer Stunde noch einmal, nicht öfter, damit niemand die Mail fünfmal bekommt.
 - **Niemand kann sich anmelden.** Der Testmodus ist an, oder das Mailkonto ist falsch.
 
 ## Verwandte Themen

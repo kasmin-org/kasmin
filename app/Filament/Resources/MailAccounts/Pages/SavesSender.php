@@ -64,7 +64,8 @@ trait SavesSender
     protected function withSender(array $data): array
     {
         $dkim = ['dkim_enabled' => ($data['dkim_state'] ?? 'off') !== 'off'];
-        unset($data['direct_checks'], $data['dkim_state']); // not for the browser
+        $data['dkim_selector'] = filled($data['dkim_next_selector'] ?? null) ? $data['dkim_next_selector'] : ($data['dkim_selector'] ?? null);
+        unset($data['direct_checks'], $data['dkim_state'], $data['dkim_next_selector']); // not for the browser
 
         return array_merge($data, $dkim, [
             'from_name' => filled($data['from_name'] ?? null) ? $data['from_name'] : (string) Settings::get('organisation_name'),

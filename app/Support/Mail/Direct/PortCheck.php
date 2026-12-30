@@ -18,6 +18,9 @@ final class PortCheck
     /** Domains of large providers whose mail servers always answer; Google also names the address it is called from. */
     private const array LARGE = ['gmail.com', 'outlook.com'];
 
+    /** Seconds that stay for the large providers. */
+    private const float FOR_LARGE = 4.5;
+
     /** @var array<int, string> 4 or 6 => address of this server */
     public array $addresses = [];
 
@@ -34,8 +37,9 @@ final class PortCheck
             }
         }
         $domain = $recipient === null ? null : DnsName::ofAddress($recipient);
-        // Nine seconds: many servers let a stranger wait for the greeting on purpose, usually six seconds.
-        $theirs = $domain === null ? null : $this->try($domain, 4, 2, 9);
+        // Nine seconds: many servers let a stranger wait for the greeting on purpose, usually six seconds. But always enough is left for the large
+        // providers, without which a closed port cannot be told from a server that is down.
+        $theirs = $domain === null ? null : $this->try($domain, 4, 2, min(9, $this->until - microtime(true) - self::FOR_LARGE));
         $large = null;
         foreach ($theirs === 'fine' && isset($this->addresses[4]) ? [] : self::LARGE as $provider) {
             $answer = $this->try($provider, 4, 1, 4);

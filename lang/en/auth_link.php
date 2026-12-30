@@ -57,6 +57,8 @@ return [
     'unconfirmed_send' => 'Send the mail again', 'unconfirmed_mail_accounts' => 'Check the mail server', 'unconfirmed_sent' => 'The mail to :address is on its way.',
     'unconfirmed_wait' => 'That was tried several times just now. Please wait a quarter of an hour, and meanwhile look into the spam folder as well.',
     'unconfirmed_failed' => 'The mail to :address could not be sent.',
-    'unconfirmed_mail' => 'Kasmin is set up. With this link you confirm your e-mail address: it is the one you will log in with.',
+    'unconfirmed_mail' => 'Kasmin is set up. Please confirm your e-mail address: your login links will go there.',
+    'confirm_subject' => 'Please confirm your e-mail address for :host', 'confirm_button' => 'Confirm e-mail address',
+    'confirm_note' => 'The link is valid for :minutes minutes and can be used once. You did not set up Kasmin? Then somebody mistyped the address, and you can ignore this e-mail.',
     'methods' => ['installation' => 'End of the installation', 'magic_link' => 'Login link', 'code' => 'Code from the e-mail', 'mail_link' => 'Link in an e-mail (limited access)', 'cli_link' => 'Link created on the server', 'sign_up_link' => 'Confirmation link of the sign-up', 'sign_up_code' => 'Code of the sign-up'],
 ];

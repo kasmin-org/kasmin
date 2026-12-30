@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Mail\ConfirmLoginAddressMail;
 use App\Mail\LoginLinkMail;
 use App\Models\LoginToken;
 use App\Models\MailAccount;
@@ -213,7 +214,7 @@ class LoginController extends Controller
         }
         ['token' => $token] = $this->links->issue($person, sentTo: $address);
         Mail::to($address)->locale(Language::current())
-            ->send(new LoginLinkMail($person->first_name, MailLinks::route('login.link', $token), null, LoginLinks::LINK_MINUTES, __('auth_link.unconfirmed_mail')));
+            ->send(new ConfirmLoginAddressMail($person->first_name, MailLinks::route('login.link', $token), LoginLinks::LINK_MINUTES));
 
         return true;
     }

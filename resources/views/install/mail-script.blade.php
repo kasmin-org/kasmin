@@ -16,7 +16,7 @@
     function changed() { return now() !== kept; }
     function show() {
         var other = changed(), waiting = state() !== 'none', blocked = !waiting && !other && find('[data-mail-check=port][data-status=error]') && direct();
-        all('[data-code-box], [data-mail-proved], [data-next], [data-code-on-its-way], [data-mail-said=ok]').forEach(function (e) { e.hidden = other; });
+        all('[data-code-box], [data-mail-proved], [data-next], [data-code-on-its-way], [data-mail-said=ok], [data-mail-said=unsure]').forEach(function (e) { e.hidden = other; });
         all('[data-send], [data-send-box]').forEach(function (e) { e.hidden = blocked || (waiting && !other); });
         find('[data-mail-changed]').hidden = !(other && waiting);
     }
@@ -44,17 +44,29 @@
         if (button) { tick(); clock = setInterval(tick, 1000); }
     }
 
-    // --- Requests, one after the other; a check that is asked for meanwhile comes next.
-    var busy = false, next = null;
+    // --- While the mouse button is down nothing on the page may move or change: the click would miss its button.
+    var pressed = false, waiting = [];
+    function released() { setTimeout(function () { pressed = false; waiting.splice(0).forEach(function (work) { work(); }); }, 0); } // after the click itself
+    document.addEventListener('pointerdown', function () { pressed = true; }, true);
+    ['pointerup', 'pointercancel', 'dragend'].forEach(function (name) { document.addEventListener(name, released, true); });
+    window.addEventListener('blur', released);
+    function still(work) { pressed ? waiting.push(work) : work(); }
+
+    // --- Requests, one after the other. What is asked for meanwhile comes next; a code comes before a check, which it brings with it. During a
+    // check the buttons work, during the sending they do not.
+    var busy = '', next = null;
     function run(name, value, options) {
         options = options || {};
-        if (busy) { if (name === 'check') { next = [name, value, options]; } return; }
-        busy = true;
-        var data = new FormData(form), sent = now(), check = name === 'check', buttons = all('#mail-result button, #mail-direct button'), button = check ? null : find(value === 'send' ? '[data-send]' : '[data-next]');
-        var active = document.activeElement; // a button that is switched off loses the focus
+        if (busy) {
+            if (busy === 'check' && name !== 'check') { next = [name, value, options]; mark(value); } else if (name === 'check' && !next) { next = [name, value, options]; }
+            return;
+        }
+        busy = name === 'check' ? 'check' : 'action';
+        if (value === 'send' && direct()) { looked = domain(); } // it looks as well
+        var data = new FormData(form), sent = now(), check = name === 'check', buttons = check ? [] : all('#mail-result button, #mail-direct button'), active = document.activeElement; // a button that is switched off loses the focus
         data.delete('action'); data.set(name, value);
         buttons.forEach(function (b) { b.disabled = true; });
-        if (check) { find('[data-checking]').hidden = false; } else if (button && !button.hidden) { button.classList.add('ki-busy'); if (value === 'send') { button.textContent = texts.sending; } }
+        if (check) { find('[data-checking]').hidden = false; } else { mark(value); }
         live.textContent = check ? texts.checking : value === 'send' ? texts.sending : '';
         fetch(form.getAttribute('action'), { method: 'POST', body: data, credentials: 'same-origin', headers: { 'Accept': 'application/json' } }) // form.action would be the buttons of this name
             .then(function (r) {
@@ -63,16 +75,23 @@
                 return r.ok ? r.json() : { problem: texts.silent };
             }).catch(function () { return { problem: texts.silent }; })
             .then(function (answer) {
-                busy = false;
+                answer.reload = answer.reload || (answer.problem && value === 'send'); // the mail may have gone out all the same: loaded again, the page waits for its code
+                still(function () {
+                busy = '';
                 if (answer.redirect) { location.href = answer.redirect; return; }
                 buttons.forEach(function (b) { b.disabled = false; });
                 find('[data-checking]').hidden = true;
-                if (answer.problem) { fail(answer); return; }
+                if (answer.problem) { next = null; fail(answer); return; }
                 take(answer, sent, active);
                 if (answer.again && !options.again) { run('action', 'send', { again: true }); return; }
                 after(name, value, answer, options);
-                if (next) { var following = next; next = null; run.apply(null, following); }
-            });
+                follow();
+            }); });
+    }
+    function follow() { if (next) { var following = next; next = null; run.apply(null, following); } }
+    function mark(value) {
+        var button = find(value === 'send' ? '[data-send]' : '[data-next]');
+        if (button && !button.hidden) { button.classList.add('ki-busy'); if (value === 'send') { button.textContent = texts.sending; } }
     }
     function fail(answer) {
         var box = document.createElement('div'), button = find('[data-send]');
@@ -92,6 +111,7 @@
         Object.keys(answer.parts).forEach(function (part) { find('#' + part).innerHTML = answer.parts[part]; });
         kept = meanwhile ? sent : now();
         Object.keys(typed).forEach(function (f) { var field = find('#' + f); if (field && typed[f] !== '' && (f === 'code' || meanwhile)) { field.value = typed[f]; } });
+        all('[data-blocked]').forEach(function (e) { e.removeAttribute('data-blocked'); }); // show() knows more
         all('[data-field-error]').forEach(function (e) { wrong(e.dataset.fieldError, answer.fields[e.dataset.fieldError] || ''); });
         all('[data-mail-said], [data-mail-proved]').forEach(function (e) { e.removeAttribute('role'); }); // the live region says it
         if (id && find('#' + id)) { find('#' + id).focus({ preventScroll: true }); } else if (again && find('[data-check-again="' + again + '"]')) { find('[data-check-again="' + again + '"]').focus({ preventScroll: true }); }
@@ -102,7 +122,7 @@
         live.textContent = [answer.text, answer.fields[field], name === 'check' && !answer.text ? texts.done + ' ' + (summary ? summary.textContent : '') : ''].filter(Boolean).join(' ');
         if (name === 'check') { if (options.focus && find(options.focus)) { find(options.focus).focus(); } return; }
         if (field && form.elements[field]) { form.elements[field].focus(); if (field === 'code') { code.select(); } return; }
-        if (code && answer.kind === 'ok') { code.focus(); return; }
+        if (code && (answer.kind === 'ok' || answer.kind === 'unsure')) { code.focus(); return; }
         find('#mail-result').focus({ preventScroll: true }); find('#mail-result').scrollIntoView({ block: 'nearest' });
     }
     form.addEventListener('submit', function (e) {
@@ -128,9 +148,9 @@
     }
     all('[data-delivery]').forEach(function (r) { r.addEventListener('change', function () { way(); show(); }); });
     from.addEventListener('input', function () { filled = false; });
-    from.addEventListener('change', function () { look(false); });
+    from.addEventListener('change', function () { still(function () { look(false); }); });
     document.addEventListener('change', function (e) {
-        if (e.target.matches('[data-dkim-switch]')) { run('check', 'dkim'); } else if (e.target.matches('[data-dkim-selector]')) { run('check', 'dkim'); }
+        if (e.target.matches('[data-dkim-switch], [data-dkim-selector]')) { still(function () { run('check', 'dkim'); }); }
     });
 
     // --- Proposals, port and encryption of the mail server.
@@ -158,13 +178,15 @@
     }); });
     all('[data-sender], [data-sender-user]').forEach(function (b) { b.addEventListener('click', function () { from.value = b.dataset.sender; filled = false; wrong('mail_from_address', ''); show(); from.focus(); look(false); }); });
     var userChip = find('[data-sender-user]');
-    function userProposal() { var u = (user.value || '').trim(); userChip.hidden = !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u); userChip.textContent = u; userChip.dataset.sender = u; }
+    var ownSenders = find('[data-sender]:not([data-sender-user])') !== null;
+    function userProposal() { var u = (user.value || '').trim(); userChip.hidden = !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u); userChip.textContent = u; userChip.dataset.sender = u; find('[data-sender-suggestions]').hidden = !ownSenders && userChip.hidden; }
     user.addEventListener('input', userProposal); userProposal();
     port.addEventListener('input', function () { portByHand = port.value !== ''; pair(); });
     enc.addEventListener('change', function () { if (!portByHand) { port.value = usual[enc.value]; } show(); warn(); pair(); });
     host.addEventListener('change', warn); host.addEventListener('input', function () { warning.hidden = true; });
 
     // --- When the page opens.
+    all('[data-blocked]').forEach(function (e) { e.removeAttribute('data-blocked'); });
     count(); show();
     if (direct()) { looked = domain(); if (find('[data-direct-checks]').dataset.old === '1') { look(true); } }
     if (location.hash === '#mail-result' && find('[data-mail-said=problem]')) { find('#mail-result').focus(); } else if (find('#code')) { find('#code').focus(); }

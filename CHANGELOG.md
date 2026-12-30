@@ -47,6 +47,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - A mail of a cron job that was stopped in the middle stayed *Sending* for ever. It is shown as failed after an hour and can be sent again.
 - The own e-mail address was changed, but the page said the link was no longer valid when the notice to the old address could not be sent.
 - *E-mail sending*: a new mail account that sends directly could not be saved.
+- Test mail: when a mail server takes the mail but confirms it late, Kasmin waits longer and says that the mail has probably arrived, no longer that the port is wrong.
 - A new installation no longer says at once, and by mail, that the cron job has been missing for 15 minutes.
 
 ### For developers

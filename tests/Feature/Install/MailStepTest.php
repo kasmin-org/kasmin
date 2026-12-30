@@ -7,16 +7,19 @@ use App\Models\Person;
 use App\Support\Auth\Logins;
 use App\Support\Dns\DnsResolver;
 use App\Support\Install\InstallDkimKey;
+use App\Support\Install\InstallMail;
 use App\Support\Install\StagedInstallation;
 use App\Support\Mail\Direct\DkimKey;
 use App\Support\Mail\Direct\SmtpConnector;
 use App\Support\Mail\SmtpCheckFailed;
+use Closure;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeDns;
 use Tests\Support\FakeMailServers;
@@ -80,7 +83,7 @@ class MailStepTest extends TestCase
             ->assertDontSeeHtml('name="mail_test_to"')->assertDontSeeHtml('value="next_unchecked"')->assertDontSeeHtml('id="code"')->assertDontSeeHtml('class="ki-btn" data-next');
         $this->assertMatchesRegularExpression('/name="delivery" value="smtp"\s+checked/', (string) $page->getContent());
         $this->assertMatchesRegularExpression('/name="action" value="send" data-enter/', (string) $page->getContent(), 'the Enter key sends the code');
-        $this->wizardStep(6, 'de')->assertSee('6 · E-Mail-Versand')->assertSeeHtml('data-send >Code senden</button>');
+        $this->wizardStep(6, 'de')->assertSee('6 · E-Mail-Versand')->assertSeeHtml('data-send  >Code senden</button>');
 
         // Nothing leads on without the code: no choice of "no mail server", no continuing without a check.
         foreach ([['mail' => 'later'], ['action' => 'next_unchecked'], ['mail' => 'given'], ['code' => '123456']] as $try) {
@@ -268,17 +271,190 @@ class MailStepTest extends TestCase
         $again('victim@example.org')->assertJson(['kind' => 'ok']);
     }
 
-    public function test_two_requests_of_one_browser_do_not_send_two_codes(): void
+    /** Another request of this browser is at work for a second. */
+    private function whileAnotherRequestRuns(): void
     {
-        $this->wizardStep(6);
         $this->withCredentials()->withCookie(config()->string('session.cookie'), session()->getId());
         $store = Cache::store('file')->getStore();
         $this->assertInstanceOf(LockProvider::class, $store);
-        $lock = $store->lock('install-mail|'.session()->getId(), 1); // the first request, which ends within this second
-        $this->assertTrue($lock->get());
-        $this->press('send')->assertJson(['kind' => 'notice', 'text' => 'The same was just running in another window. Please click once more.']);
-        $this->assertSame([], $this->mailServer->sent);
+        $this->assertTrue($store->lock('install-mail|'.session()->getId(), 1)->get());
+    }
+
+    public function test_a_second_click_waits_and_sees_what_the_first_one_did(): void
+    {
+        $this->wizardStep(6);
         $this->press('send')->assertJson(['kind' => 'ok']);
+        session()->put('install_mail.sent_at', time() - 61); // alone, it would send another one (time that stands still would hold the lock for good)
+        session()->save();
+        $this->whileAnotherRequestRuns();
+        $answer = $this->press('send')->assertJson(['kind' => '']);
+        $this->assertStringContainsString('data-code-state="open"', self::part($answer, 'mail-result'));
+        $this->assertCount(1, $this->mailServer->sent);
+    }
+
+    public function test_a_click_that_waited_for_something_else_does_its_own_work(): void
+    {
+        $this->wizardStep(6);
+        $this->press('send');
+        $this->whileAnotherRequestRuns(); // the sending
+        $this->press('next', ['code' => $this->mailServer->code()])->assertJsonPath('redirect', url('/install?step=7'));
+        $this->whileAnotherRequestRuns();
+        $this->press('send', ['smtp_host' => 'other.example.org'])->assertJson(['kind' => 'ok']);
+
+        // Too late for a mail within this request: the page sends the click once more, and without a script it says so.
+        $this->whileAnotherRequestRuns();
+        $this->withServerVariables(['REQUEST_TIME_FLOAT' => microtime(true) - 12]);
+        $this->press('send', ['smtp_host' => 'third.example.org'])->assertJson(['kind' => 'notice', 'again' => true, 'text' => 'Kasmin was still busy with the request before. Please click once more.']);
+        $this->assertCount(2, $this->mailServer->sent);
+    }
+
+    /**
+     * What the file of the session holds, and what another request writes into it.
+     *
+     * @param  (Closure(array<array-key, mixed>): array<array-key, mixed>)|null  $change
+     */
+    private static function stored(?Closure $change = null): string
+    {
+        $file = config()->string('session.files').'/'.session()->getId();
+        if ($change !== null) {
+            $session = json_decode((string) file_get_contents($file), true);
+            self::assertIsArray($session);
+            file_put_contents($file, json_encode($change($session)));
+        }
+
+        return (string) file_get_contents($file);
+    }
+
+    public function test_a_server_that_does_not_confirm_in_time_leaves_the_code_valid(): void
+    {
+        $this->wizardStep(6);
+        $this->mailServer->failure = new SmtpCheckFailed('send', 'Connection to "smtp.example.org:587" timed out.', to: 'admin@example.org', unsure: true);
+        $answer = $this->press('send')->assertJson(['kind' => 'unsure', 'text' => 'The server did not confirm that it got the mail. If the code arrives, enter it here.']);
+        $result = self::part($answer, 'mail-result');
+        $this->assertStringContainsString('id="code"', $result);
+        $this->assertStringNotContainsString('data-code-on-its-way', $result, 'one message, and not that it is on its way');
+        $this->press('next', ['code' => $this->mailServer->code()])->assertJsonPath('redirect', url('/install?step=7'));
+        // Such mails count: they may all have arrived.
+        for ($i = 0; $i < 4; $i++) {
+            $this->travel(61)->seconds();
+            $this->press('send', ['smtp_port' => (string) (1000 + $i)])->assertJson(['kind' => 'unsure']);
+        }
+        $this->press('send', ['smtp_port' => '2000'])->assertJson(['kind' => 'problem']);
+        $this->assertCount(5, $this->mailServer->sent);
+    }
+
+    public function test_a_request_that_is_ended_while_the_mail_goes_out_leaves_the_code_valid(): void
+    {
+        $this->wizardStep(6);
+        $stored = '';
+        $this->mailServer->meanwhile = function () use (&$stored): void {
+            $stored = self::stored();
+        };
+        $this->press('send');
+        $session = json_decode($stored, true);
+        $this->assertCount(1, (array) data_get($session, 'install_mail.codes'), 'written before the mail server is asked');
+        $this->assertSame('The server did not confirm that it got the mail. If the code arrives, enter it here.', data_get($session, 'install_mail.said.text'));
+        $this->assertStringNotContainsString(str_replace(' ', '', $this->mailServer->code()), $stored);
+    }
+
+    public function test_a_certain_failure_takes_only_its_own_code_back(): void
+    {
+        $this->wizardStep(6);
+        $this->press('send');
+        $code = $this->mailServer->code();
+        $this->travel(61)->seconds();
+        $this->mailServer->failure = new SmtpCheckFailed('send', '554 5.7.1 Message contains a virus');
+        $this->press('send')->assertJson(['kind' => 'problem', 'text' => 'The login worked, but the server refused the mail.']);
+        $this->press('next', ['code' => $code])->assertJsonPath('redirect', url('/install?step=7'));
+    }
+
+    public function test_the_address_changed_while_a_request_works_stays_changed(): void
+    {
+        $this->wizardStep(6);
+        $this->mailServer->meanwhile = fn (): string => self::stored(fn (array $session): array => array_replace_recursive($session, // step 5 in the same browser
+            ['install_wizard' => ['data' => ['admin_email' => 'right@example.org', 'admin_last_name' => 'Corrected']]]));
+        $this->press('send')->assertExactJson(['redirect' => url('/install')]);
+        $session = json_decode(self::stored(), true);
+        $this->assertSame(['right@example.org', 'Corrected'], [data_get($session, 'install_wizard.data.admin_email'), data_get($session, 'install_wizard.data.admin_last_name')]);
+        $this->assertEmpty(data_get($session, 'install_mail.codes'), 'the code went to somebody else');
+        $this->assertNull(data_get($session, 'install_mail.said'));
+        $this->assertSame('smtp.example.org', data_get($session, 'install_mail.typed.smtp_host'), 'what was typed stays');
+    }
+
+    public function test_an_address_or_a_sender_no_mail_server_takes_is_said_at_the_field(): void
+    {
+        $this->network();
+        $this->wizardStep(6);
+        $said = ['kind' => 'problem', 'fields' => ['mail_from_address' => 'Umlauts and special letters such as “ü” are not possible before the @. Please use another address.']];
+        $this->press('send', ['mail_from_address' => 'büro@example.org'])->assertOk()->assertJson($said);
+        $this->directly('send', ['mail_from_address' => 'büro@verein.example'])->assertOk()->assertJson($said);
+        $this->press('send', ['mail_from_address' => 'office@büro.example'])->assertJson(['kind' => 'ok']); // the domain may have them
+        $this->post('/install', ['step' => 5, 'admin_first_name' => 'A', 'admin_last_name' => 'B', 'admin_email' => 'jürgen@example.org'])->assertSessionHasErrors('admin_email');
+    }
+
+    public function test_an_unexpected_failure_is_a_message_and_costs_nothing(): void
+    {
+        $this->wizardStep(6);
+        $this->mailServer->meanwhile = fn () => throw new RuntimeException('Something nobody thought of');
+        for ($i = 0; $i < 7; $i++) {
+            $this->press('send')->assertOk()->assertJson(['kind' => 'problem', 'text' => 'The code could not be sent. Please check the data and try again.']);
+        }
+        $this->mailServer->meanwhile = null;
+        $this->press('send')->assertJson(['kind' => 'ok']);
+    }
+
+    public function test_a_password_goes_only_to_the_server_and_the_user_it_was_typed_for(): void
+    {
+        $this->wizardStep(6);
+        $this->press('send')->assertJson(['kind' => 'ok']);
+        foreach ([['smtp_host' => 'elsewhere.example'], ['smtp_username' => 'other@example.org']] as $change) {
+            $answer = $this->press('send', ['smtp_password' => ''] + $change)->assertJson(['kind' => 'problem', 'fields' => ['smtp_password' => 'No password is known for this server and user name. Please enter it.']]);
+            $this->assertStringNotContainsString('Entered already.', (string) $this->get('/install?step=6')->getContent());
+        }
+        $this->assertCount(1, $this->mailServer->sent);
+        $this->press('next', ['smtp_password' => '', 'smtp_host' => 'SMTP.example.org.', 'code' => $this->mailServer->code()])->assertJson(['text' => 'The data have changed. Please have a new code sent.']);
+        $this->press('next', ['smtp_password' => '', 'code' => $this->mailServer->code()])->assertJsonPath('redirect', url('/install?step=7'));
+        $this->press('send', ['smtp_password' => '', 'smtp_host' => 'elsewhere.example', 'smtp_username' => ''])->assertJson(['kind' => 'ok']); // a server without a login gets none
+        $this->assertSame([false, true], array_map(fn (array $mail): bool => $mail['smtp']['password'] === null, $this->mailServer->sent));
+    }
+
+    public function test_the_password_of_the_environment_goes_only_to_its_server(): void
+    {
+        foreach (self::GIVEN as $variable) {
+            putenv($variable);
+        }
+        $this->wizardStep(6);
+        $this->press('send', ['smtp_host' => 'elsewhere.example', 'smtp_password' => ''])->assertJsonStructure(['fields' => ['smtp_password']]);
+        $this->assertSame([], $this->mailServer->sent);
+        $this->press('send', ['smtp_host' => 'mail.example.org', 'smtp_password' => ''])->assertJson(['kind' => 'ok']);
+        $this->assertSame('from-setup', data_get($this->mailServer->sent, '0.smtp.password'));
+        putenv('KASMIN_MAIL_USERNAME=camp@example.org');
+        try {
+            $this->assertNull(InstallMail::givenPassword('mail.example.org', 'other@example.org'));
+            $this->assertSame('from-setup', InstallMail::givenPassword('MAIL.example.org', 'camp@example.org'));
+        } finally {
+            putenv('KASMIN_MAIL_USERNAME');
+        }
+        // On the command line whoever types the server owns the environment as well.
+        $this->assertSame('from-setup', InstallMail::settings(['smtp_host' => 'elsewhere.example'], environment: true)['password']);
+    }
+
+    public function test_only_the_code_is_missing_is_said_only_when_it_is_true(): void
+    {
+        foreach (['KASMIN_MAIL_HOST=mail.example.org', 'KASMIN_MAIL_USERNAME=camp@example.org'] as $variable) {
+            putenv($variable);
+        }
+        try {
+            $this->wizardStep(6)->assertSeeHtml('value="mail.example.org"')->assertDontSeeHtml('data-mail-given');
+            putenv('KASMIN_MAIL_FROM_ADDRESS=camp@example.org');
+            $this->get('/install?step=6')->assertDontSeeHtml('data-mail-given');
+            putenv('KASMIN_MAIL_PASSWORD=from-setup');
+            $this->get('/install?step=6')->assertSeeHtml('data-mail-given');
+        } finally {
+            putenv('KASMIN_MAIL_USERNAME');
+        }
+        // Without a domain there are no proposals for the sender, and no word that announces them.
+        $this->wizardStep(6, data: ['public_url' => 'https://192.0.2.7'])->assertSeeHtml('data-sender-suggestions  hidden');
     }
 
     public function test_the_data_of_the_set_up_script_or_a_container_fill_the_step(): void
@@ -364,7 +540,9 @@ class MailStepTest extends TestCase
         $this->assertStringContainsString('data-use-mail-server', $checks);
         $this->assertStringContainsString('Blocked. Your hosting does not allow sending directly.', $checks);
         $this->assertStringNotContainsString('data-mail-check="spf"', $checks, 'nothing else matters then');
-        $this->assertMatchesRegularExpression('/data-send\s+hidden/', self::part($answer, 'mail-result'));
+        // "Send code" hides only while "directly" is chosen, by CSS: without JavaScript it is there as soon as the mail server is.
+        $this->assertMatchesRegularExpression('/data-send\s+data-blocked\s*>/', self::part($answer, 'mail-result'));
+        $this->get('/install?step=6')->assertSeeHtml('form:has([name=delivery][value=direct]:checked) [data-blocked] { display: none; }');
         $this->directly('send')->assertJson(['kind' => 'problem', 'text' => 'No code has gone out yet. '.__('mail_check.summary.port', [], 'en')]);
         // Without JavaScript the button brings the step back with the mail server chosen.
         $this->post('/install', ['step' => 6, 'action' => 'use_server', 'delivery' => 'direct', 'mail_from_address' => 'office@verein.example'])->assertRedirect('/install?step=6#mail-result');
@@ -462,6 +640,15 @@ class MailStepTest extends TestCase
         $this->directly('send')->assertJson(['kind' => 'problem', 'text' => __('mail.direct_problem.later', ['domain' => 'example.org'], 'en')]);
         $this->servers->refusal = '550 5.7.1 Service unavailable, client host blocked using a block list';
         $this->directly('send')->assertJson(['text' => 'The mail server of your address does not trust this server. Check the server name, SPF and DKIM, or send through a mail server.']);
+    }
+
+    public function test_a_recipient_server_that_does_not_confirm_leaves_the_code_valid(): void
+    {
+        $this->network();
+        $this->wizardStep(6);
+        $this->servers->silentAfterTheMail = true;
+        $this->directly('send')->assertJson(['kind' => 'unsure']);
+        $this->directly('next', ['code' => $this->servers->code()])->assertJsonPath('redirect', url('/install?step=7'));
     }
 
     private function finish(): void

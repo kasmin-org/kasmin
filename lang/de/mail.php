@@ -36,7 +36,8 @@ return [
         'sender' => 'Der Server verschickt keine Mails mit dem Absender „:from“. Nehmen Sie die Adresse des Postfachs.',
         'recipient' => 'Der Server nimmt die Empfängeradresse „:to“ nicht an. Bitte prüfen Sie sie.',
         'later' => 'Der Server nimmt gerade nichts an, z. B. nach zu vielen Versuchen. Bitte versuchen Sie es in ein paar Minuten noch einmal.',
-        'send' => 'Die Anmeldung hat geklappt, aber der Server hat die Testmail abgelehnt.',
+        'send' => 'Die Anmeldung hat geklappt, aber der Server hat die Mail abgelehnt.',
+        'unsure' => 'Der Server hat die Mail bekommen, aber nicht rechtzeitig bestätigt. Sie ist wahrscheinlich angekommen.',
         'other' => 'Die Verbindung zum Mailserver hat nicht geklappt. Bitte prüfen Sie die Angaben.',
     ],
     // Direktversand: warum eine Mail nicht zugestellt werden konnte (DirectDeliveryFailed).

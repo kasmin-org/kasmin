@@ -5,6 +5,7 @@ namespace App\Support\Install;
 use App\Models\MailAccount;
 use App\Support\Input\EmailAddress;
 use App\Support\Input\EmailWithDomain;
+use App\Support\Input\PlainMailbox;
 use App\Support\Mail\Direct\DirectDeliveryFailed;
 use App\Support\Mail\Direct\DirectMonitor;
 use App\Support\Mail\Direct\DkimKey;
@@ -50,7 +51,7 @@ final readonly class InstallMail
      */
     public static function rules(string $delivery): array
     {
-        $sender = ['mail_from_address' => ['required', 'email', 'max:254'], 'mail_from_name' => ['nullable', 'string', 'max:120']];
+        $sender = ['mail_from_address' => ['required', 'email', new PlainMailbox, 'max:254'], 'mail_from_name' => ['nullable', 'string', 'max:120']];
         if ($delivery === 'direct') {
             $sender['mail_from_address'][] = new EmailWithDomain; // the records in the DNS are those of its domain
 
@@ -72,16 +73,18 @@ final readonly class InstallMail
 
     /**
      * The SMTP data from the fields of the form (or the options of the command line): the port defaults to the one of the
-     * encryption, an empty password to the one the set-up script wrote to .env, an empty sender name to "<organisation> via Kasmin".
+     * encryption, an empty sender name to "<organisation> via Kasmin".
      *
+     * @param  bool  $environment  an empty password is the one of KASMIN_MAIL_PASSWORD, whatever the server: only for the command line, where
+     *                             whoever types the server also owns the environment
      * @param  array<string, mixed>  $input  smtp_host, smtp_port, smtp_encryption, smtp_username, smtp_password, mail_from_address, mail_from_name
      * @return Smtp
      */
-    public static function settings(array $input, string $organisation = ''): array
+    public static function settings(array $input, string $organisation = '', bool $environment = false): array
     {
         $text = fn (string $key): ?string => is_scalar($input[$key] ?? null) && trim((string) $input[$key]) !== '' ? trim((string) $input[$key]) : null;
         $encryption = MailEncryption::normal($text('smtp_encryption'));
-        $password = is_scalar($input['smtp_password'] ?? null) && (string) $input['smtp_password'] !== '' ? (string) $input['smtp_password'] : self::env('KASMIN_MAIL_PASSWORD');
+        $password = is_scalar($input['smtp_password'] ?? null) && (string) $input['smtp_password'] !== '' ? (string) $input['smtp_password'] : ($environment ? self::env('KASMIN_MAIL_PASSWORD') : null);
 
         return [
             'host' => (string) $text('smtp_host'),
@@ -96,7 +99,7 @@ final readonly class InstallMail
 
     /**
      * What the set-up script (or a container) gave: the fields of the web installer are filled with it. The password is
-     * never shown, only that there is one ("smtp_password_given").
+     * never shown, only that there is one (givenPassword()).
      *
      * @return array<string, string>
      */
@@ -105,11 +108,31 @@ final readonly class InstallMail
         $fields = ['smtp_host' => 'KASMIN_MAIL_HOST', 'smtp_port' => 'KASMIN_MAIL_PORT', 'smtp_encryption' => 'KASMIN_MAIL_ENCRYPTION', 'smtp_username' => 'KASMIN_MAIL_USERNAME',
             'mail_from_address' => 'KASMIN_MAIL_FROM_ADDRESS', 'mail_from_name' => 'KASMIN_MAIL_FROM_NAME'];
         $given = array_filter(array_map(self::env(...), $fields), fn (?string $value) => $value !== null);
-        if (self::env('KASMIN_MAIL_PASSWORD') !== null) {
-            $given['smtp_password_given'] = '1';
-        }
 
         return $given;
+    }
+
+    /**
+     * The password of .env or of a container for the server and the user name it was given for, null for any other: the web installer lets
+     * people type a server, and the password must not go to a stranger's.
+     */
+    public static function givenPassword(string $host, string $username): ?string
+    {
+        $server = self::env('KASMIN_MAIL_HOST');
+        $user = self::env('KASMIN_MAIL_USERNAME');
+
+        return $server !== null && self::sameHost($server) === self::sameHost($host) && ($user === null || $user === $username) ? self::env('KASMIN_MAIL_PASSWORD') : null;
+    }
+
+    public static function hasGivenPassword(): bool
+    {
+        return self::env('KASMIN_MAIL_PASSWORD') !== null;
+    }
+
+    /** One spelling of the name of a server, to compare it. */
+    public static function sameHost(string $host): string
+    {
+        return strtolower(rtrim(trim($host), '.'));
     }
 
     /**

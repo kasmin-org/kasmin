@@ -152,6 +152,21 @@ class StagedInstallationTest extends TestCase
         $this->withSession($again->all())->get('/install')->assertOk()->assertSeeHtml('data-open-kasmin');
     }
 
+    /** The sessions of other browsers hold names and the password of a mailbox; the one that installs still needs its own. */
+    public function test_the_sessions_of_other_browsers_go_with_the_installation(): void
+    {
+        $this->begin('club');
+        $other = config()->string('session.files').'/'.str_repeat('a', 40);
+        file_put_contents($other, '{"install_mail":{"password":"x"}}');
+        $this->withCredentials()->withCookie(config()->string('session.cookie'), $own = session()->getId());
+        $this->runInstallation();
+        $this->assertFileDoesNotExist($other);
+        $this->assertFileExists(config()->string('session.files').'/.gitignore');
+        $this->assertSame($own, session()->getId());
+        $this->assertStringNotContainsString('install_mail', (string) file_get_contents(config()->string('session.files').'/'.$own));
+        $this->get('/install')->assertOk()->assertSeeHtml('data-open-kasmin');
+    }
+
     public function test_the_last_page_ends_after_an_hour(): void
     {
         $this->begin('club');

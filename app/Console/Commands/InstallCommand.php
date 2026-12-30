@@ -217,7 +217,7 @@ class InstallCommand extends Command
             if (($input['smtp_host'] ?? '') === '' || ! filter_var($input['mail_from_address'] ?? '', FILTER_VALIDATE_EMAIL)) {
                 return 'The mail server needs --smtp-host and a valid --mail-from (or --no-mail).';
             }
-            $smtp = InstallMail::settings($input, $organisation);
+            $smtp = InstallMail::settings($input, $organisation, environment: true);
             if ($skip) {
                 $this->warn('The mail server is stored without the test: the login mail to '.$adminEmail.' may not arrive.');
 
@@ -258,7 +258,7 @@ class InstallCommand extends Command
         $input['smtp_encryption'] = MailEncryption::normal($encryption);
         $input['smtp_port'] = $this->ask('Port', (string) ($input['smtp_port'] ?? InstallMail::PORTS[$input['smtp_encryption']]));
         $input['smtp_username'] = $this->ask('User name (often the mail address; empty: none)', $input['smtp_username'] ?? null);
-        $password = $this->secret('Password'.(isset(InstallMail::given()['smtp_password_given']) ? ' (empty: the one of the set-up script)' : ''));
+        $password = $this->secret('Password'.(InstallMail::hasGivenPassword() ? ' (empty: the one of the set-up script)' : ''));
         $input['smtp_password'] = is_string($password) && $password !== '' ? $password : $input['smtp_password'] ?? null;
         $input['mail_from_address'] = $this->ask('Sender address', $input['mail_from_address'] ?? $input['smtp_username'] ?? null);
         $input['mail_from_name'] = $this->ask('Sender name (empty: the name of the organisation)', $input['mail_from_name'] ?? null);

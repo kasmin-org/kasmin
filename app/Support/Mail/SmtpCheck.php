@@ -21,9 +21,10 @@ use Throwable;
 class SmtpCheck
 {
     /**
-     * Seconds to connect, for each answer, and for everything together (TimedSmtpStream).
+     * Seconds to connect, for each answer, and for everything together (TimedSmtpStream) – only the answer to the mail itself may take what is
+     * left, and a little more (TimedSmtpTransport).
      */
-    public function __construct(private readonly float $connect = 5, private readonly float $answer = 10, private readonly float $total = 25) {}
+    public function __construct(private readonly float $connect = 5, private readonly float $answer = 10, private readonly float $total = 20) {}
 
     /**
      * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}  $smtp
@@ -67,7 +68,7 @@ class SmtpCheck
             $step = 'send';
             $work($transport);
         } catch (Throwable $e) {
-            throw new SmtpCheckFailed($step, self::clean($e->getMessage(), $smtp), $smtp, $to);
+            throw new SmtpCheckFailed($step, self::clean($e->getMessage(), $smtp), $smtp, $to, $transport->handedOver && $e->getCode() === 0);
         } finally {
             try {
                 $transport->stop();
@@ -79,9 +80,9 @@ class SmtpCheck
     }
 
     /** @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}  $smtp */
-    protected function transport(array $smtp): EsmtpTransport
+    protected function transport(array $smtp): TimedSmtpTransport
     {
-        $transport = new EsmtpTransport($smtp['host'], $smtp['port'], $smtp['encryption'] === 'ssl', stream: new TimedSmtpStream($this->connect, $this->answer, $this->total));
+        $transport = new TimedSmtpTransport($smtp['host'], $smtp['port'], $smtp['encryption'] === 'ssl', new TimedSmtpStream($this->connect, $this->answer, $this->total));
         MailEncryption::configure($transport, $smtp['encryption']); // "none" only where it was chosen
         if (($smtp['username'] ?? '') !== '') {
             $transport->setUsername((string) $smtp['username']);

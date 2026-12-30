@@ -78,12 +78,13 @@ keine Bestätigungsmail mehr. Gespeichert wird der Weg als Mailkonto; danach än
 - **Direkt:** Zuerst laufen die [Prüfungen des Direktversands](../mail-server.md#direkt-versenden). Einen Code gibt es erst, wenn Port 25 offen ist und SPF oder DKIM stimmt.
 - **Code senden** verbindet, meldet sich an und sendet, höchstens 25 Sekunden lang. Ein Fehler sagt in einem Satz, was zu tun ist (Name, Port,
   Verschlüsselung, Zertifikat, Anmeldung – Microsoft 365: *SMTP AUTH*, Google: App-Passwort –, Absender); die Antwort des Servers steht
-  unter *Technische Details*.
+  unter *Technische Details*. Bestätigt der Server die Mail nicht rechtzeitig, gilt der Code trotzdem.
 - **Der Code** hat sechs Ziffern und gilt 30 Minuten, nur für diese Adresse und genau diese Angaben. Nach fünf falschen Versuchen braucht es
   einen neuen. Gespeichert ist nur sein Hash. Höchstens 5 Codes gehen in 15 Minuten an eine Adresse und 20 je Stunde insgesamt, auch über mehrere Browser hinweg.
 - **Später weitermachen:** Die Sitzung des Installers hält einen Tag, weil ein Eintrag im DNS Stunden brauchen kann. Der DKIM-Schlüssel liegt
-  verschlüsselt in `storage/app/private/install-dkim.json` und bleibt auch in einer neuen Sitzung derselbe; nach der Installation wird die Datei gelöscht.
-- Ein Container füllt die Felder aus `KASMIN_MAIL_*` vor ([Docker](../docker.md)); dann fehlt nur noch der Code.
+  verschlüsselt in `storage/app/private/install-dkim.json` und bleibt auch in einer neuen Sitzung derselbe. Nach der Installation werden diese Datei und die Sitzungen anderer Browser gelöscht.
+- Ein Container füllt die Felder aus `KASMIN_MAIL_*` vor ([Docker](../docker.md)); dann fehlt nur noch der Code. Das
+  Passwort daraus geht nur an den Server, für den es angegeben ist; für einen anderen fragt die Seite neu.
 
 **Der Anmeldelink kommt nicht an:** Auf einer Kommandozeile gibt `php artisan kasmin:login-link admin@example.org` ihn aus. Sonst
 ändern Sie in phpMyAdmin die Tabelle `mail_accounts` (mit Präfix: `smtp_host`, `smtp_port`, `smtp_encryption` = `ssl` oder `tls`,

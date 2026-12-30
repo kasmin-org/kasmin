@@ -3,11 +3,14 @@
 namespace App\Http\Middleware;
 
 use App\Providers\AppServiceProvider;
+use App\Support\Install\InstallSessionHandler;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use Closure;
 use Illuminate\Cache\RateLimiter;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Http\Request;
+use Illuminate\Session\SessionManager;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -60,6 +63,7 @@ class EnsureSchemaIsCompatible
             config(['session.after_installation' => config('session.after_installation', config('session.driver')), 'session.driver' => 'file',
                 // A record in the DNS (SPF, DKIM) may take hours: whoever closes the installer meanwhile goes on in the same browser within a day.
                 'session.lifetime' => max(config()->integer('session.lifetime'), 24 * 60), 'cache.default' => 'file', 'cache.limiter' => 'file']);
+            app(SessionManager::class)->extend('file', fn (): InstallSessionHandler => new InstallSessionHandler(app(Filesystem::class), config()->string('session.files'), config()->integer('session.lifetime')));
             app()->forgetInstance('cache');
             app()->forgetInstance('cache.store');
             app()->forgetInstance(RateLimiter::class);

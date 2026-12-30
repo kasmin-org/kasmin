@@ -1,4 +1,7 @@
-{{-- Step 6: the message of the last action, the code, and the buttons. Also the answer to a request of the script. --}}
+{{--
+    Step 6: the message of the last action, the code, and the buttons. Also the answer to a request of the script. With port 25 closed "Send code"
+    (data-blocked) hides only while "directly" is chosen – by CSS, so that it comes with the other choice also without JavaScript.
+--}}
 @php
     $proved = $mailStep->proved();
     $open = ! $proved && $mailStep->codeOpen();
@@ -18,7 +21,7 @@
             @endif
         </div>
     @endif
-    @if ($open && ($said['kind'] ?? null) !== 'ok')
+    @if ($open && ! in_array($said['kind'] ?? null, ['ok', 'unsure'], true))
         <p class="ki-ok text-sm" data-code-on-its-way>{{ __('install.mail.code_open', ['to' => $mailStep->to]) }}</p>
     @endif
     <p class="ki-warning text-sm" role="status" data-mail-changed hidden>{{ __('install.mail.changed') }}</p>
@@ -40,14 +43,14 @@
             </div>
         </div>
     @endif
-    <p class="text-sm" data-send-box @if ($proved || $open || $blocked) hidden @endif>
+    <p class="text-sm" data-send-box @if ($blocked) data-blocked @endif @if ($proved || $open) hidden @endif>
         {{ __('install.mail.to') }} <strong style="overflow-wrap:anywhere" data-code-to>{{ $mailStep->to }}</strong>.
         <button type="submit" name="action" value="address" formnovalidate class="ki-link" data-change-address>{{ __('install.mail.change_address') }}</button>
     </p>
 
     <div class="flex flex-wrap justify-between gap-3 pt-2">
         <button type="submit" name="action" value="back" formnovalidate class="ki-btn ki-secondary" data-back>← {{ __('setup.common.back') }}</button>
-        <button type="submit" name="action" value="send" formnovalidate class="ki-btn" data-send @if ($proved || $open || $blocked) hidden @endif>{{ __('install.mail.send') }}</button>
+        <button type="submit" name="action" value="send" formnovalidate class="ki-btn" data-send @if ($blocked) data-blocked @endif @if ($proved || $open) hidden @endif>{{ __('install.mail.send') }}</button>
         @if ($proved || $open)<button type="submit" name="action" value="next" formnovalidate class="ki-btn" data-next>{{ __('setup.common.next') }}</button>@endif
     </div>
 </div>

@@ -113,6 +113,22 @@ class SmtpCheckTest extends TestCase
         $this->assertLessThan(2, microtime(true) - $started);
     }
 
+    /** Many servers look through a mail before they answer: that takes longer than any other answer, and without it nobody knows what became of the mail. */
+    public function test_the_answer_to_the_mail_itself_may_take_longer_and_a_missing_one_is_told_apart(): void
+    {
+        $port = $this->server(['late' => 2]);
+        (new SmtpCheck(connect: 1, answer: 1, total: 6))->check($this->smtp('none', $port), 'admin@example.org', 'Test', 'Test');
+        $this->assertSame(0, $this->server->wait());
+
+        $failure = $this->failure($this->smtp('none', $this->server(['late' => 7])), new SmtpCheck(connect: 1, answer: 1, total: 2));
+        $this->assertSame([true, 'unsure', 'send'], [$failure->unsure, $failure->kind, $failure->step]);
+        $this->assertStringContainsString('has probably arrived', $failure->sentence('en'));
+        foreach ([['data' => '554 5.7.1 no'], ['rcpt' => '550 no'], ['start' => '451 later']] as $answer) {
+            $this->assertFalse($this->failure($this->smtp('none', $this->server($answer)))->unsure, 'an answer is certain');
+        }
+        $this->assertFalse($this->failure($this->smtp('none', $this->server(['silent' => 3])), new SmtpCheck(connect: 1, answer: 0.5, total: 5))->unsure);
+    }
+
     public function test_the_way_to_the_server(): void
     {
         $this->assertSame('refused', $this->failure($this->smtp('tls', 9))->kind); // nothing listens on port 9 of this computer

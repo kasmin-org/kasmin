@@ -10,6 +10,7 @@ use App\Support\Countries;
 use App\Support\Dns\DnsName;
 use App\Support\Finance\Currency;
 use App\Support\Input\EmailAddress;
+use App\Support\Input\PlainMailbox;
 use App\Support\Install\Defaults;
 use App\Support\Install\DirectMail;
 use App\Support\Install\EnvConfig;
@@ -165,11 +166,14 @@ class InstallController extends Controller
         }
         $values['smtp_encryption'] = MailEncryption::normal($values['smtp_encryption']);
 
+        $password = $mail->hasPassword() || InstallMail::givenPassword($values['smtp_host'], $values['smtp_username']) !== null;
+
         return [
             'mail' => $values,
             'mailStep' => $mail,
-            'mailGiven' => isset($given['smtp_host']) && $mail->typed('delivery') === null,
-            'passwordGiven' => isset($given['smtp_password_given']),
+            // Only the code is missing: the server and the sender were given, and the password where there is a user name.
+            'mailGiven' => isset($given['smtp_host'], $given['mail_from_address']) && ($password || ! isset($given['smtp_username'])) && $mail->typed('delivery') === null,
+            'passwordGiven' => $password && ! $mail->hasPassword(),
             'mailProposals' => $proposals,
             'ownHosts' => MailSuggestions::ownHosts($proposals, $request->server->all()),
             'mailWarning' => MailSuggestions::warn($values['smtp_encryption'], $values['smtp_host'], $request->server->all()),
@@ -357,7 +361,7 @@ class InstallController extends Controller
                     }
                 }],
             ]),
-            5 => $request->validate(['admin_first_name' => ['required', 'string', 'max:100'], 'admin_last_name' => ['required', 'string', 'max:100'], 'admin_email' => ['required', 'email', 'max:254']],
+            5 => $request->validate(['admin_first_name' => ['required', 'string', 'max:100'], 'admin_last_name' => ['required', 'string', 'max:100'], 'admin_email' => ['required', 'email', new PlainMailbox, 'max:254']],
                 attributes: ['admin_first_name' => __('install.admin_first_name'), 'admin_last_name' => __('install.admin_last_name'), 'admin_email' => __('install.admin_email')]),
             default => $this->contentStep($request),
         };
@@ -389,12 +393,15 @@ class InstallController extends Controller
             // The checks are about the domain of the sender: without JavaScript the proposal is not in the field yet.
             $input['mail_from_address'] = MailSuggestions::senderAddress(self::text($wizard['data']['public_url'] ?? ''));
         }
-        $mail->exclusively($input, fn (MailStep $mail) => match ($action) {
+        $mail->exclusively($action === 'check' ? 'check:'.$check : $action, $input, fn (MailStep $mail) => match ($action) {
             'check' => $mail->check($check),
             'send' => $mail->send(),
             'use_server' => $mail->choose('smtp'),
             default => $mail->enter(self::text($request->input('code'))),
-        });
+        }, fn (array $session): string => EmailAddress::normalise(self::text(data_get($session, self::WIZARD.'.data.admin_email'))));
+        if ($mail->superseded) {
+            return $request->expectsJson() ? response()->json(['redirect' => url('/install')]) : redirect('/install');
+        }
         $next = $action === 'next' && $mail->proved();
         if ($next) {
             $this->done($request, $this->wizard($request), 6);

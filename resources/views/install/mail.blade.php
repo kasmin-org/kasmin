@@ -14,7 +14,7 @@
     .ki-way:has(input:checked) { border-color: var(--ks-primary); box-shadow: inset 0 0 0 1px var(--ks-primary); background: var(--ks-step-current-bg); }
     .ki-way:focus-within { outline: 3px solid var(--ks-focus); outline-offset: 2px; }
     .ki-way input:focus-visible { outline: none !important; }
-    form:has([name=delivery][value=direct]:checked) [data-only=smtp], form:has([name=delivery][value=smtp]:checked) [data-only=direct] { display: none; }
+    form:has([name=delivery][value=direct]:checked) [data-only=smtp], form:has([name=delivery][value=smtp]:checked) [data-only=direct], form:has([name=delivery][value=direct]:checked) [data-blocked] { display: none; }
     .ki-server { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; gap: .75rem; }
     .ki-code { width: 11rem; max-width: 100%; font-family: ui-monospace, monospace; font-size: 1.75rem; font-weight: 700; letter-spacing: .15em; line-height: 1.3; }
     .ki-link { background: none; border: 0; padding: .25rem 0; min-height: 1.5rem; color: var(--ks-link); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
@@ -83,7 +83,7 @@
         autocomplete="off" placeholder="{{ $senderAddresses[0] ?? 'kasmin@example.org' }}" data-sender-address data-mail-field>
         <span class="ki-hint mt-1 block text-sm" id="mail_from_address-hint"><span data-only="smtp">{{ __('install.mail.from_address_hint') }}</span><span data-only="direct">{{ __('install.mail.from_address_hint_direct') }}</span></span>
         {{-- Proposals from the domain of this installation, never another one; the user name when it is an address. --}}
-        <p class="mt-1 flex flex-wrap items-center gap-1 text-sm" data-sender-suggestions>
+        <p class="mt-1 flex flex-wrap items-center gap-1 text-sm" data-sender-suggestions @if ($senderAddresses === []) hidden @endif>
             <span class="ki-hint">{{ __('install.mail.sender_proposals') }}</span>
             @foreach ($senderAddresses as $address)
                 <button type="button" class="ki-chip font-mono text-xs" data-sender="{{ $address }}">{{ $address }}</button>

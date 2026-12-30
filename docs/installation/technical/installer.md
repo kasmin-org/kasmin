@@ -76,12 +76,14 @@ stored as the mail account; afterwards only an administrator changes it, under *
   `smtp.office365.com` and `smtp.gmail.com`) and the name of this server (PTR).
 - **Directly:** the [checks of direct delivery](../mail-server.md#sending-directly) come first. There is a code only once port 25 is open and SPF or DKIM is right.
 - **Send code** connects, logs in and sends, for at most 25 seconds. A failure says in one sentence what to do (Microsoft 365: *SMTP AUTH*,
-  Google: app password); the server's answer is under *Technical details*.
+  Google: app password); the server's answer is under *Technical details*. If the server does not confirm the mail in
+  time, the code counts all the same.
 - **The code** has six digits and is valid for 30 minutes, only for this address and exactly these data. After five wrong tries a new one is
   needed. Only its hash is stored. At most 5 codes go to one address within 15 minutes and 20 an hour in all, whatever the browser.
 - **Going on later:** the session of the installer lasts a day, because a record in the DNS can take hours. The DKIM key is kept encrypted in
-  `storage/app/private/install-dkim.json` and stays the same in a new session too; the file is deleted after the installation.
-- A container pre-fills the fields from `KASMIN_MAIL_*` ([Docker](../docker.md)); then only the code is missing.
+  `storage/app/private/install-dkim.json` and stays the same in a new session too. After the installation this file and the sessions of other browsers are deleted.
+- A container pre-fills the fields from `KASMIN_MAIL_*` ([Docker](../docker.md)); then only the code is missing. The password from there
+  goes only to the server it was given for; for another one the page asks again.
 
 **The login link does not arrive:** on a command line, `php artisan kasmin:login-link admin@example.org` prints it. Otherwise change in
 phpMyAdmin the table `mail_accounts` (with the prefix: `smtp_host`, `smtp_port`, `smtp_encryption` = `ssl` or `tls`, `smtp_username`,

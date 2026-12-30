@@ -22,6 +22,9 @@ class FakeMailServers extends SmtpConnector
     /** What they answer to a mail, e.g. "451 4.7.1 try again later"; null: they take it. */
     public ?string $refusal = null;
 
+    /** Whether they take the mail and then say nothing. */
+    public bool $silentAfterTheMail = false;
+
     /**
      * @param  array<string, string>  $says  host => fine, silent, refused, unencrypted, certificate; not named: silent
      * @param  array<int, string|null>  $own  4 or 6 => address the connection goes out from
@@ -67,6 +70,10 @@ class FakeMailServers extends SmtpConnector
                     throw new TransportException('Expected response code "250" but got code "'.substr($this->all->refusal, 0, 3).'", with message "'.$this->all->refusal.'".', (int) $this->all->refusal);
                 }
                 $this->all->mails[] = $message->toString();
+                if ($this->all->silentAfterTheMail) {
+                    $this->handedOver = true;
+                    throw new TransportException('Connection timed out');
+                }
 
                 return null;
             }

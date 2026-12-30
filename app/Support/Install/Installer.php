@@ -229,6 +229,7 @@ class Installer
         Settings::set(Places::SETTING, $request->placeDirectory ? '1' : '0');
         app(InstallToken::class)->forget(); // the token of /install opens nothing any more
         InstallDkimKey::forget(); // in the database now, when it is used
+        InstallSessionHandler::forgetOthers(session()->isStarted() ? session()->getId() : null);
         InstallMail::forgetEnv(); // the data of the set-up script are in the database now
         ConfiguredMarker::ensure('installation'); // The set-up script opens nothing any more, also without .env
         // Last, when the page has its answer and nothing is left to do: a slow source, or a hoster that stops the request, spoils nothing.

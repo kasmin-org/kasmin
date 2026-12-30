@@ -14,7 +14,7 @@
     .mc-icon[data-status='warning'] { background: var(--mc-warn); }
     .mc-icon[data-status='error'] { background: var(--mc-bad); }
     .dark .mc-icon { color: #111; }
-    .mc-title { font-weight: 600; }
+    .mc-title { font-weight: 600; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
     .mc p { margin-block: 0; }
     .mc .mc-body > * + * { margin-top: .5rem; }
     .mc-label { display: block; color: var(--mc-muted); font-size: .8125rem; font-weight: 600; margin-bottom: .125rem; }

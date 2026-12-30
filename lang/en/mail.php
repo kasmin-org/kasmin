@@ -36,7 +36,8 @@ return [
         'sender' => 'The server sends no mails from “:from”. Take the address of the mailbox.',
         'recipient' => 'The server does not accept the recipient “:to”. Please check the address.',
         'later' => 'The server accepts nothing right now, e.g. after too many attempts. Please try again in a few minutes.',
-        'send' => 'The login worked, but the server refused the test mail.',
+        'send' => 'The login worked, but the server refused the mail.',
+        'unsure' => 'The server got the mail but did not confirm it in time. It has probably arrived.',
         'other' => 'The connection to the mail server did not work. Please check what you have entered.',
     ],
     // Direct delivery: why a mail could not be delivered (DirectDeliveryFailed).

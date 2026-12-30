@@ -9,6 +9,7 @@ use App\Support\Mail\Direct\DirectReport;
 use App\Support\Mail\Direct\DirectSetup;
 use App\Support\Mail\Direct\DkimKey;
 use App\Support\Mail\SmtpCheckFailed;
+use Closure;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Validator;
 use SensitiveParameter;
+use Throwable;
 
 /**
  * Step 6 of the web installer: how Kasmin sends its mails, proved with a code. "Send code" sends six digits to the first administrator –
@@ -56,12 +58,18 @@ final class MailStep
 
     private const string SESSION = 'install_mail';
 
+    /** What belongs to the codes that were sent. */
+    private const array CODE_STATE = ['binding', 'tries', 'sent_at', 'proof', 'codes'];
+
     private const array FIELDS = ['delivery', 'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_username', 'mail_from_address', 'mail_from_name', 'dkim', 'dkim_selector'];
 
     private readonly InstallDkimKey $key;
 
     /** Whether the same request is to be sent once more: the checks took the time the mail needs. */
     public bool $again = false;
+
+    /** Whether the address was changed in another step while this request worked: what it found was dropped. */
+    public bool $superseded = false;
 
     /**
      * @param  string  $to  the address of the first administrator
@@ -95,7 +103,8 @@ final class MailStep
             $typed['dkim_selector'] = $this->key->selector(); // just ticked, the field comes with the answer
         }
         $password = $input['smtp_password'] ?? null;
-        $this->put(['typed' => $typed] + (is_string($password) && $password !== '' ? ['password' => Crypt::encryptString(mb_substr($password, 0, 255))] : []));
+        $this->put(['typed' => $typed] + (is_string($password) && $password !== ''
+            ? ['password' => Crypt::encryptString(mb_substr($password, 0, 255)), 'password_for' => self::login($typed['smtp_host'], $typed['smtp_username'])] : []));
     }
 
     /** What was typed into a field; null: nobody has sent this step yet. */
@@ -107,9 +116,10 @@ final class MailStep
         return is_string($value) ? $value : null;
     }
 
+    /** Whether the password was typed before, for the server and the user name that stand in the fields now: it goes to no other server. */
     public function hasPassword(): bool
     {
-        return is_string($this->state('password'));
+        return is_string($this->state('password')) && $this->state('password_for') === self::login((string) $this->typed('smtp_host'), (string) $this->typed('smtp_username'));
     }
 
     public function direct(): bool
@@ -124,12 +134,18 @@ final class MailStep
     }
 
     /**
-     * Does one piece of work, never two of one browser at once: whoever clicks twice, or in two windows, waits for the first and sees its result.
+     * Does one piece of work, never two of one browser at once. Whoever clicks twice waits for the first click and sees its result; another request
+     * waits as well and then does its own work, or asks for one more click when the waiting has used up its time.
      *
+     * The session is not held meanwhile: what was typed is written at once, and at the end only what the work has found (InstallSessionHandler) –
+     * unless the address was changed in the meantime, then it is about somebody else.
+     *
+     * @param  string  $action  check:<what>, send, next, use_server
      * @param  array<array-key, mixed>  $input
-     * @param  callable(self): void  $work
+     * @param  Closure(self): void  $work
+     * @param  Closure(array<array-key, mixed>): string  $address  the address of the first administrator in a session
      */
-    public function exclusively(array $input, callable $work): void
+    public function exclusively(string $action, array $input, Closure $work, Closure $address): void
     {
         $store = Cache::store('file')->getStore();
         assert($store instanceof LockProvider);
@@ -143,15 +159,27 @@ final class MailStep
 
                 return;
             }
+            $this->session->start(); // what the request before has written
         }
         try {
-            $this->session->start(); // what the request before has written
-            $before = $this->state('typed');
             $this->take($input);
-            if ($first) {
-                $work($this);
-            } elseif ($before !== $this->state('typed')) {
+            $request = self::keyed((string) json_encode([$action, $this->state('typed'), $this->values()['smtp_password'], $action === 'next' ? $input['code'] ?? '' : '']));
+            if (! $first && $this->state('request') === $request) {
+                return; // the second click
+            }
+            $this->put(['request' => $request, 'said' => null]);
+            if (! $first && ! in_array($action, ['next', 'use_server'], true) && self::elapsed() > self::CHECKED_IN_TIME) {
+                $this->again = $action === 'send';
                 $this->say('notice', (string) __('install.mail.other_window'));
+
+                return;
+            }
+            $this->session->save();
+            $before = $this->session->get(self::SESSION);
+            $work($this);
+            if (! in_array($address($this->stored()), ['', $this->to], true)) {
+                $this->session->put(self::SESSION, $before);
+                $this->superseded = true;
             }
             $this->session->save();
         } finally {
@@ -166,7 +194,6 @@ final class MailStep
      */
     public function check(string $what = 'all'): void
     {
-        $this->put(['said' => null]);
         if (! $this->direct()) {
             return;
         }
@@ -185,7 +212,6 @@ final class MailStep
     /** Sends a code, when everything it needs is right. */
     public function send(): void
     {
-        $this->put(['said' => null]);
         $way = $this->way();
         if ($way === null) {
             $this->say('problem', (string) __('install.mail.fields'), fields: $this->errors());
@@ -227,29 +253,57 @@ final class MailStep
         foreach (self::LIMITS as $name => [, $seconds]) {
             $limits->hit(self::limit($name, $this->to), $seconds);
         }
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        try {
-            app(InstallMail::class)->sendCode($way, $this->to, $code);
-        } catch (SmtpCheckFailed|DirectDeliveryFailed $e) {
+        $this->deliver($way, function () use ($limits): void {
             foreach (self::LIMITS as $name => [, $seconds]) {
                 $limits->decrement(self::limit($name, $this->to), $seconds); // nothing went out
             }
-            $own = $e instanceof DirectDeliveryFailed && $e->kind === 'not_trusted' ? (string) __('install.mail.not_trusted') : null; // the page it names is not there yet
-            $this->say('problem', $own ?? $e->sentence(), $e->getMessage());
+        });
+    }
 
-            return;
-        }
+    /**
+     * The code counts before the mail goes out, and goes again only when it is certain that no mail did: a server may answer too late, and the
+     * hoster may end the request while it waits. Then the person has the code, and must be able to use it.
+     *
+     * @param  Smtp|DirectMail  $way
+     * @param  Closure(): void  $nothingSent
+     */
+    private function deliver(array|DirectMail $way, Closure $nothingSent): void
+    {
+        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $binding = $this->binding($way);
+        $before = array_combine(self::CODE_STATE, array_map($this->state(...), self::CODE_STATE));
         $codes = $this->state('binding') === $binding ? $this->openCodes() : [];
         $this->put(['binding' => $binding, 'tries' => 0, 'sent_at' => now()->getTimestamp(), 'proof' => null,
             'codes' => array_slice([['hash' => self::hash($code, $binding), 'until' => now()->getTimestamp() + self::CODE_MINUTES * 60], ...$codes], 0, self::OPEN_CODES)]);
+        $this->say('unsure', (string) __('install.mail.unsure'));
+        $this->session->save();
+        try {
+            app(InstallMail::class)->sendCode($way, $this->to, $code);
+        } catch (Throwable $e) {
+            if ($e instanceof SmtpCheckFailed ? $e->unsure : $e instanceof DirectDeliveryFailed && $e->kind === 'unsure') {
+                $this->say('unsure', (string) __('install.mail.unsure'), $e->getMessage());
+
+                return;
+            }
+            $this->put($before);
+            $nothingSent();
+            if ($e instanceof DirectDeliveryFailed && $e->kind === 'not_trusted') {
+                $this->say('problem', (string) __('install.mail.not_trusted'), $e->getMessage()); // the page its own sentence names is not there yet
+            } elseif ($e instanceof SmtpCheckFailed || $e instanceof DirectDeliveryFailed) {
+                $this->say('problem', $e->sentence(), $e->getMessage());
+            } else {
+                report($e);
+                $this->say('problem', (string) __('install.mail.not_sent'));
+            }
+
+            return;
+        }
         $this->say('ok', (string) __($way instanceof DirectMail ? 'install.mail.sent_direct' : 'install.mail.sent', ['to' => $this->to]));
     }
 
     /** The code from the mail. Blanks and hyphens do not matter. */
     public function enter(#[SensitiveParameter] string $code): void
     {
-        $this->put(['said' => null]);
         if ($this->proved()) {
             return;
         }
@@ -394,6 +448,9 @@ final class MailStep
             $names[$field] = (string) __('install.mail.'.$text);
         }
         $errors = [];
+        if ($delivery === 'smtp' && $this->typed('smtp_username') !== '' && $this->values()['smtp_password'] === '' && (is_string($this->state('password')) || InstallMail::hasGivenPassword())) {
+            $errors['smtp_password'] = (string) __('install.mail.password_other');
+        }
         foreach (Validator::make($this->values(), InstallMail::rules($delivery), ['smtp_host.regex' => __('install.mail.host_invalid')], $names)->errors()->toArray() as $field => $messages) {
             $errors[$field] = $messages[0] ?? '';
         }
@@ -408,9 +465,10 @@ final class MailStep
         foreach (self::FIELDS as $field) {
             $values[$field] = (string) $this->typed($field);
         }
-        $password = $this->state('password');
+        $kept = $this->state('password');
+        $password = $this->hasPassword() && is_string($kept) ? rescue(fn (): string => Crypt::decryptString($kept), '', false) : '';
 
-        return $values + ['smtp_password' => is_string($password) ? rescue(fn (): string => Crypt::decryptString($password), '', false) : ''];
+        return $values + ['smtp_password' => $password !== '' ? $password : (string) InstallMail::givenPassword($values['smtp_host'], $values['smtp_username'])];
     }
 
     private function setup(): DirectSetup
@@ -460,6 +518,20 @@ final class MailStep
     private static function keyed(#[SensitiveParameter] string $text): string
     {
         return hash_hmac('sha256', 'install-mail|'.$text, config()->string('app.key'));
+    }
+
+    /** Where a password belongs to: the server and the user name. */
+    private static function login(string $host, string $username): string
+    {
+        return self::keyed((string) json_encode(['login', InstallMail::sameHost($host), $username]));
+    }
+
+    /** @return array<array-key, mixed> the session as it is stored now, also with what other requests have changed */
+    private function stored(): array
+    {
+        $handler = $this->session->getHandler();
+
+        return $handler instanceof InstallSessionHandler ? $handler->current($this->session->getId()) : $this->session->all();
     }
 
     private static function limit(string $name, string $to): string

@@ -6,6 +6,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- **Saving the key of the installation:** the mail with the code could not be written, and the page showed an error.
+
 ## [0.66.1] - 2026-12-30
 
 ### Security

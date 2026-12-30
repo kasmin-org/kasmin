@@ -24,8 +24,9 @@ disappears for everybody.
 
 - installed and newest version of Kasmin, the PHP version with the end of its security updates, the database;
 - whether the **cron job** runs (error after 15 minutes without a run) and how long a call may work;
-- the **mail queue** (mails waiting longer than 30 minutes), the **mail test mode** and the **DNS records** (SPF, DKIM, DMARC) of every
-  sender, with a suggestion for each record;
+- the **mail queue** (mails waiting longer than 30 minutes), the **mail test mode** and the **DNS records** (SPF, DKIM, DMARC) of the
+  sender, with a suggestion for missing records; when [sending directly](../installation/mail-server.md#sending-directly) also port 25 and
+  the name of the server;
 - the **backup** and whether the **key of the installation** has been saved;
 - the **public URL**, the **address of the privacy policy**, the reverse proxy, how old the [lists of postcodes](../people/people.md#postcode-and-town) are, whether files such as `.env` can be fetched from outside,
   error details (`APP_DEBUG`) and the log.

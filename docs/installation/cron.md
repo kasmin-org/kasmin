@@ -47,6 +47,7 @@ Every call starts what is due. The tasks, with their names:
 | --- | --- | --- |
 | `kasmin:mail:send` | sends the mail queue | every call |
 | `kasmin:mail:fetch` | looks for undeliverable-mail notices in the mailbox | every 5 minutes |
+| `kasmin:mail:check` | checks [direct delivery](mail-server.md#sending-directly): port 25 and DNS records; signs with DKIM as soon as the record is there | daily from 4:20, every hour while the DKIM record is missing |
 | `kasmin:notifications:digest` | the daily summary of notifications | daily 7:00 |
 | `kasmin:system:check` | system check for the system status | hourly |
 | `kasmin:backup` | the daily backup and the copy outside the server | daily from 2:30 |

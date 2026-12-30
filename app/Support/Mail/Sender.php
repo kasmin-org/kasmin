@@ -11,20 +11,19 @@ use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Files\StoredFiles;
 use App\Support\Finance\InvoicePdf;
+use App\Support\Mail\Direct\DirectDelivery;
+use App\Support\Mail\Direct\DirectDeliveryFailed;
 use App\Support\Settings;
 use App\Support\System\TimeBudget;
 use DirectoryTree\ImapEngine\Mailbox;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Transport;
-use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\Address;
-use Symfony\Component\Mime\Crypto\DkimSigner;
 use Symfony\Component\Mime\Email;
-use Symfony\Component\Mime\Message;
+use Symfony\Component\Mime\RawMessage;
 use Throwable;
 
 /**
@@ -115,14 +114,10 @@ class Sender
     {
         try {
             $email = $this->build($mail, $account);
-            // Only in direct delivery, and only with a key: without one the mail goes out unsigned. A mail server signs its own mails.
-            if ($account !== null && $account->isDirect() && $account->dkim_private_key && MailDns::canSignDkim()) {
-                $email = (new DkimSigner($account->dkim_private_key, $account->dkimDomain(Str::after($account->from_address ?? '', '@')), (string) $account->dkim_selector))->sign($email);
-            }
-            $account?->isDirect() ? $this->sendDirect($email, self::testAddress() ?? $mail->to_address) : $this->transport($account)->send($email);
+            $sent = $this->transport($account)->send($email);
             $mail->forceFill(['status' => 'sent', 'sent_at' => now(), 'last_error' => null])->save();
             if ($account?->canReceive() && $account->imap_sent_folder) {
-                $this->copyToImap($account, $email, $mail);
+                $this->copyToImap($account, $sent?->getMessage() ?? $email, $mail); // as it went out, with its signature
             }
 
             return true;
@@ -134,7 +129,7 @@ class Sender
             }
             $mail->forceFill([
                 'status' => $final ? 'failed' : 'queued',
-                'last_error' => Str::limit($e->getMessage(), 1000),
+                'last_error' => Str::limit($e instanceof DirectDeliveryFailed ? $e->sentence().' ('.$e->getMessage().')' : $e->getMessage(), 1000),
                 'send_after' => $final ? null : now()->addMinutes(2 ** $mail->attempts),
             ])->save();
             if ($final) {
@@ -227,37 +222,13 @@ class Sender
         return preg_match('#https?://[^"\s]+/mail/preferences/[^"\s]+#', $mail->html, $m) ? html_entity_decode($m[0]) : null;
     }
 
-    /**
-     * Direct delivery to the mail server of the recipient's domain (MX), STARTTLS required with a verified
-     * certificate – no unencrypted fallback.
-     */
-    protected function sendDirect(Message $email, string $to): void
-    {
-        $domain = Str::after($to, '@');
-        $mx = [];
-        $weights = [];
-        getmxrr($domain, $mx, $weights) ?: $mx = [$domain];
-        array_multisort($weights, $mx);
-        $last = null;
-        foreach ($mx as $host) {
-            try {
-                $transport = new EsmtpTransport($host, 25, false);
-                $transport->setAutoTls(true);
-                $transport->setRequireTls(true);
-                $transport->send($email, Envelope::create($email));
-
-                return;
-            } catch (Throwable $e) {
-                $last = $e;
-            }
-        }
-        throw $last ?? new MailException("No mail server found for {$domain}");
-    }
-
     public function transport(?MailAccount $account): TransportInterface
     {
         if ($account === null) {
             return Mail::mailer()->getSymfonyTransport();
+        }
+        if ($account->isDirect()) {
+            return $this->transports[$account->id] ??= DirectDelivery::transport($account);
         }
 
         return $this->transports[$account->id] ??= Transport::fromDsn(sprintf(
@@ -273,12 +244,12 @@ class Sender
 
     /**
      * Sends a test mail at once, from the sender of the account. Through a mail server it is the check of the installer, with its
-     * time limits and with what is wrong in plain words. As every mail, it goes to the test address while the mail test mode
+     * time limits and with what is wrong in plain words; directly it goes the way of every other mail. As every mail, it goes to the test address while the mail test mode
      * is on, with the entered address in the subject.
      *
      * @return string the address the mail went to
      *
-     * @throws SmtpCheckFailed
+     * @throws SmtpCheckFailed|DirectDeliveryFailed
      */
     public function test(MailAccount $account, string $to): string
     {
@@ -288,7 +259,7 @@ class Sender
             [$to, $subject] = [$testAddress, '[TEST → '.$to.'] '.$subject];
         }
         if ($account->isDirect()) {
-            $this->sendDirect((new Email)->from($from)->to($to)->subject($subject)->text($text), $to);
+            $this->transport($account)->send((new Email)->from(new Address($from, (string) $account->from_name))->to($to)->subject($subject)->text($text));
 
             return $to;
         }
@@ -307,7 +278,7 @@ class Sender
             && ($account->rate_per_day === null || $count(1440) < $account->rate_per_day);
     }
 
-    private function copyToImap(MailAccount $account, Message $email, OutgoingMail $mail): void
+    private function copyToImap(MailAccount $account, RawMessage $email, OutgoingMail $mail): void
     {
         try {
             $mailbox = new Mailbox([

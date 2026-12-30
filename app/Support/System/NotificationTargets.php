@@ -3,6 +3,7 @@
 namespace App\Support\System;
 
 use App\Support\Accounting\FourEyes;
+use App\Support\Mail\Direct\DirectMonitor;
 use App\Support\People\MembershipOverlaps;
 use App\Support\Proxy\ProxyMonitor;
 
@@ -23,6 +24,7 @@ use App\Support\Proxy\ProxyMonitor;
  *   expense_four_eyes           Open the accounting settings            Guide
  *   accounting_booking          Open the periods                        Guide
  *   membership_overlaps         Show the people concerned (filtered)    Open the system status
+ *   mail_dkim_lost              Open e-mail sending                     Guide (DKIM)
  *   kasmin_update:*             Open the update (page in Kasmin)        –
  *   cron_*, php_lowest:*, app_debug, database_version, files_exposed
  *                               Open the guide                          Open the system status
@@ -31,7 +33,7 @@ final class NotificationTargets
 {
     /** The labels of the buttons, in lang/<locale>/system.php under "notification_actions". */
     public const array ACTIONS = ['proxy_settings', 'public_url', 'key_backup', 'system_status', 'accounting_settings', 'periods',
-        'overlapping_people', 'update', 'guide', 'guide_open'];
+        'overlapping_people', 'mail_sending', 'update', 'guide', 'guide_open'];
 
     /**
      * The links of a notification by its key; null where no target is known.
@@ -53,6 +55,7 @@ final class NotificationTargets
             str_starts_with($key, 'kasmin_update:') => [url('/admin/updates'), 'update', null, null],
             str_starts_with($key, 'cron_') => [$guide('installation/cron'), 'guide_open', $status, 'system_status'],
             str_starts_with($key, 'php_lowest:') => [$guide('development/versioning'), 'guide_open', $status, 'system_status'],
+            $key === DirectMonitor::NOTIFICATION => [url('/admin/mail-accounts'), 'mail_sending', $guide('installation/mail-server').'#dkim', 'guide'],
             $key === 'app_debug' => [$guide('installation/troubleshooting'), 'guide_open', $status, 'system_status'],
             $key === 'database_version' => [$guide('installation/technical/requirements'), 'guide_open', $status, 'system_status'],
             $key === 'files_exposed' => [$guide('installation/troubleshooting'), 'guide_open', $status, 'system_status'],

@@ -1,0 +1,429 @@
+<?php
+
+namespace Tests\Feature\Mail;
+
+use App\Support\Dns\DnsAnswer;
+use App\Support\Dns\DnsResolver;
+use App\Support\Install\NetworkLookup;
+use App\Support\Mail\Direct\CheckResult;
+use App\Support\Mail\Direct\DirectChecks;
+use App\Support\Mail\Direct\DirectReport;
+use App\Support\Mail\Direct\DirectSetup;
+use App\Support\Mail\Direct\DkimKey;
+use Illuminate\Support\Arr;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\FakeDns;
+use Tests\Support\FakeMailServers;
+use Tests\TestCase;
+
+/** The checks for direct delivery – without a database, as the installer uses them. */
+class DirectChecksTest extends TestCase
+{
+    private FakeDns $dns;
+
+    private FakeMailServers $servers;
+
+    private static ?string $private = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app()->setLocale('en');
+        $this->dns = new FakeDns([
+            'verein.example' => ['A' => ['198.51.100.80'], 'MX' => ['10 mail.provider.example'], 'TXT' => ['v=spf1 mx -all']],
+            'mail.provider.example' => ['A' => ['198.51.100.25']],
+            'server.verein.example' => ['A' => ['203.0.113.25'], 'AAAA' => ['2001:db8::25']],
+            '25.113.0.203.in-addr.arpa' => ['PTR' => ['server.verein.example']],
+            'recipient.example' => ['MX' => ['10 mx.recipient.example']],
+            'mx.recipient.example' => ['A' => ['192.0.2.10']],
+            'gmail.com' => ['MX' => ['5 mx.google.example']],
+            'mx.google.example' => ['A' => ['192.0.2.20'], 'AAAA' => ['2001:db8:9::20']],
+            'outlook.com' => ['MX' => ['5 mx.outlook.example']],
+            'mx.outlook.example' => ['A' => ['192.0.2.30']],
+        ]);
+        $this->servers = new FakeMailServers(['mx.recipient.example' => 'fine']);
+        $this->app->instance(DnsResolver::class, $this->dns);
+    }
+
+    /** @param  list<string>|null  $only */
+    private function checked(?DkimKey $key = null, ?DirectReport $before = null, ?array $only = null, string $sender = 'office@verein.example'): DirectReport
+    {
+        $net = new class extends NetworkLookup
+        {
+            public function interfaceAddresses(): array
+            {
+                return ['127.0.0.1', '10.0.0.5'];
+            }
+
+            public function hostname(): string
+            {
+                return 'web1';
+            }
+        };
+
+        return (new DirectChecks($this->servers, $net))->run(new DirectSetup($sender, $key, 'alex@recipient.example'), $before, $only);
+    }
+
+    private function key(string $domain = 'verein.example'): DkimKey
+    {
+        self::$private ??= DkimKey::generate('verein.example')->private;
+
+        return new DkimKey(self::$private, $domain, 'kasmin202612');
+    }
+
+    private function said(DirectReport $report, string $check): CheckResult
+    {
+        return $report->result($check) ?? $this->fail('No result for '.$check);
+    }
+
+    private function ipv6(): void
+    {
+        $this->servers->own[6] = '2001:db8::25';
+        $this->servers->says['mx.google.example'] = 'fine';
+        $this->dns->set('5.2.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa', 'PTR', ['server.verein.example']);
+    }
+
+    // --- Port 25 ---
+
+    /** @return iterable<string, array{array<string, string>, string, string}> what the servers do => status, code */
+    public static function ports(): iterable
+    {
+        yield 'open' => [['mx.recipient.example' => 'fine'], 'ok', 'open'];
+        yield 'only this server is down' => [['mx.google.example' => 'fine'], 'warning', 'only_silent'];
+        yield 'only the second provider answers' => [['mx.outlook.example' => 'fine'], 'warning', 'only_silent'];
+        yield 'nobody answers' => [[], 'error', 'closed'];
+        yield 'another server answers for all' => [['mx.recipient.example' => 'certificate', 'mx.google.example' => 'certificate', 'mx.outlook.example' => 'certificate'], 'error', 'redirected'];
+        yield 'another server without encryption answers for all' => [['mx.recipient.example' => 'unencrypted', 'mx.google.example' => 'unencrypted', 'mx.outlook.example' => 'unencrypted'], 'error', 'redirected'];
+        yield 'only this certificate is wrong' => [['mx.recipient.example' => 'certificate', 'mx.google.example' => 'fine'], 'warning', 'only_certificate'];
+        yield 'only this server is not encrypted' => [['mx.recipient.example' => 'unencrypted', 'mx.google.example' => 'fine'], 'warning', 'only_unencrypted'];
+        yield 'only this server refuses' => [['mx.recipient.example' => 'refused', 'mx.google.example' => 'fine'], 'warning', 'only_refused'];
+        yield 'all refuse' => [['mx.recipient.example' => 'refused', 'mx.google.example' => 'refused', 'mx.outlook.example' => 'refused'], 'error', 'refused'];
+    }
+
+    /** @param  array<string, string>  $says */
+    #[DataProvider('ports')]
+    public function test_port_25(array $says, string $status, string $code): void
+    {
+        $this->servers->says = $says;
+        $report = $this->checked();
+        $port = $this->said($report, 'port');
+        $this->assertSame([$status, $code], [$port->status, $port->code]);
+        $this->assertStringNotContainsString('mail_check.', $port->sentence().$port->advice());
+        $this->assertSame($status !== 'error', $report->portOpen());
+        if ($status === 'error') {
+            $this->assertFalse($report->canSend());
+            $this->assertSame('port', $report->summary());
+        }
+    }
+
+    public function test_without_an_answer_of_the_dns_nothing_is_claimed(): void
+    {
+        foreach (['recipient.example', 'gmail.com', 'outlook.com'] as $domain) {
+            $this->dns->set($domain, 'MX', 'fail');
+        }
+        $report = $this->checked();
+        $this->assertSame(['unknown', 'unknown', false], [$this->said($report, 'port')->code, $report->summary(), $report->canSend()]);
+        $this->assertSame([], $this->servers->called);
+    }
+
+    public function test_behind_a_router_the_other_server_names_the_address(): void
+    {
+        $this->servers = new FakeMailServers(['mx.recipient.example' => 'fine', 'mx.google.example' => 'fine'], [4 => '10.0.0.5'], [4 => '203.0.113.25']);
+        $this->assertSame([4 => '203.0.113.25'], $this->checked()->addresses);
+        $this->servers = new FakeMailServers(['mx.recipient.example' => 'fine', 'mx.google.example' => 'fine'], [4 => '10.0.0.5'], [4 => '192.168.1.1']);
+        $report = $this->checked();
+        $this->assertSame([], $report->addresses, 'never a private address');
+        $this->assertSame(['no_address', 'no_address'], [$this->said($report, 'name')->code, $this->said($report, 'spf')->code]);
+    }
+
+    // --- The name of the server, MX ---
+
+    public function test_the_name_must_lead_to_the_address_and_back(): void
+    {
+        $report = $this->checked();
+        $this->assertSame(['ok', 'server.verein.example, right in both directions.'], [$this->said($report, 'name')->status, $this->said($report, 'name')->sentence()]);
+        $this->assertSame([4 => 'server.verein.example'], $report->names);
+        $this->dns->set('server.verein.example', 'A', ['198.51.100.1']);
+        $this->assertSame(['warning', 'one_way'], [$this->said($this->checked(), 'name')->status, $this->said($this->checked(), 'name')->code]);
+        $this->assertSame([], $this->checked()->names);
+        $this->dns->set('25.113.0.203.in-addr.arpa', 'PTR', []);
+        $this->assertSame('none', $this->said($this->checked(), 'name')->code);
+    }
+
+    public function test_where_replies_arrive_is_only_information(): void
+    {
+        $mx = $this->said($this->checked(), 'mx');
+        $this->assertSame(['info', 'elsewhere', 'mail.provider.example'], [$mx->status, $mx->code, $mx->values['host']]);
+        $this->dns->set('verein.example', 'MX', ['10 server.verein.example']);
+        $this->assertSame(['info', 'here'], [$this->said($this->checked(), 'mx')->status, $this->said($this->checked(), 'mx')->code]);
+        $this->dns->set('verein.example', 'MX', ['0 ']);
+        $this->assertSame(['info', 'none'], [$this->said($this->checked(), 'mx')->status, $this->said($this->checked(), 'mx')->code]);
+    }
+
+    // --- SPF ---
+
+    /** @return iterable<string, array{string|null, list<string>, string, string}> record, MX and A of the domain => code, record as it should be with [the new part] */
+    public static function spf(): iterable
+    {
+        yield 'no record, own mail server' => [null, ['server.verein.example', '198.51.100.80'], 'missing', 'v=spf1 mx -all'];
+        yield 'no record, own mail server and website' => [null, ['server.verein.example', '203.0.113.25'], 'missing', 'v=spf1 mx -all'];
+        yield 'no record, own website, mail elsewhere' => [null, ['mail.provider.example', '203.0.113.25'], 'missing', 'v=spf1 a ~all'];
+        yield 'mx' => ['v=spf1 -all', ['server.verein.example', '198.51.100.80'], 'not_allowed', 'v=spf1 [mx] -all'];
+        yield 'a' => ['v=spf1 include:news.example -all', ['mail.provider.example', '203.0.113.25'], 'not_allowed', 'v=spf1 include:news.example [a] -all'];
+        yield 'the name of the server' => ['v=spf1 mx ~all', ['mail.provider.example', '198.51.100.80'], 'not_allowed', 'v=spf1 mx [a:server.verein.example] ~all'];
+        yield 'before redirect' => ['v=spf1 redirect=news.example', ['server.verein.example', '198.51.100.80'], 'not_allowed', 'v=spf1 [mx] redirect=news.example'];
+        yield 'no end' => ['v=spf1 include:news.example', ['server.verein.example', '198.51.100.80'], 'not_allowed', 'v=spf1 include:news.example [mx]'];
+        yield 'an earlier no' => ['v=spf1 -ip4:203.0.113.0/24 include:news.example -all', ['server.verein.example', '198.51.100.80'], 'not_allowed', 'v=spf1 [mx] -ip4:203.0.113.0/24 include:news.example -all'];
+        yield 'right' => ['v=spf1 ip4:203.0.113.25 -all', ['mail.provider.example', '198.51.100.80'], 'right', ''];
+    }
+
+    /** @param  list<string>  $domain */
+    #[DataProvider('spf')]
+    public function test_the_proposal_for_spf_is_as_short_as_it_can_be(?string $record, array $domain, string $code, string $proposal): void
+    {
+        $this->dns->set('news.example', 'TXT', ['v=spf1 ip4:198.51.100.200 -all']);
+        $this->dns->set('verein.example', 'TXT', $record === null ? [] : [$record]);
+        $this->dns->set('verein.example', 'MX', ['10 '.$domain[0]]);
+        $this->dns->set('verein.example', 'A', [$domain[1]]);
+        $report = $this->checked();
+        $spf = $this->said($report, 'spf');
+        $this->assertSame([$code, $record], [$spf->code, $spf->found]);
+        $this->assertSame($proposal, implode(' ', array_map(fn (array $part): string => $part['added'] ? '['.$part['text'].']' : $part['text'], $spf->proposal->parts ?? [])));
+        $this->assertSame($code === 'right', $report->canSend());
+        if ($code !== 'right') {
+            $this->assertSame('error', $spf->status);
+            $this->assertNotNull($spf->proposal);
+            $this->dns->set('verein.example', 'TXT', [$spf->proposal->value()]);
+            $this->assertTrue($this->checked()->canSend(), 'the proposal works');
+        }
+    }
+
+    public function test_an_address_stands_in_spf_only_when_no_name_leads_to_it(): void
+    {
+        $this->dns->set('25.113.0.203.in-addr.arpa', 'PTR', ['vps7.hoster.example']);
+        $this->dns->set('vps7.hoster.example', 'A', ['203.0.113.25']);
+        $this->assertSame('v=spf1 mx ip4:203.0.113.25 -all', $this->said($this->checked(), 'spf')->proposal?->value());
+        // Ten questions already: an address costs none.
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 '.str_repeat('mx ', 10).'-all']);
+        $this->dns->set('verein.example', 'A', ['203.0.113.25']);
+        $this->assertStringContainsString(' ip4:203.0.113.25 -all', $this->said($this->checked(), 'spf')->proposal->value());
+    }
+
+    public function test_ipv4_and_ipv6_are_checked_apart(): void
+    {
+        $this->ipv6();
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 ip4:203.0.113.25 -all']);
+        $report = $this->checked();
+        $spf = $this->said($report, 'spf');
+        $this->assertSame(['warning', 'only_ipv4', 'v=spf1 ip4:203.0.113.25 a:server.verein.example -all'], [$spf->status, $spf->code, $spf->proposal?->value()]);
+        $this->assertTrue($report->canSend());
+        $this->assertSame([4], $report->families(), 'IPv6 is not allowed, so it is not used');
+        $this->assertSame('Open. Kasmin sends from 203.0.113.25.', $this->said($report, 'port')->sentence());
+
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 a:server.verein.example -all']);
+        $report = $this->checked();
+        $this->assertSame(['right_both', [4, 6]], [$this->said($report, 'spf')->code, $report->families()]);
+
+        // mx covers IPv4 only: the mail server has no AAAA record.
+        $this->dns->set('mail.verein.example', 'A', ['203.0.113.25']);
+        $this->dns->set('verein.example', 'MX', ['10 mail.verein.example']);
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 -all']);
+        $this->dns->set('server.verein.example', 'A', ['198.51.100.3']);
+        $this->dns->set('25.113.0.203.in-addr.arpa', 'PTR', ['mail.verein.example']);
+        $this->assertSame('v=spf1 mx a:server.verein.example -all', $this->said($this->checked(), 'spf')->proposal?->value());
+    }
+
+    public function test_ipv6_without_a_name_is_not_used_and_not_asked_for(): void
+    {
+        $this->ipv6();
+        $this->dns->set('5.2.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa', 'PTR', null);
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 ip4:203.0.113.25 -all']);
+        $report = $this->checked();
+        $this->assertSame(['ok', ['ipv6_no_name']], [$this->said($report, 'name')->status, $this->said($report, 'name')->notes]);
+        $this->assertSame(['ok', [4]], [$this->said($report, 'spf')->status, $report->families()]);
+    }
+
+    public function test_spf_records_that_do_not_count(): void
+    {
+        $code = function (string ...$records): array {
+            $this->dns->set('verein.example', 'TXT', array_values($records));
+            $spf = $this->said($this->checked(), 'spf');
+            $this->assertStringNotContainsString('mail_check.', $spf->sentence().$spf->advice());
+
+            return [$spf->code, $spf->proposal?->value()];
+        };
+        $this->assertSame(['two', 'v=spf1 a:server.verein.example mx ip4:198.51.100.7 ~all'], $code('v=spf1 mx ~all', 'v=spf1 ip4:198.51.100.7 -all'), 'one record out of both');
+        $this->assertSame(['syntax', null], $code('v=spf1 ipv4:203.0.113.25 -all'));
+        $this->assertSame('too_many', $code('v=spf1 '.str_repeat('mx ', 11).'-all')[0]);
+        $this->assertSame('void', $code('v=spf1 a:x1.example a:x2.example a:x3.example -all')[0]);
+        $this->assertSame('broken', $code('v=spf1 include:gone.example -all')[0]);
+        $this->dns->set('verein.example', 'TXT', 'fail');
+        $this->assertSame(['warning', 'unknown'], [$this->said($this->checked(), 'spf')->status, $this->said($this->checked(), 'spf')->code]);
+        $this->assertSame('no_domain', $this->said($this->checked(sender: 'office@gone.example'), 'spf')->code);
+    }
+
+    // --- DKIM ---
+
+    /** @return iterable<string, array{callable(string): (list<string>|null), string}> */
+    public static function dkim(): iterable
+    {
+        yield 'right' => [fn (string $record): array => [$record], 'right'];
+        yield 'right with spaces and other order' => [fn (string $record): array => ['v=DKIM1;k=rsa;  s=email; p='.chunk_split(substr($record, (int) strpos($record, 'p=') + 2), 60, ' ')], 'right'];
+        yield 'missing' => [fn (string $record): ?array => null, 'missing'];
+        yield 'another key' => [fn (string $record): array => ['v=DKIM1; k=rsa; p=MIIBother'], 'other'];
+        yield 'taken back' => [fn (string $record): array => ['v=DKIM1; k=rsa; p='], 'other'];
+        yield 'cut off' => [fn (string $record): array => [substr($record, 0, 255)], 'cut'];
+        yield 'quotation marks' => [fn (string $record): array => ['"'.$record.'"'], 'quotes'];
+        yield 'only sha1' => [fn (string $record): array => [$record.'; h=sha1'], 'changed'];
+        yield 'two' => [fn (string $record): array => [$record, 'v=DKIM1; p=MIIBother'], 'two'];
+    }
+
+    /** @param  callable(string): (list<string>|null)  $published */
+    #[DataProvider('dkim')]
+    public function test_the_dkim_record_is_compared_with_the_key(callable $published, string $code): void
+    {
+        $key = $this->key();
+        $this->dns->set($key->recordName(), 'TXT', $published($key->record()));
+        if ($published($key->record()) === null) {
+            unset($this->dns->records[$key->recordName()]);
+        }
+        $report = $this->checked($key);
+        $dkim = $this->said($report, 'dkim');
+        $this->assertSame($code, $dkim->code);
+        $this->assertSame([$key->record(), 'kasmin202612._domainkey'], [$dkim->proposal?->value(), $dkim->proposal?->shortName()]);
+        $this->assertSame($code === 'right' ? 'ok' : 'error', $dkim->status, 'SPF is not right either');
+        $this->assertSame($code === 'right', $report->canSend());
+        $this->assertStringNotContainsString('mail_check.', $dkim->sentence().$dkim->advice());
+        $this->assertStringNotContainsString('PRIVATE', (string) json_encode($report->toArray()));
+    }
+
+    public function test_the_usual_mistake_with_the_name_of_the_record_is_recognised(): void
+    {
+        $this->dns->set($this->key()->recordName().'.verein.example', 'TXT', [$this->key()->record()]);
+        $this->assertSame('domain_twice', $this->said($this->checked($this->key()), 'dkim')->code);
+        $this->dns->set($this->key('mail.verein.example')->recordName(), 'TXT', [$this->key()->record()]);
+        $dkim = $this->said($this->checked($this->key('mail.verein.example')), 'dkim');
+        $this->assertSame(['right', 'kasmin202612._domainkey.mail'], [$dkim->code, $dkim->proposal?->shortName()]);
+    }
+
+    public function test_a_record_that_is_not_everywhere_yet_does_not_count(): void
+    {
+        $this->dns->set($this->key()->recordName(), 'TXT', new DnsAnswer(DnsAnswer::FOUND, [$this->key()->record()], true, false, ['ns1.example.net', 'ns2.example.net']));
+        $this->assertSame(['spreading', false], [$this->said($this->checked($this->key()), 'dkim')->code, $this->checked($this->key())->canSend()]);
+    }
+
+    /** SPF or DKIM must be right: next to a right signature a wrong SPF record is only a warning, and the other way round. */
+    public function test_spf_or_dkim_is_enough(): void
+    {
+        $this->dns->set($this->key()->recordName(), 'TXT', [$this->key()->record()]);
+        $report = $this->checked($this->key());
+        $this->assertSame(['warning', true, 'dkim'], [$this->said($report, 'spf')->status, $report->canSend(), $report->summary()]);
+        $this->assertContains('dkim_is_enough', $this->said($report, 'spf')->notes);
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 ip4:203.0.113.25 -all']);
+        $this->assertSame('both', $this->checked($this->key())->summary());
+        $this->dns->set($this->key()->recordName(), 'TXT', []);
+        $report = $this->checked($this->key());
+        $this->assertSame(['warning', true, 'spf'], [$this->said($report, 'dkim')->status, $report->canSend(), $report->summary()]);
+        $this->assertSame(['info', 'off'], [$this->said($this->checked(), 'dkim')->status, $this->said($this->checked(), 'dkim')->code]);
+    }
+
+    // --- DMARC ---
+
+    public function test_dmarc_is_only_information(): void
+    {
+        $dmarc = $this->said($this->checked(), 'dmarc');
+        $this->assertSame(['info', 'missing', 'v=DMARC1; p=none', '_dmarc'], [$dmarc->status, $dmarc->code, $dmarc->proposal?->value(), $dmarc->proposal?->shortName()]);
+        $code = function (string $record, ?DkimKey $key = null): array {
+            $this->dns->set('_dmarc.verein.example', 'TXT', [$record]);
+            $dmarc = $this->said($this->checked($key), 'dmarc');
+            $this->assertNull($dmarc->proposal, 'never a proposal to change a record');
+            $this->assertSame($record, $dmarc->found);
+
+            return [$dmarc->status, $dmarc->code];
+        };
+        $this->assertSame(['info', 'watches'], $code('v=DMARC1; p=none'));
+        $this->assertSame(['warning', 'fits_not'], $code('v=DMARC1; p=reject'));
+        $this->assertSame(['info', 'broken'], $code('v=DMARC1; pct=100'));
+        $key = $this->key('mail.verein.example');
+        $this->dns->set($key->recordName(), 'TXT', [$key->record()]);
+        $this->assertSame(['ok', 'fits'], $code('v=DMARC1; p=reject', $key), 'the domain above is near enough');
+        $this->assertSame(['warning', 'fits_not'], $code('v=DMARC1; p=reject; adkim=s', $key), 'strict: exactly the domain of the sender');
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 ip4:203.0.113.25 -all']);
+        $this->assertSame(['ok', 'fits'], $code('v=DMARC1; p=reject; adkim=s; aspf=s'));
+    }
+
+    public function test_a_domain_below_takes_the_record_of_the_domain_above(): void
+    {
+        $this->dns->set('news.verein.example', 'TXT', ['v=spf1 ip4:203.0.113.25 -all']);
+        $this->dns->set('_dmarc.verein.example', 'TXT', ['v=DMARC1; p=none; sp=reject']);
+        $dmarc = $this->said($this->checked(sender: 'office@news.verein.example'), 'dmarc');
+        $this->assertSame(['fits', 'reject', '_dmarc.verein.example'], [$dmarc->code, $dmarc->values['policy'], $dmarc->values['name']]);
+    }
+
+    // --- As a whole ---
+
+    public function test_one_button_checks_one_thing_again(): void
+    {
+        $before = $this->checked($this->key());
+        $this->dns->asked = $this->servers->called = [];
+        $this->dns->set($this->key()->recordName(), 'TXT', [$this->key()->record()]);
+        $after = $this->checked($this->key(), DirectReport::fromArray(json_decode((string) json_encode($before->toArray()), true)), ['dkim']);
+        $this->assertSame([], $this->servers->called);
+        $this->assertSame(['TXT '.$this->key()->recordName()], array_values(array_unique($this->dns->asked)));
+        $this->assertTrue($after->dkimRight());
+        $this->assertSame($this->said($before, 'port')->sentence(), $this->said($after, 'port')->sentence());
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 a:server.verein.example -all']);
+        $this->assertTrue($this->checked($this->key(), $after, ['spf'])->spfRight(), 'with the address found before');
+        $this->assertSame([], $this->servers->called);
+        $this->assertNotSame([], $this->checked($this->key(), $after, ['spf'], 'office@other.example')->checks);
+        $this->assertNotSame([], $this->servers->called, 'another domain: everything');
+    }
+
+    public function test_what_is_kept_can_be_read_again_and_nothing_else(): void
+    {
+        $report = $this->checked($this->key());
+        $this->assertEquals($report, DirectReport::fromArray(json_decode((string) json_encode($report->toArray()), true)));
+        foreach ([null, 'x', [], ['checks' => 'x'], ['checks' => [['check' => 'other', 'status' => 'ok', 'code' => 'x']], 'domain' => 'x', 'fingerprint' => 'x', 'at' => 'x']] as $other) {
+            $this->assertNull(DirectReport::fromArray($other));
+        }
+    }
+
+    public function test_a_resolver_in_between_is_mentioned(): void
+    {
+        $this->dns->direct = false;
+        $this->assertTrue($this->said($this->checked($this->key()), 'spf')->delayed);
+        $html = (string) $this->blade('<x-mail-check.list :report="$report" mode="form" />', ['report' => $this->checked($this->key())]);
+        $this->assertStringContainsString('A change may show here only after some hours', $html);
+    }
+
+    /** The installer has no Livewire: the same components as a plain form. */
+    public function test_the_components_work_without_livewire(): void
+    {
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 include:<b>x -all']);
+        $report = $this->checked($this->key());
+        $html = (string) $this->blade('<x-mail-check.list :report="$report" mode="form" /><x-mail-check.dkim :result="$report->result(\'dkim\')" mode="form" /><x-mail-check.summary :report="$report" />', ['report' => $report]);
+        $this->assertStringNotContainsString('wire:click', $html);
+        $this->assertStringContainsString('name="check" value="spf"', $html);
+        $this->assertStringContainsString('data-copy="'.$this->key()->record().'"', $html);
+        $this->assertStringContainsString('aria-label="Error"', $html);
+        $this->assertStringNotContainsString('<b>x', $html);
+        $this->assertStringContainsString('installation/mail-server/#spf', $html);
+
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 mx -all']);
+        $html = (string) $this->blade('<x-mail-check.list :report="$report" mode="form" />', ['report' => $this->checked()]);
+        $this->assertMatchesRegularExpression('#v=spf1 mx\s*<mark>a:server\.verein\.example</mark>\s*-all#', $html);
+        $this->assertStringContainsString('data-copy="v=spf1 mx a:server.verein.example -all"', $html);
+
+        $this->servers->says = [];
+        $html = (string) $this->blade('<x-mail-check.list :report="$report" mode="form"><button>Way out</button></x-mail-check.list>', ['report' => $this->checked()]);
+        $this->assertStringContainsString('Way out', $html);
+        $this->assertStringNotContainsString('data-mail-check="spf"', $html, 'with port 25 closed nothing else matters');
+    }
+
+    public function test_every_sentence_has_a_text_in_both_languages(): void
+    {
+        /** @var array<string, mixed> $de */
+        $de = trans('mail_check', [], 'de');
+        $this->assertSame(array_keys(Arr::dot((array) trans('mail_check', [], 'en'))), array_keys(Arr::dot($de)));
+    }
+}

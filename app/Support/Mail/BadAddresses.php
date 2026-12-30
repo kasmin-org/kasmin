@@ -5,6 +5,7 @@ namespace App\Support\Mail;
 use App\Models\ContactPoint;
 use App\Models\OutgoingMail;
 use App\Support\Audit\Audit;
+use App\Support\Mail\Direct\DirectDeliveryFailed;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -33,6 +34,9 @@ class BadAddresses
     /** The server says that the address does not exist; everything else may be temporary and is tried again. */
     public static function permanent(Throwable $e): bool
     {
+        if ($e instanceof DirectDeliveryFailed) {
+            return $e->permanent();
+        }
         $message = $e->getMessage();
 
         return preg_match('/(?<![\d.])5\.1\.(0|1|2|3|6|10)(?![\d.])/', $message) === 1

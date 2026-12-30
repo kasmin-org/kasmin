@@ -9,13 +9,11 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Install\Defaults;
 use App\Support\LocalTime;
-use App\Support\Mail\Sender;
 use App\Support\Mail\SmtpCheck;
 use App\Support\Settings;
 use ArrayObject;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Symfony\Component\Mime\Message;
 use Tests\TestCase;
 
 /** The page "E-mail sending": nothing unsaved on opening it, and its test mail keeps to the mail test mode. */
@@ -81,25 +79,6 @@ class MailPageTest extends TestCase
         $send()->assertNotified('Test mail sent to the test address test@example.org (mail test mode).');
 
         $this->assertSame([['julia@example.org', 'Test mail from Kasmin'], ['test@example.org', '[TEST → julia@example.org] Test mail from Kasmin']], $sent->getArrayCopy());
-    }
-
-    public function test_direct_delivery_keeps_to_the_test_mode_too(): void
-    {
-        Settings::set('mail_test_address', 'test@example.org');
-        $sender = new class extends Sender
-        {
-            /** @var list<array{string, ?string}> */
-            public array $sent = [];
-
-            protected function sendDirect(Message $email, string $to): void
-            {
-                $this->sent[] = [$to, $email->getHeaders()->get('Subject')?->getBodyAsString()];
-            }
-        };
-
-        $this->assertSame('test@example.org', $sender->test($this->account('direct'), 'julia@example.org'));
-        $this->assertSame('test@example.org', $sender->sent[0][0]);
-        $this->assertStringContainsString('TEST', (string) $sender->sent[0][1]);
     }
 
     public function test_the_name_of_a_mailing_is_explained(): void

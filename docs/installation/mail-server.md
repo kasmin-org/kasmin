@@ -15,14 +15,7 @@ Sending through PHP `mail()` or `sendmail` does not exist: it would be unencrypt
 
 **Mail server** is the usual way: the server of your web host or mailbox takes each mail and delivers it. A *relay* is such a server that accepts mails without a login, mostly in your own network.
 
-**Directly** is for experts: Kasmin itself delivers each mail to the recipient's mail server. For that your server needs:
-
-- an open **port 25** to the outside (web hosting and most cloud providers block it),
-- an **SPF** record in the DNS of your domain that names your server as allowed to send,
-- a **DMARC** record that says what recipients do with mails that fail the checks,
-- preferably a **DKIM** signature (below), and a reverse name (PTR) of the server's address that matches it.
-
-The *System status* checks SPF, DMARC and DKIM of your sender domain and proposes missing records.
+<a id="two-ways-of-sending"></a>**Directly** is for experts with a server of their own: Kasmin itself delivers each mail to the recipient's mail server. What that needs is under [Sending directly](#sending-directly).
 
 ## Example
 
@@ -41,24 +34,140 @@ Musikverein Musterdorf sends through the mailbox `office@example.org` at its hos
 
 To try things out there is the mail test mode: [Use the test mode](../communication/mail.md#use-the-test-mode).
 
-### Two ways of sending
+## Sending directly
 
-When sending through a mail server, Kasmin signs nothing: that is the mail server’s business. With direct delivery you can sign the mails with **DKIM**. DKIM is a signature in every mail that the receiving server checks against a public key in the DNS of your domain. **Without a DKIM key Kasmin still sends, but unsigned. Many recipients treat such mails as spam.**
+### Who is this for?
 
-Set up DKIM for direct delivery, e.g. for the sender `office@verein.example`:
+Sending directly suits you if you have rented a **server of your own** (e.g. a virtual server) and manage its DNS yourself. Then you need no mailbox and no provider in between. On web hosting it usually does not work: port 25 is blocked there. If you are not sure, take the mail server.
 
-1. Choose *Send through: Directly to the mail servers of the recipients* and save.
-2. Click **Generate DKIM key** at the top. If the field is empty, Kasmin sets the *DKIM selector* (e.g. `kasmin202612`) and shows the DNS record: `kasmin202612._domainkey.verein.example TXT "v=DKIM1; k=rsa; p=…"`.
-3. Publish the record at your domain. You need the field *DKIM domain* only if it differs from the domain of the sender address.
-4. The *System status* shows the DKIM line green under *Mail: DNS records* once the record is right. A new key replaces the old one at once: the line stays red until the new record is published.
+Other mail servers accept mails only from servers they trust. So Kasmin checks six things and says for each what to do:
 
-The system status also checks SPF and DMARC of your sender domain and proposes missing records.
+| Check | The question behind it | Needed? |
+| --- | --- | --- |
+| [Port 25](#port-25) | Does the server get out at all? | yes |
+| [Server name (PTR)](#ptr) | Does the server have a name that fits it? | strongly recommended |
+| [Receiving (MX)](#mx) | Where do replies arrive? | only information |
+| [SPF](#spf) | May this server send for your domain? | SPF **or** DKIM |
+| [DKIM](#dkim) | Is the mail really from you? | SPF **or** DKIM, best both |
+| [DMARC](#dmarc) | What do recipients do with forged mails? | recommended |
+
+### Step by step
+
+1. Open *Administration → E-mail sending* and enter the *Sender name* and the *Sender address*.
+2. Choose **Directly to the mail servers of the recipients** under *Send through*. Kasmin checks at once; this takes a few seconds. No mail goes out.
+3. If a line is red, it says what is missing. Records for the DNS have a **Copy** button.
+4. Tick **Sign mails (DKIM, recommended)** and create the record shown.
+5. Enter the values where you manage your domain (see [Creating records in the DNS](#dns-record)). Then click **Check** next to the line.
+6. Save as soon as SPF or DKIM is right. Before that, sending directly cannot be switched on.
+7. Send yourself a **Test mail**, best also to an address at a large provider.
+
+Kasmin repeats the checks every day. The result is also in the [system status](../administration/system.md).
+
+### <a id="dns-record"></a>Creating records in the DNS
+
+SPF, DKIM and DMARC are **TXT records** in the DNS of your domain. You create them at the provider where the domain is managed, mostly under *DNS*, *DNS settings* or *Name servers*. Each record has a name and a value:
+
+| Record | Name | Value (example) |
+| --- | --- | --- |
+| SPF | `@` (stands for the domain itself; sometimes the field stays empty) | `v=spf1 mx -all` |
+| DKIM | `kasmin202612._domainkey` | `v=DKIM1; k=rsa; p=MIIBIjANBgkq…` |
+| DMARC | `_dmarc` | `v=DMARC1; p=none` |
+
+- **Name:** most providers add the domain themselves. `_dmarc` then becomes `_dmarc.verein.example`. If you enter the whole name there, the domain is in it twice and nobody finds the record.
+- **Value:** paste it without quotation marks.
+- **Waiting time:** Kasmin asks the name servers of your domain directly and usually sees a change after a few minutes. Other mail servers remember the old state longer, up to a day depending on the setting (*TTL*). If your server cannot reach the name servers, Kasmin sees the change later as well and says so.
+
+### <a id="port-25"></a>Port 25
+
+Mail servers hand each other the mails through port 25. To test it, Kasmin connects to the mail server of your own e-mail address and hangs up before a mail is sent. If it does not answer, Kasmin tries a large provider.
+
+- **Blocked:** almost every web hosting and many cloud providers block port 25. For a server of your own the provider sometimes opens it on request. Otherwise take a mail server.
+- **Redirected:** a different server answers with the wrong certificate. The provider intercepts the connections. Take its mail server.
+- **Only one mail server does not answer:** that is because of this one server, you can go on.
+
+### <a id="ptr"></a>Server name (PTR)
+
+Every address on the internet can have a name, the *PTR record* or *reverse DNS*. It must fit in both directions, e.g.:
+
+```text
+203.0.113.25            →  server.verein.example     (PTR record)
+server.verein.example   →  203.0.113.25              (A record)
+```
+
+- You set the **PTR record** where you rented the server, not at your domain. Look for *reverse DNS* or *rDNS*.
+- You create the **A record** in the DNS of your domain. If the server also has an IPv6 address, an AAAA record belongs to it.
+- Kasmin introduces itself to other mail servers with this name. Google and others refuse mails from servers without a fitting name.
+- If only the IPv4 address has a name, Kasmin sends over IPv4 only. That is all right.
+
+### <a id="mx"></a>Receiving (MX)
+
+The MX record says where mails to your domain arrive. It does not matter for sending: usually the mailboxes are somewhere else. If the domain has no mail server at all, replies are lost. Then enter a *Reply-to address* that receives mails.
+
+### <a id="spf"></a>SPF
+
+The SPF record lists which servers may send mails with your domain. Kasmin shows the record as it is **now in the DNS** and **how it should be**. What is missing is marked. Kasmin always proposes the shortest part that is enough:
+
+| Part | Meaning | When Kasmin proposes it |
+| --- | --- | --- |
+| `mx` | the mail server of the domain | this server is your mail server too |
+| `a` | the address of the domain itself | your domain leads to this server |
+| `a:server.verein.example` | the address of this name | the name of the server is in your domain |
+| `ip4:203.0.113.25`, `ip6:2001:db8::25` | exactly this address | otherwise |
+| `include:…` | the servers of a service | never; such a part comes from your provider and stays as it is |
+| `-all`, `~all` | all others may not (`~all`: rather not) | always at the end |
+
+Example: a newsletter service is in the record already, this server is missing.
+
+```text
+Now in the DNS:     v=spf1 include:spf.newsletter.example -all
+How it should be:   v=spf1 include:spf.newsletter.example a -all
+```
+
+- **There may be only one SPF record.** Change the existing one. With two records none counts.
+- If there is none yet, think of **everybody** who sends with your domain: your mailboxes, a newsletter service, the website. If somebody is missing, their mails are more likely to land in the spam folder.
+- A record may cause at most ten further DNS lookups. With many `include:` parts the limit is reached quickly. Remove services you no longer use.
+- Kasmin checks IPv4 and IPv6 separately. If only IPv4 is allowed, Kasmin sends over IPv4 only.
+
+### <a id="dkim"></a>DKIM
+
+With DKIM Kasmin signs every mail. Recipients check the signature with the key from your DNS. This also helps with forwarded mails, where SPF fails.
+
+1. Tick **Sign mails (DKIM, recommended)**. Kasmin makes the key. Its secret part stays on the server and is never shown.
+2. The *selector* is the name of the key, e.g. `kasmin202612`. You can change it but need not.
+3. Create the TXT record with *name* and *value*. The value is about 400 characters long; use the **Copy** button.
+4. Click **Check** and save.
+
+As long as the record is missing or wrong, Kasmin sends **without** a signature. You need not wait: Kasmin looks every hour and signs by itself as soon as the record is right. If it disappears later, Kasmin sends without a signature again and tells all administrators.
+
+You need the *DKIM domain* only to sign with another domain than that of the sender. **New DKIM key** (at the top) is only needed when somebody may have seen the key. Then leave the old record for a few days, so that mails still on their way stay valid.
+
+### <a id="dmarc"></a>DMARC
+
+DMARC tells recipients what to do with mails where neither SPF nor DKIM fits your domain. The record applies to **all mails of your domain**, not only to those of Kasmin. So Kasmin proposes something only when there is none yet: `v=DMARC1; p=none`. This changes nothing for anybody, but large providers see that there is a record. An existing record is only shown, with whether the mails of Kasmin fit it.
+
+<a id="dmarc-strict"></a>**The way to a strict DMARC.** You are protected best with this record. It asks recipients to refuse forged mails:
+
+```text
+v=DMARC1; p=reject; adkim=s; aspf=s
+```
+
+`p=reject` means refuse, `adkim=s` and `aspf=s` mean: the domain must match exactly, a subdomain is not enough. Go in this order:
+
+1. Begin with `p=none`.
+2. Write down who sends with your domain: Kasmin, your mailboxes, newsletter service, website, ticket or donation portal.
+3. Set up SPF and best also DKIM at each of them **with your own domain**. Otherwise many services sign with their own, and that does not count.
+4. Send yourself a mail from each service and look at the headers in your mail program. They must say `dmarc=pass`.
+5. Change to `p=quarantine` (forged mails into the spam folder) and wait a few weeks.
+6. If everything arrives, change to the strict record.
+
+If you forget a service, its mails are refused without you noticing. When in doubt, leave it at `p=none`.
 
 ## Typical mistakes
 
 - **The test fails.** *Authentication failed*: user or password wrong (often the user is the whole mail address). *Connection could not be established*: server, port or encryption wrong, or the hosting blocks the port. *Sender address rejected*: the sender must belong to the mailbox.
 - **Mails stay in the queue.** The [cron job](cron.md) is not running.
-- **Mails land in spam.** Check SPF, DKIM and DMARC in the system status.
+- **Mails land in spam.** Check SPF, DKIM and DMARC in the system status. When you send through a mail server, that server signs the mails, not Kasmin; ask your provider about DKIM.
+- **When sending directly, a mail arrives only later.** Many mail servers make unknown senders wait the first time. Kasmin tries again by itself; only a login link has to be requested again after a few minutes.
 - **Nobody can log in.** The test mode is on, or the mail account is wrong.
 
 ## Related topics

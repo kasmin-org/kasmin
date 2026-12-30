@@ -13,6 +13,7 @@ use App\Models\Role;
 use App\Models\SystemNotification;
 use App\Support\Accounting\FourEyes;
 use App\Support\Install\Defaults;
+use App\Support\Mail\Direct\DirectMonitor;
 use App\Support\People\MembershipOverlaps;
 use App\Support\Proxy\ProxyMonitor;
 use App\Support\Settings;
@@ -92,7 +93,7 @@ class NotificationButtonsTest extends TestCase
         }
         $constants = ['ProxyMonitor::UNSET' => ProxyMonitor::UNSET, 'ProxyMonitor::DIRECT' => ProxyMonitor::DIRECT, 'ProxyMonitor::STALE' => ProxyMonitor::STALE,
             'FourEyes::NOTIFICATION' => FourEyes::NOTIFICATION, 'DocumentBookings::NOTIFICATION' => 'accounting_booking',
-            'MembershipOverlaps::NOTIFICATION' => MembershipOverlaps::NOTIFICATION];
+            'MembershipOverlaps::NOTIFICATION' => MembershipOverlaps::NOTIFICATION, 'DirectMonitor::NOTIFICATION' => DirectMonitor::NOTIFICATION];
         $keys = array_map(fn (string $k) => $constants[$k] ?? (str_contains($k, '::') ? $this->fail('unknown constant '.$k) : $k), array_unique($keys));
         // Raised with a suffix (php_lowest:8.3, kasmin_update:1.2.3).
         $keys = [...$keys, 'php_lowest:8.3', 'kasmin_update:1.2.3'];

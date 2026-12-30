@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Install;
 
-use App\Mail\LoginLinkMail;
+use App\Mail\ConfirmLoginAddressMail;
 use App\Models\AuditEvent;
 use App\Models\MailAccount;
 use App\Models\OutgoingMail;
@@ -195,7 +195,7 @@ class InstallMailTest extends TestCase
         $session = session()->getId();
         $before = null;
         Event::listen(RequestHandled::class, function () use (&$before): void {
-            $before ??= Mail::sent(LoginLinkMail::class)->count();
+            $before ??= Mail::sent(ConfirmLoginAddressMail::class)->count();
         });
         $this->get($open)->assertRedirect('/admin');
         $this->assertSame(0, $before, 'the mail goes out after the answer: a silent mail server does not hold the login');
@@ -208,15 +208,20 @@ class InstallMailTest extends TestCase
         // The address is not confirmed by that: a mail goes there, and Kasmin reminds of it on every page.
         $this->assertSame('admin@example.org', Logins::unconfirmed($admin));
         $url = '';
-        Mail::assertSent(LoginLinkMail::class, function (LoginLinkMail $mail) use (&$url): bool {
+        $host = (string) parse_url(config()->string('app.url'), PHP_URL_HOST);
+        Mail::assertSent(ConfirmLoginAddressMail::class, function (ConfirmLoginAddressMail $mail) use (&$url, $host): bool {
             $url = $mail->url;
+            $html = $mail->render();
 
-            return $mail->hasTo('admin@example.org') && str_contains($mail->render(), 'confirm your e-mail address');
+            // The person is logged in already: the button says what it is for, and nothing speaks of a login that was asked for.
+            return $mail->hasTo('admin@example.org') && $mail->envelope()->subject === 'Please confirm your e-mail address for '.$host
+                && str_contains($html, 'Confirm e-mail address') && ! str_contains($html, 'Log in now') && ! str_contains($html, 'did not request a login');
         });
         $this->assertSame(0, OutgoingMail::query()->count(), 'no notice about a login to whoever installed');
         $this->get('/admin/people')->assertOk()->assertSeeHtml('data-unconfirmed-address')->assertSee('admin@example.org');
         $this->post('/login/confirm-address')->assertRedirect();
         Mail::assertSentCount(2);
+        Mail::assertSent(ConfirmLoginAddressMail::class, 2);
         $this->get($url)->assertRedirect('/admin'); // opened in the same browser: the mail arrived
         $this->assertNull(Logins::unconfirmed($admin->refresh()));
         $this->get('/admin/people')->assertOk()->assertDontSeeHtml('data-unconfirmed-address');

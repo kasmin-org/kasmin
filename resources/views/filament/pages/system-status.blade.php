@@ -132,23 +132,31 @@
         </div>
     </x-filament::section>
 
-    <x-filament::section :heading="__('system.dns.title')" :description="__('system.dns.intro')">
-        @forelse ($dns as $row)
-            <h3 class="mt-2 font-semibold">{{ $row['domain'] }} <span class="text-sm font-normal text-gray-500">({{ $row['account'] }}{{ ', '.__('admin.mail.delivery_'.($row['direct'] ? 'direct' : 'provider')) }})</span></h3>
-            @foreach ($row['checks'] as $c)
-                <div class="flex flex-wrap items-start justify-between gap-2 border-b border-gray-100 py-2 dark:border-white/10">
-                    <div class="min-w-0">
-                        <span class="font-medium">{{ $c['record'] }}</span>
-                        @if ($c['found'])<code class="block break-all text-xs text-gray-500">{{ $c['found'] }}</code>@endif
-                        @if ($c['detail'])<p class="text-sm">{{ $c['detail'] }}</p>@endif
-                        @if ($c['suggestion'])<p class="text-sm">{{ __('system.dns.suggestion') }}</p><code class="block break-all rounded bg-gray-100 p-2 text-xs dark:bg-white/5">{{ $c['suggestion'] }}</code>@endif
-                    </div>
-                    <span class="rounded-full px-2 py-0.5 text-xs font-semibold" style="{{ $badge($c['status']) }}">{{ __('system.status.levels.'.$c['status']) }}</span>
-                </div>
-            @endforeach
-        @empty
+    {{-- The mail of the installation: for direct delivery the same checks as on the page E-mail sending. --}}
+    <x-filament::section :heading="__('system.dns.title')" :description="__('system.dns.intro')" id="mail-dns">
+        @if ($mail === null)
             <p class="text-sm">{{ __('system.dns.none') }}</p>
-        @endforelse
+        @else
+            <x-mail-check.styles />
+            <div class="mc space-y-3" data-mail-dns>
+                <h3 class="font-semibold">{{ $mail['domain'] }} <span class="text-sm font-normal text-gray-500">({{ $mail['account'] }}, {{ __('admin.mail.delivery_'.($mail['direct'] ? 'direct' : 'provider')) }})</span></h3>
+                @if ($mail['direct'])
+                    @if ($mail['old'])<div wire:key="mail-check-start" wire:ignore x-data x-init="$wire.checkMail()"></div>@endif
+                    <p class="mc-note" role="status" @if ($mail['report'] !== null) wire:loading wire:target="checkMail" @endif>{{ __('mail_check.checking') }}</p>
+                    @if ($mail['report'] !== null)
+                        <x-mail-check.list :report="$mail['report']" />
+                        <x-mail-check.summary :report="$mail['report']" />
+                        <div class="mc-foot">
+                            <x-mail-check.button />
+                            <span class="mc-note">{{ __('mail_check.checked_at', ['time' => \App\Support\LocalTime::local($mail['report']->checkedAt())?->isoFormat('LLL')]) }}</span>
+                            <a class="underline" href="{{ \App\Filament\Resources\MailAccounts\MailAccountResource::getUrl('index') }}">{{ __('admin.mail.sending') }}</a>
+                        </div>
+                    @endif
+                @else
+                    <div class="mc-list">@foreach ($mail['results'] as $result)<x-mail-check.row :result="$result" :mode="null" />@endforeach</div>
+                @endif
+            </div>
+        @endif
     </x-filament::section>
 
     <x-filament::section :heading="__('system.about.title')" data-about>

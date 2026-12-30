@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 // A mail server for SmtpCheckTest: php smtp-server.php '<json>'. Prints its port, then talks to one client:
 // {"greeting": ["220 hi"], "ehlo": ["250-x", "250 AUTH LOGIN PLAIN"], "auth": "235 ok", "mail": "250 ok", "rcpt": "250 ok", "data": "250 ok",
+//  "cert": a file with certificate and key: offers STARTTLS, "record": a file for what the client says,
 //  "wait": milliseconds before every line, "byte": milliseconds before every byte, "silent": seconds to say nothing after taking the connection}
 
 /** @var list<string> $argv */
@@ -12,7 +13,10 @@ $argv = $_SERVER['argv'];
 $given = json_decode($argv[1] ?? '{}', true, 8, JSON_THROW_ON_ERROR);
 $says = $given + ['greeting' => '220 mail.example.org ESMTP', 'ehlo' => ['250-mail.example.org', '250 AUTH LOGIN PLAIN'], 'auth' => '235 2.7.0 ok', 'mail' => '250 ok', 'rcpt' => '250 ok', 'data' => '250 queued',
     'quit' => '221 bye', 'start' => '354 go on', 'other' => '250 ok', 'wait' => 0, 'byte' => 0, 'silent' => 0];
-$server = stream_socket_server('tcp://127.0.0.1:0');
+if (isset($given['cert'])) {
+    $says['ehlo'] = $given['ehlo'] ?? ['250-mail.example.org', '250 STARTTLS'];
+}
+$server = stream_socket_server('tcp://127.0.0.1:0', $code, $error, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, stream_context_create(isset($given['cert']) ? ['ssl' => ['local_cert' => $given['cert']]] : []));
 if ($server === false) {
     throw new RuntimeException('No port for the mail server of the test.');
 }
@@ -33,6 +37,18 @@ if ($client !== false) {
     $mail = false;
     while (($line = fgets($client)) !== false) {
         $word = strtoupper(substr(trim($line), 0, 4));
+        if (is_string($given['record'] ?? null)) {
+            file_put_contents($given['record'], $line, FILE_APPEND);
+        }
+        if ($word === 'STAR' && isset($given['cert']) && ! $mail) {
+            fwrite($client, "220 go on\r\n");
+            stream_set_blocking($client, true);
+            if (@stream_socket_enable_crypto($client, true, STREAM_CRYPTO_METHOD_TLS_SERVER) !== true) {
+                break;
+            }
+
+            continue;
+        }
         if ($mail && trim($line) !== '.') {
             continue;
         }

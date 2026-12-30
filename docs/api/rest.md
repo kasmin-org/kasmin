@@ -263,7 +263,12 @@ change, every record in a step of its own. `dry_run: true` only says what would 
   `POST /mailings/{number}/prepare`, `POST /mailings/{number}/release` (asks for approval unless the token has `approvals:decide`).
 - Log and addresses: `GET /outgoing-mails` (login links are never in it), `GET /bad-addresses`, `POST /bad-addresses/{address}/clear`,
   `GET /mail-sender` (who sends: from name and address, reply-to, name of the mail account; read only – the sender is part of the
-  mail account, which only an administrator changes in the admin interface).
+  mail account, which only an administrator changes in the admin interface). `delivery` is `smtp` (a mail server) or `direct`,
+  `signs_with_dkim` whether Kasmin signs now; `direct_delivery` holds what the last checks found (`can_send`, `checked_at`, and `checks` with
+  `check` `port`, `name`, `mx`, `spf`, `dkim` or `dmarc`, `status` `ok`, `info`, `warning` or `error`, `code`, `message`, `notes`, the record in
+  the DNS as `found` and the one it should be as `record_name` and `record_value`).
+- `POST /mail-sender/check` runs these checks again ([Sending directly](../installation/mail-server.md#sending-directly)): up to 20 seconds, no mail is sent, and
+  Kasmin begins to sign when the DKIM record is right. `409` while mails go through a mail server.
 - Mails that wait for approval (a token with *Send mails only after approval*): `GET /held-mails`, `POST /held-mails/{id}/approve` and
   `POST /held-mails/{id}/discard` (both also need `approvals:decide`).
 - Letters (`mail:*` or `finance:*`; `409` while *Use letters by post* is off): `GET /letters`, `GET /letters/pdf`, `POST /letters/printed`,

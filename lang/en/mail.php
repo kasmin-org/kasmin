@@ -37,6 +37,22 @@ return [
         'send' => 'The login worked, but the server refused the test mail.',
         'other' => 'The connection to the mail server did not work. Please check what you have entered.',
     ],
+    // Direct delivery: why a mail could not be delivered (DirectDeliveryFailed).
+    'direct_problem' => [
+        'no_domain' => 'The address “:to” does not exist: nobody has the domain “:domain”. Please check the spelling.',
+        'no_mail' => '“:domain” accepts no e-mails. Please check the address “:to”.',
+        'no_server' => 'There is no mail server for “:domain” that can be reached. Please check the address “:to”.',
+        'dns' => 'The mail server of “:domain” cannot be looked up at the moment. Please try again in a few minutes.',
+        'no_answer' => 'The mail server of “:domain” does not answer. It may be down, or your hosting blocks sending directly (port 25).',
+        'no_starttls' => 'The mail server of “:domain” offers no encryption. Kasmin only sends encrypted.',
+        'certificate' => 'The certificate of the mail server of “:domain” is not valid. Kasmin sends nothing there because it cannot be sure which server it is.',
+        'recipient' => 'The address “:to” does not exist at “:domain”. Please check the spelling.',
+        'full' => 'The mailbox “:to” is full.',
+        'later' => 'The mail server of “:domain” does not accept the mail yet. Many servers make unknown senders wait at first. Please try again in some minutes.',
+        'too_big' => 'The mail is too large for the mail server of “:domain”.',
+        'not_trusted' => 'The mail server of “:domain” does not trust this server. Please check the server name, SPF and DKIM at E-mail sending.',
+        'refused' => 'The mail server of “:domain” refused the mail.',
+    ],
     'technical_details' => 'Technical details',
     'held' => [
         'singular' => 'Mail to approve', 'plural' => 'Mails to approve', 'token' => 'Set off by', 'read' => 'Read',

@@ -22,9 +22,13 @@ use App\Support\Automations\Triggers;
 use App\Support\Database\MariaDbConnection;
 use App\Support\Database\MySqlConnection;
 use App\Support\Database\SQLiteConnection;
+use App\Support\Dns\DnsClient;
+use App\Support\Dns\DnsResolver;
 use App\Support\Input\TrimInput;
 use App\Support\Language;
 use App\Support\LocalTime;
+use App\Support\Mail\Direct\DirectDelivery;
+use App\Support\Mail\Direct\DirectTransport;
 use App\Support\Mail\MailImages;
 use App\Support\People\PersonFields;
 use App\Support\People\RuleGroupRefresh;
@@ -65,6 +69,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
@@ -90,6 +95,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(Blueprint::class, TableBlueprint::class);
         // The compiled proxy settings, read once per request.
         $this->app->singleton(Proxy::class);
+        // Direct delivery and its checks ask the DNS through this interface: the tests answer without a network.
+        $this->app->bind(DnsResolver::class, fn (): DnsClient => new DnsClient);
+        $this->app->afterResolving('mail.manager', fn (MailManager $mail) => $mail->extend('direct', fn (): DirectTransport => DirectDelivery::transport()));
         // What this request or job has asked the database about rights and counters, until something is written (RequestMemo).
         $this->app->scoped(RequestMemo::STORE, fn () => new \ArrayObject);
         // The people whose groups with rules are recalculated at the end of this request or command.

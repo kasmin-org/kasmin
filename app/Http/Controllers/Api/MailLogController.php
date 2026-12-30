@@ -8,6 +8,9 @@ use App\Models\MailTemplate;
 use App\Models\MailTemplateVersion;
 use App\Models\OutgoingMail;
 use App\Support\Mail\BadAddresses;
+use App\Support\Mail\Direct\CheckResult;
+use App\Support\Mail\Direct\DirectMonitor;
+use App\Support\Mail\Direct\DirectReport;
 use App\Support\Mail\MailLinks;
 use App\Support\Records\Records;
 use Illuminate\Http\JsonResponse;
@@ -89,7 +92,8 @@ class MailLogController extends ApiController
 
     /**
      * Who sends the mails of the installation: from name and address, reply-to and the name of the mail account (null while
-     * there is no account). Read only: the sender is part of the mail account, which only an administrator changes in the
+     * there is no account), whether they go through a mail server ("smtp") or directly to the recipients ("direct"), and for direct delivery what the
+     * last checks found (null: not checked yet). Read only: the sender is part of the mail account, which only an administrator changes in the
      * admin interface – an API token could otherwise send every reply of the families to another address.
      */
     public function sender(): JsonResponse
@@ -99,7 +103,36 @@ class MailLogController extends ApiController
 
         return response()->json(['data' => $account === null ? null : [
             'from_name' => $account->from_name, 'from_address' => $account->from_address, 'reply_to' => $account->reply_to, 'mail_account_name' => $account->name,
+            'delivery' => $account->delivery, 'signs_with_dkim' => $account->signs(), 'direct_delivery' => $account->isDirect() ? $this->presentReport($account->directReport()) : null,
         ]]);
+    }
+
+    /**
+     * Checks direct delivery again, as the button on the page E-mail sending: port 25, the name of the server, MX, SPF, DKIM and DMARC. Takes up to
+     * 20 seconds; no mail is sent. When the DKIM record is found, Kasmin signs its mails from then on. 409 while mails go through a mail server.
+     */
+    public function checkSending(DirectMonitor $monitor): JsonResponse
+    {
+        $this->scope('mail:write');
+        $account = MailAccount::main();
+        if ($account === null || ! $account->isDirect()) {
+            return response()->json(['message' => __('mail_check.not_direct')], 409);
+        }
+        $report = $monitor->refresh($account);
+
+        return response()->json(['data' => ['signs_with_dkim' => $account->signs()] + ($this->presentReport($report) ?? [])]);
+    }
+
+    /** @return array<string, mixed>|null null: not checked yet */
+    private function presentReport(?DirectReport $report): ?array
+    {
+        return $report === null ? null : [
+            'can_send' => $report->canSend(), 'checked_at' => $report->checkedAt()->toIso8601String(),
+            'checks' => array_map(fn (CheckResult $result): array => [
+                'check' => $result->check, 'status' => $result->status, 'code' => $result->code, 'message' => trim($result->sentence().' '.$result->advice()), 'notes' => $result->hints(),
+                'found' => $result->found, 'record_name' => $result->proposal?->name, 'record_value' => $result->proposal?->value(),
+            ], $report->results()),
+        ];
     }
 
     /**

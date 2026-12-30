@@ -9,7 +9,8 @@ use Symfony\Component\Mailer\Transport\Smtp\Stream\AbstractStream;
 /**
  * The connection to a mail server that is being checked: some seconds to connect, some for every line the server sends, and
  * never longer than all of it together – also when the server answers slowly line by line or byte by byte, as many do on purpose against spam. The
- * person who installs gets an answer before the web server ends the request (usually after 30 seconds).
+ * person who installs gets an answer before the web server ends the request (usually after 30 seconds). Direct delivery uses it as well
+ * (SmtpConnector): it connects to an address and expects the certificate of the name behind it.
  */
 final class TimedSmtpStream extends AbstractStream
 {
@@ -27,7 +28,8 @@ final class TimedSmtpStream extends AbstractStream
 
     private readonly float $until;
 
-    public function __construct(private readonly float $connect, private readonly float $line, float $total)
+    /** @param  array<string, mixed>  $tlsOptions  options of PHP for the encryption, e.g. the name the certificate must have (peer_name) */
+    public function __construct(private readonly float $connect, private float $line, float $total, private readonly array $tlsOptions = [])
     {
         $this->until = microtime(true) + $total;
     }
@@ -61,7 +63,7 @@ final class TimedSmtpStream extends AbstractStream
     public function initialize(): void
     {
         $address = ($this->tls ? 'ssl://' : 'tcp://').$this->host.':'.$this->port;
-        $context = stream_context_create(['ssl' => ['crypto_method' => STREAM_CRYPTO_METHOD_TLS_CLIENT]]); // the certificate is checked
+        $context = stream_context_create(['ssl' => $this->tlsOptions + ['crypto_method' => STREAM_CRYPTO_METHOD_TLS_CLIENT]]); // the certificate is checked
         $stream = self::orFail('Connection could not be established with host "'.$address.'": ', fn () => stream_socket_client($address, $number, $error, $this->left($this->connect), STREAM_CLIENT_CONNECT, $context));
         if ($stream === false) {
             throw new TransportException('Connection could not be established with host "'.$address.'".');
@@ -78,6 +80,20 @@ final class TimedSmtpStream extends AbstractStream
         $this->received = ''; // what came unencrypted does not count as said under encryption
 
         return self::orFail('Unable to connect with STARTTLS: ', fn () => stream_socket_enable_crypto($this->open(), true)) === true;
+    }
+
+    /** From now on wait only this long for an answer: nothing depends on it any more. */
+    public function hurry(float $seconds): void
+    {
+        $this->line = min($this->line, $seconds);
+    }
+
+    /** The address of this computer the connection goes out from. */
+    public function ownAddress(): ?string
+    {
+        $name = is_resource($this->stream) ? stream_socket_get_name($this->stream, false) : false;
+
+        return $name === false ? null : trim((string) preg_replace('/:\d+$/', '', $name), '[]');
     }
 
     /** Not with fgets() as Symfony: with every byte that arrives its time would begin anew. */

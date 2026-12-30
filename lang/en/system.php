@@ -12,15 +12,8 @@ return [
         'database' => 'Database', 'latest' => 'latest version: :version', 'latest_unknown' => 'latest version not reachable',
     ],
     'dns' => [
-        'title' => 'Mail: DNS records', 'intro' => 'SPF, DKIM and DMARC of the sender domains. DMARC with p=reject is recommended.',
-        'suggestion' => 'Suggested DNS record:', 'none' => 'No senders configured yet.', 'server_settings' => 'server settings',
-        'spf_missing' => 'No SPF record – mails may be classified as spam.',
-        'dkim_unsupported' => 'PHP cannot sign with DKIM here (OpenSSL missing): Kasmin sends the mails unsigned, and many receivers then treat them as spam.',
-        'dkim_signs' => 'Kasmin signs every mail with DKIM; the record :name holds the public key of the mail account.',
-        'dkim_no_key' => 'No DKIM key has been generated at the mail account: Kasmin sends the mails unsigned, and many receivers then treat them as spam. Remedy: E-mail sending → Generate DKIM key.',
-        'dkim_missing' => 'No DKIM record at :name: recipients cannot check the signature of Kasmin. Publish the suggested record.',
-        'dkim_mismatch' => 'The record at :name does not match the key of the mail account (e.g. after a new key): the signature of Kasmin is not valid. Replace it with the suggested record.',
-        'dmarc_missing' => 'No DMARC record.', 'dmarc_not_reject' => 'DMARC policy is :policy, reject (strict) is recommended.',
+        'title' => 'Mail: DNS records', 'intro' => 'SPF, DKIM and DMARC of the sender domain; when sending directly also port 25 and the name of this server.',
+        'none' => 'No sender set up yet.', 'server_settings' => 'Server settings',
     ],
     'update' => [
         'title' => 'Update', 'installed' => 'Installed: Kasmin :version', 'notes' => 'Release notes',
@@ -109,7 +102,7 @@ return [
         'show' => 'Show every item', 'recommended' => 'recommended', 'all' => 'all :count items are there', 'some' => 'missing: :names',
         'php' => 'installed: :version',
         'extensions' => ['pdo_mysql' => 'database (MySQL, MariaDB)', 'intl' => 'dates, numbers and amounts in German and English', 'mbstring' => 'texts with umlauts and other characters', 'openssl' => 'encryption of confidential data, mail over TLS, backups', 'zip' => 'updates, export as XLSX, upload of several files', 'gd' => 'QR code on invoices, pictures', 'bcmath' => 'exact amounts of money', 'fileinfo' => 'checks what an uploaded file really is', 'tokenizer' => 'needed by the framework', 'xml' => 'PDFs and files of banks', 'dom' => 'PDFs (invoices, lists, event folder)', 'xmlreader' => 'import from Excel files', 'ctype' => 'needed by the framework', 'json' => 'API, settings, logs', 'iconv' => 'mails and files in other character sets', 'zlib' => 'compressed backups', 'curl' => 'looks for new versions, backup copy outside the server, webhooks – without it these may not work', 'sodium' => 'the encrypted file when the key of the installation is saved (Backups → Save the key) – without it the key can only be shown'],
-        'functions' => ['proc_open' => 'the cron job starts every task as its own PHP command with it – on the command line as with the cron address by HTTP; if it is switched off, only the heartbeat runs: the cron job looks fine, but mails stay in the queue. Ask your hoster to allow proc_open (see the documentation)', 'set_time_limit' => 'long tasks such as an upgrade or a big import can ask for more time', 'dns_get_record' => 'check of the DNS entries for mail (SPF, DKIM, DMARC)'],
+        'functions' => ['proc_open' => 'the cron job starts every task as its own PHP command with it – on the command line as with the cron address by HTTP; if it is switched off, only the heartbeat runs: the cron job looks fine, but mails stay in the queue. Ask your hoster to allow proc_open (see the documentation)', 'set_time_limit' => 'long tasks such as an upgrade or a big import can ask for more time', 'dns_get_record' => 'proposals for the mail server'],
         'directories' => ['storage' => 'uploads, backups, logs, sessions', 'bootstrap/cache' => 'prepared files of the framework'],
         'memory' => 'Memory for PHP', 'memory_ok' => ':mb MB (needed: :needed MB).', 'memory_unlimited' => 'no limit.', 'memory_low' => 'only :mb MB – Kasmin needs :needed MB. Ask your hoster to raise memory_limit.',
         'memory_recommended_room' => ':mb MB – enough (needed: :needed MB); :recommended MB are recommended as room for large exports and reports.', // 0.49
@@ -294,7 +287,7 @@ return [
     'notification_actions' => [
         'proxy_settings' => 'Open the proxy settings', 'public_url' => 'Check the public URL', 'key_backup' => 'Save the key',
         'system_status' => 'Open the system status', 'accounting_settings' => 'Open the accounting settings', 'periods' => 'Open the periods',
-        'overlapping_people' => 'Show the people concerned', 'update' => 'Open the update',
+        'mail_sending' => 'Open e-mail sending', 'overlapping_people' => 'Show the people concerned', 'update' => 'Open the update',
         'guide' => 'Guide', 'guide_open' => 'Open the guide',
         'open' => 'Open',
     ],

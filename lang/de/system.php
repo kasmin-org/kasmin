@@ -12,15 +12,8 @@ return [
         'database' => 'Datenbank', 'latest' => 'neueste Version: :version', 'latest_unknown' => 'neueste Version nicht abrufbar',
     ],
     'dns' => [
-        'title' => 'Mail: DNS-Einträge', 'intro' => 'SPF, DKIM und DMARC der Absenderdomains. Empfohlen ist DMARC mit p=reject.',
-        'suggestion' => 'Vorschlag für den DNS-Eintrag:', 'none' => 'Noch keine Absender eingerichtet.', 'server_settings' => 'Servereinstellungen',
-        'spf_missing' => 'Kein SPF-Eintrag – Mails können als Spam eingestuft werden.',
-        'dkim_unsupported' => 'PHP kann hier nicht mit DKIM signieren (OpenSSL fehlt): Kasmin sendet die Mails unsigniert, viele Empfänger behandeln sie dann als Spam.',
-        'dkim_signs' => 'Kasmin signiert jede Mail mit DKIM; der Eintrag :name enthält den öffentlichen Schlüssel des Mailkontos.',
-        'dkim_no_key' => 'Beim Mailkonto ist kein DKIM-Schlüssel erzeugt: Kasmin sendet die Mails unsigniert, viele Empfänger behandeln sie dann als Spam. Abhilfe: E-Mail-Versand → DKIM-Schlüssel erzeugen.',
-        'dkim_missing' => 'Kein DKIM-Eintrag unter :name: Empfänger können die Signatur von Kasmin nicht prüfen. Setzen Sie den vorgeschlagenen Eintrag.',
-        'dkim_mismatch' => 'Der Eintrag unter :name passt nicht zum Schlüssel des Mailkontos (z. B. nach einem neuen Schlüssel): Die Signatur von Kasmin gilt nicht. Ersetzen Sie ihn durch den vorgeschlagenen Eintrag.',
-        'dmarc_missing' => 'Kein DMARC-Eintrag.', 'dmarc_not_reject' => 'DMARC-Richtlinie ist :policy, empfohlen ist reject (streng).',
+        'title' => 'Mail: DNS-Einträge', 'intro' => 'SPF, DKIM und DMARC der Absenderdomain; beim Direktversand auch Port 25 und der Name dieses Servers.',
+        'none' => 'Noch keine Absender eingerichtet.', 'server_settings' => 'Servereinstellungen',
     ],
     'update' => [
         'title' => 'Aktualisierung', 'installed' => 'Installiert: Kasmin :version', 'notes' => 'Änderungen',
@@ -109,7 +102,7 @@ return [
         'show' => 'Jeden Punkt anzeigen', 'recommended' => 'empfohlen', 'all' => 'alle :count Punkte sind vorhanden', 'some' => 'fehlt: :names',
         'php' => 'installiert: :version',
         'extensions' => ['pdo_mysql' => 'Datenbank (MySQL, MariaDB)', 'intl' => 'Datum, Zahlen und Beträge auf Deutsch und Englisch', 'mbstring' => 'Texte mit Umlauten und anderen Zeichen', 'openssl' => 'Verschlüsselung vertraulicher Daten, Mail über TLS, Sicherungen', 'zip' => 'Aktualisierungen, Export als XLSX, Hochladen mehrerer Dateien', 'gd' => 'QR-Code auf Rechnungen, Bilder', 'bcmath' => 'genaue Geldbeträge', 'fileinfo' => 'prüft, was eine hochgeladene Datei wirklich ist', 'tokenizer' => 'vom Framework benötigt', 'xml' => 'PDFs und Dateien von Banken', 'dom' => 'PDFs (Rechnungen, Listen, Mappe der Veranstaltung)', 'xmlreader' => 'Import aus Excel-Dateien', 'ctype' => 'vom Framework benötigt', 'json' => 'API, Einstellungen, Protokolle', 'iconv' => 'Mails und Dateien in anderen Zeichensätzen', 'zlib' => 'komprimierte Sicherungen', 'curl' => 'sucht nach neuen Versionen, Sicherungskopie außerhalb des Servers, Webhooks – ohne sie funktionieren diese eventuell nicht', 'sodium' => 'die verschlüsselte Datei beim Sichern des Schlüssels der Installation (Datensicherungen → Schlüssel sichern) – ohne sie lässt sich der Schlüssel nur anzeigen'],
-        'functions' => ['proc_open' => 'damit startet der Cronjob jede Aufgabe als eigenen PHP-Befehl – über die Kommandozeile wie über die Cron-Adresse per HTTP; ist sie abgeschaltet, läuft nur das Lebenszeichen: Der Cronjob wirkt in Ordnung, aber Mails bleiben in der Warteschlange. Bitten Sie Ihren Hoster, proc_open zu erlauben (siehe Dokumentation)', 'set_time_limit' => 'lange Aufgaben wie ein Upgrade oder ein großer Import können mehr Zeit anfordern', 'dns_get_record' => 'Prüfung der DNS-Einträge für Mail (SPF, DKIM, DMARC)'],
+        'functions' => ['proc_open' => 'damit startet der Cronjob jede Aufgabe als eigenen PHP-Befehl – über die Kommandozeile wie über die Cron-Adresse per HTTP; ist sie abgeschaltet, läuft nur das Lebenszeichen: Der Cronjob wirkt in Ordnung, aber Mails bleiben in der Warteschlange. Bitten Sie Ihren Hoster, proc_open zu erlauben (siehe Dokumentation)', 'set_time_limit' => 'lange Aufgaben wie ein Upgrade oder ein großer Import können mehr Zeit anfordern', 'dns_get_record' => 'Vorschläge für den Mailserver'],
         'directories' => ['storage' => 'Uploads, Sicherungen, Protokolle, Sitzungen', 'bootstrap/cache' => 'vorbereitete Dateien des Frameworks'],
         'memory' => 'Arbeitsspeicher für PHP', 'memory_ok' => ':mb MB (benötigt: :needed MB).', 'memory_unlimited' => 'keine Grenze.', 'memory_low' => 'nur :mb MB – Kasmin braucht :needed MB. Bitten Sie Ihren Hoster, memory_limit zu erhöhen.',
         'memory_recommended_room' => ':mb MB – reicht (benötigt: :needed MB); empfohlen sind :recommended MB als Reserve für große Exporte und Berichte.', // 0.49
@@ -294,7 +287,7 @@ return [
     'notification_actions' => [
         'proxy_settings' => 'Proxy-Einstellungen öffnen', 'public_url' => 'Öffentliche Adresse prüfen', 'key_backup' => 'Schlüssel sichern',
         'system_status' => 'Systemstatus öffnen', 'accounting_settings' => 'Buchhaltungs-Einstellungen öffnen', 'periods' => 'Perioden öffnen',
-        'overlapping_people' => 'Betroffene Personen anzeigen', 'update' => 'Aktualisierung öffnen',
+        'mail_sending' => 'E-Mail-Versand öffnen', 'overlapping_people' => 'Betroffene Personen anzeigen', 'update' => 'Aktualisierung öffnen',
         'guide' => 'Anleitung', 'guide_open' => 'Anleitung öffnen',
         'open' => 'Öffnen',
     ],

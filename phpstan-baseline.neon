@@ -1059,7 +1059,7 @@ parameters:
 		-
 			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
 			identifier: callable.nonCallable
-			count: 4
+			count: 3
 			path: app/Filament/Resources/MailAccounts/Schemas/MailAccountForm.php
 
 		-
@@ -4065,30 +4065,6 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 1
-			path: app/Models/MailAccount.php
-
-		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 1
-			path: app/Models/MailAccount.php
-
-		-
-			message: '#^Only booleans are allowed in a negated boolean, string\|null given\.$#'
-			identifier: booleanNot.exprNotBoolean
-			count: 1
-			path: app/Models/MailAccount.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 4
-			path: app/Models/MailAccount.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
 			count: 2
 			path: app/Models/MailTemplate.php
 
@@ -6447,60 +6423,6 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 2
-			path: app/Support/Mail/MailDns.php
-
-		-
-			message: '#^Only booleans are allowed in &&, int\|false given on the right side\.$#'
-			identifier: booleanAnd.rightNotBoolean
-			count: 1
-			path: app/Support/Mail/MailDns.php
-
-		-
-			message: '#^Only booleans are allowed in &&, string\|null given on the left side\.$#'
-			identifier: booleanAnd.leftNotBoolean
-			count: 1
-			path: app/Support/Mail/MailDns.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, string\|null given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 7
-			path: app/Support/Mail/MailDns.php
-
-		-
-			message: '#^Only booleans are allowed in an if condition, mixed given\.$#'
-			identifier: if.condNotBoolean
-			count: 1
-			path: app/Support/Mail/MailDns.php
-
-		-
-			message: '#^Parameter \#1 \$haystack of function str_contains expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Mail/MailDns.php
-
-		-
-			message: '#^Parameter \#1 \$string of function strtolower expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Support/Mail/MailDns.php
-
-		-
-			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Mail/MailDns.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 2
-			path: app/Support/Mail/MailDns.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
 			count: 3
 			path: app/Support/Mail/MailLinks.php
 
@@ -6651,12 +6573,6 @@ parameters:
 		-
 			message: '#^Only booleans are allowed in &&, string\|null given on the right side\.$#'
 			identifier: booleanAnd.rightNotBoolean
-			count: 2
-			path: app/Support/Mail/Sender.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, bool\|null given\.$#'
-			identifier: ternary.condNotBoolean
 			count: 1
 			path: app/Support/Mail/Sender.php
 
@@ -6669,7 +6585,7 @@ parameters:
 		-
 			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
 			identifier: ternary.shortNotAllowed
-			count: 2
+			count: 1
 			path: app/Support/Mail/Sender.php
 
 		-
@@ -7325,12 +7241,6 @@ parameters:
 			identifier: ternary.shortNotAllowed
 			count: 1
 			path: app/Support/Reports/Statistics.php
-
-		-
-			message: '#^Only booleans are allowed in &&, string given on the right side\.$#'
-			identifier: booleanAnd.rightNotBoolean
-			count: 1
-			path: app/Support/RuntimeSettings.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -11459,12 +11369,6 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: tests/Feature/Lists/SearchableFiltersTest.php
-
-		-
-			message: '#^Method Tests\\Feature\\Mail\\DkimSigningModesTest\:\:dns\(\) should return array\<string, array\{record\: string, status\: string, found\: string\|null, suggestion\: string\|null, detail\: string\}\> but returns array\<array\{record\: string, status\: string, found\: string\|null, suggestion\: string\|null, detail\: string\}\>\.$#'
-			identifier: return.type
-			count: 1
-			path: tests/Feature/Mail/DkimSigningModesTest.php
 
 		-
 			message: '#^Binary operation "\." between ''/api/v1/letters…'' and mixed results in an error\.$#'

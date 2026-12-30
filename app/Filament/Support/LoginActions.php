@@ -9,6 +9,7 @@ use App\Support\Auth\LoginLinks;
 use App\Support\Auth\LoginLock;
 use App\Support\Auth\Permissions;
 use App\Support\Language;
+use App\Support\Mail\Direct\DirectDeliveryFailed;
 use App\Support\Mail\MailLinks;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -40,7 +41,13 @@ final class LoginActions
                     return;
                 }
                 ['token' => $token, 'code' => $code] = app(LoginLinks::class)->issue($record, sentTo: $email);
-                Mail::to($email)->locale(Language::current())->send(new LoginLinkMail($record->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+                try {
+                    Mail::to($email)->locale(Language::current())->send(new LoginLinkMail($record->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+                } catch (DirectDeliveryFailed $e) {
+                    Notification::make()->title(__('auth_link.unconfirmed_failed', ['address' => $email]))->body($e->sentence())->danger()->send();
+
+                    return;
+                }
                 Audit::record('login.link_sent_by_admin', $record);
                 Notification::make()->title(__('people.login_link_sent'))->success()->send();
             });

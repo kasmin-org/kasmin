@@ -6,11 +6,37 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### New
+
+- **Sending mails directly, checked and explained.** Who chooses *Directly to the mail servers of the recipients* at *E-mail sending* sees at once
+  whether it works: port 25, the name of the server, SPF, DKIM and DMARC, each with what to do. Records for the DNS can be copied, and what is
+  missing in an existing SPF record is marked. Kasmin asks the name servers of the domain directly, so a new record usually shows within minutes.
+  Sending directly can be chosen once SPF or DKIM is right ([Sending directly](docs/installation/mail-server.md#sending-directly)).
+- **DKIM by itself.** Kasmin makes the key and signs as soon as its record is in the DNS. If the record disappears, mails go out unsigned and
+  administrators get a notice. Installations that sign already go on signing.
+- REST and MCP: `GET /mail-sender` also says how mails are sent and what the checks found; `POST /mail-sender/check` and the tool
+  `check_mail_sending` run them.
+
 ### Changed
 
 - **The web cron needs no token any more:** its address is `https://<your installation>/system/cron`, like `wp-cron.php` of WordPress. A call only starts what is due,
   through this address at most once a minute, and the answer says nothing about the installation. Cron jobs with an older address (`…?token=…`) keep working, also after
   a new installation. The line `KASMIN_CRON_TOKEN` in `.env` is no longer used; it can stay or be removed.
+- The mail that confirms the address of the first administrator says so: the button is *Confirm e-mail address*, no longer *Log in now*.
+- System status: for DMARC Kasmin recommends `v=DMARC1; p=none` when there is no record, and never a change of an existing one.
+
+### Fixed
+
+- **Sending directly: login links, codes and confirmations did not arrive.** Only the mail queue delivered directly; everything sent at once
+  ended in the log. Now all mails take the same way, with the name of the server, short waiting times and the DKIM signature.
+- Sending directly: when the first mail server of a domain does not answer or has no time, the next one gets the mail. Errors are said in plain
+  words, and an address whose domain does not exist is marked as undeliverable.
+- *E-mail sending*: a new mail account that sends directly could not be saved.
+
+### For developers
+
+- The workflow of the demo instances no longer uploads Kasmin file by file. The demos update themselves; a new installation is started by hand
+  and uses the signed set-up script on an empty web space ([The demo instances](docs/development/ci.md#the-demo-instances)).
 
 ## [0.66.1] - 2026-12-30
 
@@ -27,8 +53,6 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 - The nightly dependency updates sign in to the Claude API with short-lived tokens; no key of Claude is stored any more
   ([Signing in to Claude](docs/development/dependency-automation.md#signing-in-to-claude)).
-- The workflow of the demo instances no longer uploads Kasmin file by file. The demos update themselves; a new installation is started by hand
-  and uses the signed set-up script on an empty web space ([The demo instances](docs/development/ci.md#the-demo-instances)).
 
 ## [0.66.0] - 2026-12-29
 

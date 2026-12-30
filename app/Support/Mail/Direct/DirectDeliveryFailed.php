@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Support\Mail\Direct;
+
+use App\Support\Mail\BadAddresses;
+use App\Support\Mail\SmtpProblem;
+use Illuminate\Support\Str;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Throwable;
+
+/**
+ * A mail could not be delivered directly. The message is what the server or PHP said, for the technical details; sentence() says it for
+ * people.
+ */
+class DirectDeliveryFailed extends TransportException
+{
+    /** @param  string  $kind  one of the keys of mail.direct_problem */
+    public function __construct(public readonly string $kind, string $message, public readonly string $to, public readonly string $host = '', int $code = 0, ?Throwable $previous = null)
+    {
+        parent::__construct($message, $code, $previous);
+    }
+
+    /** What went wrong on the way to the server (before the mail) or when it was handed over. */
+    public static function from(Throwable $e, string $to, string $host, bool $connected): self
+    {
+        $message = mb_strimwidth(trim((string) preg_replace('/\s+/', ' ', $e->getMessage())), 0, 500, '…');
+
+        return new self(self::kindOf($e, $connected), $host.': '.$message, $to, $host, is_int($e->getCode()) ? $e->getCode() : 0, $e);
+    }
+
+    /** One plain sentence with what can be done about it. */
+    public function sentence(?string $locale = null): string
+    {
+        return (string) __('mail.direct_problem.'.$this->kind, ['to' => $this->to, 'domain' => Str::afterLast($this->to, '@'), 'host' => $this->host], $locale);
+    }
+
+    /** The same for a visitor who typed the address: only what this person can do something about. */
+    public function sentenceForVisitors(): string
+    {
+        return in_array($this->kind, ['no_domain', 'no_mail', 'no_server', 'recipient', 'full', 'later', 'dns'], true) ? $this->sentence() : (string) __('auth_link.unconfirmed_failed', ['address' => $this->to]);
+    }
+
+    /** Sending again changes nothing: the address does not exist. */
+    public function permanent(): bool
+    {
+        return in_array($this->kind, ['no_domain', 'no_mail', 'recipient'], true);
+    }
+
+    private static function kindOf(Throwable $e, bool $connected): string
+    {
+        $code = (int) $e->getCode();
+        $text = Str::lower($e->getMessage());
+        if (! $connected && $code === 0) {
+            $kind = SmtpProblem::kind($e->getMessage(), 'login', ['encryption' => 'tls', 'port' => 25]);
+
+            return in_array($kind, ['certificate', 'no_starttls'], true) ? $kind : 'no_answer';
+        }
+
+        return match (true) {
+            $code >= 400 && $code < 500 => 'later',
+            BadAddresses::permanent($e) => 'recipient',
+            Str::contains($text, ['5.2.2', 'mailbox full', 'over quota', 'quota exceeded']) => 'full',
+            $code === 552 || Str::contains($text, ['5.3.4', 'too large', 'exceeds size']) => 'too_big',
+            ! $connected || preg_match('/\b5\.7\.\d+|\b(spf|dkim|dmarc|ptr|rdns|spam|blocked|block ?list|blacklist|listed|reputation|policy)\b|reverse dns/', $text) === 1 => 'not_trusted',
+            $code === 0 => 'no_answer',
+            default => 'refused',
+        };
+    }
+}

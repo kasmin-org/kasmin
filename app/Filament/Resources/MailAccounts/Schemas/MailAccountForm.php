@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MailAccounts\Schemas;
 
+use App\Filament\Resources\MailAccounts\Pages\CreateMailAccount;
 use App\Filament\Resources\MailAccounts\Pages\EditMailAccount;
 use App\Models\MailAccount;
 use App\Support\Auth\Permissions;
@@ -16,6 +17,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
@@ -33,7 +35,7 @@ class MailAccountForm
             Section::make(__('admin.mail.sender'))->description(__('admin.mail.sender_hint'))->columns(['default' => 1, 'md' => 3])->schema([
                 TextInput::make('from_name')->label(__('admin.mail.from_name'))->required()->maxLength(120)
                     ->default(fn () => MailSuggestions::senderName(self::text(Settings::get('organisation_name')))),
-                TextInput::make('from_address')->label(__('admin.mail.from_address'))->email()->required()->maxLength(254)
+                TextInput::make('from_address')->label(__('admin.mail.from_address'))->email()->required()->maxLength(254)->live(onBlur: true)
                     ->default(fn () => MailSuggestions::senderAddress(self::publicUrl())),
                 TextInput::make('reply_to')->label(__('admin.mail.reply_to'))->email()->maxLength(254)->hintIcon(...$hint('reply_to')),
             ]),
@@ -47,20 +49,26 @@ class MailAccountForm
                     TextInput::make('mail_test_address')->label(__('admin.mail.test_mode_address'))->email()->maxLength(254)
                         ->visible(fn ($get) => (bool) $get('mail_test_mode'))->required(fn ($get) => (bool) $get('mail_test_mode')),
                 ]),
-            // Kasmin signs with DKIM only in direct delivery, so only then the DKIM fields are shown (hidden fields are not
-            // saved). The signature is optional: without a key the mails go out unsigned.
             Section::make(__('admin.mail.account'))->columns(2)->schema([
                 Radio::make('delivery')->label(__('admin.mail.delivery_via'))->options([
                     'smtp' => __('admin.mail.delivery_provider'), 'direct' => __('admin.mail.delivery_direct'),
                 ])->descriptions([
                     'smtp' => __('admin.mail.delivery_provider_hint'), 'direct' => __('admin.mail.delivery_direct_hint'),
                 ])->default('smtp')->required()->in(MailAccount::DELIVERIES)->live()->columnSpanFull(),
+                // Direct delivery is checked as soon as it is chosen: the page shows what works, and what to enter where.
+                View::make('filament.mail.direct-checks')->visible(fn (Get $get): bool => $get('delivery') === 'direct')->columnSpanFull(),
             ]),
-            Section::make('DKIM')->description(__('admin.mail.dkim_signing_hint'))->columns(2)
-                ->visible(fn ($get) => $get('delivery') === 'direct')->schema([
-                    TextInput::make('dkim_domain')->label(__('admin.mail.dkim_domain'))->maxLength(253)->helperText(__('admin.mail.dkim_domain_hint')),
-                    TextInput::make('dkim_selector')->label(__('admin.mail.dkim_selector'))->alphaDash()->maxLength(63)->helperText(__('admin.mail.dkim_selector_hint')),
-                ]),
+            // Kasmin signs with DKIM only in direct delivery, so only then the fields are shown (hidden fields are not saved).
+            Section::make('DKIM')->columns(['default' => 1, 'md' => 2])->visible(fn (Get $get): bool => $get('delivery') === 'direct')->schema([
+                Checkbox::make('dkim_enabled')->label(__('admin.mail.dkim_switch'))->helperText(__('admin.mail.dkim_switch_hint'))->live()->columnSpanFull()
+                    ->afterStateUpdated(fn (mixed $state) => self::page($livewire)?->dkimSwitched($state === true)),
+                TextInput::make('dkim_selector')->label(__('admin.mail.dkim_selector'))->helperText(__('admin.mail.dkim_selector_hint'))->required()->maxLength(63)
+                    ->rule('regex:/^[A-Za-z0-9]([A-Za-z0-9_-]*[A-Za-z0-9])?$/')->visible(fn (Get $get): bool => $get('dkim_enabled') === true)
+                    ->live(onBlur: true)->afterStateUpdated(fn () => self::page($livewire)?->dkimChanged()),
+                TextInput::make('dkim_domain')->label(__('admin.mail.dkim_domain'))->maxLength(253)->helperText(__('admin.mail.dkim_domain_hint'))->visible(fn (Get $get): bool => $get('dkim_enabled') === true)
+                    ->live(onBlur: true)->afterStateUpdated(fn () => self::page($livewire)?->dkimChanged()),
+                View::make('filament.mail.direct-dkim')->visible(fn (Get $get): bool => $get('dkim_enabled') === true)->columnSpanFull(),
+            ]),
             // The same proposals, defaults and warning as step 5 of the web installer (MailSuggestions, MailEncryption).
             Section::make('SMTP')->columns(['default' => 1, 'md' => 8])->visible(fn ($get) => $get('delivery') !== 'direct')->schema([
                 // Server, port and encryption in one row, user name and password in the next; the proposals are buttons.
@@ -92,6 +100,11 @@ class MailAccountForm
                 TextInput::make('rate_per_day')->label(__('admin.mail.per_day'))->numeric()->minValue(1),
             ]),
         ]);
+    }
+
+    private static function page(mixed $livewire): EditMailAccount|CreateMailAccount|null
+    {
+        return $livewire instanceof EditMailAccount || $livewire instanceof CreateMailAccount ? $livewire : null;
     }
 
     /** The proposals for the mail server as names to click; where each comes from is its tooltip. */

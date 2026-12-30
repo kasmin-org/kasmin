@@ -4,7 +4,11 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\NormalisesEmails;
-use App\Support\LocalTime;
+use App\Support\Dns\DnsName;
+use App\Support\Mail\Direct\DirectReport;
+use App\Support\Mail\Direct\DirectSettings;
+use App\Support\Mail\Direct\DkimKey;
+use Illuminate\Support\Str;
 
 /**
  * SMTP account for sending and optionally IMAP for copies of sent mails and for notices of undeliverable ones. The account
@@ -32,6 +36,8 @@ use App\Support\LocalTime;
  * @property string|null $dkim_domain
  * @property string|null $dkim_selector
  * @property string|null $dkim_private_key
+ * @property string $dkim_state off, waiting (the DNS does not have the key yet: mails go out unsigned) or active
+ * @property array<string, mixed>|null $direct_checks what the last checks of direct delivery found (DirectReport)
  */
 class MailAccount extends BaseModel
 {
@@ -39,16 +45,22 @@ class MailAccount extends BaseModel
 
     protected $guarded = ['id'];
 
+    /** @var array<string, mixed> direct delivery has no server */
+    protected $attributes = ['smtp_host' => '', 'dkim_state' => 'off'];
+
     protected $hidden = ['smtp_password', 'imap_password', 'dkim_private_key'];
+
+    /** @var list<string> written by every check */
+    protected array $auditIgnored = ['direct_checks'];
 
     protected function casts(): array
     {
-        return ['smtp_password' => 'encrypted', 'imap_password' => 'encrypted', 'dkim_private_key' => 'encrypted', 'last_imap_check_at' => 'datetime'];
+        return ['smtp_password' => 'encrypted', 'imap_password' => 'encrypted', 'dkim_private_key' => 'encrypted', 'last_imap_check_at' => 'datetime', 'direct_checks' => 'array'];
     }
 
     /**
      * How mails leave Kasmin: through a mail server (of the provider, or a relay; a login is optional), or directly to the mail
-     * servers of the recipients. Kasmin signs with DKIM only in direct delivery, and only when a key was generated: a mail
+     * servers of the recipients. Kasmin signs with DKIM only in direct delivery, and only while the DNS has its key: a mail
      * server signs with its own key or passes on what it gets.
      */
     public const DELIVERIES = ['smtp', 'direct'];
@@ -59,35 +71,43 @@ class MailAccount extends BaseModel
     }
 
     /** The domain of the DKIM signature: the field DKIM domain, else the domain of the sender address. */
-    public function dkimDomain(?string $senderDomain = null): string
+    public function dkimDomain(): string
     {
-        return strtolower((string) ($this->dkim_domain ?: $senderDomain ?: ''));
+        $domain = filled($this->dkim_domain) ? $this->dkim_domain : Str::afterLast((string) $this->from_address, '@');
+
+        return DnsName::normal($domain) ?? strtolower($domain);
     }
 
-    /**
-     * Creates a new 2048-bit DKIM key pair and returns the DNS TXT record value to publish.
-     */
-    public function generateDkimKey(): string
+    /** The key for DKIM, whether Kasmin signs with it already or not; null when there is none. */
+    public function dkimKey(): ?DkimKey
     {
-        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
-        if ($key === false || ! openssl_pkey_export($key, $private)) {
-            throw new \RuntimeException('OpenSSL could not create a key.');
-        }
-        $this->forceFill(['dkim_private_key' => $private, 'dkim_selector' => $this->dkim_selector ?: 'kasmin'.LocalTime::now()->format('Ym')])->save();
-
-        return $this->dkimRecord() ?? '';
+        return filled($this->dkim_private_key) && filled($this->dkim_selector) ? new DkimKey($this->dkim_private_key, $this->dkimDomain(), $this->dkim_selector) : null;
     }
 
-    /** DNS TXT record value for the public key, e.g. "v=DKIM1; k=rsa; p=…". */
-    public function dkimRecord(): ?string
+    /** Whether the mails go out signed: only in direct delivery, and only once the DNS has the key (DirectMonitor). */
+    public function signs(): bool
     {
-        if (! $this->dkim_private_key) {
-            return null;
-        }
-        $details = openssl_pkey_get_details(openssl_pkey_get_private($this->dkim_private_key) ?: throw new \RuntimeException('Invalid key'));
-        $public = preg_replace('/-----[^-]+-----|\s/', '', (string) ($details['key'] ?? ''));
+        return $this->isDirect() && $this->dkim_state === 'active' && $this->dkimKey() !== null && DkimKey::supported();
+    }
 
-        return 'v=DKIM1; k=rsa; p='.$public;
+    /** Creates a new key; it signs once its record is found. Returns the value of the TXT record to publish. */
+    public function generateDkimKey(?string $selector = null): string
+    {
+        $key = DkimKey::generate($this->dkimDomain(), filled($selector) ? $selector : $this->dkim_selector);
+        $this->forceFill(['dkim_private_key' => $key->private, 'dkim_selector' => $key->selector, 'dkim_state' => 'waiting'])->save();
+
+        return $key->record();
+    }
+
+    public function directReport(): ?DirectReport
+    {
+        return DirectReport::fromArray($this->direct_checks);
+    }
+
+    /** How this account delivers directly. */
+    public function directSettings(): DirectSettings
+    {
+        return DirectSettings::of($this->directReport(), $this->signs() ? $this->dkimKey() : null);
     }
 
     public function canReceive(): bool

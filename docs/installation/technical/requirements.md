@@ -44,7 +44,7 @@ Recommended, Kasmin runs without them:
 
 - `curl`: without it the search for versions, the backup off the server and webhooks may fail.
 - `sodium`: without it Kasmin verifies no signatures and installs no updates ([Signature](signature.md)); the key of the installation cannot be downloaded as a file.
-- `proc_open()`: the cron job runs the tasks one after the other. `set_time_limit()`, `dns_get_record()`: without them long operations hit the time limit and SPF, DKIM, DMARC cannot be checked.
+- `proc_open()`: the cron job runs the tasks one after the other. `set_time_limit()`, `dns_get_record()`: without them long operations hit the time limit and Kasmin cannot propose a mail server.
 
 *Administration → System status → PHP configuration (phpinfo)* shows your hoster what is installed; only administrators see it.
 

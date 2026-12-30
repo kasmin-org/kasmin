@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Mail\ConfirmLoginAddressMail;
 use App\Mail\LoginLinkMail;
 use App\Models\LoginToken;
 use App\Models\MailAccount;
@@ -13,6 +14,7 @@ use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Input\EmailAddress;
 use App\Support\Language;
+use App\Support\Mail\Direct\DirectDeliveryFailed;
 use App\Support\Mail\MailLinks;
 use App\Support\Mail\SmtpCheckFailed;
 use App\Support\People\SignUps;
@@ -75,8 +77,12 @@ class LoginController extends Controller
         if ($person !== null && $person->mayLogIn() && (! $this->upgradePending() || $person->isAdministrator()) && $this->links->mayMail($email)) {
             // The code only for this browser: the mail may show it on a locked phone.
             ['token' => $token, 'code' => $code] = $this->links->issue($person, sentTo: $email, browser: LoginLinks::browser(request()->session()));
-            Mail::to($email)->locale(Language::current())
-                ->send(new LoginLinkMail($person->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+            try {
+                Mail::to($email)->locale(Language::current())
+                    ->send(new LoginLinkMail($person->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+            } catch (DirectDeliveryFailed $e) {
+                report($e); // the mail server of this one address: the page must not show that the address is known
+            }
         }
 
         // Same answer whether or not the address exists (no account enumeration).
@@ -195,6 +201,8 @@ class LoginController extends Controller
             try {
                 $sent = $this->askForConfirmation($person, $address);
                 Notification::make()->title(__($sent ? 'auth_link.unconfirmed_sent' : 'auth_link.unconfirmed_wait', ['address' => $address]))->status($sent ? 'success' : 'warning')->send();
+            } catch (DirectDeliveryFailed $e) {
+                Notification::make()->title(__('auth_link.unconfirmed_failed', ['address' => $address]))->body($e->sentence())->danger()->persistent()->send();
             } catch (TransportExceptionInterface $e) {
                 $account = MailAccount::main();
                 $why = new SmtpCheckFailed('login', $e->getMessage(), ['host' => (string) $account?->smtp_host, 'port' => (int) $account?->smtp_port, 'encryption' => (string) $account?->smtp_encryption, 'username' => $account?->smtp_username], $address);
@@ -213,7 +221,7 @@ class LoginController extends Controller
         }
         ['token' => $token] = $this->links->issue($person, sentTo: $address);
         Mail::to($address)->locale(Language::current())
-            ->send(new LoginLinkMail($person->first_name, MailLinks::route('login.link', $token), null, LoginLinks::LINK_MINUTES, __('auth_link.unconfirmed_mail')));
+            ->send(new ConfirmLoginAddressMail($person->first_name, MailLinks::route('login.link', $token), LoginLinks::LINK_MINUTES));
 
         return true;
     }

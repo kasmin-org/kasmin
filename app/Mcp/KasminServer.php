@@ -103,6 +103,7 @@ class KasminServer extends Server
         Tools\StartLettersPdf::class, Tools\GetLettersPdf::class, Tools\ContinueLettersPdf::class, Tools\DownloadLettersPdf::class, // 0.46: letters PDF in the background
         Tools\MarkLettersPdfPrinted::class, // 0.46.1: marking the letters of the file, not the download
         Tools\GetMailSender::class,
+        Tools\CheckMailSending::class,
         // Privacy, settings, webhooks, audit log
         Tools\ListConsents::class, Tools\ListDeletionRequests::class, Tools\ListUpdateHistory::class, Tools\ExportPersonData::class, Tools\AnonymisePerson::class,
         Tools\GetSettings::class, Tools\UpdateSettings::class, Tools\ListWebhooks::class, Tools\UpdateWebhook::class, Tools\DeleteWebhook::class,

@@ -15,14 +15,7 @@ Einen Versand über PHP `mail()` oder `sendmail` gibt es nicht: Er wäre unversc
 
 Der **Mailserver** ist der übliche Weg: Der Server Ihres Webhosters oder Postfachs nimmt jede Mail entgegen und stellt sie zu. Ein *Relay* ist ein solcher Server, der Mails ohne Anmeldung annimmt, meist im eigenen Netz.
 
-**Direkt** ist für Fachleute: Kasmin stellt jede Mail selbst dem Mailserver der Empfänger zu. Dafür braucht Ihr Server:
-
-- einen nach außen offenen **Port 25** (Webhosting und die meisten Cloud-Anbieter sperren ihn),
-- einen **SPF**-Eintrag im DNS Ihrer Domain, der Ihren Server zum Senden erlaubt,
-- einen **DMARC**-Eintrag, der sagt, was Empfänger mit Mails tun, die die Prüfungen nicht bestehen,
-- am besten eine **DKIM**-Signatur (unten) und einen dazu passenden Rückwärtsnamen (PTR) der Serveradresse.
-
-Der *Systemstatus* prüft SPF, DMARC und DKIM Ihrer Absenderdomain und schlägt fehlende Einträge vor.
+**Direkt** ist für Fachleute mit eigenem Server: Kasmin stellt jede Mail selbst dem Mailserver der Empfänger zu. Was dafür nötig ist, steht unter [Direkt versenden](#direkt-versenden).
 
 ## Beispiel
 
@@ -41,24 +34,140 @@ Der Musikverein Musterdorf sendet über das Postfach `office@example.org` bei se
 
 Zum Ausprobieren gibt es den Mail-Testmodus: [Den Testmodus nutzen](../communication/mail.md#den-testmodus-nutzen).
 
-### Zwei Versandwege
+## Direkt versenden
 
-Beim Versand über einen Mailserver signiert Kasmin nichts: Das ist Sache des Mailservers. Bei direkter Zustellung können Sie die Mails mit **DKIM** signieren. DKIM ist eine Signatur in jeder Mail, die der empfangende Server gegen einen öffentlichen Schlüssel im DNS Ihrer Domain prüft. **Ohne DKIM-Schlüssel sendet Kasmin trotzdem, aber unsigniert. Viele Empfänger behandeln solche Mails als Spam.**
+### Für wen ist das?
 
-DKIM für die direkte Zustellung einrichten, z. B. für den Absender `office@verein.example`:
+Direkt versenden passt, wenn Sie einen **eigenen Server** gemietet haben (z. B. einen vServer) und sein DNS selbst verwalten. Sie brauchen dann kein Postfach und keinen Anbieter dazwischen. Auf Webhosting geht es meist nicht: Dort ist Port 25 gesperrt. Sind Sie unsicher, nehmen Sie den Mailserver.
 
-1. Wählen Sie *Versand über: Direkt an den Mailserver der Empfänger* und speichern Sie.
-2. Klicken Sie oben auf **DKIM-Schlüssel erzeugen**. Kasmin setzt, wenn das Feld leer ist, den *DKIM-Selektor* (z. B. `kasmin202612`) und zeigt den DNS-Eintrag: `kasmin202612._domainkey.verein.example TXT "v=DKIM1; k=rsa; p=…"`.
-3. Setzen Sie den Eintrag bei Ihrer Domain. Das Feld *DKIM-Domain* brauchen Sie nur, wenn sie von der Domain der Absenderadresse abweicht.
-4. Der *Systemstatus* zeigt bei *Mail: DNS-Einträge* die DKIM-Zeile grün, sobald der Eintrag stimmt. Ein neuer Schlüssel ersetzt den alten sofort: Die Zeile bleibt rot, bis der neue Eintrag gesetzt ist.
+Andere Mailserver nehmen Mails nur von Servern an, denen sie vertrauen. Darum prüft Kasmin sechs Dinge und sagt bei jedem, was zu tun ist:
 
-Der Systemstatus prüft auch SPF und DMARC Ihrer Absenderdomain und schlägt fehlende Einträge vor.
+| Prüfung | Frage dahinter | Nötig? |
+| --- | --- | --- |
+| [Port 25](#port-25) | Kommt der Server überhaupt nach außen? | ja |
+| [Servername (PTR)](#ptr) | Hat der Server einen Namen, der zu ihm passt? | dringend empfohlen |
+| [Empfang (MX)](#mx) | Wo kommen Antworten an? | nur zur Information |
+| [SPF](#spf) | Darf dieser Server für Ihre Domain senden? | SPF **oder** DKIM |
+| [DKIM](#dkim) | Ist die Mail wirklich von Ihnen? | SPF **oder** DKIM, am besten beides |
+| [DMARC](#dmarc) | Was tun Empfänger mit gefälschten Mails? | empfohlen |
+
+### Schritt für Schritt
+
+1. Öffnen Sie *Administration → E-Mail-Versand*, und tragen Sie den *Absendernamen* und die *Absenderadresse* ein.
+2. Wählen Sie bei *Versand über* **Direkt an den Mailserver der Empfänger**. Kasmin prüft sofort; das dauert ein paar Sekunden. Es geht dabei keine Mail hinaus.
+3. Ist eine Zeile rot, steht daneben, was fehlt. Einträge für das DNS haben einen Knopf **Kopieren**.
+4. Haken Sie **Mails signieren (DKIM, empfohlen)** an, und legen Sie den angezeigten Eintrag an.
+5. Tragen Sie die Werte dort ein, wo Sie Ihre Domain verwalten (siehe [Einträge im DNS anlegen](#dns-eintrag)). Klicken Sie danach neben der Zeile auf **Prüfen**.
+6. Speichern Sie, sobald SPF oder DKIM stimmt. Vorher lässt sich der Direktversand nicht einschalten.
+7. Schicken Sie sich eine **Testmail**, am besten auch an eine Adresse bei einem großen Anbieter.
+
+Kasmin wiederholt die Prüfungen jeden Tag. Das Ergebnis steht auch im [Systemstatus](../administration/system.md).
+
+### <a id="dns-eintrag"></a>Einträge im DNS anlegen
+
+SPF, DKIM und DMARC sind **TXT-Einträge** im DNS Ihrer Domain. Sie legen sie bei dem Anbieter an, bei dem die Domain verwaltet wird, meist unter *DNS*, *DNS-Einstellungen* oder *Nameserver*. Jeder Eintrag hat einen Namen und einen Wert:
+
+| Eintrag | Name | Wert (Beispiel) |
+| --- | --- | --- |
+| SPF | `@` (steht für die Domain selbst; manchmal bleibt das Feld leer) | `v=spf1 mx -all` |
+| DKIM | `kasmin202612._domainkey` | `v=DKIM1; k=rsa; p=MIIBIjANBgkq…` |
+| DMARC | `_dmarc` | `v=DMARC1; p=none` |
+
+- **Name:** Die meisten Anbieter ergänzen die Domain selbst. Aus `_dmarc` wird dann `_dmarc.verein.example`. Tragen Sie dort den ganzen Namen ein, steht die Domain doppelt, und niemand findet den Eintrag.
+- **Wert:** Fügen Sie ihn ohne Anführungszeichen ein.
+- **Wartezeit:** Kasmin fragt die Nameserver Ihrer Domain direkt und sieht eine Änderung meist nach wenigen Minuten. Andere Mailserver merken sich den alten Stand länger, je nach Einstellung (*TTL*) bis zu einem Tag. Ist von Ihrem Server aus der Weg zu den Nameservern gesperrt, sieht auch Kasmin die Änderung später und weist darauf hin.
+
+### <a id="port-25"></a>Port 25
+
+Über Port 25 übergeben Mailserver einander die Mails. Kasmin verbindet sich zum Testen mit dem Mailserver Ihrer eigenen E-Mail-Adresse und legt wieder auf, bevor eine Mail geschickt wird. Antwortet er nicht, versucht Kasmin es bei einem großen Anbieter.
+
+- **Gesperrt:** Fast jedes Webhosting und viele Cloud-Anbieter sperren Port 25. Bei einem eigenen Server schaltet ihn der Anbieter manchmal auf Anfrage frei. Sonst nehmen Sie einen Mailserver.
+- **Umgeleitet:** Es antwortet ein fremder Server mit dem falschen Zertifikat. Der Anbieter fängt die Verbindungen ab. Nehmen Sie seinen Mailserver.
+- **Nur ein Mailserver antwortet nicht:** Das liegt an diesem einen Server, Sie können weitermachen.
+
+### <a id="ptr"></a>Servername (PTR)
+
+Jede Adresse im Internet kann einen Namen haben, den *PTR-Eintrag* oder *Reverse DNS*. Er muss in beide Richtungen passen, z. B.:
+
+```text
+203.0.113.25            →  server.verein.example     (PTR-Eintrag)
+server.verein.example   →  203.0.113.25              (A-Eintrag)
+```
+
+- Den **PTR-Eintrag** setzen Sie dort, wo Sie den Server gemietet haben, nicht bei Ihrer Domain. Suchen Sie nach *Reverse DNS* oder *rDNS*.
+- Den **A-Eintrag** legen Sie im DNS Ihrer Domain an. Hat der Server auch eine IPv6-Adresse, gehört ein AAAA-Eintrag dazu.
+- Mit diesem Namen stellt sich Kasmin bei anderen Mailservern vor. Google und andere lehnen Mails von Servern ohne passenden Namen ab.
+- Hat nur die IPv4-Adresse einen Namen, sendet Kasmin nur über IPv4. Das ist in Ordnung.
+
+### <a id="mx"></a>Empfang (MX)
+
+Der MX-Eintrag sagt, wo Mails an Ihre Domain ankommen. Für das Senden ist er egal: Es ist üblich, dass die Postfächer woanders liegen. Hat die Domain gar keinen Mailserver, gehen Antworten verloren. Tragen Sie dann eine *Antwortadresse* ein, die Mails empfängt.
+
+### <a id="spf"></a>SPF
+
+Der SPF-Eintrag zählt auf, welche Server Mails mit Ihrer Domain senden dürfen. Kasmin zeigt den Eintrag, wie er **jetzt im DNS** steht, und **so soll er lauten**. Was fehlt, ist markiert. Vorgeschlagen wird immer das Kürzeste, das reicht:
+
+| Teil | Bedeutung | Wann Kasmin ihn vorschlägt |
+| --- | --- | --- |
+| `mx` | der Mailserver der Domain | dieser Server ist auch Ihr Mailserver |
+| `a` | die Adresse der Domain selbst | Ihre Domain zeigt auf diesen Server |
+| `a:server.verein.example` | die Adresse dieses Namens | der Server heißt wie ein Name in Ihrer Domain |
+| `ip4:203.0.113.25`, `ip6:2001:db8::25` | genau diese Adresse | sonst |
+| `include:…` | die Server eines Dienstes | nie; so ein Teil kommt von Ihrem Anbieter und bleibt, wie er ist |
+| `-all`, `~all` | alle anderen dürfen nicht (`~all`: eher nicht) | steht immer am Ende |
+
+Beispiel: Ein Newsletter-Dienst steht schon im Eintrag, dieser Server fehlt.
+
+```text
+Jetzt im DNS:       v=spf1 include:spf.newsletter.example -all
+So soll er lauten:  v=spf1 include:spf.newsletter.example a -all
+```
+
+- **Es darf nur einen SPF-Eintrag geben.** Ändern Sie den vorhandenen. Mit zwei Einträgen gilt keiner.
+- Gibt es noch keinen, denken Sie an **alle**, die mit Ihrer Domain senden: Ihre Postfächer, einen Newsletter-Dienst, die Website. Fehlt jemand, landen dessen Mails eher im Spam-Ordner.
+- Ein Eintrag darf höchstens zehn weitere DNS-Abfragen auslösen. Bei vielen `include:` ist die Grenze schnell erreicht. Entfernen Sie Dienste, die Sie nicht mehr verwenden.
+- IPv4 und IPv6 prüft Kasmin getrennt. Ist nur IPv4 erlaubt, sendet Kasmin nur über IPv4.
+
+### <a id="dkim"></a>DKIM
+
+Mit DKIM unterschreibt Kasmin jede Mail. Empfänger prüfen die Unterschrift mit dem Schlüssel aus Ihrem DNS. Das hilft auch bei weitergeleiteten Mails, bei denen SPF versagt.
+
+1. Haken Sie **Mails signieren (DKIM, empfohlen)** an. Kasmin erzeugt den Schlüssel. Der geheime Teil bleibt auf dem Server und wird nie angezeigt.
+2. Der *Selektor* ist der Name des Schlüssels, z. B. `kasmin202612`. Sie können ihn ändern, müssen es aber nicht.
+3. Legen Sie den TXT-Eintrag mit *Name* und *Wert* an. Der Wert ist rund 400 Zeichen lang; nehmen Sie den Knopf **Kopieren**.
+4. Klicken Sie auf **Prüfen**, und speichern Sie.
+
+Solange der Eintrag fehlt oder nicht stimmt, sendet Kasmin **ohne** Signatur. Sie müssen nicht warten: Kasmin sieht jede Stunde nach und signiert von selbst, sobald der Eintrag richtig ist. Verschwindet er später, sendet Kasmin wieder ohne Signatur und meldet es allen Administrator:innen.
+
+*DKIM-Domain* brauchen Sie nur, wenn mit einer anderen Domain als der des Absenders signiert werden soll. **Neuer DKIM-Schlüssel** (oben) ist nur nötig, wenn jemand den Schlüssel gesehen haben könnte. Lassen Sie den alten Eintrag dann noch ein paar Tage stehen, damit Mails gültig bleiben, die noch unterwegs sind.
+
+### <a id="dmarc"></a>DMARC
+
+DMARC sagt Empfängern, was sie mit Mails tun sollen, bei denen weder SPF noch DKIM zu Ihrer Domain passt. Der Eintrag gilt für **alle Mails Ihrer Domain**, nicht nur für die von Kasmin. Darum schlägt Kasmin nur dann etwas vor, wenn es noch keinen gibt: `v=DMARC1; p=none`. Damit ändert sich für niemanden etwas, aber große Anbieter sehen, dass es den Eintrag gibt. Einen vorhandenen Eintrag zeigt Kasmin nur an und sagt, ob seine Mails dazu passen.
+
+<a id="dmarc-streng"></a>**Der Weg zum strengen DMARC.** Am besten geschützt sind Sie mit diesem Eintrag. Er verlangt, dass gefälschte Mails abgelehnt werden:
+
+```text
+v=DMARC1; p=reject; adkim=s; aspf=s
+```
+
+`p=reject` heißt ablehnen, `adkim=s` und `aspf=s` heißen: Die Domain muss genau stimmen, eine Unterdomain reicht nicht. Gehen Sie in dieser Reihenfolge vor:
+
+1. Beginnen Sie mit `p=none`.
+2. Schreiben Sie auf, wer mit Ihrer Domain sendet: Kasmin, Ihre Postfächer, Newsletter-Dienst, Website, Ticket- oder Spendenportal.
+3. Richten Sie bei jedem davon SPF und am besten DKIM **mit Ihrer eigenen Domain** ein. Viele Dienste signieren sonst mit ihrer eigenen, und das zählt nicht.
+4. Schicken Sie sich von jedem Dienst eine Mail, und sehen Sie im Mailprogramm in den Kopfzeilen nach. Dort muss `dmarc=pass` stehen.
+5. Stellen Sie auf `p=quarantine` um (gefälschte Mails in den Spam-Ordner), und warten Sie ein paar Wochen.
+6. Kommt alles an, stellen Sie auf den strengen Eintrag um.
+
+Vergessen Sie einen Dienst, werden dessen Mails abgelehnt, ohne dass Sie es merken. Lassen Sie es im Zweifel bei `p=none`.
 
 ## Typische Fehler
 
 - **Der Test schlägt fehl.** *Authentication failed*: Benutzer oder Passwort falsch (oft ist der Benutzer die ganze Mailadresse). *Connection could not be established*: Server, Port oder Verschlüsselung falsch, oder das Hosting sperrt den Port. *Sender address rejected*: Der Absender muss zum Postfach gehören.
 - **Die Mails bleiben liegen.** Der [Cronjob](cron.md) läuft nicht.
-- **Mails landen im Spam.** Prüfen Sie SPF, DKIM und DMARC im Systemstatus.
+- **Mails landen im Spam.** Prüfen Sie SPF, DKIM und DMARC im Systemstatus. Beim Versand über einen Mailserver signiert dieser die Mails, nicht Kasmin; fragen Sie Ihren Anbieter nach DKIM.
+- **Beim Direktversand kommt eine Mail erst später an.** Viele Mailserver lassen unbekannte Absender beim ersten Mal warten. Kasmin versucht es von selbst wieder; nur einen Anmeldelink müssen Sie nach ein paar Minuten noch einmal anfordern.
 - **Niemand kann sich anmelden.** Der Testmodus ist an, oder das Mailkonto ist falsch.
 
 ## Verwandte Themen

@@ -29,8 +29,6 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
-use function Illuminate\Support\defer;
-
 /**
  * Passwordless login: e-mail → link and code. Opening a link never logs in by itself (mail scanners open links);
  * the page shows a button that has to be pressed. Who may log in decides Logins (0.34: every person with a login
@@ -175,8 +173,7 @@ class LoginController extends Controller
 
     /**
      * The button of the last page of the web installer: whoever installed Kasmin goes on as the first administrator, once and
-     * within an hour. It named the address of this person itself, so the login gives it nothing it did not have. The address is not
-     * confirmed by that: a login mail goes to it, and Kasmin reminds of it until it was opened (sendConfirmation()).
+     * within an hour. It named the address of this person itself and proved it with a code, so the login gives it nothing it did not have.
      */
     public function afterInstallation(Request $request, string $token): RedirectResponse
     {
@@ -190,7 +187,8 @@ class LoginController extends Controller
     }
 
     /**
-     * Sends the person that is logged in a login mail to its own address, which is not confirmed yet – and says what is wrong when the mail server
+     * Sends the person that is logged in a mail to its own address, which is not confirmed yet (after an installation on the command line, or a change
+     * by somebody else) – and says what is wrong when the mail server
      * does not take it: that is what the reminder is there for.
      */
     public function sendConfirmation(Request $request): RedirectResponse
@@ -325,11 +323,7 @@ class LoginController extends Controller
         ], 'person', $person->id);
 
         if ($token->purpose === self::INSTALLATION) {
-            // Nobody needs to be told about this login. The mail goes out after the answer: a mail server that does not work or says nothing must
-            // neither stop nor hold it.
-            defer(fn () => rescue(fn () => ($address = Logins::unconfirmed($person)) !== null && $this->askForConfirmation($person, $address)));
-
-            return redirect('/admin');
+            return redirect('/admin'); // nobody needs to be told about this login
         }
         // The notice uses tables that may still be upgraded.
         $pending ? rescue(fn () => app(AdminLoginNotice::class)->send($person, $request, $method), report: false) : app(AdminLoginNotice::class)->send($person, $request, $method);

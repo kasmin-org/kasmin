@@ -4,21 +4,30 @@ namespace App\Support\Install;
 
 use App\Models\MailAccount;
 use App\Support\Input\EmailAddress;
+use App\Support\Input\EmailWithDomain;
+use App\Support\Mail\Direct\DirectDeliveryFailed;
+use App\Support\Mail\Direct\DirectMonitor;
+use App\Support\Mail\Direct\DkimKey;
 use App\Support\Mail\MailEncryption;
 use App\Support\Mail\SmtpCheck;
 use App\Support\Mail\SmtpCheckFailed;
 use App\Support\Settings;
 use App\Support\System\EnvFile;
+use Closure;
+use SensitiveParameter;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
 
 /**
- * The mail server of a new installation. The installers ask for the SMTP data, test them (login and a
- * test mail to the first administrator) and store them as the one mail account of the installation with its sender – the same
- * record as *Settings → Mail* (MailAccount::main(), with its sender), the password encrypted with the key of the
- * installation. Without it the mail with the login link of the first administrator goes nowhere on web hosting.
+ * How a new installation sends its mails: through a mail server, or directly (DirectMail). The web installer sends a code to the first
+ * administrator with it (MailStep), kasmin:install a test mail; then it is stored as the one mail account of the installation with its
+ * sender – the same record as *Administration → E-mail sending* (MailAccount::main()), the password encrypted with the key of the installation.
  *
  * The set-up script kasmin-setup.php may have asked already: it writes the data as KASMIN_MAIL_* to .env, the web installer
- * shows them (the password only as "given") and removes the lines after the installation. A container sets the same
+ * fills its fields with them (the password only as "given") and removes the lines after the installation. A container sets the same
  * variables (EnvConfig::MAIL and EnvConfig::SENDER).
+ *
+ * @phpstan-type Smtp array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}
  */
 final readonly class InstallMail
 {
@@ -35,25 +44,30 @@ final readonly class InstallMail
     public function __construct(private SmtpCheck $check) {}
 
     /**
-     * The fields of the web installer. "mail" is smtp (enter, test, store) or later (no mail server now); left out it is
-     * later.
+     * The fields of the web installer for a way of sending, "smtp" (a mail server) or "direct".
      *
      * @return array<string, list<mixed>>
      */
-    public static function rules(): array
+    public static function rules(string $delivery): array
     {
+        $sender = ['mail_from_address' => ['required', 'email', 'max:254'], 'mail_from_name' => ['nullable', 'string', 'max:120']];
+        if ($delivery === 'direct') {
+            $sender['mail_from_address'][] = new EmailWithDomain; // the records in the DNS are those of its domain
+
+            return $sender + ['dkim_selector' => ['exclude_unless:dkim,1', 'required', function (string $attribute, mixed $value, Closure $fail): void {
+                if (! is_string($value) || ! DkimKey::validSelector($value)) {
+                    $fail(__('install.mail.selector_invalid'));
+                }
+            }]];
+        }
+
         return [
-            'mail' => ['sometimes', 'in:smtp,later'],
-            'smtp_host' => ['exclude_unless:mail,smtp', 'required', 'string', 'max:255', 'regex:/^(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])$/'],
-            'smtp_port' => ['exclude_unless:mail,smtp', 'nullable', 'integer', 'between:1,65535'],
-            'smtp_encryption' => ['exclude_unless:mail,smtp', 'required', 'in:'.implode(',', MailEncryption::VALUES)],
-            'smtp_username' => ['exclude_unless:mail,smtp', 'nullable', 'string', 'max:255'],
-            'smtp_password' => ['exclude_unless:mail,smtp', 'nullable', 'string', 'max:255'],
-            'mail_from_address' => ['exclude_unless:mail,smtp', 'required', 'email', 'max:254'],
-            'mail_from_name' => ['exclude_unless:mail,smtp', 'nullable', 'string', 'max:120'],
-            // The test mail of the mail step goes to this address (empty: only the login at the server).
-            'mail_test_to' => ['exclude_unless:mail,smtp', 'nullable', 'email', 'max:254'],
-        ];
+            'smtp_host' => ['required', 'string', 'max:255', 'regex:/^(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])$/'],
+            'smtp_port' => ['nullable', 'integer', 'between:1,65535'],
+            'smtp_encryption' => ['required', 'in:'.implode(',', MailEncryption::VALUES)],
+            'smtp_username' => ['nullable', 'string', 'max:255'],
+            'smtp_password' => ['nullable', 'string', 'max:255'],
+        ] + $sender;
     }
 
     /**
@@ -61,7 +75,7 @@ final readonly class InstallMail
      * encryption, an empty password to the one the set-up script wrote to .env, an empty sender name to "<organisation> via Kasmin".
      *
      * @param  array<string, mixed>  $input  smtp_host, smtp_port, smtp_encryption, smtp_username, smtp_password, mail_from_address, mail_from_name
-     * @return array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}
+     * @return Smtp
      */
     public static function settings(array $input, string $organisation = ''): array
     {
@@ -91,9 +105,6 @@ final readonly class InstallMail
         $fields = ['smtp_host' => 'KASMIN_MAIL_HOST', 'smtp_port' => 'KASMIN_MAIL_PORT', 'smtp_encryption' => 'KASMIN_MAIL_ENCRYPTION', 'smtp_username' => 'KASMIN_MAIL_USERNAME',
             'mail_from_address' => 'KASMIN_MAIL_FROM_ADDRESS', 'mail_from_name' => 'KASMIN_MAIL_FROM_NAME'];
         $given = array_filter(array_map(self::env(...), $fields), fn (?string $value) => $value !== null);
-        if ($given !== []) {
-            $given['mail'] = isset($given['smtp_host']) ? 'smtp' : 'later';
-        }
         if (self::env('KASMIN_MAIL_PASSWORD') !== null) {
             $given['smtp_password_given'] = '1';
         }
@@ -104,7 +115,7 @@ final readonly class InstallMail
     /**
      * Logs in to the mail server and sends a test mail to $to (the first administrator), in the language of the installation.
      *
-     * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}  $smtp
+     * @param  Smtp  $smtp
      *
      * @throws SmtpCheckFailed
      */
@@ -114,30 +125,50 @@ final readonly class InstallMail
     }
 
     /**
-     * Only the login at the mail server (the mail step of the web installer without a test address).
+     * Sends the code of the web installer to the first administrator: when it is typed in, the way of sending works and the address is right.
+     * It stands in the subject, so that it shows in the notification on a phone.
      *
-     * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}  $smtp
+     * @param  Smtp|DirectMail  $way
      *
-     * @throws SmtpCheckFailed
+     * @throws SmtpCheckFailed|DirectDeliveryFailed
      */
-    public function login(array $smtp): void
+    public function sendCode(array|DirectMail $way, string $to, #[SensitiveParameter] string $code): void
     {
-        $this->check->login($smtp);
+        $code = substr($code, 0, 3).' '.substr($code, 3);
+        $host = request()->getHost();
+        $parts = ['text' => [(string) __('install.code_mail.text', ['host' => $host])], 'url' => null, 'code' => $code, 'codeLabel' => __('install.code_mail.label'),
+            'codeWhere' => __('install.code_mail.where', ['minutes' => MailStep::CODE_MINUTES]), 'note' => __('install.code_mail.note')];
+        $mail = (new Email)->subject((string) __('install.code_mail.subject', ['code' => $code]))
+            ->html(view('mail.simple', $parts)->render())->text(view('mail.simple-text', $parts)->render());
+        if ($way instanceof DirectMail) {
+            $way->transport()->send($mail->from(new Address($way->fromAddress, (string) $way->fromName))->to($to));
+        } else {
+            $this->check->send($way, $to, $mail);
+        }
     }
 
     /**
-     * Stores the data as the mail account of the installation and its sender (Settings → Mail): the one that exists is
-     * changed, otherwise it is created. The password is encrypted by the model.
+     * Stores the data as the mail account of the installation and its sender (Administration → E-mail sending): the one that exists is
+     * changed, otherwise it is created. The password and the DKIM key are encrypted by the model.
      *
-     * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}  $smtp
+     * @param  Smtp|DirectMail  $way
      */
-    public function store(array $smtp): MailAccount
+    public function store(array|DirectMail $way): MailAccount
     {
         $account = MailAccount::main() ?? new MailAccount(['name' => 'Standard']);
+        if ($way instanceof DirectMail) {
+            $account->fill(['delivery' => 'direct', 'from_name' => $way->fromName ?? (string) Settings::get('organisation_name'), 'from_address' => $way->fromAddress,
+                'dkim_selector' => $way->dkim?->selector, 'dkim_private_key' => $way->dkim?->private, 'dkim_state' => $way->dkim === null ? 'off' : 'waiting'])->save();
+            if ($way->report !== null) {
+                app(DirectMonitor::class)->keep($account, $way->report); // signs at once when the DNS has the key
+            }
+
+            return $account;
+        }
         $account->fill([
-            'delivery' => 'smtp', 'smtp_host' => $smtp['host'], 'smtp_port' => $smtp['port'], 'smtp_encryption' => $smtp['encryption'],
-            'smtp_username' => $smtp['username'], 'smtp_password' => $smtp['password'],
-            'from_name' => $smtp['from_name'] ?? (string) Settings::get('organisation_name'), 'from_address' => $smtp['from_address'],
+            'delivery' => 'smtp', 'smtp_host' => $way['host'], 'smtp_port' => $way['port'], 'smtp_encryption' => $way['encryption'],
+            'smtp_username' => $way['username'], 'smtp_password' => $way['password'],
+            'from_name' => $way['from_name'] ?? (string) Settings::get('organisation_name'), 'from_address' => $way['from_address'],
         ])->save();
 
         return $account;

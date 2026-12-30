@@ -16,6 +16,7 @@ use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 // A new release must not run with the package list cached by the previous one.
 BootCache::refresh(dirname(__DIR__));
@@ -62,6 +63,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // A booking or change of the accounting that is not allowed: in the API 422 with the reason the admin
         // interface shows as a message.
         $exceptions->render(fn (AccountingException $e, Request $request) => $request->is('api/*') ? response()->json(['message' => $e->getMessage()], 422) : null);
+        // The form of the installer outlived its session: the page opens again where the session is, or asks for the one-time token.
+        $exceptions->render(fn (HttpException $e, Request $request) => $e->getStatusCode() === 419 && $request->is('install') && ! $request->expectsJson() ? redirect('/install') : null);
         // Direct delivery talks to the mail server of the address somebody just typed: what is wrong with it is said at the field.
         $exceptions->render(fn (DirectDeliveryFailed $e, Request $request) => match (true) {
             $request->is('api/*') => response()->json(['message' => $e->sentenceForVisitors()], 502),

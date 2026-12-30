@@ -129,7 +129,7 @@ class AccountingChoiceTest extends TestCase
         $this->assertSame(['organisation' => 'Example Club', 'locale' => 'en', 'template' => 'none', 'admin_first_name' => 'Alex', 'admin_last_name' => 'Example',
             'admin_email' => 'alex@example.org'], EnvConfig::form());
         $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Install Kasmin')->assertSeeHtml('value="Example Club"'); // the language of the variable
-        $this->wizardStep(6)->assertSeeHtml('value="Alex"')->assertSeeHtml('value="Example"')->assertSeeHtml('value="alex@example.org"');
+        $this->wizardStep(5)->assertSeeHtml('value="Alex"')->assertSeeHtml('value="Example"')->assertSeeHtml('value="alex@example.org"');
         $page = $this->wizardStep(7);
         $this->assertMatchesRegularExpression('/name="template" value="none" checked/', (string) $page->getContent());
         $this->assertMatchesRegularExpression('/name="accounting" value="no" checked/', (string) $page->getContent()); // no variable answers it

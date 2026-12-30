@@ -63,7 +63,7 @@ Route::get('/', function () {
 })->name('start');
 
 Route::get('/install', [InstallController::class, 'show'])->name('install');
-Route::post('/install', [InstallController::class, 'store'])->middleware('throttle:install');
+Route::post('/install', [InstallController::class, 'store'])->middleware('throttle:install-step');
 // The set-up script (and the token page) hand the one-time token over in a POST request, never in an address.
 Route::post('/install/handover', [InstallController::class, 'handover'])->middleware('throttle:install')->name('install.handover');
 // The stages of the installation (each request runs some migrations, the last one creates the content).

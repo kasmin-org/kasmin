@@ -11,6 +11,7 @@ use App\Models\PersonField;
 use App\Models\PublicForm;
 use App\Support\Accounting\AccountingDefaults;
 use App\Support\Install\Defaults;
+use App\Support\Install\DirectMail;
 use App\Support\Install\Installer;
 use App\Support\Install\StagedInstallation;
 use App\Support\People\CoreFields;
@@ -119,7 +120,7 @@ class StagedInstallationTest extends TestCase
         $this->begin('club');
         $lost = $link($this->runInstallation());
         $again = $this->postJson('/install/run')->assertOk()->assertJsonPath('phase', 'done')->assertJsonPath('percent', 100);
-        $this->assertStringContainsString('No mail server is set up', self::str($again->json('html')));
+        $this->assertStringContainsString('Kasmin is installed', self::str($again->json('html')));
         $page = $this->followingRedirects()->post('/install/run')->assertOk()->assertSee('Kasmin is installed')->assertSeeHtml('data-open-kasmin'); // without JavaScript
         $this->assertCount(3, array_unique([$lost, $link($again), $link($page)]));
         $this->assertNotContains('none', [$lost, $link($again), $link($page)]);
@@ -203,7 +204,7 @@ class StagedInstallationTest extends TestCase
         {
             public static bool $fail = true;
 
-            public function setUp(string $organisation, string $locale, string $adminFirstName, string $adminLastName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
+            public function setUp(string $organisation, string $locale, string $adminFirstName, string $adminLastName, string $adminEmail, string $template = 'camp', array $accounting = [], array|DirectMail|null $mail = null, ?string $country = null, ?string $currency = null, bool $addressProved = false): Person
             {
                 $person = parent::setUp($organisation, $locale, $adminFirstName, $adminLastName, $adminEmail, $template, $accounting, $mail);
                 if (self::$fail) {

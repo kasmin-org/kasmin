@@ -4,6 +4,7 @@ namespace App\Support\Install;
 
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Auth\Logins;
 use App\Support\Countries;
 use App\Support\Finance\Currency;
 use App\Support\Input\EmailAddress;
@@ -24,6 +25,8 @@ use RuntimeException;
 
 /**
  * Installs Kasmin into an empty database. Used by the web installer and by `php artisan kasmin:install`.
+ *
+ * @phpstan-import-type Smtp from InstallMail
  */
 class Installer
 {
@@ -49,9 +52,9 @@ class Installer
     /**
      * @param  string  $template  the content to begin with, in the language of the installation (Defaults::TEMPLATES)
      * @param  array<string, bool>  $accounting  "use accounting" (keys of ACCOUNTING; left out: its default)
-     * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|null  $mail  the mail server the installer tested (InstallMail), stored as the mail account of the installation; null: none yet
+     * @param  Smtp|DirectMail|null  $mail  how the installation sends its mails (InstallMail), stored as its mail account; null: none yet
      */
-    public function install(string $organisation, string $locale, string $adminFirstName, string $adminLastName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
+    public function install(string $organisation, string $locale, string $adminFirstName, string $adminLastName, string $adminEmail, string $template = 'camp', array $accounting = [], array|DirectMail|null $mail = null, ?string $country = null, ?string $currency = null): Person
     {
         if (! $this->databaseAnswers()) {
             throw new RuntimeException((string) __('system.schema.text.unreachable'));
@@ -91,9 +94,10 @@ class Installer
      * administration rights and the mail server. One part of the web installer in stages, there in one transaction.
      *
      * @param  array<string, bool>  $accounting
-     * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|null  $mail
+     * @param  Smtp|DirectMail|null  $mail
+     * @param  bool  $addressProved  the address of the first administrator needs no confirmation any more
      */
-    public function setUp(string $organisation, string $locale, string $adminFirstName, string $adminLastName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
+    public function setUp(string $organisation, string $locale, string $adminFirstName, string $adminLastName, string $adminEmail, string $template = 'camp', array $accounting = [], array|DirectMail|null $mail = null, ?string $country = null, ?string $currency = null, bool $addressProved = false): Person
     {
         self::validate($locale, $template, $accounting);
         $switches = self::accountingSwitches($accounting);
@@ -122,7 +126,11 @@ class Installer
         $person = Person::query()->create(['first_name' => trim($adminFirstName), 'last_name' => trim($adminLastName), 'email' => $email]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id'), 'starts_on' => LocalTime::today()->toDateString()]);
 
-        // The mail server, so that the mail with the login link reaches the first administrator.
+        if ($addressProved) {
+            Logins::confirmAddress($person, $email, 'installation');
+        }
+
+        // So that the mails with login links reach the first administrator.
         if ($mail !== null) {
             app(InstallMail::class)->store($mail);
         }
@@ -220,6 +228,7 @@ class Installer
         }
         Settings::set(Places::SETTING, $request->placeDirectory ? '1' : '0');
         app(InstallToken::class)->forget(); // the token of /install opens nothing any more
+        InstallDkimKey::forget(); // in the database now, when it is used
         InstallMail::forgetEnv(); // the data of the set-up script are in the database now
         ConfiguredMarker::ensure('installation'); // The set-up script opens nothing any more, also without .env
         // Last, when the page has its answer and nothing is left to do: a slow source, or a hoster that stops the request, spoils nothing.

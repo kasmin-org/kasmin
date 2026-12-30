@@ -7,21 +7,25 @@ use App\Models\LoginToken;
 use App\Models\Person;
 use App\Support\Auth\LoginLinks;
 use App\Support\Countries;
+use App\Support\Dns\DnsName;
 use App\Support\Finance\Currency;
 use App\Support\Input\EmailAddress;
 use App\Support\Install\Defaults;
+use App\Support\Install\DirectMail;
 use App\Support\Install\EnvConfig;
 use App\Support\Install\InstallationRefused;
 use App\Support\Install\InstallationRequest;
 use App\Support\Install\Installer;
 use App\Support\Install\InstallMail;
 use App\Support\Install\InstallToken;
+use App\Support\Install\MailStep;
 use App\Support\Install\MailSuggestions;
 use App\Support\Install\Requirements;
 use App\Support\Install\StagedInstallation;
 use App\Support\Install\TablePrefix;
+use App\Support\Mail\Direct\DirectReport;
+use App\Support\Mail\Direct\DkimKey;
 use App\Support\Mail\MailEncryption;
-use App\Support\Mail\SmtpCheckFailed;
 use App\Support\Schema\Tables;
 use App\Support\System\DatabaseEngine;
 use App\Support\System\DatabaseServer;
@@ -43,10 +47,13 @@ use Throwable;
  * /install?token=… keeps it in the session for the form.
  *
  * A wizard in steps that goes on where the set-up script (steps 1–3: requirements, database, version) ended – 4 organisation,
- * 5 mail server, 6 first person with administration rights, 7 standard content and accounting. Each step is checked when it is
- * left; forward only after a valid step, back at any time, a step whose steps before are not done cannot be opened. The answers
- * are kept in the session (the password of the mail server encrypted) until step 7 installs with all of them – through the
+ * 5 first person with administration rights, 6 sending e-mails (MailStep: proved with a code to that person), 7 standard content and
+ * accounting. Each step is checked when it is left; forward only after a valid step, back at any time, a step whose steps before are not
+ * done cannot be opened. What was typed is kept in the session, also when somebody goes back or changes the language of the page (the
+ * password of the mail server encrypted), until step 7 installs with all of it – through the
  * one installation service of kasmin:install and the start of a container (Installer), or in stages (StagedInstallation).
+ *
+ * @phpstan-import-type Smtp from InstallMail
  */
 class InstallController extends Controller
 {
@@ -54,6 +61,16 @@ class InstallController extends Controller
     public const array STEPS = [4, 5, 6, 7];
 
     private const string WIZARD = 'install_wizard';
+
+    /** In the session: the language of the page, which need not be the one of the installation. */
+    private const string LANGUAGE = 'install_language';
+
+    /** The fields of the steps before and after the mail step, for what was typed but not sent on yet. */
+    private const array FIELDS = [
+        4 => ['organisation', 'country', 'currency', 'place_directory', 'public_url', 'locale'],
+        5 => ['admin_first_name', 'admin_last_name', 'admin_email'],
+        7 => ['template', 'accounting', 'db_prefix'],
+    ];
 
     /** In the session of the browser that installed: what its last page needs (lastPage()). */
     private const string FINISHED = 'install_finished';
@@ -66,11 +83,10 @@ class InstallController extends Controller
             return $this->lastPage($request) ?? redirect('/');
         }
         $wizard = $this->wizard($request);
-        $lang = $request->query('lang', $wizard['data']['locale'] ?? EnvConfig::value('KASMIN_LOCALE')); // a container may give the language
-        app()->setLocale($lang === 'en' ? 'en' : 'de');
         if ($request->filled('token')) {
             $request->session()->put(InstallToken::SESSION_KEY, self::text($request->query('token')));
         }
+        $this->language($request, $request->query('lang'));
         if (! $this->tokenValid($request)) {
             return $this->tokenNeeded($request);
         }
@@ -80,13 +96,10 @@ class InstallController extends Controller
                 'stepBar' => self::stepBar(7, [4, 5, 6, 7], locked: true), 'progress' => app(StagedInstallation::class)->progress()]);
         }
         $step = self::currentStep($request->integer('step') > 0 ? $request->integer('step') : null, $wizard['done']);
-        $data = $wizard['data'];
+        $data = $wizard['typed'][$step] + $wizard['data'];
         $publicUrl = self::text($data['public_url'] ?? EnvConfig::value('KASMIN_PUBLIC_URL') ?? PublicUrl::fromRequest($request));
-        $given = EnvConfig::form() + InstallMail::given(); // a container (0.39) or the set-up script fill the form
+        $given = EnvConfig::form(); // a container (0.39) fills the form
         $server = app(DatabaseServer::class)->detect();
-        // Proposals that resolve, with their origin; "this server" by the addresses of this computer.
-        $proposals = $step === 5 ? MailSuggestions::proposals($publicUrl, $request->server->all()) : [];
-        $mail = $step === 5 ? self::mailValues($data, $given, $proposals) : [];
 
         return view('install.show', [
             'step' => $step,
@@ -105,16 +118,6 @@ class InstallController extends Controller
             // The country as entered or given, else the usual one of the language of this page, as a proposal.
             'country' => self::text(array_key_exists('country', $data) ? $data['country'] : $given['country'] ?? Countries::PROPOSED[app()->getLocale()] ?? ''),
             'publicUrlGiven' => isset($data['public_url']) || EnvConfig::value('KASMIN_PUBLIC_URL') !== null,
-            // The mail server – given already (only shown), proposals for the server, the sender, the warning.
-            'mailGiven' => isset($given['smtp_host']) && ! $request->boolean('change_mail') && ! isset($data['mail_checked']),
-            'mail' => $mail,
-            'mailProposals' => $proposals,
-            // The check of step 5 holds while the fields are those that were checked (also after "Back" from step 6).
-            'mailChecked' => $step === 5 && isset($data['mail_checked']) && self::sameMail($data, $mail),
-            'ownHosts' => $step === 5 ? MailSuggestions::ownHosts($proposals, $request->server->all()) : [],
-            'mailWarning' => $step === 5 && MailSuggestions::warn($mail['smtp_encryption'], $mail['smtp_host'], $request->server->all()),
-            'senderAddresses' => MailSuggestions::senderAddresses($publicUrl),
-            'senderName' => MailSuggestions::senderName(self::text($data['organisation'] ?? $given['organisation'] ?? '')),
             // The disclaimer was confirmed in step 1 of the set-up script (KASMIN_DISCLAIMER_ACCEPTED in .env).
             'disclaimerDone' => ($accepted = EnvConfig::value('KASMIN_DISCLAIMER_ACCEPTED')) !== null,
             'disclaimerAt' => $accepted !== null && ctype_digit($accepted) ? (int) $accepted : null,
@@ -126,50 +129,73 @@ class InstallController extends Controller
             'prefixFromSetup' => EnvConfig::value('KASMIN_SETUP') !== null,
             'prefixSource' => TablePrefix::source(),
             'tables' => Tables::beforeInstallation($prefix),
-        ]);
+        ] + ($step === 6 ? $this->mailPage($request, $wizard['data'], $publicUrl) : []));
     }
 
     /**
-     * The fields of step 5 – what was just sent back (old input), else what was checked or entered before (the
-     * session), else what the set-up script or a container gave, else the proposal: the first one (the MX of the domain), STARTTLS
-     * on port 587. The sender starts empty, with proposals.
+     * What step 6 shows. Its fields are what was typed before, else what the set-up script or a container gave, else the proposal: the first
+     * one (the MX of the domain), STARTTLS on port 587. The sender starts empty, with proposals.
      *
      * @param  array<string, mixed>  $data
-     * @param  array<string, mixed>  $given
-     * @param  list<array{host: string, origin: string, local: bool, port: int, encryption: string, kind: string}>  $proposals
-     * @return array{mail: string, smtp_host: string, smtp_port: string, smtp_encryption: string, smtp_username: string, mail_from_address: string, mail_from_name: string, mail_test_to: string}
+     * @return array<string, mixed>
      */
-    private static function mailValues(array $data, array $given, array $proposals): array
+    private function mailPage(Request $request, array $data, string $publicUrl): array
     {
-        $stored = is_array($data['smtp'] ?? null) ? $data['smtp'] : [];
+        $mail = $this->mailStep($request, $data);
+        $given = InstallMail::given();
+        // Proposals that resolve, with their origin; "this server" by the addresses of this computer.
+        $proposals = MailSuggestions::proposals($publicUrl, $request->server->all());
         $first = $proposals[0] ?? null;
-        $value = fn (string $field, string $key, mixed $default): string => self::text(old($field, self::text($stored[$key] ?? $given[$field] ?? $default)));
+        $senders = MailSuggestions::senderAddresses($publicUrl);
+        $values = [
+            'delivery' => 'smtp',
+            'smtp_host' => $first['host'] ?? '',
+            'smtp_port' => (string) ($first['port'] ?? MailEncryption::DEFAULT_PORT),
+            'smtp_encryption' => $first['encryption'] ?? MailEncryption::DEFAULT,
+            'smtp_username' => '',
+            'mail_from_address' => '',
+            'mail_from_name' => MailSuggestions::senderName(self::text($data['organisation'] ?? '')),
+        ];
+        if (isset($given['smtp_encryption']) && ! isset($given['smtp_port'])) {
+            $given['smtp_port'] = (string) MailEncryption::PORTS[MailEncryption::normal($given['smtp_encryption'])];
+        }
+        foreach ($values as $field => $proposed) {
+            $typed = $mail->typed($field);
+            $values[$field] = $typed === null || ($typed === '' && $field === 'mail_from_name') ? $given[$field] ?? $proposed : $typed;
+        }
+        $values['smtp_encryption'] = MailEncryption::normal($values['smtp_encryption']);
 
         return [
-            'mail' => self::text(old('mail', self::text($data['mail'] ?? $given['mail'] ?? 'smtp'))),
-            'smtp_host' => $value('smtp_host', 'host', $first['host'] ?? ''),
-            'smtp_port' => $value('smtp_port', 'port', $first['port'] ?? MailEncryption::DEFAULT_PORT),
-            'smtp_encryption' => MailEncryption::normal($value('smtp_encryption', 'encryption', $first['encryption'] ?? MailEncryption::DEFAULT)),
-            'smtp_username' => $value('smtp_username', 'username', ''),
-            'mail_from_address' => $value('mail_from_address', 'from_address', ''),
-            'mail_from_name' => $value('mail_from_name', 'from_name', ''),
-            'mail_test_to' => self::text(old('mail_test_to', self::text($data['mail_test_to'] ?? ''))),
+            'mail' => $values,
+            'mailStep' => $mail,
+            'mailGiven' => isset($given['smtp_host']) && $mail->typed('delivery') === null,
+            'passwordGiven' => isset($given['smtp_password_given']),
+            'mailProposals' => $proposals,
+            'ownHosts' => MailSuggestions::ownHosts($proposals, $request->server->all()),
+            'mailWarning' => MailSuggestions::warn($values['smtp_encryption'], $values['smtp_host'], $request->server->all()),
+            'senderAddresses' => $senders,
+            'said' => $mail->said(),
         ];
     }
 
-    /**
-     * Whether the fields shown are those that were checked (the password is not shown; an empty one keeps the checked one).
-     *
-     * @param  array<string, mixed>  $data
-     * @param  array<string, string>  $mail
-     */
-    private static function sameMail(array $data, array $mail): bool
+    /** @param  array<string, mixed>  $data */
+    private function mailStep(Request $request, array $data): MailStep
     {
-        $stored = is_array($data['smtp'] ?? null) ? $data['smtp'] : [];
+        $session = $request->session();
+        assert($session instanceof Store);
 
-        return ($data['mail'] ?? null) === 'smtp' && self::text($stored['host'] ?? '') === $mail['smtp_host'] && self::text($stored['port'] ?? '') === $mail['smtp_port']
-            && self::text($stored['encryption'] ?? '') === $mail['smtp_encryption'] && self::text($stored['username'] ?? '') === $mail['smtp_username']
-            && self::text($stored['from_address'] ?? '') === $mail['mail_from_address'] && self::text($stored['from_name'] ?? '') === $mail['mail_from_name'];
+        return new MailStep($session, EmailAddress::normalise(self::text($data['admin_email'] ?? '')), self::text($data['organisation'] ?? ''));
+    }
+
+    /** The language of the page: the one just chosen, else the one of this browser, else that of the installation or of a container. */
+    private function language(Request $request, mixed $chosen = null): void
+    {
+        $chosen = $chosen === 'de' || $chosen === 'en' ? $chosen : null;
+        if ($chosen !== null && $this->tokenValid($request)) {
+            $request->session()->put(self::LANGUAGE, $chosen);
+        }
+        $language = $chosen ?? $request->session()->get(self::LANGUAGE) ?? $this->wizard($request)['data']['locale'] ?? EnvConfig::value('KASMIN_LOCALE');
+        app()->setLocale($language === 'en' ? 'en' : 'de');
     }
 
     /**
@@ -190,7 +216,7 @@ class InstallController extends Controller
                 : ['phase' => $installed ? 'done' : 'none', 'redirect' => url($installed ? '/' : '/install')]);
         }
         $data = StagedInstallation::data();
-        app()->setLocale(($data['locale'] ?? 'de') === 'en' ? 'en' : 'de');
+        $this->language($request, $request->session()->get(self::LANGUAGE) ?? $data['locale'] ?? null);
         if (! app(InstallToken::class)->valid(self::text($request->session()->get(InstallToken::SESSION_KEY)))) {
             return response()->json(['phase' => 'error', 'error' => __('install.token.needed')], 403);
         }
@@ -209,8 +235,9 @@ class InstallController extends Controller
         $answer = ['phase' => $result['phase'], 'done' => $result['done'], 'total' => $result['total'], 'text' => $text,
             'percent' => $result['total'] === 0 ? 100 : (int) floor(90 * $result['done'] / $result['total'])];
         if ($result['phase'] === 'done' && isset($result['person'])) {
-            $request->session()->forget([self::WIZARD, InstallToken::SESSION_KEY]);
-            $request->session()->put(self::FINISHED, ['person' => $result['person']->id, 'until' => now()->addHour()->getTimestamp(), 'locale' => app()->getLocale(), 'page' => self::donePage($data)]);
+            $request->session()->forget([self::WIZARD, self::LANGUAGE, InstallToken::SESSION_KEY]);
+            MailStep::forget($request->session());
+            $request->session()->put(self::FINISHED, ['person' => $result['person']->id, 'until' => now()->addHour()->getTimestamp(), 'locale' => app()->getLocale()]);
             $answer['percent'] = 100;
             $answer['html'] = $request->expectsJson() ? $this->lastPage($request)?->render() : null;
             self::keepSession($request);
@@ -258,14 +285,11 @@ class InstallController extends Controller
         $links->update(['expires_at' => now()]);
         $open = app(LoginLinks::class)->issue($person, LoginController::INSTALLATION, minutes: (int) ceil($left / 60))['token'];
 
-        /** @var array<string, mixed> $page as donePage() made it */
-        $page = is_array($finished['page'] ?? null) ? $finished['page'] : [];
-
-        return view('install.done', ['open' => route('install.open', $open, false)] + $page);
+        return view('install.done', ['open' => route('install.open', $open, false), 'version' => config('kasmin.version')]);
     }
 
     /**
-     * Whether a mail server typed into step 5 is this server – resolved only for the warning about "no encryption"
+     * Whether a mail server typed into step 6 is this server – resolved only for the warning about "no encryption"
      * (the check of the mail server connects to it anyway). Only with the token in the session.
      */
     public function mailHost(Request $request): JsonResponse
@@ -287,20 +311,38 @@ class InstallController extends Controller
             return redirect('/');
         }
         $wizard = $this->wizard($request);
-        app()->setLocale(($request->input('locale') ?? $wizard['data']['locale'] ?? 'de') === 'en' ? 'en' : 'de'); // messages in the chosen language
         if (! $this->tokenValid($request)) {
+            $this->language($request, $request->input('locale'));
+
             return $this->tokenNeeded($request);
         }
+        $this->language($request);
         $step = $request->integer('step');
         if (! self::allowed($step, $wizard['done'])) {
-            return redirect('/install?step='.self::currentStep(null, $wizard['done']));
+            if ($wizard['done'] === [] && in_array($step, self::STEPS, true) && $request->session()->get(InstallToken::SESSION_KEY) === null) {
+                // The session ended while the page was open. Its form holds the token and what was typed: the person begins again with that.
+                $request->session()->put(InstallToken::SESSION_KEY, self::text($request->input('token')));
+                $request->session()->flash('install_ended', true);
+                $this->keepTyped($request, $wizard, $step, false);
+            }
+            $address = url('/install?step='.self::currentStep(null, $wizard['done']));
+
+            return $request->expectsJson() ? response()->json(['redirect' => $address]) : redirect($address);
         }
-        if ($request->input('action') === 'back') {
-            return redirect('/install?step='.max(4, $step - 1));
+        // Back, or another language of the page: what was typed stays, right or wrong.
+        $action = self::text($request->input('action'));
+        $lang = str_starts_with($action, 'lang-') ? substr($action, 5) : null;
+        if ($lang !== null || in_array($action, ['back', 'address'], true)) {
+            $this->keepTyped($request, $wizard, $step, $lang !== null);
+            $this->language($request, $lang);
+
+            return redirect('/install?step='.($lang !== null ? $step : max(4, $step - 1)));
         }
-        // "Check" in step 5 checks the mail server and stays on the step (without loading the page again).
-        if ($step === 5 && $request->input('action') === 'check') {
-            return $this->checkMail($request, $wizard);
+        if ($step === 6) {
+            return $this->sendMails($request, $wizard);
+        }
+        if ($step === 4) {
+            $this->language($request, $request->input('locale')); // messages in the chosen language
         }
         $data = match ($step) {
             4 => $request->validate([
@@ -315,126 +357,97 @@ class InstallController extends Controller
                     }
                 }],
             ]),
-            5 => $this->mailStep($request, $wizard),
-            6 => $request->validate(['admin_first_name' => ['required', 'string', 'max:100'], 'admin_last_name' => ['required', 'string', 'max:100'], 'admin_email' => ['required', 'email', 'max:254']],
+            5 => $request->validate(['admin_first_name' => ['required', 'string', 'max:100'], 'admin_last_name' => ['required', 'string', 'max:100'], 'admin_email' => ['required', 'email', 'max:254']],
                 attributes: ['admin_first_name' => __('install.admin_first_name'), 'admin_last_name' => __('install.admin_last_name'), 'admin_email' => __('install.admin_email')]),
             default => $this->contentStep($request),
         };
-        if ($data instanceof RedirectResponse) {
-            return $data;
-        }
         /** @var array<string, mixed> $data */
         $wizard['data'] = array_merge($wizard['data'], $data);
-        $wizard['done'] = array_values(array_unique([...$wizard['done'], $step]));
-        $request->session()->put(self::WIZARD, $wizard);
+        $wizard['typed'][$step] = [];
+        $this->done($request, $wizard, $step);
         if ($step < 7) {
             return redirect('/install?step='.($step + 1));
         }
 
-        return $this->begin($wizard['data']);
+        return $this->begin($wizard['data'] + ['mail' => $this->sealed($this->mailStep($request, $wizard['data'])->way())]);
     }
 
     /**
-     * Step 5: the mail server. "Check" (checkMail()) logs in to the server – and sends a test mail to the address of the
-     * field "send a test mail to" – and shows the result on the step; "Continue" takes the fields when they are the ones that
-     * were checked, else only after the warning "not checked" was confirmed ("Continue without a check", next_unchecked). A mail server given by the set-up
-     * script or a container is only shown ("take it like this" or "change").
+     * Step 6: "Check" (a field "check") looks whether direct delivery works, "Send code" (send) checks the way of sending and sends the code,
+     * "Continue" (next) takes the code; only a right one leads on. The page asks for the answer as JSON and puts the parts that changed in
+     * their places, with the password still in its field; without JavaScript the step comes back with the result.
      *
-     * @param  array{done: list<int>, data: array<string, mixed>}  $wizard
-     * @return array<string, mixed>|RedirectResponse
+     * @param  array{done: list<int>, data: array<string, mixed>, typed: array<int, array<string, mixed>>}  $wizard
      */
-    private function mailStep(Request $request, array $wizard): array|RedirectResponse
+    private function sendMails(Request $request, array $wizard): RedirectResponse|JsonResponse
     {
-        $organisation = self::text($wizard['data']['organisation'] ?? '');
-        if ($request->input('mail') === 'given') {
-            $given = InstallMail::given();
-            if (! isset($given['smtp_host'])) {
-                return back();
-            }
+        $mail = $this->mailStep($request, $wizard['data']);
+        $check = self::text($request->input('check'));
+        $action = $check !== '' ? 'check' : self::text($request->input('action'));
+        $input = $request->all();
+        if (self::text($input['delivery'] ?? '') === 'direct' && self::text($input['mail_from_address'] ?? '') === '') {
+            // The checks are about the domain of the sender: without JavaScript the proposal is not in the field yet.
+            $input['mail_from_address'] = MailSuggestions::senderAddress(self::text($wizard['data']['public_url'] ?? ''));
+        }
+        $mail->exclusively($input, fn (MailStep $mail) => match ($action) {
+            'check' => $mail->check($check),
+            'send' => $mail->send(),
+            'use_server' => $mail->choose('smtp'),
+            default => $mail->enter(self::text($request->input('code'))),
+        });
+        $next = $action === 'next' && $mail->proved();
+        if ($next) {
+            $this->done($request, $this->wizard($request), 6);
+        }
+        if (! $request->expectsJson()) {
+            return $next ? redirect('/install?step=7') : redirect('/install?step=6')->withFragment($action === 'check' ? 'mail-direct' : 'mail-result');
+        }
+        if ($next) {
+            return response()->json(['redirect' => url('/install?step=7')]);
+        }
+        $said = $mail->said();
 
-            return ['mail' => 'smtp', 'smtp' => self::sealed(InstallMail::settings($given, $organisation)), 'mail_test' => 'given', 'mail_checked' => null];
-        }
-        /** @var array<string, mixed> $data */
-        $data = $request->validate(InstallMail::rules(), ['smtp_host.regex' => __('install.mail.host_invalid')]);
-        if (($data['mail'] ?? 'later') !== 'smtp') {
-            return ['mail' => 'later', 'smtp' => null, 'mail_test' => 'none', 'mail_checked' => null];
-        }
-        $smtp = InstallMail::settings(self::withCheckedPassword($data, $wizard['data']), $organisation);
-        $to = self::text($data['mail_test_to'] ?? '') !== '' ? EmailAddress::normalise(self::text($data['mail_test_to'])) : null;
-        if (($wizard['data']['mail_checked'] ?? null) === self::fingerprint($smtp)) {
-            return ['mail' => 'smtp', 'smtp' => self::sealed($smtp), 'mail_test' => 'passed', 'mail_test_to' => $wizard['data']['mail_test_to'] ?? $to];
-        }
-        if ($request->input('action') !== 'next_unchecked') {
-            return redirect('/install?step=5')->withFragment('mail-result')->withInput($request->except('smtp_password'))->with('mail_unchecked', true);
-        }
-
-        return ['mail' => 'smtp', 'smtp' => self::sealed($smtp), 'mail_test' => 'skipped', 'mail_test_to' => null, 'mail_checked' => null];
+        return response()->json(['kind' => $said['kind'] ?? '', 'text' => $said['text'] ?? '', 'fields' => (object) ($said['fields'] ?? []), 'again' => $mail->again, 'parts' => [
+            'mail-direct' => view('install.mail-direct', ['mailStep' => $mail, 'said' => $said])->render(),
+            'mail-result' => view('install.mail-code', ['mailStep' => $mail, 'said' => $said])->render(),
+        ]]);
     }
 
     /**
-     * "Check" – logs in to the mail server (with an address: sends the test mail); a check that worked is kept (with the
-     * fields that were checked) until a field changes. The page asks for the result as JSON and shows it next to its buttons, with the
-     * password still in its field; without JavaScript the step comes back with the result.
+     * Keeps what was typed into a step that is left without being checked.
      *
-     * @param  array{done: list<int>, data: array<string, mixed>}  $wizard
+     * @param  array{done: list<int>, data: array<string, mixed>, typed: array<int, array<string, mixed>>}  $wizard
      */
-    private function checkMail(Request $request, array $wizard): RedirectResponse|JsonResponse
+    private function keepTyped(Request $request, array $wizard, int $step, bool $otherLanguage): void
     {
-        /** @var array<string, mixed> $data */
-        $data = $request->validate(['mail' => ['required', 'in:smtp']] + InstallMail::rules(), ['smtp_host.regex' => __('install.mail.host_invalid')]);
-        $smtp = InstallMail::settings(self::withCheckedPassword($data, $wizard['data']), self::text($wizard['data']['organisation'] ?? ''));
-        $to = self::text($data['mail_test_to'] ?? '') !== '' ? EmailAddress::normalise(self::text($data['mail_test_to'])) : null;
-        $problem = null;
-        try {
-            if ($to !== null) {
-                app(InstallMail::class)->test($smtp, $to, app()->getLocale());
-            } else {
-                app(InstallMail::class)->login($smtp);
-            }
-        } catch (SmtpCheckFailed $e) {
-            $problem = ['message' => $e->sentence(), 'details' => $e->getMessage()];
+        if ($step === 6) {
+            $this->mailStep($request, $wizard['data'])->take($request->all());
+
+            return;
         }
-        $wizard['data'] = array_merge($wizard['data'], $problem !== null ? ['mail_checked' => null]
-            : ['mail' => 'smtp', 'smtp' => self::sealed($smtp), 'mail_checked' => self::fingerprint($smtp), 'mail_test_to' => $to]);
+        $typed = [];
+        foreach (self::FIELDS[$step] ?? [] as $field) {
+            if (is_scalar($value = $request->input($field))) {
+                $typed[$field] = mb_substr(mb_scrub((string) $value), 0, 300);
+            }
+        }
+        // What only follows the language of the page is no answer yet: the language of the installation and the country.
+        $country = Countries::PROPOSED[app()->getLocale()] ?? '';
+        if ($step === 4 && $otherLanguage && ($typed['locale'] ?? '') === app()->getLocale() && ! isset($wizard['data']['locale'])) {
+            unset($typed['locale']);
+            if (($typed['country'] ?? '') === $country) {
+                unset($typed['country'], $typed['currency']);
+            }
+        }
+        $wizard['typed'][$step] = $typed;
         $request->session()->put(self::WIZARD, $wizard);
-        $worked = implode(' ', [(string) __('install.mail.check_worked'), (string) __($to !== null ? 'install.mail.checked_mail' : 'install.mail.checked', ['to' => (string) $to])]);
-        if ($request->expectsJson()) {
-            return response()->json($problem !== null ? ['ok' => false] + $problem : ['ok' => true, 'message' => $worked]);
-        }
-        $back = redirect('/install?step=5')->withFragment('mail-result');
-
-        return $problem !== null ? $back->withInput($request->except('smtp_password'))->with('mail_problem', $problem) : $back->with('mail_check', $worked);
     }
 
-    /**
-     * An empty password field keeps the password of the check before (it is never shown again).
-     *
-     * @param  array<string, mixed>  $input
-     * @param  array<string, mixed>  $wizardData
-     * @return array<string, mixed>
-     */
-    private static function withCheckedPassword(array $input, array $wizardData): array
+    /** @param  array{done: list<int>, data: array<string, mixed>, typed: array<int, array<string, mixed>>}  $wizard */
+    private function done(Request $request, array $wizard, int $step): void
     {
-        $stored = self::unsealed($wizardData['smtp'] ?? null);
-        if (self::text($input['smtp_password'] ?? '') === '' && $stored !== null && $stored['password'] !== null) {
-            $input['smtp_password'] = $stored['password'];
-        }
-
-        return $input;
-    }
-
-    /**
-     * What a check of the mail server covered: server, port, encryption, user, password, sender address and name – keyed with
-     * the key of the installation, so that the session holds no plain hash of the password.
-     *
-     * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}  $smtp
-     */
-    private static function fingerprint(array $smtp): string
-    {
-        $key = config('app.key');
-
-        return hash_hmac('sha256', (string) json_encode([$smtp['host'], $smtp['port'], $smtp['encryption'], $smtp['username'], $smtp['password'], $smtp['from_address'], $smtp['from_name']]),
-            is_string($key) ? $key : 'kasmin');
+        $wizard['done'] = array_values(array_unique([...$wizard['done'], $step]));
+        $request->session()->put(self::WIZARD, $wizard);
     }
 
     /**
@@ -487,23 +500,11 @@ class InstallController extends Controller
         return new InstallationRequest(
             organisation: self::text($data['organisation'] ?? null), locale: self::text($data['locale'] ?? null),
             adminFirstName: self::text($data['admin_first_name'] ?? null), adminLastName: self::text($data['admin_last_name'] ?? null), adminEmail: self::text($data['admin_email'] ?? null), template: self::text($data['template'] ?? 'club'),
-            accounting: self::accounting($data), mail: self::unsealed($data['smtp'] ?? null), publicUrl: self::text($data['public_url'] ?? null), prefix: $prefix,
+            accounting: self::accounting($data), mail: self::unsealed($data['mail'] ?? null), publicUrl: self::text($data['public_url'] ?? null), prefix: $prefix,
             disclaimer: EnvConfig::value('KASMIN_DISCLAIMER_ACCEPTED') !== null ? 'setup' : 'web',
             country: self::text($data['country'] ?? null) !== '' ? self::text($data['country']) : null, currency: self::text($data['currency'] ?? null) !== '' ? self::text($data['currency']) : null,
-            placeDirectory: (bool) ($data['place_directory'] ?? true),
+            placeDirectory: (bool) ($data['place_directory'] ?? true), addressProved: true, // step 7 opens only with the code of step 6
         );
-    }
-
-    /**
-     * The last page: the version, the mail server and the commands of the cron job.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    private static function donePage(array $data): array
-    {
-        return ['version' => config('kasmin.version'), 'mailTest' => self::unsealed($data['smtp'] ?? null) === null ? 'none' : self::text($data['mail_test'] ?? 'passed'),
-            'mailTestTo' => $data['mail_test_to'] ?? null, 'adminEmail' => EmailAddress::normalise(self::text($data['admin_email'] ?? null))];
     }
 
     /**
@@ -517,7 +518,7 @@ class InstallController extends Controller
             return redirect('/');
         }
         $lang = $request->input('lang') === 'en' ? 'en' : 'de';
-        app()->setLocale($lang);
+        $this->language($request, $lang);
         $token = trim(self::text($request->input('token')));
         if (! app(InstallToken::class)->valid($token)) {
             return $this->tokenNeeded($request);
@@ -525,6 +526,7 @@ class InstallController extends Controller
         $request->session()->regenerate();
         $request->session()->put(InstallToken::SESSION_KEY, $token);
         $request->session()->forget(self::WIZARD);
+        MailStep::forget($request->session());
 
         return redirect('/install?lang='.$lang, 303);
     }
@@ -613,43 +615,73 @@ class InstallController extends Controller
     }
 
     /**
-     * The mail server in the session: the password encrypted with the key of the installation.
+     * The way of sending for the stages of the installation, which keep it in a file: the password and the key encrypted with the key of the
+     * installation.
      *
-     * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}  $smtp
-     * @return array<string, mixed>
+     * @param  Smtp|DirectMail|null  $way
+     * @return array<string, mixed>|null
      */
-    private static function sealed(array $smtp): array
+    private function sealed(array|DirectMail|null $way): ?array
     {
-        return ['password' => $smtp['password'] === null ? null : Crypt::encryptString($smtp['password'])] + $smtp;
-    }
-
-    /** @return array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|null */
-    private static function unsealed(mixed $smtp): ?array
-    {
-        if (! is_array($smtp)) {
-            return null;
+        if ($way instanceof DirectMail) {
+            return ['direct' => true, 'from_address' => $way->fromAddress, 'from_name' => $way->fromName, 'selector' => $way->dkim?->selector,
+                'key' => $way->dkim === null ? null : Crypt::encryptString($way->dkim->private), 'report' => $way->report?->toArray()];
         }
 
-        return ['host' => self::text($smtp['host'] ?? null), 'port' => is_numeric($smtp['port'] ?? null) ? (int) $smtp['port'] : 25, 'encryption' => MailEncryption::normal($smtp['encryption'] ?? 'ssl'),
-            'username' => is_string($smtp['username'] ?? null) ? $smtp['username'] : null,
-            'password' => is_string($smtp['password'] ?? null) ? Crypt::decryptString($smtp['password']) : null, 'from_address' => self::text($smtp['from_address'] ?? null),
-            'from_name' => is_string($smtp['from_name'] ?? null) ? $smtp['from_name'] : null];
+        return $way === null ? null : ['password' => $way['password'] === null ? null : Crypt::encryptString($way['password'])] + $way;
     }
 
-    /** @return array{done: list<int>, data: array<string, mixed>} */
+    /** @return Smtp|DirectMail|null */
+    private static function unsealed(mixed $way): array|DirectMail|null
+    {
+        if (! is_array($way)) {
+            return null;
+        }
+        $from = self::text($way['from_address'] ?? null);
+        $name = is_string($way['from_name'] ?? null) ? $way['from_name'] : null;
+        if (($way['direct'] ?? false) === true) {
+            $domain = DnsName::ofAddress($from);
+            $key = is_string($way['key'] ?? null) && is_string($way['selector'] ?? null) && $domain !== null ? new DkimKey(Crypt::decryptString($way['key']), $domain, $way['selector']) : null;
+
+            return new DirectMail($from, $name, $key, DirectReport::fromArray($way['report'] ?? null));
+        }
+
+        return ['host' => self::text($way['host'] ?? null), 'port' => is_numeric($way['port'] ?? null) ? (int) $way['port'] : 25, 'encryption' => MailEncryption::normal($way['encryption'] ?? 'ssl'),
+            'username' => is_string($way['username'] ?? null) ? $way['username'] : null,
+            'password' => is_string($way['password'] ?? null) ? Crypt::decryptString($way['password']) : null, 'from_address' => $from, 'from_name' => $name];
+    }
+
+    /**
+     * The answers of the session. Step 6 is done only as long as its code proves the address and the way of sending as they are now.
+     *
+     * @return array{done: list<int>, data: array<string, mixed>, typed: array<int, array<string, mixed>>}
+     */
     private function wizard(Request $request): array
     {
         $wizard = $request->session()->get(self::WIZARD);
-        if (! is_array($wizard)) {
-            return ['done' => [], 'data' => []];
+        $wizard = is_array($wizard) ? $wizard : [];
+        $data = self::keyed($wizard['data'] ?? null);
+        $done = array_values(array_filter((array) ($wizard['done'] ?? []), is_int(...)));
+        if (in_array(6, $done, true) && ! $this->mailStep($request, $data)->proved()) {
+            $done = array_values(array_diff($done, [6]));
+        }
+        $typed = [];
+        foreach (self::STEPS as $step) {
+            $typed[$step] = self::keyed(is_array($wizard['typed'] ?? null) ? $wizard['typed'][$step] ?? null : null);
         }
 
-        $data = [];
-        foreach ((array) ($wizard['data'] ?? []) as $key => $value) {
-            $data[(string) $key] = $value;
+        return ['done' => $done, 'data' => $data, 'typed' => $typed];
+    }
+
+    /** @return array<string, mixed> */
+    private static function keyed(mixed $values): array
+    {
+        $result = [];
+        foreach (is_array($values) ? $values : [] as $key => $value) {
+            $result[(string) $key] = $value;
         }
 
-        return ['done' => array_values(array_filter((array) ($wizard['done'] ?? []), is_int(...))), 'data' => $data];
+        return $result;
     }
 
     /** A value of the form or the session as text (an array or an object is no text). */

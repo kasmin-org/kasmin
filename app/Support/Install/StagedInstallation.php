@@ -13,7 +13,7 @@ use Throwable;
 /**
  * The web installer creates the database in stages, like the set-up script downloads the package in step 3: each
  * request runs some migrations (about a tenth of them, no new one after BUDGET seconds; at least one), the page shows "Setting up the database 5/9", then one
- * request creates the content (settings, roles, standard content, the first person with administration rights, the mail server –
+ * request creates the content (settings, roles, standard content, the first person with administration rights, the mail account –
  * in one transaction). Before, one request did everything and took minutes on shared hosting; Cloudflare and many proxies stop
  * a request after 100 seconds.
  *
@@ -185,7 +185,7 @@ final class StagedInstallation
     private function content(InstallationRequest $request): Person
     {
         $person = DB::transaction(fn (): Person => $this->installer->setUp($request->organisation, $request->locale, $request->adminFirstName, $request->adminLastName, $request->adminEmail,
-            $request->template, $request->accounting, $request->mail, $request->country, $request->currency));
+            $request->template, $request->accounting, $request->mail, $request->country, $request->currency, $request->addressProved));
         $this->installer->conclude($request);
         self::forget();
 

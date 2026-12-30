@@ -41,7 +41,7 @@ Open `compose.yaml` and change the lines marked “← change”:
 | `KASMIN_MAIL_USERNAME` | user name of the mailbox | `office@example.org` |
 | `KASMIN_MAIL_FROM_ADDRESS` | sender of every mail | `office@example.org` |
 
-You need the mail values only so that the first login link arrives. Later, administrators change the mail account in Kasmin ([Sending e-mail](mail-server.md)). With `KASMIN_MAIL_ENCRYPTION` you choose `ssl` (port 465) or `tls` (STARTTLS, port 587).
+The mail values fill in the installation, and without them no login link arrives. Later, administrators change the mail account in Kasmin ([Sending e-mail](mail-server.md)). With `KASMIN_MAIL_ENCRYPTION` you choose `ssl` (port 465) or `tls` (STARTTLS, port 587).
 
 ### 3. Start
 
@@ -55,10 +55,10 @@ The first start takes a minute or two. The log ends with a line like `[kasmin] N
 ### 4. Install in the browser
 
 1. Open the address **with the token** from the log.
-2. The page *Install Kasmin* asks, as on web space, for the organisation, the mail server, the first person with administration rights and the content ([steps 4 to 7](web-hosting.md#4-enter-the-organisation)). The fields are already filled with your values.
+2. The page *Install Kasmin* asks, as on web space, for the organisation, the first person with administration rights, sending e-mails and the content ([steps 4 to 7](web-hosting.md#4-enter-the-organisation)). The fields are already filled with your values. For sending e-mails only the code is missing: click **Send code** and enter the six digits from the mail.
 3. Tick the disclaimer and click **Install**.
 
-Without a browser the container installs itself if you set `KASMIN_ORGANISATION` and `KASMIN_ADMIN_EMAIL` (plus `KASMIN_ADMIN_FIRST_NAME`, `KASMIN_ADMIN_LAST_NAME`, `KASMIN_LOCALE`, `KASMIN_TEMPLATE`, `KASMIN_ORGANISATION_COUNTRY`). A person with administration rights confirms the disclaimer later.
+Without a browser the container installs itself if you set `KASMIN_ORGANISATION` and `KASMIN_ADMIN_EMAIL` (plus `KASMIN_ADMIN_FIRST_NAME`, `KASMIN_ADMIN_LAST_NAME`, `KASMIN_LOCALE`, `KASMIN_TEMPLATE`, `KASMIN_ORGANISATION_COUNTRY`). A person with administration rights confirms the disclaimer and the mail address later.
 
 ### 5. Upgrade and run commands
 

@@ -12,7 +12,7 @@ Beträge durch Ihre eigenen.
 ## Bevor Sie beginnen
 
 - Kasmin ist installiert, und Sie sind mit Ihrer E-Mail-Adresse angemeldet (unter `/admin`). Sie haben beim Installieren
-  Ihren Verein benannt und den Mailserver eingetragen.
+  Ihren Verein benannt und den E-Mail-Versand eingerichtet.
 - Haben Sie die **Standardinhalte** angelegt, gibt es schon Mitgliedsarten (*Ordentliches Mitglied*, *Außerordentliches
   Mitglied*, *Ehrenmitglied*), ein Stammdatenfeld *Mitgliedsnummer* und Veranstaltungsvorlagen. Ändern oder löschen Sie, was
   nicht passt.

@@ -2,7 +2,7 @@
 
 ## Wofür ist das?
 
-Kasmin sendet Anmeldelinks, Rechnungen und Erinnerungen per Mail. Dafür braucht es ein **Mailkonto** (wie es sendet) und einen **Absender** (was die Empfängerinnen und Empfänger sehen). Beides stellen **nur Administratorinnen und Administratoren** ein, auf einer Seite: *Administration → E-Mail-Versand*. Bei der Installation tragen Sie schon einen Mailserver ein ([Schritt 5](web-hosting.md#5-den-mailserver-eintragen)); dieselben Angaben ändern Sie hier später.
+Kasmin sendet Anmeldelinks, Rechnungen und Erinnerungen per Mail. Dafür braucht es ein **Mailkonto** (wie es sendet) und einen **Absender** (was die Empfängerinnen und Empfänger sehen). Beides stellen **nur Administratorinnen und Administratoren** ein, auf einer Seite: *Administration → E-Mail-Versand*. Schon bei der Installation richten Sie den Versand ein ([Schritt 6](web-hosting.md#6-den-e-mail-versand-einrichten)); dieselben Angaben ändern Sie hier später.
 
 ## Wann nehme ich welchen Versandweg?
 
@@ -52,6 +52,8 @@ Andere Mailserver nehmen Mails nur von Servern an, denen sie vertrauen. Darum pr
 | [DMARC](#dmarc) | Was tun Empfänger mit gefälschten Mails? | empfohlen |
 
 ### Schritt für Schritt
+
+So geht es in der Verwaltung; bei der Installation (Schritt 6) sind es dieselben Prüfungen, und am Ende steht statt der Testmail ein Code.
 
 1. Öffnen Sie *Administration → E-Mail-Versand*, und tragen Sie den *Absendernamen* und die *Absenderadresse* ein.
 2. Wählen Sie bei *Versand über* **Direkt an den Mailserver der Empfänger**. Kasmin prüft sofort; das dauert ein paar Sekunden. Es geht dabei keine Mail hinaus.

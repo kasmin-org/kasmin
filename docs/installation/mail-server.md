@@ -2,7 +2,7 @@
 
 ## What is it for?
 
-Kasmin sends login links, invoices and reminders by mail. For that it needs a **mail account** (how it sends) and a **sender** (what the recipients see). **Only administrators** set both, on one page: *Administration → E-mail sending*. During the installation you already enter a mail server ([step 5](web-hosting.md#5-enter-the-mail-server)); you change the same data here later.
+Kasmin sends login links, invoices and reminders by mail. For that it needs a **mail account** (how it sends) and a **sender** (what the recipients see). **Only administrators** set both, on one page: *Administration → E-mail sending*. You set up sending already during the installation ([step 6](web-hosting.md#6-set-up-sending-e-mails)); you change the same data here later.
 
 ## When do I take which way of sending?
 
@@ -52,6 +52,8 @@ Other mail servers accept mails only from servers they trust. So Kasmin checks s
 | [DMARC](#dmarc) | What do recipients do with forged mails? | recommended |
 
 ### Step by step
+
+This is how it works in the administration; during the installation (step 6) the checks are the same, and at the end there is a code instead of the test mail.
 
 1. Open *Administration → E-mail sending* and enter the *Sender name* and the *Sender address*.
 2. Choose **Directly to the mail servers of the recipients** under *Send through*. Kasmin checks at once; this takes a few seconds. No mail goes out.

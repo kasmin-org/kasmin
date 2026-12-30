@@ -41,7 +41,7 @@ Die Passwörter bleiben in Dateien (**Docker-Secrets**). Sie stehen nicht in `co
 | `KASMIN_MAIL_USERNAME` | Benutzername des Postfachs | `office@example.org` |
 | `KASMIN_MAIL_FROM_ADDRESS` | Absender jeder Mail | `office@example.org` |
 
-Die Mailwerte brauchen Sie nur, damit der erste Anmeldelink ankommt. Später ändern Administratorinnen und Administratoren das Mailkonto in Kasmin ([E-Mail-Versand](mail-server.md)). Mit `KASMIN_MAIL_ENCRYPTION` wählen Sie `ssl` (Port 465) oder `tls` (STARTTLS, Port 587).
+Die Mailwerte füllen die Installation aus, und ohne sie kommt kein Anmeldelink an. Später ändern Administratorinnen und Administratoren das Mailkonto in Kasmin ([E-Mail-Versand](mail-server.md)). Mit `KASMIN_MAIL_ENCRYPTION` wählen Sie `ssl` (Port 465) oder `tls` (STARTTLS, Port 587).
 
 ### 3. Starten
 
@@ -55,10 +55,10 @@ Der erste Start dauert ein bis zwei Minuten. Das Protokoll endet mit einer Zeile
 ### 4. Im Browser installieren
 
 1. Öffnen Sie die Adresse **mit dem Token** aus dem Protokoll.
-2. Die Seite *Kasmin installieren* fragt wie beim Webspace nach Organisation, Mailserver, der ersten Person mit Administrationsrechten und den Inhalten ([die Schritte 4 bis 7](web-hosting.md#4-die-organisation-eintragen)). Die Felder sind schon mit Ihren Werten gefüllt.
+2. Die Seite *Kasmin installieren* fragt wie beim Webspace nach der Organisation, der ersten Person mit Administrationsrechten, dem E-Mail-Versand und den Inhalten ([die Schritte 4 bis 7](web-hosting.md#4-die-organisation-eintragen)). Die Felder sind schon mit Ihren Werten gefüllt. Beim E-Mail-Versand fehlt nur noch der Code: Klicken Sie **Code senden**, und tragen Sie die sechs Ziffern aus der Mail ein.
 3. Kreuzen Sie den Haftungsausschluss an und klicken Sie **Installieren**.
 
-Ohne Browser installiert sich der Container selbst, wenn Sie `KASMIN_ORGANISATION` und `KASMIN_ADMIN_EMAIL` setzen (dazu `KASMIN_ADMIN_FIRST_NAME`, `KASMIN_ADMIN_LAST_NAME`, `KASMIN_LOCALE`, `KASMIN_TEMPLATE`, `KASMIN_ORGANISATION_COUNTRY`). Den Haftungsausschluss bestätigt dann später eine Person mit Administrationsrechten.
+Ohne Browser installiert sich der Container selbst, wenn Sie `KASMIN_ORGANISATION` und `KASMIN_ADMIN_EMAIL` setzen (dazu `KASMIN_ADMIN_FIRST_NAME`, `KASMIN_ADMIN_LAST_NAME`, `KASMIN_LOCALE`, `KASMIN_TEMPLATE`, `KASMIN_ORGANISATION_COUNTRY`). Den Haftungsausschluss und die Mailadresse bestätigt dann später eine Person mit Administrationsrechten.
 
 ### 5. Aktualisieren und Befehle ausführen
 

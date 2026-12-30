@@ -28,7 +28,7 @@ Kasmin is set up (`.env` and `storage/app/private/kasmin-configured.txt`), `setu
 
 - **4 Organisation:** name, country (the currency follows; preselected by the language of the page), [suggestions for postcode and
   town](../../people/people.md#postcode-and-town) (ticked, shown where Kasmin has the postcodes of the country), public address, language.
-- **5 [Mail server](#mail-server)**, **6** first name, last name and e-mail address of the first person with administrator rights.
+- **5** first name, last name and e-mail address of the first person with administrator rights, **6 [sending e-mails](#sending-e-mails)**.
 - **7** a [template](#templates) and the [accounting](#accounting) (preselected: *No, only invoices*), then *Install*.
 
 *Install* sets up the database in stages (*Setting up the database 4/9*, the content last, in one transaction), because web hosting and
@@ -63,19 +63,25 @@ it holds until the installation is finished.
 | ZIP by hand | `storage/app/private/install-token.txt` (created at the first call; read it via FTP) |
 | Docker | `docker logs kasmin` (`Not installed yet: open https://…/install?token=…`) or the variable `KASMIN_INSTALL_TOKEN` |
 
-## Mail server
+## Sending e-mails
 
-Step 5. The login link comes by mail, and on web hosting that needs the **outgoing mail server (SMTP)** of a mailbox. The step
-**checks it before anything is installed** and stores it as the mail account; afterwards only an administrator changes it, under
-*Administration → E-mail sending* ([Setting up e-mail sending](../mail-server.md)).
+Step 6. Without mails nobody can log in, so the step is **required**: the only way on is a code that Kasmin has sent in the chosen way to the
+address of step 5. It proves the sending and the address at once; there is no confirmation mail after the installation any more. The way is
+stored as the mail account; afterwards only an administrator changes it, under *Administration → E-mail sending*
+([Setting up e-mail sending](../mail-server.md)).
 
-- **Fields:** server (host name), encryption (*STARTTLS*, usually 587; *SSL/TLS*, usually 465; *none* only for a mail server of this
+- **Mail server:** server (host name), encryption (*STARTTLS*, usually 587; *SSL/TLS*, usually 465; *none* only for a mail server of this
   machine or the internal network, otherwise a warning), port, user name (empty without login), password (stored encrypted), sender.
   The certificate is always checked. Suggested are the mail server of the domain (MX; Microsoft 365 and Google become
   `smtp.office365.com` and `smtp.gmail.com`) and the name of this server (PTR).
-- **Check** connects, logs in and, with an address in *Send a test mail to*, sends a test mail, for at most 25 seconds. A failure says in one sentence what to do (Microsoft 365: *SMTP AUTH*, Google: app password); the server's answer is under *Technical details*.
-- *Continue without checking* asks once; *No mail server now* installs without – the first login link then goes nowhere.
-- A container pre-fills the fields from `KASMIN_MAIL_*` ([Docker](../docker.md)).
+- **Directly:** the [checks of direct delivery](../mail-server.md#sending-directly) come first. There is a code only once port 25 is open and SPF or DKIM is right.
+- **Send code** connects, logs in and sends, for at most 25 seconds. A failure says in one sentence what to do (Microsoft 365: *SMTP AUTH*,
+  Google: app password); the server's answer is under *Technical details*.
+- **The code** has six digits and is valid for 30 minutes, only for this address and exactly these data. After five wrong tries a new one is
+  needed. Only its hash is stored. At most 5 codes go to one address within 15 minutes and 20 an hour in all, whatever the browser.
+- **Going on later:** the session of the installer lasts a day, because a record in the DNS can take hours. The DKIM key is kept encrypted in
+  `storage/app/private/install-dkim.json` and stays the same in a new session too; the file is deleted after the installation.
+- A container pre-fills the fields from `KASMIN_MAIL_*` ([Docker](../docker.md)); then only the code is missing.
 
 **The login link does not arrive:** on a command line, `php artisan kasmin:login-link admin@example.org` prints it. Otherwise change in
 phpMyAdmin the table `mail_accounts` (with the prefix: `smtp_host`, `smtp_port`, `smtp_encryption` = `ssl` or `tls`, `smtp_username`,
@@ -99,8 +105,8 @@ The target folder must be empty or missing; point the domain at it (with nginx a
   [token](#the-one-time-token-of-install).
 - **`kasmin:install`:** `--organisation`, `--locale`, `--country`, `--currency`, `--place-directory=yes|no`, `--admin-first-name`, `--admin-last-name`, `--admin-email`,
   `--template=club|children|camp|none`, `--accounting=yes|no`, `--accept-disclaimer` and the mail server (`--smtp-host`, `--smtp-port`,
-  `--smtp-encryption=ssl|tls|none`, `--smtp-username`, `--smtp-password`, `--mail-from`, `--mail-from-name`; checked as in `/install`,
-  `--skip-mail-test` stores it unchecked, `--no-mail` installs without). Without a terminal `camp` and *yes* apply; without
+  `--smtp-encryption=ssl|tls|none`, `--smtp-username`, `--smtp-password`, `--mail-from`, `--mail-from-name`; checked with a test mail to the
+  administrator, `--skip-mail-test` stores it unchecked, `--no-mail` installs without). That does not confirm the address yet: Kasmin reminds of it after the login and sends a mail at a click. Without a terminal `camp` and *yes* apply; without
   `--accept-disclaimer` an administrator confirms later on the system status page.
 
 ## Templates

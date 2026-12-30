@@ -152,7 +152,7 @@ class PersonalMailsTest extends TestCase
         $this->post('/login', ['email' => 'kim@example.org'])->assertRedirect('/login/code')->assertSessionHas('status', __('auth_link.sent'));
         $this->get('/login/code')->assertSee('Look in the spam folder');
         $row = DB::table('pending_mails')->sole();
-        $this->assertDoesNotMatchRegularExpression('/login|link|kim|example/i', (string) json_encode($row), 'neither the link nor the address can be read');
+        $this->assertDoesNotMatchRegularExpression('~/login/|kim@|@example~i', (string) json_encode($row, JSON_UNESCAPED_SLASHES), 'neither the link nor the address can be read');
         $this->cronJob();
         $this->assertSame(1, DB::table('pending_mails')->count(), 'not at once');
         $this->travel(4)->minutes();

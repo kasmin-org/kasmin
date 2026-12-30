@@ -9,6 +9,7 @@ use Filament\Resources\Pages\CreateRecord;
 
 class CreateMailAccount extends CreateRecord
 {
+    use ChecksDirectDelivery;
     use NamedCreateButton;
     use SavesSender;
 
@@ -33,7 +34,9 @@ class CreateMailAccount extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        return $this->takeSender($data);
+        $this->mustDeliver($data);
+
+        return $this->takeDkim($this->takeSender($data));
     }
 
     protected function afterCreate(): void
@@ -41,6 +44,12 @@ class CreateMailAccount extends CreateRecord
         /** @var MailAccount $account */
         $account = $this->getRecord();
         $this->storeSender($account);
+        $this->keepReport($account, null);
+    }
+
+    protected function storedAccount(): ?MailAccount
+    {
+        return null;
     }
 
     protected function getRedirectUrl(): string

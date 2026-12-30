@@ -23,6 +23,7 @@ final class CronTasks
             new CronTask('kasmin-auto-update', fn () => app(AutoUpdate::class)->tick(), lockMinutes: 60, first: true),
             new CronTask('kasmin:mail:send', lockMinutes: 10),
             new CronTask('kasmin:mail:fetch', due: fn () => DueOnce::minutes('kasmin:mail:fetch', 5), lockMinutes: 60),
+            new CronTask('kasmin:mail:check', due: fn () => DueOnce::hour('kasmin:mail:check'), lockMinutes: 60),
             new CronTask('kasmin:notifications:digest', due: fn () => DueOnce::day('kasmin:notifications:digest', (string) config('kasmin.digest_time', '07:00'))),
             new CronTask('kasmin:system:check', due: fn () => DueOnce::hour('kasmin:system:check')),
             new CronTask('kasmin:backup', due: fn () => DueOnce::day('kasmin:backup', '02:30'), lockMinutes: 1440),

@@ -620,7 +620,8 @@ class ApiParityTest extends TestCase
             'from_name' => 'Example Camp', 'from_address' => 'office@example.org', 'reply_to' => 'team@example.org']);
         $this->withToken($this->token(['settings:write']))->getJson('/api/v1/mail-sender')->assertForbidden();
         $sender = $this->withToken($token)->getJson('/api/v1/mail-sender')->assertOk()
-            ->assertExactJson(['data' => ['from_name' => 'Example Camp', 'from_address' => 'office@example.org', 'reply_to' => 'team@example.org', 'mail_account_name' => 'Office']]);
+            ->assertExactJson(['data' => ['from_name' => 'Example Camp', 'from_address' => 'office@example.org', 'reply_to' => 'team@example.org', 'mail_account_name' => 'Office',
+                'delivery' => 'smtp', 'signs_with_dkim' => false, 'direct_delivery' => null]]);
         $this->assertStringNotContainsString('secret', (string) $sender->getContent());
         $admin = $this->token(['mail:read', 'mail:write', 'settings:read', 'settings:write']);
         foreach ([['get', '/sender-profiles', 404], ['post', '/sender-profiles', 404], ['patch', '/sender-profiles/1', 404], ['post', '/mail-sender', 405], ['patch', '/mail-sender', 405], ['put', '/mail-sender', 405]] as [$method, $path, $status]) {

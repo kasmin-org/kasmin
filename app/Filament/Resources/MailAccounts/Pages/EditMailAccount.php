@@ -8,6 +8,9 @@ use App\Filament\Support\Switches\HasInstantSwitches;
 use App\Filament\Support\Switches\InstantSwitch;
 use App\Models\MailAccount;
 use App\Support\Auth\Permissions;
+use App\Support\Mail\Direct\DirectDeliveryFailed;
+use App\Support\Mail\Direct\DirectMonitor;
+use App\Support\Mail\Direct\DkimKey;
 use App\Support\Mail\Sender;
 use App\Support\Mail\SmtpCheckFailed;
 use App\Support\Settings;
@@ -21,15 +24,20 @@ use RuntimeException;
 use Throwable;
 
 /**
- * The mail page (account and sender): the mail test mode is a switch that takes effect at once.
+ * The mail page (account and sender): the mail test mode is a switch that takes effect at once. Direct delivery is checked while it is set up
+ * (ChecksDirectDelivery).
  */
 class EditMailAccount extends EditRecord
 {
+    use ChecksDirectDelivery;
     use HasInstantSwitches;
     use ReturnsToView;
     use SavesSender;
 
     protected static string $resource = MailAccountResource::class;
+
+    /** The DKIM record the mails were signed with before the form was saved. */
+    private ?string $signedAs = null;
 
     public function getTitle(): string
     {
@@ -90,12 +98,22 @@ class EditMailAccount extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        return $this->takeSender($data);
+        $this->mustDeliver($data);
+        $account = $this->account();
+        $this->signedAs = $account->signs() ? $account->dkimKey()?->recordName() : null;
+
+        return $this->takeDkim($this->takeSender($data));
     }
 
     protected function afterSave(): void
     {
         $this->storeSender($this->account());
+        $this->keepReport($this->account(), $this->signedAs);
+    }
+
+    protected function storedAccount(): ?MailAccount
+    {
+        return $this->account();
     }
 
     protected function getHeaderActions(): array
@@ -110,19 +128,23 @@ class EditMailAccount extends EditRecord
                         $sentTo = app(Sender::class)->test($this->account(), (string) $data['to']);
                         $redirected = Sender::testAddress() !== null;
                         Notification::make()->title(__($redirected ? 'admin.mail.test_ok_redirected' : 'admin.mail.test_ok', ['address' => e($sentTo)]))->success()->send();
-                    } catch (SmtpCheckFailed $e) {
+                    } catch (SmtpCheckFailed|DirectDeliveryFailed $e) {
                         Notification::make()->title(__('admin.mail.test_failed'))->body(e($e->sentence()).'<br><br>'.e(__('mail.technical_details').': '.$e->getMessage()))->danger()->send();
                     } catch (Throwable $e) {
                         Notification::make()->title(__('admin.mail.test_failed'))->body(e($e->getMessage()))->danger()->send();
                     }
                 }),
-            // Only in direct delivery, where Kasmin signs (as saved: after choosing another way of sending, save first).
-            Action::make('dkim')->label(__('admin.mail.dkim_generate'))->icon('heroicon-o-key')->color('gray')->requiresConfirmation()
-                ->visible(fn () => $this->account()->isDirect())
-                ->modalDescription(__('admin.mail.dkim_generate_hint'))
-                ->action(function () {
-                    $value = $this->account()->generateDkimKey();
-                    Notification::make()->title(__('admin.mail.dkim_generated'))->body($this->account()->dkim_selector.'._domainkey TXT "'.$value.'"')->persistent()->success()->send();
+            // Rarely needed: a key others may have seen. The new one has a name of its own, so the mails signed before stay valid.
+            Action::make('dkim')->label(__('admin.mail.dkim_renew'))->icon('heroicon-o-key')->color('gray')->requiresConfirmation()
+                ->visible(fn () => $this->account()->isDirect() && $this->account()->dkim_state !== 'off')
+                ->modalDescription(__('admin.mail.dkim_renew_hint'))
+                ->action(function (): void {
+                    $this->account()->generateDkimKey(DkimKey::proposedSelector($this->account()->dkim_selector));
+                    app(DirectMonitor::class)->refresh($this->account(), ['dkim']);
+                    session()->forget(self::REPORT);
+                    $this->data = ['dkim_selector' => $this->account()->dkim_selector] + ($this->data ?? []);
+                    $this->markSaved(['dkim_selector']);
+                    Notification::make()->title(__('admin.mail.dkim_renewed'))->success()->send();
                 }),
         ];
     }

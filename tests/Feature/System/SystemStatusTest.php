@@ -3,7 +3,6 @@
 namespace Tests\Feature\System;
 
 use App\Filament\Pages\SystemStatusPage;
-use App\Models\MailAccount;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
@@ -11,7 +10,6 @@ use App\Models\SystemNotification;
 use App\Support\Backup\DatabaseRestore;
 use App\Support\Install\Defaults;
 use App\Support\Install\Requirements;
-use App\Support\Mail\MailDns;
 use App\Support\Mail\Sender;
 use App\Support\System\DatabaseServer;
 use App\Support\System\Docs;
@@ -235,29 +233,6 @@ class SystemStatusTest extends TestCase
         }
         $this->actingAs($this->user('board', 'board@example.org'));
         Livewire::test(SystemStatusPage::class)->assertForbidden();
-    }
-
-    public function test_dns_check_suggests_records_and_warns_about_weak_dmarc(): void
-    {
-        $records = [
-            'example.org' => [['txt' => 'v=spf1 mx -all']],
-            '_dmarc.example.org' => [['txt' => 'v=DMARC1; p=none']],
-        ];
-        $dns = new MailDns(fn (string $name) => $records[$name] ?? []);
-        $account = MailAccount::query()->create(['name' => 'Direct', 'delivery' => 'direct', 'smtp_host' => '', 'dkim_selector' => 'kasmin1', 'dkim_domain' => 'example.org']);
-        $record = $account->generateDkimKey();
-
-        $report = $dns->check('example.org', $account);
-        $checks = [];
-        foreach ($report['checks'] as $c) {
-            $checks[$c['record']] = $c;
-        }
-        $this->assertSame('ok', $checks['SPF']['status']);
-        $this->assertSame('error', $checks['DKIM']['status']);
-        $this->assertStringContainsString($record, (string) $checks['DKIM']['suggestion']);
-        $this->assertSame('warning', $checks['DMARC']['status']);
-        $this->assertStringContainsString('p=reject', (string) $checks['DMARC']['suggestion']);
-        $this->assertTrue(MailDns::canSignDkim());
     }
 
     public function test_updater_is_disabled_in_docker_and_checks_requirements(): void

@@ -3,9 +3,12 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
+use App\Models\MailAccount;
 use App\Models\Person;
 use App\Models\SystemNotification;
-use App\Support\Mail\MailDns;
+use App\Support\Dns\DnsName;
+use App\Support\Mail\Direct\DirectChecks;
+use App\Support\Mail\Direct\DirectMonitor;
 use App\Support\RequestMemo;
 use App\Support\System\CronBudget;
 use App\Support\System\CronCommands;
@@ -78,7 +81,7 @@ class SystemStatusPage extends Page
 
         return [
             'checks' => $status->checks(),
-            'dns' => app(MailDns::class)->report(),
+            'mail' => $this->mail(),
             'notifications' => SystemNotification::query()->whereNull('resolved_at')->orderByDesc('id')->get(),
             'dismissed' => $this->dismissedIds(),
             'cronDocs' => SystemStatus::docsUrl('installation/cron'),
@@ -86,6 +89,39 @@ class SystemStatusPage extends Page
             'disclaimer' => app(Disclaimer::class)->accepted(),
             'cronBudget' => CronBudget::report(),
         ];
+    }
+
+    /**
+     * How mails leave Kasmin and what the DNS says about the sender. Direct delivery shows its last checks (they can take a while; the page starts
+     * new ones after it was opened), a mail server is looked up at once.
+     *
+     * @return array<string, mixed>|null null: no sender yet
+     */
+    private function mail(): ?array
+    {
+        $account = MailAccount::main();
+        $sender = filled($account?->from_address) ? $account->from_address : config()->string('mail.from.address', '');
+        $domain = DnsName::ofAddress($sender);
+        if ($domain === null) {
+            return null;
+        }
+        $direct = $account?->isDirect() === true;
+        $report = $direct ? $account->directReport() : null;
+
+        return ['domain' => $domain, 'account' => $account->name ?? __('system.dns.server_settings'), 'direct' => $direct, 'report' => $report,
+            'old' => $direct && ($report === null || $account->dkim_state === 'waiting' || $report->at < time() - 600),
+            'results' => $direct ? [] : app(DirectChecks::class)->throughMailServer($domain, (string) $account?->smtp_host)];
+    }
+
+    /** Checks direct delivery anew: once after the page was opened, and with the buttons. */
+    public function checkMail(string $check = 'all'): void
+    {
+        abort_unless(self::canAccess(), 403);
+        $account = MailAccount::main();
+        if ($account?->isDirect() === true) {
+            $person = auth()->user();
+            app(DirectMonitor::class)->refresh($account, in_array($check, DirectChecks::ALL, true) ? [$check] : null, $person instanceof Person ? $person->loginEmail() : null);
+        }
     }
 
     /** "Dismiss" on this page – hides the card for the person itself; the notification stays open. */

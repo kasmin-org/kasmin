@@ -13,6 +13,18 @@ use Tests\Support\DnsPackets;
 /** The DNS client: asks the name servers of the zone themselves, and trusts no answer blindly. */
 class DnsClientTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Ip::$examples = true;
+    }
+
+    protected function tearDown(): void
+    {
+        Ip::$examples = false;
+        parent::tearDown();
+    }
+
     private const string RESOLVER = '127.0.0.53';
 
     /**
@@ -142,6 +154,10 @@ class DnsClientTest extends TestCase
         foreach (['127.0.0.1', '10.1.2.3', '192.168.1.1', '172.20.0.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '::1', 'fe80::1', 'fd00::1', '::ffff:127.0.0.1', 'x'] as $address) {
             $this->assertFalse(Ip::isPublic($address), $address);
         }
-        $this->assertTrue(Ip::isPublic('203.0.113.25') && Ip::isPublic('2001:db8::25'));
+        $this->assertTrue(Ip::isPublic('8.8.8.8') && Ip::isPublic('2a00:1450:4001:80b::200e'));
+        Ip::$examples = false;
+        foreach (['203.0.113.25', '198.51.100.1', '192.0.2.1', '2001:db8::25', '3fff::1', '2002:7f00:1::1', '2002:a00:5::1', '2001:0:4136:e378:8000:63bf:3fff:fdd2', '64:ff9b::7f00:1', '2a00:1:2:3:0:5efe:a00:5', '::7f00:1'] as $address) {
+            $this->assertFalse(Ip::isPublic($address), $address);
+        }
     }
 }

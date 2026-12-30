@@ -112,7 +112,7 @@ class DirectTransport extends AbstractTransport
 
                     return;
                 } catch (Throwable $e) {
-                    $failed = DirectDeliveryFailed::from($e, $to, $host, true);
+                    $failed = DirectDeliveryFailed::from($e, $to, $host, true, $connection->handedOver);
                     if ($failed->getCode() < 400 || $failed->getCode() >= 500) {
                         throw $failed; // refused for good; or it is not known whether the server has the mail: another one would send it twice
                     }

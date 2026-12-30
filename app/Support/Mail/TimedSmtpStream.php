@@ -23,10 +23,12 @@ final class TimedSmtpStream extends AbstractStream
     /** What the server has sent of its next lines. */
     private string $received = '';
 
-    /** No answer of a mail server is longer than this. */
-    private const int LONGEST = 65536;
+    /** All answers of a mail server together are never longer than this: Symfony keeps them in memory. */
+    private const int LONGEST = 262144;
 
-    private readonly float $until;
+    private int $bytes = 0;
+
+    private float $until;
 
     /** @param  array<string, mixed>  $tlsOptions  options of PHP for the encryption, e.g. the name the certificate must have (peer_name) */
     public function __construct(private readonly float $connect, private float $line, float $total, private readonly array $tlsOptions = [])
@@ -88,6 +90,13 @@ final class TimedSmtpStream extends AbstractStream
         $this->line = min($this->line, $seconds);
     }
 
+    /** From now on an answer may take all the time that is left, and at least this long. */
+    public function patient(float $atLeast): void
+    {
+        $this->until = max($this->until, microtime(true) + $atLeast);
+        $this->line = $this->until - microtime(true);
+    }
+
     /** The address of this computer the connection goes out from. */
     public function ownAddress(): ?string
     {
@@ -106,7 +115,8 @@ final class TimedSmtpStream extends AbstractStream
             if ($part === '' && stream_get_meta_data($this->open())['timed_out']) {
                 throw new TransportException('Connection to "'.$this->getReadConnectionDescription().'" timed out.');
             }
-            if ($part === '' || strlen($this->received) > self::LONGEST) {
+            $this->bytes += strlen($part);
+            if ($part === '' || $this->bytes > self::LONGEST) {
                 throw new TransportException('Connection to "'.$this->getReadConnectionDescription().'" has been closed unexpectedly.');
             }
             $this->received .= $part;

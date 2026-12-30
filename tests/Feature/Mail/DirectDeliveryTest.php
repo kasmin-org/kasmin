@@ -148,6 +148,13 @@ class DirectDeliveryTest extends TestCase
         return (new Email)->from('office@verein.example')->to($to)->subject('Hello')->text('Text');
     }
 
+    private static function error(OutgoingMail $mail): string
+    {
+        $error = $mail->getAttribute('last_error');
+
+        return is_string($error) ? $error : '';
+    }
+
     private function failure(string $to, float $seconds = 10): DirectDeliveryFailed
     {
         try {
@@ -390,9 +397,9 @@ class DirectDeliveryTest extends TestCase
         $console = new \ReflectionProperty($this->app, 'isRunningInConsole');
         $console->setValue($this->app, false);
         request()->server->set('REQUEST_TIME_FLOAT', microtime(true));
-        $this->assertEqualsWithDelta(20.0, DirectDelivery::seconds(), 0.5);
+        $this->assertEqualsWithDelta(18.0, DirectDelivery::seconds(), 0.5);
         request()->server->set('REQUEST_TIME_FLOAT', microtime(true) - 15);
-        $this->assertEqualsWithDelta(10.0, DirectDelivery::seconds(), 0.5, 'a second mail of the same request gets the rest');
+        $this->assertEqualsWithDelta(7.0, DirectDelivery::seconds(), 0.5, 'a second mail of the same request gets the rest');
         $console->setValue($this->app, true);
     }
 
@@ -404,6 +411,76 @@ class DirectDeliveryTest extends TestCase
         $this->assertSame(DkimKey::proposedSelector().'b', DkimKey::proposedSelector(DkimKey::proposedSelector()));
     }
 
+    // --- After the mail itself ---
+
+    /** Many servers look through a mail before they answer: the mail is there, and sending it again gives it twice. */
+    public function test_after_the_mail_itself_the_server_gets_all_the_time_that_is_left(): void
+    {
+        $this->dns->set('example.org', 'MX', ['10 mx1.example.org']);
+        $this->server('mx1.example.org', ['late' => 17]);
+        (new DirectTransport(new DirectSettings, seconds: 25))->send($this->mail('kim@example.org'));
+        $this->assertStringContainsString("\r\n.\r\n", $this->heard('mx1.example.org'));
+    }
+
+    public function test_a_mail_without_an_answer_at_its_end_is_sent_once_more_at_most_and_late(): void
+    {
+        $account = $this->account();
+        $this->dns->set('example.org', 'MX', ['10 mx1.example.org']);
+        $mail = OutgoingMail::query()->create(['to_address' => 'kim@example.org', 'subject' => 'S', 'html' => '<p>x</p>', 'text' => 'x']);
+        $try = function () use ($account, $mail): void {
+            $this->server('mx1.example.org', ['late' => 12]);
+            TimeBudget::until(microtime(true) + 1, fn (): bool => (new Sender)->send($mail->refresh(), $account));
+        };
+        $try();
+        $this->assertSame('queued', $mail->refresh()->status);
+        $this->assertGreaterThan(now()->addMinutes(45), $mail->send_after);
+        $this->assertStringContainsString('It has probably arrived', self::error($mail));
+        $try();
+        $this->assertSame('failed', $mail->refresh()->status, 'the second try is the last one');
+        $this->assertStringContainsString('It has probably arrived', self::error($mail));
+    }
+
+    public function test_a_server_that_never_stops_talking_does_not_fill_the_memory(): void
+    {
+        $this->dns->set('example.org', 'MX', ['10 mx1.example.org']);
+        $this->server('mx1.example.org', ['flood' => 'greeting']);
+        $before = memory_get_peak_usage();
+        $started = microtime(true);
+        $this->assertSame('no_answer', $this->failure('kim@example.org', 6)->kind);
+        $this->assertLessThan(3, microtime(true) - $started);
+        $this->assertLessThan(8 * 1048576, memory_get_peak_usage() - $before);
+    }
+
+    /** What a server says goes into the log: it must not be able to write lines of its own there. */
+    public function test_the_text_of_the_server_cannot_forge_lines_of_the_log(): void
+    {
+        $this->dns->set('example.org', 'MX', ['10 mx1.example.org']);
+        $this->server('mx1.example.org', ['rcpt' => ["554-no\r[2026-12-30 00:00:00] production.INFO: forged", "554 \x1b[31mred"]]);
+        $failure = $this->failure('kim@example.org');
+        for ($e = $failure; $e !== null; $e = $e->getPrevious()) {
+            $this->assertDoesNotMatchRegularExpression('/[\x00-\x1f\x7f]/', $e->getMessage());
+        }
+    }
+
+    public function test_the_cron_job_over_the_web_has_its_own_time_limit(): void
+    {
+        $console = new \ReflectionProperty($this->app, 'isRunningInConsole');
+        $console->setValue($this->app, false);
+        request()->server->set('REQUEST_TIME_FLOAT', microtime(true) - 60);
+        $this->assertEqualsWithDelta(50.0, TimeBudget::until(microtime(true) + 50, DirectDelivery::seconds(...)), 0.5);
+        $console->setValue($this->app, true);
+    }
+
+    public function test_a_mail_of_a_run_that_was_killed_is_shown_as_failed(): void
+    {
+        $make = fn (int $minutes): OutgoingMail => tap(OutgoingMail::query()->create(['to_address' => 'kim@nowhere.example', 'subject' => 'S', 'html' => '<p>x</p>', 'text' => 'x', 'status' => 'sending', 'attempts' => 1]),
+            fn (OutgoingMail $mail) => OutgoingMail::query()->whereKey($mail->id)->toBase()->update(['updated_at' => now()->subMinutes($minutes)]));
+        [$old, $new] = [$make(90), $make(5)];
+        (new Sender)->process();
+        $this->assertSame(['failed', 'sending'], [$old->refresh()->status, $new->refresh()->status]);
+        $this->assertStringContainsString('stopped while it was being sent', self::error($old));
+    }
+
     // --- On the pages ---
 
     public function test_a_visitor_reads_at_the_field_what_is_wrong_with_the_address(): void
@@ -413,9 +490,10 @@ class DirectDeliveryTest extends TestCase
         $url = '/f/'.$this->openSignUp()->slug;
         $this->from($url)->post($url, ['first_name' => 'Kim', 'last_name' => 'Example', 'email' => 'kim@nowhere.example', 'privacy' => '1', 'age_confirmed' => '1'])
             ->assertRedirect($url)->assertSessionHasErrors(['email' => 'The address “kim@nowhere.example” does not exist: nobody has the domain “nowhere.example”. Please check the spelling.']);
+        // Everything else is not said here: the page has answered before, for known and unknown addresses alike.
         $this->server('mx1.example.org', ['rcpt' => '554 5.7.1 blocked using a list']);
         $this->from($url)->post($url, ['first_name' => 'Kim', 'last_name' => 'Example', 'email' => 'kim@example.org', 'privacy' => '1', 'age_confirmed' => '1'])
-            ->assertSessionHasErrors(['email' => 'The mail to kim@example.org could not be sent.']); // nothing the visitor could do
+            ->assertRedirect('/login/code')->assertSessionHasNoErrors();
     }
 
     /** The login page answers the same for every address, also when the mail server of a known one is down. */

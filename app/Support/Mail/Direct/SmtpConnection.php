@@ -9,8 +9,14 @@ use Throwable;
 /** A connection to the mail server of a recipient: always encrypted (STARTTLS), and it remembers how the server answered the greeting. */
 class SmtpConnection extends EsmtpTransport
 {
+    /** Seconds a server gets at least for its answer to the mail itself, also when the time is up. */
+    public const float AFTER_THE_MAIL = 5.0;
+
     /** The answer to EHLO; many servers name the address they see the connection come from. */
     public string $greeting = '';
+
+    /** The whole mail went to the server: without its answer nobody knows whether it has taken it. */
+    public bool $handedOver = false;
 
     /** Whether the server offered or took the encryption. */
     public bool $encrypted = false;
@@ -26,6 +32,10 @@ class SmtpConnection extends EsmtpTransport
 
     public function executeCommand(string $command, array $codes): string
     {
+        if ($command === "\r\n.\r\n") {
+            $this->handedOver = true;
+            $this->connection->patient(self::AFTER_THE_MAIL); // many servers look through the mail before they answer
+        }
         $answer = parent::executeCommand($command, $codes);
         if (str_starts_with($command, 'EHLO ')) {
             $this->greeting = $this->greeting !== '' ? $this->greeting : $answer;

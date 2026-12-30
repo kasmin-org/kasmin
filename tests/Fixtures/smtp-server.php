@@ -5,6 +5,7 @@ declare(strict_types=1);
 // A mail server for SmtpCheckTest: php smtp-server.php '<json>'. Prints its port, then talks to one client:
 // {"greeting": ["220 hi"], "ehlo": ["250-x", "250 AUTH LOGIN PLAIN"], "auth": "235 ok", "mail": "250 ok", "rcpt": "250 ok", "data": "250 ok",
 //  "cert": a file with certificate and key: offers STARTTLS, "record": a file for what the client says,
+//  "late": seconds before the answer to the mail itself, "flood": what: after this answer lines without an end,
 //  "wait": milliseconds before every line, "byte": milliseconds before every byte, "silent": seconds to say nothing after taking the connection}
 
 /** @var list<string> $argv */
@@ -25,6 +26,10 @@ $client = stream_socket_accept($server, 10);
 if ($client !== false) {
     sleep((int) $says['silent']);
     $say = function (string $what) use ($client, $says): void {
+        sleep($what === 'data' ? (int) ($says['late'] ?? 0) : 0);
+        do {
+            $more = ($says['flood'] ?? '') === $what && @fwrite($client, '250-'.str_repeat('x', 4000)."\r\n") !== false;
+        } while ($more);
         foreach ((array) $says[$what] as $line) {
             usleep((int) $says['wait'] * 1000);
             foreach ($says['byte'] > 0 ? str_split($line."\r\n") : [$line."\r\n"] as $part) {

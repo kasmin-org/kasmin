@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.66.2] - 2026-12-30
+
 ### Fixed
 
 - **Saving the key of the installation:** the mail with the code could not be written, and the page showed an error.
@@ -4268,7 +4270,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.2...develop
+[0.66.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.2
 [0.66.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.1
 [0.66.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.0
 [0.65.7]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.7

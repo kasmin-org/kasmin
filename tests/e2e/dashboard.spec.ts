@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 // The dashboard is arranged with the mouse, the keyboard and – on a phone – with the menu of each block; every change is stored at once and can be
 // taken back. The CI instance is English. Needs one login link of an administrator per project: KASMIN_DASHBOARD_DESKTOP and
@@ -46,11 +46,21 @@ async function start(page: Page, project: string) {
 /** "Undo" of the message about a move, not of the one before it (a block was added), which is just closing. */
 const undoMove = (page: Page) => page.locator('.fi-no-notification').filter({ has: page.getByText('Saved', { exact: true }) }).getByRole('button', { name: 'Undo' });
 
+/**
+ * Types a note and waits until the block itself says that it is saved: just after the page was opened other blocks still load, so an answer of the
+ * server alone may be theirs. Alpine removes x-cloak when it is ready; what was typed before would not be saved.
+ */
+async function write(notes: Locator, text: string) {
+    await expect(notes.locator('[x-cloak]')).toHaveCount(0);
+    await notes.locator('textarea').fill(text);
+    await notes.locator('textarea').blur();
+    await expect(notes.getByText('Saved', { exact: true })).toBeVisible();
+}
+
 /** Writes a note, opens the page again and looks: it is there, nothing overlaps and nothing scrolls sideways. */
-async function note(page: Page, { area, block, saved }: Awaited<ReturnType<typeof start>>) {
+async function note(page: Page, { area, block }: Awaited<ReturnType<typeof start>>) {
     const field = block('notes').locator('textarea');
-    await field.fill('Key at the caretaker');
-    await saved(() => field.blur());
+    await write(block('notes'), 'Key at the caretaker');
     await page.reload();
     await expect(field).toHaveValue('Key at the caretaker');
     await expect(page.locator('.kasmin-block-loading')).toHaveCount(0);
@@ -103,8 +113,8 @@ test('blocks are moved and resized with the keyboard and the mouse', async ({ pa
     await other.goto('/admin');
     const second = other.locator('[data-dashboard-area="personal"] [data-type="notes"]');
     await expect(second.locator('textarea')).toHaveValue('');
-    await block('notes').locator('textarea').fill('First window');
-    await saved(() => block('notes').locator('textarea').blur());
+    await write(block('notes'), 'First window');
+    await expect(second.locator('[x-cloak]')).toHaveCount(0);
     await second.locator('textarea').fill('Second window');
     await second.locator('textarea').blur();
     await expect(second.locator('blockquote')).toHaveText('First window');

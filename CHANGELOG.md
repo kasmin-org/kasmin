@@ -35,6 +35,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - Sending directly: when the first mail server of a domain does not answer or has no time, the next one gets the mail. Errors are said in plain
   words, and an address whose domain does not exist is marked as undeliverable.
 - *E-mail sending*: a new mail account that sends directly could not be saved.
+- A new installation no longer says at once, and by mail, that the cron job has been missing for 15 minutes.
 
 ### For developers
 

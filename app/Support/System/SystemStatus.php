@@ -61,6 +61,14 @@ class SystemStatus
         return $last === null || $last->lt(now()->subMinutes(self::CRON_STALE_MINUTES));
     }
 
+    /** Whoever has just installed Kasmin is still setting up the cron job: no notice, and no mail about it, before it could have run. */
+    private static function justInstalled(): bool
+    {
+        $installed = Settings::get('installed_at');
+
+        return is_string($installed) && rescue(fn () => Carbon::parse($installed)->gt(now()->subMinutes(self::CRON_STALE_MINUTES)), false, report: false);
+    }
+
     public static function runsInDocker(): bool
     {
         return config('kasmin.runtime') === 'docker' || is_file('/.dockerenv');
@@ -244,7 +252,7 @@ class SystemStatus
      */
     public function notify(SystemNotifications $notifications): void
     {
-        if ($this->cronMissing()) {
+        if ($this->cronMissing() && ! self::justInstalled()) {
             $notifications->raise('cron_missing', 'danger',
                 ['de' => 'Cronjob nicht eingerichtet', 'en' => 'Cron job not configured'],
                 // With the ready command and the address of this installation.

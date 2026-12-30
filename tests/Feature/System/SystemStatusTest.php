@@ -11,6 +11,7 @@ use App\Support\Backup\DatabaseRestore;
 use App\Support\Install\Defaults;
 use App\Support\Install\Requirements;
 use App\Support\Mail\Sender;
+use App\Support\Settings;
 use App\Support\System\DatabaseServer;
 use App\Support\System\Docs;
 use App\Support\System\PhpSupport;
@@ -167,6 +168,23 @@ class SystemStatusTest extends TestCase
     {
         $this->assertTrue(app(PhpSupport::class)->isLowestSupported());
         $this->assertTrue(app(Releases::class)->updateAvailable());
+    }
+
+    public function test_a_new_installation_gets_no_notice_about_a_missing_cron_job_before_it_could_have_run(): void
+    {
+        $this->user('administrator', 'admin@example.org');
+        Settings::set('installed_at', now()->toIso8601String());
+        $missing = function (): bool {
+            app(SystemStatus::class)->notify(app(SystemNotifications::class));
+
+            return SystemNotification::query()->where('key', 'cron_missing')->exists();
+        };
+        $this->assertTrue(app(SystemStatus::class)->cronMissing(), 'the system status says so at once');
+        $this->assertFalse($missing());
+        $this->travel(SystemStatus::CRON_STALE_MINUTES - 1)->minutes();
+        $this->assertFalse($missing());
+        $this->travel(2)->minutes();
+        $this->assertTrue($missing());
     }
 
     public function test_system_notifications_go_only_to_administrators_and_are_mailed_once(): void

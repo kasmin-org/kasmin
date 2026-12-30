@@ -57,11 +57,15 @@ Empfohlen, Kasmin läuft auch ohne:
 
 ## Hosting ohne Kommandozeile
 
-Viele Pakete haben kein SSH und führen Cronjobs nur als Webaufruf aus. Dafür gibt es HTTP-Hooks, abgeschaltet ohne `KASMIN_HOOK_TOKEN` in `.env` (mindestens 32 zufällige
-Zeichen). Senden Sie es als `Authorization: Bearer <Token>` (der Cron auch als `?token=<Token>`). Den Web-Cron öffnet auch `KASMIN_CRON_TOKEN` (vom Installer geschrieben,
-öffnet sonst nichts): Geben Sie einem Cron-Dienst dieses. Ein falsches Token ergibt „404 Not Found“. Nur HTTPS.
+Viele Pakete haben kein SSH und führen Cronjobs nur als Webaufruf aus. Dafür gibt es HTTP-Adressen. Nur HTTPS.
 
-- `GET` oder `POST /system/cron` führt den Zeitplan einmal aus ([Cronjob](../cron.md)).
+- `GET` oder `POST /system/cron` führt aus, was fällig ist ([Cronjob](../cron.md)). Die Adresse braucht kein Token. Über sie startet höchstens einmal in der Minute ein Durchgang (50 Sekunden von Start zu Start,
+  damit ein Cronjob jede Minute keinen Aufruf verliert) und keiner, solange einer noch arbeitet; jeder andere Aufruf endet sofort mit `{"ok":true}`. Mit `KASMIN_HOOK_TOKEN` nennt die Antwort auch die Aufgaben
+  und das Zeitbudget. Für die Kommandozeile gilt diese Grenze nicht.
+
+Die Hooks für Deployments sind ohne `KASMIN_HOOK_TOKEN` in `.env` abgeschaltet (mindestens 32 zufällige Zeichen); senden Sie es als `Authorization: Bearer <Token>` (oder `?token=<Token>`). Ein falsches Token ergibt
+„404 Not Found“.
+
 - `POST /system/hooks/upgrade` führt `kasmin:upgrade` mit Sicherung aus, nach dem Hochladen einer neuen Version.
 - `POST /system/hooks/update` lädt, prüft und installiert eine Version (`version=1.2.3`, sonst die neueste; nicht in Docker). Die JSON-Antwort enthält `finish`, die
   Adresse, die danach die Datenbank aktualisiert; `updated: false` heißt: nichts Neueres.

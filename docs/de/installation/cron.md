@@ -15,7 +15,7 @@ Kasmin zeigt Ihnen zwei fertige Befehle mit Kopier-Knopf. Nehmen Sie den, den Ih
 | **Web-Cron** (eine Adresse, die der Server alle 5 Minuten aufruft) | Webspace, die meisten Pakete. Oder ein kostenloser Dienst wie cron-job.org, wenn Ihr Paket keinen Cronjob hat. |
 | **Befehl** (eine Zeile für die Kommandozeile) | eigener Server oder Hoster mit Feld „Befehl“ |
 
-Alle 5 Minuten reichen. Jede Minute geht auch: Anmeldecodes kommen dann schneller an.
+Alle 5 Minuten reichen. Jede Minute geht auch: Anmeldecodes kommen dann schneller an. Öfter bringt nichts: Über die Webadresse läuft Kasmin höchstens einmal in der Minute.
 
 ## Beispiel
 
@@ -33,9 +33,11 @@ Die fertigen Befehle Ihrer Installation stehen auf der letzten Seite des Install
 2. Legen Sie einen neuen Cronjob an. Mit **Adresse (URL)**: Fügen Sie die Web-Cron-Adresse ein. Mit **Befehl**: Fügen Sie die kopierte Zeile ein. Gibt es nur ein Feld für den Befehl, lassen Sie `*/5 * * * *` weg und wählen Sie *alle 5 Minuten*.
 3. Speichern Sie. Nach 5 Minuten zeigt der Systemstatus *Cronjob: zuletzt vor …*.
 
-Die Web-Cron-Adresse sieht so aus: `https://kasmin.example.org/system/cron?token=…`. Das Token darin ist ein Passwort: Geben Sie die Adresse nur dem Cron-Dienst. Fehlt sie, klicken Sie unter *Administration → Systemstatus → Cronjob einrichten* auf **Adresse für den Web-Cron anlegen**. Kann Kasmin die Datei `.env` nicht schreiben, ergänzen Sie dort selbst die Zeile `KASMIN_CRON_TOKEN=` mit mindestens 32 zufälligen Zeichen.
+Die Web-Cron-Adresse sieht so aus: `https://kasmin.example.org/system/cron`. Sie braucht kein Passwort, wie `wp-cron.php` bei WordPress: Ein Aufruf startet nur, was fällig ist, höchstens einmal in der Minute, und die Antwort verrät nichts über Ihre Installation.
 
-Zum Testen öffnen Sie die Adresse einmal im Browser: Die Antwort muss ein kurzer Text mit `"ok":true` sein.
+Zum Testen öffnen Sie die Adresse einmal im Browser: Die Antwort ist ein kurzer Text mit `"ok":true`. Steht dort *Nothing to do now*, lief Kasmin gerade erst oder arbeitet noch – auch das ist in Ordnung.
+
+Ein Cronjob mit einer älteren Adresse (`…/system/cron?token=…`) läuft weiter: Der Zusatz wird nicht beachtet.
 
 ## Was der Cronjob tut
 
@@ -68,11 +70,12 @@ Eine tägliche oder stündliche Aufgabe läuft beim ersten Aufruf nach ihrer Uhr
 | Anzeichen | Ursache und Abhilfe |
 | --- | --- |
 | Benachrichtigung *Cronjob nicht eingerichtet* (nach 15 Minuten ohne Aufruf) | Der Cronjob fehlt oder ist pausiert. Manche Hoster pausieren ihn nach Fehlern oder einem Paketwechsel: Schalten Sie ihn wieder ein. |
-| Der Cron-Dienst meldet **404** | Das Token fehlt, ist falsch oder kürzer als 32 Zeichen. Nehmen Sie die Adresse genau aus Kasmin. |
+| Der Cron-Dienst meldet **404** | Die Adresse ist falsch. Sie lautet genau `https://<Domain>/system/cron`; übernehmen Sie sie aus Kasmin. |
 | **301/302**, und „ok“ erscheint nie | Die Adresse beginnt mit `http://`. Verwenden Sie `https://`. |
-| **200**, aber eine Webseite statt `"ok":true` | Die Adresse ist falsch. Sie lautet genau `https://<Domain>/system/cron?token=…`. |
+| **200**, aber eine Webseite statt `"ok":true` | Die Adresse ist falsch. Sie lautet genau `https://<Domain>/system/cron`. |
 | **Zeitüberschreitung** oder 500/504 | Der Hoster bricht lange Aufrufe ab. Kasmin misst das und arbeitet in kleineren Schritten ([unten](#wie-kasmin-das-budget-misst)). Dauert es bei Mails zu lang, wählen Sie jede Minute. |
 | *Not installed.* (503) | Die Adresse nennt eine andere Domain als die der Installation, z. B. die alte nach einem Umzug. |
+| `"ok":false` (503) | Kasmin erreicht seine Datenbank nicht. Bleibt es dabei, öffnen Sie Kasmin im Browser und fragen Sie Ihren Hoster. |
 
 ## Für Techniker:innen
 

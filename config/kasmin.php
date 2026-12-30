@@ -17,13 +17,6 @@ return [
     'hook_token' => env('KASMIN_HOOK_TOKEN'),
 
     /*
-     * Token of the web cron only: /system/cron?token=… – the address that is given to a cron service. It opens no
-     * other hook (update, upgrade), unlike KASMIN_HOOK_TOKEN, which the web cron accepts as well. Written by the installation on
-     * web hosting (App\Support\System\CronCommands).
-     */
-    'cron_token' => env('KASMIN_CRON_TOKEN'),
-
-    /*
      * One-time token of the web installer /install (0.46.2): written by the set-up script, or the variable of the
      * container. Empty: Kasmin creates one in storage/app/private/install-token.txt (App\Support\Install\InstallToken).
      */

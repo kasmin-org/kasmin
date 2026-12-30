@@ -25,7 +25,6 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -212,27 +211,11 @@ class SystemStatusTest extends TestCase
             ->assertOk()->assertSee('Cron job')->assertSee('Mail: DNS records')->assertSee('Cron job not configured');
     }
 
-    /** Without the token of the web cron the page makes it on request – never an address with the token that can start updates. */
-    public function test_the_status_page_creates_the_address_of_the_web_cron(): void
+    public function test_the_status_page_shows_the_address_of_the_web_cron(): void
     {
-        $dir = sys_get_temp_dir().'/kasmin-cron-token-'.Str::random(8);
-        File::ensureDirectoryExists($dir);
-        file_put_contents($dir.'/.env', "APP_ENV=production\n");
-        config(['kasmin.runtime' => 'webhost', 'kasmin.cron_token' => null, 'kasmin.hook_token' => str_repeat('h', 40)]);
+        config(['kasmin.runtime' => 'webhost', 'kasmin.hook_token' => str_repeat('h', 40)]);
         $this->actingAs($this->user('administrator', 'admin@example.org'));
-        try {
-            // .env is missing: the page says how to add the line by hand.
-            $page = Livewire::test(SystemStatusPage::class)->assertSeeHtml('data-cron-no-token')->assertDontSee(str_repeat('h', 40))->assertSee('KASMIN_CRON_TOKEN=')
-                ->call('createCronAddress')->assertNotified('Kasmin cannot change the file .env.')->assertSeeHtml('data-cron-no-token');
-
-            $this->app->useEnvironmentPath($dir);
-            $page->call('createCronAddress')->assertNotified('The address for the web cron has been created.')->assertSeeHtml('data-cron-web')->assertDontSeeHtml('data-cron-no-token');
-            $this->assertMatchesRegularExpression('/^APP_ENV=production\nKASMIN_CRON_TOKEN=([A-Za-z0-9]{48})\n$/', $env = (string) file_get_contents($dir.'/.env'));
-            $page->call('createCronAddress');
-            $this->assertSame($env, file_get_contents($dir.'/.env'), 'a token that is there stays');
-        } finally {
-            File::deleteDirectory($dir);
-        }
+        Livewire::test(SystemStatusPage::class)->assertSeeHtml('data-cron-web')->assertSee(url('/system/cron'))->assertDontSee('/system/cron?')->assertDontSee(str_repeat('h', 40));
         $this->actingAs($this->user('board', 'board@example.org'));
         Livewire::test(SystemStatusPage::class)->assertForbidden();
     }

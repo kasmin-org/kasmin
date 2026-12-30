@@ -125,12 +125,6 @@ class InstallWizardTest extends TestCase
         $this->post('/install', $next)->assertRedirect('/install?step=6');
         $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 6, 'action' => 'next', 'admin_first_name' => 'Alex', 'admin_last_name' => 'Example', 'admin_email' => 'Admin@Example.org'])->assertRedirect('/install?step=7');
         $this->get('/install?step=7&lang=en')->assertOk()->assertSeeHtml('data-accounting')->assertDontSeeHtml('data-accounting-parts');
-        // On web hosting the installation writes a token for the web cron to .env (here: a file of the test).
-        $env = sys_get_temp_dir().'/kasmin-wizard-env-'.bin2hex(random_bytes(4));
-        mkdir($env);
-        file_put_contents($env.'/.env', "APP_ENV=testing\n");
-        $this->app->useEnvironmentPath($env);
-        config(['kasmin.hook_token' => null, 'kasmin.cron_token' => null]);
         // "Install" begins the installation in stages; the page shows the progress.
         $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 7, 'action' => 'next', 'template' => 'camp', 'accounting' => 'no', 'budgets' => '1', 'disclaimer' => '1'])
             ->assertRedirect('/install');
@@ -145,15 +139,11 @@ class InstallWizardTest extends TestCase
         $this->assertSame(['w0123.webhost.example', 25, 'none', 'pw-Secret#1'], [$account?->smtp_host, $account?->smtp_port, $account?->smtp_encryption, $account?->smtp_password]);
         $this->assertSame('Example Camp via Kasmin', MailAccount::main()?->from_name, 'the proposed sender name');
         $this->assertSame(['0', '0'], [Settings::get('use_accounting'), Settings::get('use_budgets')], '"No": only invoices');
-        // The cron job: the command line of this installation and the address of the web cron with its token.
+        // The cron job: the command line of this installation and the address of the web cron, which needs no password.
         $this->assertStringContainsString(e(CronCommands::commandLine()), $html);
         $this->assertStringContainsString('data-cron-web', $html);
-        $this->assertNotNull(CronCommands::webUrl());
-        // A token of its own, which opens only the web cron – never KASMIN_HOOK_TOKEN (it would switch the hooks on).
-        $this->assertMatchesRegularExpression('/^KASMIN_CRON_TOKEN=[A-Za-z0-9]{48}$/m', (string) file_get_contents($env.'/.env'));
-        $this->assertStringNotContainsString('KASMIN_HOOK_TOKEN', (string) file_get_contents($env.'/.env'));
-        @unlink($env.'/.env');
-        @rmdir($env);
+        $this->assertStringContainsString(e(CronCommands::webUrl()), $html);
+        $this->assertStringNotContainsString('/system/cron?', $html);
         $this->flushSession()->get('/install')->assertRedirect('/'); // closed for every other browser
     }
 
@@ -292,12 +282,8 @@ class InstallWizardTest extends TestCase
         $this->assertSame('/usr/bin/php8.4', CronCommands::php('/usr/sbin/php-fpm8.4', '/usr/bin', fn () => true, '8.4'));
         $this->assertStringStartsWith('*/5 * * * * cd '.base_path().' && ', CronCommands::commandLine());
         $this->assertStringEndsWith(' artisan schedule:run >/dev/null 2>&1', CronCommands::commandLine());
-        config(['kasmin.hook_token' => null, 'kasmin.cron_token' => null]);
-        $this->assertNull(CronCommands::webUrl());
         config(['kasmin.hook_token' => str_repeat('t', 40)]);
-        $this->assertNull(CronCommands::webUrl(), 'never with a token that can also start updates');
-        config(['kasmin.cron_token' => str_repeat('c', 40)]);
-        $this->assertStringEndsWith('/system/cron?token='.str_repeat('c', 40), (string) CronCommands::webUrl());
+        $this->assertStringEndsWith('/system/cron', CronCommands::webUrl(), 'no token, never the one of the hooks');
     }
 
     public function test_the_web_installer_kasmin_install_and_a_container_use_the_one_installation_service(): void

@@ -90,6 +90,9 @@ class Cron
 
     private ?Lock $probeLock = null;
 
+    /** The brake of the web cron while this call runs through it, else null. */
+    private ?WebCronBrake $brake = null;
+
     /** The last sign of life of this call (Unix time). */
     private int $aliveAt = 0;
 
@@ -235,12 +238,14 @@ class Cron
     /**
      * Runs one call. $probeNow false: a measurement that is due is left to the caller (the web cron answers first and measures
      * after the answer, see HookController); the answer says so in "probe". $maxSeconds: the budget of this call at most (a
-     * call through Cloudflare; source "proxy").
+     * call through Cloudflare; source "proxy"). $brake: what let a call through the web address start (renewed while the call
+     * works, released at its end).
      *
      * @return array{mode: string, budget: int, source: string, ran: list<string>, failed: list<string>, deferred: list<string>, probe: bool}
      */
-    public function run(bool $probeNow = true, ?int $maxSeconds = null): array
+    public function run(bool $probeNow = true, ?int $maxSeconds = null, ?WebCronBrake $brake = null): array
     {
+        $this->brake = $brake;
         $started = $this->started = now();
         $this->id = Str::random(12);
         $mode = self::mode();
@@ -261,6 +266,7 @@ class Cron
         }
         $deadline = $started->getTimestampMs() / 1000 + $budget['seconds'];
         $this->mark(['started' => $started->getTimestamp(), 'budget' => $budget['seconds'], 'probe' => false]);
+        $this->brake?->hold($budget['seconds'] + self::GRACE);
         TimeBudget::$heartbeat = fn () => $this->alive();
 
         $result = ['mode' => $mode, 'budget' => $budget['seconds'], 'source' => $budget['source'], 'ran' => [], 'failed' => [], 'deferred' => [], 'probe' => false];
@@ -315,7 +321,9 @@ class Cron
         $this->mark(['started' => $started->getTimestamp(), 'budget' => CronBudget::cap(), 'probe' => true]);
         TimeBudget::$heartbeat = null; // the probe has a mark of its own kind
         try {
-            CronBudget::probe($started);
+            $brake = $this->brake;
+            $brake?->hold(WebCronBrake::PROBE_LEASE);
+            CronBudget::probe($started, $brake === null ? null : fn () => $brake->hold(WebCronBrake::PROBE_LEASE));
         } finally {
             $this->finish();
             $this->probeLock?->release();
@@ -493,6 +501,7 @@ class Cron
             return;
         }
         $this->aliveAt = $now;
+        $this->brake?->extend(self::GRACE);
         try {
             $value = DB::table('system_meta')->where('key', self::RUN_PREFIX.$this->id)->value('value');
             $run = is_string($value) ? json_decode($value, true) : null;
@@ -508,5 +517,7 @@ class Cron
     {
         TimeBudget::$heartbeat = null;
         DB::table('system_meta')->where('key', self::RUN_PREFIX.$this->id)->delete();
+        $this->brake?->release();
+        $this->brake = null;
     }
 }

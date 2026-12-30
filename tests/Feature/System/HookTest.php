@@ -85,23 +85,14 @@ class HookTest extends TestCase
         $this->getJson('/system/cron?token='.$this->token)->assertOk()->assertJson(['ok' => true]);
     }
 
-    /**
-     * The installation wrote KASMIN_HOOK_TOKEN for the web cron – the address a cron service gets then also started
-     * updates and upgrades, and the hooks were on in every installation. The token of the web cron opens only the web cron.
-     */
-    public function test_the_token_of_the_web_cron_opens_only_the_web_cron(): void
+    /** The web cron needs no token; the hooks stay closed without the hook token. */
+    public function test_the_web_cron_is_open_and_the_hooks_stay_closed(): void
     {
-        $cron = str_repeat('c', 40);
-        config(['kasmin.hook_token' => null, 'kasmin.cron_token' => $cron]);
-        $headers = ['Authorization' => 'Bearer '.$cron];
-        $this->postJson('/system/hooks/upgrade', [], $headers)->assertNotFound();
-        $this->postJson('/system/hooks/update', [], $headers)->assertNotFound();
-        $this->postJson('/system/hooks/demo', [], $headers)->assertNotFound();
-        $this->getJson('/system/cron?token=wrong'.$cron)->assertNotFound();
-        $this->getJson('/system/cron?token='.$cron)->assertStatus(503)->assertJson(['message' => 'Not installed.']); // opened (nothing installed here)
-        config(['kasmin.hook_token' => $this->token]);
-        $this->getJson('/system/cron?token='.$this->token)->assertStatus(503); // the hook token opens it as well, as before
-        config(['kasmin.cron_token' => 'short']);
-        $this->getJson('/system/cron?token=short')->assertNotFound();
+        config(['kasmin.hook_token' => null]);
+        foreach (['upgrade', 'update', 'demo'] as $hook) {
+            $this->postJson('/system/hooks/'.$hook)->assertNotFound();
+            $this->postJson('/system/hooks/'.$hook.'?token[]=x')->assertNotFound();
+        }
+        $this->getJson('/system/cron')->assertStatus(503)->assertExactJson(['ok' => false, 'message' => 'Not installed.']); // nothing installed here
     }
 }

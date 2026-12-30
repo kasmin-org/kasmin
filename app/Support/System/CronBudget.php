@@ -314,9 +314,9 @@ final class CronBudget
     /**
      * The probe (at the end of a call, see the class): waits second by second until the cap, noting each second; the hoster
      * may stop the process meanwhile – then readStoppedProbe() of the next call reads the result. Reaching the cap means: no
-     * stop up to the cap.
+     * stop up to the cap. $tick: called with every second (the brake of the web cron).
      */
-    public static function probe(Carbon $callStarted): void
+    public static function probe(Carbon $callStarted, ?Closure $tick = null): void
     {
         $cap = self::cap();
         $started = $callStarted->getTimestampMs() / 1000;
@@ -324,6 +324,9 @@ final class CronBudget
         while (now()->getTimestampMs() / 1000 - $started < $cap) {
             self::$sleep !== null ? (self::$sleep)(1) : sleep(1);
             self::writeProbe($started, $cap);
+            if ($tick !== null) {
+                $tick();
+            }
         }
         DB::table('system_meta')->where('key', self::PROBE_KEY)->delete();
         self::store($cap, false, $cap);

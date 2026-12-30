@@ -158,10 +158,12 @@ class StagedInstallationTest extends TestCase
         $this->begin('club');
         $other = config()->string('session.files').'/'.str_repeat('a', 40);
         file_put_contents($other, '{"install_mail":{"password":"x"}}');
+        file_put_contents($note = dirname($other).'/note.txt', 'no session');
         $this->withCredentials()->withCookie(config()->string('session.cookie'), $own = session()->getId());
         $this->runInstallation();
         $this->assertFileDoesNotExist($other);
-        $this->assertFileExists(config()->string('session.files').'/.gitignore');
+        $this->assertFileExists($note);
+        unlink($note);
         $this->assertSame($own, session()->getId());
         $this->assertStringNotContainsString('install_mail', (string) file_get_contents(config()->string('session.files').'/'.$own));
         $this->get('/install')->assertOk()->assertSeeHtml('data-open-kasmin');

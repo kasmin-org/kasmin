@@ -107,9 +107,8 @@ final readonly class InstallMail
     {
         $fields = ['smtp_host' => 'KASMIN_MAIL_HOST', 'smtp_port' => 'KASMIN_MAIL_PORT', 'smtp_encryption' => 'KASMIN_MAIL_ENCRYPTION', 'smtp_username' => 'KASMIN_MAIL_USERNAME',
             'mail_from_address' => 'KASMIN_MAIL_FROM_ADDRESS', 'mail_from_name' => 'KASMIN_MAIL_FROM_NAME'];
-        $given = array_filter(array_map(self::env(...), $fields), fn (?string $value) => $value !== null);
 
-        return $given;
+        return array_filter(array_map(self::env(...), $fields), fn (?string $value) => $value !== null);
     }
 
     /**

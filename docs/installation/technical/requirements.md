@@ -50,10 +50,14 @@ Recommended, Kasmin runs without them:
 
 ## Hosting without a command line
 
-Many packages have no SSH and run cron jobs only as a web call. HTTP hooks are switched off without `KASMIN_HOOK_TOKEN` in `.env` (at least 32 random characters); send it as `Authorization: Bearer <token>`
-(the cron also as `?token=<token>`). The web cron also opens with `KASMIN_CRON_TOKEN` (written by the installer, opens nothing else): give a cron service that one. A wrong token gives "404 Not Found". HTTPS only.
+Many packages have no SSH and run cron jobs only as a web call. For them there are HTTP addresses. HTTPS only.
 
-- `GET` or `POST /system/cron` runs the schedule once ([Cron job](../cron.md)).
+- `GET` or `POST /system/cron` runs what is due ([Cron job](../cron.md)). It needs no token. Through this address a run starts at most once a minute (50 seconds from start to start, so that a job set to every
+  minute does not lose calls) and none while one is still working; every other call ends at once with `{"ok":true}`. With `KASMIN_HOOK_TOKEN` the answer also names the tasks and the time budget. The command line knows
+  no such limit.
+
+The hooks for deployments are switched off without `KASMIN_HOOK_TOKEN` in `.env` (at least 32 random characters); send it as `Authorization: Bearer <token>` (or `?token=<token>`). A wrong token gives "404 Not Found".
+
 - `POST /system/hooks/upgrade` runs `kasmin:upgrade` with a backup, after uploading a new version.
 - `POST /system/hooks/update` downloads, verifies and installs a version (`version=1.2.3`, otherwise the newest; not in Docker). The JSON answer contains `finish`, the address that
   updates the database afterwards; `updated: false` means: nothing newer.

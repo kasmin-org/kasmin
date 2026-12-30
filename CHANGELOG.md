@@ -6,6 +6,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Changed
+
+- **The web cron needs no token any more:** its address is `https://<your installation>/system/cron`, like `wp-cron.php` of WordPress. A call only starts what is due,
+  through this address at most once a minute, and the answer says nothing about the installation. Cron jobs with an older address (`…?token=…`) keep working, also after
+  a new installation. The line `KASMIN_CRON_TOKEN` in `.env` is no longer used; it can stay or be removed.
+
 ### Fixed
 
 - Docker: the PHP extension *sodium* was missing in the image. Without it the key backup as an encrypted file and the check of signatures did not work.

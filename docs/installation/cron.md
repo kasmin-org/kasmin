@@ -15,7 +15,7 @@ Kasmin shows you two ready commands with a copy button. Take the one your hostin
 | **Web cron** (an address that the server calls every 5 minutes) | web space, most packages. Or a free service such as cron-job.org if your package has no cron job. |
 | **Command** (a line for the command line) | a server of your own, or a hosting company with a “command” field |
 
-Every 5 minutes is enough. Every minute works too: login codes then arrive faster.
+Every 5 minutes is enough. Every minute works too: login codes then arrive faster. More often brings nothing: through the web address Kasmin runs at most once a minute.
 
 ## Example
 
@@ -33,9 +33,11 @@ The ready commands of your installation are on the last page of the installer an
 2. Create a new cron job. With **address (URL)**: paste the web cron address. With **command**: paste the copied line. If there is only a field for the command, leave out `*/5 * * * *` and choose *every 5 minutes*.
 3. Save. After 5 minutes the system status shows *Cron job: last run … ago*.
 
-The web cron address looks like this: `https://kasmin.example.org/system/cron?token=…`. The token in it is a password: give the address only to the cron service. If it is missing, click **Create the address for the web cron** under *Administration → System status → Set up the cron job*. If Kasmin cannot write the file `.env`, add the line `KASMIN_CRON_TOKEN=` there yourself, followed by at least 32 random characters.
+The web cron address looks like this: `https://kasmin.example.org/system/cron`. It needs no password, like `wp-cron.php` of WordPress: a call only starts what is due, at most once a minute, and the answer says nothing about your installation.
 
-To test, open the address once in the browser: the answer must be a short text with `"ok":true`.
+To test, open the address once in the browser: the answer is a short text with `"ok":true`. If it says *Nothing to do now*, Kasmin ran a moment ago or is still working – that is fine too.
+
+A cron job with an older address (`…/system/cron?token=…`) keeps working: the addition is ignored.
 
 ## What the cron job does
 
@@ -68,11 +70,12 @@ A daily or hourly task runs at the first call after its time. A late call theref
 | Sign | Cause and remedy |
 | --- | --- |
 | Notification *Cron job not set up* (after 15 minutes without a call) | The cron job is missing or paused. Some hosting companies pause it after errors or a change of package: switch it on again. |
-| The cron service reports **404** | The token is missing, wrong or shorter than 32 characters. Take the address exactly from Kasmin. |
+| The cron service reports **404** | The address is wrong. It is exactly `https://<domain>/system/cron`; take it from Kasmin. |
 | **301/302**, and “ok” never appears | The address starts with `http://`. Use `https://`. |
-| **200**, but a web page instead of `"ok":true` | The address is wrong. It is exactly `https://<domain>/system/cron?token=…`. |
+| **200**, but a web page instead of `"ok":true` | The address is wrong. It is exactly `https://<domain>/system/cron`. |
 | **Timeout** or 500/504 | The hosting company stops long calls. Kasmin measures that and works in smaller steps ([below](#how-kasmin-measures-the-budget)). If mails take too long, choose every minute. |
 | *Not installed.* (503) | The address names another domain than the installation, e.g. the old one after a move. |
+| `"ok":false` (503) | Kasmin cannot reach its database. If it stays like this, open Kasmin in the browser and ask your hosting company. |
 
 ## For technicians
 

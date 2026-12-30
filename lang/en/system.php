@@ -235,6 +235,8 @@ return [
         'cap' => 'no stop measured up to the cap – the cron job runs every :minutes min., so a call ends after :seconds s',
         'php' => 'max_execution_time is :limit s and cannot be lifted (no set_time_limit()) → budget :seconds s',
         'measured_at' => 'measured on :date',
+        'caller_cli' => 'For the cron job on the command line; the web address does nothing meanwhile.',
+        'caller_web' => 'For calls of the web address.',
         'mode_processes' => 'Every task runs as its own PHP command.',
         'mode_in_process' => 'Without proc_open() (or without a PHP for the command line) all tasks run one after the other in the call itself.',
         'mode_unknown' => 'No call since the update yet.',
@@ -255,6 +257,7 @@ return [
         'too_short' => 'The hoster stops a call of the cron job after :seconds s – Kasmin needs at least :minimum s per call (minimum requirements). Mails, imports and PDFs then go on in very small steps, and calls are stopped in the middle of their work. Please forward the text below to your hoster.',
         'forward_show' => 'Text for the hoster',
         'forward' => 'Hello, our web application Kasmin calls the address :url every :minutes minutes as a cron job (HTTP GET). The server stops these requests after about :seconds seconds. The application requires at least :minimum seconds per request (max_execution_time of PHP and the time limit of the web server or of PHP-FPM, e.g. request_terminate_timeout). Could you please raise the limit for this address to at least :minimum seconds, or tell us which package offers it? Thank you.',
+        'forward_cli' => 'Hello, our web application Kasmin runs every :minutes minutes as a cron job on the command line (php artisan schedule:run). The server stops these runs after about :seconds seconds. The application requires at least :minimum seconds per run (max_execution_time of PHP on the command line and the time limit for cron jobs). Could you please raise the limit to at least :minimum seconds, or tell us which package offers it? Thank you.',
         'notification_title' => 'Hoster stops the cron job after :seconds s',
     ],
     'cron_php' => [

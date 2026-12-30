@@ -5,12 +5,17 @@ namespace Tests\Feature\System;
 use App\Support\Install\Defaults;
 use App\Support\System\Cron;
 use App\Support\System\CronBudget;
+use App\Support\System\CronCaller;
 use App\Support\System\CronTask;
+use App\Support\System\RunLiveness;
+use App\Support\System\SystemStatus;
 use App\Support\System\TimeBudget;
 use App\Support\System\WebCronBrake;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Tests\TestCase;
@@ -108,8 +113,10 @@ class WebCronBrakeTest extends TestCase
             $this->travel(80)->seconds(); // 160 s after the start: past the budget and 90 s more
             $inside[] = WebCronBrake::claim();
         });
+        $files = glob(storage_path('framework/cron/*.lock'));
         $this->getJson('/system/cron')->assertOk();
         $this->assertSame([null], $inside);
+        $this->assertSame($files, glob(storage_path('framework/cron/*.lock')), 'a run that ended leaves no file');
         $this->assertSame(1, $this->runs);
         // Ended: the next call may start at once, the start is long ago.
         $this->assertNotNull(WebCronBrake::claim());
@@ -140,7 +147,7 @@ class WebCronBrakeTest extends TestCase
 
     public function test_the_measurement_keeps_the_brake_closed_only_while_it_lives(): void
     {
-        DB::table('system_meta')->updateOrInsert(['key' => CronBudget::CALLS_KEY], ['value' => (string) json_encode(array_map(fn (int $i) => now()->getTimestamp() - $i * 300, range(5, 1)))]);
+        DB::table('system_meta')->updateOrInsert(['key' => CronBudget::key(CronBudget::CALLS_KEY, CronCaller::Web)], ['value' => (string) json_encode(array_map(fn (int $i) => now()->getTimestamp() - $i * 300, range(5, 1)))]);
         $during = [];
         CronBudget::$sleep = function (int $seconds) use (&$during): void {
             $this->travel($seconds)->seconds();
@@ -210,6 +217,145 @@ class WebCronBrakeTest extends TestCase
         config(['app.url' => '']);
         $this->getJson('http://evil.example/system/cron')->assertOk();
         $this->assertSame('http://localhost/login', route('login'));
+    }
+
+    public function test_the_address_does_nothing_while_the_command_line_runs(): void
+    {
+        $this->rhythm(300);
+        app(Cron::class)->run(); // the command line
+        $before = $this->meta();
+        foreach (range(1, 8) as $minute) {
+            $this->travel(1)->minutes();
+            $this->getJson('/system/cron?token='.str_repeat('t', 40))->assertOk()
+                ->assertExactJson(['ok' => true, 'message' => 'Nothing to do now: Kasmin ran a moment ago or is still working.']);
+        }
+        $this->assertSame(1, $this->runs);
+        $this->assertSame($before, $this->meta(), 'no run, no call counted, no measurement');
+
+        // The command line cron job ended for good: ten minutes later the address works.
+        $this->travel(2)->minutes();
+        $this->getJson('/system/cron')->assertExactJson(['ok' => true]);
+        $this->assertSame(2, $this->runs);
+    }
+
+    public function test_a_budget_measured_on_the_command_line_is_never_used_for_the_address(): void
+    {
+        $this->rhythm(300);
+        app(Cron::class)->run(); // quiet: measures, no stop up to the cap
+        $this->travel(11)->minutes();
+        $this->getJson('/system/cron?token='.str_repeat('t', 40))->assertOk()->assertJson(['budget' => CronBudget::START_SECONDS, 'source' => 'start']);
+    }
+
+    public function test_a_web_run_the_hoster_killed_does_not_cost_a_five_minute_job_its_next_call(): void
+    {
+        $brake = WebCronBrake::claim();
+        $brake?->hold(240 + WebCronBrake::MARGIN);
+        $this->travel(240)->seconds();
+        $brake?->extend(WebCronBrake::RENEW); // the last sign of life, then killed
+        $this->travel(60)->seconds();
+        $this->assertNotNull(WebCronBrake::claim());
+    }
+
+    public function test_each_kind_of_call_keeps_its_own_measurement_and_time_between_calls(): void
+    {
+        // What a version before stored: nobody knows who measured it.
+        DB::table('system_meta')->insert(['key' => 'cron_budget', 'value' => (string) json_encode(['reached' => 240, 'measured_at' => now()->toIso8601String()])]);
+        $this->assertSame([CronBudget::START_SECONDS, CronBudget::START_SECONDS], [CronBudget::current(caller: CronCaller::Web)['seconds'], CronBudget::current(caller: CronCaller::CommandLine)['seconds']]);
+
+        $this->rhythm(300);
+        app(Cron::class)->run();
+        $this->assertSame([300, 240], [CronBudget::interval(CronCaller::CommandLine), CronBudget::current(caller: CronCaller::CommandLine)['seconds']]);
+        $this->assertSame([null, 25], [CronBudget::interval(CronCaller::Web), CronBudget::current(caller: CronCaller::Web)['seconds']]);
+        $this->assertSame(CronCaller::CommandLine, CronCaller::current());
+
+        // The command line job ended for good; calls of the address shift only what belongs to the address.
+        $this->travel(11)->minutes();
+        foreach (range(1, 8) as $call) {
+            $this->getJson('/system/cron')->assertOk();
+            $this->travel(1)->minutes();
+        }
+        $this->assertSame(CronCaller::Web, CronCaller::current());
+        $this->assertSame([60, 48], [CronBudget::interval(CronCaller::Web), CronBudget::cap(CronCaller::Web)]);
+        $this->assertSame([300, 240], [CronBudget::interval(CronCaller::CommandLine), CronBudget::current(caller: CronCaller::CommandLine)['seconds']]);
+        $status = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'cron_budget');
+        $this->assertStringContainsString('calls of the web address', (string) json_encode($status));
+        app(Cron::class)->run();
+        $status = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'cron_budget');
+        $this->assertStringContainsString('command line; the web address does nothing', (string) json_encode($status));
+    }
+
+    public function test_the_brake_follows_the_process_of_the_run_where_it_can_be_asked(): void
+    {
+        $id = 'abc123';
+        $process = RunLiveness::hold($id);
+        $this->assertNotNull($process);
+        $brake = WebCronBrake::claim();
+        $brake?->hold(25 + WebCronBrake::MARGIN, $id);
+        // Silent far beyond its lease, but alive.
+        $this->travel(5)->minutes();
+        $this->assertNull(WebCronBrake::claim());
+        // … but not for ever.
+        $this->travel(2)->minutes();
+        $this->assertNotNull(WebCronBrake::claim());
+
+        $this->travel(7)->minutes();
+        $brake = WebCronBrake::claim();
+        $brake?->hold(240 + WebCronBrake::MARGIN, $id);
+        $this->travel(WebCronBrake::INTERVAL)->seconds();
+        $this->assertNull(WebCronBrake::claim());
+        $process->release(); // gone
+        $this->assertNull(RunLiveness::alive($id, RunLiveness::host()), 'no file, nothing to say');
+        $this->assertNull(WebCronBrake::claim(), 'then the lease counts');
+    }
+
+    public function test_a_killed_run_frees_the_brake_and_the_lock_of_its_task(): void
+    {
+        $lock = Cache::lock('kasmin-cron:kasmin:backup', 86400);
+        $this->assertTrue($lock->get());
+        $brake = WebCronBrake::claim();
+        $brake?->hold(270, 'gone1');
+        // What a process that was killed leaves behind: its mark, its file without a holder, the lock of its task.
+        File::ensureDirectoryExists(storage_path('framework/cron'));
+        File::put(storage_path('framework/cron/gone1.lock'), '');
+        DB::table('system_meta')->insert(['key' => Cron::RUN_PREFIX.'gone1', 'value' => (string) json_encode(['caller' => 'web', 'started' => now()->getTimestamp(),
+            'budget' => 240, 'probe' => false, 'alive' => now()->getTimestamp(), 'flock' => true, 'host' => RunLiveness::host(),
+            'lock' => ['task' => 'kasmin:backup', 'owner' => $lock->owner()]])]);
+        $this->travel(WebCronBrake::INTERVAL)->seconds();
+        $this->getJson('/system/cron')->assertExactJson(['ok' => true]);
+        $this->assertSame(1, $this->runs, 'at once, not after the lease');
+        $this->assertTrue(Cache::lock('kasmin-cron:kasmin:backup', 60)->get(), 'freed');
+        $this->assertSame(0, DB::table('system_meta')->where('key', 'like', Cron::RUN_PREFIX.'%')->count());
+        $this->assertFileDoesNotExist(storage_path('framework/cron/gone1.lock'));
+    }
+
+    public function test_the_lock_of_a_silent_task_that_still_runs_stays(): void
+    {
+        $process = RunLiveness::hold('silent1');
+        $lock = Cache::lock('kasmin-cron:kasmin:backup', 86400);
+        $this->assertTrue($lock->get());
+        DB::table('system_meta')->insert(['key' => Cron::RUN_PREFIX.'silent1', 'value' => (string) json_encode(['caller' => 'cli', 'started' => now()->subHour()->getTimestamp(),
+            'budget' => 25, 'probe' => false, 'alive' => now()->subHour()->getTimestamp(), 'flock' => true, 'host' => RunLiveness::host(),
+            'lock' => ['task' => 'kasmin:backup', 'owner' => $lock->owner()]])]);
+        app(Cron::class)->run();
+        $this->assertFalse(Cache::lock('kasmin-cron:kasmin:backup', 60)->get());
+        $this->assertSame(1, DB::table('system_meta')->where('key', Cron::RUN_PREFIX.'silent1')->count());
+        $process?->release();
+    }
+
+    /** @return array<mixed> the rows the cron job writes, without the brake */
+    private function meta(): array
+    {
+        return DB::table('system_meta')->where('key', 'like', 'cron%')->where('key', '!=', WebCronBrake::KEY)->orderBy('key')->pluck('value', 'key')->all();
+    }
+
+    private function rhythm(int $seconds): void
+    {
+        foreach (range(5, 1) as $i) {
+            $this->travelTo(Carbon::parse('2027-03-10 10:00:00')->subSeconds($i * $seconds));
+            app(Cron::class)->run();
+        }
+        $this->travelTo(Carbon::parse('2027-03-10 10:00:00'));
+        $this->runs = 0;
     }
 
     /** @param  \Closure(): void  $work */

@@ -98,6 +98,7 @@
         @php $mins = intdiv($cronBudget['interval'] ?? \App\Support\System\CronBudget::DEFAULT_INTERVAL, 60); @endphp
         <div class="space-y-2 text-sm" data-cron-budget>
             <p class="font-medium" data-cron-budget-source>{{ \App\Support\System\SystemStatus::budgetText($cronBudget) }}@if ($cronBudget['measured_at'] !== null) <span class="font-normal text-gray-500">({{ __('system.cron_budget.measured_at', ['date' => $cronBudget['measured_at']->isoFormat('LLL')]) }})</span>@endif</p>
+            <p data-cron-caller>{{ __('system.cron_budget.caller_'.$cronBudget['caller']->value) }}</p>
             <p>{{ $cronBudget['interval'] !== null ? __('system.cron_budget.interval', ['minutes' => $mins, 'cap' => $cronBudget['cap']]) : __('system.cron_budget.interval_unknown', ['cap' => $cronBudget['cap']]) }}</p>
             <p>{{ __('system.cron_budget.max_execution_time', ['value' => $cronBudget['max_execution_time'] === null ? '–' : ($cronBudget['max_execution_time'] === 0 ? __('system.cron_budget.unlimited') : $cronBudget['max_execution_time'].' s')]) }}
                 · {{ __('system.cron_budget.mode_'.($cronBudget['mode'] ?? 'unknown')) }}</p>

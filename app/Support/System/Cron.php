@@ -34,6 +34,10 @@ use Throwable;
  *      is left (RESERVE); every task that works in blocks stops after the block in which the budget ran out (TimeBudget);
  *   3. measures, once a day in a quiet call (CronBudget::probe()).
  *
+ * What is learned about the calls is kept apart for the command line and the web address (CronCaller). While a call runs it
+ * holds a file lock (RunLiveness): a later call sees at once that one is gone – also one the web server killed – and frees
+ * the lock of the task it was working on.
+ *
  * Each command runs as its own PHP command (fresh memory for each) where PHP may start one – proc_open() and a PHP for the
  * command line; otherwise in the call itself, one after the other (before, the web cron then ran nothing but the
  * heartbeat). The system status says which way the last call took.
@@ -92,6 +96,12 @@ class Cron
 
     /** The brake of the web cron while this call runs through it, else null. */
     private ?WebCronBrake $brake = null;
+
+    /** Whose call this is: through the web address (it has a brake), else from the command line. */
+    private CronCaller $caller = CronCaller::CommandLine;
+
+    /** The lock that says this call lives, where the file system allows one. */
+    private ?RunLiveness $liveness = null;
 
     /** The last sign of life of this call (Unix time). */
     private int $aliveAt = 0;
@@ -246,27 +256,30 @@ class Cron
     public function run(bool $probeNow = true, ?int $maxSeconds = null, ?WebCronBrake $brake = null): array
     {
         $this->brake = $brake;
+        $caller = $this->caller = $brake !== null ? CronCaller::Web : CronCaller::CommandLine;
         $started = $this->started = now();
         $this->id = Str::random(12);
+        $caller->seen(); // first: the web address stands back from now on
         $mode = self::mode();
         SystemStatus::heartbeat();
-        CronBudget::recordCall($started);
+        CronBudget::recordCall($started, $caller);
         CronBudget::readStoppedProbe();
         $this->noticeStoppedCalls();
         $timeLimit = function_exists('set_time_limit') && ! in_array('set_time_limit', array_map(trim(...), explode(',', (string) ini_get('disable_functions'))), true);
-        CronBudget::update(['max_execution_time' => (int) ini_get('max_execution_time'), 'time_limit' => $timeLimit, 'mode' => $mode]);
-        CronBudget::noteBudget();
-        $budget = CronBudget::current();
+        CronBudget::update(['max_execution_time' => (int) ini_get('max_execution_time'), 'time_limit' => $timeLimit, 'mode' => $mode], $caller);
+        CronBudget::noteBudget(caller: $caller);
+        $budget = CronBudget::current(caller: $caller);
         // A call through Cloudflare must answer within its 100 seconds (HookController); the measurement is not changed.
         if ($maxSeconds !== null && $budget['seconds'] > $maxSeconds) {
             $budget = ['seconds' => $maxSeconds, 'source' => 'proxy'];
         }
         if ($timeLimit) {
-            @set_time_limit(CronBudget::cap() + self::GRACE); // PHP's own limit never ends the call before the hoster does
+            @set_time_limit(CronBudget::cap($caller) + self::GRACE); // PHP's own limit never ends the call before the hoster does
         }
         $deadline = $started->getTimestampMs() / 1000 + $budget['seconds'];
+        $this->liveness = RunLiveness::hold($this->id);
         $this->mark(['started' => $started->getTimestamp(), 'budget' => $budget['seconds'], 'probe' => false]);
-        $this->brake?->hold($budget['seconds'] + self::GRACE);
+        $this->brake?->hold($budget['seconds'] + WebCronBrake::MARGIN, $this->liveness !== null ? $this->id : null);
         TimeBudget::$heartbeat = fn () => $this->alive();
 
         $result = ['mode' => $mode, 'budget' => $budget['seconds'], 'source' => $budget['source'], 'ran' => [], 'failed' => [], 'deferred' => [], 'probe' => false];
@@ -301,7 +314,7 @@ class Cron
         // The daily measurement needs a quiet call (nothing waits that the probe would hold up), not one in which every task
         // ran: with a budget too small for all of them, it would never come again. Never in a call that
         // installed an update (its code is the old one), and only one at a time.
-        $result['probe'] = ! $stop && CronBudget::measureNow(self::quiet()) && $this->claimProbe();
+        $result['probe'] = ! $stop && CronBudget::measureNow(self::quiet(), $caller) && $this->claimProbe();
         if (! $result['probe']) {
             $this->finish();
         } elseif ($probeNow) {
@@ -318,12 +331,15 @@ class Cron
         if ($started === null) {
             return;
         }
-        $this->mark(['started' => $started->getTimestamp(), 'budget' => CronBudget::cap(), 'probe' => true]);
+        $this->mark(['started' => $started->getTimestamp(), 'budget' => CronBudget::cap($this->caller), 'probe' => true]);
         TimeBudget::$heartbeat = null; // the probe has a mark of its own kind
         try {
             $brake = $this->brake;
             $brake?->hold(WebCronBrake::PROBE_LEASE);
-            CronBudget::probe($started, $brake === null ? null : fn () => $brake->hold(WebCronBrake::PROBE_LEASE));
+            CronBudget::probe($started, function () use ($brake): void {
+                $brake?->hold(WebCronBrake::PROBE_LEASE);
+                $this->alive();
+            }, $this->caller);
         } finally {
             $this->finish();
             $this->probeLock?->release();
@@ -339,7 +355,7 @@ class Cron
      */
     private function claimProbe(): bool
     {
-        $lock = Cache::lock(self::PROBE_LOCK, CronBudget::cap() + self::GRACE);
+        $lock = Cache::lock(self::PROBE_LOCK, CronBudget::cap($this->caller) + self::GRACE);
         if (! $lock->get()) {
             return false;
         }
@@ -401,11 +417,17 @@ class Cron
             return null;
         }
         $level = DB::transactionLevel();
+        $noted = false;
         // Many tasks run in one process: none works with what the one before has read about rights and settings.
         RequestMemo::end();
         try {
             if ($task->due !== null && ! ($task->due)()) {
                 return null;
+            }
+            // Whose lock it is, so that a later call can free it when this one is gone.
+            if ($lock !== null) {
+                $this->note(['lock' => ['task' => $task->name, 'owner' => $lock->owner()]]);
+                $noted = true;
             }
             if ($task->run !== null) {
                 return [true, TimeBudget::until($deadline, $task->run)];
@@ -443,6 +465,9 @@ class Cron
                 report($e); // the connection was lost: Laravel then counts no transaction any more
             }
             $lock?->release();
+            if ($noted) {
+                $this->note(['lock' => null]);
+            }
         }
     }
 
@@ -464,25 +489,63 @@ class Cron
 
     /**
      * Calls before that ended without finishing: the hoster stopped them (or PHP, or the memory). A stopped probe is a
-     * measurement (read by CronBudget::readStoppedProbe()); any other asks for a new measurement, unless the last one is
-     * younger than an hour. Only a real stop counts – a call is stopped when its budget has ended and it
-     * gave no sign of life for GRACE seconds; one that is still busy with a long task notes the time every ALIVE_EVERY
-     * seconds (between the blocks of a task in the call itself, every few seconds while a task runs as its own command).
+     * measurement (read by CronBudget::readStoppedProbe()); any other asks for a new measurement of its kind of call, unless
+     * the last one is younger than an hour. Only a real stop counts. Where the lock of a call says whether it lives
+     * (RunLiveness), that decides, at once – and the lock of the task it was working on is freed, which would else stay for
+     * up to a day. Elsewhere a call is stopped when its budget has ended and it gave no sign of life for GRACE seconds; one
+     * that is still busy with a long task notes the time every ALIVE_EVERY seconds (between the blocks of a task in the
+     * call itself, every few seconds while a task runs as its own command) – a single long step can be silent longer, so
+     * its lock is left alone.
      */
     private function noticeStoppedCalls(): void
     {
         $now = now()->getTimestamp();
         foreach (DB::table('system_meta')->where('key', 'like', self::RUN_PREFIX.'%')->get(['key', 'value']) as $row) {
             $run = json_decode((string) $row->value, true);
-            if (! is_array($run) || max((int) ($run['started'] ?? 0) + (int) ($run['budget'] ?? 0), (int) ($run['alive'] ?? 0)) + self::GRACE > $now) {
-                continue; // still within its time, or alive: another call that runs right now
+            $run = is_array($run) ? $run : [];
+            $key = is_string($row->key) ? $row->key : '';
+            $id = substr($key, strlen(self::RUN_PREFIX));
+            $host = is_string($run['host'] ?? null) ? $run['host'] : '';
+            $alive = ($run['flock'] ?? false) === true ? RunLiveness::alive($id, $host) : null;
+            $recent = max((int) ($run['started'] ?? 0) + (int) ($run['budget'] ?? 0), (int) ($run['alive'] ?? 0)) + self::GRACE > $now;
+            // Its lock is held: alive, however long it has been silent. Nothing known: the times decide.
+            if ($alive === true || ($alive === null && $recent)) {
+                continue;
             }
-            DB::table('system_meta')->where('key', $row->key)->delete();
-            $state = CronBudget::state();
+            $dead = $alive === false;
+            if ($dead) {
+                $this->free($run);
+            }
+            DB::table('system_meta')->where('key', $key)->delete();
+            RunLiveness::forget($id);
+            $caller = CronCaller::tryFrom(is_string($run['caller'] ?? null) ? $run['caller'] : '');
+            if ($caller === null) {
+                continue; // a mark of a version before: nothing of it is measured any more
+            }
+            $state = CronBudget::state($caller);
             $last = isset($state['measured_at']) ? Carbon::parse((string) $state['measured_at'])->getTimestamp() : 0;
             if (! ($run['probe'] ?? false) && $last < $now - CronBudget::REMEASURE_AFTER) {
-                CronBudget::update(['request' => 'stopped', 'requested_by' => null]);
+                CronBudget::update(['request' => 'stopped', 'requested_by' => null], $caller);
             }
+        }
+    }
+
+    /**
+     * Frees the lock of the task a dead call was working on – only that very lock: one that ran out and was taken again has
+     * another owner.
+     *
+     * @param  array<mixed>  $run
+     */
+    private function free(array $run): void
+    {
+        $lock = $run['lock'] ?? null;
+        if (! is_array($lock) || ! is_string($lock['task'] ?? null) || ! is_string($lock['owner'] ?? null)) {
+            return;
+        }
+        try {
+            Cache::restoreLock('kasmin-cron:'.$lock['task'], $lock['owner'])->release();
+        } catch (Throwable $e) {
+            report($e); // the lock ends by itself
         }
     }
 
@@ -490,7 +553,8 @@ class Cron
     private function mark(array $run): void
     {
         $this->aliveAt = now()->getTimestamp();
-        DB::table('system_meta')->updateOrInsert(['key' => self::RUN_PREFIX.$this->id], ['value' => (string) json_encode($run + ['alive' => $this->aliveAt]), 'updated_at' => now(), 'created_at' => now()]);
+        $run += ['alive' => $this->aliveAt, 'caller' => $this->caller->value, 'flock' => $this->liveness !== null, 'host' => RunLiveness::host()];
+        DB::table('system_meta')->updateOrInsert(['key' => self::RUN_PREFIX.$this->id], ['value' => (string) json_encode($run), 'updated_at' => now(), 'created_at' => now()]);
     }
 
     /** Notes a sign of life in the mark of this call – at most every ALIVE_EVERY seconds. */
@@ -501,15 +565,28 @@ class Cron
             return;
         }
         $this->aliveAt = $now;
-        $this->brake?->extend(self::GRACE);
+        $this->brake?->extend(WebCronBrake::RENEW);
+        try {
+            if ($this->caller === CronCaller::CommandLine) {
+                $this->caller->seen(); // a long run of the command line is still one
+            }
+        } catch (Throwable) {
+            // a sign of life is not worth stopping a task for
+        }
+        $this->note(['alive' => $now]);
+    }
+
+    /** @param  array<string, mixed>  $changes  written into the mark of this call, if it has one */
+    private function note(array $changes): void
+    {
         try {
             $value = DB::table('system_meta')->where('key', self::RUN_PREFIX.$this->id)->value('value');
             $run = is_string($value) ? json_decode($value, true) : null;
             if (is_array($run)) {
-                DB::table('system_meta')->where('key', self::RUN_PREFIX.$this->id)->update(['value' => (string) json_encode(['alive' => $now] + $run), 'updated_at' => now()]);
+                DB::table('system_meta')->where('key', self::RUN_PREFIX.$this->id)->update(['value' => (string) json_encode($changes + $run), 'updated_at' => now()]);
             }
         } catch (Throwable) {
-            // a sign of life is not worth stopping a task for
+            // nor is the mark
         }
     }
 
@@ -519,5 +596,7 @@ class Cron
         DB::table('system_meta')->where('key', self::RUN_PREFIX.$this->id)->delete();
         $this->brake?->release();
         $this->brake = null;
+        $this->liveness?->release();
+        $this->liveness = null;
     }
 }

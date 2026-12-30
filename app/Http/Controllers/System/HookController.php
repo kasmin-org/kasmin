@@ -13,6 +13,7 @@ use App\Support\Schema\SchemaStatus;
 use App\Support\Schema\Tables;
 use App\Support\Settings;
 use App\Support\System\Cron;
+use App\Support\System\CronCaller;
 use App\Support\System\Releases;
 use App\Support\System\Updater;
 use App\Support\System\WebCronBrake;
@@ -38,7 +39,8 @@ use Throwable;
  * "Authorization: Bearer <token>" (or ?token= for services that cannot send headers).
  *
  * The web cron needs no token, like wp-cron.php: it only starts what is due, its answer says nothing about the
- * installation, and WebCronBrake lets a run start at most once a minute. With the hook token the answer names the details
+ * installation, and WebCronBrake lets a run start at most once a minute – and none at all while a cron job of the command
+ * line runs (CronCaller). With the hook token the answer names the details
  * of the run. A token that does not fit is ignored, so an older cron job with "?token=…" goes on working.
  */
 class HookController extends Controller
@@ -154,7 +156,8 @@ class HookController extends Controller
         // locks are released.
         ignore_user_abort(true);
         try {
-            $brake = WebCronBrake::claim();
+            // While a cron job of the command line works, the address does nothing: no run, nothing counted.
+            $brake = CronCaller::commandLineRuns() ? null : WebCronBrake::claim();
         } catch (Throwable $e) {
             report($e); // without the brake nothing runs
 

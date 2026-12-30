@@ -16,6 +16,7 @@ use App\Support\RuntimeSettings;
 use App\Support\Settings;
 use App\Support\System\Cron;
 use App\Support\System\CronBudget;
+use App\Support\System\CronCaller;
 use App\Support\System\CronTask;
 use App\Support\System\CronTasks;
 use App\Support\System\SystemNotifications;
@@ -88,7 +89,9 @@ class CronTest extends TestCase
         for ($i = $count; $i >= 1; $i--) {
             $calls[] = now()->subMinutes($minutes * $i)->getTimestamp();
         }
-        DB::table('system_meta')->updateOrInsert(['key' => CronBudget::CALLS_KEY], ['value' => json_encode($calls), 'updated_at' => now(), 'created_at' => now()]);
+        foreach (CronCaller::cases() as $caller) {
+            DB::table('system_meta')->updateOrInsert(['key' => CronBudget::key(CronBudget::CALLS_KEY, $caller)], ['value' => json_encode($calls), 'updated_at' => now(), 'created_at' => now()]);
+        }
     }
 
     private function admin(): Person
@@ -242,7 +245,7 @@ class CronTest extends TestCase
         $state = CronBudget::state();
         $this->assertSame([null, 240, 240, 'cap'], [$state['measured'] ?? null, $state['reached'] ?? null, $state['budget'] ?? null, $state['source'] ?? null]);
         $this->assertSame('no stop measured up to the cap – the cron job runs every 5 min., so a call ends after 240 s', SystemStatus::budgetText(CronBudget::report()));
-        $this->assertNull(DB::table('system_meta')->where('key', CronBudget::PROBE_KEY)->value('value'));
+        $this->assertNull(DB::table('system_meta')->where('key', CronBudget::key(CronBudget::PROBE_KEY, CronCaller::CommandLine))->value('value'));
         $this->assertSame(0, DB::table('system_meta')->where('key', 'like', Cron::RUN_PREFIX.'%')->count(), 'the call finished');
         $audit = AuditEvent::query()->where('action', 'system.cron_budget_changed')->sole();
         $this->assertEquals(['budget' => [25, 240]], $audit->changes);
@@ -309,17 +312,17 @@ class CronTest extends TestCase
 
         // A call that ended without finishing (its mark is still there, long after its budget): measured again at once,
         // also in a call that is not quiet – unless the last measurement is younger than an hour.
-        DB::table('system_meta')->insert(['key' => Cron::RUN_PREFIX.'gone', 'value' => json_encode(['started' => now()->subMinutes(5)->getTimestamp(), 'budget' => 29, 'probe' => false]), 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('system_meta')->insert(['key' => Cron::RUN_PREFIX.'gone', 'value' => json_encode(['caller' => 'cli', 'started' => now()->subMinutes(5)->getTimestamp(), 'budget' => 29, 'probe' => false]), 'created_at' => now(), 'updated_at' => now()]);
         $this->assertFalse($cron->run()['probe'], 'the last measurement is younger than an hour');
         $this->travel(2)->hours();
-        DB::table('system_meta')->insert(['key' => Cron::RUN_PREFIX.'gone', 'value' => json_encode(['started' => now()->subMinutes(5)->getTimestamp(), 'budget' => 29, 'probe' => false]), 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('system_meta')->insert(['key' => Cron::RUN_PREFIX.'gone', 'value' => json_encode(['caller' => 'cli', 'started' => now()->subMinutes(5)->getTimestamp(), 'budget' => 29, 'probe' => false]), 'created_at' => now(), 'updated_at' => now()]);
         $mail->update(['status' => 'queued']);
         $this->calls(5);
         $result = $cron->run(probeNow: false);
         $this->assertTrue($result['probe']);
         $this->assertSame('stopped', CronBudget::state()['request'] ?? null);
         // A call that runs right now (within its budget) is not taken for stopped.
-        DB::table('system_meta')->insert(['key' => Cron::RUN_PREFIX.'busy', 'value' => json_encode(['started' => now()->getTimestamp(), 'budget' => 29, 'probe' => false]), 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('system_meta')->insert(['key' => Cron::RUN_PREFIX.'busy', 'value' => json_encode(['caller' => 'cli', 'started' => now()->getTimestamp(), 'budget' => 29, 'probe' => false]), 'created_at' => now(), 'updated_at' => now()]);
         CronBudget::update(['request' => null]);
         $cron->run(probeNow: false);
         $this->assertNull(CronBudget::report()['request']);
@@ -361,12 +364,12 @@ class CronTest extends TestCase
     {
         // Cloudflare ends a request without an answer after 100 s; the tasks run before the answer.
         $this->calls(5);
-        CronBudget::update(['reached' => 240, 'measured_at' => now()->toIso8601String()]);
+        CronBudget::update(['reached' => 240, 'measured_at' => now()->toIso8601String()], CronCaller::Web);
         Settings::set(CloudflareIps::LIST, (string) json_encode(['173.245.48.0/20']));
         app()->instance(Cron::class, new Cron([$this->task('a', 1)]));
         $this->withServerVariables(['REMOTE_ADDR' => '173.245.48.10'])->getJson('/system/cron?token='.str_repeat('t', 40))->assertOk()
             ->assertJson(['ok' => true, 'budget' => ProxyMonitor::CLOUDFLARE_BUDGET, 'source' => 'proxy']);
-        $this->assertSame(240, CronBudget::current()['seconds'], 'the measurement stays');
+        $this->assertSame(240, CronBudget::current(caller: CronCaller::Web)['seconds'], 'the measurement stays');
         $this->travel(5)->minutes();
         $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.4'])->getJson('/system/cron?token='.str_repeat('t', 40))->assertOk()->assertJson(['budget' => 240]);
     }
@@ -375,7 +378,7 @@ class CronTest extends TestCase
     public function test_a_probe_stopped_after_a_second_does_not_leave_a_budget_of_a_second(): void
     {
         $this->calls(5);
-        DB::table('system_meta')->insert(['key' => CronBudget::PROBE_KEY, 'created_at' => now(), 'updated_at' => now(),
+        DB::table('system_meta')->insert(['key' => CronBudget::key(CronBudget::PROBE_KEY, CronCaller::CommandLine), 'created_at' => now(), 'updated_at' => now(),
             'value' => json_encode(['started' => now()->subMinutes(5)->getTimestamp(), 'tick' => now()->subMinutes(5)->getTimestamp() + 1, 'cap' => 240])]);
         $result = (new Cron([$this->task('a', 1)]))->run(probeNow: false);
         $this->assertSame(1, CronBudget::state()['measured'] ?? null, 'the measurement is kept as it was');
@@ -473,7 +476,7 @@ class CronTest extends TestCase
 
         // The next call measures, also when it is not quiet – once Kasmin knows the time between calls; the request is then done.
         OutgoingMail::query()->create(['to_address' => 'kim@example.org', 'subject' => 'S', 'html' => 'x', 'text' => 'x']);
-        DB::table('system_meta')->where('key', CronBudget::CALLS_KEY)->delete();
+        DB::table('system_meta')->where('key', CronBudget::key(CronBudget::CALLS_KEY, CronCaller::CommandLine))->delete();
         $this->assertFalse((new Cron([]))->run()['probe'], 'the cap would not be known');
         $this->assertSame('manual', CronBudget::report()['request'], 'the request waits');
         $this->calls(5);
@@ -485,6 +488,7 @@ class CronTest extends TestCase
     public function test_a_hoster_that_stops_calls_before_twenty_seconds_gets_a_red_notice_to_forward(): void
     {
         $this->calls(5);
+        CronCaller::Web->seen(); // the calls of this installation come through the address
         // Confirmed – two measurements in a row stopped below 20 s.
         $stop = fn (int $seconds, int $hoursAgo) => ['at' => now()->subHours($hoursAgo)->toIso8601String(), 'seconds' => $seconds, 'stopped' => true, 'cap' => 240];
         CronBudget::update(['measured' => 14, 'measured_at' => now()->toIso8601String(), 'history' => [$stop(14, 0), $stop(13, 1)]]);
@@ -507,6 +511,10 @@ class CronTest extends TestCase
         $admin = $this->admin();
         $this->actingAs($admin);
         Livewire::test(SystemStatusPage::class)->assertSee('Text for the hoster')->assertSee('after about 14 seconds');
+        // For the command line the text names the command line, not the address.
+        $text = SystemStatus::hosterText(14, caller: CronCaller::CommandLine);
+        $this->assertStringContainsString('php artisan schedule:run', $text);
+        $this->assertStringNotContainsString('/system/cron', $text);
 
         // A measurement of 25 s meets the floor: no notice; PHP's own limit that cannot be lifted counts as well.
         CronBudget::update(['measured' => 25]);
@@ -524,7 +532,7 @@ class CronTest extends TestCase
     private function stoppedProbe(int $seconds): void
     {
         $started = now()->subMinutes(5)->getTimestamp();
-        DB::table('system_meta')->updateOrInsert(['key' => CronBudget::PROBE_KEY], ['created_at' => now(), 'updated_at' => now(),
+        DB::table('system_meta')->updateOrInsert(['key' => CronBudget::key(CronBudget::PROBE_KEY, CronCaller::CommandLine)], ['created_at' => now(), 'updated_at' => now(),
             'value' => json_encode(['started' => $started, 'tick' => $started + $seconds, 'cap' => 240])]);
         CronBudget::readStoppedProbe();
     }
@@ -670,7 +678,7 @@ class CronTest extends TestCase
 
         // A call that is still busy (alive 30 s ago, budget long over) is left alone by the next one ...
         DB::table('system_meta')->insert(['key' => Cron::RUN_PREFIX.'busy', 'created_at' => now(), 'updated_at' => now(),
-            'value' => json_encode(['started' => now()->subMinutes(10)->getTimestamp(), 'budget' => 29, 'probe' => false, 'alive' => now()->subSeconds(30)->getTimestamp()])]);
+            'value' => json_encode(['caller' => 'cli', 'started' => now()->subMinutes(10)->getTimestamp(), 'budget' => 29, 'probe' => false, 'alive' => now()->subSeconds(30)->getTimestamp()])]);
         (new Cron([]))->run(probeNow: false);
         $this->assertNull(CronBudget::report()['request']);
         $this->assertSame(1, DB::table('system_meta')->where('key', Cron::RUN_PREFIX.'busy')->count());

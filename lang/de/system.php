@@ -235,6 +235,8 @@ return [
         'cap' => 'kein Abbruch bis zur Obergrenze gemessen – Cron läuft alle :minutes Min., deshalb endet ein Lauf nach :seconds s',
         'php' => 'max_execution_time ist :limit s und lässt sich nicht aufheben (set_time_limit() fehlt) → Budget :seconds s',
         'measured_at' => 'gemessen am :date',
+        'caller_cli' => 'Gilt für den Cronjob der Kommandozeile; die Webadresse tut währenddessen nichts.',
+        'caller_web' => 'Gilt für Aufrufe über die Webadresse.',
         'mode_processes' => 'Jede Aufgabe läuft als eigener PHP-Befehl.',
         'mode_in_process' => 'Ohne proc_open() (oder ohne PHP für die Kommandozeile) laufen alle Aufgaben nacheinander im Aufruf selbst.',
         'mode_unknown' => 'Noch kein Aufruf seit dem Update.',
@@ -255,6 +257,7 @@ return [
         'too_short' => 'Der Hoster bricht einen Aufruf des Cronjobs nach :seconds s ab – Kasmin braucht mindestens :minimum s je Aufruf (Mindestanforderungen). Mails, Importe und PDFs gehen dann nur in sehr kleinen Schritten weiter, und Aufrufe werden mitten in der Arbeit abgebrochen. Bitte leiten Sie den Text unten an Ihren Hoster weiter.',
         'forward_show' => 'Text für den Hoster',
         'forward' => 'Guten Tag, unsere Webanwendung Kasmin ruft als Cronjob alle :minutes Minuten die Adresse :url auf (HTTP-GET). Der Server bricht diese Aufrufe nach etwa :seconds Sekunden ab. Die Anwendung braucht mindestens :minimum Sekunden je Aufruf (max_execution_time von PHP und das Zeitlimit des Webservers bzw. von PHP-FPM, z. B. request_terminate_timeout). Könnten Sie das Limit für diese Adresse auf mindestens :minimum Sekunden erhöhen oder uns sagen, welches Paket das bietet? Vielen Dank.',
+        'forward_cli' => 'Guten Tag, unsere Webanwendung Kasmin läuft als Cronjob alle :minutes Minuten auf der Kommandozeile (php artisan schedule:run). Der Server bricht diese Läufe nach etwa :seconds Sekunden ab. Die Anwendung braucht mindestens :minimum Sekunden je Lauf (max_execution_time von PHP auf der Kommandozeile und das Zeitlimit für Cronjobs). Könnten Sie das Limit auf mindestens :minimum Sekunden erhöhen oder uns sagen, welches Paket das bietet? Vielen Dank.',
         'notification_title' => 'Hoster bricht den Cronjob nach :seconds s ab',
     ],
     'cron_php' => [

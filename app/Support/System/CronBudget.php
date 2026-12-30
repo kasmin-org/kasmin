@@ -28,6 +28,9 @@ use Throwable;
  * task is no stop) – unless the last measurement is less than an hour old –, and when an administrator asks for it on the
  * system page ("Measure now", with the next call). A change of the budget is written to the audit log.
  *
+ * All of this is kept apart for the command line and the web address (CronCaller): what the command line may take says
+ * nothing about a web request. The rows of the time before that are not read – it cannot be told who measured them.
+ *
  * A single measurement below MIN_SECONDS is not trusted: something else may have ended the probe (a restart of
  * PHP-FPM). Kasmin measures again an hour later (request "confirm"); only when that measurement is below MIN_SECONDS as well
  * does tooShort() report it – red on the system status and a mail to the administrators.
@@ -86,10 +89,10 @@ final class CronBudget
      *
      * @return array<string, mixed>
      */
-    public static function state(): array
+    public static function state(?CronCaller $caller = null): array
     {
         try {
-            $value = DB::table('system_meta')->where('key', self::STATE_KEY)->value('value');
+            $value = DB::table('system_meta')->where('key', self::key(self::STATE_KEY, $caller ?? CronCaller::current()))->value('value');
         } catch (Throwable) {
             return [];
         }
@@ -98,24 +101,32 @@ final class CronBudget
         return is_array($state) ? $state : [];
     }
 
-    /** @param  array<string, mixed>  $changes */
-    public static function update(array $changes): void
+    /** The key of system_meta of one kind of caller. */
+    public static function key(string $key, CronCaller $caller): string
     {
-        $state = array_replace(self::state(), $changes);
-        DB::table('system_meta')->updateOrInsert(['key' => self::STATE_KEY], ['value' => (string) json_encode($state), 'updated_at' => now(), 'created_at' => now()]);
+        return $key.'_'.$caller->value;
+    }
+
+    /** @param  array<string, mixed>  $changes */
+    public static function update(array $changes, ?CronCaller $caller = null): void
+    {
+        $caller ??= CronCaller::current();
+        $state = array_replace(self::state($caller), $changes);
+        DB::table('system_meta')->updateOrInsert(['key' => self::key(self::STATE_KEY, $caller)], ['value' => (string) json_encode($state), 'updated_at' => now(), 'created_at' => now()]);
     }
 
     /** Notes the start of a call (for the time between calls). */
-    public static function recordCall(Carbon $at): void
+    public static function recordCall(Carbon $at, ?CronCaller $caller = null): void
     {
-        $calls = array_slice([...self::calls(), $at->getTimestamp()], -12);
-        DB::table('system_meta')->updateOrInsert(['key' => self::CALLS_KEY], ['value' => (string) json_encode($calls), 'updated_at' => now(), 'created_at' => now()]);
+        $caller ??= CronCaller::current();
+        $calls = array_slice([...self::calls($caller), $at->getTimestamp()], -12);
+        DB::table('system_meta')->updateOrInsert(['key' => self::key(self::CALLS_KEY, $caller)], ['value' => (string) json_encode($calls), 'updated_at' => now(), 'created_at' => now()]);
     }
 
     /** @return list<int> the starts of the last calls (Unix time) */
-    public static function calls(): array
+    public static function calls(?CronCaller $caller = null): array
     {
-        $value = DB::table('system_meta')->where('key', self::CALLS_KEY)->value('value');
+        $value = DB::table('system_meta')->where('key', self::key(self::CALLS_KEY, $caller ?? CronCaller::current()))->value('value');
         $calls = is_string($value) ? json_decode($value, true) : null;
 
         return is_array($calls) ? array_values(array_map(intval(...), $calls)) : [];
@@ -125,9 +136,9 @@ final class CronBudget
      * The time between two calls (seconds, whole minutes): the median of the gaps of the last calls; gaps under 30 seconds (a
      * second call in the same minute) do not count. Null until CALLS_NEEDED calls were seen.
      */
-    public static function interval(): ?int
+    public static function interval(?CronCaller $caller = null): ?int
     {
-        $calls = self::calls();
+        $calls = self::calls($caller);
         sort($calls);
         $gaps = [];
         for ($i = 1; $i < count($calls); $i++) {
@@ -146,9 +157,9 @@ final class CronBudget
     }
 
     /** The longest a call may run, whatever was measured: 80 % of the time between calls, at most 5 minutes (seconds). */
-    public static function cap(): int
+    public static function cap(?CronCaller $caller = null): int
     {
-        return min(self::MAX_SECONDS, (int) floor(self::CAP_SHARE * (self::interval() ?? self::DEFAULT_INTERVAL)));
+        return min(self::MAX_SECONDS, (int) floor(self::CAP_SHARE * (self::interval($caller) ?? self::DEFAULT_INTERVAL)));
     }
 
     /**
@@ -157,9 +168,9 @@ final class CronBudget
      *
      * @param  array<string, mixed>|null  $state
      */
-    public static function phpLimit(?array $state = null): ?int
+    public static function phpLimit(?array $state = null, ?CronCaller $caller = null): ?int
     {
-        $state ??= self::state();
+        $state ??= self::state($caller);
         $limit = (int) ($state['max_execution_time'] ?? 0);
 
         return $limit > 0 && ! ($state['time_limit'] ?? true) ? max(1, (int) floor($limit * (1 - self::MARGIN))) : null;
@@ -172,10 +183,11 @@ final class CronBudget
      * @param  array<string, mixed>|null  $state
      * @return array{seconds: int, source: string}
      */
-    public static function current(?array $state = null): array
+    public static function current(?array $state = null, ?CronCaller $caller = null): array
     {
-        $state ??= self::state();
-        $cap = self::cap();
+        $caller ??= CronCaller::current();
+        $state ??= self::state($caller);
+        $cap = self::cap($caller);
         [$seconds, $source] = match (true) {
             isset($state['measured']) => [max(self::MIN_SECONDS, (int) floor((int) $state['measured'] * (1 - self::MARGIN))), 'measured'],
             isset($state['reached']) => [(int) $state['reached'], 'cap'],
@@ -199,9 +211,9 @@ final class CronBudget
      *
      * @param  array<string, mixed>|null  $state
      */
-    public static function tooShort(?array $state = null): ?int
+    public static function tooShort(?array $state = null, ?CronCaller $caller = null): ?int
     {
-        $state ??= self::state();
+        $state ??= self::state($caller);
         // Confirmed by the measurement before it – both stopped by the hoster below MIN_SECONDS.
         if (isset($state['measured']) && (int) $state['measured'] < self::MIN_SECONDS && self::shortStops($state) >= 2) {
             return (int) $state['measured'];
@@ -218,9 +230,9 @@ final class CronBudget
      * @param  array<string, mixed>|null  $state
      * @return array{seconds: int, again_at: Carbon}|null
      */
-    public static function unconfirmedShort(?array $state = null): ?array
+    public static function unconfirmedShort(?array $state = null, ?CronCaller $caller = null): ?array
     {
-        $state ??= self::state();
+        $state ??= self::state($caller);
         $measured = is_numeric($state['measured'] ?? null) ? (int) $state['measured'] : null;
         if ($measured === null || $measured >= self::MIN_SECONDS || self::shortStops($state) >= 2) {
             return null;
@@ -264,9 +276,9 @@ final class CronBudget
     }
 
     /** Asks for a measurement with the next call of the cron job (the button on the system page, administrators). */
-    public static function requestMeasurement(string $by): void
+    public static function requestMeasurement(string $by, ?CronCaller $caller = null): void
     {
-        self::update(['request' => 'manual', 'requested_by' => $by]);
+        self::update(['request' => 'manual', 'requested_by' => $by], $caller);
         Audit::record('system.cron_measure_requested');
     }
 
@@ -274,12 +286,13 @@ final class CronBudget
      * Whether this call measures: asked for (the button, a call that was stopped), or the first quiet call of a day – always
      * only once the time between calls is known (before, the cap could be longer than that time; a request waits for it).
      */
-    public static function measureNow(bool $quiet): bool
+    public static function measureNow(bool $quiet, ?CronCaller $caller = null): bool
     {
-        if (self::interval() === null) {
+        $caller ??= CronCaller::current();
+        if (self::interval($caller) === null) {
             return false;
         }
-        $state = self::state();
+        $state = self::state($caller);
         if (($state['request'] ?? null) === 'confirm') {
             // A measurement below MIN_SECONDS is measured again an hour later – not earlier, also not by the daily one.
             return ! now()->isBefore(self::confirmAt($state));
@@ -303,12 +316,14 @@ final class CronBudget
      */
     public static function readStoppedProbe(): void
     {
-        $probe = self::probeRecord();
-        if ($probe === null || (float) $probe['tick'] > now()->getTimestamp() - 10) {
-            return;
+        foreach (CronCaller::cases() as $caller) {
+            $probe = self::probeRecord($caller);
+            if ($probe === null || (float) $probe['tick'] > now()->getTimestamp() - 10) {
+                continue;
+            }
+            DB::table('system_meta')->where('key', self::key(self::PROBE_KEY, $caller))->delete();
+            self::store($caller, (int) floor((float) $probe['tick'] - (float) $probe['started']), true, (int) $probe['cap']);
         }
-        DB::table('system_meta')->where('key', self::PROBE_KEY)->delete();
-        self::store((int) floor((float) $probe['tick'] - (float) $probe['started']), true, (int) $probe['cap']);
     }
 
     /**
@@ -316,26 +331,27 @@ final class CronBudget
      * may stop the process meanwhile – then readStoppedProbe() of the next call reads the result. Reaching the cap means: no
      * stop up to the cap. $tick: called with every second (the brake of the web cron).
      */
-    public static function probe(Carbon $callStarted, ?Closure $tick = null): void
+    public static function probe(Carbon $callStarted, ?Closure $tick = null, ?CronCaller $caller = null): void
     {
-        $cap = self::cap();
+        $caller ??= CronCaller::current();
+        $cap = self::cap($caller);
         $started = $callStarted->getTimestampMs() / 1000;
-        self::writeProbe($started, $cap);
+        self::writeProbe($caller, $started, $cap);
         while (now()->getTimestampMs() / 1000 - $started < $cap) {
             self::$sleep !== null ? (self::$sleep)(1) : sleep(1);
-            self::writeProbe($started, $cap);
+            self::writeProbe($caller, $started, $cap);
             if ($tick !== null) {
                 $tick();
             }
         }
-        DB::table('system_meta')->where('key', self::PROBE_KEY)->delete();
-        self::store($cap, false, $cap);
+        DB::table('system_meta')->where('key', self::key(self::PROBE_KEY, $caller))->delete();
+        self::store($caller, $cap, false, $cap);
     }
 
     /** Stores a measurement (seconds, whether the hoster stopped the call), the new budget, and writes a change to the log. */
-    private static function store(int $seconds, bool $stopped, int $cap): void
+    private static function store(CronCaller $caller, int $seconds, bool $stopped, int $cap): void
     {
-        $state = self::state();
+        $state = self::state($caller);
         $history = array_slice([['at' => now()->toIso8601String(), 'seconds' => $seconds, 'stopped' => $stopped, 'cap' => $cap], ...(array) ($state['history'] ?? [])], 0, self::HISTORY);
         $state = array_replace($state, ['measured' => $stopped ? max(1, $seconds) : null, 'reached' => $stopped ? null : $cap, 'measured_at' => now()->toIso8601String(),
             'history' => $history, 'request' => null, 'requested_by' => null, 'confirm_at' => null]);
@@ -344,8 +360,8 @@ final class CronBudget
             $state = array_replace($state, ['request' => 'confirm', 'confirm_at' => now()->addSeconds(self::REMEASURE_AFTER)->toIso8601String()]);
             Audit::record('system.cron_budget_short_once', null, null, ['seconds' => $seconds], 'system');
         }
-        self::update($state);
-        self::noteBudget($state);
+        self::update($state, $caller);
+        self::noteBudget($state, $caller);
     }
 
     /**
@@ -353,51 +369,54 @@ final class CronBudget
      *
      * @param  array<string, mixed>|null  $state
      */
-    public static function noteBudget(?array $state = null): void
+    public static function noteBudget(?array $state = null, ?CronCaller $caller = null): void
     {
-        $state ??= self::state();
-        $current = self::current($state);
+        $caller ??= CronCaller::current();
+        $state ??= self::state($caller);
+        $current = self::current($state, $caller);
         $before = isset($state['budget']) ? (int) $state['budget'] : null;
         if ($before === $current['seconds'] && ($state['source'] ?? null) === $current['source']) {
             return;
         }
-        self::update(['budget' => $current['seconds'], 'source' => $current['source']]);
+        self::update(['budget' => $current['seconds'], 'source' => $current['source']], $caller);
         if ($before !== null && $before !== $current['seconds']) {
             Audit::record('system.cron_budget_changed', null, ['budget' => [$before, $current['seconds']]],
-                ['source' => $current['source'], 'measured' => $state['measured'] ?? null, 'reached' => $state['reached'] ?? null, 'interval' => self::interval()], 'system');
+                ['source' => $current['source'], 'measured' => $state['measured'] ?? null, 'reached' => $state['reached'] ?? null, 'interval' => self::interval($caller), 'calls' => $caller->value], 'system');
         }
     }
 
     /** @return array{started: float, tick: float, cap: int}|null */
-    private static function probeRecord(): ?array
+    private static function probeRecord(CronCaller $caller): ?array
     {
-        $value = DB::table('system_meta')->where('key', self::PROBE_KEY)->value('value');
+        $value = DB::table('system_meta')->where('key', self::key(self::PROBE_KEY, $caller))->value('value');
         $probe = is_string($value) ? json_decode($value, true) : null;
 
         return is_array($probe) && isset($probe['started'], $probe['tick'], $probe['cap']) ? ['started' => (float) $probe['started'], 'tick' => (float) $probe['tick'], 'cap' => (int) $probe['cap']] : null;
     }
 
-    private static function writeProbe(float $started, int $cap): void
+    private static function writeProbe(CronCaller $caller, float $started, int $cap): void
     {
-        DB::table('system_meta')->updateOrInsert(['key' => self::PROBE_KEY], ['value' => (string) json_encode(['started' => $started, 'tick' => now()->getTimestampMs() / 1000, 'cap' => $cap]),
+        DB::table('system_meta')->updateOrInsert(['key' => self::key(self::PROBE_KEY, $caller)], ['value' => (string) json_encode(['started' => $started, 'tick' => now()->getTimestampMs() / 1000, 'cap' => $cap]),
             'updated_at' => now(), 'created_at' => now()]);
     }
 
     /**
      * Everything the system page shows about the budget.
      *
-     * @return array{seconds: int, source: string, measured: ?int, reached: ?int, measured_at: ?Carbon, interval: ?int, cap: int, php: ?int, max_execution_time: ?int, mode: ?string, history: list<array{at: Carbon, seconds: int, stopped: bool, cap: int}>, request: ?string}
+     * @return array{caller: CronCaller, seconds: int, source: string, measured: ?int, reached: ?int, measured_at: ?Carbon, interval: ?int, cap: int, php: ?int, max_execution_time: ?int, mode: ?string, history: list<array{at: Carbon, seconds: int, stopped: bool, cap: int}>, request: ?string}
      */
-    public static function report(): array
+    public static function report(?CronCaller $caller = null): array
     {
-        $state = self::state();
-        $current = self::current($state);
+        $caller ??= CronCaller::current();
+        $state = self::state($caller);
+        $current = self::current($state, $caller);
 
         return $current + [
+            'caller' => $caller,
             'measured' => isset($state['measured']) ? (int) $state['measured'] : null,
             'reached' => isset($state['reached']) ? (int) $state['reached'] : null,
             'measured_at' => isset($state['measured_at']) ? LocalTime::fromDatabase((string) $state['measured_at']) : null,
-            'interval' => self::interval(), 'cap' => self::cap(), 'php' => self::phpLimit($state),
+            'interval' => self::interval($caller), 'cap' => self::cap($caller), 'php' => self::phpLimit($state),
             'max_execution_time' => isset($state['max_execution_time']) ? (int) $state['max_execution_time'] : null,
             'mode' => isset($state['mode']) ? (string) $state['mode'] : null,
             'history' => array_values(array_map(fn ($m) => ['at' => LocalTime::fromDatabase((string) ($m['at'] ?? '')) ?? LocalTime::now(), 'seconds' => (int) ($m['seconds'] ?? 0), 'stopped' => (bool) ($m['stopped'] ?? false), 'cap' => (int) ($m['cap'] ?? 0)],

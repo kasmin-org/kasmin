@@ -146,19 +146,19 @@ class SystemStatus
         $checks[] = [
             'key' => 'cron_budget', 'label' => __('system.cron_budget.label'), 'url' => self::docsUrl('installation/cron'),
             'status' => $budget['source'] === 'start' ? 'info' : 'ok',
-            'detail' => self::budgetText($budget).($budget['mode'] !== null ? ' '.__('system.cron_budget.mode_'.$budget['mode']) : '')
+            'detail' => self::budgetText($budget).' '.__('system.cron_budget.caller_'.$budget['caller']->value).($budget['mode'] !== null ? ' '.__('system.cron_budget.mode_'.$budget['mode']) : '')
                 // A single measurement below 20 s is measured again before it counts.
-                .(($once = CronBudget::unconfirmedShort()) !== null ? ' '.__('system.cron_budget.short_once', ['seconds' => $once['seconds'], 'minimum' => CronBudget::MIN_SECONDS,
+                .(($once = CronBudget::unconfirmedShort(caller: $budget['caller'])) !== null ? ' '.__('system.cron_budget.short_once', ['seconds' => $once['seconds'], 'minimum' => CronBudget::MIN_SECONDS,
                     'time' => $once['again_at']->isoFormat('LT')]) : ''),
         ];
         // A hoster that stops a call before 20 s does not meet the minimum requirements – red, with a text to
         // forward to the hoster.
-        $short = CronBudget::tooShort();
+        $short = CronBudget::tooShort(caller: $budget['caller']);
         if ($short !== null) {
             $checks[] = [
                 'key' => 'cron_too_short', 'label' => __('system.cron_budget.too_short_label'), 'status' => 'error', 'url' => self::docsUrl('installation/cron'),
                 'detail' => __('system.cron_budget.too_short', ['seconds' => $short, 'minimum' => CronBudget::MINIMUM_SECONDS]),
-                'forward' => self::hosterText($short),
+                'forward' => self::hosterText($short, caller: $budget['caller']),
             ];
         }
         // The PHP for the command line is another version or php-cgi – the tasks run in the call itself.
@@ -254,12 +254,13 @@ class SystemStatus
             $notifications->resolve('cron_missing');
         }
 
-        $short = CronBudget::tooShort();
+        $caller = CronCaller::current();
+        $short = CronBudget::tooShort(caller: $caller);
         if ($short !== null) {
             $notifications->raise('cron_too_short', 'danger',
                 ['de' => (string) __('system.cron_budget.notification_title', ['seconds' => $short], 'de'), 'en' => (string) __('system.cron_budget.notification_title', ['seconds' => $short], 'en')],
-                ['de' => __('system.cron_budget.too_short', ['seconds' => $short, 'minimum' => CronBudget::MINIMUM_SECONDS], 'de')."\n\n".self::hosterText($short, 'de'),
-                    'en' => __('system.cron_budget.too_short', ['seconds' => $short, 'minimum' => CronBudget::MINIMUM_SECONDS], 'en')."\n\n".self::hosterText($short, 'en')]);
+                ['de' => __('system.cron_budget.too_short', ['seconds' => $short, 'minimum' => CronBudget::MINIMUM_SECONDS], 'de')."\n\n".self::hosterText($short, 'de', $caller),
+                    'en' => __('system.cron_budget.too_short', ['seconds' => $short, 'minimum' => CronBudget::MINIMUM_SECONDS], 'en')."\n\n".self::hosterText($short, 'en', $caller)]);
         } else {
             $notifications->resolve('cron_too_short');
         }
@@ -421,9 +422,12 @@ class SystemStatus
     }
 
     /** The text for the hoster when it stops the calls of the cron job too early. */
-    public static function hosterText(int $seconds, ?string $locale = null): string
+    public static function hosterText(int $seconds, ?string $locale = null, ?CronCaller $caller = null): string
     {
-        return (string) __('system.cron_budget.forward', ['url' => url('/system/cron'), 'minutes' => intdiv(CronBudget::interval() ?? CronBudget::DEFAULT_INTERVAL, 60),
+        $caller ??= CronCaller::current();
+
+        return (string) __($caller === CronCaller::Web ? 'system.cron_budget.forward' : 'system.cron_budget.forward_cli', ['url' => url('/system/cron'),
+            'minutes' => intdiv(CronBudget::interval($caller) ?? CronBudget::DEFAULT_INTERVAL, 60),
             'seconds' => $seconds, 'minimum' => CronBudget::MINIMUM_SECONDS], $locale);
     }
 

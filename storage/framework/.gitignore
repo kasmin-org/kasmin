@@ -10,3 +10,4 @@ schedule-*
 services.json
 kasmin-env.lock
 kasmin-proxy.php
+cron/

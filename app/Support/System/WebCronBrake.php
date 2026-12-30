@@ -9,15 +9,19 @@ use Throwable;
 /**
  * The brake of the web cron. Its address needs no password, so anybody can call it, as often as they like: a run starts at
  * most every INTERVAL seconds (from start to start), and none while a run started through the address is still working. The
- * command line ("php artisan schedule:run") knows no brake.
+ * command line ("php artisan schedule:run") knows no brake; while it runs, the address does nothing at all (CronCaller).
  *
  * One row of system_meta, changed only by a conditional update: of any number of calls at the same moment exactly one wins,
  * in MariaDB, MySQL and SQLite and with every number of PHP processes. Not the cache: a run needs the database anyway, so
  * the brake fails only when a run could not happen either – no cache that is emptied, not writable or of another kind can
  * open it. A call that is refused reads this one row.
  *
- * "Still working" is a lease that the run renews (Cron). A run the hoster killed removes nothing: the lease ends by itself,
- * like the mark of a call (its budget and Cron::GRACE; while the daily measurement waits, PROBE_LEASE).
+ * "Still working": where the file system can tell (RunLiveness), exactly while the process of the run lives – also through a
+ * long silent step, and no longer once the web server has killed it; MAX_LEASE after the start at most. Else a lease that the
+ * run renews (Cron): it ends MARGIN after the budget of the run, or RENEW after its last sign of life – a web server does not
+ * let a run live much longer than its budget, which is 90 % of the measured time. A single silent step can outlast that;
+ * then a second run may start beside the first, which the locks of the tasks allow, as they do on the command line. A lease
+ * that is too long costs a cron job its next call.
  */
 final class WebCronBrake
 {
@@ -29,11 +33,20 @@ final class WebCronBrake
      */
     public const int INTERVAL = 50;
 
+    /** A run may take this much longer than its budget before the lease ends (seconds). */
+    public const int MARGIN = 30;
+
+    /** A sign of life (at most every Cron::ALIVE_EVERY seconds) keeps the brake closed for this long at least (seconds). */
+    public const int RENEW = 30;
+
     /** The lease of the measurement, which notes a sign of life every second (seconds). */
     public const int PROBE_LEASE = 30;
 
-    /** No lease lasts longer: a stored time further ahead (a clock that was set back) is not believed (seconds). */
+    /** No run keeps the brake closed longer; a stored time further ahead (a clock that was set back) is not believed (seconds). */
     public const int MAX_LEASE = CronBudget::MAX_SECONDS + Cron::GRACE;
+
+    /** The run whose process can be asked whether it lives (RunLiveness), or null. */
+    private ?string $run = null;
 
     /** @param  string  $value  what this run has stored; a change is written only while it is still there */
     private function __construct(private string $value, private readonly int $at, private int $until) {}
@@ -62,9 +75,13 @@ final class WebCronBrake
         return $won === 1 ? new self($value, $now, $until) : null;
     }
 
-    /** The run works for at most this long from now, unless it says so again. */
-    public function hold(int $seconds): void
+    /**
+     * The run works for at most this long from now, unless it says so again. $run: its id, if its process holds a lock that
+     * says whether it lives.
+     */
+    public function hold(int $seconds, ?string $run = null): void
     {
+        $this->run = $run ?? $this->run;
         $this->write(self::now() + $seconds * 1000);
     }
 
@@ -83,7 +100,7 @@ final class WebCronBrake
     private function write(int $until): void
     {
         try {
-            $value = self::encode($this->at, $until, $this->value);
+            $value = self::encode($this->at, $until, $this->value, $this->run);
             if (DB::table('system_meta')->where('key', self::KEY)->where('value', $this->value)->update(['value' => $value, 'updated_at' => now()]) === 1) {
                 $this->value = $value;
                 $this->until = $until;
@@ -102,18 +119,29 @@ final class WebCronBrake
         $at = $state['at'];
         $left = $state['until'] - $now;
 
-        return abs($now - $at) < self::INTERVAL * 1000 || ($left > 0 && $left <= self::MAX_LEASE * 1000);
+        if (abs($now - $at) < self::INTERVAL * 1000) {
+            return true;
+        }
+
+        if ($state['until'] === 0) {
+            return false; // released: the run has ended
+        }
+        // The process of the run, where it can be asked: that counts, however long it has been silent – and never for ever.
+        $alive = $state['run'] !== '' ? RunLiveness::alive($state['run'], $state['host']) : null;
+
+        return $alive !== null ? $alive && $now - $at < self::MAX_LEASE * 1000 : $left > 0 && $left <= self::MAX_LEASE * 1000;
     }
 
     /** With an id of its own for each run, so that a run never changes the row of another one. */
-    private static function encode(int $at, int $until, ?string $before = null): string
+    private static function encode(int $at, int $until, ?string $before = null, ?string $run = null): string
     {
         $id = $before !== null ? (self::decode($before)['id'] ?? '') : '';
 
-        return (string) json_encode(['at' => $at, 'until' => $until, 'id' => $id !== '' ? $id : Str::random(12)]);
+        return (string) json_encode(['at' => $at, 'until' => $until, 'id' => $id !== '' ? $id : Str::random(12)]
+            + ($run !== null ? ['run' => $run, 'host' => RunLiveness::host()] : []));
     }
 
-    /** @return array{at: int, until: int, id: string}|null */
+    /** @return array{at: int, until: int, id: string, run: string, host: string}|null */
     private static function decode(string $stored): ?array
     {
         $state = json_decode($stored, true);
@@ -122,6 +150,8 @@ final class WebCronBrake
             'at' => is_numeric($state['at'] ?? null) ? (int) $state['at'] : 0,
             'until' => is_numeric($state['until'] ?? null) ? (int) $state['until'] : 0,
             'id' => is_string($state['id'] ?? null) ? $state['id'] : '',
+            'run' => is_string($state['run'] ?? null) ? $state['run'] : '',
+            'host' => is_string($state['host'] ?? null) ? $state['host'] : '',
         ] : null;
     }
 

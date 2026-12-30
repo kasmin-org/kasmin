@@ -17,7 +17,7 @@ class EnvExampleTest extends TestCase
         $unused = array_values(array_filter($names, fn (string $name): bool => preg_match('/^(AWS|REDIS|MEMCACHED|BROADCAST|VITE|PHP_CLI_SERVER)_/', $name) === 1));
         $this->assertSame([], $unused);
         // What the set-up script and the documentation fill in has its line.
-        foreach (['APP_KEY', 'APP_URL', 'DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD', 'DB_PREFIX', 'LOG_STACK', 'LOG_LEVEL', 'MAIL_MAILER', 'KASMIN_INSTALL_TOKEN', 'KASMIN_CRON_TOKEN'] as $name) {
+        foreach (['APP_KEY', 'APP_URL', 'DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD', 'DB_PREFIX', 'LOG_STACK', 'LOG_LEVEL', 'MAIL_MAILER', 'KASMIN_INSTALL_TOKEN'] as $name) {
             $this->assertContains($name, $names);
         }
     }

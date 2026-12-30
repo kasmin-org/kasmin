@@ -8,7 +8,6 @@ use App\Models\SystemNotification;
 use App\Support\Mail\MailDns;
 use App\Support\RequestMemo;
 use App\Support\System\CronBudget;
-use App\Support\System\CronCommands;
 use App\Support\System\Disclaimer;
 use App\Support\System\SystemNotifications;
 use App\Support\System\SystemStatus;
@@ -114,15 +113,6 @@ class SystemStatusPage extends Page
         $person = auth()->user();
 
         return $person instanceof Person ? array_values(array_map(fn (SystemNotification $n): int => $n->id, app(SystemNotifications::class)->hiddenFor($person)->all())) : [];
-    }
-
-    /** "Create the address": the web cron gets its token (KASMIN_CRON_TOKEN in .env) where none is set yet. */
-    public function createCronAddress(): void
-    {
-        abort_unless(self::canAccess(), 403);
-        CronCommands::ensureToken()
-            ? Notification::make()->title(__('system.cron_commands.web_created'))->success()->send()
-            : Notification::make()->title(__('system.cron_commands.web_not_created'))->body(__('system.cron_commands.web_by_hand'))->danger()->send();
     }
 
     /** "Measure now" (0.48): the next call of the cron job measures how long the hoster lets it run. */

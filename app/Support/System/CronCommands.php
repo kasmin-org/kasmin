@@ -2,12 +2,9 @@
 
 namespace App\Support\System;
 
-use Illuminate\Support\Str;
-use Throwable;
-
 /**
  * The ready commands of the cron job of this installation – the line for the crontab with the real path of PHP and of
- * Kasmin, and the address for a web cron service with the token. Shown with a copy button on the system status page, at the
+ * Kasmin, and the address for a web cron service. Shown with a copy button on the system status page, at the
  * end of the installer and linked from the system notice "cron job not set up".
  */
 final class CronCommands
@@ -43,52 +40,16 @@ final class CronCommands
         return 'php';
     }
 
-    /**
-     * The address for a web cron service with the token of the web cron (KASMIN_CRON_TOKEN), or null while none is set. Never
-     * with KASMIN_HOOK_TOKEN: the cron service would get a token that can also start updates.
-     */
-    public static function webUrl(): ?string
+    /** The address for a web cron service. It needs no password (see HookController). */
+    public static function webUrl(): string
     {
-        $token = self::token();
-
-        return strlen($token) < 32 ? null : rtrim(PublicUrl::get() ?? url('/'), '/').'/system/cron?token='.$token;
-    }
-
-    /**
-     * On web hosting: a token for the web cron where none is set, written to .env (KASMIN_CRON_TOKEN). In a container the
-     * scheduler runs by itself – nothing to do. Never KASMIN_HOOK_TOKEN – the address goes to a cron service, and
-     * that token would also let it start updates; it switched the hooks on in every installation. Returns whether there is one now.
-     */
-    public static function ensureToken(): bool
-    {
-        if (! self::needed() || strlen(self::token()) >= 32) {
-            return strlen(self::token()) >= 32;
-        }
-        $token = Str::random(48);
-        try {
-            if (EnvFile::ofInstallation()->set('KASMIN_CRON_TOKEN', $token)) {
-                config(['kasmin.cron_token' => $token]);
-
-                return true;
-            }
-        } catch (Throwable) {
-            // .env not writable: the page says how to enter the token by hand
-        }
-
-        return false;
+        return rtrim(PublicUrl::get() ?? url('/'), '/').'/system/cron';
     }
 
     /** Whether the cron job of this installation is a separate one at all (in a container the scheduler runs by itself). */
     public static function needed(): bool
     {
         return config('kasmin.runtime') !== 'docker';
-    }
-
-    private static function token(): string
-    {
-        $token = config('kasmin.cron_token');
-
-        return is_string($token) ? $token : '';
     }
 
     private static function quote(string $path): string

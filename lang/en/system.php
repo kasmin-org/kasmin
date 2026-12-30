@@ -316,15 +316,10 @@ return [
         'cli' => 'Way 1: cron job with a command line (crontab, cron job settings of the hosting with "command")',
         'cli_hint' => 'With the PHP and the folder of this installation. If the control panel has only a field for the command, leave out "*/5 * * * *" and choose "every 5 minutes".',
         'web' => 'Way 2: web cron (cron job settings of the hosting with "address/URL", or a service such as cron-job.org)',
-        'web_hint' => 'Let it be called every 5 minutes. The address contains a secret token – give it to the cron service only.',
-        'web_no_token' => 'There is no address for the web cron yet: its secret token is missing.',
-        'web_create' => 'Create the address for the web cron',
-        'web_created' => 'The address for the web cron has been created.',
-        'web_not_created' => 'Kasmin cannot change the file .env.',
-        'web_by_hand' => 'By hand: add the line KASMIN_CRON_TOKEN= to the file .env, followed by at least 32 random letters and digits. The address is then on the page Administration → System status.',
+        'web_hint' => 'Let it be called every 5 minutes. The address needs no password: it only starts what is due, at most once a minute.',
         'where' => 'Where do I enter this? (guide)',
         'copy' => 'Copy', 'copied' => 'Copied ✓',
-        'notice_command' => 'Command for the command line: :command – the address for a web cron is under Administration → System status.',
+        'notice_command' => 'Command for the command line: :command – or this address for a web cron: :url',
     ],
     // The history of the updates on the page Updates.
     'update_history' => [

@@ -14,7 +14,6 @@ use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use App\Support\Schema\Tables;
 use App\Support\Settings;
-use App\Support\System\CronCommands;
 use App\Support\System\DatabaseEngine;
 use App\Support\System\DatabaseServer;
 use App\Support\System\Disclaimer;
@@ -142,7 +141,7 @@ class Installer
      * container (they only collect the answers): requirements and database server, the prefix of the tables (tables of other
      * applications are left alone, one in the way stops it before anything happens), the installation itself, the public
      * address, the disclaimer, and what is no longer needed afterwards (the one-time token, the lines of the set-up script in
-     * .env). On web hosting also the token of the web cron (CronCommands). The messages say what to do; nothing is installed then.
+     * .env). The messages say what to do; nothing is installed then.
      *
      * @throws InstallationRefused
      */
@@ -209,7 +208,7 @@ class Installer
 
     /**
      * What complete() does after the installation – the public address, the disclaimer, the lists of postal codes, and what is no longer needed
-     * (the one-time token, the lines of the set-up script in .env); the token of the web cron and the mark of the configuration.
+     * (the one-time token, the lines of the set-up script in .env); the mark of the configuration.
      */
     public function conclude(InstallationRequest $request): void
     {
@@ -222,7 +221,6 @@ class Installer
         Settings::set(Places::SETTING, $request->placeDirectory ? '1' : '0');
         app(InstallToken::class)->forget(); // the token of /install opens nothing any more
         InstallMail::forgetEnv(); // the data of the set-up script are in the database now
-        CronCommands::ensureToken(); // The address of the web cron is ready on the last page
         ConfiguredMarker::ensure('installation'); // The set-up script opens nothing any more, also without .env
         // Last, when the page has its answer and nothing is left to do: a slow source, or a hoster that stops the request, spoils nothing.
         // The current lists of postal codes and places; what cannot be loaded now comes with the cron job.

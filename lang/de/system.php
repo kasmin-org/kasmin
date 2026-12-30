@@ -316,15 +316,10 @@ return [
         'cli' => 'Weg 1: Cronjob mit Kommandozeile (crontab, Cronjob-Verwaltung des Hostings mit „Befehl“)',
         'cli_hint' => 'Mit dem PHP und dem Ordner dieser Installation. Steht im Kundenmenü nur ein Feld für den Befehl, lassen Sie „*/5 * * * *“ weg und wählen „alle 5 Minuten“.',
         'web' => 'Weg 2: Web-Cron (Cronjob-Verwaltung des Hostings mit „Adresse/URL“ oder ein Dienst wie cron-job.org)',
-        'web_hint' => 'Alle 5 Minuten aufrufen lassen. Die Adresse enthält ein geheimes Token – geben Sie sie nur dem Cron-Dienst.',
-        'web_no_token' => 'Die Adresse für den Web-Cron gibt es noch nicht: Ihr geheimes Token fehlt.',
-        'web_create' => 'Adresse für den Web-Cron anlegen',
-        'web_created' => 'Die Adresse für den Web-Cron ist angelegt.',
-        'web_not_created' => 'Kasmin kann die Datei .env nicht ändern.',
-        'web_by_hand' => 'Von Hand: Ergänzen Sie in der Datei .env die Zeile KASMIN_CRON_TOKEN= und dahinter mindestens 32 zufällige Buchstaben und Ziffern. Danach steht die Adresse auf der Seite Administration → Systemstatus.',
+        'web_hint' => 'Alle 5 Minuten aufrufen lassen. Die Adresse braucht kein Passwort: Sie startet nur, was fällig ist, höchstens einmal in der Minute.',
         'where' => 'Wo trage ich das ein? (Anleitung)',
         'copy' => 'Kopieren', 'copied' => 'Kopiert ✓',
-        'notice_command' => 'Befehl für die Kommandozeile: :command – die Adresse für einen Web-Cron steht unter Administration → Systemstatus.',
+        'notice_command' => 'Befehl für die Kommandozeile: :command – oder diese Adresse für einen Web-Cron: :url',
     ],
     // The history of the updates on the page Updates.
     'update_history' => [

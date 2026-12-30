@@ -43,7 +43,6 @@ All notable changes to Kasmin are documented in this file. The format is based o
   ended in the log. Now all mails take the same way, with the name of the server, short waiting times and the DKIM signature.
 - Sending directly: when the first mail server of a domain does not answer or has no time, the next one gets the mail. Errors are said in plain
   words, and an address whose domain does not exist is marked as undeliverable.
-- **Saving the key of the installation:** the mail with the code could not be written, and the page showed an error.
 - A mail of a cron job that was stopped in the middle stayed *Sending* for ever. It is shown as failed after an hour and can be sent again.
 - The own e-mail address was changed, but the page said the link was no longer valid when the notice to the old address could not be sent.
 - *E-mail sending*: a new mail account that sends directly could not be saved.
@@ -54,6 +53,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 - The workflow of the demo instances no longer uploads Kasmin file by file. The demos update themselves; a new installation is started by hand
   and uses the signed set-up script on an empty web space ([The demo instances](docs/development/ci.md#the-demo-instances)).
+
+## [0.66.2] - 2026-12-30
+
+### Fixed
+
+- **Saving the key of the installation:** the mail with the code could not be written, and the page showed an error.
 
 ## [0.66.1] - 2026-12-30
 
@@ -4313,7 +4318,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.2...develop
+[0.66.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.2
 [0.66.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.1
 [0.66.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.0
 [0.65.7]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.7

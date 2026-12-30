@@ -66,6 +66,16 @@ class KeyBackupTest extends TestCase
         return $code;
     }
 
+    /** The other tests fake the mailer, which never writes the mail. */
+    public function test_the_mail_with_the_code_can_be_written(): void
+    {
+        foreach (['en' => 'Enter it on the page Backups.', 'de' => 'Geben Sie ihn auf der Seite Datensicherungen ein.'] as $locale => $where) {
+            $mail = (new ConfirmationCodeMail('Alex', 'K7M-4Q2', 10))->locale($locale);
+            $mail->assertSeeInOrderInHtml(['Alex', 'K7M-4Q2', $where]);
+            $mail->assertSeeInOrderInText(['Alex', 'K7M-4Q2', $where]);
+        }
+    }
+
     public function test_only_administrators_save_the_key(): void
     {
         $board = $this->user('board', 'board@example.org');

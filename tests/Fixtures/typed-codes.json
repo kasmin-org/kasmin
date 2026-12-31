@@ -1,0 +1,33 @@
+{
+    "codes": [
+        ["K7M-2QX", "K7M2QX"],
+        ["k7m 2qx", "K7M2QX"],
+        ["k7m2qx", "K7M2QX"],
+        [" K7M-2QX\n", "K7M2QX"],
+        ["K7M–2QX", "K7M2QX"],
+        ["K 7 M 2 Q X", "K7M2QX"],
+        ["K7M-2QX.", "K7M2QX"],
+        ["OIS-uo0", "015V00"],
+        ["405 790", "405790"],
+        ["Login code K7M-2QX and login link for kasmin.example.org", "K7M2QX"],
+        ["Anmelde-Code K7M-2QX und Anmelde-Link für my-dev.example.org", "K7M2QX"],
+        ["K7M-2QX is your code for the installation of Kasmin", "K7M2QX"],
+        ["Ihr Anmelde-Code:\n\n    K7M-2QX\n\nGeben Sie den Code ein.", "K7M2QX"],
+        ["Your code: k7m-2qx", "K7M2QX"],
+        ["Your code is K7M2QX", "K7M2QX"],
+        ["Your code is K7M 2QX", "K7M2QX"],
+        ["Code K7M-2QX, once more: K7M-2QX", "K7M2QX"],
+        ["Code: ABC-DEF", "ABCDEF"]
+    ],
+    "none": [
+        "",
+        "K7M",
+        "K7M-2Q",
+        "K7M-2QXA",
+        "K7M2QXAB",
+        "K7M-2QX-8AB",
+        "K7M-2QX or 8AB-3CD",
+        "Please look for the mail",
+        "äöü €!"
+    ]
+}

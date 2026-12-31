@@ -1,0 +1,113 @@
+/*
+ * Fields that are checked while somebody types, for the portal, the public pages, the installer (app.css) and the admin interface (theme.css):
+ * the code of a mail (<x-code-field>), a new password (<x-password-fields>) and the message below them (resources/js/field-message.js).
+ */
+:root {
+    --field-bad: #b91c1c;
+    --field-good: #14501c;
+    --field-hint: #4d5a4f;
+}
+
+.dark {
+    --field-bad: #f87171;
+    --field-good: #4ade80;
+    --field-hint: #a1a1aa;
+}
+
+/* As wide as "K7M-2QX" and no wider ("input" in front: stronger than the classes for all fields of a page). A line under each place shows how many characters belong here, also while nothing is typed. */
+input.code-field {
+    --code-place: calc(1ch + 0.3em);
+    display: block;
+    box-sizing: content-box;
+    width: calc(7 * var(--code-place));
+    max-width: calc(100% - 2rem);
+    padding: 0.45rem 0.7rem 0.6rem 1rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.3em;
+    text-align: start;
+    text-transform: uppercase;
+    background-image: repeating-linear-gradient(90deg, currentColor 0 1ch, transparent 1ch var(--code-place)), repeating-linear-gradient(90deg, currentColor 0 1ch, transparent 1ch var(--code-place));
+    background-repeat: no-repeat;
+    background-size: calc(3 * var(--code-place)) 2px;
+    background-position:
+        1rem calc(100% - 0.4rem),
+        calc(1rem + 4 * var(--code-place)) calc(100% - 0.4rem);
+}
+
+input.code-field::placeholder {
+    color: var(--field-hint);
+    font-weight: 400;
+    opacity: 1;
+}
+
+.field-message {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--field-bad);
+    font-weight: 600;
+}
+
+.field-message[data-kind='ok'] {
+    color: var(--field-good);
+}
+
+.field-message[data-kind='hint'] {
+    color: var(--field-hint);
+    font-weight: 400;
+}
+
+.field-message[data-kind='error']:not(:empty)::before {
+    content: '✕ ';
+    content: '✕ ' / '';
+}
+
+.field-message[data-kind='ok']:not(:empty)::before {
+    content: '✓ ';
+    content: '✓ ' / '';
+}
+
+.kasmin-input[aria-invalid='true'] {
+    border-color: var(--field-bad);
+    box-shadow: 0 0 0 1px var(--field-bad);
+}
+
+.kasmin-input:has(+ .field-message[data-kind='ok']) {
+    border-color: var(--field-good);
+}
+
+/* What stands under the message all the time: how a field is meant. */
+.field-hint {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--field-hint);
+}
+
+/* A note at a field or above it. Its text says the same as its colour; in the dark mode it stays a light card. */
+.field-notice {
+    padding: 0.75rem;
+    border-inline-start: 4px solid #2f6db5;
+    border-radius: 0.5rem;
+    background: #edf3fa;
+    color: #1e3a5f;
+}
+
+.field-notice[data-kind='ok'] {
+    border-color: #2f8a38;
+    background: #eef7ef;
+    color: #14501c;
+}
+
+.field-notice[data-kind='warning'] {
+    border-color: #b7791f;
+    background: #fff7e0;
+    color: #6b4a00;
+}
+
+.field-notice[data-kind='error'] {
+    border-color: #c53030;
+    background: #fdeeee;
+    color: #8a1c1c;
+}

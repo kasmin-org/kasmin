@@ -134,8 +134,8 @@ class SignUps
         if (! is_string($hash) || RateLimiter::tooManyAttempts($key, self::CODE_FAILURES)) {
             return false;
         }
-        $code = Base32H::normalize($code);
-        if (strlen($code) === LoginLinks::CODE_LENGTH && hash_equals($hash, hash('sha256', $code))) {
+        $code = Base32H::code($code);
+        if ($code !== null && hash_equals($hash, hash('sha256', $code))) {
             if (! hash_equals((string) ($signUp->data['browser_hash'] ?? ''), LoginLinks::browserHash((string) $browser))) {
                 $this->refusal = 'other_browser';
 

@@ -37,7 +37,7 @@ class LoginLinks
     /** Statuses in which somebody counts as signed up for an event: registered, on the waitlist or with an open offer. */
     public const SIGNED_UP = ['registered', 'confirmed', 'waitlist', 'offered'];
 
-    public const CODE_LENGTH = 6;
+    public const int CODE_LENGTH = Base32H::CODE_LENGTH;
 
     /** Failed codes per person before the code entry closes, and for how long. */
     public const CODE_FAILURES = 5;
@@ -205,8 +205,8 @@ class LoginLinks
 
             return null;
         }
-        $code = Base32H::normalize($code);
-        $model = strlen($code) === self::CODE_LENGTH
+        $code = Base32H::code($code);
+        $model = $code !== null
             ? LoginToken::query()->where('person_id', $person->id)->whereNull('used_at')->where('expires_at', '>', now())->where('purpose', 'login')->whereNotNull('code_hash')->latest('id')->first()
             : null;
         if ($model !== null && $model->isUsable() && hash_equals((string) $model->getAttribute('code_hash'), hash('sha256', $person->id.'|'.$code))) {

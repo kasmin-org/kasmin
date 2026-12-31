@@ -10,6 +10,7 @@ use App\Models\MailAccount;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\AdminLoginNotice;
+use App\Support\Auth\Base32H;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Input\EmailAddress;
@@ -247,7 +248,7 @@ class LoginController extends Controller
 
     public function consumeCode(Request $request): RedirectResponse|View
     {
-        $data = $request->validate(['email' => ['required', 'email'], 'code' => ['required', 'string', 'max:20']]);
+        $data = $request->validate(['email' => ['required', 'email'], 'code' => ['required', 'string', 'max:'.Base32H::LONGEST_TEXT]]);
         $browser = $request->session()->get(LoginLinks::BROWSER_KEY);
         $browser = is_string($browser) ? $browser : null;
         // The code of a confirmation mail of a sign-up in this browser; once confirmed, codes are login codes again.

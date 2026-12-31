@@ -40,11 +40,12 @@ trait ChecksDirectDelivery
         $this->makeReport(in_array($check, DirectChecks::ALL, true) ? [$check] : null);
     }
 
-    /** The last result for the sender in the form, null when there is none yet. */
+    /** The last result for the sender in the form, null when there is none yet. What was found before the mails went through a mail server is out of date. */
     public function mailReport(): ?DirectReport
     {
         $domain = (string) $this->directSetup()->domain;
-        foreach ([DirectReport::fromArray(session(self::REPORT)), $this->storedAccount()?->directReport()] as $report) {
+        $account = $this->storedAccount();
+        foreach ([DirectReport::fromArray(session(self::REPORT)), $account?->isDirect() === true ? $account->directReport() : null] as $report) {
             if ($report !== null && $report->domain === $domain) {
                 return $report;
             }

@@ -100,6 +100,7 @@ class DirectChecks
                 : new CheckResult('spf', CheckResult::ERROR, 'ask_provider', $values),
             count($records) > 1 => new CheckResult('spf', CheckResult::ERROR, 'two', $values, $found),
             $wrong !== [] => new CheckResult('spf', CheckResult::ERROR, 'syntax', $values, $found),
+            preg_match('/^v=spf1\s+[-~]all$/i', trim($records[0])) === 1 => new CheckResult('spf', CheckResult::ERROR, 'server_nobody', $values, $found),
             default => new CheckResult('spf', CheckResult::OK, 'server_found', $values, $found),
         };
 

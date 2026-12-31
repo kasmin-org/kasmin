@@ -348,6 +348,8 @@ class DirectChecksTest extends TestCase
         foreach (['localhost', '127.0.0.1', '10.0.0.5', 'smtp.office365.com', 'mail.provider.example', ''] as $host) {
             $this->assertNull($spf($host), $host);
         }
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 -all']);
+        $this->assertSame(['error', 'server_nobody'], [$checks->throughMailServer('verein.example', 'mail.provider.example')[0]->status, $checks->throughMailServer('verein.example', 'mail.provider.example')[0]->code]);
     }
 
     // --- DKIM ---

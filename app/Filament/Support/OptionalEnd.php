@@ -80,7 +80,8 @@ final class OptionalEnd
         $value->label($label)->hiddenLabel()
             ->visible(fn (Get $get): bool => self::ticked($get, $name))
             ->required(fn (Get $get): bool => self::ticked($get, $name))
-            ->validationMessages(['required' => (string) __($radio ? 'admin.optional.required_choice' : 'admin.optional.required', ['field' => $label])])
+            ->validationMessages(['required' => (string) __($radio ? 'admin.optional.required_choice' : 'admin.optional.required', ['field' => $label]),
+                'min' => (string) __('admin.optional.min', ['field' => $label])])
             ->extraFieldWrapperAttributes(['style' => 'width:16rem;max-width:100%'.($radio ? ';align-self:flex-end' : '')]);
         // Stands for the value while it is hidden: the same state, saved as "no end". The typed value stays in the form.
         $without = Hidden::make($name)->key($name.'-without-end')->visible(fn (Get $get): bool => ! self::ticked($get, $name))

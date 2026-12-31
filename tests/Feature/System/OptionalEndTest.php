@@ -176,6 +176,21 @@ class OptionalEndTest extends TestCase
         $this->assertSame([], Settings::intList('invoice_overdue_days'));
     }
 
+    public function test_a_tick_with_day_0_is_refused_and_says_what_to_do(): void
+    {
+        $this->actingAs($this->admin);
+        foreach (['0', '0, 0', '0,7'] as $days) {
+            Livewire::test(InvoiceSettingsPage::class)->set('data.invoice_overdue_days', $days)->call('save')->assertHasFormErrors(['invoice_overdue_days'])->assertSee(__('admin.settings.overdue_zero'));
+        }
+        $this->assertSame([7, 21], Settings::intList('invoice_overdue_days'), 'as before');
+        Livewire::test(InvoiceSettingsPage::class)->set('data.invoice_reminder_days_before', '0')->call('save')->assertHasFormErrors(['invoice_reminder_days_before' => 'min'])
+            ->assertSee(__('admin.optional.min', ['field' => __('admin.settings.reminder_before'), 'min' => 1]));
+        // Without the tick, what stands in the field does not matter; 10 and 20 are no zero.
+        Livewire::test(InvoiceSettingsPage::class)->set('data.invoice_overdue_days', '0')->set('data.invoice_overdue_days_limited', false)->call('save')->assertHasNoFormErrors();
+        Livewire::test(InvoiceSettingsPage::class)->set('data.invoice_overdue_days_limited', true)->set('data.invoice_overdue_days', '10, 20')->call('save')->assertHasNoFormErrors();
+        $this->assertSame([10, 20], Settings::intList('invoice_overdue_days'));
+    }
+
     public function test_emptying_them_over_rest_switches_them_off(): void
     {
         $this->withToken(ApiToken::issue($this->admin, 'test', ['settings:write'])['plain'])->patchJson('/api/v1/settings', ['approval_summary_time' => null, 'invoice_reminder_days_before' => null, 'invoice_overdue_days' => null])

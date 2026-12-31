@@ -40,8 +40,8 @@ class SettingsController extends ApiController
         'organisation_country' => ['nullable', 'string', 'max:2'], 'currency' => ['required', 'in:EUR,CHF'], 'logo' => ['nullable', 'string'],
         'mail_color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
         'invoice_number_format' => ['required', 'string', 'max:100'], 'invoice_next_number' => ['required', 'integer', 'min:1', 'max:999999999'],
-        'invoice_due_days' => ['required', 'integer', 'min:0', 'max:365'], 'invoice_reminder_days_before' => ['required', 'integer', 'min:0', 'max:365'],
-        'invoice_overdue_days' => ['required', 'regex:/^\d+(\s*,\s*\d+)*$/'], 'invoice_attach_paid' => ['required', 'boolean'],
+        'invoice_due_days' => ['required', 'integer', 'min:0', 'max:365'], 'invoice_reminder_days_before' => ['nullable', 'integer', 'min:0', 'max:365'],
+        'invoice_overdue_days' => ['nullable', 'regex:/^\d+(\s*,\s*\d+)*$/'], 'invoice_attach_paid' => ['required', 'boolean'],
         'use_children' => ['required', 'boolean'], 'use_letters' => ['required', 'boolean'], Places::SETTING => ['required', 'boolean'],
         'digest_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'], 'approval_days' => ['nullable', 'integer', 'min:1', 'max:60'],
         'approval_summary_time' => ['nullable', 'regex:/^\s*(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?\s*$/'],
@@ -50,6 +50,9 @@ class SettingsController extends ApiController
         'use_expenses' => ['required', 'boolean'], 'use_balance_sheet' => ['required', 'boolean'],
         'expense_four_eyes' => ['required', 'boolean'],
     ];
+
+    /** What is stored when one of these settings is emptied: no summary of approvals, no reminders. */
+    private const array OFF = ['approval_summary_time' => '', 'invoice_reminder_days_before' => '0', 'invoice_overdue_days' => ''];
 
     /**
      * Settings that are changed only in the admin interface, with the reason; PATCH answers 422 for them. The
@@ -246,6 +249,12 @@ class SettingsController extends ApiController
         }
         if (array_key_exists(Accounting::BALANCE_SHEET, $data)) {
             Accounting::setBalanceSheet((bool) $data[Accounting::BALANCE_SHEET], 'api');
+        }
+        // Emptied means off. null would be read as the default again (Settings::get), so the value of "off" is stored.
+        foreach (self::OFF as $key => $off) {
+            if (array_key_exists($key, $data) && $data[$key] === null) {
+                $data[$key] = $off;
+            }
         }
         // The next number of the current year when the numbers start anew every year (with the format sent with it), as on the page.
         if (array_key_exists('invoice_next_number', $data)) {

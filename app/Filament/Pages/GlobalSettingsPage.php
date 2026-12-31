@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\Functions;
 use App\Filament\Support\InArea;
+use App\Filament\Support\OptionalEnd;
 use App\Filament\Support\SettingsPage;
 use App\Filament\Support\Switches\InstantSwitch;
 use App\Models\Person;
@@ -162,7 +163,8 @@ class GlobalSettingsPage extends SettingsPage
                 Select::make('timezone')->label(__('admin.settings.timezone'))->searchable()->placeholder('UTC')->options(fn () => array_combine(timezone_identifiers_list(), timezone_identifiers_list()))->hintIcon(...$hint('timezone_shown')),
                 TextInput::make('digest_time')->label(__('admin.settings.digest_time'))->regex('/^([01]\d|2[0-3]):[0-5]\d$/')->placeholder('07:00'),
                 TextInput::make('approval_days')->label(__('admin.settings.approval_days'))->numeric()->minValue(1)->maxValue(60)->placeholder('7'),
-                TextInput::make('approval_summary_time')->label(__('admin.settings.approval_summary_time'))->regex('/^\s*(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?\s*$/')->placeholder('07:00')->hintIcon(...$hint('approval_summary_time')),
+                OptionalEnd::make(TextInput::make('approval_summary_time')->regex('/^\s*([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*\s*$/')->placeholder('07:00'),
+                    __('admin.settings.approval_summary_time'), __('admin.settings.approval_summary_off'), none: '', proposal: '07:00', hint: $hint('approval_summary_time')),
             ]),
             Section::make(__('system.auto_update.title'))->visible(fn () => Permissions::administrator())->description(__('system.auto_update.times_hint'))->columns(['md' => 2])->schema([
                 TextInput::make('auto_update_days')->label(__('system.auto_update.days'))->numeric()->minValue(0)->maxValue(90)->required(),

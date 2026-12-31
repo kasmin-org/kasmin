@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\CountrySelect;
 use App\Filament\Support\InArea;
+use App\Filament\Support\OptionalEnd;
 use App\Filament\Support\SettingsPage;
 use App\Filament\Support\Uploads;
 use App\Models\Person;
@@ -70,6 +71,9 @@ class OrganisationSettingsPage extends SettingsPage
     protected function sections(): array
     {
         $hint = fn (string $key) => self::hint($key);
+        $never = fn (string $key, string $what, string $unit, int $max, int $proposal) => OptionalEnd::make(
+            TextInput::make($key)->numeric()->integer()->minValue(1)->maxValue($max)->suffix(__('admin.optional.'.$unit)),
+            __('admin.settings.'.$key), __('admin.settings.'.$what.'_never'), none: '0', proposal: $proposal, hint: $what === 'audit' ? null : $hint($key));
 
         return [
             Section::make(__('admin.settings.organisation'))->columns(2)->schema([
@@ -110,10 +114,11 @@ class OrganisationSettingsPage extends SettingsPage
             ]),
             Section::make(__('admin.settings.retention'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(2)->schema([
                 TextInput::make('retention_health_years')->label(__('admin.settings.retention_health_years'))->numeric()->minValue(1)->maxValue(30)->required(),
-                TextInput::make('retention_mail_years')->label(__('admin.settings.retention_mail_years'))->numeric()->minValue(0)->maxValue(30)->required()->hintIcon(...$hint('retention_mail_years')),
                 TextInput::make('retention_invoice_years')->label(__('admin.settings.retention_invoice_years'))->numeric()->minValue(1)->maxValue(30)->required(),
-                TextInput::make('audit_ip_days')->label(__('admin.settings.audit_ip_days'))->numeric()->minValue(0)->maxValue(3650)->required()->hintIcon(...$hint('audit_ip_days')),
-                TextInput::make('retention_audit_years')->label(__('admin.settings.retention_audit_years'))->numeric()->minValue(0)->maxValue(50)->required()->hintIcon(...$hint('retention_audit_years')),
+                // "0 = never" as a tick of its own: the number stands only where something is deleted or shortened.
+                $never('retention_mail_years', 'mail', 'years', 30, 5),
+                $never('audit_ip_days', 'ip', 'days', 3650, 30),
+                $never('retention_audit_years', 'audit', 'years', 50, 10),
             ]),
         ];
     }

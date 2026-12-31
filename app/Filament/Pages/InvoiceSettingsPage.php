@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Resources\DocumentTemplates\DocumentTemplateResource;
 use App\Filament\Support\InArea;
+use App\Filament\Support\OptionalEnd;
 use App\Filament\Support\SettingsPage;
 use App\Filament\Support\Switches\InstantSwitch;
 use App\Models\DocumentTemplate;
@@ -105,8 +106,11 @@ class InvoiceSettingsPage extends SettingsPage
                     })->hintIcon(...$hint('number_format')),
                 TextInput::make('invoice_next_number')->label(__('admin.settings.next_number'))->numeric()->minValue(1)->required()->hintIcon(...$hint('next_number')),
                 TextInput::make('invoice_due_days')->label(__('admin.settings.due_days'))->numeric()->minValue(0)->required(),
-                TextInput::make('invoice_reminder_days_before')->label(__('admin.settings.reminder_before'))->numeric()->minValue(0)->hintIcon(...$hint('reminder_before')),
-                TextInput::make('invoice_overdue_days')->label(__('admin.settings.overdue_days'))->regex('/^\s*\d+(\s*,\s*\d+)*\s*$/')->hintIcon(...$hint('overdue_days')),
+                OptionalEnd::make(TextInput::make('invoice_reminder_days_before')->numeric()->integer()->minValue(1)->maxValue(365)->suffix(__('admin.settings.days_before_due')),
+                    __('admin.settings.reminder_before'), __('admin.settings.no_reminder_before'), none: '0', proposal: 3, hint: $hint('reminder_before')),
+                OptionalEnd::make(TextInput::make('invoice_overdue_days')->regex('/^\s*\d+(\s*,\s*\d+)*\s*$/')->suffix(__('admin.settings.days_after_due')),
+                    __('admin.settings.overdue_days'), __('admin.settings.no_overdue'), none: '', proposal: '7,21',
+                    isSet: fn (mixed $value): bool => array_filter(explode(',', is_scalar($value) ? (string) $value : ''), fn (string $day): bool => (int) $day > 0) !== [], hint: $hint('overdue_days')),
             ]),
             // Which template prints what; an empty field uses the template of the invoices.
             Section::make(Letters::text('documents.settings.section'))->id('templates')->description(Letters::text('documents.settings.description'))->columns(['md' => 2])

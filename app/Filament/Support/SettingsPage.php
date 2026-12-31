@@ -108,7 +108,10 @@ abstract class SettingsPage extends Page
     /** Whether the value was changed elsewhere since this page was opened, and not on this page. */
     private function changedElsewhere(string $key): bool
     {
+        $flag = OptionalEnd::flag($key);
+
         return array_key_exists($key, $this->savedData) && ($this->data[$key] ?? null) === $this->savedData[$key]
+            && ($this->data[$flag] ?? null) === ($this->savedData[$flag] ?? null) // unticking changes the value as well
             && isset($this->opened[$key]) && $this->opened[$key] !== self::stored([$key])[$key];
     }
 
@@ -193,7 +196,8 @@ abstract class SettingsPage extends Page
         if ($section === null) {
             $this->rememberSavedData();
         } else {
-            $this->markSaved(array_keys($data));
+            // The ticks beside values that may be empty are saved with their value (OptionalEnd).
+            $this->markSaved([...array_keys($data), ...array_map(OptionalEnd::flag(...), array_keys($data))]);
         }
     }
 

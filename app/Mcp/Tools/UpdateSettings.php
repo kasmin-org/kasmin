@@ -25,7 +25,7 @@ class UpdateSettings extends ApiTool
 
     public function handle(Request $request): Response
     {
-        return $this->callEndpoint($this->argsWithClear($request, ['organisation_address', 'organisation_email', 'organisation_website', 'organisation_country', 'privacy_policy_url', 'logo', 'organisation_footer', 'digest_time', 'approval_days', 'approval_summary_time',
+        return $this->callEndpoint($this->argsWithClear($request, ['organisation_address', 'organisation_email', 'organisation_website', 'organisation_country', 'privacy_policy_url', 'logo', 'organisation_footer', 'digest_time', 'approval_days', 'approval_summary_time', 'invoice_reminder_days_before', 'invoice_overdue_days',
             'document_template_membership', 'document_template_event', 'document_template_reminder', 'document_template_credit_note']));
     }
 
@@ -52,8 +52,8 @@ class UpdateSettings extends ApiTool
             'document_template_credit_note' => $schema->integer()->description('id of the invoice template for credit notes; clear = the one of the invoices'),
             'document_template_letter' => $schema->integer()->description('id of the letter template for letters by post'),
             'invoice_due_days' => $schema->integer()->description('days until an invoice is due'),
-            'invoice_reminder_days_before' => $schema->integer()->description('days before the due date for the reminder'),
-            'invoice_overdue_days' => $schema->string()->description('days after the due date for the overdue reminders, separated by commas, e.g. "7,21"'),
+            'invoice_reminder_days_before' => $schema->integer()->description('days before the due date for the reminder; 0 or clear = no reminder before the due date'),
+            'invoice_overdue_days' => $schema->string()->description('days after the due date for the overdue reminders, separated by commas, e.g. "7,21"; clear = no reminders after the due date'),
             'invoice_attach_paid' => $schema->boolean()->description('attach the paid invoice to the payment confirmation'),
             'use_children' => $schema->boolean()->description('use children and legal guardians: false = no legal guardians, no children in the portal, no sibling discount, no settings and automations for children; switched off only while no person has a running legal guardian'),
             'use_place_directory' => $schema->boolean()->description('suggest the town for a postal code and the postal codes for a town wherever an address is typed (Austria, Germany, Switzerland, Liechtenstein)'),
@@ -68,7 +68,7 @@ class UpdateSettings extends ApiTool
             'use_expenses' => $schema->boolean()->description('use expense claims of the team: false = the tools of the expense claims answer HTTP 409 and the portal has no page for them; off only while no claim is open'),
             'use_balance_sheet' => $schema->boolean()->description('fixed assets with depreciation, and amounts for later periods wait for them (for a balance sheet): false = their tools answer HTTP 409 and an amount counts when it is booked; off only while there is neither a fixed asset nor a deferred amount'),
             'expense_four_eyes' => $schema->boolean()->description('expense claims are approved by a second person (not the one who entered it, not the person it is for); switched on only with at least two people who can approve. Needs approvals:decide'),
-            'clear' => $schema->array()->items($schema->string())->description('names of fields to empty: organisation_address, organisation_email, organisation_website, organisation_country, privacy_policy_url, logo, organisation_footer, digest_time, approval_days, approval_summary_time, document_template_membership, document_template_event, document_template_reminder, document_template_credit_note'),
+            'clear' => $schema->array()->items($schema->string())->description('names of fields to empty: organisation_address, organisation_email, organisation_website, organisation_country, privacy_policy_url, logo, organisation_footer, digest_time, approval_days, approval_summary_time, invoice_reminder_days_before, invoice_overdue_days, document_template_membership, document_template_event, document_template_reminder, document_template_credit_note'),
         ];
     }
 }

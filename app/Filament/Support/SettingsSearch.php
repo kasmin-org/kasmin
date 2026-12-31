@@ -14,6 +14,7 @@ use App\Filament\Resources\MailAccounts\Schemas\MailAccountForm;
 use App\Support\Accounting\Accounting;
 use App\Support\People\Children;
 use Filament\Forms\Components\Field;
+use Filament\Forms\Components\Hidden;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
@@ -174,11 +175,14 @@ final class SettingsSearch
         }
         $entries = [['page' => $class, 'section' => $heading, 'field' => null,
             'text' => mb_strtolower(trim($heading.' '.self::text(fn () => $section->getDescription())))]];
+        $seen = [];
         foreach (self::fields($section) as $field) {
             $label = self::text(fn () => $field->getLabel());
-            if ($label === '') {
+            // One entry for a check box and the value beside it, which have the same label (OptionalEnd).
+            if ($label === '' || $field instanceof Hidden || isset($seen[$label])) {
                 continue;
             }
+            $seen[$label] = true;
             $hints = [self::text(fn () => $field->getHintIconTooltip()), self::helper($field)];
             $entries[] = ['page' => $class, 'section' => $heading, 'field' => $label, 'text' => mb_strtolower(trim($label.' '.implode(' ', $hints)))];
         }

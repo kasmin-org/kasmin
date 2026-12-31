@@ -28,6 +28,7 @@ return [
             'here' => 'Replies arrive at this server (:host).',
             'elsewhere' => 'Replies arrive at :host, not at this server. That is all right.',
             'none' => 'No mail server is entered for :domain (MX). Many mail servers refuse such senders, and replies arrive nowhere.',
+            'none_here_unknown' => 'No mail server is entered for :domain (MX). Many mail servers refuse such senders, and replies arrive nowhere.',
             'only_address' => 'No mail server is entered for :domain (MX). Replies then go to the server of the domain itself, often that of the website, and mostly do not arrive.',
             'unknown' => 'The mail server of :domain cannot be looked up at the moment.',
         ],
@@ -99,7 +100,8 @@ return [
             'no_address' => 'Kasmin learns it as soon as port 25 is open.',
         ],
         'mx' => [
-            'none' => 'Create an MX record in the DNS for the mail server of your mailboxes. If the domain is not to receive mails, an A record with the address :address is enough; then enter a reply-to address at “E-mail sending” in the administration.',
+            'none' => 'Create an MX record in the DNS for the mail server of your mailboxes. If the domain is not to receive mails, an :record record with the address :address is enough; then enter a reply-to address at “E-mail sending” in the administration.',
+            'none_here_unknown' => 'Create an MX record in the DNS for the mail server of your mailboxes. If the domain is not to receive mails, an A record with the address of this server is enough; then enter a reply-to address at “E-mail sending” in the administration.',
             'only_address' => 'Enter a reply-to address that receives mails, at “E-mail sending” in the administration.',
         ],
         'spf' => [
@@ -137,7 +139,7 @@ return [
             'watches' => 'That is right to begin with. Once all your mails arrive, you can make the record stricter.',
             'partly' => 'Once all your mails arrive, take “pct=:pct” out.',
             'start' => 'Correct it at the provider of your domain.',
-            'broken' => 'Correct it: “p=” must be followed by none, quarantine or reject.',
+            'broken' => 'Correct it: “:tag=” must be followed by none, quarantine or reject.',
             'fits_not' => 'Recipients refuse mails of Kasmin or put them into the spam folder until SPF or DKIM is right.',
             'fits_not_signed' => 'Kasmin signs with another domain than that of the sender. That does not count here. Put SPF right, or sign with :domain.',
             'two' => 'Keep one and delete the others.',

@@ -109,13 +109,15 @@ final readonly class DirectReport
     }
 
     /**
-     * Whether a page checks anew when it is opened. While something is to be done, somebody may just have done it: then after ten minutes.
+     * Whether a page checks anew when it is opened. While anything is yellow or red, somebody may just have put it right: then after ten minutes.
      *
      * @param  int  $seconds  how long a result counts with which all is right
      */
     public function isOld(int $seconds): bool
     {
-        return $this->whole < time() - ($this->summary() === 'both' ? $seconds : min($seconds, 600));
+        $toDo = array_filter($this->results(), fn (CheckResult $result): bool => in_array($result->status, [CheckResult::WARNING, CheckResult::ERROR], true)) !== [];
+
+        return $this->whole < time() - ($toDo || $this->summary() !== 'both' ? min($seconds, 600) : $seconds);
     }
 
     /** @return array<string, mixed> */

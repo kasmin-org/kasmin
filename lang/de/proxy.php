@@ -2,7 +2,7 @@
 
 // Reverse-Proxys und Cloudflare: globale Einstellungen, Systemstatus, Warnungen.
 return [
-    'section_hint' => 'Nur nötig, wenn Kasmin auf einem eigenen Server hinter einem Reverse-Proxy oder Cloudflare läuft; auf einfachem Webspace bleibt das aus. Ob Anfragen über einen Reverse-Proxy oder Cloudflare zu Kasmin kommen. Kasmin übernimmt dann die Adresse der Besucher:innen aus den Kopfzeilen des Proxys – nur bei Anfragen vom Proxy selbst – für die Grenzen bei Anmeldungen, Codes und Formularen und für das Audit-Log.',
+    'section_hint' => 'Nur nötig, wenn Kasmin auf einem eigenen Server hinter einem Reverse-Proxy oder Cloudflare läuft; auf einfachem Webspace bleibt das aus. Eingeschaltet übernimmt Kasmin die Adresse der Besucher:innen aus den Kopfzeilen des Proxys – nur bei Anfragen vom Proxy selbst – für die Grenzen bei Anmeldungen, Codes und Formularen und für das Audit-Log.',
     'technical' => 'Technik', 'technical_hint' => 'Beides brauchen nur wenige. Im Zweifel bleibt es aus. Schalter wirken sofort.',
     'enabled' => 'Betrieb hinter einem Proxy?',
     'type' => 'Art des Proxys',

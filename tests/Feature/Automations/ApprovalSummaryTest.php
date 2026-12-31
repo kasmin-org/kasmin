@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Automations;
 
+use App\Filament\Pages\GlobalSettingsPage;
+use App\Models\ApiToken;
 use App\Models\Automation;
 use App\Models\AutomationRun;
 use App\Models\OutgoingMail;
@@ -12,9 +14,12 @@ use App\Support\Automations\Engine;
 use App\Support\Install\Defaults;
 use App\Support\Mail\MailLinks;
 use App\Support\Settings;
+use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -26,6 +31,8 @@ class ApprovalSummaryTest extends TestCase
     use RefreshDatabase;
 
     private Person $board;
+
+    private Person $admin;
 
     protected function setUp(): void
     {
@@ -132,5 +139,84 @@ class ApprovalSummaryTest extends TestCase
         $this->request('form_reminders', 'Remind family Cedar');
         $this->assertSame('Approval needed: Form reminders', $this->mails()->last()?->subject);
         $this->assertSame(0, app(Approvals::class)->sendSummaries());
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function ways(): array
+    {
+        return ['page' => ['page'], 'rest' => ['rest'], 'mcp' => ['mcp']];
+    }
+
+    /** Sets the times of the summary (null: none) as a person or a program does. */
+    private function setTimes(string $way, ?string $times): void
+    {
+        if ($way === 'page') {
+            $page = Livewire::test(GlobalSettingsPage::class)->set('data.approval_summary_time_limited', $times !== null);
+            ($times !== null ? $page->set('data.approval_summary_time', $times) : $page)->call('save')->assertHasNoFormErrors();
+
+            return;
+        }
+        $token = ApiToken::issue($this->admin, $way, ['settings:write'], $way === 'mcp')['plain'];
+        if ($way === 'rest') {
+            $this->withToken($token)->patchJson('/api/v1/settings', ['approval_summary_time' => $times])->assertOk()->assertJsonPath('data.approval_summary_time', $times ?? '');
+
+            return;
+        }
+        $answer = $this->withToken($token)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1,
+            'method' => 'tools/call', 'params' => ['name' => 'update_settings', 'arguments' => $times === null ? ['clear' => ['approval_summary_time']] : ['approval_summary_time' => $times]]])->assertOk();
+        $this->assertNotTrue($answer->json('result.isError'));
+    }
+
+    #[DataProvider('ways')]
+    public function test_switched_off_what_waits_is_announced_and_switched_on_nothing_comes_twice(string $way): void
+    {
+        $this->withoutMiddleware(AuthenticateSession::class);
+        Settings::set('public_url', 'https://club.example.org');
+        Settings::set('ai_processing', 'all');
+        $person = Person::factory()->create();
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $this->admin = self::loginAddress($person->id, 'ada@example.org');
+        $this->actingAs($this->admin);
+
+        $this->request('payment_reminders', 'Remind family Ash');
+        app(Engine::class)->tick();
+        $this->travelTo(Carbon::parse('2027-03-02 07:05'));
+        app(Engine::class)->tick();
+        $this->assertCount(1, $this->mails(), 'the summary with Ash');
+        $this->travelTo(Carbon::parse('2027-03-02 09:00'));
+        $this->request('waitlist_offers', 'Offer a place to Bay Birch');
+        $expired = $this->request('form_reminders', 'Remind family Dogwood');
+        $expired->forceFill(['expires_at' => now()->subHour()])->save();
+
+        // Another time of day changes nothing.
+        $this->setTimes($way, '08:00');
+        $this->assertCount(1, $this->mails());
+
+        // Off: Birch, whom no mail has named yet, at once – neither Ash again nor what has expired.
+        $this->setTimes($way, null);
+        $mail = $this->mails()->last();
+        $this->assertCount(2, $this->mails());
+        $this->assertStringContainsString('Bay Birch', (string) $mail?->html);
+        $this->assertStringNotContainsString('family Ash', (string) $mail?->html);
+        $this->assertStringNotContainsString('Dogwood', (string) $mail?->html);
+        $this->setTimes($way, null);
+        $this->assertCount(2, $this->mails(), 'saved again: nothing new');
+        $this->request('form_reminders', 'Remind family Cedar');
+        $this->assertCount(3, $this->mails(), 'at once, in a mail of its own');
+
+        // On again in the evening: no summary at once, and the next one names only what comes from now on.
+        $this->travelTo(Carbon::parse('2027-03-02 22:00'));
+        $this->setTimes($way, '07:00');
+        app(Engine::class)->tick();
+        $this->assertCount(3, $this->mails());
+        $this->request('invoice_corrections', 'Correct the invoice of Elm');
+        $this->travelTo(Carbon::parse('2027-03-03 07:05'));
+        app(Engine::class)->tick();
+        $this->assertCount(4, $this->mails());
+        $html = (string) $this->mails()->last()?->html;
+        $this->assertStringContainsString('invoice of Elm', $html);
+        foreach (['family Ash', 'Bay Birch', 'family Cedar'] as $known) {
+            $this->assertStringNotContainsString($known, $html);
+        }
     }
 }

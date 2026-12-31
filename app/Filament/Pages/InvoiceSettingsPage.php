@@ -17,6 +17,7 @@ use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\BicCode;
 use App\Support\Finance\IbanNumber;
 use App\Support\Finance\Invoices;
+use App\Support\Input\NoZeroInList;
 use App\Support\Mail\Letters;
 use App\Support\Settings;
 use BackedEnum;
@@ -106,7 +107,9 @@ class InvoiceSettingsPage extends SettingsPage
                 Text::make(fn () => self::remindersBy())->color(fn (): string => self::remindersAutomation()?->active === true ? 'gray' : 'danger')->columnSpanFull(),
                 OptionalEnd::make(TextInput::make('invoice_reminder_days_before')->numeric()->integer()->minValue(1)->maxValue(365)->suffix(__('admin.settings.days_before_due')),
                     __('admin.settings.reminder_before'), __('admin.settings.no_reminder_before'), none: '0', proposal: 3, hint: $hint('reminder_before')),
-                OptionalEnd::make(TextInput::make('invoice_overdue_days')->regex('/^\s*\d+(\s*,\s*\d+)*\s*$/')->validationMessages(['regex' => __('check.days')])->suffix(__('admin.settings.days_after_due')),
+                OptionalEnd::make(TextInput::make('invoice_overdue_days')->regex('/^\s*\d+(\s*,\s*\d+)*\s*$/')->validationMessages(['regex' => __('check.days')])->suffix(__('admin.settings.days_after_due'))
+                    // Day 0 would send nothing: no reminder is what the tick is for.
+                    ->rule(new NoZeroInList((string) __('admin.settings.overdue_zero'))),
                     __('admin.settings.overdue_days'), __('admin.settings.no_overdue'), none: '', proposal: '7,21',
                     isSet: fn (mixed $value): bool => array_filter(explode(',', is_scalar($value) ? (string) $value : ''), fn (string $day): bool => (int) $day > 0) !== [], hint: $hint('overdue_days')),
             ]),

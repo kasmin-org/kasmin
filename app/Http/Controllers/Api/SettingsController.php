@@ -8,6 +8,7 @@ use App\Support\Accounting\FourEyes;
 use App\Support\Accounting\Retention;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\Automations\Approvals;
 use App\Support\Backup\RemoteBackup;
 use App\Support\Countries;
 use App\Support\Documents\DocumentTemplates;
@@ -268,13 +269,16 @@ class SettingsController extends ApiController
                 $data[$key] = $off;
             }
         }
+        if (array_key_exists('approval_summary_time', $data)) {
+            app(Approvals::class)->setSummaryTimes(is_string($data['approval_summary_time']) ? $data['approval_summary_time'] : ''); // as on the page
+        }
         // The next number of the current year when the numbers start anew every year (with the format sent with it), as on the page.
         if (array_key_exists('invoice_next_number', $data)) {
             $format = $data['invoice_number_format'] ?? null;
             Invoices::setNextNumber(is_numeric($data['invoice_next_number']) ? (int) $data['invoice_next_number'] : 1, is_string($format) ? $format : null);
             unset($data['invoice_next_number']);
         }
-        foreach (array_diff_key($data, [FourEyes::SETTING => true, 'use_accounting' => true, Currency::SETTING => true, Children::SETTING => true, Letters::SETTING => true, Webhooks::SETTING => true, Accounting::BUDGETS => true, Accounting::EXPENSES => true, Accounting::BALANCE_SHEET => true]) as $key => $value) {
+        foreach (array_diff_key($data, ['approval_summary_time' => true, FourEyes::SETTING => true, 'use_accounting' => true, Currency::SETTING => true, Children::SETTING => true, Letters::SETTING => true, Webhooks::SETTING => true, Accounting::BUDGETS => true, Accounting::EXPENSES => true, Accounting::BALANCE_SHEET => true]) as $key => $value) {
             Settings::set($key, is_bool($value) ? ($value ? '1' : '0') : ($value === null ? null : (string) $value));
         }
         if (array_key_exists(FourEyes::SETTING, $data)) {

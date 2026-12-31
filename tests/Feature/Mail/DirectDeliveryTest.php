@@ -334,6 +334,13 @@ class DirectDeliveryTest extends TestCase
         yield 'Postfix: a sender whose domain has neither MX nor A' => [['rcpt' => '450 4.1.8 <office@verein.example>: Sender address rejected: Domain not found'], 'sender'];
         yield 'the same for good' => [['rcpt' => '550 5.1.8 <office@verein.example>: Sender address rejected: Domain not found'], 'sender'];
         yield 'Sendmail' => [['mail' => '553 5.1.8 <office@verein.example>... Domain of sender address office@verein.example does not exist'], 'sender'];
+        yield 'GMX, web.de' => [['mail' => "550-Requested action not taken: mailbox unavailable\n550 invalid DNS MX or A/AAAA resource record"], 'sender'];
+        yield 'Exchange' => [['mail' => '554 5.1.0 Sender denied'], 'sender'];
+        yield 'a domain that takes no mails' => [['mail' => '550 5.7.27 Sender address has null MX'], 'sender'];
+        yield 'Google: SPF' => [['data' => "550-5.7.27 This message was blocked because it didn't pass SPF authentication."."\n550 5.7.27 For instructions on setting up authentication, go to support.google.com"], 'not_trusted'];
+        yield 'Google: SPF, later' => [['data' => "421 4.7.27 Your email has been rate limited because SPF authentication didn't pass for this message."], 'not_trusted_yet'];
+        yield 'Google: neither SPF nor DKIM' => [['data' => '550 5.7.26 This email has been blocked because the sender is unauthenticated.'], 'not_trusted'];
+        yield 'for any reason' => [['rcpt' => '550 Requested action not taken: mailbox unavailable'], 'refused'];
         yield 'a recipient that does not exist' => [['rcpt' => '550 5.1.1 <kim@example.org>: Recipient address rejected: User unknown in virtual mailbox table'], 'recipient'];
         yield 'a mail server that does not know the domain' => [['rcpt' => '554 5.7.1 <kim@example.org>: Relay access denied'], 'not_there'];
         yield 'later, because of DMARC' => [['data' => '451 4.7.1 Greylisted due to DMARC policy failure. Try again after 300 seconds.'], 'not_trusted_yet'];

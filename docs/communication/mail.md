@@ -75,6 +75,10 @@ attempts by itself with growing waits; this needs the [cron job](../installation
 choose **Address works again**; change the address and the mark disappears by itself. Kasmin notices bounces only with a mail account with IMAP; it reads only sender and subject of
 new messages and stores the answer of the server. Replies to you stay in your mailbox.
 
+An address is marked only when the answer of the mail server clearly says that it does not exist. If a server refuses your sender address or takes the mail for spam, the
+mail log shows that and the recipient stays unmarked. Until version 0.66.2 Kasmin marked such recipients too. If there are any, the page offers a button that releases all of
+them at once.
+
 <a id="mails-that-an-ai-assistant-sets-off"></a>
 
 ### Release mails from AI assistants

@@ -98,7 +98,7 @@ final class FieldChecks
         foreach ($field->getValidationRules() as $rule) {
             $check = self::check($field, $rule);
             if ($check !== null) {
-                $check[2] = $messages[$check[0]] ?? $check[2];
+                $check[2] = $rule instanceof BrowserCheck ? $check[2] : ($messages[$check[0]] ?? $check[2]); // such a rule brings its own message
                 $checks[] = $check[2] === null ? ($check[1] === null ? [$check[0]] : [$check[0], $check[1]]) : $check;
             }
         }

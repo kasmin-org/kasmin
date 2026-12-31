@@ -11,6 +11,8 @@ use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Filament\Resources\People\RelationManagers\RolesRelationManager;
 use App\Filament\Resources\PublicForms\Pages\ListPublicForms;
+use App\Filament\Support\FieldChecks;
+use App\Filament\Support\SettingsPage;
 use App\Models\ApiToken;
 use App\Models\Event;
 use App\Models\Person;
@@ -20,9 +22,12 @@ use App\Models\RoleAssignment;
 use App\Support\Automations\Approvals;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
+use Filament\Forms\Components\Field;
+use Filament\Forms\Components\TextInput;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\MessageBag;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -188,6 +193,57 @@ class OptionalEndTest extends TestCase
             ->call('save')->assertHasNoFormErrors();
         $this->assertSame(['0', ''], [Settings::get('invoice_reminder_days_before'), Settings::get('invoice_overdue_days')]);
         $this->assertSame([], Settings::intList('invoice_overdue_days'));
+    }
+
+    public function test_a_tick_with_day_0_is_refused_and_says_what_to_do(): void
+    {
+        $this->actingAs($this->admin);
+        foreach (['0', '0, 0', '0,7'] as $days) {
+            Livewire::test(InvoiceSettingsPage::class)->set('data.invoice_overdue_days', $days)->call('save')->assertHasFormErrors(['invoice_overdue_days'])->assertSee(__('admin.settings.overdue_zero'));
+        }
+        $this->assertSame([7, 21], Settings::intList('invoice_overdue_days'), 'as before');
+        Livewire::test(InvoiceSettingsPage::class)->set('data.invoice_reminder_days_before', '0')->call('save')->assertHasFormErrors(['invoice_reminder_days_before' => 'min'])
+            ->assertSee(__('admin.optional.min', ['field' => __('admin.settings.reminder_before'), 'min' => 1]));
+        // Without the tick, what stands in the field does not matter; 10 and 20 are no zero.
+        Livewire::test(InvoiceSettingsPage::class)->set('data.invoice_overdue_days', '0')->set('data.invoice_overdue_days_limited', false)->call('save')->assertHasNoFormErrors();
+        Livewire::test(InvoiceSettingsPage::class)->set('data.invoice_overdue_days_limited', true)->set('data.invoice_overdue_days', '10, 20')->call('save')->assertHasNoFormErrors();
+        $this->assertSame([10, 20], Settings::intList('invoice_overdue_days'));
+    }
+
+    /** The messages a field has already stay beside those of the tick, on the server and in the browser. */
+    public function test_the_messages_of_the_field_stay(): void
+    {
+        $this->actingAs($this->admin);
+        $said = [__('check.days'), __('admin.settings.overdue_zero'), __('admin.optional.required', ['field' => __('admin.settings.overdue_days')])];
+        foreach (['7;21' => $said[0], '0,7' => $said[1], '' => $said[2]] as $days => $message) {
+            $page = Livewire::test(InvoiceSettingsPage::class)->set('data.invoice_overdue_days', $days)->call('save');
+            $this->assertInstanceOf(MessageBag::class, $errors = $page->errors());
+            $this->assertSame([$message], $errors->get('data.invoice_overdue_days'), $days);
+        }
+        $checks = $this->checks(InvoiceSettingsPage::class, 'invoice_overdue_days');
+        $this->assertEqualsCanonicalizing($said, array_column($checks, 2));
+        $this->assertContains(__('check.times'), array_column($this->checks(GlobalSettingsPage::class, 'approval_summary_time'), 2));
+        $page = Livewire::test(GlobalSettingsPage::class)->set('data.approval_summary_time_limited', true)->set('data.approval_summary_time', '25:00')->call('save');
+        $this->assertInstanceOf(MessageBag::class, $errors = $page->errors());
+        $this->assertSame([__('check.times')], $errors->get('data.approval_summary_time'));
+        // The browser says the smallest number and what to do without one.
+        $this->assertContains(['min', '1', __('admin.optional.min', ['field' => __('admin.settings.reminder_before'), 'min' => ':min'])], $this->checks(InvoiceSettingsPage::class, 'invoice_reminder_days_before'));
+    }
+
+    /**
+     * What the browser checks at the field.
+     *
+     * @param  class-string<SettingsPage>  $page
+     * @return list<array<int, mixed>>
+     */
+    private function checks(string $page, string $field): array
+    {
+        $live = Livewire::test($page)->instance();
+        $this->assertInstanceOf(SettingsPage::class, $live);
+        $input = collect($live->form->getFlatFields(withHidden: true))->first(fn (Field $input): bool => $input instanceof TextInput && $input->getName() === $field);
+        $this->assertInstanceOf(Field::class, $input);
+
+        return FieldChecks::of($input)['r'] ?? [];
     }
 
     public function test_emptying_them_over_rest_switches_them_off(): void

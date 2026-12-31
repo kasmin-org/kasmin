@@ -28,7 +28,9 @@ use App\Support\Settings;
 use App\Support\System\AutoUpdate;
 use App\Support\System\SystemStatus;
 use App\Support\System\Updater;
+use Filament\Actions\Testing\TestAction;
 use Filament\Http\Middleware\AuthenticateSession;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
@@ -227,6 +229,58 @@ class SettingsBelowTheirSwitchTest extends TestCase
         $this->get('/admin/backups')->assertOk()->assertSee(__('system.backup.remote_no_passphrase_elsewhere'));
         $check = $this->remoteCheck();
         $this->assertSame(['warning', __('system.backup.remote_no_passphrase_elsewhere')], [$check['status'] ?? null, $check['detail'] ?? null]);
+    }
+
+    public function test_a_passphrase_entered_after_the_update_leads_to_a_copy_only_with_a_yes(): void
+    {
+        // As the update leaves it: an address, no passphrase, the copy off. The report names both steps.
+        Settings::set('backup_remote_url', 'https://storage.example.org/dav');
+        Settings::set(RemoteBackup::ENABLED, '0');
+        foreach (['de' => ['„Kopie außerhalb des Servers“ einschalten', 'Passphrase eintragen'], 'en' => ['switch on “Copy outside the server”', 'enter a passphrase']] as $locale => $steps) {
+            foreach ($steps as $step) {
+                $this->assertStringContainsString($step, (string) __('system.upgrade_report.backup_remote_without_passphrase', [], $locale));
+            }
+        }
+
+        // Only the passphrase entered: Kasmin asks, with the address. "No": still off, and the page, the backups and the status say so.
+        $page = Livewire::test(GlobalSettingsPage::class)->set('data.backup_passphrase', 'correct horse battery')->call('save')
+            ->assertActionMounted('offerRemoteBackup');
+        $page->assertHasNoErrors();
+        $this->assertStringContainsString('https://storage.example.org/dav', (string) __('system.backup.remote_offer_text', ['url' => RemoteBackup::url()]));
+        $this->assertFalse(RemoteBackup::enabled(), 'never by itself');
+        $page->unmountAction()->assertSee(__('system.backup.remote_ready'))->assertDontSee(__('system.backup.remote_no_passphrase'));
+        $this->assertFalse(RemoteBackup::configured());
+        $this->get('/admin/backups')->assertOk()->assertSee(__('system.backup.remote_ready_elsewhere'));
+        $this->assertSame(__('system.backup.remote_ready_elsewhere'), $this->remoteCheck()['detail'] ?? null);
+
+        // "Yes", also with the "Save" of the section: a working copy.
+        $page = Livewire::test(GlobalSettingsPage::class)->set('data.backup_passphrase', 'another horse battery')
+            ->callAction(TestAction::make('save_section-4')->schemaComponent('section-4'))->assertActionMounted('offerRemoteBackup')->callMountedAction()
+            ->assertSet('data.'.RemoteBackup::ENABLED, true)->assertDontSee(__('system.backup.remote_ready'));
+        $this->assertTrue(RemoteBackup::configured());
+        $this->assertFalse($this->unsaved($page));
+
+        // Without an address the passphrase is only for downloads, and with the copy on there is nothing to ask.
+        Livewire::test(GlobalSettingsPage::class)->set('data.backup_passphrase', 'a third horse battery')->call('save')->assertActionNotMounted('offerRemoteBackup');
+        Settings::set(RemoteBackup::ENABLED, '0');
+        Settings::set('backup_remote_url', '');
+        Livewire::test(GlobalSettingsPage::class)->set('data.backup_passphrase', 'a third horse battery')->call('save')->assertActionNotMounted('offerRemoteBackup')
+            ->assertDontSee(__('system.backup.remote_ready'));
+    }
+
+    public function test_undo_does_not_promise_a_change_of_the_menu_that_is_right_already(): void
+    {
+        $token = fn (): string => (string) array_key_last((array) session('kasmin.undo', []));
+        $page = Livewire::test(GlobalSettingsPage::class)->set('data.approval_days', '9')->set('data.'.Letters::SETTING, true)->assertSet('menuOutdated', true);
+        $page->call('undoSwitch', $token())->assertNotified(Notification::make()->title(__('switches.undone'))->success())->assertSet('menuOutdated', false);
+        $page->call('save')->assertHasNoFormErrors()->assertNoRedirect();
+
+        // The page was loaded with the new menu, and something is typed before "Undo": then the menu does change.
+        Settings::set(Letters::SETTING, '0');
+        Livewire::test(GlobalSettingsPage::class)->set('data.'.Letters::SETTING, true)->assertRedirect(GlobalSettingsPage::getUrl());
+        $undo = $token();
+        Livewire::test(GlobalSettingsPage::class)->set('data.approval_days', '8')->call('undoSwitch', $undo)
+            ->assertNotified(Notification::make()->title(__('switches.undone'))->body(__('switches.menu_later'))->success())->assertSet('menuOutdated', true);
     }
 
     /** @return array<string, mixed> */

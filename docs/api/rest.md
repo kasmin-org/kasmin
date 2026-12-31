@@ -261,7 +261,8 @@ change, every record in a step of its own. `dry_run: true` only says what would 
   `POST /mail-templates/{template}/versions/{version}/restore`. A template has `subject` and `html` (the plain text is made from it).
 - Mailings: `GET|POST /mailings`, `GET|PATCH|DELETE /mailings/{number}`, `POST /mailings/{number}/files`, `DELETE /mailings/{number}/files/{file}`,
   `POST /mailings/{number}/prepare`, `POST /mailings/{number}/release` (asks for approval unless the token has `approvals:decide`).
-- Log and addresses: `GET /outgoing-mails` (login links are never in it), `GET /bad-addresses`, `POST /bad-addresses/{address}/clear`,
+- Log and addresses: `GET /outgoing-mails` (login links are never in it), `GET /bad-addresses` (`marked_by_mistake`: the answer speaks of the
+  sender or the mail, not of the address), `POST /bad-addresses/{address}/clear`,
   `GET /mail-sender` (who sends: from name and address, reply-to, name of the mail account; read only – the sender is part of the
   mail account, which only an administrator changes in the admin interface). `delivery` is `smtp` (a mail server) or `direct`,
   `signs_with_dkim` whether Kasmin signs now; `direct_delivery` holds what the last checks found (`can_send`, `checked_at`, and `checks` with

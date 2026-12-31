@@ -157,17 +157,20 @@ class DirectChecks
         if ($answer->status !== DnsAnswer::FOUND && ($dns->query($domain, 'A', true)->values !== [] || $dns->query($domain, 'AAAA', true)->values !== [])) {
             $hosts = [$domain]; // without an MX, mails go to the domain itself
         }
-        $values = ['domain' => $domain, 'host' => $hosts[0] ?? '', 'address' => $addresses[4] ?? $addresses[6] ?? ''];
+        $values = ['domain' => $domain, 'host' => $hosts[0] ?? '', 'address' => $addresses[4] ?? $addresses[6] ?? '', 'record' => isset($addresses[4]) ? 'A' : 'AAAA'];
         if (! $answer->definite()) {
             return new CheckResult('mx', CheckResult::INFO, 'unknown', $values);
         }
         if ($answer->status !== DnsAnswer::FOUND && $hosts !== []) {
             return new CheckResult('mx', CheckResult::INFO, 'only_address', $values, delayed: ! $answer->direct);
         }
+        if ($hosts === []) {
+            return new CheckResult('mx', CheckResult::WARNING, $addresses === [] ? 'none_here_unknown' : 'none', $values, delayed: ! $answer->direct);
+        }
         $here = array_filter(array_slice($hosts, 0, 5), fn (string $host): bool => array_filter($addresses,
             fn (string $address, int $family): bool => in_array($address, $dns->query($host, $family === 4 ? 'A' : 'AAAA', true)->values, true), ARRAY_FILTER_USE_BOTH) !== []);
 
-        return new CheckResult('mx', $hosts === [] ? CheckResult::WARNING : CheckResult::INFO, $hosts === [] ? 'none' : ($here !== [] ? 'here' : 'elsewhere'), $here !== [] ? ['host' => array_values($here)[0]] + $values : $values, delayed: ! $answer->direct);
+        return new CheckResult('mx', CheckResult::INFO, $here !== [] ? 'here' : 'elsewhere', $here !== [] ? ['host' => array_values($here)[0]] + $values : $values, delayed: ! $answer->direct);
     }
 
     /** The TXT record of the key, compared with the key itself. */
@@ -243,15 +246,16 @@ class DirectChecks
                 continue;
             }
             $tags = self::tags($records[0]);
-            $policy = strtolower($place !== $domain ? ($tags['sp'] ?? $tags['p'] ?? '') : ($tags['p'] ?? ''));
+            $decides = $place !== $domain && isset($tags['sp']) ? 'sp' : 'p';
+            $policy = strtolower($tags[$decides] ?? '');
             if (count($records) > 1 || ! in_array($policy, ['none', 'quarantine', 'reject'], true)) {
-                return new CheckResult('dmarc', CheckResult::WARNING, count($records) > 1 ? 'two' : 'broken', $values, implode("\n", $records), delayed: ! $answer->direct, servers: $answer->servers);
+                return new CheckResult('dmarc', CheckResult::WARNING, count($records) > 1 ? 'two' : 'broken', $values + ['tag' => $decides], implode("\n", $records), delayed: ! $answer->direct, servers: $answer->servers);
             }
             $aligned = $signs === $domain || (strtolower($tags['adkim'] ?? 'r') !== 's' && MailSuggestions::registrableDomain($signs) === $parent);
             $share = preg_match('/^\d{1,2}$/', $tags['pct'] ?? '') === 1 ? (int) $tags['pct'] : 100;
             $code = $policy === 'none' ? 'watches' : ($share < 100 ? 'partly' : ['quarantine' => 'quarantines', 'reject' => 'rejects'][$policy]);
             $inherited = $place !== $domain;
-            $stricter = [...($policy === 'reject' ? [] : [($inherited && isset($tags['sp']) ? 'sp' : 'p').'=reject']),
+            $stricter = [...($policy === 'reject' ? [] : [$decides.'=reject']),
                 ...array_map(fn (string $tag): string => $tag.'=s', array_filter(['adkim', 'aspf'], fn (string $tag): bool => strtolower($tags[$tag] ?? 'r') !== 's'))];
             $notes = [...($inherited ? [$policy === 'none' && strtolower($tags['p'] ?? '') !== 'none' ? 'dmarc_not_below' : 'dmarc_inherited'] : []),
                 ...(in_array($code, ['quarantines', 'rejects'], true) && $stricter !== [] ? ['dmarc_stricter'] : [])];

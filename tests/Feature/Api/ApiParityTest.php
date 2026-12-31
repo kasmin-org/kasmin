@@ -609,7 +609,7 @@ class ApiParityTest extends TestCase
 
         $point = ContactPoint::query()->create(['person_id' => $ann->id, 'type' => 'email', 'value' => 'ann@example.org']);
         ContactPoint::query()->whereKey($point->id)->update(['bounced_at' => now(), 'bounce_reason' => 'User unknown']);
-        $this->withToken($token)->getJson('/api/v1/bad-addresses')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.address', 'ann@example.org')->assertJsonPath('data.0.reason', 'User unknown');
+        $this->withToken($token)->getJson('/api/v1/bad-addresses')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.address', 'ann@example.org')->assertJsonPath('data.0.reason', 'User unknown')->assertJsonPath('data.0.marked_by_mistake', false);
         $this->withToken($this->token(['mail:read']))->postJson("/api/v1/bad-addresses/{$point->id}/clear")->assertForbidden();
         $this->withToken($token)->postJson("/api/v1/bad-addresses/{$point->id}/clear")->assertOk()->assertJsonPath('data.bounced_at', null);
         $this->withToken($token)->postJson("/api/v1/bad-addresses/{$point->id}/clear")->assertNotFound();

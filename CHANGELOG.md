@@ -34,7 +34,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
   in the settings, `webhooks` in the `features` of `GET /me`.
 - **Copy of the backups outside the server:** it has a switch of its own, which is on after the update where copies are sent today. On, it needs an address and a
   passphrase, and Kasmin says so as long as one is missing. Before, an address without a passphrase was saved without a word, although nothing was ever sent; the
-  update, the backups page and the system status now name it.
+  update, the backups page and the system status now name it. When you enter the passphrase later while the copy is off, Kasmin asks whether to switch it on.
 - The invoice settings show whether the automation that sends the reminders is on.
 - A public form offers *Ask for the newsletter* only where that has an effect, and a sibling discount says so when children are switched off.
 - **What may end says whether it does.** API tokens, roles, memberships, public forms, the times of an event and its prices, the retention
@@ -77,6 +77,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- Approvals: when the daily summary is switched off, approvers get a mail at once with what was still waiting for it, and switched on again it does not repeat what
+  they were told already – on the page, over REST and MCP.
+- Reminders after the due date with *0* days were switched off without a word. The field now says what to enter, or to remove the tick.
 - Texts named wrong places: the logo in the document templates, and the switch *Use children and legal guardians* in an answer of the API. The help of the colour of
   the e-mails said the text on it is always white.
 - Messages at fields write the name as the page shows it (*Passphrase*, not *passphrase*), and days and numbers as well (*31.12.2026*, *0,01*).
@@ -94,8 +97,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - A mail of a cron job that was stopped in the middle stayed *Sending* for ever. It is shown as failed after an hour and can be sent again.
 - The own e-mail address was changed, but the page said the link was no longer valid when the notice to the old address could not be sent.
 - *E-mail sending*: a new mail account that sends directly could not be saved.
-- **"Sender address rejected" no longer marks the recipients as undeliverable.** When the mail server refused the address of the sender for good (e.g.
-  because it does not belong to the mailbox), Kasmin noted the address of every recipient as one that does not exist and left it out from then on.
+- **Mails that were refused because of the sender no longer mark the recipients as undeliverable.** When a mail server refused the address of the sender,
+  a mail without SPF or DKIM, or spam, Kasmin noted the address of the recipient as one that does not exist and left it out from then on – at once, or
+  with the notice in the mailbox. Now an address is marked only when the answer clearly says that it does not exist. The mail log shows the answer.
+  *Communication → Undeliverable addresses* offers to release those that were marked by mistake, all at once.
 - Test mail: when a mail server takes the mail but confirms it late, Kasmin waits longer and says that the mail has probably arrived, no longer that the port is wrong.
 - Restoring or opening a backup: when no file was chosen or the word to confirm was missing, the page said nothing. An address in a public form or an emergency
   contact that is not complete is explained in plain words.

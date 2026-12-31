@@ -71,7 +71,10 @@ class MailLogController extends ApiController
         ])->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
-    /** E-mail addresses that came back as not existing, newest first. */
+    /**
+     * E-mail addresses that came back as not existing, newest first. "marked_by_mistake": the answer speaks of the sender or the mail, not of the
+     * address (until 0.66.2 such an answer marked it); they can be cleared.
+     */
     public function badAddresses(): JsonResponse
     {
         $this->scope('mail:read');
@@ -155,6 +158,7 @@ class MailLogController extends ApiController
         return [
             'id' => (int) $c->getKey(), 'address' => $c->value, 'person' => $c->person?->public_id, 'name' => $c->person?->fullName(),
             'bounced_at' => $c->bounced_at?->toIso8601String(), 'reason' => $c->getAttribute('bounce_reason'),
+            'marked_by_mistake' => BadAddresses::isWronglyMarked($c),
         ];
     }
 }

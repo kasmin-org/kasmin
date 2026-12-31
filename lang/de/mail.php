@@ -57,6 +57,7 @@ return [
         'unsure' => 'Der Mailserver von „:domain“ hat die Mail bekommen, aber nicht rechtzeitig bestätigt. Sie ist wahrscheinlich angekommen.',
         'too_big' => 'Die Mail ist dem Mailserver von „:domain“ zu groß.',
         'not_trusted' => 'Der Mailserver von „:domain“ vertraut diesem Server nicht. Bitte prüfen Sie unter E-Mail-Versand den Servernamen, SPF und DKIM. Haben Sie gerade etwas im DNS geändert, sehen andere Mailserver das manchmal erst nach einer Stunde.',
+        'not_trusted_yet' => 'Der Mailserver von „:domain“ nimmt die Mail noch nicht an, weil er diesem Server nicht vertraut. Bitte prüfen Sie unter E-Mail-Versand den Servernamen, SPF und DKIM. Haben Sie gerade etwas im DNS geändert, sehen andere Mailserver das manchmal erst nach einer Stunde.',
         'refused' => 'Der Mailserver von „:domain“ hat die Mail abgelehnt.',
     ],
     'technical_details' => 'Technische Details',

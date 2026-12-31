@@ -129,9 +129,9 @@ class EditMailAccount extends EditRecord
                         $redirected = Sender::testAddress() !== null;
                         Notification::make()->title(__($redirected ? 'admin.mail.test_ok_redirected' : 'admin.mail.test_ok', ['address' => e($sentTo)]))->success()->send();
                     } catch (SmtpCheckFailed|DirectDeliveryFailed $e) {
-                        Notification::make()->title(__('admin.mail.test_failed'))->body(e($e->sentence()).'<br><br>'.e(__('mail.technical_details').': '.$e->getMessage()))->danger()->send();
+                        Notification::make()->title(__('admin.mail.test_failed'))->body(e($e->sentence()).'<br><br>'.e(__('mail.technical_details').': '.$e->getMessage()))->danger()->persistent()->send();
                     } catch (Throwable $e) {
-                        Notification::make()->title(__('admin.mail.test_failed'))->body(e($e->getMessage()))->danger()->send();
+                        Notification::make()->title(__('admin.mail.test_failed'))->body(e($e->getMessage()))->danger()->persistent()->send();
                     }
                 }),
             // Rarely needed: a key others may have seen. The new one has a name of its own, so the mails signed before stay valid.

@@ -287,7 +287,7 @@ final class MailStep
             }
             $this->put($before);
             $nothingSent();
-            if ($e instanceof DirectDeliveryFailed && $e->kind === 'not_trusted') {
+            if ($e instanceof DirectDeliveryFailed && in_array($e->kind, ['not_trusted', 'not_trusted_yet'], true)) {
                 $this->say('problem', (string) __('install.mail.not_trusted'), $e->getMessage()); // the page its own sentence names is not there yet
             } elseif ($e instanceof SmtpCheckFailed || $e instanceof DirectDeliveryFailed) {
                 $this->say('problem', $e->sentence(), $e->getMessage());

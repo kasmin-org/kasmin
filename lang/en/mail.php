@@ -57,6 +57,7 @@ return [
         'unsure' => 'The mail server of “:domain” got the mail but did not confirm it in time. It has probably arrived.',
         'too_big' => 'The mail is too large for the mail server of “:domain”.',
         'not_trusted' => 'The mail server of “:domain” does not trust this server. Please check the server name, SPF and DKIM at E-mail sending. If you have just changed something in the DNS, other mail servers may see it only after an hour.',
+        'not_trusted_yet' => 'The mail server of “:domain” does not accept the mail yet because it does not trust this server. Please check the server name, SPF and DKIM at E-mail sending. If you have just changed something in the DNS, other mail servers may see it only after an hour.',
         'refused' => 'The mail server of “:domain” refused the mail.',
     ],
     'technical_details' => 'Technical details',

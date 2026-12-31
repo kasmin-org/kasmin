@@ -49,7 +49,7 @@ class DirectDeliveryFailed extends TransportException
     public function temporary(): bool
     {
         // A sender whose domain was just entered into the DNS: the other server may still know that it was not there.
-        return in_array($this->kind, ['later', 'no_answer', 'dns'], true) || ($this->kind === 'sender' && $this->getCode() < 500);
+        return in_array($this->kind, ['later', 'not_trusted_yet', 'no_answer', 'dns'], true) || ($this->kind === 'sender' && $this->getCode() < 500);
     }
 
     /** Sending again changes nothing: the address does not exist. */
@@ -70,7 +70,7 @@ class DirectDeliveryFailed extends TransportException
 
         return match (true) {
             BadAddresses::aboutSender($text) => 'sender', // also with a 4xx code: waiting does not help
-            $code >= 400 && $code < 500 => 'later',
+            $code >= 400 && $code < 500 => preg_match('/\b(spf|dkim|dmarc|ptr|rdns|blocked|block ?list|blacklist|listed)\b|reverse dns/', $text) === 1 ? 'not_trusted_yet' : 'later', // the first is also said with "try again later"
             BadAddresses::permanent($e) => 'recipient',
             // Never about this server: the mail server named in the DNS does not know the domain of the recipient.
             Str::contains($text, ['relay access denied', 'relaying denied', 'unable to relay', 'relay not permitted', 'not permitted to relay', 'relaying not allowed']) => 'not_there',

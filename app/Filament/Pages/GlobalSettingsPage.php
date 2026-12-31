@@ -9,6 +9,7 @@ use App\Filament\Support\SettingsPage;
 use App\Filament\Support\Switches\InstantSwitch;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
+use App\Support\Automations\Approvals;
 use App\Support\Backup\RemoteBackup;
 use App\Support\Install\CampDefaults;
 use App\Support\Install\ChildrenDefaults;
@@ -322,6 +323,12 @@ class GlobalSettingsPage extends SettingsPage
 
     protected function storing(string $key, mixed $value): mixed
     {
+        if ($key === 'approval_summary_time') {
+            app(Approvals::class)->setSummaryTimes(is_string($value) ? $value : ''); // announces what waits when it is switched off
+
+            return Settings::get($key);
+        }
+
         return $key === PublicUrl::SETTING ? PublicUrl::normalize(is_string($value) ? $value : '') : $value;
     }
 

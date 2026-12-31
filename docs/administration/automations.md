@@ -55,7 +55,8 @@ Days an approval request stays open*). Halfway, the approvers are reminded once.
 open, Kasmin does not create a second one for the same automation and event.
 
 Approvers get **one mail with everything that waits** instead of one mail per request: *Administration → Global settings → Notifications and approvals →
-Approvals collected by e-mail at* (preset 07:00; several times separated by commas; without the tick every request is sent at once). Open approvals are always on the
+Approvals collected by e-mail at* (preset 07:00; several times separated by commas; without the tick every request is sent at once,
+and what still waits for the summary when you switch it off comes in one mail right away). Open approvals are always on the
 dashboard too.
 
 ### Propose items you left out again

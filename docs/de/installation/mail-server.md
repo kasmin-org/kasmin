@@ -46,7 +46,7 @@ Andere Mailserver nehmen Mails nur von Servern an, denen sie vertrauen. Darum pr
 | --- | --- | --- |
 | [Port 25](#port-25) | Kommt der Server überhaupt nach außen? | ja |
 | [Servername (PTR)](#ptr) | Hat der Server einen Namen, der zu ihm passt? | dringend empfohlen |
-| [Empfang (MX)](#mx) | Wo kommen Antworten an? | nur zur Information |
+| [Empfang (MX)](#mx) | Wo kommen Antworten an? | ein MX- oder A-Eintrag: dringend empfohlen |
 | [SPF](#spf) | Darf dieser Server für Ihre Domain senden? | SPF **oder** DKIM |
 | [DKIM](#dkim) | Ist die Mail wirklich von Ihnen? | SPF **oder** DKIM, am besten beides |
 | [DMARC](#dmarc) | Was tun Empfänger mit gefälschten Mails? | empfohlen |
@@ -103,7 +103,10 @@ server.verein.example   →  203.0.113.25              (A-Eintrag)
 
 ### <a id="mx"></a>Empfang (MX)
 
-Der MX-Eintrag sagt, wo Mails an Ihre Domain ankommen. Für das Senden ist er egal: Es ist üblich, dass die Postfächer woanders liegen. Hat die Domain gar keinen Mailserver, gehen Antworten verloren. Tragen Sie dann eine *Antwortadresse* ein, die Mails empfängt.
+Der MX-Eintrag sagt, wo Mails an Ihre Domain ankommen. Wohin er führt, ist für das Senden egal: Es ist üblich, dass die Postfächer woanders liegen.
+
+- **Ganz ohne MX- und A-Eintrag** lehnen viele Mailserver Ihre Mails ab (*Sender address rejected: Domain not found*), auch wenn SPF und DKIM stimmen. Das trifft vor allem neue Unterdomains wie `mail.verein.example`. Legen Sie einen MX-Eintrag an, oder einen A-Eintrag mit der Adresse dieses Servers, wenn die Domain keine Mails empfangen soll.
+- **Nur mit einem A-Eintrag** gehen Antworten an den Server der Domain selbst, oft den der Website, und meist verloren. Tragen Sie dann eine *Antwortadresse* ein, die Mails empfängt.
 
 ### <a id="spf"></a>SPF
 

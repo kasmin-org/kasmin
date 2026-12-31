@@ -143,7 +143,8 @@ class DirectChecks
     }
 
     /**
-     * Only information: for sending it does not matter where answers arrive.
+     * Where answers arrive is only information. But many mail servers refuse mails of a domain that could not receive any: with neither a mail
+     * server nor an address in the DNS.
      *
      * @param  array<int, string>  $addresses
      */
@@ -154,14 +155,17 @@ class DirectChecks
         if ($answer->status !== DnsAnswer::FOUND && ($dns->query($domain, 'A', true)->values !== [] || $dns->query($domain, 'AAAA', true)->values !== [])) {
             $hosts = [$domain]; // without an MX, mails go to the domain itself
         }
-        $values = ['domain' => $domain, 'host' => $hosts[0] ?? ''];
+        $values = ['domain' => $domain, 'host' => $hosts[0] ?? '', 'address' => $addresses[4] ?? $addresses[6] ?? ''];
         if (! $answer->definite()) {
             return new CheckResult('mx', CheckResult::INFO, 'unknown', $values);
+        }
+        if ($answer->status !== DnsAnswer::FOUND && $hosts !== []) {
+            return new CheckResult('mx', CheckResult::INFO, 'only_address', $values, delayed: ! $answer->direct);
         }
         $here = array_filter(array_slice($hosts, 0, 5), fn (string $host): bool => array_filter($addresses,
             fn (string $address, int $family): bool => in_array($address, $dns->query($host, $family === 4 ? 'A' : 'AAAA', true)->values, true), ARRAY_FILTER_USE_BOTH) !== []);
 
-        return new CheckResult('mx', CheckResult::INFO, $hosts === [] ? 'none' : ($here !== [] ? 'here' : 'elsewhere'), $here !== [] ? ['host' => array_values($here)[0]] + $values : $values, delayed: ! $answer->direct);
+        return new CheckResult('mx', $hosts === [] ? CheckResult::WARNING : CheckResult::INFO, $hosts === [] ? 'none' : ($here !== [] ? 'here' : 'elsewhere'), $here !== [] ? ['host' => array_values($here)[0]] + $values : $values, delayed: ! $answer->direct);
     }
 
     /** The TXT record of the key, compared with the key itself. */

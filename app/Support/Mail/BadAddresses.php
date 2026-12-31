@@ -38,9 +38,18 @@ class BadAddresses
             return $e->permanent();
         }
         $message = $e->getMessage();
+        if (self::aboutSender($message)) {
+            return false; // "Sender address rejected": nothing is wrong with the recipient
+        }
 
         return preg_match('/(?<![\d.])5\.1\.(0|1|2|3|6|10)(?![\d.])/', $message) === 1
             || (preg_match('/\b(550|551|553)\b/', $message) === 1 && preg_match('/(user|recipient|mailbox|address|account)[^.]{0,40}(unknown|not found|does not exist|doesn\'t exist|unavailable|invalid|disabled|rejected)|no such (user|recipient|mailbox)|(unknown|invalid) (user|recipient|mailbox|address)/i', $message) === 1);
+    }
+
+    /** The server refuses the address of the sender: its domain has no mail server in the DNS, or the address does not exist or belong to the login. */
+    public static function aboutSender(string $message): bool
+    {
+        return preg_match('/(?<![\d.])(?:[45]\.1\.[78]|[45]\.7\.27)(?![\d.])|\bsender (?:address|domain)?\s*(?:rejected|refused|verify failed|not found|does not exist|is invalid|invalid|unknown)|\bdomain of sender\b/i', $message) === 1;
     }
 
     /**

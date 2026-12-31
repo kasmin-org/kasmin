@@ -49,6 +49,7 @@ return [
         'no_answer' => 'Der Mailserver von „:domain“ antwortet nicht. Vielleicht ist er gerade nicht erreichbar, oder Ihr Hosting sperrt den Direktversand (Port 25).',
         'no_starttls' => 'Der Mailserver von „:domain“ bietet keine Verschlüsselung an. Kasmin sendet nur verschlüsselt.',
         'certificate' => 'Das Zertifikat des Mailservers von „:domain“ ist ungültig. Kasmin sendet dorthin nichts, weil es den Server nicht sicher erkennt.',
+        'sender' => 'Der Mailserver von „:domain“ lehnt die Absenderadresse ab. Meist hat ihre Domain im DNS keinen Mailserver (MX).',
         'recipient' => 'Die Adresse „:to“ gibt es bei „:domain“ nicht. Bitte prüfen Sie die Schreibweise.',
         'full' => 'Das Postfach „:to“ ist voll.',
         'later' => 'Der Mailserver von „:domain“ nimmt die Mail noch nicht an. Viele Server lassen unbekannte Absender zuerst warten. Bitte versuchen Sie es in einigen Minuten noch einmal.',

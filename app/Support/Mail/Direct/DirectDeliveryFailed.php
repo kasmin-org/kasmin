@@ -68,6 +68,7 @@ class DirectDeliveryFailed extends TransportException
         }
 
         return match (true) {
+            BadAddresses::aboutSender($text) => 'sender', // also with a 4xx code: waiting does not help
             $code >= 400 && $code < 500 => 'later',
             BadAddresses::permanent($e) => 'recipient',
             Str::contains($text, ['5.2.2', 'mailbox full', 'over quota', 'quota exceeded']) => 'full',

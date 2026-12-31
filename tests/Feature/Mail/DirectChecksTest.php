@@ -150,14 +150,20 @@ class DirectChecksTest extends TestCase
         $this->assertSame('none', $this->said($this->checked(), 'name')->code);
     }
 
-    public function test_where_replies_arrive_is_only_information(): void
+    public function test_where_replies_arrive_is_only_information_but_nowhere_is_not(): void
     {
         $mx = $this->said($this->checked(), 'mx');
         $this->assertSame(['info', 'elsewhere', 'mail.provider.example'], [$mx->status, $mx->code, $mx->values['host']]);
         $this->dns->set('verein.example', 'MX', ['10 server.verein.example']);
         $this->assertSame(['info', 'here'], [$this->said($this->checked(), 'mx')->status, $this->said($this->checked(), 'mx')->code]);
         $this->dns->set('verein.example', 'MX', ['0 ']);
-        $this->assertSame(['info', 'none'], [$this->said($this->checked(), 'mx')->status, $this->said($this->checked(), 'mx')->code]);
+        $this->assertSame(['warning', 'none'], [$this->said($this->checked(), 'mx')->status, $this->said($this->checked(), 'mx')->code]);
+        $this->dns->set('verein.example', 'MX', []);
+        $this->assertSame(['info', 'only_address'], [$this->said($this->checked(), 'mx')->status, $this->said($this->checked(), 'mx')->code], 'the server of the website seldom takes mails');
+        $this->dns->set('verein.example', 'A', []);
+        $mx = $this->said($this->checked(), 'mx');
+        $this->assertSame(['warning', 'none'], [$mx->status, $mx->code], 'many servers: "Sender address rejected: Domain not found"');
+        $this->assertStringContainsString('an A record with the address 203.0.113.25', $mx->advice());
     }
 
     // --- SPF ---
@@ -252,14 +258,33 @@ class DirectChecksTest extends TestCase
 
             return [$spf->code, $spf->proposal?->value()];
         };
-        $this->assertSame(['two', 'v=spf1 a:server.verein.example mx ip4:198.51.100.7 ~all'], $code('v=spf1 mx ~all', 'v=spf1 ip4:198.51.100.7 -all'), 'one record out of both');
-        $this->assertSame(['syntax', null], $code('v=spf1 ipv4:203.0.113.25 -all'));
+        $this->assertSame(['two_merged', 'v=spf1 a:server.verein.example mx ip4:198.51.100.7 ~all'], $code('v=spf1 mx ~all', 'v=spf1 ip4:198.51.100.7 -all'), 'one record out of both');
+        $this->assertSame(['two', null], $code('v=spf1 mxx ~all', 'v=spf1 ip4:198.51.100.7 -all'));
+        $this->assertSame(['syntax', 'v=spf1 ip4:203.0.113.25 -all'], $code('v=spf1 ipv4:203.0.113.25 -all'));
+        $this->assertSame(['syntax', 'v=spf1 ip4:203.0.113.25 mx -all'], $code('v=spf1 ip4: 203.0.113.25, mx - all'));
+        $this->assertSame(['syntax', null], $code('v=spf1 ip4:203.0.113 -all'), 'nobody knows which address was meant');
+        $this->assertSame(['start', 'v=spf1 ip4:203.0.113.25 -all'], $code('v=spf1; ip4:203.0.113.25 -all'));
+        $this->assertSame(['start', 'v=spf1 ip4:203.0.113.25 -all'], $code('spf1 ip4:203.0.113.25 -all'));
+        $this->assertSame(['start', 'v=spf1 mx a:server.verein.example -all'], $code('"v=spf1 mx -all"'));
+        $this->assertSame('missing', $code('spf2.0/pra mx -all')[0], 'another kind of record');
+        $this->assertSame(['not_allowed', 'v=spf1 a:server.verein.example -all'], $code('v=spf1 -all a:server.verein.example'), 'nothing twice');
         $this->assertSame('too_many', $code('v=spf1 '.str_repeat('mx ', 11).'-all')[0]);
         $this->assertSame('void', $code('v=spf1 a:x1.example a:x2.example a:x3.example -all')[0]);
         $this->assertSame('broken', $code('v=spf1 include:gone.example -all')[0]);
         $this->dns->set('verein.example', 'TXT', 'fail');
         $this->assertSame(['warning', 'unknown'], [$this->said($this->checked(), 'spf')->status, $this->said($this->checked(), 'spf')->code]);
         $this->assertSame('no_domain', $this->said($this->checked(sender: 'office@gone.example'), 'spf')->code);
+    }
+
+    /** A subdomain only for mails does not exist before its first record. */
+    public function test_a_subdomain_that_is_still_to_be_made_gets_a_proposal(): void
+    {
+        $spf = $this->said($this->checked(sender: 'office@news.verein.example'), 'spf');
+        $this->assertSame(['error', 'missing', 'news.verein.example'], [$spf->status, $spf->code, $spf->proposal?->name]);
+        $this->assertContains('new_subdomain', $spf->notes);
+        $this->dns->set('news.verein.example', 'TXT', [(string) $spf->proposal?->value()]);
+        $this->assertTrue($this->checked(sender: 'office@news.verein.example')->canSend());
+        $this->assertSame('no_domain', $this->said($this->checked(sender: 'office@news.gone.example'), 'spf')->code);
     }
 
     /** Several records become one that allows everybody whom one of them allows, and is not stricter than they are. */

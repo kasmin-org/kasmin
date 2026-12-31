@@ -65,6 +65,8 @@ class MailOperationTest extends TestCase
         $this->assertTrue(BadAddresses::permanent(new RuntimeException('550 No such user here')));
         $this->assertFalse(BadAddresses::permanent(new RuntimeException('450 4.2.0 Greylisted, try again')));
         $this->assertFalse(BadAddresses::permanent(new RuntimeException('550 5.7.1 Message rejected as spam')));
+        $this->assertFalse(BadAddresses::permanent(new RuntimeException('553 5.7.1 <camp@example.org>: Sender address rejected: not owned by user kim@example.org')), 'the recipients are fine');
+        $this->assertFalse(BadAddresses::permanent(new RuntimeException('550 5.1.8 <camp@example.org>: Sender address rejected: Domain not found')));
         $this->assertFalse(BadAddresses::permanent(new RuntimeException('Connection could not be established with host 10.5.1.1')));
         $this->assertTrue(BadAddresses::onlyDelayed('Delayed Mail', ''));
         $this->assertTrue(BadAddresses::onlyDelayed('Delivery Status Notification', "Action: delayed\nStatus: 4.4.1"));

@@ -8,6 +8,7 @@ use App\Support\Dns\DnsResolver;
 use App\Support\Dns\SpfCheck;
 use App\Support\Dns\SpfResult;
 use App\Support\Dns\SpfTerm;
+use App\Support\Install\MailSuggestions;
 
 /**
  * Whether the SPF record of the sender's domain allows this server, for IPv4 and IPv6 apart, and how the record should be when it does not. The
@@ -36,7 +37,10 @@ final class SpfAdvice
         if ($records === null) {
             return $this->made($answer, CheckResult::WARNING, 'unknown');
         }
-        if ($answer->status === DnsAnswer::NXDOMAIN) {
+        // A subdomain only for mails is often still to be made: its first record is the one proposed here.
+        $new = $answer->status === DnsAnswer::NXDOMAIN && ($above = MailSuggestions::registrableDomain($this->domain)) !== null && $above !== $this->domain
+            && in_array($this->dns->query($above, 'NS')->status, [DnsAnswer::FOUND, DnsAnswer::NODATA], true);
+        if ($answer->status === DnsAnswer::NXDOMAIN && ! $new) {
             $this->allowed = array_map(fn (): bool => false, $this->addresses);
 
             return $this->made($answer, CheckResult::ERROR, 'no_domain');
@@ -46,16 +50,22 @@ final class SpfAdvice
         }
         if ($records === []) {
             $this->allowed = array_map(fn (): bool => false, $this->addresses);
+            $almost = array_values(array_filter($answer->values, fn (string $text): bool => preg_match('/^[\s"\']*v?\s*[=:]?\s*spf(?!2)/i', $text) === 1))[0] ?? null;
+            if ($almost !== null) {
+                return $this->made($answer, CheckResult::ERROR, 'start', [], $almost, $this->corrected($almost), ['change_not_add']);
+            }
             [$terms, $note] = $this->terms(array_keys($this->addresses), 0);
 
             // Who else sends for the domain is not known: "~all", because a hard "no" could stop their mails.
-            return $this->made($answer, CheckResult::ERROR, 'missing', [], null, $this->working(ProposedRecord::whole($this->domain, self::line($terms, '~all'))), [$note, 'others_send_too']);
+            return $this->made($answer, CheckResult::ERROR, 'missing', [], null, $this->working(ProposedRecord::whole($this->domain, self::line($terms, '~all'))), [$new ? 'new_subdomain' : '', $note, 'others_send_too']);
         }
         $found = implode("\n", $records);
         if (count($records) > 1) {
             $this->allowed = array_map(fn (): bool => false, $this->addresses);
 
-            return $this->made($answer, CheckResult::ERROR, 'two', ['count' => (string) count($records)], $found, $this->merged($records));
+            $merged = $this->merged($records);
+
+            return $this->made($answer, CheckResult::ERROR, $merged === null ? 'two' : 'two_merged', ['count' => (string) count($records)], $found, $merged);
         }
         $results = array_map(fn (string $address): SpfResult => $this->check($address), $this->addresses);
         $this->allowed = array_map(fn (SpfResult $result): bool => $result->passes(), $results);
@@ -73,7 +83,7 @@ final class SpfAdvice
         if ($error->result === 'permerror') {
             $code = ['syntax' => 'syntax', 'lookups' => 'too_many', 'void' => 'void'][$error->reason] ?? 'broken';
 
-            return $this->made($answer, $partly ? CheckResult::WARNING : CheckResult::ERROR, $code, ['term' => $error->term], $found);
+            return $this->made($answer, $partly ? CheckResult::WARNING : CheckResult::ERROR, $code, ['term' => $error->term], $found, $code === 'syntax' ? $this->corrected($records[0]) : null);
         }
         [$proposal, $note] = $this->extended($records[0], $missing);
 
@@ -103,6 +113,19 @@ final class SpfAdvice
         return $this->check(self::NOBODY, $record)->result === 'permerror' ? null : $proposal;
     }
 
+    /** The record without the usual mistakes of writing, and with this server in it. Null where that is not enough. */
+    private function corrected(string $record): ?ProposedRecord
+    {
+        $record = 'v=spf1 '.preg_replace('/^[\s"\']*v?\s*[=:]?\s*spf\s*1?/i', '', trim($record));
+        $record = (string) preg_replace(['/["\',;]+/', '/\bipv?([46])\s*[:=]\s*/i', '/\b(include|a|mx|exists)\s*[:=]\s*(?=[^\s:=]+\.)/i', '/([+?~-])\s+all\b/i', '/\s+/'], [' ', 'ip$1:', '$1:', '$1all', ' '], $record);
+        if (array_filter(SpfCheck::terms($record), is_string(...)) !== []) {
+            return null;
+        }
+        $whole = ProposedRecord::whole($this->domain, trim($record));
+
+        return $this->working($whole) ?? $this->extended($whole->value(), array_keys(array_filter($this->addresses, fn (string $address): bool => ! $this->check($address, $whole->value())->passes())))[0];
+    }
+
     /**
      * The record with what is missing, before "all" or "redirect"; an earlier term that already says no comes after it.
      *
@@ -126,7 +149,8 @@ final class SpfAdvice
             [$terms, $note] = $this->terms($missing, $lookups);
             foreach ([$end, 1] as $place) {
                 $parts = [];
-                foreach ([[array_slice($there, 0, $place), false], [$terms, true], [array_slice($there, $place), false]] as [$texts, $added]) {
+                $rest = array_diff(array_slice($there, $place), $terms); // what stands behind "all" without effect does not come twice
+                foreach ([[array_slice($there, 0, $place), false], [$terms, true], [$rest, false]] as [$texts, $added]) {
                     if ($texts !== []) {
                         $parts[] = ['text' => implode(' ', $texts), 'added' => $added];
                     }

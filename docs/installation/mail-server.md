@@ -46,7 +46,7 @@ Other mail servers accept mails only from servers they trust. So Kasmin checks s
 | --- | --- | --- |
 | [Port 25](#port-25) | Does the server get out at all? | yes |
 | [Server name (PTR)](#ptr) | Does the server have a name that fits it? | strongly recommended |
-| [Receiving (MX)](#mx) | Where do replies arrive? | only information |
+| [Receiving (MX)](#mx) | Where do replies arrive? | an MX or A record: strongly recommended |
 | [SPF](#spf) | May this server send for your domain? | SPF **or** DKIM |
 | [DKIM](#dkim) | Is the mail really from you? | SPF **or** DKIM, best both |
 | [DMARC](#dmarc) | What do recipients do with forged mails? | recommended |
@@ -103,7 +103,10 @@ server.verein.example   →  203.0.113.25              (A record)
 
 ### <a id="mx"></a>Receiving (MX)
 
-The MX record says where mails to your domain arrive. It does not matter for sending: usually the mailboxes are somewhere else. If the domain has no mail server at all, replies are lost. Then enter a *Reply-to address* that receives mails.
+The MX record says where mails to your domain arrive. Where it leads does not matter for sending: usually the mailboxes are somewhere else.
+
+- **Without any MX or A record** many mail servers refuse your mails (*Sender address rejected: Domain not found*), even when SPF and DKIM are right. This mostly concerns new subdomains like `mail.verein.example`. Create an MX record, or an A record with the address of this server if the domain is not to receive mails.
+- **With only an A record** replies go to the server of the domain itself, often that of the website, and mostly get lost. Then enter a *Reply-to address* that receives mails.
 
 ### <a id="spf"></a>SPF
 

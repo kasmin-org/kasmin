@@ -6,6 +6,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- **Forms: saving a form kept neither the smallest nor the largest value of a question of the type *number*,** also when only its name was changed. A form with
+  such limits at a question of the type *date* could not be saved at all. Please check the limits of your questions; what is lost has to be entered again.
+
 ## [0.66.3] - 2026-12-31
 
 ### Security

@@ -122,10 +122,11 @@ class FormForm
             Select::make('options.person_field')->label(__('person_fields.singular'))->options(fn () => self::customFields())->required($is('person_field'))->visible($is('person_field'))
                 ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.question_hint')),
             Select::make('options.format')->label(__('admin.form.format'))->options(Formats::options())->visible($is('text'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.form.hints.format')),
-            TextInput::make('options.min')->label(__('admin.form.min'))->numeric()->visible($is('number')),
-            TextInput::make('options.max')->label(__('admin.form.max'))->numeric()->visible($is('number')),
-            DatePicker::make('options.min')->label(__('admin.form.min'))->visible($is('date')),
-            DatePicker::make('options.max')->label(__('admin.form.max'))->visible($is('date')),
+            // A number and a date never share a state: Filament would read the one as the other. They are stored under one name (fromRows()).
+            TextInput::make('options.min_number')->label(__('admin.form.min'))->numeric()->visible($is('number')),
+            TextInput::make('options.max_number')->label(__('admin.form.max'))->numeric()->visible($is('number')),
+            DatePicker::make('options.min_date')->label(__('admin.form.min'))->visible($is('date')),
+            DatePicker::make('options.max_date')->label(__('admin.form.max'))->visible($is('date')),
         ];
     }
 
@@ -139,6 +140,12 @@ class FormForm
     {
         $data['choices'] = $field === null ? [] : ChoicesEditor::rows($field->choices);
         $data['options'] = is_array($data['options'] ?? null) ? $data['options'] : [];
+        foreach (['min', 'max'] as $limit) {
+            if (in_array($data['type'] ?? null, ['number', 'date'], true)) {
+                $data['options'][$limit.'_'.$data['type']] = $data['options'][$limit] ?? null;
+            }
+            unset($data['options'][$limit]);
+        }
 
         return $data;
     }
@@ -154,6 +161,10 @@ class FormForm
             $data['choices'] = ChoicesEditor::copied($data['choices']);
         }
         $options = is_array($data['options'] ?? null) ? $data['options'] : [];
+        foreach (['min', 'max'] as $limit) { // stored under one name, whatever the type
+            $options[$limit] = $options[$limit.'_number'] ?? $options[$limit.'_date'] ?? null;
+            unset($options[$limit.'_number'], $options[$limit.'_date']);
+        }
         $options = array_filter($options, fn (mixed $option): bool => ! in_array($option, [null, '', false, []], true));
         $data['options'] = $options === [] ? null : $options;
 

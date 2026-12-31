@@ -12,6 +12,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   whether it works: port 25, the name of the server, SPF, DKIM and DMARC, each with what to do. Records for the DNS can be copied, and what is
   missing in an existing SPF record is marked. Kasmin asks the name servers of the domain directly, so a new record usually shows within minutes.
   Sending directly can be chosen once SPF or DKIM is right ([Sending directly](docs/installation/mail-server.md#sending-directly)).
+  Usual mistakes in the records are named and corrected in the proposal, and a sender domain that many mail servers refuse because it has neither an
+  MX nor an A record is shown in yellow.
 - **DKIM by itself.** Kasmin makes the key and signs as soon as its record is in the DNS. If the record disappears, mails go out unsigned and
   administrators get a notice. Installations that sign already go on signing, and a new key takes over only once its record is there.
 - REST and MCP: `GET /mail-sender` also says how mails are sent and what the checks found; `POST /mail-sender/check` and the tool
@@ -49,6 +51,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - A mail of a cron job that was stopped in the middle stayed *Sending* for ever. It is shown as failed after an hour and can be sent again.
 - The own e-mail address was changed, but the page said the link was no longer valid when the notice to the old address could not be sent.
 - *E-mail sending*: a new mail account that sends directly could not be saved.
+- **"Sender address rejected" no longer marks the recipients as undeliverable.** When the mail server refused the address of the sender for good (e.g.
+  because it does not belong to the mailbox), Kasmin noted the address of every recipient as one that does not exist and left it out from then on.
 - Test mail: when a mail server takes the mail but confirms it late, Kasmin waits longer and says that the mail has probably arrived, no longer that the port is wrong.
 - A new installation no longer says at once, and by mail, that the cron job has been missing for 15 minutes.
 

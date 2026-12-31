@@ -186,7 +186,7 @@ return [
     'asked' => 'Direkt bei :server gefragt',
     'delayed' => 'Die Nameserver Ihrer Domain sind von hier aus nicht direkt erreichbar. Eine Änderung ist hier vielleicht erst nach einigen Stunden zu sehen.',
     'checked_at' => 'Geprüft: :time',
-    'docs' => 'Mehr dazu', 'docs_what' => 'Mehr zu :what',
+    'docs' => 'Mehr dazu', 'docs_what' => 'Mehr dazu: :what',
     'use_mail_server' => 'Mailserver verwenden',
 
     'refused' => 'Direkt senden geht hier noch nicht: :why',

@@ -79,6 +79,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- *Communication → Undeliverable addresses* offers to release all addresses at once that were marked by mistake because a mail server had refused the
+  sender (0.66.3 marks no new ones).
 - **Forms: saving a form kept neither the smallest nor the largest value of a question of the type *number*,** also when only its name was changed. A form with
   such limits at a question of the type *date* could not be saved at all. Please check the limits of your questions; what is lost has to be entered again.
 - Approvals: when the daily summary is switched off, approvers get a mail at once with what was still waiting for it, and switched on again it does not repeat what
@@ -104,10 +106,6 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - A mail of a cron job that was stopped in the middle stayed *Sending* for ever. It is shown as failed after an hour and can be sent again.
 - The own e-mail address was changed, but the page said the link was no longer valid when the notice to the old address could not be sent.
 - *E-mail sending*: a new mail account that sends directly could not be saved.
-- **Mails that were refused because of the sender no longer mark the recipients as undeliverable.** When a mail server refused the address of the sender,
-  a mail without SPF or DKIM, or spam, Kasmin noted the address of the recipient as one that does not exist and left it out from then on – at once, or
-  with the notice in the mailbox. Now an address is marked only when the answer clearly says that it does not exist. The mail log shows the answer.
-  *Communication → Undeliverable addresses* offers to release those that were marked by mistake, all at once.
 - Test mail: when a mail server takes the mail but confirms it late, Kasmin waits longer and says that the mail has probably arrived, no longer that the port is wrong.
 - Restoring or opening a backup: when no file was chosen or the word to confirm was missing, the page said nothing. An address in a public form or an emergency
   contact that is not complete is explained in plain words.
@@ -117,6 +115,19 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 - The workflow of the demo instances no longer uploads Kasmin file by file. The demos update themselves; a new installation is started by hand
   and uses the signed set-up script on an empty web space ([The demo instances](docs/development/ci.md#the-demo-instances)).
+
+## [0.66.3] - 2026-12-31
+
+### Security
+
+- Reading a crafted Excel file could keep the server busy for a long time (openspout 4.33.3, GHSA-2fvc-2hc6-3v92, medium). Only people who may import
+  files could do that.
+
+### Fixed
+
+- **Mails that were refused because of the sender no longer mark the recipients as undeliverable.** When a mail server refused the address of the sender,
+  a mail without SPF or DKIM, or spam, Kasmin noted the address of the recipient as one that does not exist and left it out from then on – at once, or
+  with the notice in the mailbox. Now an address is marked only when the answer clearly says that it does not exist. The mail log shows the answer.
 
 ## [0.66.2] - 2026-12-30
 
@@ -4382,7 +4393,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.2...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.3...develop
+[0.66.3]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.3
 [0.66.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.2
 [0.66.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.1
 [0.66.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.0

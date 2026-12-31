@@ -84,6 +84,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **Mails that were refused because of the sender no longer mark the recipients as undeliverable.** When a mail server refused the address of the sender,
   a mail without SPF or DKIM, or spam, Kasmin noted the address of the recipient as one that does not exist and left it out from then on – at once, or
   with the notice in the mailbox. Now an address is marked only when the answer clearly says that it does not exist. The mail log shows the answer.
+  *Communication → Undeliverable addresses* offers to release those that were marked by mistake, all at once.
 - Test mail: when a mail server takes the mail but confirms it late, Kasmin waits longer and says that the mail has probably arrived, no longer that the port is wrong.
 - Restoring or opening a backup: when no file was chosen or the word to confirm was missing, the page said nothing. An address in a public form or an emergency
   contact that is not complete is explained in plain words.

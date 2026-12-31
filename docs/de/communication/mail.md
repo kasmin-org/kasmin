@@ -82,6 +82,10 @@ andere Einzelmails werden trotzdem versucht. Ist die Adresse wieder richtig, wä
 Adresse, verschwindet die Markierung von selbst. Kasmin erkennt Rückläufer nur mit einem Mailkonto mit IMAP; es liest dafür nur Absender
 und Betreff neuer Nachrichten und speichert die Antwort des Servers. Antworten an Sie bleiben in Ihrem Postfach.
 
+Markiert wird eine Adresse nur, wenn die Antwort des Mailservers klar sagt, dass es sie nicht gibt. Lehnt ein Server Ihre Absenderadresse ab oder hält er die Mail
+für Spam, steht das im Mailprotokoll, und die Adresse bleibt ohne Markierung. Bis Version 0.66.2 hat Kasmin auch solche Adressen markiert. Gibt es welche, zeigt die Seite
+einen Knopf, der alle auf einmal freigibt.
+
 <a id="mails-die-ein-ki-assistent-auslöst"></a>
 
 ### Mails von KI-Assistenten freigeben

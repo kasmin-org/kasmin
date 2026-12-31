@@ -6,6 +6,7 @@ use App\Models\ContactPoint;
 use App\Models\OutgoingMail;
 use App\Support\Audit\Audit;
 use App\Support\Mail\Direct\DirectDeliveryFailed;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -29,6 +30,22 @@ class BadAddresses
     {
         ContactPoint::query()->whereKey($point->id)->update(['bounced_at' => null, 'bounce_reason' => null]);
         Audit::record('mail.address_works', $point->person, null, ['address' => $point->value]);
+    }
+
+    /**
+     * Marked although the answer that was kept speaks of the sender, SPF or spam. Until 0.66.2 Kasmin did that; since then such an answer marks nobody.
+     *
+     * @return Collection<int, ContactPoint>
+     */
+    public function wronglyMarked(): Collection
+    {
+        return ContactPoint::query()->where('type', 'email')->whereNotNull('bounced_at')->whereNotNull('bounce_reason')->with('person')->get()
+            ->filter(self::isWronglyMarked(...))->values();
+    }
+
+    public static function isWronglyMarked(ContactPoint $point): bool
+    {
+        return $point->bounced_at !== null && self::aboutUs((string) $point->bounce_reason);
     }
 
     /** The server says that the address does not exist; everything else may be temporary and is tried again. */
@@ -67,6 +84,8 @@ class BadAddresses
     /** The answer is about the sender, its records in the DNS or the mail itself, not about the recipient. */
     public static function aboutUs(string $answer): bool
     {
+        $answer = (string) preg_replace('/[^\s<>:]+@[^\s<>:]+/', '', $answer); // an address may be called spam@…
+
         return preg_match('/\b(sender|mail from|from address|return-path|spf|dkim|dmarc|spam|blocked|block ?list(ed)?|black ?list(ed)?|reputation|policy|invalid dns mx|verif(y|ication) failed)\b|unauthenticated|not authenticated|(?<![\d.])5\.(1\.[78]|7\.\d{1,3})(?!\.?\d)/i', $answer) === 1;
     }
 

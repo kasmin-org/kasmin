@@ -5,6 +5,7 @@ namespace Tests\Feature\Mail;
 use App\Filament\Pages\OrganisationSettingsPage;
 use App\Filament\Resources\BadAddresses\Pages\ListBadAddresses;
 use App\Filament\Resources\Mailings\Pages\ReviewMailing;
+use App\Models\AuditEvent;
 use App\Models\ContactPoint;
 use App\Models\Mailing;
 use App\Models\MailTemplate;
@@ -143,6 +144,22 @@ class MailOperationTest extends TestCase
         $point = ContactPoint::query()->findOrFail($point->id);
         $point->update(['value' => 'new@example.org']);
         $this->assertNull($point->fresh()?->bounced_at, 'a new address is not bad');
+    }
+
+    /** Marks from before: the answer that was kept shows that nothing is wrong with the address. */
+    public function test_addresses_marked_by_mistake_are_released_together(): void
+    {
+        $reasons = ['a@example.org' => 'Expected response code "250/251/252" but got code "553", with message "553 5.7.1 <camp@example.org>: Sender address rejected: not owned by user".',
+            'b@example.org' => '550-Requested action not taken: mailbox unavailable 550 invalid DNS MX or A/AAAA resource record', 'gone@example.org' => '550 5.1.1 User unknown',
+            'spam@example.org' => '550 5.1.1 <spam@example.org>: Recipient address rejected: User unknown', 'unclear@example.org' => '550 Requested action not taken: mailbox unavailable'];
+        Livewire::test(ListBadAddresses::class)->assertActionHidden('wronglyMarked');
+        foreach ($reasons as $address => $reason) {
+            $this->person($address)->contactPoints()->update(['bounced_at' => now(), 'bounce_reason' => $reason]);
+        }
+        Livewire::test(ListBadAddresses::class)->assertActionVisible('wronglyMarked')->assertSee('Release 2 addresses marked by mistake')->callAction('wronglyMarked')->assertNotified('2 addresses released.')
+            ->assertActionHidden('wronglyMarked');
+        $this->assertSame(['gone@example.org', 'spam@example.org', 'unclear@example.org'], ContactPoint::query()->whereNotNull('bounced_at')->orderBy('value')->pluck('value')->all());
+        $this->assertSame(2, AuditEvent::query()->where('action', 'mail.address_works')->count());
     }
 
     public function test_review_page_through_pause_and_resume(): void

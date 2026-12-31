@@ -58,6 +58,7 @@ class UpdateSettings extends ApiTool
             'use_children' => $schema->boolean()->description('use children and legal guardians: false = no legal guardians, no children in the portal, no sibling discount, no settings and automations for children; switched off only while no person has a running legal guardian'),
             'use_place_directory' => $schema->boolean()->description('suggest the town for a postal code and the postal codes for a town wherever an address is typed (Austria, Germany, Switzerland, Liechtenstein)'),
             'use_letters' => $schema->boolean()->description('use letters by post for people and organisations without e-mail (print queue, address labels); switched off only while no letter waits'),
+            'use_webhooks' => $schema->boolean()->description('use webhooks (off by default): false = the webhook tools are not there, nothing is sent and automations have no step that calls one; stored webhooks stay. Switched off only while no active automation calls one'),
             'digest_time' => $schema->string()->description('time of the daily digest HH:MM'),
             'approval_days' => $schema->integer()->description('days an approval request stays open'),
             'approval_summary_time' => $schema->string()->description('time(s) of day HH:MM, comma separated, at which approvers get one mail with all open approvals; empty = each request at once'),

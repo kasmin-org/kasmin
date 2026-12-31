@@ -15,11 +15,11 @@ the same. Access is by [API token](tokens.md); three worked calls are in [Exampl
   administrator role or may no longer log in. There is no API for legal guardians or other portal users.
 - Limit: 120 requests per minute per token (`429` above).
 - `GET /me` shows the token in use: name, scopes, expiry and the person it acts for, and `features` – which functions are switched on
-  (`accounting`, `cost_centers`, `funds`, `budgets`, `expenses`, `balance_sheet`, `letters`, `children`; what is off answers `409`), the level
+  (`accounting`, `cost_centers`, `funds`, `budgets`, `expenses`, `balance_sheet`, `letters`, `children`, `webhooks`; what is off answers `409`), the level
   `ai_processing` and `hold_mails` of the token.
 - Answers: `201` for creating; `200` when the entry already existed (adding a member who is one already) and nothing changed; `422` with a
   `message` where the admin interface would refuse; `403` for a missing scope; `404` for something that does not exist;
-  `409` while a feature is switched off (accounting, expense claims, letters, budgets) or an import is running.
+  `409` while a feature is switched off (accounting, expense claims, letters, budgets, webhooks) or an import is running.
 - **Pages:** long lists (`/people`, `/events`, `/invoices`, `/payments`, `/refunds`, `/invoice-archive`, `/accounting/bookings`,
   `/automation-runs`, `/outgoing-mails`, `/public-submissions`, `/consents`) take `page` and `per_page` (default 50, at most 200) and
   answer with `meta` (`total`, `page`, `last_page`). Newest first, people by name.
@@ -284,7 +284,7 @@ cannot be changed; standard automations cannot be deleted; a new one starts swit
 
 ### Webhooks (`settings:write`)
 
-`GET|POST /webhooks`, `PATCH|DELETE /webhooks/{number}`, `POST /webhooks/{number}/secret`. See [Webhooks](webhooks.md).
+`GET|POST /webhooks`, `PATCH|DELETE /webhooks/{number}`, `POST /webhooks/{number}/secret`; `409` while `use_webhooks` is off (`PATCH /settings`). See [Webhooks](webhooks.md).
 
 ### Public events and forms (no token, for your own website)
 
@@ -297,10 +297,11 @@ and where `asks_age_confirmation` is true send `age_confirmed: true`.
 
 `PATCH /settings` with one of these answers `422` with `interface_only` and `reasons` and saves nothing of the request: `retention_receipt_years`,
 `retention_iban_days`, `retention_health_years`, `retention_invoice_years`, `retention_audit_years`, `audit_ip_days`, `retention_mail_years`,
-`backup_keep`, `backup_remote_url`, `backup_remote_user`, `backup_passphrase`, `backup_remote_password`, `organisation_iban`, `organisation_bic`,
+`backup_keep`, `backup_remote_enabled`, `backup_remote_url`, `backup_remote_user`, `backup_passphrase`, `backup_remote_password`, `organisation_iban`, `organisation_bic`,
 `organisation_bank`, `public_url`, `mail_test_address`, `timezone`, `ai_processing`, the reverse proxy (`proxy_enabled`, `proxy_type`,
 `proxy_addresses`), `min_login_age`, `own_event_days`, `default_locale` and the updates (`auto_update`, `auto_update_days`,
-`auto_update_time`). They delete data, redirect money, mail or logins, or decide who logs in, so a person sets them.
+`auto_update_time`). They delete data, redirect money, mail or logins, or decide who logs in, so a person sets them –
+those of the global settings, also `min_login_age`, only an administrator.
 API tokens, system status, backups, updates and saving the key of the installation are also interface only, as are the personal
 notification settings. `newsletter_ask`, `newsletter_enabled` and `newsletter_form_id` answer `422` naming `PATCH /newsletter`.
 

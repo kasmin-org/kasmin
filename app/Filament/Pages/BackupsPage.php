@@ -3,7 +3,10 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
+use App\Http\Controllers\System\KeyBackupController;
 use App\Models\Person;
+use App\Support\Auth\FreshLogin;
+use App\Support\Auth\Reconfirm;
 use App\Support\Backup\Backups;
 use App\Support\Backup\DatabaseRestore;
 use App\Support\Backup\RemoteBackup;
@@ -52,15 +55,45 @@ class BackupsPage extends Page
         return [
             'backups' => array_slice(app(Backups::class)->all(), 0, 12),
             'remote' => RemoteBackup::configured() ? RemoteBackup::state() : null,
-            'passphrase' => RemoteBackup::secret('backup_passphrase') !== '',
+            'passphrase' => RemoteBackup::hasPassphrase(),
             'restore' => DatabaseRestore::available(),
             'keyDocs' => KeyBackup::docsUrl(),
-            'keyBackup' => [
-                'saved' => app(KeyBackup::class)->lastSaved(),
-                'canEncrypt' => KeyBackup::canEncrypt(),
-                // Errors of the form, from the controller after the redirect (a Livewire page has a bag of its own).
-                'errors' => ($bag = session('errors')) instanceof ViewErrorBag ? array_values(array_merge(...array_map(fn (string $key) => $bag->getBag('default')->get($key), ['how', 'password', 'code']))) : [],
-            ],
+            'keyBackup' => $this->keyBackup(),
+            // Errors of the forms for restoring and opening a backup, from the controller after the redirect (a Livewire page has a bag of its own).
+            'restoreErrors' => self::errors('restore'), 'decryptErrors' => self::errors('decrypt'),
+        ];
+    }
+
+    /** @return array<string, string> the messages of one form, each once */
+    private static function errors(string $form): array
+    {
+        $errors = session('errors');
+        $said = [];
+        foreach ($errors instanceof ViewErrorBag ? $errors->getBag($form)->all() : [] as $message) {
+            if (is_string($message)) {
+                $said[$message] = $message;
+            }
+        }
+
+        return $said;
+    }
+
+    /**
+     * What the part "Save the key" shows first: nothing more to confirm after a fresh login, the field for a code that is on its way, or the button that
+     * sends one.
+     *
+     * @return array{saved: string|null, canEncrypt: bool, fresh: int, step: 'fresh'|'code'|'mail', address: string}
+     */
+    private function keyBackup(): array
+    {
+        /** @var Person $person */
+        $person = auth()->user();
+        $fresh = FreshLogin::secondsLeft(request()->session(), $person);
+
+        return [
+            'saved' => app(KeyBackup::class)->lastSavedText(), 'canEncrypt' => KeyBackup::canEncrypt(), 'fresh' => $fresh,
+            'step' => $fresh > 0 ? 'fresh' : (app(Reconfirm::class)->waiting($person, KeyBackupController::PURPOSE) ? 'code' : 'mail'),
+            'address' => (string) $person->loginEmail(),
         ];
     }
 }

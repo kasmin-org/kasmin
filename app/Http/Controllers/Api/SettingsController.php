@@ -8,6 +8,7 @@ use App\Support\Accounting\FourEyes;
 use App\Support\Accounting\Retention;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\Backup\RemoteBackup;
 use App\Support\Countries;
 use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\Currency;
@@ -18,6 +19,7 @@ use App\Support\Organisation\Logo;
 use App\Support\People\Children;
 use App\Support\Places\Places;
 use App\Support\Settings;
+use App\Support\Webhooks\Webhooks;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -43,6 +45,7 @@ class SettingsController extends ApiController
         'invoice_due_days' => ['required', 'integer', 'min:0', 'max:365'], 'invoice_reminder_days_before' => ['nullable', 'integer', 'min:0', 'max:365'],
         'invoice_overdue_days' => ['nullable', 'regex:/^\d+(\s*,\s*\d+)*$/'], 'invoice_attach_paid' => ['required', 'boolean'],
         'use_children' => ['required', 'boolean'], 'use_letters' => ['required', 'boolean'], Places::SETTING => ['required', 'boolean'],
+        Webhooks::SETTING => ['required', 'boolean'],
         'digest_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'], 'approval_days' => ['nullable', 'integer', 'min:1', 'max:60'],
         'approval_summary_time' => ['nullable', 'regex:/^\s*(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?\s*$/'],
         'use_accounting' => ['required', 'boolean'], 'use_cost_centers' => ['required', 'boolean'], 'use_funds' => ['required', 'boolean'],
@@ -66,10 +69,10 @@ class SettingsController extends ApiController
         Retention::RECEIPT_YEARS => 'deletes receipt files', Retention::IBAN_DAYS => 'deletes IBAN copies',
         'retention_health_years' => 'deletes health data', 'retention_invoice_years' => 'deletes invoices and payments of anonymised people',
         'retention_audit_years' => 'deletes the audit log', 'audit_ip_days' => 'deletes IP addresses of the audit log', 'retention_mail_years' => 'deletes the mail log',
-        'backup_keep' => 'deletes backups', 'backup_remote_url' => 'address of backups', 'backup_remote_user' => 'address of backups',
+        'backup_keep' => 'deletes backups', RemoteBackup::ENABLED => 'whether backups leave the server', 'backup_remote_url' => 'address of backups', 'backup_remote_user' => 'address of backups',
         // Which headers give the address of the browser – a wrong value would let anybody claim any address (limits, audit log).
         'proxy_enabled' => 'trusted proxy headers', 'proxy_type' => 'trusted proxy headers', 'proxy_addresses' => 'trusted proxy headers',
-        // Who logs in and how long rights last: for now only in the admin interface.
+        // Who logs in (the age: administrators only, on the page of the global settings) and how long rights last: only in the admin interface.
         'min_login_age' => 'age from which children log in themselves', 'own_event_days' => 'how long a role for the own events keeps its rights',
         // The program itself and the secrets of the backups, as on the page of the global settings (administrators).
         'auto_update' => 'updates of the program', 'auto_update_days' => 'updates of the program', 'auto_update_time' => 'updates of the program',
@@ -160,6 +163,7 @@ class SettingsController extends ApiController
     #[BodyParameter('use_children', 'Use children and legal guardians (0.34): off only while nobody has a running legal guardian (422 with the number of links).', type: 'boolean')]
     #[BodyParameter('use_letters', 'Use letters by post for people without e-mail: off only while no letter waits (422 with their number).', type: 'boolean')]
     #[BodyParameter('use_place_directory', 'Suggest the town for a postal code and the postal codes for a town wherever an address is typed (see GET /places).', type: 'boolean')]
+    #[BodyParameter('use_webhooks', 'Use webhooks (off by default): off, their endpoints answer 409, nothing is sent and no automation calls one; what is stored stays. Off only while no active automation has a step that calls a webhook (422 with their names).', type: 'boolean')]
     #[BodyParameter('use_accounting', 'Use accounting (0.33): off, Kasmin only invoices. Off only while nothing is booked and no expense claim or supplier invoice is open.', type: 'boolean')]
     #[BodyParameter('use_cost_centers', 'Use cost centres: switched on at once; a new cost centre counts from now on, nothing booked so far changes.', type: 'boolean')]
     #[BodyParameter('invoice_number_format', 'Number format of invoices: needs {number}; with {year} the numbers start anew every year.', type: 'string')]
@@ -225,6 +229,9 @@ class SettingsController extends ApiController
         if (array_key_exists(Letters::SETTING, $data) && ! (bool) $data[Letters::SETTING] && Letters::used() && ($why = Letters::whyStays()) !== null) {
             throw ValidationException::withMessages([Letters::SETTING => [$why]]);
         }
+        if (array_key_exists(Webhooks::SETTING, $data) && ! (bool) $data[Webhooks::SETTING] && Webhooks::used() && ($why = Webhooks::whyStays()) !== null) {
+            throw ValidationException::withMessages([Webhooks::SETTING => [$why]]);
+        }
         // The four-eyes principle of expense claims needs two people who can approve.
         if (($data['expense_four_eyes'] ?? false) && ! FourEyes::on() && ($why = FourEyes::whyNot()) !== null) {
             throw ValidationException::withMessages(['expense_four_eyes' => [$why]]);
@@ -240,6 +247,9 @@ class SettingsController extends ApiController
         }
         if (array_key_exists(Letters::SETTING, $data)) {
             Letters::set((bool) $data[Letters::SETTING], 'api'); // with the old and the new value in the audit log
+        }
+        if (array_key_exists(Webhooks::SETTING, $data)) {
+            Webhooks::set((bool) $data[Webhooks::SETTING], 'api'); // with the old and the new value in the audit log
         }
         if (array_key_exists(Accounting::BUDGETS, $data)) {
             Accounting::setBudgets((bool) $data[Accounting::BUDGETS], 'api'); // with the old and the new value in the audit log
@@ -262,7 +272,7 @@ class SettingsController extends ApiController
             Invoices::setNextNumber(is_numeric($data['invoice_next_number']) ? (int) $data['invoice_next_number'] : 1, is_string($format) ? $format : null);
             unset($data['invoice_next_number']);
         }
-        foreach (array_diff_key($data, [FourEyes::SETTING => true, 'use_accounting' => true, Currency::SETTING => true, Children::SETTING => true, Letters::SETTING => true, Accounting::BUDGETS => true, Accounting::EXPENSES => true, Accounting::BALANCE_SHEET => true]) as $key => $value) {
+        foreach (array_diff_key($data, [FourEyes::SETTING => true, 'use_accounting' => true, Currency::SETTING => true, Children::SETTING => true, Letters::SETTING => true, Webhooks::SETTING => true, Accounting::BUDGETS => true, Accounting::EXPENSES => true, Accounting::BALANCE_SHEET => true]) as $key => $value) {
             Settings::set($key, is_bool($value) ? ($value ? '1' : '0') : ($value === null ? null : (string) $value));
         }
         if (array_key_exists(FourEyes::SETTING, $data)) {

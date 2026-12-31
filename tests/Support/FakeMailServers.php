@@ -35,10 +35,10 @@ class FakeMailServers extends SmtpConnector
         parent::__construct();
     }
 
-    /** The code of the installer in the subject of the last mail: "482 913". */
+    /** The code of the installer in the subject of the last mail: "K7M-2QX". */
     public function code(): string
     {
-        return preg_match('/^Subject: (\d{3} \d{3})\b/m', $this->mails[array_key_last($this->mails) ?? 0] ?? '', $found) === 1 ? $found[1] : '';
+        return preg_match('/^Subject: ([0-9A-Z]{3}-[0-9A-Z]{3})\b/m', $this->mails[array_key_last($this->mails) ?? 0] ?? '', $found) === 1 ? $found[1] : '';
     }
 
     public function open(string $host, string $address, string $name, float $connect, float $answer, float $total): SmtpConnection

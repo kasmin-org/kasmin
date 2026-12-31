@@ -141,6 +141,7 @@ class RestApiTest extends TestCase
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($person->id, 'admin@example.org');
+        Settings::set('use_webhooks', '1'); // Off by default
         foreach (['/admin/api-tokens', '/admin/webhooks', '/admin/webhooks/create', '/admin/import/people', '/admin/import-batches', '/admin/settings/organisation'] as $page) {
             $this->actingAs($admin)->get($page)->assertOk();
         }

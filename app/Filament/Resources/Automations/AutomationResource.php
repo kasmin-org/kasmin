@@ -29,6 +29,7 @@ use App\Support\LocalTime;
 use App\Support\People\Children;
 use App\Support\People\GroupTree;
 use App\Support\Records\UniqueName;
+use App\Support\Webhooks\Webhooks;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -40,6 +41,8 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Resources\Pages\EditRecord;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Section;
@@ -186,8 +189,17 @@ class AutomationResource extends Resource
         return Repeater::make('config.steps')->label(__('automations.steps_title'))->hiddenLabel()->minItems(1)->reorderable()->columns(['md' => 2])->addActionLabel(__('automations.add_step'))
             ->schema([
                 Select::make('type')->label(__('automations.step'))->required()->live()
-                    // Invoices only by people who may make them by hand, too.
-                    ->options(fn () => collect(__('automations.steps'))->unless(Permissions::current('finance', 'edit'), fn ($c) => $c->except('invoice'))->all())
+                    // Invoices only by people who may make them by hand, too; a webhook only while webhooks are used (a step chosen before stays, so that
+                    // the automation can still be saved while it is not active).
+                    ->options(fn (mixed $state) => collect(__('automations.steps'))->unless(Permissions::current('finance', 'edit'), fn ($c) => $c->except('invoice'))
+                        ->unless(Webhooks::used() || $state === 'webhook', fn ($c) => $c->except('webhook'))->all())
+                    ->helperText(fn (mixed $state) => $state === 'webhook' && ! Webhooks::used() ? __('webhooks.switch.step') : null)
+                    ->rule(fn (Get $get, Page $livewire) => function (string $attribute, mixed $value, \Closure $fail) use ($get, $livewire): void {
+                        $record = $livewire instanceof EditRecord ? $livewire->getRecord() : null;
+                        if ($value === 'webhook' && ! Webhooks::used() && ((bool) $get('../../../active') || ! $record instanceof Automation || ! Webhooks::calledBy($record))) {
+                            $fail(__('webhooks.switch.automation'));
+                        }
+                    })
                     ->rule(fn () => fn (string $attribute, mixed $value, \Closure $fail) => $value === 'invoice' && ! Permissions::current('finance', 'edit') ? $fail(__('automations.invoice_rights')) : null),
                 Select::make('template')->searchable()->label(__('automations.template'))->visible($is('send_mail'))->required($is('send_mail'))
                     ->options(fn () => MailTemplate::query()->get()->mapWithKeys(fn (MailTemplate $t) => [$t->key => $t->label()])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all()),

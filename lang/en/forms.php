@@ -28,7 +28,7 @@ return [
     'emergency_own_intro' => 'Who should be called in an emergency? Several contacts are possible.',
     'contact_note' => 'Note',
     'emergency_saved' => 'The emergency contacts have been saved.',
-    'contact_n' => 'Contact :n', 'contact_name' => 'Name', 'contact_relation' => 'Relation (e.g. grandmother)', 'contact_email' => 'E-mail (optional)', 'contact_phone' => 'Phone', 'contact_phone_missing' => 'Please add a phone number: an emergency contact needs one.',
+    'contact_n' => 'Contact :n', 'contact_name' => 'Name', 'contact_relation' => 'Relation (e.g. grandmother)', 'contact_email' => 'E-mail (optional)', 'contact_phone' => 'Phone', 'contact_name_missing' => 'Please enter the name of the contact as well.', 'contact_phone_missing' => 'Please add a phone number: an emergency contact needs one.',
     'legal_guardian' => 'legal guardian',
     'relations' => ['legal_guardian' => 'legal guardian', 'grandparents' => 'grandparent', 'relative' => 'relative', 'acquaintance' => 'acquaintance', 'neighbour' => 'neighbour'],
     'no_phone' => 'no phone number on file',

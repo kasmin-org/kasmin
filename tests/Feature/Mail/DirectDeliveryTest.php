@@ -331,6 +331,12 @@ class DirectDeliveryTest extends TestCase
         yield 'full' => [['rcpt' => '552 5.2.2 Mailbox full'], 'full'];
         yield 'too large' => [['mail' => '552 5.3.4 Message size exceeds fixed limit'], 'too_big'];
         yield 'later' => [['rcpt' => '450 4.2.0 Greylisted'], 'later'];
+        yield 'Postfix: a sender whose domain has neither MX nor A' => [['rcpt' => '450 4.1.8 <office@verein.example>: Sender address rejected: Domain not found'], 'sender'];
+        yield 'the same for good' => [['rcpt' => '550 5.1.8 <office@verein.example>: Sender address rejected: Domain not found'], 'sender'];
+        yield 'Sendmail' => [['mail' => '553 5.1.8 <office@verein.example>... Domain of sender address office@verein.example does not exist'], 'sender'];
+        yield 'a recipient that does not exist' => [['rcpt' => '550 5.1.1 <kim@example.org>: Recipient address rejected: User unknown in virtual mailbox table'], 'recipient'];
+        yield 'a mail server that does not know the domain' => [['rcpt' => '554 5.7.1 <kim@example.org>: Relay access denied'], 'not_there'];
+        yield 'later, because of DMARC' => [['data' => '451 4.7.1 Greylisted due to DMARC policy failure. Try again after 300 seconds.'], 'not_trusted_yet'];
         yield 'something else' => [['data' => '554 no'], 'refused'];
     }
 

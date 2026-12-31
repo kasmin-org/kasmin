@@ -68,7 +68,7 @@ class PortalFormController extends Controller
             return to_route('portal.form.edit', [$person->public_id, $model->id])->withInput()->with('contact_rows', min(2 * EmergencyContacts::MAX, $request->integer('contacts_visible') + 1));
         }
         $rules = $this->forms->rules($model, $person, $before) + ($contacts ? EmergencyContacts::rules('contacts', 2 * EmergencyContacts::MAX) + ['contacts.*.all' => ['nullable', 'boolean']] : []);
-        $data = $request->validate($rules, [], $this->forms->attributes($model) + ($contacts ? EmergencyContacts::attributes('contacts') : []));
+        $data = $request->validate($rules, $contacts ? EmergencyContacts::messages('contacts') : [], $this->forms->attributes($model) + ($contacts ? EmergencyContacts::attributes('contacts') : []));
         // The form and its emergency contacts are confirmed together.
         DB::transaction(function () use ($model, $person, $data, $request, $contacts) {
             if ($contacts) {
@@ -103,11 +103,13 @@ class PortalFormController extends Controller
         $wards = Children::used() ? $person->wards()->get()->keyBy('public_id') : collect();
         $all = $rules('contacts') + ['children' => ['nullable', 'array', 'max:50']];
         $attributes = $names('contacts');
+        $messages = EmergencyContacts::messages('contacts');
         foreach ($wards->keys() as $child) {
             $all += $rules('children.'.$child);
             $attributes += $names('children.'.$child);
+            $messages += EmergencyContacts::messages('children.'.$child);
         }
-        $data = $request->validate($all, [], $attributes);
+        $data = $request->validate($all, $messages, $attributes);
         app(EmergencyContacts::class)->replace($person, (array) ($data['contacts'] ?? []), 'portal');
         foreach ((array) ($data['children'] ?? []) as $child => $contacts) {
             $model = $wards->get((string) $child);

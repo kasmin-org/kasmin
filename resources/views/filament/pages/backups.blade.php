@@ -6,7 +6,7 @@
                     {{ $remote['ok'] === null ? __('system.backup.remote_never') : ($remote['ok'] ? __('system.backup.remote_ok', ['time' => \Illuminate\Support\Carbon::parse($remote['at'])->diffForHumans()]) : __('system.backup.remote_failed', ['time' => \Illuminate\Support\Carbon::parse($remote['at'])->diffForHumans(), 'error' => $remote['error']])) }}
                 </p>
             @else
-                <p class="mb-3 rounded-lg p-3" style="background:#fdf0d5;color:#7a4b00">{{ __('system.backup.remote_off') }}</p>
+                <p class="mb-3 rounded-lg p-3" style="background:#fdf0d5;color:#7a4b00">{{ \App\Support\Backup\RemoteBackup::whyNone() }} <a class="underline" href="{{ \App\Support\Backup\RemoteBackup::settingsUrl() }}">{{ __('system.backup.remote_settings') }}</a></p>
             @endif
             <form method="post" action="{{ route('admin.backups.create') }}" class="mb-3">@csrf
                 <x-filament::button type="submit" color="gray">{{ __('system.backup.now') }}</x-filament::button>
@@ -21,9 +21,12 @@
                 <p>{{ __('system.status.backup_none') }}</p>
             @endforelse
             @if ($restore)
-                <details class="mt-4" data-restore>
+                <details class="mt-4" data-restore @if ($restoreErrors !== []) open @endif>
                     <summary class="cursor-pointer font-semibold">{{ __('system.restore.title') }}</summary>
                     <p class="my-2 rounded-lg p-3" style="background:#fde2e2;color:#7f1d1d">{{ __('system.restore.warning') }} {{ __('system.restore.warning_shared') }}</p>
+                    @if ($restoreErrors !== [])
+                        <div class="field-notice my-2" data-kind="error" role="alert" data-restore-errors>@foreach ($restoreErrors as $error)<p>{{ $error }}</p>@endforeach</div>
+                    @endif
                     <form method="post" action="{{ route('admin.backups.restore') }}" enctype="multipart/form-data" style="display:grid;gap:.5rem;max-width:28rem">@csrf
                         <label>{{ __('system.restore.from_list') }}
                             <select name="name" class="kasmin-input" style="display:block;width:100%">
@@ -38,9 +41,12 @@
                     </form>
                 </details>
             @endif
-            <details class="mt-4">
+            <details class="mt-4" data-decrypt @if ($decryptErrors !== []) open @endif>
                 <summary class="cursor-pointer font-semibold">{{ __('system.backup.decrypt') }}</summary>
                 <p class="my-2">{{ __('system.backup.decrypt_hint') }}</p>
+                @if ($decryptErrors !== [])
+                    <div class="field-notice my-2" data-kind="error" role="alert" data-decrypt-errors>@foreach ($decryptErrors as $error)<p>{{ $error }}</p>@endforeach</div>
+                @endif
                 <form method="post" action="{{ route('admin.backups.decrypt') }}" enctype="multipart/form-data" style="display:grid;gap:.5rem;max-width:28rem">@csrf
                     <input type="file" name="file" required accept=".enc">
                     <input type="password" name="passphrase" autocomplete="off" placeholder="{{ __('system.backup.passphrase_optional') }}" class="kasmin-input">
@@ -50,38 +56,5 @@
         </div>
     </x-filament::section>
 
-    <x-filament::section :heading="__('system.key_backup.title')" :description="__('system.key_backup.intro')" id="key-backup">
-        <div class="space-y-3 text-sm" data-key-backup>
-            @if ($keyBackup['saved'] !== null)
-                <p class="rounded-lg p-3" style="background:#e8f5e9;color:#14501c" data-key-saved>{{ __('system.key_backup.saved', ['date' => $keyBackup['saved']['at']->isoFormat('LL'), 'name' => $keyBackup['saved']['name'], 'how' => __('system.key_backup.how_'.$keyBackup['saved']['how'])]) }}</p>
-            @else
-                <p class="rounded-lg p-3" style="background:#fdf0d5;color:#7a4b00" data-key-never>{{ __('system.key_backup.never') }}</p>
-            @endif
-            @if ($keyBackup['errors'] !== [])
-                <div class="rounded-lg p-3" style="background:#fde2e2;color:#7f1d1d" role="alert" data-key-errors>@foreach ($keyBackup['errors'] as $error)<p>{{ $error }}</p>@endforeach</div>
-            @endif
-            <form method="post" action="{{ route('admin.backups.key.code') }}" data-key-code>@csrf
-                <p class="mb-2">{{ __('system.key_backup.mail_hint') }}</p>
-                <x-filament::button type="submit" color="gray" size="sm">{{ __('system.key_backup.send_code') }}</x-filament::button>
-            </form>
-            <form method="post" action="{{ route('admin.backups.key') }}" style="display:grid;gap:.6rem;max-width:30rem" x-data="{ how: @js((string) old('how', 'file')) }" data-key-form>@csrf
-                <fieldset>
-                    <legend class="mb-1 font-medium">{{ __('system.key_backup.how') }}</legend>
-                    <label class="flex items-start gap-2 py-1"><input type="radio" name="how" value="file" x-model="how" @disabled(! $keyBackup['canEncrypt']) class="mt-1"> <span>{{ __('system.key_backup.how_file_choice') }}@unless ($keyBackup['canEncrypt']) <span class="text-gray-500">({{ __('system.key_backup.no_sodium') }})</span>@endunless</span></label>
-                    <label class="flex items-start gap-2 py-1"><input type="radio" name="how" value="shown" x-model="how" class="mt-1"> <span>{{ __('system.key_backup.how_shown_choice') }}</span></label>
-                </fieldset>
-                <template x-if="how === 'file'">
-                    <div style="display:grid;gap:.6rem">
-                        <label>{{ __('system.key_backup.password') }}<input type="password" name="password" autocomplete="new-password" minlength="{{ \App\Support\System\KeyBackup::MIN_PASSWORD }}" required class="kasmin-input" style="display:block;width:100%"></label>
-                        <label>{{ __('system.key_backup.password_again') }}<input type="password" name="password_confirmation" autocomplete="new-password" required class="kasmin-input" style="display:block;width:100%"></label>
-                        <p class="text-gray-500">{{ __('system.key_backup.password_hint', ['min' => \App\Support\System\KeyBackup::MIN_PASSWORD]) }}</p>
-                    </div>
-                </template>
-                <label>{{ __('system.key_backup.code_mail') }}
-                    <input name="code" required autocomplete="one-time-code" inputmode="text" maxlength="20" class="kasmin-input" style="display:block;width:100%"></label>
-                <div><x-filament::button type="submit">{{ __('system.key_backup.submit') }}</x-filament::button></div>
-            </form>
-            <p class="text-gray-500">{{ __('system.key_backup.not_api') }} <a class="underline" href="{{ $keyDocs }}" target="_blank" rel="noopener">{{ __('system.status.docs') }}</a></p>
-        </div>
-    </x-filament::section>
+    @include('filament.pages.backups-key')
 </x-filament-panels::page>

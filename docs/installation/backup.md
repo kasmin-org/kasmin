@@ -34,16 +34,18 @@ The server of Sportverein Beispieltal with 240 people fails. The nightly backups
 
 1. Open *Administration → Backups*.
 2. Click **Back up now** to write a backup at once. **Download** puts one on your computer. Every download is in the log.
-3. How many daily backups stay is set under *Administration → Global settings* at *Keep daily backups (days)*. Backups before an update always stay. The system status shows the last one.
+3. How many daily backups stay is set under *Administration → Global settings → Backups* at *Keep daily backups (days)*. Backups before an update always stay. The system status shows the last one.
 
 ### Set up a copy outside the server
 
 A backup on the same server does not help if the server is lost. Every night Kasmin can send an encrypted copy to a folder of a storage service that speaks **WebDAV** (e.g. Nextcloud or a storage box).
 
-1. Open *Administration → Global settings → Backup outside the server*.
+1. Open *Administration → Global settings → Backups* and switch on **Copy outside the server**. The fields for it appear below.
 2. Enter the *Address of the folder (WebDAV, https)*, e.g. `https://cloud.example.org/remote.php/dav/files/verein/backups`, plus *User name* and *Password or app password*.
-3. Choose a *Passphrase for the encryption* of at least 12 characters and **write it down outside Kasmin**. Without it the copies cannot be opened.
+3. Choose a *Passphrase for the encryption* of at least 12 characters and **write it down outside Kasmin**. Without it no copy is sent, and the copies cannot be opened. The same passphrase is used for **Download encrypted** on the page *Backups*, also without a copy outside.
 4. Save. The first copy goes out with the next backup. The system status shows when the last one was sent, or the error.
+
+Switching it off ends the copies; address, login and passphrase stay stored, and so do the copies at the storage service.
 
 To open a copy again: *Administration → Backups → Open an encrypted backup*. Upload the file ending in `.enc` and you get the backup (`.sql.gz`) back.
 
@@ -62,16 +64,19 @@ To restore, put the folder back in the same place before you load the database b
 Save the key **once** and keep it **apart from the backups**: in a password safe, on a USB stick in the club’s safe, or with a second person on the board. A key next to the backups protects nothing.
 
 1. Open *Administration → Backups* and go to **Save the key** (administrators only).
-2. Under *How* choose **Download as a file, encrypted with a password of your choice** (recommended; at least 12 characters, Kasmin stores it nowhere) or **Show it once on the screen** to copy the lines into a password safe.
-3. Click **Send the code by mail**. The code goes to the address of your login and is valid for 10 minutes and once.
-4. Type the *Code from the mail* and click **Confirm and save the key**.
+2. Under *How* choose **Download as a file** (recommended) or **Show it once on the screen** to copy the lines into a password safe.
+3. You can choose a password for the file (at least 12 characters, Kasmin stores it nowhere). Then it is encrypted. **Without a password** whoever has the file and a copy of the database can read the encrypted data: put it only in a place that is protected itself, such as a password safe.
+4. If you have logged in with a link or code within the last 10 minutes, click **Download the key** (or **Show the key**). That is all.
+5. Otherwise click **Send a code to save the key**. The code goes to the address of your login and is valid for 10 minutes and once. Type the *Code from the mail* and click **Confirm and save the key**.
 
 Kasmin remembers when the key was last saved. As long as it has never been saved, the system status and a notification remind the administrators. If the key changes, it counts as not saved again.
 
 <details>
 <summary>Opening the file without Kasmin</summary>
 
-The file `kasmin-key-<domain>-<date>.json` is plain JSON: the password is turned into a key with Argon2id (salt, `opslimit` and `memlimit` are in the file), and the lines for `.env` are encrypted with it by XChaCha20-Poly1305. With PHP 7.2 or newer:
+**Without a password** the file is called `kasmin-key-<domain>-<date>.txt`. Open it with a text editor: the lines with `#` say what it belongs to, the line `APP_KEY=base64:…` is the key.
+
+**With a password** it is called `kasmin-key-<domain>-<date>.json` and is plain JSON: the password is turned into a key with Argon2id (salt, `opslimit` and `memlimit` are in the file), and the lines for `.env` are encrypted with it by XChaCha20-Poly1305. With PHP 7.2 or newer:
 
 ```sh
 php -r '$d = json_decode(file_get_contents("kasmin-key.json"), true);
@@ -100,7 +105,7 @@ Kasmin first checks the whole file: it must be a complete backup made by Kasmin.
 
 ### Why not in the REST API or MCP
 
-The key opens every encrypted value. An API token is stored in programs and handed to AI assistants, never asks again, and would pass the key on to their provider. So only a person saves it, with a code by mail. There is deliberately no endpoint and no tool for it.
+The key opens every encrypted value. An API token is stored in programs and handed to AI assistants, never asks again, and would pass the key on to their provider. So only a person saves it, who has just logged in with a mail or enters a code from one. There is deliberately no endpoint and no tool for it.
 
 ## Typical mistakes
 

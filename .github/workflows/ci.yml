@@ -408,9 +408,10 @@ jobs:
           # shellcheck disable=SC2086 # the options of curl, separated by blanks
           {
             step '?step=6#mail-result' -d action=send $mail
-            code=$(grep -oE '^[0-9]{3} [0-9]{3}' /tmp/mail-subject | tr -d ' ') # "123 456 is your code …"
+            code=$(grep -oE '^[0-9A-Z]{3}-[0-9A-Z]{3}' /tmp/mail-subject) # "K7M-2QX is your code …"
             test -n "$code"
-            step '?step=6#mail-result' -d action=next $mail -d "code=$(printf '%06d' $(( (10#$code + 1) % 1000000 )))"
+            wrong=AAA-AAA; if [ "$code" = "$wrong" ]; then wrong=BBB-BBB; fi
+            step '?step=6#mail-result' -d action=next $mail -d "code=$wrong"
             step '?step=7' -d action=next $mail -d "code=$code"
           }
           step '' -d action=next -d step=7 -d template=camp -d accounting=yes -d disclaimer=1

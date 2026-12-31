@@ -24,6 +24,7 @@ use App\Support\Mail\Newsletter;
 use App\Support\People\Children;
 use App\Support\People\Memberships;
 use App\Support\Settings;
+use App\Support\Webhooks\Webhooks;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Resources\Resource as AdminResource;
@@ -58,7 +59,7 @@ class WithoutChildrenTest extends TestCase
         Settings::set('default_locale', 'de');
         app(Defaults::class)->install('de', 'club');
         app()->setLocale('de');
-        foreach (['use_accounting', 'use_budgets', 'use_cost_centers', 'use_funds', 'use_expenses', 'use_balance_sheet', Letters::SETTING, Newsletter::ENABLED] as $function) {
+        foreach (['use_accounting', 'use_budgets', 'use_cost_centers', 'use_funds', 'use_expenses', 'use_balance_sheet', Letters::SETTING, Newsletter::ENABLED, Webhooks::SETTING] as $function) {
             Settings::set($function, '1');
         }
         $this->assertFalse(Children::used());
@@ -93,7 +94,7 @@ class WithoutChildrenTest extends TestCase
      *
      * @var array<string, string>
      */
-    private const array ALLOWED = ['/admin/settings/global' => '/^(Kinder und Erziehungsberechtigte verwenden|Aus ist Kasmin eine normale Vereinsverwaltung: .*)$/u'];
+    private const array ALLOWED = ['/admin/settings/global' => '/^(Kinder und Erziehungsberechtigte|Kinder und Erziehungsberechtigte verwenden|Aus ist Kasmin eine normale Vereinsverwaltung: .*)$/u'];
 
     public function test_every_page_of_the_administration(): void
     {

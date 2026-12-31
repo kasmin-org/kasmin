@@ -137,7 +137,9 @@ class HealthFormTest extends TestCase
         // 0.34.1: a name without a phone number is refused, not left out without a word; empty rows are left out.
         $this->actingAs($user)->from('/portal/emergency-contacts')->post('/portal/emergency-contacts', [
             'contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234'], ['name' => 'No phone', 'phone' => '']],
-        ])->assertRedirect('/portal/emergency-contacts')->assertSessionHasErrors('contacts.1.phone');
+        ])->assertRedirect('/portal/emergency-contacts')->assertSessionHasErrors(['contacts.1.phone' => __('forms.contact_phone_missing')]);
+        $this->post('/portal/emergency-contacts', ['contacts' => [['name' => '', 'phone' => '+43 1 234']], 'children' => [$child->public_id => [['name' => 'No phone', 'phone' => '']]]])
+            ->assertSessionHasErrors(['contacts.0.name' => __('forms.contact_name_missing'), 'children.'.$child->public_id.'.0.phone' => __('forms.contact_phone_missing')]);
         $this->assertSame([], $guardian->emergencyContacts()->pluck('name')->all());
         $this->post('/portal/emergency-contacts', [
             'contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234'], ['name' => '', 'phone' => '']],

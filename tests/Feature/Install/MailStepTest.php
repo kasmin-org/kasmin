@@ -100,19 +100,19 @@ class MailStepTest extends TestCase
         $this->wizardStep(6);
         $answer = $this->press('send')->assertOk()->assertJson(['kind' => 'ok', 'text' => 'The mail server works. The code is on its way to admin@example.org.', 'again' => false]);
         $result = self::part($answer, 'mail-result');
-        foreach (['autocomplete="one-time-code"', 'inputmode="numeric"', 'data-code-state="open"', 'data-wait="60"'] as $html) {
+        foreach (['autocomplete="one-time-code"', 'data-code-field', 'data-code-state="open"', 'data-wait="60"'] as $html) {
             $this->assertStringContainsString($html, $result);
         }
         $mail = $this->mailServer->sent[0]['mail'];
         $code = $this->mailServer->code();
-        $this->assertMatchesRegularExpression('/^\d{3} \d{3}$/', $code);
+        $this->assertMatchesRegularExpression('/^[0-9A-HJ-NP-RTV-Z]{3}-[0-9A-HJ-NP-RTV-Z]{3}$/', $code);
         $this->assertSame($code.' is your code for the installation of Kasmin', $mail->getSubject());
         foreach ([(string) $mail->getHtmlBody(), (string) $mail->getTextBody()] as $body) {
             $this->assertStringContainsString($code, $body);
             $this->assertStringContainsString('valid for 30 minutes', $body);
         }
         // Neither the code nor the password is in the session or the answer.
-        $digits = str_replace(' ', '', $code);
+        $digits = str_replace('-', '', $code);
         foreach ([self::sessionText(), (string) $answer->getContent()] as $where) {
             $this->assertStringNotContainsString('secret-Pass#1', $where);
             $this->assertStringNotContainsString($code, $where);
@@ -122,8 +122,8 @@ class MailStepTest extends TestCase
         // Loaded again, the page still waits for the code; the password is there without being shown.
         $this->get('/install?step=6')->assertSeeHtml('data-code-state="open"')->assertSee('The code is on its way to admin@example.org.')->assertSee('Entered already.')->assertDontSee('secret-Pass#1');
 
-        // Typed with blanks, as it stands in the mail; the password field is empty after loading the page again.
-        $this->press('next', ['code' => ' '.$code.' ', 'smtp_password' => ''])->assertExactJson(['redirect' => url('/install?step=7')]);
+        // Typed as it stands in the mail or a little different; the password field is empty after loading the page again.
+        $this->press('next', ['code' => ' '.strtr(strtolower(str_replace('-', ' ', $code)), ['0' => 'o', '1' => 'i', '5' => 's', 'v' => 'u']).' ', 'smtp_password' => ''])->assertExactJson(['redirect' => url('/install?step=7')]);
         $this->get('/install?step=7')->assertSeeHtml('data-install-step="7"');
         $this->get('/install?step=6')->assertSee('Sending works, and the address admin@example.org is confirmed.')->assertSeeHtml('class="ki-btn" data-next')->assertDontSeeHtml('id="code"');
         $this->press('next', ['smtp_password' => '', 'code' => ''])->assertExactJson(['redirect' => url('/install?step=7')]); // no second code
@@ -143,7 +143,7 @@ class MailStepTest extends TestCase
         $send();
         $next = fn (string $code) => $this->post('/install', ['step' => 6, 'action' => 'next', 'code' => $code, 'smtp_password' => ''] + self::smtpFields());
         $next('12')->assertRedirect('/install?step=6#mail-result');
-        $this->get('/install?step=6')->assertSee('The code has six digits.');
+        $this->get('/install?step=6')->assertSee('The code has six characters, e.g. K7M-2QX.');
         $next($this->mailServer->code())->assertRedirect('/install?step=7');
     }
 
@@ -186,8 +186,8 @@ class MailStepTest extends TestCase
         $this->wizardStep(6);
         $this->press('send');
         $right = $this->mailServer->code();
-        $wrong = $right === '111 111' ? '222222' : '111111';
-        $this->press('next', ['code' => '12345'])->assertJson(['fields' => ['code' => 'The code has six digits.']]);
+        $wrong = $right === '111-111' ? '222222' : '111111';
+        $this->press('next', ['code' => '12345'])->assertJson(['fields' => ['code' => 'The code has six characters, e.g. K7M-2QX.']]);
         foreach (['You have 4 more tries.', 'You have 3 more tries.', 'You have 2 more tries.', 'You have one more try.'] as $left) {
             $this->press('next', ['code' => $wrong])->assertJson(['kind' => 'problem', 'fields' => ['code' => 'The code is not right. '.$left]]);
         }
@@ -639,7 +639,7 @@ class MailStepTest extends TestCase
         $this->servers->refusal = '451 4.7.1 Greylisted, please try again later';
         $this->directly('send')->assertJson(['kind' => 'problem', 'text' => __('mail.direct_problem.later', ['domain' => 'example.org'], 'en')]);
         $this->servers->refusal = '550 5.7.1 Service unavailable, client host blocked using a block list';
-        $this->directly('send')->assertJson(['text' => 'The mail server of your address does not trust this server. Check the server name, SPF and DKIM, or send through a mail server.']);
+        $this->directly('send')->assertJson(['text' => 'The mail server of your address does not trust this server. Check the server name, SPF and DKIM, or send through a mail server. If you have just changed something in the DNS, other mail servers may see it only after an hour.']);
     }
 
     public function test_a_recipient_server_that_does_not_confirm_leaves_the_code_valid(): void

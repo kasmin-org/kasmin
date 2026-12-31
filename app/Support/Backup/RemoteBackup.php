@@ -2,6 +2,9 @@
 
 namespace App\Support\Backup;
 
+use App\Filament\Pages\GlobalSettingsPage;
+use App\Filament\Support\SettingsSearch;
+use App\Support\Audit\Audit;
 use App\Support\Settings;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Crypt;
@@ -11,13 +14,52 @@ use Throwable;
 
 /**
  * Copy of the daily backup outside the server: encrypted with the passphrase and sent by WebDAV (HTTPS PUT) to
- * a folder of a storage service, e.g. Nextcloud or a storage box. Nothing leaves the server unencrypted.
+ * a folder of a storage service, e.g. Nextcloud or a storage box. Nothing leaves the server unencrypted. Address and passphrase stay stored
+ * while the switch is off; the passphrase also encrypts a backup that is downloaded, without any copy outside.
  */
 class RemoteBackup
 {
+    /** "Copy outside the server" in the global settings. */
+    public const string ENABLED = 'backup_remote_enabled';
+
+    /** Whether a copy is sent: switched on, with an address and a passphrase. */
     public static function configured(): bool
     {
-        return self::url() !== '' && self::secret('backup_passphrase') !== '';
+        return self::enabled() && self::url() !== '' && self::hasPassphrase();
+    }
+
+    /** Whether the copy is switched on – not yet that it is sent, see configured(). */
+    public static function enabled(): bool
+    {
+        // Not stored before the upgrade of the database that brings the switch: on where a copy was sent.
+        return Settings::get(self::ENABLED) === null ? self::url() !== '' && self::hasPassphrase() : Settings::bool(self::ENABLED);
+    }
+
+    public static function enable(bool $on, string $section): void
+    {
+        $before = self::enabled();
+        Settings::set(self::ENABLED, $on ? '1' : '0');
+        if ($before !== $on) {
+            Audit::record('settings.switch_changed', null, [self::ENABLED => ['old' => $before, 'new' => $on]], ['section' => $section]);
+        }
+    }
+
+    public static function hasPassphrase(): bool
+    {
+        return self::secret('backup_passphrase') !== '';
+    }
+
+    /**
+     * Why there is no copy outside the server, in words: switched off, switched on without address or passphrase, or an address that has
+     * no effect because the passphrase is missing.
+     */
+    public static function whyNone(): string
+    {
+        return (string) __('system.backup.'.match (true) {
+            self::enabled() => 'remote_incomplete_elsewhere',
+            self::url() !== '' && ! self::hasPassphrase() => 'remote_no_passphrase_elsewhere',
+            default => 'remote_off',
+        });
     }
 
     public static function url(): string
@@ -38,6 +80,12 @@ class RemoteBackup
     public static function storeSecret(string $key, string $value): void
     {
         Settings::set($key, $value === '' ? '' : Crypt::encryptString($value));
+    }
+
+    /** The section of the global settings where the copy is set up. */
+    public static function settingsUrl(): string
+    {
+        return GlobalSettingsPage::getUrl().SettingsSearch::fragment((string) __('system.backup.section'), (string) __('system.backup.remote'));
     }
 
     /** @return array{ok: bool|null, at: string|null, error: string|null, files: list<string>} */

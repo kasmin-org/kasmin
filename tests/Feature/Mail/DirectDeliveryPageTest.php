@@ -115,6 +115,19 @@ class DirectDeliveryPageTest extends TestCase
         $this->assertSame('board@verein.example', $account->refresh()->reply_to);
     }
 
+    /** The last checks are from the time before the mails went through a mail server. */
+    public function test_choosing_direct_delivery_again_checks_again(): void
+    {
+        $account = $this->account('direct');
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 mx -all']);
+        app(DirectMonitor::class)->refresh($account);
+        $this->assertTrue($account->refresh()->directReport()?->canSend());
+        $account->forceFill(['delivery' => 'smtp'])->save();
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 -all']);
+        Livewire::test(EditMailAccount::class, ['record' => $account->id])->fillForm(['delivery' => 'direct'])->assertSeeHtml('$wire.checkMail()')->call('save')->assertHasFormErrors(['delivery']);
+        $this->assertSame('smtp', $account->refresh()->delivery);
+    }
+
     public function test_kasmin_makes_the_key_and_signs_as_soon_as_its_record_is_found(): void
     {
         $account = $this->account('smtp');
@@ -313,7 +326,7 @@ class DirectDeliveryPageTest extends TestCase
         $this->dns->set('verein.example', 'TXT', []);
         $this->dns->set('_dmarc.verein.example', 'TXT', ['v=DMARC1; p=quarantine']);
         $this->get('/admin/system')->assertOk()->assertSee('There is no SPF record for verein.example.')->assertSee('The provider of your mail server tells you the right record.')->assertDontSeeHtml('v=spf1')->assertSeeHtml('v=DMARC1; p=quarantine')
-            ->assertDontSee('do not fit it');
+            ->assertSee('Forged mails go to the spam folder.')->assertDontSee('do not fit it')->assertDontSee('fit it.');
         $this->assertSame([], $this->servers->called);
     }
 

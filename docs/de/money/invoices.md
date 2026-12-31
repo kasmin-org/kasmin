@@ -162,7 +162,8 @@ Erstattbare Raten fallen weg, die Stornogebühr kommt einmal dazu. Die Rechnunge
 
 Die Automatisierung *Zahlungserinnerungen* läuft täglich und fragt vorher um Freigabe
 ([Automatisierungen](../administration/automations.md)). Sie schickt eine freundliche Erinnerung vor der Fälligkeit und Mahnungen
-danach, jede einmal je Rechnung, mit den Tagen aus den Rechnungseinstellungen. Bezahlte Rechnungen bekommen keine. Gebühren für
+danach, jede einmal je Rechnung, mit den Tagen aus den Rechnungseinstellungen. Dort steht auch, ob die Automatisierung an ist: Ist sie aus, geht
+nichts hinaus. Bezahlte Rechnungen bekommen keine. Gebühren für
 Mahnungen gibt es nicht. Hat die Mitgliedsart die Funktion *Ende bei Nichtzahlung* (anfangs aus), schlägt Kasmin vor, die Mitgliedschaft zu beenden,
 wer trotz Mahnungen nicht zahlt ([Mitgliedschaften](../people/memberships.md#beenden-bei-nichtzahlung)).
 

@@ -14,7 +14,7 @@
         <x-mail-check.summary :report="$report" />
         <div class="mc-foot">
             <x-mail-check.button />
-            <span class="mc-note">{{ __('mail_check.checked_at', ['time' => \App\Support\LocalTime::local($report->checkedAt())?->isoFormat('LLL')]) }}</span>
+            <span class="mc-note">{{ __('mail_check.checked_at', ['time' => \App\Support\LocalTime::local($report->allCheckedAt())?->isoFormat('LLL')]) }}</span>
         </div>
     @endif
 </div>

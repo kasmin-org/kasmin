@@ -19,10 +19,10 @@ use Filament\Support\Icons\Heroicon;
 use RuntimeException;
 
 /**
- * Settings of the accounting (0.33) for the finance roles (Finance – edit): "Use accounting" and below it,
- * "Use cost centres", "Use funds" and "Use budgets" (before in the global settings), the account numbers, the
- * four-eyes principle of expense claims and the retention of receipt files and IBAN copies. Every switch takes effect at
- * once; the retention periods are switches with a value (a dialog with the period).
+ * Settings of the accounting (0.33) for the finance roles (Finance – edit): "Use accounting" and below it cost centres (with funds), budgets and
+ * what a balance sheet needs; expense claims with their second approval and the retention of their IBAN copies; the retention of receipt files.
+ * Every switch takes effect at once; what depends on one that is off is hidden, its value stays. The retention periods are switches with a
+ * value (a dialog with the period).
  */
 class AccountingSettingsPage extends SettingsPage
 {
@@ -116,16 +116,16 @@ class AccountingSettingsPage extends SettingsPage
         return [
             $this->switchesSection([
                 Toggle::make('use_accounting')->label(__('accounting.switch.use'))->helperText(__('accounting.switch.use_hint')),
-                // The switches of the accounting in one place, below "Use accounting" and only while it is on.
+                // The parts of the accounting without settings of their own, below "Use accounting" and only while it is on.
                 Toggle::make('use_cost_centers')->label(__('accounting.switch.cost_centers'))->visible($used)
-                    ->helperText(fn () => Accounting::costCenters() ? __('accounting.switch.cost_centers_hint') : __('accounting.switch.cost_centers_on_hint')),
-                Toggle::make('use_funds')->label(__('accounting.switch.funds'))->helperText(__('accounting.switch.funds_hint'))->visible($used),
+                    ->helperText(fn () => Accounting::costCenters() ? __('accounting.switch.cost_centers_hint') : __('accounting.switch.cost_centers_on_hint').' '.__('accounting.switch.cost_centers_funds')),
+                Toggle::make('use_funds')->label(__('accounting.switch.funds'))->helperText(__('accounting.switch.funds_hint'))->visible(fn () => Accounting::costCenters()),
                 Toggle::make(Accounting::BUDGETS)->label(__('accounting.switch.budgets'))->helperText(__('accounting.switch.budgets_hint'))->visible($used),
-                Toggle::make(Accounting::EXPENSES)->label(__('accounting.switch.expenses'))->helperText(__('accounting.switch.expenses_hint'))->visible($used),
                 Toggle::make(Accounting::BALANCE_SHEET)->label(__('accounting.switch.balance_sheet'))->helperText(__('accounting.switch.balance_sheet_hint'))->visible($used),
             ], __('accounting.switch.use_section'), __('accounting.switch.use_intro').' '.__('switches.section_hint'), 'accounting'),
             $this->switchesSection([
-                Toggle::make(FourEyes::SETTING)->label(__('accounting.expenses.settings.four_eyes'))
+                Toggle::make(Accounting::EXPENSES)->label(__('accounting.switch.expenses'))->helperText(__('accounting.switch.expenses_hint')),
+                Toggle::make(FourEyes::SETTING)->label(__('accounting.expenses.settings.four_eyes'))->visible(fn () => Accounting::expenses())
                     ->hintIcon('heroicon-m-question-mark-circle', __('accounting.expenses.settings.four_eyes_hint'))
                     ->helperText(function () {
                         $approvers = FourEyes::approvers();
@@ -133,11 +133,13 @@ class AccountingSettingsPage extends SettingsPage
                         return trans_choice('accounting.four_eyes.approvers', $approvers->count(), ['count' => $approvers->count(),
                             'names' => $approvers->map(fn (Person $person) => $person->fullName())->implode(', ')]);
                     }),
-            ], __('accounting.expenses.settings.section'), null, 'four-eyes')->visible(fn () => Accounting::expenses()),
+                // Also after expense claims were switched off, as long as there are IBAN copies of paid ones: the nightly run goes on deleting them.
+                Toggle::make('retention_ibans')->label(__('accounting.retention.ibans'))->visible(fn () => Accounting::expenses() || Retention::ibansStored())
+                    ->helperText(fn () => __('accounting.retention.ibans_hint').' '.__('accounting.retention.current', ['what' => Retention::ibanCount(app(Retention::class)->ibansDue(Retention::ibanDays())->count())])),
+            ], __('accounting.expenses.settings.section'), null, 'expenses')->visible($used),
             $this->switchesSection([
                 Toggle::make('retention_receipts')->label(__('accounting.retention.receipts'))->helperText(__('accounting.retention.receipts_hint')),
-                Toggle::make('retention_ibans')->label(__('accounting.retention.ibans'))->helperText(__('accounting.retention.ibans_hint')),
-            ], __('accounting.retention.section'), fn () => __('accounting.retention.intro').' '.__('accounting.retention.current', ['what' => $this->dueNow()]), 'retention')->visible($used),
+            ], __('accounting.retention.section'), fn () => __('accounting.retention.intro').' '.__('accounting.retention.current', ['what' => $this->receiptsDueNow()]), 'retention')->visible($used),
         ];
     }
 
@@ -208,11 +210,11 @@ class AccountingSettingsPage extends SettingsPage
         $retention->store($years, $days, $due);
     }
 
-    /** What the next nightly run deletes with the saved periods. */
-    private function dueNow(): string
+    /** The receipt files the next nightly run deletes with the saved period, as a text. */
+    private function receiptsDueNow(): string
     {
-        $due = app(Retention::class)->due(Retention::receiptYears(), Retention::ibanDays());
+        $due = app(Retention::class)->receiptsDue(Retention::receiptYears());
 
-        return Retention::counts($due['receipts'], $due['ibans']);
+        return Retention::receiptCount($due['claims']->count() + $due['entries']->count());
     }
 }

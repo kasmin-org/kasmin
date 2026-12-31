@@ -13,14 +13,19 @@ final readonly class DirectReport
     /** @var array<string, CheckResult> in the order they are shown */
     public array $checks;
 
+    /** When all checks were made; $at may be only that of one of them. */
+    public int $whole;
+
     /**
      * @param  array<string, CheckResult>  $checks
      * @param  array<int, string>  $addresses  4 or 6 => address this server sends from
      * @param  array<int, string>  $names  4 or 6 => name that leads to this address and back
      * @param  array<int, bool>  $allowed  4 or 6 => whether SPF allows the address
+     * @param  int|null  $whole  null: with this one
      */
-    public function __construct(array $checks, public array $addresses, public array $names, public array $allowed, public string $domain, public string $fingerprint, public int $at)
+    public function __construct(array $checks, public array $addresses, public array $names, public array $allowed, public string $domain, public string $fingerprint, public int $at, ?int $whole = null)
     {
+        $this->whole = $whole ?? $at;
         $ordered = [];
         foreach (array_keys(CheckResult::ANCHORS) as $check) {
             if (isset($checks[$check])) {
@@ -97,11 +102,27 @@ final readonly class DirectReport
         return Carbon::createFromTimestampUTC($this->at);
     }
 
+    /** Of the list as a whole. */
+    public function allCheckedAt(): Carbon
+    {
+        return Carbon::createFromTimestampUTC($this->whole);
+    }
+
+    /**
+     * Whether a page checks anew when it is opened. While something is to be done, somebody may just have done it: then after ten minutes.
+     *
+     * @param  int  $seconds  how long a result counts with which all is right
+     */
+    public function isOld(int $seconds): bool
+    {
+        return $this->whole < time() - ($this->summary() === 'both' ? $seconds : min($seconds, 600));
+    }
+
     /** @return array<string, mixed> */
     public function toArray(): array
     {
         return ['checks' => array_map(fn (CheckResult $check): array => $check->toArray(), array_values($this->checks)), 'addresses' => $this->addresses, 'names' => $this->names,
-            'allowed' => $this->allowed, 'domain' => $this->domain, 'fingerprint' => $this->fingerprint, 'at' => $this->at];
+            'allowed' => $this->allowed, 'domain' => $this->domain, 'fingerprint' => $this->fingerprint, 'at' => $this->at, 'whole' => $this->whole];
     }
 
     /** Null for what toArray() did not write. */
@@ -127,7 +148,7 @@ final readonly class DirectReport
             }
         }
 
-        return new self($checks, $addresses, $names, $allowed, $data['domain'], $data['fingerprint'], $data['at']);
+        return new self($checks, $addresses, $names, $allowed, $data['domain'], $data['fingerprint'], $data['at'], is_int($data['whole'] ?? null) ? $data['whole'] : null);
     }
 
     private function settled(CheckResult $check): CheckResult
@@ -142,11 +163,12 @@ final readonly class DirectReport
             return $check->with(CheckResult::ERROR);
         }
         // Whether the mails of Kasmin fit a DMARC record follows from the two others: SPF is always for the domain of the sender.
-        if ($check->check === 'dmarc' && $check->code === 'found') {
-            $fits = $this->spfRight() || ($this->dkimRight() && ($check->values['aligned'] ?? '') === '1');
-            $strict = in_array($check->values['policy'] ?? '', ['quarantine', 'reject'], true);
+        if ($check->check === 'dmarc' && isset($check->values['policy'])) {
+            if ($this->spfRight() || ($this->dkimRight() && ($check->values['aligned'] ?? '') === '1')) {
+                return $check->with(notes: ['dmarc_fits', ...$check->notes], without: $check->notes);
+            }
 
-            return $check->with(! $fits && $strict ? CheckResult::WARNING : ($fits ? CheckResult::OK : CheckResult::INFO), $fits ? 'fits' : ($strict ? 'fits_not' : 'watches'));
+            return $check->values['policy'] === 'none' ? $check : $check->with(CheckResult::WARNING, $this->dkimRight() ? 'fits_not_signed' : 'fits_not', without: ['dmarc_stricter']);
         }
 
         return $check;

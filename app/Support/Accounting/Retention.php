@@ -177,13 +177,26 @@ final class Retention
         return $after['receipts'] > $before['receipts'] || $after['ibans'] > $before['ibans'] ? $after : null;
     }
 
+    /** Whether there are IBAN copies of paid claims, which the nightly run deletes some day – also after expense claims were switched off. */
+    public static function ibansStored(): bool
+    {
+        return ExpenseClaim::query()->where('status', 'paid')->whereNotNull('iban')->exists();
+    }
+
     /** "38 receipt files and 12 IBAN copies", in the language of the interface. */
     public static function counts(int $receipts, int $ibans): string
     {
-        return (string) __('accounting.retention.both', [
-            'receipts' => trans_choice('accounting.retention.receipt_count', $receipts, ['count' => $receipts]),
-            'ibans' => trans_choice('accounting.retention.iban_count', $ibans, ['count' => $ibans]),
-        ]);
+        return (string) __('accounting.retention.both', ['receipts' => self::receiptCount($receipts), 'ibans' => self::ibanCount($ibans)]);
+    }
+
+    public static function receiptCount(int $count): string
+    {
+        return trans_choice('accounting.retention.receipt_count', $count, ['count' => $count]);
+    }
+
+    public static function ibanCount(int $count): string
+    {
+        return trans_choice('accounting.retention.iban_count', $count, ['count' => $count]);
     }
 
     /** The sentence to type to confirm, e.g. "38 receipt files and 12 IBAN copies will be deleted." */

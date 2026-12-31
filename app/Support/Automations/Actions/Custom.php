@@ -89,7 +89,7 @@ class Custom implements Action
             'send_mail' => $this->mail($step, $person, $participation, $event),
             'set_status' => $this->status($step, $participation),
             'notify_team' => $this->notify($step, $automation, $person),
-            'webhook' => app(Webhooks::class)->emit('automation.custom', ['automation' => $automation->key, 'name' => (string) ($step['name'] ?? ''), 'person' => Presenter::person($person), 'event' => $event?->public_id]).' webhook(s)',
+            'webhook' => ! Webhooks::used() ? 'skipped: webhooks are switched off' : app(Webhooks::class)->emit('automation.custom', ['automation' => $automation->key, 'name' => (string) ($step['name'] ?? ''), 'person' => Presenter::person($person), 'event' => $event?->public_id]).' webhook(s)',
             'invoice' => 'invoice draft '.app(Invoices::class)->single($this->payer($person), [['description' => (string) $step['description'], 'amount_cents' => Money::toCents((string) $step['amount']), 'person_id' => $person->id] + self::bookedOn($step)])->id,
             default => 'unknown step',
         };

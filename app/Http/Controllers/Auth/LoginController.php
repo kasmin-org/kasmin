@@ -10,6 +10,8 @@ use App\Models\MailAccount;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\AdminLoginNotice;
+use App\Support\Auth\Base32H;
+use App\Support\Auth\FreshLogin;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Input\EmailAddress;
@@ -247,7 +249,7 @@ class LoginController extends Controller
 
     public function consumeCode(Request $request): RedirectResponse|View
     {
-        $data = $request->validate(['email' => ['required', 'email'], 'code' => ['required', 'string', 'max:20']]);
+        $data = $request->validate(['email' => ['required', 'email'], 'code' => ['required', 'string', 'max:'.Base32H::LONGEST_TEXT]]);
         $browser = $request->session()->get(LoginLinks::BROWSER_KEY);
         $browser = is_string($browser) ? $browser : null;
         // The code of a confirmation mail of a sign-up in this browser; once confirmed, codes are login codes again.
@@ -307,6 +309,9 @@ class LoginController extends Controller
         Auth::login($person, remember: ! $limited && ! $person->isAdministrative());
         $request->session()->regenerate();
         $request->session()->put('login_scope', $token->scope);
+        if ($token->purpose === 'login' && ! $limited) {
+            FreshLogin::note($request->session(), $person);
+        }
         $request->session()->forget(SignUps::SESSION_KEY); // the page of the code asks for a sign-up no longer
         $this->remember($person, ['last_login_at' => now()]);
         // A code or the link of a login mail proves the address it went to (Logins); links in other mails do not.

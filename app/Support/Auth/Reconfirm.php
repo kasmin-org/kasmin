@@ -32,10 +32,18 @@ class Reconfirm
      */
     public function sendCode(Person $person, string $purpose): void
     {
-        $code = Base32H::random(LoginLinks::CODE_LENGTH);
+        Cache::forget($this->cacheKey($person, $purpose).'|sent');
+        $code = Base32H::random();
         Cache::put($this->cacheKey($person, $purpose), hash('sha256', $person->id.'|'.$purpose.'|'.$code), now()->addMinutes(self::CODE_MINUTES));
         PersonalMails::now(new ConfirmationCodeMail($person->fullName(), Base32H::format($code), self::CODE_MINUTES), (string) $person->loginEmail(), now()->addMinutes(self::CODE_MINUTES));
+        Cache::put($this->cacheKey($person, $purpose).'|sent', true, now()->addMinutes(self::CODE_MINUTES));
         Audit::record('reconfirm.code_sent', $person, null, ['purpose' => $purpose]);
+    }
+
+    /** Whether a code that was sent can still be entered (the page may have been loaded again meanwhile). */
+    public function waiting(Person $person, string $purpose): bool
+    {
+        return Cache::has($this->cacheKey($person, $purpose).'|sent');
     }
 
     public function lockedOut(Person $person, string $purpose): bool
@@ -64,11 +72,12 @@ class Reconfirm
     private function mailed(Person $person, string $purpose, string $code): bool
     {
         $stored = Cache::get($this->cacheKey($person, $purpose));
-        $normalised = Base32H::normalize($code);
-        if (! is_string($stored) || strlen($normalised) !== LoginLinks::CODE_LENGTH || ! hash_equals($stored, hash('sha256', $person->id.'|'.$purpose.'|'.$normalised))) {
+        $digits = Base32H::code($code);
+        if (! is_string($stored) || $digits === null || ! hash_equals($stored, hash('sha256', $person->id.'|'.$purpose.'|'.$digits))) {
             return false;
         }
         Cache::forget($this->cacheKey($person, $purpose)); // once
+        Cache::forget($this->cacheKey($person, $purpose).'|sent');
 
         return true;
     }

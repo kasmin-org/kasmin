@@ -60,6 +60,7 @@ use App\Http\Middleware\RefuseGoneFields;
 use App\Http\Middleware\RequiresAccounting;
 use App\Http\Middleware\RequiresChildren;
 use App\Http\Middleware\RequiresLetters;
+use App\Http\Middleware\RequiresWebhooks;
 use Illuminate\Support\Facades\Route;
 
 // REST API v1. Bearer token with scopes; see docs/api/rest.md and /api/openapi.json.
@@ -397,11 +398,14 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Re
     Route::get('/dashboard/layout', [DashboardLayoutController::class, 'show']);
     Route::put('/dashboard/layout/{area}', [DashboardLayoutController::class, 'update']);
 
-    Route::get('/webhooks', [WebhooksController::class, 'index']);
-    Route::post('/webhooks', [WebhooksController::class, 'store']);
-    Route::patch('/webhooks/{webhook}', [WebhooksController::class, 'update'])->whereNumber('webhook');
-    Route::post('/webhooks/{webhook}/secret', [WebhooksController::class, 'newSecret'])->whereNumber('webhook');
-    Route::delete('/webhooks/{webhook}', [WebhooksController::class, 'destroy'])->whereNumber('webhook');
+    // While "Use webhooks" is off: 409 and no MCP tools.
+    Route::middleware(RequiresWebhooks::class)->group(function () {
+        Route::get('/webhooks', [WebhooksController::class, 'index']);
+        Route::post('/webhooks', [WebhooksController::class, 'store']);
+        Route::patch('/webhooks/{webhook}', [WebhooksController::class, 'update'])->whereNumber('webhook');
+        Route::post('/webhooks/{webhook}/secret', [WebhooksController::class, 'newSecret'])->whereNumber('webhook');
+        Route::delete('/webhooks/{webhook}', [WebhooksController::class, 'destroy'])->whereNumber('webhook');
+    });
 
     Route::get('/settings', [SettingsController::class, 'index']);
     Route::patch('/settings', [SettingsController::class, 'update']);

@@ -205,7 +205,8 @@ class PublicFormMinimumAgeTest extends TestCase
         $this->get('/f/quest')->assertOk()->assertSeeHtml('name="street"')->assertSeeHtml('name="city"');
         $this->submit($this->adult())->assertSessionHasErrors(['street', 'postal_code', 'city']);
         $form->update(['ask_address' => 'optional']);
-        $this->submit($this->adult() + ['street' => 'Elm road 1'])->assertSessionHasErrors(['postal_code', 'city']); // all or nothing
+        $this->submit($this->adult() + ['street' => 'Elm road 1'])->assertSessionHasErrors(['postal_code' => 'Please enter the postcode as well.', 'city' => 'Please enter the city as well.']); // all or nothing
+        $this->submit($this->adult() + ['city' => 'Hilltown'])->assertSessionHasErrors(['street' => 'Please enter the street and number as well.']);
         $this->submit($this->adult() + ['street' => 'Elm road 1', 'postal_code' => '1234', 'city' => 'Hilltown', 'country' => 'de'])->assertSessionHasNoErrors();
         $this->confirmSubmission();
         $alex = Person::query()->where('first_name', 'Alex')->sole();

@@ -55,7 +55,7 @@ The first start takes a minute or two. The log ends with a line like `[kasmin] N
 ### 4. Install in the browser
 
 1. Open the address **with the token** from the log.
-2. The page *Install Kasmin* asks, as on web space, for the organisation, the first person with administration rights, sending e-mails and the content ([steps 4 to 7](web-hosting.md#4-enter-the-organisation)). The fields are already filled with your values. For sending e-mails only the code is missing: click **Send code** and enter the six digits from the mail.
+2. The page *Install Kasmin* asks, as on web space, for the organisation, the first person with administration rights, sending e-mails and the content ([steps 4 to 7](web-hosting.md#4-enter-the-organisation)). The fields are already filled with your values. For sending e-mails only the code is missing: click **Send code** and enter the code from the mail.
 3. Tick the disclaimer and click **Install**.
 
 Without a browser the container installs itself if you set `KASMIN_ORGANISATION` and `KASMIN_ADMIN_EMAIL` (plus `KASMIN_ADMIN_FIRST_NAME`, `KASMIN_ADMIN_LAST_NAME`, `KASMIN_LOCALE`, `KASMIN_TEMPLATE`, `KASMIN_ORGANISATION_COUNTRY`). A person with administration rights confirms the disclaimer and the mail address later.

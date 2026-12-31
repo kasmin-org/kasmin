@@ -175,8 +175,8 @@ abgeschlossene Periode behält ihr Budget, wie sie abgeschlossen wurde; zum Änd
 <a id="accounting-settings"></a>
 
 *Finanzen → Einstellungen → Buchhaltung* (Rollen mit *Finanzen – Bearbeiten*). Jeder Schalter wirkt sofort; rechts oben steht kurz
-*Gespeichert* mit *Rückgängig*, und das Menü baut sich neu auf, wenn Seiten dazukommen oder wegfallen. Die Schalter unter *Buchhaltung
-verwenden* gibt es nur, solange sie an ist.
+*Gespeichert* mit *Rückgängig*, und das Menü baut sich neu auf, wenn Seiten dazukommen oder wegfallen. Was von einem ausgeschalteten
+Schalter abhängt, ist nicht zu sehen; sein Wert bleibt gespeichert.
 
 | Einstellung | Standard | Was sie bewirkt |
 |---|---|---|
@@ -184,11 +184,11 @@ verwenden* gibt es nur, solange sie an ist.
 | Kostenstellen verwenden | aus | siehe [Kostenstellen](#cost-centres) |
 | Fonds verwenden | aus | siehe [Fonds](#funds); nur mit Kostenstellen |
 | Budgets verwenden | aus | siehe [Budget](#budget) |
-| Auslagen verwenden | aus | siehe unten |
 | Anlagen und Abgrenzungen (für die Bilanz) | aus | siehe unten |
+| Auslagen verwenden | aus | siehe unten |
 | Freigabe durch eine zweite Person | aus | das Vier-Augen-Prinzip der Auslagen, nur mit *Auslagen verwenden* ([Auslagen](../money/expenses.md)) |
+| IBAN-Kopien ausbezahlter Auslagen löschen | ein, spätestens 60 Tage | nur mit *Auslagen verwenden* oder solange es noch IBAN-Kopien gibt, siehe unten |
 | Belegdateien nach einer Frist löschen | ein, 7 Jahre | siehe unten |
-| IBAN-Kopien ausbezahlter Auslagen löschen | ein, spätestens 60 Tage | siehe unten |
 
 ### Auslagen verwenden
 

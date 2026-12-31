@@ -21,9 +21,11 @@ use App\Support\Proxy\CloudflareIps;
 use App\Support\Proxy\Proxy;
 use App\Support\Proxy\ProxyMonitor;
 use App\Support\Settings;
+use App\Support\System\AutoUpdate;
 use App\Support\System\PublicUrl;
 use App\Support\System\SystemNotifications;
 use App\Support\System\Updater;
+use App\Support\Webhooks\Webhooks;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
@@ -40,10 +42,9 @@ use Illuminate\Support\HtmlString;
 use RuntimeException;
 
 /**
- * Global settings, for administrators only: at the top the switches that take effect at once – children and
- * legal guardians, letters, suggestions for postal code and town, automatic updates –, below them language, public address, times, approvals, backups and AI, each
- * section with its own "Save", and at the end "Technical" with the reverse proxy (a switch with values). Cost centres, funds and budgets are switched in the
- * accounting settings (a hint with a link stays here).
+ * Global settings, for administrators only, from what everybody needs to what few need: the switches without settings of their own (letters,
+ * postal codes), children and legal guardians, what is switched on other pages, language, address and time zone, messages and approvals,
+ * automatic updates, backups, AI assistants, and "Technical" with the reverse proxy (a switch with values) and the webhooks.
  */
 class GlobalSettingsPage extends SettingsPage
 {
@@ -52,6 +53,9 @@ class GlobalSettingsPage extends SettingsPage
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
 
     protected static ?string $slug = 'settings/global';
+
+    /** The secrets of the backups: stored encrypted, never shown. */
+    private const array SECRETS = ['backup_remote_password', 'backup_passphrase'];
 
     public static function getNavigationLabel(): string
     {
@@ -72,7 +76,7 @@ class GlobalSettingsPage extends SettingsPage
 
     protected static function keys(): array
     {
-        return ['default_locale', 'public_url', 'backup_keep', 'timezone', 'digest_time', 'approval_days',
+        return ['default_locale', 'public_url', 'backup_keep', 'timezone', 'digest_time', 'approval_days', 'min_login_age',
             'approval_summary_time', 'ai_processing', 'backup_remote_url', 'backup_remote_user', 'auto_update_days', 'auto_update_time'];
     }
 
@@ -98,6 +102,12 @@ class GlobalSettingsPage extends SettingsPage
             Proxy::ENABLED => InstantSwitch::make(Proxy::ENABLED, fn () => Settings::bool(Proxy::ENABLED), fn (bool $on, array $values) => $this->storeProxy($on, $values))
                 ->values(fn () => $this->proxyFields(), fn () => [Proxy::TYPE => Settings::get(Proxy::TYPE), Proxy::ADDRESSES => Settings::get(Proxy::ADDRESSES)],
                     fn () => self::proxySummary(), __('switches.proxy.off'))->allowed($admin),
+            // Only they who need them see the webhooks; off only while no active automation calls one (checked by Webhooks::set).
+            Webhooks::SETTING => InstantSwitch::make(Webhooks::SETTING, fn () => Webhooks::used(), fn (bool $on) => Webhooks::set($on, 'global'))
+                ->confirm(fn (bool $on) => $on ? null : Webhooks::consequences())->allowed($admin)->reloads(),
+            // The copy of the backups outside the server: on, it needs its address and a passphrase (RemoteBackup::configured()).
+            RemoteBackup::ENABLED => InstantSwitch::make(RemoteBackup::ENABLED, fn () => RemoteBackup::enabled(), fn (bool $on) => RemoteBackup::enable($on, 'global'))
+                ->confirm(fn (bool $on) => ! $on && RemoteBackup::configured() ? __('system.backup.remote_switch_off') : null)->allowed($admin),
             // Only where Kasmin can update itself (not in the Docker image); there it shows "off", whatever is stored.
             'auto_update' => InstantSwitch::make('auto_update', fn () => Settings::bool('auto_update') && app(Updater::class)->available(), fn (bool $on) => Settings::setSwitch('auto_update', $on, 'global'))->allowed(fn () => Permissions::administrator() && app(Updater::class)->available()),
         ];
@@ -135,21 +145,27 @@ class GlobalSettingsPage extends SettingsPage
     protected function sections(): array
     {
         $hint = fn (string $key) => self::hint($key);
+        $admin = fn () => Permissions::administrator();
+        $time = '/^([01]\d|2[0-3]):[0-5]\d$/';
 
         return [
+            // Only switches without settings of their own; every other one stands directly above its settings.
             $this->switchesSection([
-                Toggle::make(Children::SETTING)->label(__('people.children_switch.use'))->helperText(__('people.children_switch.use_hint')),
-                // Switched on after an installation without children – the children content can be added at any time.
-                Actions::make([self::contentAction('children_content'), self::contentAction('camp_content')])->key('children-content')->visible(fn () => Children::used()),
                 Toggle::make(Letters::SETTING)->label(__('letters.switch.use'))->helperText(__('letters.switch.use_hint')),
                 Toggle::make(Places::SETTING)->label(__('places.use'))->helperText(__('places.use_hint')),
-                Toggle::make('auto_update')->label(__('system.auto_update.enabled'))
-                    ->helperText(fn () => app(Updater::class)->available() ? __('system.auto_update.hint') : __('system.auto_update.docker')),
-            ])->visible(fn () => Permissions::administrator()),
+            ])->visible($admin),
+            Section::make(__('admin.settings.families'))->visible($admin)->schema([
+                ...$this->instant([Toggle::make(Children::SETTING)->label(__('people.children_switch.use'))->helperText(__('people.children_switch.use_hint'))]),
+                $this->settingsOf(Children::SETTING, [
+                    TextInput::make('min_login_age')->label(__('admin.settings.min_login_age'))->numeric()->minValue(6)->maxValue(18)->required()->helperText(__('admin.settings.min_login_age_hint')),
+                    // Switched on after an installation without children – the children content can be added at any time.
+                    Actions::make([self::contentAction('children_content'), self::contentAction('camp_content')])->key('children-content')->columnSpanFull(),
+                ]),
+            ]),
             // What is switched on and off on other pages, with its state.
             $this->withoutSave(Section::make(__('switches.elsewhere.title'))->description(__('switches.elsewhere.hint'))->visible(fn (): bool => Functions::elsewhere() !== [])
                 ->schema([View::make('filament.functions')])),
-            Section::make(__('admin.settings.system'))->visible(fn () => Permissions::administrator())->columns(3)->schema([
+            Section::make(__('admin.settings.system'))->visible($admin)->columns(3)->schema([
                 Select::make('default_locale')->label(__('admin.settings.language'))->options(['de' => 'Deutsch', 'en' => 'English'])->required()->selectablePlaceholder(false)->hintIcon(...$hint('language')),
                 // Required – every link of a mail depends on it; without one so far, the proposal is filled in for confirmation.
                 TextInput::make('public_url')->label(__('admin.settings.public_url'))->required()->maxLength(200)->placeholder('https://club.example.org')->hintIcon(...$hint('public_url'))
@@ -159,33 +175,58 @@ class GlobalSettingsPage extends SettingsPage
                             $fail($problem);
                         }
                     }),
-                TextInput::make('backup_keep')->label(__('admin.settings.backup_keep'))->numeric()->minValue(1)->maxValue(90)->required(),
                 Select::make('timezone')->label(__('admin.settings.timezone'))->searchable()->placeholder('UTC')->options(fn () => array_combine(timezone_identifiers_list(), timezone_identifiers_list()))->hintIcon(...$hint('timezone_shown')),
-                TextInput::make('digest_time')->label(__('admin.settings.digest_time'))->regex('/^([01]\d|2[0-3]):[0-5]\d$/')->placeholder('07:00'),
+            ]),
+            Section::make(__('admin.settings.messages'))->visible($admin)->columns(3)->schema([
+                TextInput::make('digest_time')->label(__('admin.settings.digest_time'))->regex($time)->placeholder('07:00'),
                 TextInput::make('approval_days')->label(__('admin.settings.approval_days'))->numeric()->minValue(1)->maxValue(60)->placeholder('7'),
                 OptionalEnd::make(TextInput::make('approval_summary_time')->regex('/^\s*([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*\s*$/')->placeholder('07:00'),
                     __('admin.settings.approval_summary_time'), __('admin.settings.approval_summary_off'), none: '', proposal: '07:00', hint: $hint('approval_summary_time')),
             ]),
-            Section::make(__('system.auto_update.title'))->visible(fn () => Permissions::administrator())->description(__('system.auto_update.times_hint'))->columns(['md' => 2])->schema([
-                TextInput::make('auto_update_days')->label(__('system.auto_update.days'))->numeric()->minValue(0)->maxValue(90)->required(),
-                TextInput::make('auto_update_time')->label(__('system.auto_update.time'))->regex('/^([01]\d|2[0-3]):[0-5]\d$/')->required()->helperText(__('system.auto_update.time_hint')), // 0.47.2: also the time of the daily check of GitHub
+            Section::make(__('system.auto_update.title'))->visible($admin)->schema([
+                ...$this->instant([Toggle::make('auto_update')->label(__('system.auto_update.enabled'))->helperText(fn (): string => self::updateHint())]),
+                $this->settingsOf('auto_update', [
+                    TextInput::make('auto_update_days')->label(__('system.auto_update.days'))->numeric()->minValue(0)->maxValue(90)->required(),
+                    // 0.47.2: also the time of the daily check of GitHub, which goes on at the stored time while the switch is off.
+                    TextInput::make('auto_update_time')->label(__('system.auto_update.time'))->regex($time)->required()->helperText(__('system.auto_update.time_hint')),
+                ]),
             ]),
-            Section::make(__('system.backup.remote'))->visible(fn () => Permissions::administrator())->description(__('system.backup.remote_hint'))->columns(2)->schema([
-                TextInput::make('backup_remote_url')->label(__('system.backup.url'))->url()->startsWith('https://')->maxLength(500)->placeholder('https://cloud.example.org/remote.php/dav/files/name/backups'),
-                TextInput::make('backup_remote_user')->label(__('system.backup.user'))->maxLength(200),
-                TextInput::make('backup_remote_password')->label(__('system.backup.password'))->password()->maxLength(200)->placeholder(fn () => RemoteBackup::secret('backup_remote_password') !== '' ? __('system.backup.kept') : null),
-                TextInput::make('backup_passphrase')->label(__('system.backup.passphrase'))->password()->minLength(12)->maxLength(200)->placeholder(fn () => RemoteBackup::secret('backup_passphrase') !== '' ? __('system.backup.kept') : null)
-                    ->helperText(__('system.backup.passphrase_hint')),
+            Section::make(__('system.backup.section'))->visible($admin)->columns(['md' => 2])->schema([
+                TextInput::make('backup_keep')->label(__('admin.settings.backup_keep'))->numeric()->minValue(1)->maxValue(90)->required()->helperText(__('admin.settings.backup_keep_hint')),
+                // Above the switch: encrypted backups are also downloaded, without any copy outside the server.
+                TextInput::make('backup_passphrase')->label(__('system.backup.passphrase'))->validationAttribute(__('system.backup.passphrase'))->password()->minLength(12)->maxLength(200)->placeholder(fn () => RemoteBackup::hasPassphrase() ? __('system.backup.kept') : null)
+                    ->required(fn (): bool => RemoteBackup::enabled() && ! RemoteBackup::hasPassphrase())->helperText(__('system.backup.passphrase_hint')),
+                ...$this->instant([Toggle::make(RemoteBackup::ENABLED)->label(__('system.backup.remote'))->helperText(__('system.backup.remote_hint'))->columnSpanFull()]),
+                Text::make(fn () => __('system.backup.'.(RemoteBackup::enabled() ? 'remote_incomplete' : 'remote_no_passphrase')))->color('danger')->columnSpanFull()
+                    ->visible(fn (): bool => RemoteBackup::enabled() ? ! RemoteBackup::configured() : RemoteBackup::url() !== '' && ! RemoteBackup::hasPassphrase()),
+                $this->settingsOf(RemoteBackup::ENABLED, [
+                    TextInput::make('backup_remote_url')->label(__('system.backup.url'))->validationAttribute(__('system.backup.url'))->url()->startsWith('https://')->maxLength(500)->required()->placeholder('https://cloud.example.org/remote.php/dav/files/name/backups')->columnSpanFull(),
+                    TextInput::make('backup_remote_user')->label(__('system.backup.user'))->maxLength(200),
+                    TextInput::make('backup_remote_password')->label(__('system.backup.password'))->password()->maxLength(200)->placeholder(fn () => RemoteBackup::secret('backup_remote_password') !== '' ? __('system.backup.kept') : null),
+                ]),
             ]),
-            Section::make(__('admin.settings.ai'))->visible(fn () => Permissions::administrator())->schema([
+            Section::make(__('admin.settings.ai'))->visible($admin)->schema([
                 Radio::make('ai_processing')->label(__('admin.settings.ai_processing'))->options(__('admin.settings.ai_options'))->required()
                     ->helperText(__('admin.settings.ai_hint')),
             ]),
-            // Rarely needed, and only for whoever runs the server: last.
+            // Rarely needed, and only for whoever runs the server or connects other programs: last.
             $this->switchesSection([
                 Toggle::make(Proxy::ENABLED)->label(__('proxy.enabled'))->helperText(__('proxy.section_hint')),
-            ], __('proxy.technical'), __('proxy.technical_hint'), 'technical')->id('proxy')->visible(fn () => Permissions::administrator()),
+                Toggle::make(Webhooks::SETTING)->label(__('webhooks.switch.use'))->helperText(__('webhooks.switch.use_hint')),
+            ], __('proxy.technical'), __('proxy.technical_hint'), 'technical')->id('proxy')->visible($admin),
         ];
+    }
+
+    /** What the automatic updates do, with the stored days and time; in Docker, why they cannot be switched on. */
+    private static function updateHint(): string
+    {
+        if (! app(Updater::class)->available()) {
+            return (string) __('system.auto_update.docker');
+        }
+        $days = Settings::int('auto_update_days');
+        $time = vsprintf('%02d:%02d', AutoUpdate::timeOfDay());
+
+        return Settings::bool('auto_update') ? trans_choice('system.auto_update.when', $days, ['count' => $days, 'time' => $time]).' '.__('system.auto_update.hint') : (string) __('system.auto_update.when_off', ['time' => $time]);
     }
 
     /**
@@ -274,6 +315,9 @@ class GlobalSettingsPage extends SettingsPage
         if (PublicUrl::get() === null) {
             $data['public_url'] = PublicUrl::proposal(); // Confirmed by saving the page
         }
+        foreach (self::SECRETS as $secret) {
+            $data[$secret] = null; // never shown again
+        }
     }
 
     protected function storing(string $key, mixed $value): mixed
@@ -287,10 +331,11 @@ class GlobalSettingsPage extends SettingsPage
             Settings::set(PublicUrl::SEEN, null);
             app(SystemNotifications::class)->resolve('public_url_missing');
         }
-        foreach (['backup_remote_password', 'backup_passphrase'] as $secret) { // empty = unchanged; never shown again
+        foreach (self::SECRETS as $secret) { // empty = unchanged
             $value = $data[$secret] ?? null;
             if (is_string($value) && $value !== '') {
                 RemoteBackup::storeSecret($secret, $value);
+                $this->data[$secret] = null; // the field says "stored" from now on
             }
         }
     }

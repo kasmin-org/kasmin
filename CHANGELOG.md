@@ -12,6 +12,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   whether it works: port 25, the name of the server, SPF, DKIM and DMARC, each with what to do. Records for the DNS can be copied, and what is
   missing in an existing SPF record is marked. Kasmin asks the name servers of the domain directly, so a new record usually shows within minutes.
   Sending directly can be chosen once SPF or DKIM is right ([Sending directly](docs/installation/mail-server.md#sending-directly)).
+  Usual mistakes in the records are named and corrected in the proposal, and a sender domain that many mail servers refuse because it has neither an
+  MX nor an A record is shown in yellow.
 - **DKIM by itself.** Kasmin makes the key and signs as soon as its record is in the DNS. If the record disappears, mails go out unsigned and
   administrators get a notice. Installations that sign already go on signing, and a new key takes over only once its record is there.
 - REST and MCP: `GET /mail-sender` also says how mails are sent and what the checks found; `POST /mail-sender/check` and the tool
@@ -19,15 +21,30 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Changed
 
+- **Settings: what belongs together stands together.** A switch now stands directly above its own settings, and they are shown only while it is on. They
+  appear and disappear as soon as you flip it; what is stored stays, and so does what you have typed elsewhere on the page.
+  - *Global settings*: *Install new versions automatically* is in *Automatic updates* and says when an update comes, with your days and time. *System* is divided into
+    *System*, *Notifications and approvals* and *Backups*.
+  - *Accounting*: *Expense claims* holds the approval by a second person and the deletion of the IBAN copies. *Use funds* appears once cost centres are used.
+  - *Organisation*: logo and colour are in one section.
+- **Own login from age is now in the global settings**, below *Use children and legal guardians*. So only administrators change it; before, everybody who may edit
+  the settings could. REST and MCP never change it, as before.
+- **Webhooks have to be switched on first:** *Global settings → Technical → Use webhooks*. Off, there is no page, no step in automations, no endpoint (`409`), no
+  MCP tool, and nothing is sent. Installations with a webhook, or with an automation that calls one, keep them on with the update. REST and MCP: `use_webhooks`
+  in the settings, `webhooks` in the `features` of `GET /me`.
+- **Copy of the backups outside the server:** it has a switch of its own, which is on after the update where copies are sent today. On, it needs an address and a
+  passphrase, and Kasmin says so as long as one is missing. Before, an address without a passphrase was saved without a word, although nothing was ever sent; the
+  update, the backups page and the system status now name it.
+- The invoice settings show whether the automation that sends the reminders is on.
+- A public form offers *Ask for the newsletter* only where that has an effect, and a sibling discount says so when children are switched off.
 - **What may end says whether it does.** API tokens, roles, memberships, public forms, the times of an event and its prices, the retention
   periods of logs, the summary of approvals and the payment reminders now have a tick (or a choice) with the value beside it; without
   it one sentence says what holds instead. Stored values and the API keep their meaning.
 - API tokens: **May be used by AI assistants** is locked and explained while AI processing is set to *None*.
-
 - **Installation: a code instead of a test mail.** The installer first asks for the first person with administration rights and then for sending e-mails. *Send code*
-  checks the mail server and sends six digits to that person; whoever enters them has proved both, the sending and the address. So the mail that confirmed the address
-  after the installation and the yellow bar are gone. The step is required: *No mail server now* and *Continue without a check* no longer exist, because nobody can
-  log in without mails. On the command line `--no-mail` and `--skip-mail-test` stay.
+  checks the mail server and sends a code to that person (six characters like the login code, e.g. `K7M-2QX`); whoever enters it has proved both, the sending and
+  the address. So the mail that confirmed the address after the installation and the yellow bar are gone. The step is required: *No mail server now* and
+  *Continue without a check* no longer exist, because nobody can log in without mails. On the command line `--no-mail` and `--skip-mail-test` stay.
 - **Installation: sending directly.** On a server of your own the installer can send directly as well. It checks port 25, the name of the server, SPF and DKIM and says
   what to do; the DKIM key stays the same if you go on later. The installer keeps your answers for a day.
 - Installation: going back or changing the language of the page keeps what was typed, also half-finished answers.
@@ -39,10 +56,22 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - The mail that confirms the address of the first administrator says so: the button is *Confirm e-mail address*, no longer *Log in now*.
 - Login and confirmation mails go out after the page has answered, so the time of the answer no longer shows whether an address is known. When a
   mail server wants such a mail later (many do with senders they do not know), Kasmin tries again while the link is valid.
+- **Saving the key of the installation** (*Administration → Backups*) is easier: whoever has logged in with a link or code within the last 10 minutes needs no
+  code. Otherwise Kasmin first sends one, and only then asks for it, without loading the page again; what you have typed stays. The password of the file is
+  optional now – without one the file is not encrypted, and the page says what that means. Both password fields are checked while you type
+  ([Saving the key](docs/installation/backup.md#saving-the-key)).
+- **One field for every code** – login, sign-up, installation, saving the key: three characters, a hyphen, three characters, and nothing else fits. Capitals and
+  the hyphen come by themselves, and you can paste a whole line of the mail.
 - System status: for DMARC Kasmin recommends `v=DMARC1; p=none` when there is no record, and never a change of an existing one.
+- DMARC: the mark follows what the record does, and the text says so. Green: forged mails are refused or go to the spam folder. Blue: they are only
+  watched, or the record applies to only a part of them. Yellow: there is no record that counts, or the mails of Kasmin do not fit it yet. It never
+  prevents sending.
 
 ### Fixed
 
+- Texts named wrong places: the logo in the document templates, and the switch *Use children and legal guardians* in an answer of the API. The help of the colour of
+  the e-mails said the text on it is always white.
+- A passphrase or password typed in the global settings no longer stays in the field after saving.
 - The summary of approvals by e-mail and the payment reminders can be switched off again: an emptied field came back with the default.
 - A cron job that the server stopped in the middle of a task no longer leaves that task locked for up to a day: the next call notices it and frees the lock.
 - **Sending directly: login links, codes and confirmations did not arrive.** Only the mail queue delivered directly; everything sent at once
@@ -52,7 +81,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - A mail of a cron job that was stopped in the middle stayed *Sending* for ever. It is shown as failed after an hour and can be sent again.
 - The own e-mail address was changed, but the page said the link was no longer valid when the notice to the old address could not be sent.
 - *E-mail sending*: a new mail account that sends directly could not be saved.
+- **"Sender address rejected" no longer marks the recipients as undeliverable.** When the mail server refused the address of the sender for good (e.g.
+  because it does not belong to the mailbox), Kasmin noted the address of every recipient as one that does not exist and left it out from then on.
 - Test mail: when a mail server takes the mail but confirms it late, Kasmin waits longer and says that the mail has probably arrived, no longer that the port is wrong.
+- Restoring or opening a backup: when no file was chosen or the word to confirm was missing, the page said nothing. An address in a public form or an emergency
+  contact that is not complete is explained in plain words.
 - A new installation no longer says at once, and by mail, that the cron job has been missing for 15 minutes.
 
 ### For developers

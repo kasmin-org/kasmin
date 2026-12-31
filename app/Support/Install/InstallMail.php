@@ -3,6 +3,7 @@
 namespace App\Support\Install;
 
 use App\Models\MailAccount;
+use App\Support\Auth\Base32H;
 use App\Support\Input\EmailAddress;
 use App\Support\Input\EmailWithDomain;
 use App\Support\Input\PlainMailbox;
@@ -156,7 +157,7 @@ final readonly class InstallMail
      */
     public function sendCode(array|DirectMail $way, string $to, #[SensitiveParameter] string $code): void
     {
-        $code = substr($code, 0, 3).' '.substr($code, 3);
+        $code = Base32H::format($code);
         $host = request()->getHost();
         $parts = ['text' => [(string) __('install.code_mail.text', ['host' => $host])], 'url' => null, 'code' => $code, 'codeLabel' => __('install.code_mail.label'),
             'codeWhere' => __('install.code_mail.where', ['minutes' => MailStep::CODE_MINUTES]), 'note' => __('install.code_mail.note')];

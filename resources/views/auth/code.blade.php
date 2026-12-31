@@ -12,17 +12,18 @@
         <p class="mb-2 text-kasmin-muted">{{ __('auth_link.code_hint') }}</p>
         <p class="mb-6 text-sm text-kasmin-muted">{{ __('auth_link.code_browser_hint') }}</p>
     @endif
-    @if ($errors->any())<div class="mb-4 rounded-lg notice-error p-3 text-sm" role="alert">{{ $errors->first() }}</div>@endif
+    @if ($errors->any() && ! $errors->has('code'))<div class="mb-4 rounded-lg notice-error p-3 text-sm" role="alert">{{ $errors->first() }}</div>@endif
     <form method="post" action="{{ route('login.code.consume') }}" class="space-y-4">
         @csrf
         <label class="block">
             <span class="mb-1 block text-sm font-medium">{{ __('auth_link.email') }}</span>
             <input type="email" name="email" required value="{{ old('email', $email) }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3 text-base">
         </label>
-        <label class="block">
-            <span class="mb-1 block text-sm font-medium">{{ __('auth_link.code') }}</span>
-            <input name="code" required inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20" placeholder="ABC-123" autocomplete="one-time-code" value="{{ old('code') }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3 text-center text-2xl tracking-widest">
-        </label>
+        <div>
+            <label for="code" class="mb-1 block text-sm font-medium">{{ __('auth_link.code') }}</label>
+            <x-code-field required :value="old('code')" describedby="code-hint" class="rounded-lg border border-kasmin-field" :error="$errors->first('code') ?: null" :autofocus="$errors->has('code')" />
+            <p id="code-hint" class="mt-1 text-sm text-kasmin-muted">{{ __('check.code.hint') }}</p>
+        </div>
         <button class="w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 font-semibold text-white">{{ __('auth_link.continue') }}</button>
     </form>
     <p class="mt-4 text-sm text-kasmin-muted" data-nothing-arrived>{{ __('auth_link.nothing_arrived') }}</p>

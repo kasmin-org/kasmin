@@ -106,7 +106,7 @@ own address. Configurations: [Proxy configurations](proxies.md).
 3. **Addresses of the proxy** (own proxy only): IP addresses or ranges (CIDR), separated by commas, e.g. `127.0.0.1`, `10.0.0.5, 10.0.0.6` or `172.16.0.0/12`. At most 50 entries; a range wider
    than `/8` (IPv4) or `/16` (IPv6) is refused.
 
-Changes are in the audit log. The setting does not exist through the REST API and MCP.
+The switch for [webhooks](../../api/webhooks.md) in the same section has nothing to do with it. Changes are in the audit log. The setting does not exist through the REST API and MCP.
 
 ### Which headers each kind sends
 

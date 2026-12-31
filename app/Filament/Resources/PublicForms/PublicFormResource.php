@@ -14,6 +14,7 @@ use App\Models\MembershipType;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Support\Events\PublicForms;
+use App\Support\Mail\Newsletter;
 use App\Support\People\Children;
 use App\Support\People\GroupTree;
 use BackedEnum;
@@ -103,7 +104,8 @@ class PublicFormResource extends Resource
             OptionalEnd::make(DateTimePicker::make('closes_at')->seconds(false)
                 ->rule(fn (DateTimePicker $component, Get $get): string => OptionalEnd::ticked($get, 'opens_at') ? 'after:'.$component->resolveRelativeStatePath('opens_at') : 'nullable'),
                 __('public.closes_on'), __('public.no_closing')),
-            Checkbox::make('ask_newsletter')->label(__('public.ask_newsletter'))->visible($is('event', 'application', 'signup')),
+            // Only while it has an effect (Newsletter::asks); what is stored stays and counts again once both switches are on.
+            Checkbox::make('ask_newsletter')->label(__('public.ask_newsletter'))->visible(fn (Get $get): bool => Newsletter::asksOnForms() && $is('event', 'application', 'signup')($get)),
             // The address of the person: it becomes the address of the person.
             Select::make('ask_address')->label(__('public_minors.ask_address'))->helperText(__('public_minors.ask_address_hint'))->visible($is('event', 'application'))
                 ->options(['no' => __('public_minors.address.no'), 'optional' => __('public_minors.address.optional'), 'required' => __('public_minors.address.required')])

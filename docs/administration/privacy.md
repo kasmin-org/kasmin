@@ -117,7 +117,7 @@ Kasmin deletes by itself every night:
 
 ### Receipts and IBAN copies
 
-Kasmin can delete receipt files and IBAN copies after a period – never bookings, amounts or texts. Deleting runs every night. You set the periods under *Finance → Settings → Accounting*, section *Retention of receipts and IBAN copies*.
+Kasmin can delete receipt files and IBAN copies after a period – never bookings, amounts or texts. Deleting runs every night. You set the periods under *Finance → Settings → Accounting*: for receipt files in the section *Retention of receipts*, for IBAN copies in the section *Expense claims*.
 
 - **Receipt files:** the photo or PDF of a finished expense claim (paid, donated, rejected) and of a typed-in booking. They stay for the
   years set (default 7), counted from the end of the calendar year in which the period of the booking ends. The claim and the booking stay,

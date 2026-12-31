@@ -8,6 +8,7 @@ use App\Support\System\SystemNotifications;
 use App\Support\System\SystemStatus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -49,6 +50,10 @@ class SystemNotificationsPopup extends Component
     {
         $this->showHidden = ! $this->showHidden;
     }
+
+    /** The page has dealt with the cause of a notification without being loaded again (saving the key): only shows what is left. */
+    #[On('system-notifications-changed')]
+    public function refresh(): void {}
 
     public function render(): View
     {

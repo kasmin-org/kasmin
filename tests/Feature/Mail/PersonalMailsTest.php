@@ -25,7 +25,6 @@ use App\Support\RuntimeSettings;
 use App\Support\System\TimeBudget;
 use ArrayObject;
 use Closure;
-use Filament\Notifications\Notification;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -252,8 +251,8 @@ class PersonalMailsTest extends TestCase
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->actingAs(self::loginAddress($admin, 'admin@example.org'));
         $this->server = fn () => throw new TransportException('Expected response code "250" but got code "552", with message "552 5.2.2 Mailbox full".', 552);
-        $this->post(route('admin.backups.key.code'))->assertRedirect()->assertSessionHasNoErrors();
-        Notification::assertNotified(Notification::make()->title('The mail to admin@example.org could not be sent.')->body('The mailbox “admin@example.org” is full.')->danger()->persistent());
+        $this->postJson(route('admin.backups.key.code'))->assertJsonValidationErrors(['mail' => 'The mail to admin@example.org could not be sent. The mailbox “admin@example.org” is full.']);
+        $this->get('/admin/backups')->assertSeeHtml('data-step="mail"'); // no field for a code that never went out
     }
 
     /** Every one of these mails can be written: with a faked mailer nobody would notice when one cannot. */

@@ -65,7 +65,7 @@ persönliche Anmeldelink, 30 Tage gültig). Die Anrede ist normaler Text der Vor
 ### Logo, Fußzeile und Farbe festlegen
 
 *Administration → Organisation*: das **Logo** und die **Fußzeile** gelten für Portal, Mails, Rechnungen und Briefe (Logo in Mails höchstens
-220 × 80 Pixel). Unter *Aussehen der E-Mails* wählen Sie die **Farbe** der Schaltflächen und der Linie oben. Die Schrift darauf ist schwarz oder
+220 × 80 Pixel). Daneben im Abschnitt *Logo und Farbe* wählen Sie die **Farbe der E-Mails**: die der Schaltflächen und der Linie oben. Die Schrift darauf ist schwarz oder
 weiß, je nachdem, was besser lesbar ist.
 
 ### Das Mailprotokoll lesen

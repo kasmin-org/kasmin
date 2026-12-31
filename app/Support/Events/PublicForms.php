@@ -266,6 +266,10 @@ class PublicForms
         return [
             'email.email' => (string) __('public.email_invalid'),
             'privacy.accepted' => (string) __('public.privacy_required'),
+            // Part of an address: which part is missing, not "required when postcode / city is present".
+            'street.required_with' => (string) __('public.address_street_missing'),
+            'postal_code.required_with' => (string) __('public.address_postal_code_missing'),
+            'city.required_with' => (string) __('public.address_city_missing'),
         ] + ($form !== null ? ['age_confirmed.accepted' => self::ageConfirmationMessage($form)] : []);
     }
 

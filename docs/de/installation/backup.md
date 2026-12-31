@@ -34,16 +34,18 @@ Der Server des Sportvereins Beispieltal mit 240 Personen fällt aus. Die nächtl
 
 1. Öffnen Sie *Administration → Datensicherungen*.
 2. Klicken Sie **Jetzt sichern**, um sofort eine Sicherung zu schreiben. Mit **Herunterladen** laden Sie eine auf Ihren Computer. Jeder Download steht im Protokoll.
-3. Wie viele tägliche Sicherungen bleiben, stellen Sie unter *Administration → Globale Einstellungen* bei *Tägliche Sicherungen behalten (Tage)* ein. Sicherungen vor einem Update bleiben immer. Der Systemstatus zeigt die letzte.
+3. Wie viele tägliche Sicherungen bleiben, stellen Sie unter *Administration → Globale Einstellungen → Datensicherung* bei *Tägliche Sicherungen behalten (Tage)* ein. Sicherungen vor einem Update bleiben immer. Der Systemstatus zeigt die letzte.
 
 ### Eine Kopie außerhalb des Servers einrichten
 
 Eine Sicherung auf demselben Server hilft nicht, wenn der Server verloren geht. Kasmin kann jede Nacht eine verschlüsselte Kopie in einen Ordner eines Speicherdienstes senden, der **WebDAV** spricht (z. B. Nextcloud oder eine Storage Box).
 
-1. Öffnen Sie *Administration → Globale Einstellungen → Sicherung außerhalb des Servers*.
+1. Öffnen Sie *Administration → Globale Einstellungen → Datensicherung* und schalten Sie **Kopie außerhalb des Servers** ein. Darunter erscheinen die Felder dafür.
 2. Tragen Sie die *Adresse des Ordners (WebDAV, https)* ein, z. B. `https://cloud.example.org/remote.php/dav/files/verein/backups`, dazu *Benutzername* und *Passwort oder App-Passwort*.
-3. Wählen Sie eine *Passphrase für die Verschlüsselung* mit mindestens 12 Zeichen und **notieren Sie sie außerhalb von Kasmin**. Ohne sie lassen sich die Kopien nicht öffnen.
+3. Wählen Sie eine *Passphrase für die Verschlüsselung* mit mindestens 12 Zeichen und **notieren Sie sie außerhalb von Kasmin**. Ohne sie geht keine Kopie hinaus, und die Kopien lassen sich nicht öffnen. Dieselbe Passphrase gilt für **Verschlüsselt herunterladen** auf der Seite *Datensicherungen*, auch ohne Kopie außerhalb.
 4. Speichern Sie. Die erste Kopie geht mit der nächsten Sicherung hinaus. Der Systemstatus zeigt, wann die letzte gesendet wurde, oder den Fehler.
+
+Ausschalten beendet die Kopien; Adresse, Zugangsdaten und Passphrase bleiben gespeichert, ebenso die Kopien beim Speicherdienst.
 
 Eine Kopie wieder öffnen: *Administration → Datensicherungen → Verschlüsselte Sicherung öffnen*. Laden Sie die Datei mit der Endung `.enc` hoch, Sie bekommen die Sicherung (`.sql.gz`) zurück.
 
@@ -62,16 +64,19 @@ Zum Wiederherstellen legen Sie den Ordner an derselben Stelle wieder ab, bevor S
 Sichern Sie den Schlüssel **einmal** und bewahren Sie ihn **getrennt von den Sicherungen** auf: in einem Passwort-Tresor, auf einem USB-Stick im Safe des Vereins oder bei einer zweiten Person im Vorstand. Ein Schlüssel neben den Sicherungen schützt nichts.
 
 1. Öffnen Sie *Administration → Datensicherungen* und gehen Sie zu **Schlüssel sichern** (nur für Administratorinnen und Administratoren).
-2. Wählen Sie bei *Wie*: **Als Datei herunterladen, verschlüsselt mit einem selbst gewählten Passwort** (empfohlen; mindestens 12 Zeichen, Kasmin speichert es nirgends) oder **Einmal am Bildschirm anzeigen**, um die Zeilen in einen Passwort-Tresor zu kopieren.
-3. Klicken Sie **Code per Mail senden**. Der Code geht an die Adresse Ihres Logins und gilt 10 Minuten und einmal.
-4. Tippen Sie den *Code aus der Mail* ein und klicken Sie **Bestätigen und Schlüssel sichern**.
+2. Wählen Sie bei *Wie*: **Als Datei herunterladen** (empfohlen) oder **Einmal am Bildschirm anzeigen**, um die Zeilen in einen Passwort-Tresor zu kopieren.
+3. Für die Datei können Sie ein Passwort wählen (mindestens 12 Zeichen, Kasmin speichert es nirgends). Damit ist sie verschlüsselt. **Ohne Passwort** kann jeder, der die Datei und eine Kopie der Datenbank hat, die verschlüsselten Daten lesen: Legen Sie sie dann nur an einen Ort, der selbst geschützt ist, zum Beispiel in einen Passwort-Tresor.
+4. Haben Sie sich in den letzten 10 Minuten mit Link oder Code angemeldet, klicken Sie **Schlüssel herunterladen** (oder **Schlüssel anzeigen**). Fertig.
+5. Sonst klicken Sie **Code senden, um den Schlüssel zu sichern**. Der Code geht an die Adresse Ihres Logins und gilt 10 Minuten und einmal. Tippen Sie den *Code aus der Mail* ein und klicken Sie **Bestätigen und Schlüssel sichern**.
 
 Kasmin merkt sich, wann der Schlüssel zuletzt gesichert wurde. Solange er noch nie gesichert wurde, erinnern der Systemstatus und eine Benachrichtigung die Administratorinnen und Administratoren. Ändert sich der Schlüssel, gilt er wieder als nicht gesichert.
 
 <details>
 <summary>Die Datei ohne Kasmin öffnen</summary>
 
-Die Datei `kasmin-key-<Domain>-<Datum>.json` ist einfaches JSON: Das Passwort wird mit Argon2id zu einem Schlüssel (Salt, `opslimit`, `memlimit` stehen in der Datei), mit dem die Zeilen für die `.env` per XChaCha20-Poly1305 verschlüsselt sind. Mit PHP 7.2 oder neuer:
+**Ohne Passwort** heißt die Datei `kasmin-key-<Domain>-<Datum>.txt`. Öffnen Sie sie mit einem Texteditor: Die Zeilen mit `#` erklären, wozu sie gehört, die Zeile `APP_KEY=base64:…` ist der Schlüssel.
+
+**Mit Passwort** heißt sie `kasmin-key-<Domain>-<Datum>.json` und ist einfaches JSON: Das Passwort wird mit Argon2id zu einem Schlüssel (Salt, `opslimit`, `memlimit` stehen in der Datei), mit dem die Zeilen für die `.env` per XChaCha20-Poly1305 verschlüsselt sind. Mit PHP 7.2 oder neuer:
 
 ```sh
 php -r '$d = json_decode(file_get_contents("kasmin-key.json"), true);
@@ -100,7 +105,7 @@ Kasmin prüft vorher die ganze Datei: Sie muss eine vollständige Sicherung von 
 
 ### Warum nicht über die REST-API oder MCP
 
-Der Schlüssel öffnet jeden verschlüsselten Wert. Ein API-Token wird in Programmen gespeichert und an KI-Assistenten gegeben, bestätigt nie neu und gäbe den Schlüssel an deren Anbieter weiter. Deshalb sichert ihn nur ein Mensch, mit einem Code per Mail. Es gibt dafür bewusst keinen Endpunkt und kein Werkzeug.
+Der Schlüssel öffnet jeden verschlüsselten Wert. Ein API-Token wird in Programmen gespeichert und an KI-Assistenten gegeben, bestätigt nie neu und gäbe den Schlüssel an deren Anbieter weiter. Deshalb sichert ihn nur ein Mensch, der sich gerade mit einer Mail angemeldet hat oder einen Code aus einer Mail eingibt. Es gibt dafür bewusst keinen Endpunkt und kein Werkzeug.
 
 ## Typische Fehler
 

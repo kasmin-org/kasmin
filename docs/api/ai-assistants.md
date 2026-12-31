@@ -16,7 +16,7 @@ Tools that only read are marked read-only; tools that delete, cannot be undone o
 a client can ask before it calls them.
 
 **Functions that are switched off have no tools.** Accounting and its parts (cost centres, funds, budgets, expense claims, fixed assets
-and deferrals), letters by post and legal guardians are only listed while their switch is on, exactly where REST answers `409` for them.
+and deferrals), letters by post, webhooks and legal guardians are only listed while their switch is on, exactly where REST answers `409` for them.
 `whoami` names what is on (`features`), the level of AI processing and whether the mails of the token wait for an approval; after
 `update_settings` ask the client to load the list of tools again.
 

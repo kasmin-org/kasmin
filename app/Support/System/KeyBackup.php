@@ -15,18 +15,19 @@ use Throwable;
  * Saving the key of the installation. Health forms, IBANs and the secrets of the settings are encrypted with the
  * APP_KEY of the file .env, which is not part of the database and therefore not part of a backup. Without the key a
  * backup restores everything except these data – they stay unreadable for good. On the backups page administrators
- * show the key once or download it as a file encrypted with a password of their own, to keep it apart from the
+ * show the key once or download it as a file, encrypted with a password of their own if they want, to keep it apart from the
  * backups (e.g. in a password safe). Kasmin remembers when the key was saved last (with a fingerprint of the key, so a
  * new key counts as not saved) and reminds the administrators with a system notification while it was never saved.
  *
- * The file is JSON and can be opened without Kasmin (docs/installation/backup.md): the password is stretched with Argon2id
+ * With a password the file is JSON and can be opened without Kasmin (docs/installation/backup.md): the password is stretched with Argon2id
  * (libsodium crypto_pwhash, 16 random bytes of salt) to a key of 32 bytes, which encrypts the lines for the file .env
  * with XChaCha20-Poly1305 (IETF, 24 random bytes of nonce; the tag of 16 bytes at the end of the ciphertext). A wrong
- * password or a changed file is noticed: decrypting fails.
+ * password or a changed file is noticed: decrypting fails. Without a password it is a text file with the lines for .env and a few
+ * words about what they are.
  *
  * Deliberately not in the REST API or MCP: the key opens every encrypted value of the installation, also for whoever
  * only gets hold of the database. A token can be copied, is used by programs and assistants and never confirms anew;
- * the key is only shown to an administrator who has just confirmed with a code by mail.
+ * the key is only given to an administrator who has just logged in with a mail (FreshLogin) or confirmed with a code by mail (Reconfirm).
  */
 class KeyBackup
 {
@@ -36,7 +37,12 @@ class KeyBackup
 
     public const META_KEY = 'app_key_saved';
 
+    /** How the key was saved: a file encrypted with a password, a file without one, shown on the screen. */
+    private const array HOW = ['file', 'plain', 'shown'];
+
     public const MIN_PASSWORD = 12;
+
+    public const MAX_PASSWORD = 200;
 
     /** Argon2id: 3 passes over 64 MiB – about a second, and within the memory of ordinary web hosting. */
     public const OPSLIMIT = 3;
@@ -77,6 +83,33 @@ class KeyBackup
         }
 
         return $lines;
+    }
+
+    /**
+     * The file to download, encrypted with the password; without one as readable text.
+     *
+     * @return array{name: string, text: string}
+     */
+    public function file(#[\SensitiveParameter] ?string $password): array
+    {
+        $host = (string) preg_replace('/[^a-z0-9.-]+/', '-', strtolower((string) parse_url(config()->string('app.url'), PHP_URL_HOST)));
+
+        return [
+            'name' => 'kasmin-key-'.($host !== '' ? $host : 'installation').'-'.LocalTime::now()->format('Y-m-d').($password !== null ? '.json' : '.txt'),
+            'text' => $password !== null ? $this->encrypt($password) : self::plain(),
+        ];
+    }
+
+    /** The readable file: the lines for .env, above them comments in the language of the interface. */
+    private static function plain(): string
+    {
+        $comments = [
+            __('system.key_backup.file_title', ['organisation' => Placeholders::organisationName()]), config()->string('app.url').' · '.LocalTime::now()->isoFormat('LL'),
+            __('system.key_backup.fingerprint_short', ['fingerprint' => self::fingerprint()]), __('system.key_backup.file_use'), __('system.key_backup.shown_warning'),
+        ];
+
+        // One line each: a line break in a name must not begin a line of its own in a file that is copied into .env.
+        return implode('', array_map(fn (string $line): string => '# '.trim((string) preg_replace('/[\p{C}\p{Z}]+/u', ' ', mb_scrub($line)))."\n", $comments))."\n".self::envLines();
     }
 
     /** The encrypted file (JSON). */
@@ -144,7 +177,15 @@ class KeyBackup
             return null; // never, or an earlier key (a new key has to be saved again)
         }
 
-        return ['at' => LocalTime::fromDatabase($value['at']) ?? now(), 'name' => (string) ($value['name'] ?? ''), 'how' => (string) ($value['how'] ?? 'shown')];
+        return ['at' => LocalTime::fromDatabase($value['at']) ?? now(), 'name' => (string) ($value['name'] ?? ''), 'how' => in_array($value['how'] ?? null, self::HOW, true) ? $value['how'] : 'shown'];
+    }
+
+    /** When, by whom and how the key was saved last, in words; null: never. */
+    public function lastSavedText(): ?string
+    {
+        $saved = $this->lastSaved();
+
+        return $saved === null ? null : (string) __('system.key_backup.saved', ['date' => $saved['at']->isoFormat('LL'), 'name' => $saved['name'], 'how' => __('system.key_backup.how_'.$saved['how'])]);
     }
 
     public function isSaved(): bool
@@ -152,14 +193,18 @@ class KeyBackup
         return $this->lastSaved() !== null;
     }
 
-    /** Remembers that the key was saved, writes the audit log and ends the reminder. */
-    public function markSaved(Person $person, string $how): void
+    /**
+     * Remembers that the key was saved, writes the audit log and ends the reminder.
+     *
+     * @param  'file'|'plain'|'shown'  $how
+     * @param  'login'|'code'  $confirmed  how the person confirmed: a login of the last minutes, or a code by mail
+     */
+    public function markSaved(Person $person, string $how, string $confirmed): void
     {
-        $how = $how === 'file' ? 'file' : 'shown';
         DB::table('system_meta')->updateOrInsert(['key' => self::META_KEY], ['value' => (string) json_encode([
             'at' => now()->toIso8601String(), 'person_id' => $person->id, 'name' => $person->fullName(), 'how' => $how, 'fingerprint' => self::fingerprint(),
         ]), 'created_at' => now(), 'updated_at' => now()]);
-        Audit::record($how === 'file' ? 'system.key_downloaded' : 'system.key_shown', $person, null, ['fingerprint' => self::fingerprint()]);
+        Audit::record($how === 'shown' ? 'system.key_shown' : 'system.key_downloaded', $person, null, ['fingerprint' => self::fingerprint(), 'confirmed' => $confirmed] + ($how === 'shown' ? [] : ['encrypted' => $how === 'file']));
         app(SystemNotifications::class)->resolve('app_key_not_saved');
     }
 }

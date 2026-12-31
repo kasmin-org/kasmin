@@ -31,7 +31,7 @@
     @elseif ($open)
         <div data-code-box>
             <label for="code" class="mb-1 block text-sm font-medium">{{ __('install.mail.code') }}</label>
-            <input name="code" id="code" class="ki-input ki-code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" spellcheck="false" aria-describedby="code-error code-hint" @if ($wrong !== null) aria-invalid="true" @endif>
+            <x-code-field class="ki-input" :error="$wrong" describedby="code-hint" :message="false" :script="false" />
             <x-install.error name="code" :text="$wrong" />
             <span class="ki-hint mt-1 block text-sm" id="code-hint">{{ __('install.mail.code_hint', ['minutes' => \App\Support\Install\MailStep::CODE_MINUTES]) }}</span>
             <div class="mt-3 text-sm">

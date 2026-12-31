@@ -7,11 +7,13 @@ use App\Support\Audit\Audit;
 use App\Support\Settings;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Concerns\HasUnsavedDataChangesAlert;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Livewire\Attributes\Locked;
@@ -20,9 +22,15 @@ use Livewire\Attributes\Locked;
  * A page of settings: fields stored in system_meta and a search over the fields. The settings are on
  * several pages – organisation and global settings (Administration), invoices and accounting (Finance), newsletter.
  *
- * One rule for every settings page: at the top the switches, which take effect at once (HasInstantSwitches:
- * "Saved" with "Undo", a dialog for consequences or values); below them sections of fields, each with its own "Save"
- * (Enter in a field saves all of them). Leaving the page with unsaved changes asks first.
+ * One rule for every settings page: what belongs together is in one section. A switch takes effect at once (HasInstantSwitches:
+ * "Saved" with "Undo", a dialog for consequences or values). A switch with settings of its own stands directly above them, and they are
+ * shown only while it is on ({@see settingsOf()}); only switches without settings are collected in a section at the top. A section with
+ * fields has its own "Save" (Enter in a field saves all of them). Leaving the page with unsaved changes asks first.
+ *
+ *   Automatic updates
+ *   (o) Install new versions automatically     flipped: saved at once, the fields below appear or disappear
+ *       Days [10]  Time [05:00]                 typed: saved with "Save"; off: hidden, what is stored stays
+ *   [Save]                                      only while the section shows a field
  *
  * @property-read Schema $form
  */
@@ -48,8 +56,11 @@ abstract class SettingsPage extends Page
     #[Locked]
     public array $opened = [];
 
-    /** @var list<int> the sections of switches built for this request (spl_object_id) – they have no "Save" */
+    /** @var list<int> the sections built for this request that have no "Save" (spl_object_id) */
     private array $switchSections = [];
+
+    /** @var array<string, list<string>> switch => the fields shown only while it is on */
+    private array $settingsOfSwitch = [];
 
     /** @return list<string> the settings on this page */
     abstract protected static function keys(): array;
@@ -143,17 +154,72 @@ abstract class SettingsPage extends Page
             }
             $key = 'section-'.$index++;
 
-            // Every section of fields has its own "Save" (the warning about unsaved changes knows what is saved).
+            // Every section of fields has its own "Save" (the warning about unsaved changes knows what is saved) – while it shows one:
+            // the fields of a switch that is off are hidden, and the switch itself needs no "Save".
             return $component->key($key, isInheritable: false)->footerActions([
-                Action::make('save_'.$key)->label(__('admin.settings.save'))->action(fn () => $this->save($key)),
+                Action::make('save_'.$key)->label(__('admin.settings.save'))->action(fn () => $this->save($key))->visible(fn (): bool => $this->hasFieldsToSave($component)),
             ]);
         }, $this->sections());
 
         return $schema->statePath('data')->components($components);
     }
 
+    /** Whether the section shows a field that is saved with "Save" (switches save themselves). */
+    private function hasFieldsToSave(Component $component): bool
+    {
+        foreach ($component->getChildSchema()?->getComponents() ?? [] as $child) {
+            if (($child instanceof Field && $this->instantSwitch($child->getName()) === null)
+                || (! $child instanceof Field && $child instanceof Component && $this->hasFieldsToSave($child))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
-     * A section of switches – they take effect at once; at the top of the page.
+     * The settings of a switch, to stand directly below it: shown only while it is on. They appear and disappear as soon as it is
+     * flipped; hidden, they are not checked and what is stored stays.
+     *
+     * @param  list<Component>  $components
+     */
+    protected function settingsOf(string $switch, array $components): Grid
+    {
+        $this->settingsOfSwitch[$switch] = array_values(array_map(fn (Field $field): string => $field->getName(), array_filter($components, fn (Component $c): bool => $c instanceof Field)));
+
+        return Grid::make(['md' => 2])->columnSpanFull()->visible(fn (): bool => $this->instantSwitch($switch)?->isOn() === true)->schema($components);
+    }
+
+    /** What was typed into the settings of a switch and not saved is forgotten when it is switched off: they are hidden then, and nobody could save or correct it. */
+    protected function switched(string $key, bool $on): void
+    {
+        $fields = $this->settingsOfSwitch[$key] ?? [];
+        if ($on || $fields === []) {
+            return;
+        }
+        foreach ($fields as $field) {
+            if (array_key_exists($field, $this->savedData)) {
+                $this->data[$field] = $this->savedData[$field];
+            }
+        }
+        $this->resetValidation(array_map(fn (string $field): string => 'data.'.$field, $fields));
+    }
+
+    /**
+     * Switches for a section with fields: they take effect at once, the fields next to them are saved with its "Save".
+     *
+     * @template T of mixed
+     *
+     * @param  array<int, T>  $components
+     * @return array<int, T|Toggle>
+     */
+    protected function instant(array $components): array
+    {
+        return array_map(fn (mixed $c) => $c instanceof Toggle && $this->instantSwitch($c->getName()) !== null ? $this->instantToggle($c) : $c, $components);
+    }
+
+    /**
+     * A section of switches only – they take effect at once, so it has no "Save".
      *
      * @param  array<int, Toggle|Component>  $components
      */
@@ -161,7 +227,7 @@ abstract class SettingsPage extends Page
     {
         $section = Section::make($heading ?? __('switches.section'))->key(self::SWITCHES.'-'.$key, isInheritable: false)
             ->description($description ?? (string) trans('switches.section_hint'))
-            ->schema(array_map(fn (mixed $c) => $c instanceof Toggle && $this->instantSwitch($c->getName()) !== null ? $this->instantToggle($c) : $c, $components));
+            ->schema($this->instant($components));
         $this->switchSections[] = spl_object_id($section);
 
         return $section;
@@ -199,6 +265,7 @@ abstract class SettingsPage extends Page
             // The ticks beside values that may be empty are saved with their value (OptionalEnd).
             $this->markSaved([...array_keys($data), ...array_map(OptionalEnd::flag(...), array_keys($data))]);
         }
+        $this->refreshOutdatedMenu();
     }
 
     /** @param  array<string, mixed>  $data */

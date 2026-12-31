@@ -31,6 +31,7 @@ use App\Support\Install\Defaults;
 use App\Support\Mail\Newsletter;
 use App\Support\People\Children;
 use App\Support\Settings;
+use App\Support\Webhooks\Webhooks;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -137,18 +138,18 @@ class InstantSwitchesTest extends TestCase
         $this->assertFalse(Children::used());
     }
 
-    public function test_a_switch_that_depends_on_another_is_locked_with_a_hint_while_that_is_off(): void
+    public function test_a_switch_that_depends_on_another_is_there_only_while_that_is_on(): void
     {
-        // "Ask on other public forms" needs the newsletter.
+        // "Ask on other public forms" needs the newsletter; what is stored stays, and the browser cannot flip a hidden switch.
         $this->login($this->admin);
         Settings::set('newsletter_ask', '0');
-        Livewire::test(NewsletterSettingsPage::class)->assertFormFieldIsDisabled('newsletter_ask')->assertSee(__('newsletter.ask_needs_newsletter'))
+        Livewire::test(NewsletterSettingsPage::class)->assertFormFieldIsHidden('newsletter_ask')->assertDontSee(__('newsletter.ask'))
             ->set('data.newsletter_ask', true);
         $this->assertFalse(Settings::bool('newsletter_ask'));
 
         $news = PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true]);
         Newsletter::configure(true, $news->id, 'test');
-        Livewire::test(NewsletterSettingsPage::class)->assertFormFieldIsEnabled('newsletter_ask')->assertDontSee(__('newsletter.ask_needs_newsletter'))
+        Livewire::test(NewsletterSettingsPage::class)->assertFormFieldIsVisible('newsletter_ask')->assertFormFieldIsEnabled('newsletter_ask')
             ->set('data.newsletter_ask', true)->assertNotified(__('switches.saved_on'));
         $this->assertTrue(Settings::bool('newsletter_ask'));
     }
@@ -160,7 +161,7 @@ class InstantSwitchesTest extends TestCase
         Settings::set('auto_update', '1');
         config(['kasmin.runtime' => 'docker']);
         Livewire::test(GlobalSettingsPage::class)->assertSet('data.auto_update', false)->assertFormFieldIsDisabled('auto_update')
-            ->assertSee(__('system.auto_update.docker'));
+            ->assertSee(__('system.auto_update.docker'))->assertFormFieldIsHidden('auto_update_days')->assertFormFieldIsHidden('auto_update_time');
     }
 
     public function test_the_notifications_stay_five_seconds_and_errors_until_closed(): void
@@ -175,18 +176,18 @@ class InstantSwitchesTest extends TestCase
         $this->login($this->admin);
         Settings::set('backup_keep', '14');
         $page = Livewire::test(GlobalSettingsPage::class);
-        $page->set('data.backup_keep', 999) // invalid, in the section System – not saved now
-            ->set('data.backup_remote_user', 'backup-user');
-        // Section "Remote backup" (the third section with fields) is saved alone; System with its invalid value stays as it was.
+        $page->set('data.backup_keep', 999) // invalid, in the section Backups – not saved now
+            ->set('data.approval_days', 5);
+        // Section "Notifications and approvals" (the third section with fields) is saved alone; Backups with its invalid value stays as it was.
         $page->call('save', 'section-2')->assertHasNoFormErrors()->assertNotified(__('admin.settings.saved'));
         Settings::flush();
-        $this->assertSame(['backup-user', '14'], [Settings::get('backup_remote_user'), Settings::get('backup_keep')]);
-        $page->call('save', 'section-0')->assertHasFormErrors(['backup_keep']);
+        $this->assertSame(['5', '14'], [Settings::get('approval_days'), Settings::get('backup_keep')]);
+        $page->call('save', 'section-4')->assertHasFormErrors(['backup_keep']);
 
         // The warning about unsaved changes compares with what is saved: the saved section and a saved switch count as saved.
         $instance = $page->instance();
         $this->assertInstanceOf(GlobalSettingsPage::class, $instance);
-        $this->assertSame('backup-user', $instance->savedData['backup_remote_user'] ?? null);
+        $this->assertEquals('5', $instance->savedData['approval_days'] ?? null);
         $this->assertEquals('14', $instance->savedData['backup_keep'] ?? null, 'the unsaved value still warns');
         $page->set('data.auto_update', ! Settings::bool('auto_update'));
         $instance = $page->instance();
@@ -205,7 +206,7 @@ class InstantSwitchesTest extends TestCase
         // Those who may edit the accounting settings switch them (before: administrators only), also over REST with finance:write.
         $treasurer = $this->person('treasurer', 'toni@example.org');
         $this->login($treasurer);
-        Livewire::test(AccountingSettingsPage::class)->assertFormFieldVisible('use_cost_centers')->assertFormFieldVisible('use_funds')
+        Livewire::test(AccountingSettingsPage::class)->assertFormFieldVisible('use_cost_centers')->assertFormFieldHidden('use_funds')->assertSee(__('accounting.switch.cost_centers_funds'))
             ->assertFormFieldVisible(Accounting::BUDGETS);
         $token = ApiToken::issue($this->admin, 'test', ['finance:read', 'finance:write'])['plain'];
         $this->withToken($token)->patchJson('/api/v1/settings', [Accounting::BUDGETS => true])->assertOk();
@@ -261,6 +262,11 @@ class InstantSwitchesTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/people/'.$child->public_id.'/guardians', ['guardian' => $guardian->public_id])->assertStatus(422);
         $this->assertSame(0, $child->guardians()->count());
 
+        // Webhooks off: page, endpoints and events are gone (WebhooksSwitchTest has the rest).
+        $this->assertFalse(Webhooks::used());
+        $this->get('/admin/webhooks')->assertForbidden();
+        $this->withToken($token)->getJson('/api/v1/webhooks')->assertStatus(409);
+
         // The newsletter off: no mailing as a newsletter.
         $this->assertFalse(Newsletter::enabled());
         $this->withToken($token)->postJson('/api/v1/mailings', ['subject' => 'News', 'body' => 'Hello', 'newsletter' => true])->assertStatus(422);
@@ -302,6 +308,7 @@ class InstantSwitchesTest extends TestCase
     public function test_the_other_lists_switch_active_and_required_with_one_click(): void
     {
         $this->login($this->admin);
+        Settings::set(Webhooks::SETTING, '1'); // Off by default
         $hook = Webhook::query()->create(['name' => 'x', 'url' => 'https://example.org/hook', 'secret' => 's', 'events' => ['form.confirmed'], 'active' => true]);
         Livewire::test(ListWebhooks::class)->call('updateTableColumnState', 'active', (string) $hook->id, false);
         $this->assertFalse($hook->refresh()->active);
@@ -328,6 +335,7 @@ class InstantSwitchesTest extends TestCase
 
     public function test_only_administrators_switch_webhooks(): void
     {
+        Settings::set(Webhooks::SETTING, '1'); // Off by default
         $hook = Webhook::query()->create(['name' => 'x', 'url' => 'https://example.org/hook', 'secret' => 's', 'events' => ['form.confirmed'], 'active' => true]);
         $this->login($this->person('treasurer', 'tara@example.org'));
         $this->assertFalse(SwitchColumn::mayEdit(WebhookResource::class, $hook));

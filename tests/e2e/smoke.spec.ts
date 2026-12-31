@@ -37,6 +37,9 @@ test('requesting a link leads to the code page without revealing whether the add
     await page.locator('button[type=submit], form button').first().click();
     await expect(page).toHaveURL(/\/login\/code/);
     await expect(page.locator('input[name=code]')).toBeVisible();
+    // The field takes a code and nothing else: capitals and the hyphen come by themselves, a seventh character does not fit.
+    await page.locator('input[name=code]').pressSequentially('k7m 2qx!a');
+    await expect(page.locator('input[name=code]')).toHaveValue('K7M-2QX');
     await noHorizontalScroll(page);
 });
 

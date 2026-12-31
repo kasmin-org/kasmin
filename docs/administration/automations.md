@@ -50,12 +50,12 @@ decided.
 2. *Administration → Automations → Runs and approvals*: Open the request. The menu shows the number of open ones.
 3. Deselect single actions, add a **comment** if you like, and click **Approve** or **Approve the selected items**, or **Deny**.
 
-After the run, each run shows its result per action. A request expires after **7 days** (*Administration → Global settings → System →
+After the run, each run shows its result per action. A request expires after **7 days** (*Administration → Global settings → Notifications and approvals →
 Days an approval request stays open*). Halfway, the approvers are reminded once. A request without a decision does nothing. While one is
 open, Kasmin does not create a second one for the same automation and event.
 
-Approvers get **one mail with everything that waits** instead of one mail per request: *Administration → Global settings → Approvals
-collected by e-mail at* (preset 07:00; several times separated by commas; without the tick every request is sent at once). Open approvals are always on the
+Approvers get **one mail with everything that waits** instead of one mail per request: *Administration → Global settings → Notifications and approvals →
+Approvals collected by e-mail at* (preset 07:00; several times separated by commas; without the tick every request is sent at once). Open approvals are always on the
 dashboard too.
 
 ### Propose items you left out again
@@ -72,7 +72,8 @@ out again** (only visible while it remembers something). The next list names the
 2. **For whom:** the person of the trigger, participants of an event, members of a group, or all people who fit the **conditions** (the same
    [rules as for groups](../people/groups.md#rules); without conditions, *all people* means nobody). *Only once per person* prevents repeats.
 3. Add **steps**: *Send a mail*, *Add to group*, *Remove from group*, *Change status of the registration*, *Task for the team*, *Call
-   webhook*, *Create invoice draft*. Only somebody who may create invoices can add the last one. It books to a **revenue account** (preset
+   webhook*, *Create invoice draft*. *Call webhook* is there only while [webhooks](../api/webhooks.md) are used.
+   Only somebody who may create invoices can add an invoice draft. It books to a **revenue account** (preset
    *Other income*) and a **cost centre**, if accounting and cost centres are in use.
 4. Save, **dry run**, then **Active**.
 

@@ -78,6 +78,7 @@ class PermissionsTest extends TestCase
     public function test_every_page_by_role(string $role, array $allowed): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);
+        Settings::set('use_webhooks', '1'); // Off by default
         $this->actingAs($this->user($role));
         $this->get('/admin')->assertOk();
         foreach (self::pages()['administrator'][1] as $page) {

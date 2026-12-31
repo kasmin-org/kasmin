@@ -89,6 +89,7 @@ class OwnAutomationsTest extends TestCase
     public function test_status_change_runs_the_steps_for_the_person(): void
     {
         $group = Group::query()->create(['name' => 'Confirmed', 'kind' => 'manual']);
+        Settings::set(Webhooks::SETTING, '1'); // Off by default
         Webhook::query()->create(['name' => 'x', 'url' => 'https://example.org/hook', 'secret' => 's', 'events' => ['automation.custom'], 'active' => true]);
         Webhooks::flush();
         $this->own(['target' => ['source' => 'subject'], 'steps' => [

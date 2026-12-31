@@ -272,6 +272,18 @@ class PeopleImporter
     }
 
     /**
+     * What came of the rows of a batch, for a sentence about it.
+     *
+     * @return array{created: int, updated: int, skipped: int, hints: int}
+     */
+    public static function counts(ImportBatch $batch): array
+    {
+        $count = fn (string $key): int => is_numeric($number = $batch->stats[$key] ?? null) ? (int) $number : 0;
+
+        return ['created' => $count('created'), 'updated' => $count('updated'), 'skipped' => $count('skipped'), 'hints' => $count('hints')];
+    }
+
+    /**
      * How far a batch is: the block it works on next (from 1) of all its blocks, and the rows.
      *
      * @return array{block: int, blocks: int, done: int, rows: int}
@@ -508,6 +520,7 @@ class PeopleImporter
         $this->fromWebling = (bool) ($pending['webling'] ?? false);
         $from = (int) ($stats['done'] ?? 0);
         $to = min(count($rows), $from + self::BLOCK);
+        $hints = self::counts($batch)['hints'];
         for ($i = $from; $i < $to; $i++) {
             $row = $this->normalise((array) $rows[$i]);
             $messages = $this->validate($row, $batch->source);
@@ -523,11 +536,12 @@ class PeopleImporter
             $created = $this->importRow($row, $batch->source);
             $stats[$created ? 'created' : 'updated']++;
             if (($messages = $this->rowMessages()) !== []) {
-                $stats['hints'] = (int) ($stats['hints'] ?? 0) + 1;
+                $hints++;
                 $stats['errors'][] = ['row' => $i + 1, 'messages' => $messages];
             }
         }
         $stats['done'] = $to;
+        $stats['hints'] = $hints;
         if ($to < count($rows)) {
             $pending['guardians'] = $this->guardians;
             $pending['family_guardians'] = $this->familyGuardians;

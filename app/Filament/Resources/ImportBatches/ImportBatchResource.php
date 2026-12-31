@@ -54,9 +54,7 @@ class ImportBatchResource extends Resource
             TextColumn::make('id')->label('#'),
             TextColumn::make('created_at')->label(__('import.time'))->dateTime(),
             TextColumn::make('source')->label(__('import.source'))->badge(),
-            TextColumn::make('stats')->label(__('import.result'))->state(fn (ImportBatch $r) => __('import.stats', [
-                'created' => $r->stats['created'] ?? 0, 'updated' => $r->stats['updated'] ?? 0, 'skipped' => $r->stats['skipped'] ?? 0, 'hints' => $r->stats['hints'] ?? 0,
-            ])),
+            TextColumn::make('stats')->label(__('import.result'))->state(fn (ImportBatch $r) => __('import.stats', PeopleImporter::counts($r))),
             TextColumn::make('createdBy.name')->label(__('import.by'))->placeholder(__('import.by_api')),
             TextColumn::make('status')->label(__('import.status'))->badge()->formatStateUsing(fn (string $state) => __('import.statuses.'.$state))
                 ->color(fn (string $state) => match ($state) {

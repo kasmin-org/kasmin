@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Support\Input\BrowserCheck;
 use App\Support\Input\DateText;
 use App\Support\Input\EmailWithDomain;
+use App\Support\Input\KeepsStored;
 use App\Support\Input\NotBelow;
 use App\Support\Input\PhoneNumber;
 use App\Support\Input\WebAddress;
@@ -62,10 +63,15 @@ final class FieldChecks
         });
     }
 
-    /** For the second number of a pair: not smaller than the first one, a field beside it. */
-    public static function notBelow(string $first, string $firstLabel, ?string $message = null): Closure
+    /**
+     * For the second value of a pair, two numbers or two days: not smaller than the first one, a field beside it.
+     *
+     * @param  array{0: string, 1: string}|null  $stored  where the two values are stored, when that is not under the names of the fields
+     */
+    public static function notBelow(string $first, string $firstLabel, ?string $message = null, ?array $stored = null): Closure
     {
-        return fn (Field $component): NotBelow => new NotBelow($component->resolveRelativeStatePath($first), $firstLabel, $message);
+        return fn (Field $component): NotBelow => new NotBelow($component->resolveRelativeStatePath($first), $firstLabel, $message,
+            [StoredValue::at($component, $stored[0] ?? $first), StoredValue::at($component, $stored[1] ?? $component->getName())]);
     }
 
     /** The name of the field in messages, as the page shows it. */
@@ -98,8 +104,13 @@ final class FieldChecks
         foreach ($field->getValidationRules() as $rule) {
             $check = self::check($field, $rule);
             if ($check !== null) {
+                $kept = $rule instanceof KeepsStored ? $rule->kept() : [];
                 $check[2] = $rule instanceof BrowserCheck ? $check[2] : ($messages[$check[0]] ?? $check[2]); // such a rule brings its own message
-                $checks[] = $check[2] === null ? ($check[1] === null ? [$check[0]] : [$check[0], $check[1]]) : $check;
+                $checks[] = match (true) {
+                    $kept !== [] => [...$check, $kept],
+                    $check[2] !== null => $check,
+                    default => $check[1] === null ? [$check[0]] : [$check[0], $check[1]],
+                };
             }
         }
 

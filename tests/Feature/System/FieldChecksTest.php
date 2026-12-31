@@ -2,13 +2,20 @@
 
 namespace Tests\Feature\System;
 
+use App\Filament\Pages\GlobalSettingsPage;
 use App\Filament\Resources\ApiTokens\Pages\ListApiTokens;
+use App\Filament\Resources\Automations\Pages\EditAutomation;
+use App\Filament\Resources\Events\Pages\EditEvent;
+use App\Filament\Resources\Forms\Pages\EditForm;
 use App\Filament\Resources\Organisations\Pages\ManageOrganisations;
 use App\Filament\Resources\People\Pages\EditPerson;
 use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Filament\Resources\People\RelationManagers\EmergencyContactsRelationManager;
 use App\Filament\Resources\People\RelationManagers\RolesRelationManager;
 use App\Filament\Support\FieldChecks;
+use App\Models\Automation;
+use App\Models\Event;
+use App\Models\Form;
 use App\Models\Group;
 use App\Models\MailAccount;
 use App\Models\Organisation;
@@ -21,6 +28,7 @@ use App\Support\Settings;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\TextInput;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -68,6 +76,9 @@ class FieldChecksTest extends TestCase
     /** @var array<string, Field> page and path => field */
     private array $fields = [];
 
+    /** @var list<array{0: string, 1: Schema}> page and form */
+    private array $schemas = [];
+
     private Person $person;
 
     protected function setUp(): void
@@ -114,13 +125,25 @@ class FieldChecksTest extends TestCase
             }
         }
         $this->assertSame([], array_values(array_unique($missing)));
+
+        // A number and a date under one name read each other's values: what is stored is lost (Filament converts it once per name).
+        $kinds = [];
+        foreach ($this->schemas as [$where, $schema]) {
+            foreach ($schema->getFlatComponents(withHidden: true) as $component) {
+                if ($component instanceof Field && FieldChecks::typed($component)) {
+                    $kind = $component instanceof DateTimePicker ? 'date' : ($component instanceof TextInput && ($component->isNumeric() || $component->isInteger()) ? 'number' : 'text');
+                    $kinds[$where.' '.$component->getStatePath()][$kind] = true;
+                }
+            }
+        }
+        $this->assertSame([], array_keys(array_filter($kinds, fn (array $of): bool => count($of) > 1)));
     }
 
     /** Dialogs that did not open in the walk are declared the same way: what the walk checks on the field is looked up in the source here. */
     public function test_the_source_of_every_field_declares_its_kind(): void
     {
         $missing = [];
-        $declared = ['phone' => '->tel()', 'email' => '->email()', 'iban' => 'new IbanNumber', 'bic' => 'new BicCode', 'url' => '->url()|new PublicAddress|->regex(BlockTypes::URL)', 'regex' => '->regex('];
+        $declared = ['phone' => '->tel()', 'email' => '->email()', 'iban' => 'new IbanNumber', 'bic' => 'new BicCode', 'url' => '->url()|new PublicAddress|->regex(BlockTypes::URL)', 'regex' => '->regex(|new TimeOfDay('];
         $count = 0;
         foreach (File::allFiles(app_path('Filament')) as $file) {
             foreach (array_slice(explode('TextInput::make(', $file->getContents()), 1) as $chain) {
@@ -202,6 +225,47 @@ class FieldChecksTest extends TestCase
         Livewire::test(EmergencyContactsRelationManager::class, $manager)->callTableAction('edit', $contact, ['note' => 'Nachbarin'])->assertHasNoTableActionErrors();
         $this->assertSame(['Nachbarin', 'abends 0664', 'oma@intranet'], array_values($contact->refresh()->only(['note', 'phone', 'email'])));
         Livewire::test(EmergencyContactsRelationManager::class, $manager)->callTableAction('edit', $contact, ['phone' => 'morgens 0664'])->assertHasTableActionErrors(['phone']);
+    }
+
+    /** Stored the wrong way round before the rule came: said only when one of the two is changed. The browser knows the stored pair as well. */
+    public function test_a_stored_pair_or_time_that_breaks_a_rule_keeps_nothing_from_being_saved(): void
+    {
+        $this->actingAs($this->person);
+        $event = Event::query()->create(['title' => 'Lager', 'starts_at' => '2027-07-05 09:00', 'ends_at' => '2027-07-12 18:00', 'status' => 'draft']);
+        $role = $event->roles()->create(['role_key' => 'kid', 'name' => 'Kind', 'kind' => 'participant', 'registered_by' => 'self', 'min_age' => 14, 'max_age' => 8]);
+        $page = Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->assertSeeHtml(e('"@data.roles.record-'.$role->id.'.min_age"'))->assertSeeHtml(e(',[14,8]]'));
+        $page->set('data.title', 'Sommerlager')->call('save')->assertHasNoFormErrors();
+        $this->assertSame(['Sommerlager', 14, 8], [$event->refresh()->title, $role->refresh()->min_age, $role->max_age]);
+        Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->set('data.roles.record-'.$role->id.'.min_age', '15')->call('save')->assertHasFormErrors(['roles.record-'.$role->id.'.max_age']);
+        Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->set('data.roles.record-'.$role->id.'.max_age', '18')->call('save')->assertHasNoFormErrors();
+
+        $form = Form::query()->create(['key' => 'size', 'name' => 'Größe', 'kind' => 'person', 'active' => true]);
+        $number = $form->fields()->create(['key' => 'height', 'type' => 'number', 'label' => 'Größe', 'options' => ['min' => '200', 'max' => '20'], 'sort' => 1]);
+        $date = $form->fields()->create(['key' => 'since', 'type' => 'date', 'label' => 'Seit', 'options' => ['min' => '2030-01-01', 'max' => '2020-01-01'], 'sort' => 2]);
+        Livewire::test(EditForm::class, ['record' => $form->getRouteKey()])->set('data.name', 'Größen')->call('save')->assertHasNoFormErrors();
+        $this->assertEquals([['min' => 200, 'max' => 20], ['min' => '2030-01-01', 'max' => '2020-01-01']], [$number->refresh()->options, $date->refresh()->options]);
+        Livewire::test(EditForm::class, ['record' => $form->getRouteKey()])->set('data.fields.record-'.$number->id.'.options.max_number', '30')->set('data.fields.record-'.$date->id.'.options.max_date', '2021-01-01')
+            ->call('save')->assertHasFormErrors(['fields.record-'.$number->id.'.options.max_number', 'fields.record-'.$date->id.'.options.max_date']);
+
+        $automation = Automation::query()->create(['name' => 'Nachts', 'trigger' => 'daily', 'trigger_config' => ['time' => '24:00'], 'action' => 'payment_reminders', 'mode' => 'confirm', 'active' => false]);
+        Livewire::test(EditAutomation::class, ['record' => $automation->getRouteKey()])->set('data.name', 'Mitternacht')->call('save')->assertHasNoFormErrors();
+        $this->assertSame('Mitternacht', $automation->refresh()->name);
+        Livewire::test(EditAutomation::class, ['record' => $automation->getRouteKey()])->set('data.trigger_config.time', '25:00')->call('save')->assertHasFormErrors(['trigger_config.time']);
+    }
+
+    /** What the server gets of a number nobody can read is refused, and what is stored stays; the browser does not even send it (field-check-admin.js). */
+    public function test_an_unreadable_number_never_replaces_a_stored_one(): void
+    {
+        $this->actingAs($this->person);
+        $event = Event::query()->create(['title' => 'Lager', 'starts_at' => '2027-07-05 09:00', 'ends_at' => '2027-07-12 18:00', 'status' => 'draft']);
+        $role = $event->roles()->create(['role_key' => 'kid', 'name' => 'Kind', 'kind' => 'participant', 'registered_by' => 'self', 'capacity' => 20]);
+        foreach (['3-0', '10 Tage', '1e999'] as $text) {
+            Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->set('data.roles.record-'.$role->id.'.capacity', $text)->call('save')->assertHasFormErrors(['roles.record-'.$role->id.'.capacity']);
+        }
+        $this->assertSame(20, $role->refresh()->capacity);
+        Settings::set('approval_days', '10');
+        Livewire::test(GlobalSettingsPage::class)->set('data.approval_days', '10-14')->call('save')->assertHasFormErrors(['approval_days']);
+        $this->assertSame('10', Settings::get('approval_days'));
     }
 
     /** An old message goes with the value it was about: the answer to the next request does not bring it back. */
@@ -335,6 +399,9 @@ class FieldChecksTest extends TestCase
     {
         $schemas = $live instanceof HasSchemas && method_exists($live, 'getCachedSchemas') ? $live->getCachedSchemas() : [];
         foreach (is_array($schemas) ? $schemas : [] as $schema) {
+            if ($schema instanceof Schema) {
+                $this->schemas[] = [Str::after($where, 'App\\Filament\\'), $schema];
+            }
             foreach ($schema instanceof Schema ? $schema->getFlatFields(withHidden: true) : [] as $path => $field) {
                 $this->fields[Str::after($where, 'App\\Filament\\').' '.$path] = $field;
             }

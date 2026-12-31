@@ -125,9 +125,9 @@ class FormForm
             Select::make('options.format')->label(__('admin.form.format'))->options(Formats::options())->visible($is('text'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.form.hints.format')),
             // A number and a date never share a state: Filament would read the one as the other. They are stored under one name (fromRows()).
             TextInput::make('options.min_number')->label(__('admin.form.min'))->numeric()->visible($is('number')),
-            TextInput::make('options.max_number')->label(__('admin.form.max'))->numeric()->rule(FieldChecks::notBelow('options.min_number', __('admin.form.min')))->visible($is('number')),
+            TextInput::make('options.max_number')->label(__('admin.form.max'))->numeric()->rule(FieldChecks::notBelow('options.min_number', __('admin.form.min'), stored: ['options.min', 'options.max']))->visible($is('number')),
             DatePicker::make('options.min_date')->label(__('admin.form.min'))->visible($is('date')),
-            DatePicker::make('options.max_date')->label(__('admin.form.max'))->afterOrEqual('options.min_date')->visible($is('date')),
+            DatePicker::make('options.max_date')->label(__('admin.form.max'))->rule(FieldChecks::notBelow('options.min_date', __('admin.form.min'), __('check.not_before', ['first' => __('admin.form.min')]), ['options.min', 'options.max']))->visible($is('date')),
         ];
     }
 

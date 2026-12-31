@@ -10,6 +10,7 @@ use App\Filament\Support\AccountingFields;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
 use App\Filament\Support\RuleEditor;
+use App\Filament\Support\StoredValue;
 use App\Filament\Support\Switches\SwitchColumn;
 use App\Models\Account;
 use App\Models\Automation;
@@ -25,6 +26,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Automations\Actions\Custom;
 use App\Support\Automations\Engine;
 use App\Support\Finance\Currency;
+use App\Support\Input\TimeOfDay;
 use App\Support\LocalTime;
 use App\Support\People\Children;
 use App\Support\People\GroupTree;
@@ -106,7 +108,7 @@ class AutomationResource extends Resource
             ]),
             Section::make(__('automations.trigger'))->columnSpanFull()->columns(['md' => 2, 'xl' => 3])->schema([
                 Select::make('trigger')->label(__('automations.trigger'))->options(__('automations.triggers'))->required()->live(),
-                TextInput::make('trigger_config.time')->label(__('automations.time'))->regex('/^([01]\d|2[0-3]):[0-5]\d$/')->validationMessages(['regex' => __('check.time')])->placeholder('08:00')
+                TextInput::make('trigger_config.time')->label(__('automations.time'))->rule(fn (TextInput $component): TimeOfDay => new TimeOfDay(StoredValue::of($component)))->placeholder('08:00')
                     ->visible(fn (Get $get) => in_array($get('trigger'), ['daily', 'weekly', 'monthly', 'once'], true)),
                 Select::make('trigger_config.weekday')->label(__('automations.weekday'))->options(__('automations.weekdays'))->default(1)->visible(fn (Get $get) => $get('trigger') === 'weekly')->required(fn (Get $get) => $get('trigger') === 'weekly'),
                 TextInput::make('trigger_config.day')->label(__('automations.month_day'))->numeric()->integer()->minValue(1)->maxValue(31)->default(1)->visible(fn (Get $get) => $get('trigger') === 'monthly'),

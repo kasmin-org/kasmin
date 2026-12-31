@@ -7,6 +7,7 @@ return [
     'bic' => 'Ein BIC hat 8 oder 11 Zeichen, z. B. GIBAATWWXXX.',
     'url' => 'Bitte die ganze Webadresse angeben, mit https:// am Anfang, z. B. https://www.example.org.',
     'not_below' => 'Dieser Wert darf nicht kleiner sein als „:first“.',
+    'not_before' => 'Dieser Tag darf nicht vor „:first“ liegen.',
     'time' => 'Bitte eine Uhrzeit angeben, z. B. 07:30.',
     'times' => 'Bitte eine oder mehrere Uhrzeiten angeben, durch Kommas getrennt, z. B. 07:00, 18:30.',
     'days' => 'Bitte eine oder mehrere Zahlen angeben, durch Kommas getrennt, z. B. 7, 21.',

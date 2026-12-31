@@ -134,14 +134,38 @@ const typing = (event) => {
 document.addEventListener('input', typing);
 document.addEventListener('change', typing);
 
-// Letters in a field for numbers never reach the server, which would save an empty value: the form stays here.
+// What a field for numbers cannot read ("10-14") reaches the server as an empty value, and saving would empty what is stored. So nothing that saves gets
+// through while such a field is there – also on another tab, in a closed section or a closed row: it is opened, and the field says why. The form or dialog a
+// button saves, or the section of a settings page with its own "Save".
+const SAVES = /\b(save|create|callMountedAction)/;
+function stopped(area) {
+    const field = [...area.querySelectorAll(FIELD)].find((one) => !isDate(one) && !read(one).readable);
+    if (!field) {
+        return false;
+    }
+    say(field, find(field));
+    const hidden = field.offsetParent === null;
+    for (let around = field; around; around = around.parentElement) {
+        around.dispatchEvent(new CustomEvent('expand')); // tabs, sections and rows of Filament open themselves with it
+    }
+    setTimeout(() => {
+        field.scrollIntoView({ block: 'center' });
+        inputs(field)[0]?.focus({ preventScroll: true });
+    }, hidden ? 250 : 0);
+
+    return true;
+}
 document.addEventListener('submit', (event) => {
-    const wrong = [...event.target.querySelectorAll(FIELD)].find((field) => field.offsetParent !== null && !isDate(field) && !read(field).readable);
-    if (wrong) {
+    if (stopped(event.target)) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        say(wrong, find(wrong));
-        inputs(wrong)[0].focus();
+    }
+}, true);
+document.addEventListener('click', (event) => {
+    const button = event.target.closest?.('button, a'), does = [...(button?.attributes ?? [])].filter(({ name }) => /^(wire:click|x-on:click|@click)/.test(name)).map(({ value }) => value).join(' ');
+    if (button && button.type !== 'submit' && SAVES.test(does) && stopped(/save_section/.test(does) ? button.closest('.fi-section') : button.closest('form, .fi-modal, [wire\\:id]') ?? document)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
     }
 }, true);
 

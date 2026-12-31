@@ -6,6 +6,19 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.66.3] - 2026-12-31
+
+### Security
+
+- Reading a crafted Excel file could keep the server busy for a long time (openspout 4.33.3, GHSA-2fvc-2hc6-3v92, medium). Only people who may import
+  files could do that.
+
+### Fixed
+
+- **Mails that were refused because of the sender no longer mark the recipients as undeliverable.** When a mail server refused the address of the sender,
+  a mail without SPF or DKIM, or spam, Kasmin noted the address of the recipient as one that does not exist and left it out from then on – at once, or
+  with the notice in the mailbox. Now an address is marked only when the answer clearly says that it does not exist. The mail log shows the answer.
+
 ## [0.66.2] - 2026-12-30
 
 ### Fixed
@@ -4270,7 +4283,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.2...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.3...develop
+[0.66.3]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.3
 [0.66.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.2
 [0.66.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.1
 [0.66.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.0

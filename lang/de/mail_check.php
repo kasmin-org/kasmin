@@ -64,10 +64,12 @@ return [
         ],
         'dmarc' => [
             'missing' => 'Für :domain gibt es noch keinen DMARC-Eintrag.',
-            'fits' => 'Es gibt einen Eintrag, und die Mails von Kasmin passen dazu.',
+            'rejects' => 'Gefälschte Mails werden abgelehnt.',
+            'quarantines' => 'Gefälschte Mails kommen in den Spam-Ordner.',
+            'partly' => 'Der Eintrag gilt nur für :pct % der gefälschten Mails. Die übrigen kommen leichter durch.',
+            'watches' => 'Gefälschte Mails werden nur beobachtet, nicht aufgehalten.',
             'fits_not' => 'Es gibt einen strengen Eintrag, und die Mails von Kasmin passen noch nicht dazu.',
-            'watches' => 'Es gibt einen Eintrag. Er hält keine Mails auf.',
-            'server_found' => 'Es gibt einen Eintrag.',
+            'fits_not_signed' => 'Es gibt einen strengen Eintrag, und die Mails von Kasmin passen noch nicht dazu.',
             'two' => 'Es gibt mehrere DMARC-Einträge. Darum gilt keiner.',
             'broken' => 'Es gibt einen Eintrag, aber er sagt nicht richtig, was gelten soll.',
             'unknown' => 'Der DMARC-Eintrag lässt sich gerade nicht abfragen.',
@@ -121,7 +123,11 @@ return [
         ],
         'dmarc' => [
             'missing' => 'Er sagt Empfängern, was sie mit gefälschten Mails tun sollen. Empfohlen ist zum Anfangen dieser TXT-Eintrag:',
+            'watches' => 'Zum Anfangen ist das richtig. Kommen alle Ihre Mails an, können Sie den Eintrag strenger machen.',
+            'partly' => 'Kommen alle Ihre Mails an, nehmen Sie „pct=:pct“ heraus.',
+            'broken' => 'Bessern Sie ihn aus: Nach „p=“ muss none, quarantine oder reject stehen.',
             'fits_not' => 'Empfänger lehnen Mails von Kasmin ab oder legen sie in den Spam-Ordner, bis SPF oder DKIM stimmt.',
+            'fits_not_signed' => 'Kasmin signiert mit einer anderen Domain als der des Absenders. Das zählt hier nicht. Bringen Sie SPF in Ordnung, oder signieren Sie mit :domain.',
             'two' => 'Behalten Sie einen, und löschen Sie die anderen.',
             'unknown' => 'Prüfen Sie es in ein paar Minuten noch einmal.',
         ],
@@ -139,6 +145,10 @@ return [
         'old_key_signs' => 'Bis dahin signiert Kasmin mit dem bisherigen Schlüssel. Lassen Sie dessen Eintrag so lange stehen.',
         'servers_differ' => 'Die Nameserver Ihrer Domain geben noch verschiedene Antworten. Das dauert nach einer Änderung meist nur ein paar Minuten.',
         'ipv6_no_name' => 'Die IPv6-Adresse hat keinen Namen. Kasmin sendet darum nur über IPv4. Das ist in Ordnung.',
+        'dmarc_fits' => 'Die Mails von Kasmin passen dazu.',
+        'dmarc_inherited' => 'Der Eintrag steht bei :place und gilt auch für :domain.',
+        'dmarc_not_below' => 'Der Eintrag steht bei :place. „sp=none“ nimmt die Unterdomains und damit :domain aus.',
+        'dmarc_stricter' => 'Noch strenger geht es mit „:stricter“. Nötig ist das nicht.',
     ],
 
     'summary' => [

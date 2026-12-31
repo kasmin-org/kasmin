@@ -313,7 +313,7 @@ class DirectDeliveryPageTest extends TestCase
         $this->dns->set('verein.example', 'TXT', []);
         $this->dns->set('_dmarc.verein.example', 'TXT', ['v=DMARC1; p=quarantine']);
         $this->get('/admin/system')->assertOk()->assertSee('There is no SPF record for verein.example.')->assertSee('The provider of your mail server tells you the right record.')->assertDontSeeHtml('v=spf1')->assertSeeHtml('v=DMARC1; p=quarantine')
-            ->assertDontSee('do not fit it');
+            ->assertSee('Forged mails go to the spam folder.')->assertDontSee('do not fit it')->assertDontSee('fit it.');
         $this->assertSame([], $this->servers->called);
     }
 

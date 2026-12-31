@@ -101,9 +101,8 @@ class DirectChecks
             $wrong !== [] => new CheckResult('spf', CheckResult::ERROR, 'syntax', $values, $found),
             default => new CheckResult('spf', CheckResult::OK, 'server_found', $values, $found),
         };
-        $dmarc = $this->dmarc($dns, $domain, $domain);
 
-        return [$spf, $dmarc->code === 'found' ? $dmarc->with(code: 'server_found') : $dmarc];
+        return [$spf, $this->dmarc($dns, $domain, $domain)];
     }
 
     /**
@@ -214,7 +213,11 @@ class DirectChecks
         };
     }
 
-    /** Only information, and never a proposal to change a record: it is about all mails of the domain, not only those of Kasmin. */
+    /**
+     * What the record does with forged mails: "ok" when it stops them, "info" when it only watches or stops a part, "warning" when none counts. Never an
+     * error, because no mail server demands one, and never a proposal to change a record: it is about all mails of the domain, not only those of
+     * Kasmin. Whether these fit it, DirectReport adds.
+     */
     private function dmarc(DnsResolver $dns, string $domain, string $signs): CheckResult
     {
         $parent = MailSuggestions::registrableDomain($domain) ?? $domain;
@@ -231,14 +234,23 @@ class DirectChecks
             $tags = self::tags($records[0]);
             $policy = strtolower($place !== $domain ? ($tags['sp'] ?? $tags['p'] ?? '') : ($tags['p'] ?? ''));
             if (count($records) > 1 || ! in_array($policy, ['none', 'quarantine', 'reject'], true)) {
-                return new CheckResult('dmarc', CheckResult::INFO, count($records) > 1 ? 'two' : 'broken', $values, implode("\n", $records), delayed: ! $answer->direct, servers: $answer->servers);
+                return new CheckResult('dmarc', CheckResult::WARNING, count($records) > 1 ? 'two' : 'broken', $values, implode("\n", $records), delayed: ! $answer->direct, servers: $answer->servers);
             }
             $aligned = $signs === $domain || (strtolower($tags['adkim'] ?? 'r') !== 's' && MailSuggestions::registrableDomain($signs) === $parent);
+            $share = preg_match('/^\d{1,2}$/', $tags['pct'] ?? '') === 1 ? (int) $tags['pct'] : 100;
+            $code = $policy === 'none' ? 'watches' : ($share < 100 ? 'partly' : ['quarantine' => 'quarantines', 'reject' => 'rejects'][$policy]);
+            $inherited = $place !== $domain;
+            $stricter = [...($policy === 'reject' ? [] : [($inherited && isset($tags['sp']) ? 'sp' : 'p').'=reject']),
+                ...array_map(fn (string $tag): string => $tag.'=s', array_filter(['adkim', 'aspf'], fn (string $tag): bool => strtolower($tags[$tag] ?? 'r') !== 's'))];
+            $notes = [...($inherited ? [$policy === 'none' && strtolower($tags['p'] ?? '') !== 'none' ? 'dmarc_not_below' : 'dmarc_inherited'] : []),
+                ...(in_array($code, ['quarantines', 'rejects'], true) && $stricter !== [] ? ['dmarc_stricter'] : [])];
 
-            return new CheckResult('dmarc', CheckResult::INFO, 'found', $values + ['policy' => $policy, 'aligned' => $aligned ? '1' : ''], $records[0], delayed: ! $answer->direct, servers: $answer->servers);
+            return new CheckResult('dmarc', in_array($code, ['quarantines', 'rejects'], true) ? CheckResult::OK : CheckResult::INFO, $code,
+                $values + ['policy' => $policy, 'aligned' => $aligned ? '1' : '', 'place' => $place, 'pct' => (string) $share, 'stricter' => implode('; ', $stricter)],
+                $records[0], notes: $notes, delayed: ! $answer->direct, servers: $answer->servers);
         }
 
-        return new CheckResult('dmarc', CheckResult::INFO, 'missing', ['domain' => $domain, 'name' => '_dmarc.'.$domain], null, ProposedRecord::whole('_dmarc.'.$domain, 'v=DMARC1; p=none'),
+        return new CheckResult('dmarc', CheckResult::WARNING, 'missing', ['domain' => $domain, 'name' => '_dmarc.'.$domain], null, ProposedRecord::whole('_dmarc.'.$domain, 'v=DMARC1; p=none'),
             delayed: isset($answer) && $answer->status !== DnsAnswer::FAILED && ! $answer->direct);
     }
 

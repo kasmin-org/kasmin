@@ -35,6 +35,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - Login and confirmation mails go out after the page has answered, so the time of the answer no longer shows whether an address is known. When a
   mail server wants such a mail later (many do with senders they do not know), Kasmin tries again while the link is valid.
 - System status: for DMARC Kasmin recommends `v=DMARC1; p=none` when there is no record, and never a change of an existing one.
+- DMARC: the mark follows what the record does, and the text says so. Green: forged mails are refused or go to the spam folder. Blue: they are only
+  watched, or the record applies to only a part of them. Yellow: there is no record that counts, or the mails of Kasmin do not fit it yet. It never
+  prevents sending.
 
 ### Fixed
 

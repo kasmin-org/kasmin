@@ -64,10 +64,12 @@ return [
         ],
         'dmarc' => [
             'missing' => 'There is no DMARC record for :domain yet.',
-            'fits' => 'There is a record, and the mails of Kasmin fit it.',
+            'rejects' => 'Forged mails are refused.',
+            'quarantines' => 'Forged mails go to the spam folder.',
+            'partly' => 'The record applies to only :pct % of the forged mails. The others get through more easily.',
+            'watches' => 'Forged mails are only watched, not stopped.',
             'fits_not' => 'There is a strict record, and the mails of Kasmin do not fit it yet.',
-            'watches' => 'There is a record. It stops no mails.',
-            'server_found' => 'There is a record.',
+            'fits_not_signed' => 'There is a strict record, and the mails of Kasmin do not fit it yet.',
             'two' => 'There are several DMARC records. So none of them counts.',
             'broken' => 'There is a record, but it does not say properly what shall apply.',
             'unknown' => 'The DMARC record cannot be looked up at the moment.',
@@ -121,7 +123,11 @@ return [
         ],
         'dmarc' => [
             'missing' => 'It tells recipients what to do with forged mails. To begin with, this TXT record is recommended:',
+            'watches' => 'That is right to begin with. Once all your mails arrive, you can make the record stricter.',
+            'partly' => 'Once all your mails arrive, take “pct=:pct” out.',
+            'broken' => 'Correct it: “p=” must be followed by none, quarantine or reject.',
             'fits_not' => 'Recipients refuse mails of Kasmin or put them into the spam folder until SPF or DKIM is right.',
+            'fits_not_signed' => 'Kasmin signs with another domain than that of the sender. That does not count here. Put SPF right, or sign with :domain.',
             'two' => 'Keep one and delete the others.',
             'unknown' => 'Check again in a few minutes.',
         ],
@@ -139,6 +145,10 @@ return [
         'old_key_signs' => 'Until then Kasmin signs with the key before. Leave its record until then.',
         'servers_differ' => 'The name servers of your domain still give different answers. After a change this usually takes only a few minutes.',
         'ipv6_no_name' => 'The IPv6 address has no name. So Kasmin sends over IPv4 only. That is all right.',
+        'dmarc_fits' => 'The mails of Kasmin fit it.',
+        'dmarc_inherited' => 'The record is at :place and applies to :domain as well.',
+        'dmarc_not_below' => 'The record is at :place. “sp=none” leaves out the subdomains and so :domain.',
+        'dmarc_stricter' => 'It can be even stricter with “:stricter”. That is not necessary.',
     ],
 
     'summary' => [

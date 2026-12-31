@@ -392,35 +392,74 @@ class DirectChecksTest extends TestCase
 
     // --- DMARC ---
 
-    public function test_dmarc_is_only_information(): void
+    public function test_dmarc_says_what_the_record_does(): void
     {
         $dmarc = $this->said($this->checked(), 'dmarc');
-        $this->assertSame(['info', 'missing', 'v=DMARC1; p=none', '_dmarc'], [$dmarc->status, $dmarc->code, $dmarc->proposal?->value(), $dmarc->proposal?->shortName()]);
+        $this->assertSame(['warning', 'missing', 'v=DMARC1; p=none', '_dmarc'], [$dmarc->status, $dmarc->code, $dmarc->proposal?->value(), $dmarc->proposal?->shortName()]);
+        $this->assertStringEndsWith('#dmarc-strict', $dmarc->docs());
         $code = function (string $record, ?DkimKey $key = null): array {
-            $this->dns->set('_dmarc.verein.example', 'TXT', [$record]);
+            $this->dns->set('_dmarc.verein.example', 'TXT', explode('|', $record));
             $dmarc = $this->said($this->checked($key), 'dmarc');
             $this->assertNull($dmarc->proposal, 'never a proposal to change a record');
-            $this->assertSame($record, $dmarc->found);
+            $this->assertSame(str_replace('|', "\n", $record), $dmarc->found);
+            $this->assertStringEndsWith($dmarc->status === 'ok' ? '#dmarc' : '#dmarc-strict', $dmarc->docs());
 
-            return [$dmarc->status, $dmarc->code];
+            return [$dmarc->status, $dmarc->code, $dmarc->notes];
         };
-        $this->assertSame(['info', 'watches'], $code('v=DMARC1; p=none'));
-        $this->assertSame(['warning', 'fits_not'], $code('v=DMARC1; p=reject'));
-        $this->assertSame(['info', 'broken'], $code('v=DMARC1; pct=100'));
+        // Neither SPF nor DKIM is right.
+        $this->assertSame(['info', 'watches', []], $code('v=DMARC1; p=none'));
+        $this->assertSame(['warning', 'fits_not', []], $code('v=DMARC1; p=reject'));
+        $this->assertSame(['warning', 'fits_not', []], $code('v=DMARC1; p=reject; pct=50'));
+        $this->assertSame(['warning', 'broken', []], $code('v=DMARC1; pct=100'));
+        $this->assertSame(['warning', 'two', []], $code('v=DMARC1; p=none|v=DMARC1; p=reject'));
         $key = $this->key('mail.verein.example');
         $this->dns->set($key->recordName(), 'TXT', [$key->record()]);
-        $this->assertSame(['ok', 'fits'], $code('v=DMARC1; p=reject', $key), 'the domain above is near enough');
-        $this->assertSame(['warning', 'fits_not'], $code('v=DMARC1; p=reject; adkim=s', $key), 'strict: exactly the domain of the sender');
+        $this->assertSame(['ok', 'rejects', ['dmarc_fits', 'dmarc_stricter']], $code('v=DMARC1; p=reject', $key), 'the domain above is near enough');
+        $this->assertSame(['warning', 'fits_not_signed', []], $code('v=DMARC1; p=reject; adkim=s', $key), 'strict: exactly the domain of the sender');
         $this->dns->set('verein.example', 'TXT', ['v=spf1 ip4:203.0.113.25 -all']);
-        $this->assertSame(['ok', 'fits'], $code('v=DMARC1; p=reject; adkim=s; aspf=s'));
+        $this->assertSame(['ok', 'rejects', ['dmarc_fits']], $code('v=DMARC1; p=reject; adkim=s; aspf=s;'), 'it cannot be better');
+        $this->assertSame(['ok', 'quarantines', ['dmarc_fits', 'dmarc_stricter']], $code('v=DMARC1; p=quarantine; adkim=s; aspf=s'));
+        $this->assertSame(['info', 'watches', ['dmarc_fits']], $code('v=DMARC1; p=none; adkim=s; aspf=s'));
+        $this->assertSame(['info', 'partly', ['dmarc_fits']], $code('v=DMARC1; p=reject; pct=20'));
+        $this->assertSame(['ok', 'rejects', ['dmarc_fits', 'dmarc_stricter']], $code('v=DMARC1; p=reject; pct=100'));
+        $this->assertTrue($this->checked()->canSend());
+    }
+
+    public function test_dmarc_names_what_would_be_stricter(): void
+    {
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 ip4:203.0.113.25 -all']);
+        foreach (['p=reject' => 'adkim=s; aspf=s', 'p=reject; adkim=s' => 'aspf=s', 'p=quarantine' => 'p=reject; adkim=s; aspf=s', 'p=quarantine; adkim=s; aspf=s' => 'p=reject'] as $record => $stricter) {
+            $this->dns->set('_dmarc.verein.example', 'TXT', ['v=DMARC1; '.$record]);
+            $this->assertSame(['The mails of Kasmin fit it.', 'It can be even stricter with “'.$stricter.'”. That is not necessary.'], $this->said($this->checked(), 'dmarc')->hints());
+        }
     }
 
     public function test_a_domain_below_takes_the_record_of_the_domain_above(): void
     {
         $this->dns->set('news.verein.example', 'TXT', ['v=spf1 ip4:203.0.113.25 -all']);
-        $this->dns->set('_dmarc.verein.example', 'TXT', ['v=DMARC1; p=none; sp=reject']);
-        $dmarc = $this->said($this->checked(sender: 'office@news.verein.example'), 'dmarc');
-        $this->assertSame(['fits', 'reject', '_dmarc.verein.example'], [$dmarc->code, $dmarc->values['policy'], $dmarc->values['name']]);
+        $dmarc = function (string $record): CheckResult {
+            $this->dns->set('_dmarc.verein.example', 'TXT', [$record]);
+
+            return $this->said($this->checked(sender: 'office@news.verein.example'), 'dmarc');
+        };
+        $strict = $dmarc('v=DMARC1; p=reject; adkim=s; aspf=s;');
+        $this->assertSame(['ok', 'rejects', '_dmarc.verein.example', ['dmarc_fits', 'dmarc_inherited']], [$strict->status, $strict->code, $strict->values['name'], $strict->notes]);
+        $this->assertSame('The record is at verein.example and applies to news.verein.example as well.', $strict->hints()[1]);
+        $this->assertSame(['ok', 'rejects'], [$dmarc('v=DMARC1; p=none; sp=reject')->status, $dmarc('v=DMARC1; p=none; sp=reject')->code]);
+        $open = $dmarc('v=DMARC1; p=reject; sp=none');
+        $this->assertSame(['info', 'watches', ['dmarc_fits', 'dmarc_not_below']], [$open->status, $open->code, $open->notes]);
+        $this->dns->set('_dmarc.news.verein.example', 'TXT', ['v=DMARC1; p=none']);
+        $this->assertSame(['watches', ['dmarc_fits']], [$dmarc('v=DMARC1; p=reject')->code, $dmarc('v=DMARC1; p=reject')->notes], 'its own record goes first');
+    }
+
+    /** Whether the mails fit is not known where a mail server sends them. */
+    public function test_dmarc_with_a_mail_server_says_only_what_the_record_does(): void
+    {
+        foreach (['v=DMARC1; p=reject; adkim=s; aspf=s' => ['ok', 'rejects', []], 'v=DMARC1; p=none' => ['info', 'watches', []], 'v=DMARC1; p=quarantine; pct=5' => ['info', 'partly', []], 'v=DMARC1' => ['warning', 'broken', []]] as $record => $expected) {
+            $this->dns->set('_dmarc.verein.example', 'TXT', [$record]);
+            $dmarc = app(DirectChecks::class)->throughMailServer('verein.example', 'mail.verein.example')[1];
+            $this->assertSame($expected, [$dmarc->status, $dmarc->code, $dmarc->notes]);
+        }
     }
 
     // --- As a whole ---

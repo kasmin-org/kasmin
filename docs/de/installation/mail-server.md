@@ -145,9 +145,17 @@ Solange der Eintrag fehlt oder nicht stimmt, sendet Kasmin **ohne** Signatur. Si
 
 ### <a id="dmarc"></a>DMARC
 
-DMARC sagt Empfängern, was sie mit Mails tun sollen, bei denen weder SPF noch DKIM zu Ihrer Domain passt. Der Eintrag gilt für **alle Mails Ihrer Domain**, nicht nur für die von Kasmin. Darum schlägt Kasmin nur dann etwas vor, wenn es noch keinen gibt: `v=DMARC1; p=none`. Damit ändert sich für niemanden etwas, aber große Anbieter sehen, dass es den Eintrag gibt. Einen vorhandenen Eintrag zeigt Kasmin nur an und sagt, ob seine Mails dazu passen.
+DMARC sagt Empfängern, was sie mit Mails tun sollen, bei denen weder SPF noch DKIM zu Ihrer Domain passt. Der Eintrag gilt für **alle Mails Ihrer Domain**, nicht nur für die von Kasmin. Darum schlägt Kasmin nur dann etwas vor, wenn es noch keinen gibt: `v=DMARC1; p=none`. Damit ändert sich für niemanden etwas, aber große Anbieter sehen, dass es den Eintrag gibt. Einen vorhandenen Eintrag zeigt Kasmin nur an und sagt, was er bewirkt und ob die Mails von Kasmin dazu passen.
 
-<a id="dmarc-streng"></a>**Der Weg zum strengen DMARC.** Am besten geschützt sind Sie mit diesem Eintrag. Er verlangt, dass gefälschte Mails abgelehnt werden:
+| Zeichen | Bedeutung |
+| --- | --- |
+| grün | Gefälschte Mails werden abgelehnt (`p=reject`) oder kommen in den Spam-Ordner (`p=quarantine`). Fehlt `adkim=s; aspf=s`, geht es noch strenger; nötig ist das nicht. |
+| blau | Der Eintrag beobachtet nur (`p=none`) oder gilt nur für einen Teil der Mails (`pct=` unter 100). |
+| gelb | Es gibt keinen Eintrag, es gibt mehrere, oder er ist fehlerhaft: Dann gilt keiner. Gelb ist auch ein strenger Eintrag, zu dem die Mails von Kasmin noch nicht passen. |
+
+DMARC ist nicht vorgeschrieben. Darum ist die Zeile nie rot und verhindert das Senden nie. Senden Sie mit einer Unterdomain, gilt für sie der Eintrag der Hauptdomain, solange sie keinen eigenen hat. Steht dort `sp=`, zählt für Unterdomains dieser Teil statt `p=`.
+
+<a id="dmarc-strict"></a>**Der Weg zum strengen DMARC.** Am besten geschützt sind Sie mit diesem Eintrag. Er verlangt, dass gefälschte Mails abgelehnt werden:
 
 ```text
 v=DMARC1; p=reject; adkim=s; aspf=s

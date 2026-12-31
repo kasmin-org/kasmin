@@ -66,8 +66,8 @@ Lassen Sie **Über einen Mailserver** gewählt, und tragen Sie den Postausgangss
 1. *Server (Host)*: Kasmin schlägt den Mailserver Ihrer Domain vor, mit Herkunft unter dem Feld. Die Daten nennt Ihr Hoster, oft in der Hilfe für Mailprogramme.
 2. *Verschlüsselung*: Nehmen Sie **STARTTLS** mit Port 587 oder **SSL/TLS** mit Port 465. Der Port passt sich an. „Keine Verschlüsselung“ nur, wenn der Mailserver auf demselben Server liegt.
 3. Tragen Sie *Benutzername* (oft die Mailadresse), *Passwort*, *Absenderadresse* und *Absendername* ein.
-4. Klicken Sie **Code senden**. Stimmt etwas nicht, sagt Kasmin, was. Sonst bekommen Sie eine Mail mit sechs Ziffern.
-5. Tragen Sie die Ziffern bei *Code aus der Mail* ein, und klicken Sie **Weiter**. Der Code gilt 30 Minuten.
+4. Klicken Sie **Code senden**. Stimmt etwas nicht, sagt Kasmin, was. Sonst bekommen Sie eine Mail mit einem Code aus sechs Zeichen, zum Beispiel `K7M-2QX`.
+5. Tragen Sie ihn bei *Code aus der Mail* ein, und klicken Sie **Weiter**. Der Code gilt 30 Minuten.
 
 **Es kommt keine Mail an?** Sehen Sie im Spam-Ordner nach, und warten Sie ein paar Minuten: Manche Mailserver nehmen Mails von neuen Absendern erst beim zweiten Versuch an. Nach einer Minute geht **Neu senden**. Ist Ihre Adresse falsch geschrieben, klicken Sie **Adresse ändern**. Was Sie eingetragen haben, bleibt.
 

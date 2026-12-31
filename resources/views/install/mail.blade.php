@@ -16,7 +16,6 @@
     .ki-way input:focus-visible { outline: none !important; }
     form:has([name=delivery][value=direct]:checked) [data-only=smtp], form:has([name=delivery][value=smtp]:checked) [data-only=direct], form:has([name=delivery][value=direct]:checked) [data-blocked] { display: none; }
     .ki-server { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; gap: .75rem; }
-    .ki-code { width: 11rem; max-width: 100%; font-family: ui-monospace, monospace; font-size: 1.75rem; font-weight: 700; letter-spacing: .15em; line-height: 1.3; }
     .ki-link { background: none; border: 0; padding: .25rem 0; min-height: 1.5rem; color: var(--ks-link); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
     .ki-link:disabled { color: var(--ks-muted); text-decoration: none; cursor: default; }
     .ki-busy::before { content: ''; width: 1em; height: 1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ki-turn 1s linear infinite; }
@@ -102,3 +101,4 @@
 
 <div id="mail-result" tabindex="-1">@include('install.mail-code')</div>
 @include('install.mail-script')
+@vite('resources/js/code-field.js')

@@ -66,8 +66,8 @@ Leave **Through a mail server** chosen and enter the outgoing mail server (SMTP)
 1. *Server (host)*: Kasmin proposes the mail server of your domain, with its origin under the field. Your hosting company names the data, often in the help for mail programs.
 2. *Encryption*: choose **STARTTLS** with port 587 or **SSL/TLS** with port 465. The port adjusts. “No encryption” only if the mail server is on the same server.
 3. Enter *User name* (often the mail address), *Password*, *Sender address* and *Sender name*.
-4. Click **Send code**. If something is wrong, Kasmin says what. Otherwise you get a mail with six digits.
-5. Enter the digits under *Code from the mail* and click **Continue**. The code is valid for 30 minutes.
+4. Click **Send code**. If something is wrong, Kasmin says what. Otherwise you get a mail with a code of six characters, for example `K7M-2QX`.
+5. Enter it under *Code from the mail* and click **Continue**. The code is valid for 30 minutes.
 
 **No mail arrives?** Look in the spam folder and wait a few minutes: some mail servers take mails of new senders only at the second try. After a minute, **Send again** works. If your address is misspelt, click **Change address**. What you have entered stays.
 

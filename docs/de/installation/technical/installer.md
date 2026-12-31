@@ -79,7 +79,7 @@ keine Bestätigungsmail mehr. Gespeichert wird der Weg als Mailkonto; danach än
 - **Code senden** verbindet, meldet sich an und sendet, höchstens 25 Sekunden lang. Ein Fehler sagt in einem Satz, was zu tun ist (Name, Port,
   Verschlüsselung, Zertifikat, Anmeldung – Microsoft 365: *SMTP AUTH*, Google: App-Passwort –, Absender); die Antwort des Servers steht
   unter *Technische Details*. Bestätigt der Server die Mail nicht rechtzeitig, gilt der Code trotzdem.
-- **Der Code** hat sechs Ziffern und gilt 30 Minuten, nur für diese Adresse und genau diese Angaben. Nach fünf falschen Versuchen braucht es
+- **Der Code** hat sechs Zeichen wie der Anmelde-Code (zum Beispiel `K7M-2QX`) und gilt 30 Minuten, nur für diese Adresse und genau diese Angaben. Nach fünf falschen Versuchen braucht es
   einen neuen. Gespeichert ist nur sein Hash. Höchstens 5 Codes gehen in 15 Minuten an eine Adresse und 20 je Stunde insgesamt, auch über mehrere Browser hinweg.
 - **Später weitermachen:** Die Sitzung des Installers hält einen Tag, weil ein Eintrag im DNS Stunden brauchen kann. Der DKIM-Schlüssel liegt
   verschlüsselt in `storage/app/private/install-dkim.json` und bleibt auch in einer neuen Sitzung derselbe. Nach der Installation werden diese Datei und die Sitzungen anderer Browser gelöscht.

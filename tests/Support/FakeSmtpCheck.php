@@ -37,6 +37,6 @@ class FakeSmtpCheck extends SmtpCheck
     {
         $last = array_key_last($this->sent);
 
-        return $last !== null && preg_match('/^\d{3} \d{3}\b/', (string) $this->sent[$last]['mail']->getSubject(), $found) === 1 ? $found[0] : '';
+        return $last !== null && preg_match('/^[0-9A-Z]{3}-[0-9A-Z]{3}\b/', (string) $this->sent[$last]['mail']->getSubject(), $found) === 1 ? $found[0] : '';
     }
 }

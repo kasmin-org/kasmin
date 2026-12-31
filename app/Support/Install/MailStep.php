@@ -2,6 +2,7 @@
 
 namespace App\Support\Install;
 
+use App\Support\Auth\Base32H;
 use App\Support\Input\EmailAddress;
 use App\Support\Mail\Direct\DirectChecks;
 use App\Support\Mail\Direct\DirectDeliveryFailed;
@@ -22,7 +23,7 @@ use SensitiveParameter;
 use Throwable;
 
 /**
- * Step 6 of the web installer: how Kasmin sends its mails, proved with a code. "Send code" sends six digits to the first administrator –
+ * Step 6 of the web installer: how Kasmin sends its mails, proved with a code. "Send code" sends a code of six characters to the first administrator –
  * through the mail server, or directly once the checks allow it –, and whoever types them in has shown both: that mails go out, and that the
  * address the person will log in with is right.
  *
@@ -269,7 +270,7 @@ final class MailStep
      */
     private function deliver(array|DirectMail $way, Closure $nothingSent): void
     {
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $code = Base32H::random();
         $binding = $this->binding($way);
         $before = array_combine(self::CODE_STATE, array_map($this->state(...), self::CODE_STATE));
         $codes = $this->state('binding') === $binding ? $this->openCodes() : [];
@@ -301,7 +302,7 @@ final class MailStep
         $this->say('ok', (string) __($way instanceof DirectMail ? 'install.mail.sent_direct' : 'install.mail.sent', ['to' => $this->to]));
     }
 
-    /** The code from the mail. Blanks and hyphens do not matter. */
+    /** The code from the mail, read as leniently as at the login (Base32H). */
     public function enter(#[SensitiveParameter] string $code): void
     {
         if ($this->proved()) {
@@ -331,9 +332,9 @@ final class MailStep
 
             return;
         }
-        $digits = (string) preg_replace('/\D+/', '', $code);
-        if (strlen($digits) !== 6) {
-            $this->say('problem', '', fields: ['code' => (string) __('install.mail.code_digits')]);
+        $digits = Base32H::code($code);
+        if ($digits === null) {
+            $this->say('problem', '', fields: ['code' => (string) __('check.code.incomplete')]);
 
             return;
         }

@@ -61,11 +61,29 @@ user interface.
   `HasInstantSwitches`, `Undo`). Switches never trigger the floating save button.
 - **Switches with consequences** ask first in a dialog that names them; the switch only flips after confirming. A switch
   with a value opens a dialog with the value (with a proposal).
-- **Dependent switches** are locked while the main switch is off, with a hint what is needed first. **Locked switches**
-  look pale and show their actual state.
-- **Settings pages:** switches at the top, below them sections with their own *Save*.
+- **What belongs together stands together.** A switch with settings of its own is in the same section, directly above them. They are shown
+  only while it is on (`SettingsPage::settingsOf()`), also a switch that depends on another one: flipped, they appear or disappear at once,
+  without loading the page again. Only switches without settings are collected in a section at the top. A section with fields has its own
+  *Save*, a section that shows only switches has none.
+
+  ```text
+  Automatic updates
+  (o) Install new versions automatically          switch: saved at once
+      Days after the release [10]  Time [05:00]    fields: shown only while it is on, saved with "Save"
+  ```
+
+- **Switched off, nothing is lost:** stored values stay and are there again when it is switched on. A hidden field is never checked, so it
+  cannot stop the page from being saved; what was typed into it and not saved is forgotten. What is typed in other fields stays: a switch
+  that rebuilds the menu loads the page again only once nothing is unsaved.
+- What a switch says must be true: a function that is on but still needs something (an address, a passphrase) says so where it is
+  switched on, on its page and in the system status. A setting that works only with something elsewhere names that with its state and a link.
+- **No field without effect.** A choice in a form that does nothing at the moment is hidden; where something is entered already, it stays
+  with a note that says why it has no effect. **Help texts** name the real values ("at 05:00, once it has been out for 10 days") and the
+  place as the page shows it.
+- **Locked switches** (the person may not change them, or this server cannot do it) look pale, show their actual state and say why.
 - A switch never allows more than the form before it and is checked on the server for every click; a switch that hides a
-  part rebuilds the menu at once, and the part is gone by address and REST/MCP as well (a test per switch). It calls the same service as
+  part rebuilds the menu at once, and the part is gone by address and REST/MCP as well (a test per switch). A setting that hides fields
+  is part of the key of the settings search (`SettingsSearch::cacheKey()`). It calls the same service as
   REST, and *Undo* only goes through `Undo`.
 - Error messages stay until they are closed (`TimedNotification`).
 - Details: [settings and switches](../administration/system.md).
@@ -173,7 +191,8 @@ Before a commit that changes the user interface, check these points (pull reques
 4. Sensible defaults; dates as the language writes them.
 5. Rare things collapsed; long forms with tabs or sections and a draft.
 6. Saving: switches at once with *Undo*, forms with *Save*, floating button, warning when leaving.
-7. Switches with consequences ask first and flip only after confirming; dependent switches locked.
+7. Switches with consequences ask first and flip only after confirming; a switch stands directly above its settings, which are shown only
+   while it is on; no field without effect.
 8. Dangerous actions under *Weitere Aktionen*; confirmations name consequences, count and names.
 9. Lists: search and filters stay, chips, `FlagColumn` instead of a red X, empty state with explanation and action.
 10. Phone (390 px): no sideways scrolling, touch targets of 44 px.

@@ -60,8 +60,8 @@ greeting is ordinary text of the template. Confidential fields such as health da
 
 ### Set logo, footer and colour
 
-*Administration → Organisation*: the **logo** and the **footer** serve portal, mails, invoices and letters (logo in mails at most 220 × 80 pixels). Under *Look of the e-mails* you choose the
-**colour** of the buttons and the line on top. The text on it is black or white, whichever reads better.
+*Administration → Organisation*: the **logo** and the **footer** serve portal, mails, invoices and letters (logo in mails at most 220 × 80 pixels). In the section *Logo and colour* you also choose the
+**colour of the e-mails**: that of the buttons and the line on top. The text on it is black or white, whichever reads better.
 
 ### Read the mail log
 

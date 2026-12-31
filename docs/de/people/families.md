@@ -79,7 +79,7 @@ das Portal darum.
 
 ### Den eigenen Zugang eines Kindes erlauben
 
-*Administration → Organisation → Kinder und Erziehungsberechtigte → Eigener Zugang ab Alter* (6 bis 18, Voreinstellung **14**).
+*Administration → Globale Einstellungen → Kinder und Erziehungsberechtigte → Eigener Zugang ab Alter* (nur Administrator:innen; 6 bis 18, Voreinstellung **14**).
 Ab diesem Alter gibt die erziehungsberechtigte Person dem Kind im Portal auf der Seite des Kindes eine eigene Anmelde-Adresse. Das
 Kind liest dann seine Formulare, ändert sie aber nicht und storniert keine Anmeldung seiner Eltern. Vorher kann sich
 kein Kind anmelden; eine Ausnahme für ein einzelnes Kind gibt es nicht. Ein Kind ohne Geburtsdatum gilt als alt genug.
@@ -121,11 +121,11 @@ Georg für Max (Halbbruder von Tim).
 *Administration → Globale Einstellungen → Kinder und Erziehungsberechtigte verwenden* (nur Administrator:innen), Voreinstellung **an**.
 Für einen Verein ohne Kinder, zum Beispiel einen Kleingartenverein, ist Kasmin mit **aus** eine gewöhnliche Vereinsverwaltung: keine
 Abschnitte und Filter für Kinder, kein *Kind hinzufügen* im Portal, kein Geschwisterrabatt, Mails gehen an die Person selbst, jede Person füllt ihre Formulare selbst aus.
-Geburtsdatum, Altersgrenzen und Wartelisten bleiben. Der Import lehnt Zeilen mit erziehungsberechtigten Personen dann ab.
+Geburtsdatum, Altersgrenzen und Wartelisten bleiben. Der Import lehnt Zeilen mit erziehungsberechtigten Personen dann ab. Ein Geschwisterrabatt, der bei einer Veranstaltung schon eingetragen ist, bleibt mit einem Hinweis stehen und gilt nach dem Einschalten wieder.
 
 **Ausschalten** geht nur, solange niemand eine laufende erziehungsberechtigte Person hat; sonst nennt Kasmin die Zahl der Verknüpfungen,
 die Sie zuerst auf den Personenseiten beenden. **Einschalten** geht immer. Gelöscht wird nichts. Ist der Schalter an, stehen darunter
-die Knöpfe **Kinder-Inhalte anlegen** (Gesundheitsbogen, Veranstaltungsvorlage *Veranstaltung für Kinder*) und **Ferienlager-Inhalte anlegen**
+das [Alter für den eigenen Zugang](#den-eigenen-zugang-eines-kindes-erlauben) und die Knöpfe **Kinder-Inhalte anlegen** (Gesundheitsbogen, Veranstaltungsvorlage *Veranstaltung für Kinder*) und **Ferienlager-Inhalte anlegen**
 (dazu Impfungen, Schwimmen, die Vorlage *Ferienlager (Kinder, mit Übernachtung)* mit Geschwisterrabatt); sie legen nur an, was fehlt.
 
 ## Typische Fehler

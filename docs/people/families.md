@@ -77,7 +77,7 @@ administration, never in the portal. If a contact has no phone number, for examp
 
 ### Allow a child its own login
 
-*Administration → Organisation → Children and legal guardians → Own login from age* (6 to 18, default **14**). From this age the legal
+*Administration → Global settings → Children and legal guardians → Own login from age* (administrators only; 6 to 18, default **14**). From this age the legal
 guardian gives the child its own login address on the page of the child in the portal. The child then reads its forms but does not change them and
 does not cancel registrations of its parents. Before that age no child can log in; there is no exception for a single child. A child without a date of birth counts as old enough.
 More under [Logging in](../administration/login.md#change-the-minimum-age).
@@ -117,10 +117,10 @@ Max (half-brother of Tim).
 
 *Administration → Global settings → Use children and legal guardians* (administrators only), default **on**. For a club without children, for example an
 allotment society, Kasmin with **off** is an ordinary club management: no sections and filters for children, no *Add a child* in the portal, no sibling discount, mails go to the person,
-every person fills in their own forms. Date of birth, age limits and waitlists stay. The import then refuses rows with legal guardians.
+every person fills in their own forms. Date of birth, age limits and waitlists stay. The import then refuses rows with legal guardians. A sibling discount entered at an event before stays there with a note and counts again once the switch is on.
 
 **Switching off** works only while nobody has a running legal guardian; otherwise Kasmin names the number of links, which you end on the pages of
-the people first. **Switching on** always works. Nothing is deleted. While it is on, two buttons stand below: **Create children content** (health form,
+the people first. **Switching on** always works. Nothing is deleted. While it is on, the [age for the own login](#allow-a-child-its-own-login) and two buttons stand below: **Create children content** (health form,
 event template *Event for children*) and **Create camp content** (plus vaccinations, swimming, the template *Camp (children, overnight)* with sibling discount); they create only what is missing.
 
 ## Typical mistakes

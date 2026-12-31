@@ -19,6 +19,22 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Changed
 
+- **Settings: what belongs together stands together.** A switch now stands directly above its own settings, and they are shown only while it is on. They
+  appear and disappear as soon as you flip it; what is stored stays, and so does what you have typed elsewhere on the page.
+  - *Global settings*: *Install new versions automatically* is in *Automatic updates* and says when an update comes, with your days and time. *System* is divided into
+    *System*, *Notifications and approvals* and *Backups*.
+  - *Accounting*: *Expense claims* holds the approval by a second person and the deletion of the IBAN copies. *Use funds* appears once cost centres are used.
+  - *Organisation*: logo and colour are in one section.
+- **Own login from age is now in the global settings**, below *Use children and legal guardians*. So only administrators change it; before, everybody who may edit
+  the settings could. REST and MCP never change it, as before.
+- **Webhooks have to be switched on first:** *Global settings → Technical → Use webhooks*. Off, there is no page, no step in automations, no endpoint (`409`), no
+  MCP tool, and nothing is sent. Installations with a webhook, or with an automation that calls one, keep them on with the update. REST and MCP: `use_webhooks`
+  in the settings, `webhooks` in the `features` of `GET /me`.
+- **Copy of the backups outside the server:** it has a switch of its own, which is on after the update where copies are sent today. On, it needs an address and a
+  passphrase, and Kasmin says so as long as one is missing. Before, an address without a passphrase was saved without a word, although nothing was ever sent; the
+  update, the backups page and the system status now name it.
+- The invoice settings show whether the automation that sends the reminders is on.
+- A public form offers *Ask for the newsletter* only where that has an effect, and a sibling discount says so when children are switched off.
 - **Installation: a code instead of a test mail.** The installer first asks for the first person with administration rights and then for sending e-mails. *Send code*
   checks the mail server and sends six digits to that person; whoever enters them has proved both, the sending and the address. So the mail that confirmed the address
   after the installation and the yellow bar are gone. The step is required: *No mail server now* and *Continue without a check* no longer exist, because nobody can
@@ -38,6 +54,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- Texts named wrong places: the logo in the document templates, and the switch *Use children and legal guardians* in an answer of the API. The help of the colour of
+  the e-mails said the text on it is always white.
+- A passphrase or password typed in the global settings no longer stays in the field after saving.
 - A cron job that the server stopped in the middle of a task no longer leaves that task locked for up to a day: the next call notices it and frees the lock.
 - **Sending directly: login links, codes and confirmations did not arrive.** Only the mail queue delivered directly; everything sent at once
   ended in the log. Now all mails take the same way, with the name of the server, short waiting times and the DKIM signature.

@@ -52,12 +52,12 @@ Freigebenden erfahren, wer entschieden hat.
    **Ausgewählte freigeben**, oder auf **Ablehnen**.
 
 Nach der Ausführung zeigt jeder Lauf sein Ergebnis je Aktion. Eine Anfrage läuft nach **7 Tagen** ab (*Administration → Globale
-Einstellungen → System → Tage, die eine Freigabe-Anfrage offen bleibt*). Nach der halben Zeit werden die Freigebenden noch einmal
+Einstellungen → Benachrichtigungen und Freigaben → Tage, die eine Freigabe-Anfrage offen bleibt*). Nach der halben Zeit werden die Freigebenden noch einmal
 erinnert. Eine Anfrage ohne Entscheidung bewirkt nichts. Solange eine offen ist, legt Kasmin für dieselbe Automatisierung und
 Veranstaltung keine zweite an.
 
 Freigebende bekommen **eine Mail mit allem, was wartet**, statt einer Mail je Anfrage: *Administration → Globale Einstellungen →
-Freigaben: Zusammenfassung per E-Mail um* (Voreinstellung 07:00; mehrere Zeiten mit Komma; leer = jede Anfrage sofort). Offene
+Benachrichtigungen und Freigaben → Freigaben: Zusammenfassung per E-Mail um* (Voreinstellung 07:00; mehrere Zeiten mit Komma; leer = jede Anfrage sofort). Offene
 Freigaben stehen immer auch auf dem Dashboard.
 
 ### Abgewählte Einträge wieder vorschlagen
@@ -76,8 +76,8 @@ wenn sie noch fällig sind; jede braucht wieder eine Freigabe.
    **Bedingungen** zutreffen (dieselben [Regeln wie bei Gruppen](../people/groups.md#regeln); ohne Bedingung bedeutet *alle Personen*
    niemanden). *Nur einmal pro Person* verhindert Wiederholungen.
 3. Fügen Sie **Schritte** hinzu: *E-Mail senden*, *In Gruppe aufnehmen*, *Aus Gruppe entfernen*, *Status der Anmeldung ändern*,
-   *Aufgabe für das Team*, *Webhook aufrufen*, *Rechnungsentwurf erstellen*. Den letzten Schritt kann nur ergänzen, wer Rechnungen
-   erstellen darf. Er bucht auf ein **Ertragskonto** (Voreinstellung *Sonstige Einnahmen*) und eine **Kostenstelle**, sofern die
+   *Aufgabe für das Team*, *Webhook aufrufen*, *Rechnungsentwurf erstellen*. *Webhook aufrufen* gibt es nur, solange
+   [Webhooks](../../api/webhooks.md) verwendet werden. Einen Rechnungsentwurf kann nur ergänzen, wer Rechnungen erstellen darf. Er bucht auf ein **Ertragskonto** (Voreinstellung *Sonstige Einnahmen*) und eine **Kostenstelle**, sofern die
    Buchhaltung bzw. Kostenstellen verwendet werden.
 4. Speichern, **Probelauf**, dann **Aktiv**.
 

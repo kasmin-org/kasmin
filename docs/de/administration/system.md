@@ -63,11 +63,15 @@ auf Wunsch einen zweiten Link *Anleitung*.
 - **Zeitzone:** Danach richtet sich, was Kasmin anzeigt und entgegennimmt, und wann die täglichen Läufe stattfinden. Ohne Auswahl gilt
   UTC. Eine Änderung ändert nur die Anzeige, nie einen gespeicherten Zeitpunkt. Datumsangaben ohne Uhrzeit (Geburtstage, Fälligkeiten)
   haben keine Zeitzone.
-- **Uhrzeit der täglichen Zusammenfassung**, **Tage, die eine Freigabe-Anfrage offen bleibt** ([Automatisierungen](automations.md)) und
-  **Tägliche Sicherungen behalten (Tage)**.
+
+Darunter folgen die Abschnitte *Benachrichtigungen und Freigaben* (Uhrzeit der täglichen Zusammenfassung,
+[Freigaben](automations.md)), [Automatische Updates](../installation/upgrading.md#automatische-updates),
+[Datensicherung](../installation/backup.md), *KI-Assistenten* und *Technik* ([Reverse-Proxy](../installation/technical/proxies.md) und
+[Webhooks](../../api/webhooks.md), beide anfangs aus).
 
 Schalter auf den Einstellungsseiten wirken sofort; rechts oben steht einige Sekunden *Gespeichert* mit **Rückgängig**. Ein Schalter mit
-Folgen fragt vorher nach. Felder mit Text speichern Sie mit **Speichern**; ungespeicherte Änderungen zeigt ein Knopf rechts unten.
+Folgen fragt vorher nach. Hat ein Schalter eigene Einstellungen, stehen sie direkt darunter und sind nur zu sehen, solange er an ist;
+schalten Sie ihn aus, bleiben ihre Werte gespeichert. Felder mit Text speichern Sie mit **Speichern**; ungespeicherte Änderungen zeigt ein Knopf rechts unten.
 
 ### Eine Einstellung finden
 

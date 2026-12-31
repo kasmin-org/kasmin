@@ -335,6 +335,7 @@ class DirectDeliveryTest extends TestCase
         yield 'the same for good' => [['rcpt' => '550 5.1.8 <office@verein.example>: Sender address rejected: Domain not found'], 'sender'];
         yield 'Sendmail' => [['mail' => '553 5.1.8 <office@verein.example>... Domain of sender address office@verein.example does not exist'], 'sender'];
         yield 'a recipient that does not exist' => [['rcpt' => '550 5.1.1 <kim@example.org>: Recipient address rejected: User unknown in virtual mailbox table'], 'recipient'];
+        yield 'a mail server that does not know the domain' => [['rcpt' => '554 5.7.1 <kim@example.org>: Relay access denied'], 'not_there'];
         yield 'something else' => [['data' => '554 no'], 'refused'];
     }
 

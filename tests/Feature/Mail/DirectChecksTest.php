@@ -521,7 +521,13 @@ class DirectChecksTest extends TestCase
         $this->dns->direct = false;
         $this->assertTrue($this->said($this->checked($this->key()), 'spf')->delayed);
         $html = (string) $this->blade('<x-mail-check.list :report="$report" mode="form" />', ['report' => $this->checked($this->key())]);
-        $this->assertStringContainsString('A change may show here only after some hours', $html);
+        $this->assertSame(3, substr_count($html, 'A change may show here only after some hours'), 'at SPF, DKIM and DMARC, which are to be changed');
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 a:server.verein.example -all']);
+        $this->dns->set('_dmarc.verein.example', 'TXT', ['v=DMARC1; p=reject']);
+        $html = (string) $this->blade('<x-mail-check.list :report="$report" mode="form" :only="[\'name\', \'mx\', \'spf\', \'dmarc\']" />', ['report' => $this->checked($this->key())]);
+        $this->assertStringNotContainsString('A change may show here only', $html, 'all right: nothing to wait for');
+        $this->dns->set('verein.example', 'TXT', 'fail');
+        $this->assertFalse($this->said($this->checked($this->key()), 'spf')->delayed, 'no answer at all');
     }
 
     /** The installer has no Livewire: the same components as a plain form. */

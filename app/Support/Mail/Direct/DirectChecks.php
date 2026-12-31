@@ -182,7 +182,7 @@ class DirectChecks
         $proposal = ProposedRecord::whole($name, $key->record());
         $found = array_values(array_filter($answer->values, fn (string $text): bool => str_contains($text, 'p=') || str_contains(strtolower($text), 'dkim')));
         $made = fn (string $status, string $code): CheckResult => new CheckResult('dkim', $status, $code, ['name' => $name], $found === [] ? null : implode("\n", $found), $proposal,
-            [...(in_array($code, ['right', 'unknown'], true) ? [] : [$signs ? 'old_key_signs' : 'unsigned']), ...($answer->agree || $code === 'spreading' ? [] : ['servers_differ'])], ! $answer->direct, $answer->servers);
+            [...(in_array($code, ['right', 'unknown'], true) ? [] : [$signs ? 'old_key_signs' : 'unsigned']), ...($answer->agree || $code === 'spreading' ? [] : ['servers_differ'])], $answer->definite() && ! $answer->direct, $answer->servers);
         if (! $answer->definite()) {
             return $made(CheckResult::WARNING, 'unknown');
         }

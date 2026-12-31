@@ -50,6 +50,7 @@ return [
         'no_starttls' => 'Der Mailserver von „:domain“ bietet keine Verschlüsselung an. Kasmin sendet nur verschlüsselt.',
         'certificate' => 'Das Zertifikat des Mailservers von „:domain“ ist ungültig. Kasmin sendet dorthin nichts, weil es den Server nicht sicher erkennt.',
         'sender' => 'Der Mailserver von „:domain“ lehnt die Absenderadresse ab. Meist hat ihre Domain im DNS keinen Mailserver (MX). Haben Sie gerade etwas im DNS geändert, sehen andere Mailserver das manchmal erst nach einer Stunde.',
+        'not_there' => 'Der Mailserver von „:domain“ nimmt für diese Domain keine E-Mails an. Bitte prüfen Sie die Adresse „:to“.',
         'recipient' => 'Die Adresse „:to“ gibt es bei „:domain“ nicht. Bitte prüfen Sie die Schreibweise.',
         'full' => 'Das Postfach „:to“ ist voll.',
         'later' => 'Der Mailserver von „:domain“ nimmt die Mail noch nicht an. Viele Server lassen unbekannte Absender zuerst warten. Bitte versuchen Sie es in einigen Minuten noch einmal.',

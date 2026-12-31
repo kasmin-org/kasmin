@@ -50,6 +50,7 @@ return [
         'no_starttls' => 'The mail server of “:domain” offers no encryption. Kasmin only sends encrypted.',
         'certificate' => 'The certificate of the mail server of “:domain” is not valid. Kasmin sends nothing there because it cannot be sure which server it is.',
         'sender' => 'The mail server of “:domain” refuses the sender address. Mostly its domain has no mail server in the DNS (MX). If you have just changed something in the DNS, other mail servers may see it only after an hour.',
+        'not_there' => 'The mail server of “:domain” accepts no e-mails for this domain. Please check the address “:to”.',
         'recipient' => 'The address “:to” does not exist at “:domain”. Please check the spelling.',
         'full' => 'The mailbox “:to” is full.',
         'later' => 'The mail server of “:domain” does not accept the mail yet. Many servers make unknown senders wait at first. Please try again in some minutes.',

@@ -97,7 +97,7 @@ final class SpfAdvice
     private function made(DnsAnswer $answer, string $status, string $code, array $more = [], ?string $found = null, ?ProposedRecord $proposal = null, array $notes = []): CheckResult
     {
         return new CheckResult('spf', $status, $code, $more + ['domain' => $this->domain, 'addresses' => implode(', ', $this->addresses)], $found, $proposal,
-            array_values(array_filter([...$notes, $answer->agree ? '' : 'servers_differ'], fn (string $note): bool => $note !== '')), ! $answer->direct, $answer->servers);
+            array_values(array_filter([...$notes, $answer->agree ? '' : 'servers_differ'], fn (string $note): bool => $note !== '')), $answer->definite() && ! $answer->direct, $answer->servers);
     }
 
     /** The proposal, if it allows this server and the whole of it is a record that counts; else none. */

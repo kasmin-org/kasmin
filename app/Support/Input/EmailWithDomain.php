@@ -12,7 +12,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
  *
  * An address stored before ("board@intranet") is never complained about ($stored): everything else of the same record can still be saved.
  */
-final readonly class EmailWithDomain implements BrowserCheck, ValidationRule
+final readonly class EmailWithDomain implements BrowserCheck, KeepsStored, ValidationRule
 {
     /** A part before the @, and a domain with at least one dot and a top-level domain of two or more letters (also IDN). */
     public const string PATTERN = '/^[^@\s]+@[^@\s]+\.[^@\s.]{2,}$/uD';
@@ -36,5 +36,10 @@ final readonly class EmailWithDomain implements BrowserCheck, ValidationRule
     public function browserCheck(): array
     {
         return ['email', null, (string) __('public.email_invalid')];
+    }
+
+    public function kept(): array
+    {
+        return array_values(array_filter((array) $this->stored, fn (string $stored): bool => $stored !== '' && ! self::valid($stored)));
     }
 }

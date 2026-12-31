@@ -10,6 +10,7 @@ use App\Filament\Support\Switches\SwitchColumn;
 use App\Models\Organisation;
 use App\Support\Accounting\Money;
 use App\Support\Finance\BicCode;
+use App\Support\Finance\Iban;
 use App\Support\Finance\IbanNumber;
 use App\Support\Finance\Organisations;
 use App\Support\Mail\Letters;
@@ -108,12 +109,12 @@ class OrganisationResource extends Resource
             TextInput::make('email')->label(__('organisations.email'))->email()->maxLength(190),
             Checkbox::make('postal_mail')->label(__('organisations.postal_mail'))->helperText(__('organisations.postal_mail_hint'))->visible(fn (): bool => Letters::used()),
             TextInput::make('vat_id')->label(__('organisations.vat_id'))->helperText(__('organisations.vat_id_hint'))->maxLength(20),
-            TextInput::make('iban')->label(__('accounting.suppliers.iban'))->maxLength(42)
+            TextInput::make('iban')->label(__('accounting.suppliers.iban'))->maxLength(Iban::LONGEST_TEXT)
                 ->helperText($organisation?->iban !== null ? __('accounting.suppliers.iban_keep', ['iban' => (string) $organisation->maskedIban()]) : __('accounting.suppliers.iban_hint'))
                 ->disabled(fn (Get $get) => (bool) $get('remove_iban'))
                 ->rule(new IbanNumber),
             Checkbox::make('remove_iban')->label(__('accounting.suppliers.iban_remove'))->live()->visible($organisation?->iban !== null),
-            TextInput::make('bic')->label(__('accounting.suppliers.bic'))->maxLength(11)->rule(new BicCode($organisation?->bic)),
+            TextInput::make('bic')->label(__('accounting.suppliers.bic'))->maxLength(BicCode::LONGEST_TEXT)->rule(new BicCode($organisation?->bic)),
             TextInput::make('customer_number')->label(__('accounting.suppliers.customer_number'))->helperText(__('accounting.suppliers.customer_number_hint'))->maxLength(60)
                 ->visible(fn (Get $get) => (bool) $get('is_supplier')),
             Textarea::make('note')->label(__('accounting.suppliers.note'))->rows(2)->maxLength(2000),

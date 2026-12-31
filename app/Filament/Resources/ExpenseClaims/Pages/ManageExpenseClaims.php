@@ -13,6 +13,7 @@ use App\Models\CostCenter;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ExpenseClaims;
+use App\Support\Finance\Iban;
 use App\Support\Finance\IbanNumber;
 use App\Support\LocalTime;
 use Filament\Actions\Action;
@@ -55,7 +56,7 @@ class ManageExpenseClaims extends ManageRecords
                 FileUpload::make('receipt')->label(__('accounting.expenses.admin.receipt'))->disk('local')->directory(ExpenseClaims::RECEIPTS)->visibility('private')
                     ->acceptedFileTypes(ExpenseClaims::RECEIPT_TYPES)->maxSize(ExpenseClaims::RECEIPT_MAX_KB),
                 Checkbox::make('waived')->label(__('accounting.expenses.admin.waived')),
-                TextInput::make('iban')->label(__('accounting.expenses.admin.iban'))->maxLength(42)->helperText(__('accounting.expenses.admin.iban_keep'))->rule(new IbanNumber),
+                TextInput::make('iban')->label(__('accounting.expenses.admin.iban'))->maxLength(Iban::LONGEST_TEXT)->helperText(__('accounting.expenses.admin.iban_keep'))->rule(new IbanNumber),
             ])
             ->action(function (array $data) {
                 $person = Person::query()->whereNull('anonymised_at')->findOrFail((int) $data['person_id']);

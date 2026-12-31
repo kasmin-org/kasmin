@@ -107,8 +107,8 @@ class InvoicePdf
             'address' => (string) Settings::get('organisation_address'),
             'email' => (string) Settings::get('organisation_email'),
             'website' => (string) Settings::get('organisation_website'),
-            'iban' => strtoupper(str_replace(' ', '', (string) Settings::get('organisation_iban'))),
-            'bic' => strtoupper(str_replace(' ', '', (string) Settings::get('organisation_bic'))),
+            'iban' => Iban::normalise((string) Settings::get('organisation_iban')),
+            'bic' => BicCode::normalise((string) Settings::get('organisation_bic')),
             'bank' => (string) Settings::get('organisation_bank'),
             'footer' => (string) Settings::get('organisation_footer'),
         ];

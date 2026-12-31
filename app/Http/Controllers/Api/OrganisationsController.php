@@ -68,7 +68,7 @@ class OrganisationsController extends AccountingController
             'name' => ['required', 'string', 'max:120'], 'is_supplier' => ['sometimes', 'boolean'], 'is_customer' => ['sometimes', 'boolean'],
             'contact_person' => ['nullable', 'string', 'max:120'], 'address' => ['nullable', 'string', 'max:500'], 'email' => ['nullable', 'email', new EmailWithDomain, 'max:190'],
             'postal_mail' => ['sometimes', 'boolean', Letters::markRule()], 'vat_id' => ['nullable', 'string', 'max:20'],
-            'iban' => ['nullable', 'string', 'max:42'], 'bic' => ['nullable', 'string', 'max:11', new BicCode], 'customer_number' => ['nullable', 'string', 'max:60'],
+            'iban' => ['nullable', 'string', 'max:'.Iban::LONGEST_TEXT], 'bic' => ['nullable', 'string', 'max:'.BicCode::LONGEST_TEXT, new BicCode], 'customer_number' => ['nullable', 'string', 'max:60'],
             'note' => ['nullable', 'string', 'max:2000'], 'active' => ['sometimes', 'boolean'],
         ]));
         self::guardIban(null, $data);
@@ -86,7 +86,7 @@ class OrganisationsController extends AccountingController
             'name' => ['sometimes', 'string', 'max:120'], 'is_supplier' => ['sometimes', 'boolean'], 'is_customer' => ['sometimes', 'boolean'],
             'contact_person' => ['sometimes', 'nullable', 'string', 'max:120'], 'address' => ['sometimes', 'nullable', 'string', 'max:500'],
             'email' => ['sometimes', 'nullable', 'email', new EmailWithDomain($model->email), 'max:190'], 'postal_mail' => ['sometimes', 'boolean', Letters::markRule()], 'vat_id' => ['sometimes', 'nullable', 'string', 'max:20'],
-            'iban' => ['sometimes', 'nullable', 'string', 'max:42'], 'bic' => ['sometimes', 'nullable', 'string', 'max:11', new BicCode($model->bic)],
+            'iban' => ['sometimes', 'nullable', 'string', 'max:'.Iban::LONGEST_TEXT], 'bic' => ['sometimes', 'nullable', 'string', 'max:'.BicCode::LONGEST_TEXT, new BicCode($model->bic)],
             'customer_number' => ['sometimes', 'nullable', 'string', 'max:60'], 'note' => ['sometimes', 'nullable', 'string', 'max:2000'], 'active' => ['sometimes', 'boolean'],
         ]));
         self::guardIban($model, $data);

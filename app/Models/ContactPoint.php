@@ -7,6 +7,7 @@ use App\Support\Accounting\FourEyes;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Input\EmailAddress;
+use App\Support\Input\PhoneNumber;
 use App\Support\People\ContactDetails;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -46,6 +47,9 @@ class ContactPoint extends BaseModel
             // it would be the address of another person, stays so when its confirmation or a bounce is saved.
             if ($point->type === 'email' && $point->isDirty(['value', 'type'])) {
                 $point->value = EmailAddress::normalise($point->value);
+            }
+            if ($point->type === 'phone' && $point->isDirty(['value', 'type'])) {
+                $point->value = PhoneNumber::normalise($point->value);
             }
             if ($point->isDirty('value')) {
                 $point->forceFill(['bounced_at' => null, 'bounce_reason' => null]);

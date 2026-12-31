@@ -71,7 +71,7 @@ class PeopleImporterTest extends TestCase
     public function test_dry_run_changes_nothing_and_reports_errors_and_families(): void
     {
         $plan = app(PeopleImporter::class)->plan($this->rows(), 'test');
-        $this->assertSame(['create' => 4, 'update' => 0, 'error' => 1], $plan['summary']);
+        $this->assertSame(['create' => 4, 'update' => 0, 'error' => 1, 'hints' => 0], $plan['summary']);
         $this->assertSame('error', $plan['rows'][3]['action']);
         $this->assertContains('birth_date is not a date', $plan['rows'][3]['messages']);
         $this->assertSame(0, Person::query()->count());
@@ -170,7 +170,7 @@ class PeopleImporterTest extends TestCase
     {
         Children::set(false, 'test');
         $plan = app(PeopleImporter::class)->plan($this->rows(), 'test');
-        $this->assertSame(['create' => 1, 'update' => 0, 'error' => 4], $plan['summary']);
+        $this->assertSame(['create' => 1, 'update' => 0, 'error' => 4, 'hints' => 0], $plan['summary']);
         $this->assertContains('legal guardians are not used (setting use_children): leave the guardian columns empty', $plan['rows'][0]['messages']);
         $this->assertSame('create', $plan['rows'][4]['action'], 'a row without legal guardians is fine');
 
@@ -194,7 +194,7 @@ class PeopleImporterTest extends TestCase
             ['source_id' => '203', 'first_name' => 'Kai', 'last_name' => 'Lake', 'groups' => 'Kitchen team, Choir'],
         ];
         $plan = app(PeopleImporter::class)->plan($rows, 'test');
-        $this->assertSame(['create' => 1, 'update' => 0, 'error' => 2], $plan['summary']);
+        $this->assertSame(['create' => 1, 'update' => 0, 'error' => 2, 'hints' => 0], $plan['summary']);
         $this->assertSame(['group "Juniors" is a group with rules (by rules): its members are calculated, the import cannot add anybody – remove it from groups'],
             $plan['rows'][0]['messages']);
         $this->assertSame(['group "Camp 2027 participants" is a group with rules (participants of an event): its members are calculated, the import cannot add anybody – remove it from groups'],
@@ -227,7 +227,7 @@ class PeopleImporterTest extends TestCase
         $juniors = 'Webling group "Juniors" skipped: in Kasmin it is a group with rules (by rules), its members are calculated – the person is imported without it';
         $camp = 'Webling group "Camp 2027 participants" skipped: in Kasmin it is a group with rules (participants of an event), its members are calculated – the person is imported without it';
         $plan = app(PeopleImporter::class)->fromWebling()->plan($rows, 'webling');
-        $this->assertSame(['create' => 3, 'update' => 0, 'error' => 0], $plan['summary']);
+        $this->assertSame(['create' => 3, 'update' => 0, 'error' => 0, 'hints' => 2], $plan['summary']);
         $this->assertSame([[$juniors], [$camp], []], array_column($plan['rows'], 'messages'));
         // The same source name from a file (or REST) is no Webling.
         $this->assertSame(2, app(PeopleImporter::class)->plan($rows, 'webling')['summary']['error']);

@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\AccountGroup;
 use App\Support\Accounting\Chart;
 use App\Support\Api\AccountingPresenter;
+use App\Support\Finance\Iban;
 use App\Support\Finance\IbanNumber;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -91,7 +92,7 @@ class AccountsController extends AccountingController
             'type' => [$account === null && ! $request->filled('group') ? 'required' : 'sometimes', Rule::in(Account::TYPES)],
             'group' => ['sometimes', 'nullable'],
             'money' => ['sometimes', 'nullable', Rule::in(['bank', 'cash'])],
-            'iban' => ['sometimes', 'nullable', 'string', 'max:42', new IbanNumber($account?->iban)],
+            'iban' => ['sometimes', 'nullable', 'string', 'max:'.Iban::LONGEST_TEXT, new IbanNumber($account?->iban)],
             'active' => ['sometimes', 'boolean'],
             'sort' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
         ]);
@@ -124,7 +125,7 @@ class AccountsController extends AccountingController
             $data['money'] = $money = null;
         }
         if (array_key_exists('iban', $data)) {
-            $data['iban'] = $data['iban'] !== null ? strtoupper(str_replace(' ', '', (string) $data['iban'])) : null;
+            $data['iban'] = $data['iban'] !== null ? Iban::normalise((string) $data['iban']) : null;
             abort_if($data['iban'] !== null && $money !== 'bank', 422, 'Only bank accounts have an IBAN.');
         }
 

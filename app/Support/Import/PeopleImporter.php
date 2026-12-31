@@ -26,6 +26,7 @@ use App\Support\Input\TrimInput;
 use App\Support\LocalTime;
 use App\Support\Mail\Letters;
 use App\Support\People\Children;
+use App\Support\People\ContactDetails;
 use App\Support\People\EmergencyContacts;
 use App\Support\People\GroupMembers;
 use App\Support\People\Guardianships;
@@ -211,7 +212,7 @@ class PeopleImporter
     public function plan(array $rows, string $source, ?TimeBudget $budget = null, int $from = 0): array
     {
         $result = [];
-        $summary = ['create' => 0, 'update' => 0, 'error' => 0];
+        $summary = ['create' => 0, 'update' => 0, 'error' => 0, 'hints' => 0]; // hints: rows that are imported, with something to look at
         $emails = []; // the e-mail addresses of the adults of the file so far: a second row with one is told so now
         foreach (array_slice($rows, 0, max(0, $from)) as $i => $raw) {
             $email = is_string($raw['email'] ?? null) ? EmailAddress::normalise($raw['email']) : '';
@@ -236,7 +237,7 @@ class PeopleImporter
             $existing = $this->find($row, $source);
             $action = $existing !== null ? 'update' : 'create';
             $summary[$action]++;
-            $notes = $this->notes($row);
+            $notes = $this->notes($row, $existing);
             $email = is_string($row['email'] ?? null) ? $row['email'] : '';
             if ($email !== '' && ! self::isChildRow($row)) {
                 if (isset($emails[$email])) {
@@ -246,6 +247,7 @@ class PeopleImporter
                 }
                 $emails[$email] ??= $i + 1;
             }
+            $summary['hints'] += $notes === [] ? 0 : 1;
             $result[] = ['row' => $i + 1, 'action' => $action, 'name' => $row['first_name'].' '.$row['last_name'], 'messages' => $notes];
         }
 
@@ -318,7 +320,7 @@ class PeopleImporter
         return ImportBatch::query()->create([
             'source' => Str::limit($source, 60, ''), 'kind' => 'people', 'status' => self::RUNNING,
             'created_by_id' => auth()->id(), 'api_token_id' => ApiContext::token()?->id,
-            'stats' => ['rows' => count($rows), 'done' => 0, 'created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []],
+            'stats' => ['rows' => count($rows), 'done' => 0, 'created' => 0, 'updated' => 0, 'skipped' => 0, 'hints' => 0, 'errors' => []],
             // Personal data only until the import is done: encrypted, removed with the last block.
             'pending' => ['rows' => $rows, 'families' => app(FamilyBuilder::class)->familyKeys($rows), 'guardians' => [], 'family_guardians' => [], 'without_family' => 0,
                 // for the audit log of the blocks only (the way never decides anything)
@@ -521,6 +523,7 @@ class PeopleImporter
             $created = $this->importRow($row, $batch->source);
             $stats[$created ? 'created' : 'updated']++;
             if (($messages = $this->rowMessages()) !== []) {
+                $stats['hints'] = (int) ($stats['hints'] ?? 0) + 1;
                 $stats['errors'][] = ['row' => $i + 1, 'messages' => $messages];
             }
         }
@@ -725,7 +728,7 @@ class PeopleImporter
         $first = trim((string) ($row["guardian{$n}_first_name"] ?? ''));
         $last = trim((string) ($row["guardian{$n}_last_name"] ?? '')) ?: (string) $row['last_name'];
         $email = EmailAddress::normalise((string) ($row["guardian{$n}_email"] ?? ''));
-        $mobile = trim((string) ($row["guardian{$n}_mobile"] ?? ''));
+        $mobile = self::telephone($row, "guardian{$n}_mobile");
         $key = $this->guardianKey($row, $n, isset($row['family']) && is_scalar($row['family']) ? (string) $row['family'] : 'row-'.(++$this->rowsWithoutFamily));
         // Between two blocks (minutes with the cron job) the person may have been anonymised: then not again.
         if (isset($this->guardians[$key]) && ($known = Person::query()->whereNull('anonymised_at')->find($this->guardians[$key])) !== null) {
@@ -774,7 +777,7 @@ class PeopleImporter
     {
         $first = trim((string) ($row["guardian{$n}_first_name"] ?? $row["guardian{$n}_name"] ?? ''));
         $name = mb_substr(trim($first.' '.(trim((string) ($row["guardian{$n}_last_name"] ?? '')) ?: (string) $row['last_name'])), 0, 120);
-        $phone = mb_substr(trim((string) ($row["guardian{$n}_mobile"] ?? '')), 0, 40);
+        $phone = self::telephone($row, "guardian{$n}_mobile");
         $email = EmailAddress::normalise((string) ($row["guardian{$n}_email"] ?? ''));
         // An emergency contact has a name and a phone number, as everywhere else (portal, person page, REST, MCP): otherwise it
         // could not be saved again. The row says what was left out (notes()).
@@ -783,16 +786,21 @@ class PeopleImporter
 
             return;
         }
-        if (! PhoneNumber::valid($phone)) {
-            $this->rowMessages[] = self::phoneNote($phone);
-            $this->rowMessages[] = self::secondParentNote($n);
+        if ($child->emergencyContacts()->where('name', $name)->exists()) {
+            return;
+        }
+        if ($child->emergencyContacts()->count() >= EmergencyContacts::MAX) {
+            $this->rowMessages[] = "{$name}, {$phone}: the child has ".EmergencyContacts::MAX.' emergency contacts already – not added';
 
             return;
         }
-        if ($child->emergencyContacts()->where('name', $name)->exists() || $child->emergencyContacts()->count() >= EmergencyContacts::MAX) {
-            return;
+        // Never without the contact because of its number: one that is none is kept as the file has it, and the row names it. What does not fit into the
+        // field for the number stands in the note as well.
+        if (! PhoneNumber::valid($phone)) {
+            $this->rowMessages[] = self::phoneNote($phone);
         }
-        $contact = $child->emergencyContacts()->create(['name' => $name, 'relation' => (string) __('forms.legal_guardian'), 'phone' => $phone,
+        $contact = $child->emergencyContacts()->create(['name' => $name, 'relation' => (string) __('forms.legal_guardian'), 'phone' => mb_substr($phone, 0, PhoneNumber::MAX),
+            'note' => mb_strlen($phone) > PhoneNumber::MAX ? mb_substr($phone, 0, 250) : null,
             'email' => $email !== '' ? mb_substr($email, 0, 254) : null, 'sort' => (int) $child->emergencyContacts()->max('sort') + 1]);
         $this->recordCreated($contact);
     }
@@ -803,10 +811,25 @@ class PeopleImporter
         return filled($row['guardian1_first_name'] ?? null) || filled($row['guardian1_email'] ?? null) || filled($row['guardian2_first_name'] ?? null) || filled($row['guardian2_email'] ?? null);
     }
 
-    /** A number that is none is left out and said in the row, before and after the import; the person is imported all the same. */
+    /**
+     * A telephone number of a row as it is stored (PhoneNumber::normalise()).
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private static function telephone(array $row, string $field): string
+    {
+        return PhoneNumber::normalise(is_scalar($row[$field] ?? null) ? (string) $row[$field] : '');
+    }
+
+    /** A number that is none is kept as the file has it, so that nothing is lost; the row says so, before and after the import, and somebody corrects it. */
     private static function phoneNote(string $value): string
     {
-        return "telephone number \"{$value}\" may contain only digits, spaces and / ( ) - . , and a + only at the beginning (at most ".PhoneNumber::MAX.' characters) – the number is not stored';
+        return "telephone number \"{$value}\" is not a clean one (only digits, spaces and / ( ) - . , a + only at the beginning, at most ".PhoneNumber::MAX.' characters) – kept as it is, please correct it';
+    }
+
+    private static function phoneKeptNote(string $value, string $stored): string
+    {
+        return "telephone number \"{$value}\" is not a clean one – the person keeps the number {$stored}";
     }
 
     private static function childEmailNote(): string
@@ -825,16 +848,21 @@ class PeopleImporter
      */
     private function contacts(Person $person, mixed $email, mixed $mobile): void
     {
-        foreach (['email' => EmailAddress::normalise((string) $email), 'phone' => trim((string) $mobile)] as $type => $value) {
+        foreach (['email' => EmailAddress::normalise((string) $email), 'phone' => PhoneNumber::normalise(is_scalar($mobile) ? (string) $mobile : '')] as $type => $value) {
             $point = $value !== '' ? $person->contactPoints()->where('type', $type)->first() : null;
             if ($value === '' || $point?->value === $value) {
                 continue;
             }
-            // The same check as everywhere else; the row says what was left out.
             if ($type === 'phone' && ! PhoneNumber::valid($value)) {
-                $this->rowMessages[] = self::phoneNote($value);
-
-                continue;
+                // A good number the person has already is worth more than one that has to be corrected.
+                $keep = $point !== null && PhoneNumber::valid($point->value);
+                $this->rowMessages[] = $keep ? self::phoneKeptNote($value, $point->value) : self::phoneNote($value);
+                if ($keep) {
+                    continue;
+                }
+                if (mb_strlen($value) > 254 && ! str_contains((string) $person->notes, $value)) {
+                    ContactDetails::note($person, (string) __('admin.person.mobile'), [$value]); // longer than the field: complete in the notes
+                }
             }
             if ($type === 'email') {
                 $problem = match (true) {
@@ -850,10 +878,10 @@ class PeopleImporter
                 }
             }
             if ($point === null) {
-                $this->recordCreated($person->contactPoints()->create(['type' => $type, 'value' => mb_substr($value, 0, $type === 'phone' ? PhoneNumber::MAX : 254)]));
+                $this->recordCreated($person->contactPoints()->create(['type' => $type, 'value' => mb_substr($value, 0, 254)]));
             } else {
                 $this->recordUpdated($point);
-                $point->update(['value' => mb_substr($value, 0, $type === 'phone' ? PhoneNumber::MAX : 254)]);
+                $point->update(['value' => mb_substr($value, 0, 254)]);
             }
         }
     }
@@ -1274,7 +1302,7 @@ class PeopleImporter
      * @param  array<string, mixed>  $row
      * @return list<string>
      */
-    private function notes(array $row): array
+    private function notes(array $row, ?Person $existing): array
     {
         $notes = [];
         if ($this->fromWebling) {
@@ -1286,14 +1314,16 @@ class PeopleImporter
             $notes[] = self::childEmailNote();
         }
         foreach (['mobile', 'guardian1_mobile', 'guardian2_mobile'] as $field) {
-            if (! PhoneNumber::valid($row[$field] ?? null)) {
-                $notes[] = self::phoneNote(is_scalar($row[$field]) ? (string) $row[$field] : '');
+            $number = self::telephone($row, $field);
+            if (! PhoneNumber::valid($number)) {
+                $stored = $field === 'mobile' ? $existing?->mobile : null;
+                $notes[] = $stored !== null && PhoneNumber::valid($stored) ? self::phoneKeptNote($number, $stored) : self::phoneNote($number);
             }
         }
         // A further legal guardian becomes an emergency contact of the child only with a first name and a phone number.
         $given = array_values(array_filter([1, 2], fn (int $n) => ! empty($row["guardian{$n}_first_name"]) || ! empty($row["guardian{$n}_email"])));
         foreach (array_slice($given, 1) as $n) {
-            if (trim((string) ($row["guardian{$n}_first_name"] ?? $row["guardian{$n}_name"] ?? '')) === '' || trim((string) ($row["guardian{$n}_mobile"] ?? '')) === '' || ! PhoneNumber::valid($row["guardian{$n}_mobile"] ?? null)) {
+            if (trim((string) ($row["guardian{$n}_first_name"] ?? $row["guardian{$n}_name"] ?? '')) === '' || trim((string) ($row["guardian{$n}_mobile"] ?? '')) === '') {
                 $notes[] = self::secondParentNote($n);
             }
         }

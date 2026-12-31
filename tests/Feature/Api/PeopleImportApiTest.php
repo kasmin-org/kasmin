@@ -102,7 +102,7 @@ class PeopleImportApiTest extends TestCase
     {
         $token = $this->token(['people:read', 'people:write', 'import:write']);
         $preview = $this->tool($token, 'import_preview', ['source' => 'old-list', 'rows' => $this->rows()])
-            ->assertJsonPath('data.summary', ['create' => 3, 'update' => 0, 'error' => 0])->assertJsonPath('data.complete', true);
+            ->assertJsonPath('data.summary', ['create' => 3, 'update' => 0, 'error' => 0, 'hints' => 0])->assertJsonPath('data.complete', true);
         $previewId = $preview->json('data.preview_id');
         $this->assertIsString($previewId);
 

@@ -2,8 +2,14 @@
 // same again (App\Support\Input\BrowserCheck and Laravel's rules), both are tested with tests/Fixtures/field-checks.json. Where a browser cannot be
 // sure it says nothing: better a message only after saving than one about something that is right.
 
+/**
+ * A copied number with ordinary signs, as the server reads it (App\Support\Input\PlainText): no marks nobody sees, a space for every kind of space, a hyphen for
+ * every dash.
+ */
+export const plain = (text) => text.replace(/\p{Cf}+/gu, '').replace(/[\p{Z}\s]/gu, ' ').replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-').trim();
+
 const digitsOfIban = (iban) => [...iban.slice(4) + iban.slice(0, 4)].map((c) => (/\d/.test(c) ? c : String(c.charCodeAt(0) - 55))).join('');
-const together = (text) => text.replace(/\s+/g, '').toUpperCase();
+const together = (text) => plain(text).replace(/ /g, '').toUpperCase();
 /** "2026-12-18 14:00" of a day alone too, so that days and times compare as texts. */
 const moment = (text) => (text.replace('T', ' ') + (text.length <= 10 ? ' 00:00' : '')).slice(0, 16);
 const DAY = /^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2})?/;
@@ -19,7 +25,7 @@ const days = (value, other, right) => {
 /** name => whether the value is right. $param: what the check needs to know, "@path" replaced by the value of that field. */
 const CHECKS = {
     email: (value) => /^[^@\s,;:()<>[\]"\\]+@[^@\s,;:()<>[\]"\\_]+\.[^@\s.,;:()<>[\]"\\_]{2,}$/u.test(value) && !/^\.|\.\.|\.@|@[.-]/.test(value),
-    phone: (value) => /^(?=.*\d)\+?[\d /().-]+$/.test(value) && value.length <= 40,
+    phone: (value) => /^(?=.*\d)\(?\+?[\d /().-]+$/.test(plain(value)) && plain(value).length <= 40,
     iban: (value) => {
         const iban = together(value);
 
@@ -38,7 +44,7 @@ const CHECKS = {
     amount: (value) => !NUMBER.test(value) || /^-?\d+(\.\d{1,2}0*)?$/.test(value),
     min: (value, min, { numeric }) => (numeric ? !NUMBER.test(value) || Number(value) >= Number(min) : [...value].length >= Number(min)),
     max: (value, max, { numeric }) => (numeric ? !NUMBER.test(value) || Number(value) <= Number(max) : [...value].length <= Number(max)),
-    not_below: (value, first) => !NUMBER.test(value) || !NUMBER.test(String(first ?? '')) || Number(value) >= Number(first),
+    not_below: (value, first) => (NUMBER.test(value) && NUMBER.test(String(first ?? '')) ? Number(value) >= Number(first) : days(value, first, (a, b) => a >= b)),
     date: (value, param, { readable }) => readable !== false,
     after: (value, other) => days(value, other, (a, b) => a > b),
     after_or_equal: (value, other) => days(value, other, (a, b) => a >= b),
@@ -54,12 +60,15 @@ const CHECKS = {
         }
     },
 };
+const same = (one, other) => plain(String(one ?? '')).toLowerCase() === plain(String(other ?? '')).toLowerCase() || (NUMBER.test(one) && NUMBER.test(other) && Number(one) === Number(other));
+/** What is stored is never complained about, also when somebody types it in again: one of the values, or both of a pair. */
+const isKept = (name, kept, value, other) => Array.isArray(kept) && (name === 'not_below' ? same(kept[0], other) && same(kept[1], value) : kept.some((one) => same(one, value)));
 const filled = (value) => value !== null && value !== undefined && String(value).trim() !== '';
 
 /**
  * The first check that fails, or null.
  *
- * $checks: [name, param, message] each, as App\Filament\Support\FieldChecks writes them. $about: { numeric: compare as a number, readable: whether the
+ * $checks: [name, param, message, stored values that break it] each, as App\Filament\Support\FieldChecks writes them. $about: { numeric: compare as a number, readable: whether the
  * browser could read what stands there (a field for numbers with letters in it gives an empty value), other(path): the value of another field }
  */
 export function problem(value, checks, about = {}) {
@@ -69,13 +78,13 @@ export function problem(value, checks, about = {}) {
         return checks.find(([name]) => ['date', 'numeric', 'integer'].includes(name)) ?? null;
     }
     for (const check of checks) {
-        const [name, param] = check;
+        const [name, param, , kept] = check, second = typeof param === 'string' && param[0] === '@' ? other(param.slice(1)) : param;
         if (name.startsWith('required')) {
             const others = Array.isArray(param) ? param.map((path) => filled(other(path.slice(1)))) : [];
             if (text === '' && (name === 'required' || others.some(Boolean))) {
                 return check;
             }
-        } else if (text !== '' && CHECKS[name] && !CHECKS[name](text, typeof param === 'string' && param[0] === '@' ? other(param.slice(1)) : param, facts)) {
+        } else if (text !== '' && CHECKS[name] && !CHECKS[name](text, second, facts) && !isKept(name, kept, text, second)) {
             return check;
         }
     }

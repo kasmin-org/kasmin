@@ -400,6 +400,8 @@ class Forms
             $value = $values[$field->key] ?? null;
             if ($field->type === 'email') {
                 $value = EmailAddress::value($value); // an address in one spelling, as everywhere
+            } elseif ($field->type === 'phone' && is_string($value)) {
+                $value = PhoneNumber::normalise($value);
             }
             if (FormValue::given($value)) {
                 $clean[$field->key] = $value;

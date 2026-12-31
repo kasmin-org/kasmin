@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'none_yet' => 'Noch keine Einträge',
     'title' => 'Listen', 'list' => 'Liste', 'no' => 'Nr.', 'name' => 'Name', 'phone' => 'Telefon', 'email' => 'E-Mail', 'date' => 'Datum', 'turns' => 'Wird',
     'form' => 'Formular', 'field' => 'Feld', 'new_value' => 'Neuer Wert', 'outward' => 'Hinfahrt', 'return' => 'Rückfahrt', 'empty' => 'Keine Einträge.',
     'none' => 'Für diese Veranstaltung gibt es keine Liste, die Sie sehen dürfen.',

@@ -49,7 +49,7 @@ class ChildrenRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->recordTitleAttribute('last_name')->columns([
+        return $table->modelLabel(__('people.guardianship.child'))->pluralModelLabel(__('admin.person.children'))->recordTitleAttribute('last_name')->columns([
             TextColumn::make('last_name')->label(__('lists.name'))->formatStateUsing(fn (Person $record) => $record->fullName())
                 ->url(fn (Person $record) => url('/admin/people/'.$record->id)),
             TextColumn::make('birth_date')->label(__('admin.person.birth_date'))->date()->placeholder('–'),

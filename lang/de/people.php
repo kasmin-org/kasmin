@@ -31,6 +31,7 @@ return [
         ],
     ],
     'guardianship' => [
+        'child' => 'Kind', 'guardian' => 'Erziehungsberechtigte Person',
         'title' => 'Erziehungsberechtigte Person', 'since' => 'seit',
         'self' => 'Eine Person kann nicht ihre eigene erziehungsberechtigte Person sein.', 'not_yourself' => 'Nur Administrator:innen können sich selbst zur erziehungsberechtigten Person eines Kindes machen.', 'too_old' => 'Die Person ist zu alt für eine erziehungsberechtigte Person.',
         'circle' => 'Diese Person ist ein Kind der Person.',

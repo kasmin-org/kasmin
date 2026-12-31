@@ -85,7 +85,7 @@ class AuditEventResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->defaultSort('id', 'desc')->columns([
+        return $table->emptyStateHeading(__('lists.none_yet'))->defaultSort('id', 'desc')->columns([
             TextColumn::make('occurred_at')->label(__('privacy.time'))->dateTime()->sortable(),
             TextColumn::make('category')->label(__('privacy.category'))->badge()->color('gray')->formatStateUsing(fn (string $state) => AuditCategories::label($state))->toggleable(),
             TextColumn::make('action')->label(__('privacy.action'))->badge()->searchable(),
@@ -99,7 +99,7 @@ class AuditEventResource extends Resource
                 // An active filter is a chip above the list that removes it.
                 ->indicateUsing(fn (array $data) => is_string($data['prefix'] ?? null) && $data['prefix'] !== '' ? __('privacy.action_prefix').': '.$data['prefix'] : null),
             SelectFilter::make('actor_type')->label(__('privacy.actor'))->options(['person' => 'person', 'system' => 'system', 'api' => 'api', 'mcp' => 'mcp', 'automation' => 'automation']),
-            Filter::make('date')->schema([DatePicker::make('from')->label(__('privacy.from')), DatePicker::make('to')->label(__('privacy.to'))])
+            Filter::make('date')->schema([DatePicker::make('from')->label(__('privacy.from')), DatePicker::make('to')->label(__('privacy.to'))->afterOrEqual('from')])
                 // The local days of the settings (the connection compares them in UTC, as the times are stored). The
                 // parameter must be called $query: Filament hands a closure its arguments by name.
                 ->query(fn (Builder $query, array $data) => $query->when($data['from'] ?? null, fn ($q, $d) => $q->where('occurred_at', '>=', Carbon::parse(substr(is_string($d) ? $d : '', 0, 10), LocalTime::timezone())))

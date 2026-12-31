@@ -109,11 +109,11 @@ class OrganisationSettingsPage extends SettingsPage
                 ColorPicker::make('mail_color')->label(__('admin.settings.mail_color'))->helperText(__('admin.settings.mail_color_hint'))->regex('/^#[0-9a-fA-F]{6}$/')->required(),
             ]),
             Section::make(__('admin.settings.own_events'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(2)->schema([
-                TextInput::make('own_event_days')->label(__('admin.settings.own_event_days'))->numeric()->minValue(0)->maxValue(3650)->required()->hintIcon(...$hint('own_event_days')),
+                TextInput::make('own_event_days')->label(__('admin.settings.own_event_days'))->numeric()->integer()->minValue(0)->maxValue(3650)->required()->hintIcon(...$hint('own_event_days')),
             ]),
             Section::make(__('admin.settings.retention'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(2)->schema([
-                TextInput::make('retention_health_years')->label(__('admin.settings.retention_health_years'))->numeric()->minValue(1)->maxValue(30)->required(),
-                TextInput::make('retention_invoice_years')->label(__('admin.settings.retention_invoice_years'))->numeric()->minValue(1)->maxValue(30)->required(),
+                TextInput::make('retention_health_years')->label(__('admin.settings.retention_health_years'))->numeric()->integer()->minValue(1)->maxValue(30)->required(),
+                TextInput::make('retention_invoice_years')->label(__('admin.settings.retention_invoice_years'))->numeric()->integer()->minValue(1)->maxValue(30)->required(),
                 // "0 = never" as a tick of its own: the number stands only where something is deleted or shortened.
                 $never('retention_mail_years', 'mail', 'years', 30, 5),
                 $never('audit_ip_days', 'ip', 'days', 3650, 30),

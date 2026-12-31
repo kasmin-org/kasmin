@@ -54,8 +54,8 @@
             }
             for (const key of Object.keys(values)) {
                 this.ticks(values[key])
-                if (['registration_opens_at', 'registration_closes_at', 'answers_until', 'from_date', 'until_date'].includes(key) && ! ((key + '_limited') in values)) {
-                    const set = Boolean(values[key]) && (key !== 'registration_closes_at' || values[key] !== values.starts_at)
+                if (['registration_opens_at', 'registration_closes_at', 'answers_until', 'from_date', 'until_date', 'refund_until_days'].includes(key) && ! ((key + '_limited') in values)) {
+                    const set = ! [null, ''].includes(values[key]) && (key !== 'registration_closes_at' || values[key] !== values.starts_at)
                     values[key + '_limited'] = ['registration_closes_at', 'answers_until'].includes(key) ? (set ? '1' : '0') : set
                 }
             }

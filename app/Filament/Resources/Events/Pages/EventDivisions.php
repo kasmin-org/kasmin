@@ -79,8 +79,8 @@ class EventDivisions extends Page
                             }
                         }),
                     TextInput::make('name')->label(__('events.divisions.name'))->required()->maxLength(120)->placeholder(__('events.divisions.name_example')),
-                    TextInput::make('units')->label(__('events.divisions.units'))->numeric()->minValue(1)->maxValue(100)->default(4)->required(),
-                    TextInput::make('capacity')->label(__('events.divisions.capacity'))->numeric()->minValue(1)->maxValue(500)->helperText(__('events.divisions.capacity_hint')),
+                    TextInput::make('units')->label(__('events.divisions.units'))->numeric()->integer()->minValue(1)->maxValue(100)->default(4)->required(),
+                    TextInput::make('capacity')->label(__('events.divisions.capacity'))->numeric()->integer()->minValue(1)->maxValue(500)->helperText(__('events.divisions.capacity_hint')),
                     CheckboxList::make('roles')->label(__('events.divisions.roles'))->options(fn () => EventRole::optionsOf($this->event()->id))->default($defaults('roles'))->columns(2)->required(),
                     Checkbox::make('balance_age')->label(__('events.divisions.balance_age'))->default($defaults('balance_age')),
                     Checkbox::make('balance_gender')->label(__('events.divisions.balance_gender'))->default($defaults('balance_gender'))->disabled(fn ($get) => (bool) $get('separate_gender')),

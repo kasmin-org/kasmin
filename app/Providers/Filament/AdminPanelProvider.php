@@ -29,6 +29,7 @@ use App\Support\Accounting\ActivePeriod;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Dashboard\Dashboards;
+use App\Support\Input\FieldTexts;
 use App\Support\Mail\Sender;
 use App\Support\Places\Places;
 use App\Support\Proxy\ProxyMonitor;
@@ -92,6 +93,8 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => view('filament.person-picker-script'))
             // The behaviour of the date fields, also registered before Alpine starts.
             ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => app(Vite::class)('resources/js/date-admin.js'))
+            // Every field is checked when it is left (FieldChecks).
+            ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => view('components.field-texts', ['texts' => FieldTexts::forAdministration(), 'script' => 'resources/js/field-check-admin.js']))
             // Moving and resizing the blocks of the dashboard, registered before Alpine starts as well.
             ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => app(Vite::class)('resources/js/dashboard.js'), scopes: Dashboard::class)
             // The place of a postal code, and the postal codes of a place, while an address is typed.

@@ -20,7 +20,7 @@ class DeliveriesRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->defaultSort('id', 'desc')->columns([
+        return $table->modelLabel(__('webhooks.delivery'))->pluralModelLabel(__('webhooks.deliveries'))->defaultSort('id', 'desc')->columns([
             TextColumn::make('created_at')->label(__('webhooks.time'))->dateTime(),
             TextColumn::make('event')->label(__('webhooks.event'))->badge(),
             TextColumn::make('status')->label(__('webhooks.status'))->badge()

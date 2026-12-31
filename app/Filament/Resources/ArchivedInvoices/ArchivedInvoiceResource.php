@@ -59,7 +59,7 @@ class ArchivedInvoiceResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->defaultSort('issued_on', 'desc')->columns([
+        return $table->emptyStateHeading(__('lists.none_yet'))->defaultSort('issued_on', 'desc')->columns([
             TextColumn::make('number')->label(__('finance.number'))->searchable()->sortable(),
             TextColumn::make('issued_on')->label(__('finance.date'))->date()->sortable()->placeholder('–'),
             TextColumn::make('payer_name')->label(__('finance.recipient'))->searchable()->placeholder('–')->description(fn (ArchivedInvoice $record) => $record->note),

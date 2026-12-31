@@ -8,7 +8,7 @@
     date is not sent: the message stands below and the page keeps the last date; without it (forms) the server refuses it.
 --}}
 @php($fixed = $disabled || $readonly)
-<div x-data="kasminDate({ state: {{ $state }}, separator: @js(\App\Support\Input\DateText::separator()), withDate: @js($withDate), withTime: @js($withTime), birth: @js($birth), message: @js($message) })"
+<div x-data="kasminDate({ state: {{ $state }}, separator: @js(\App\Support\Input\DateText::separator()), withDate: @js($withDate), withTime: @js($withTime), birth: @js($birth), message: @js($message) })" @if ($birth) data-birth @endif
     {{ $attributes->class(['kasmin-date']) }}>
     @if ($withDate)
         <x-filament::input.wrapper :disabled="$fixed" :valid="$valid" class="kasmin-date-day">

@@ -19,7 +19,7 @@ class OutgoingMailsTable
 {
     public static function configure(Table $table): Table
     {
-        return $table->defaultSort('id', 'desc')->columns([
+        return $table->emptyStateHeading(__('lists.none_yet'))->defaultSort('id', 'desc')->columns([
             TextColumn::make('created_at')->label(__('admin.mail.created_at'))->dateTime()->sortable(),
             // A letter has no address of a mailbox: "by post".
             TextColumn::make('to_name')->label(__('admin.mail.to'))->description(fn (OutgoingMail $r) => $r->isLetter() ? __('letters.by_post') : $r->to_address)->searchable(['to_name', 'to_address']),

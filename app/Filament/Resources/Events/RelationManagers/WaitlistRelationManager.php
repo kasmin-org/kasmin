@@ -101,7 +101,7 @@ class WaitlistRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table
+        return $table->modelLabel(__('lists.registration'))->pluralModelLabel(__('lists.registrations'))
             ->description(fn () => trim(__('events.waitlist_rule').' '.$this->event()->roles()->get()->filter(fn (EventRole $r) => $r->waitlistLength() > 0)
                 ->map(fn (EventRole $r) => $r->label().': '.__('events.reserve_places_left', ['count' => $r->reserveLeft()]))->implode(' ')))
             ->modifyQueryUsing(function (Builder $query) {
@@ -135,7 +135,7 @@ class WaitlistRelationManager extends RelationManager
                     ->modalDescription(__('events.reserve_release_hint'))
                     ->schema([
                         Select::make('role')->label(__('admin.event.role'))->required()->options(fn () => $this->event()->roles()->get()->filter(fn (EventRole $r) => $r->reserveLeft() > 0)->mapWithKeys(fn (EventRole $r) => [$r->id => $r->label().' ('.$r->reserveLeft().')'])->all()),
-                        TextInput::make('count')->label(__('events.reserve_count'))->numeric()->minValue(1)->default(1)->required(),
+                        TextInput::make('count')->label(__('events.reserve_count'))->numeric()->integer()->minValue(1)->default(1)->required(),
                         Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250),
                     ])
                     ->action(function (array $data) {

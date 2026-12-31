@@ -56,7 +56,7 @@ class GuardiansRelationManager extends RelationManager
             ->detailUsing(fn (Person $p) => $p->birth_date ? '('.$p->birth_date->isoFormat('L').')' : null);
         $has = fn () => Guardianships::guardianId($this->child()->id) !== null;
 
-        return $table->recordTitleAttribute('last_name')->columns([
+        return $table->modelLabel(__('people.guardianship.guardian'))->pluralModelLabel(__('admin.person.guardians'))->recordTitleAttribute('last_name')->columns([
             TextColumn::make('last_name')->label(__('lists.name'))->formatStateUsing(fn (Person $record) => $record->fullName())
                 ->url(fn (Person $record) => url('/admin/people/'.$record->id)),
             TextColumn::make('phones')->label(__('lists.phone'))->state(fn (Person $record) => $record->contactPoints()->where('type', 'phone')->pluck('value')->implode(', '))->placeholder('–'),

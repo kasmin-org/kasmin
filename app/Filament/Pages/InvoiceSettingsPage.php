@@ -14,7 +14,8 @@ use App\Models\Person;
 use App\Support\Accounting\Chart;
 use App\Support\Auth\Permissions;
 use App\Support\Documents\DocumentTemplates;
-use App\Support\Finance\Iban;
+use App\Support\Finance\BicCode;
+use App\Support\Finance\IbanNumber;
 use App\Support\Finance\Invoices;
 use App\Support\Mail\Letters;
 use App\Support\Settings;
@@ -92,29 +93,20 @@ class InvoiceSettingsPage extends SettingsPage
                 Toggle::make('invoice_attach_paid')->label(__('admin.settings.attach_paid')),
             ]),
             Section::make(__('admin.settings.bank'))->columns(3)->schema([
-                TextInput::make('organisation_iban')->label('IBAN')->maxLength(42)
-                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
-                        if ($value !== null && $value !== '' && ! self::validIban((string) $value)) {
-                            $fail(__('admin.settings.iban_invalid'));
-                        }
-                    }),
-                TextInput::make('organisation_bic')->label('BIC')->maxLength(11)->hintIcon(...$hint('bic')),
+                TextInput::make('organisation_iban')->label('IBAN')->maxLength(42)->rule(new IbanNumber(Settings::get('organisation_iban'))),
+                TextInput::make('organisation_bic')->label('BIC')->maxLength(11)->rule(new BicCode(Settings::get('organisation_bic')))->hintIcon(...$hint('bic')),
                 TextInput::make('organisation_bank')->label(__('admin.settings.bank_name')),
             ]),
             Section::make(__('admin.settings.invoices'))->columns(3)->schema([
                 TextInput::make('invoice_number_format')->label(__('admin.settings.number_format'))->required()
-                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
-                        if (! self::validFormat((string) $value)) {
-                            $fail(__('admin.settings.number_format_invalid'));
-                        }
-                    })->hintIcon(...$hint('number_format')),
-                TextInput::make('invoice_next_number')->label(__('admin.settings.next_number'))->numeric()->minValue(1)->required()->hintIcon(...$hint('next_number')),
-                TextInput::make('invoice_due_days')->label(__('admin.settings.due_days'))->numeric()->minValue(0)->required(),
+                    ->regex('/\{number\}/')->validationMessages(['regex' => __('admin.settings.number_format_invalid')])->hintIcon(...$hint('number_format')),
+                TextInput::make('invoice_next_number')->label(__('admin.settings.next_number'))->numeric()->integer()->minValue(1)->required()->hintIcon(...$hint('next_number')),
+                TextInput::make('invoice_due_days')->label(__('admin.settings.due_days'))->numeric()->integer()->minValue(0)->required(),
                 // Without the automation the two fields below do nothing: its state stands above them.
                 Text::make(fn () => self::remindersBy())->color(fn (): string => self::remindersAutomation()?->active === true ? 'gray' : 'danger')->columnSpanFull(),
                 OptionalEnd::make(TextInput::make('invoice_reminder_days_before')->numeric()->integer()->minValue(1)->maxValue(365)->suffix(__('admin.settings.days_before_due')),
                     __('admin.settings.reminder_before'), __('admin.settings.no_reminder_before'), none: '0', proposal: 3, hint: $hint('reminder_before')),
-                OptionalEnd::make(TextInput::make('invoice_overdue_days')->regex('/^\s*\d+(\s*,\s*\d+)*\s*$/')->suffix(__('admin.settings.days_after_due')),
+                OptionalEnd::make(TextInput::make('invoice_overdue_days')->regex('/^\s*\d+(\s*,\s*\d+)*\s*$/')->validationMessages(['regex' => __('check.days')])->suffix(__('admin.settings.days_after_due')),
                     __('admin.settings.overdue_days'), __('admin.settings.no_overdue'), none: '', proposal: '7,21',
                     isSet: fn (mixed $value): bool => array_filter(explode(',', is_scalar($value) ? (string) $value : ''), fn (string $day): bool => (int) $day > 0) !== [], hint: $hint('overdue_days')),
             ]),
@@ -186,10 +178,5 @@ class InvoiceSettingsPage extends SettingsPage
     protected function storing(string $key, mixed $value): mixed
     {
         return in_array($key, ['organisation_iban', 'organisation_bic'], true) ? strtoupper(str_replace(' ', '', is_string($value) ? $value : '')) : $value;
-    }
-
-    public static function validIban(string $iban): bool
-    {
-        return Iban::valid($iban);
     }
 }

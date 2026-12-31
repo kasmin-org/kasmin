@@ -115,7 +115,7 @@ final class MembershipColumns
             Select::make('type')->searchable()->label(__('memberships.type'))->placeholder(__('memberships.all_types'))
                 ->options(fn () => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all()),
             DatePicker::make('on')->label(__('memberships.filter_on'))->helperText(__('memberships.filter_on_hint')),
-            DatePicker::make('until')->label(__('memberships.filter_until'))->helperText(__('memberships.filter_until_hint')),
+            DatePicker::make('until')->label(__('memberships.filter_until'))->afterOrEqual('on')->helperText(__('memberships.filter_until_hint')),
             // "Whole year" only fills in the two days above.
             Select::make('year')->label(__('memberships.filter_year'))->placeholder('–')->options(fn () => self::years())->live()->dehydrated(false)
                 ->afterStateUpdated(function (mixed $state, Set $set): void {

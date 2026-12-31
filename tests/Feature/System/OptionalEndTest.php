@@ -132,6 +132,20 @@ class OptionalEndTest extends TestCase
         $this->assertNull($price->refresh()->until_date);
     }
 
+    /** 0 days is a limit of its own – the day the event begins – and not "always", unlike the periods of the settings. */
+    public function test_an_instalment_is_always_refundable_without_the_tick(): void
+    {
+        $this->actingAs($this->admin);
+        $event = Event::query()->create(['title' => 'Trip', 'starts_at' => '2027-06-05 09:00', 'ends_at' => '2027-06-05 18:00']);
+        [$always, $limited] = array_map(fn (?int $days) => $event->installments()->create(['key' => 'i'.$days, 'label' => 'Part '.$days, 'kind' => 'fixed', 'amount_cents' => 100, 'refundable' => true, 'refund_until_days' => $days]), [null, 0]);
+        $path = fn (int $id): string => 'data.installments.record-'.$id.'.refund_until_days';
+
+        $page = Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->assertSet($path($always->id).'_limited', false)->assertSet($path($limited->id).'_limited', true);
+        $page->set($path($always->id).'_limited', true)->call('save')->assertHasFormErrors(['installments.record-'.$always->id.'.refund_until_days' => 'required']);
+        $page->set($path($always->id), '14')->set($path($limited->id).'_limited', false)->call('save')->assertHasNoFormErrors();
+        $this->assertSame([14, null], [$always->refresh()->refund_until_days, $limited->refresh()->refund_until_days]);
+    }
+
     public function test_a_public_form_compares_its_two_days_only_when_both_are_ticked(): void
     {
         $this->actingAs($this->admin);

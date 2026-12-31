@@ -38,7 +38,7 @@ class GroupForm
                 Select::make('filter.roles')->label(__('admin.event.role'))->multiple()->options(fn ($get) => EventRole::optionsOf(filled($get('event_id')) ? (int) $get('event_id') : null))->visible($kind('event')),
                 Textarea::make('description')->label(__('admin.form.description'))->rows(2)->columnSpanFull(),
                 Checkbox::make('has_waitlist')->label(__('events.group_waitlist'))->inline(false)->live()->visible($kind('manual')),
-                TextInput::make('capacity')->label(__('admin.event.capacity'))->numeric()->minValue(1)->visible(fn ($get) => $get('kind') === 'manual' && $get('has_waitlist'))
+                TextInput::make('capacity')->label(__('admin.event.capacity'))->numeric()->integer()->minValue(1)->visible(fn ($get) => $get('kind') === 'manual' && $get('has_waitlist'))
                     ->helperText(__('events.waitlist_rule')),
             ]),
             Section::make(__('admin.group.subgroups'))->columnSpanFull()->visible(fn (?Group $record): bool => $record !== null && $record->children()->exists())->schema([

@@ -34,7 +34,7 @@ return [
     'waitlist_first' => 'Neue Anmeldungen kommen auf die Warteliste', 'waitlist_first_hint' => 'Auch wenn Plätze frei sind: Das Team vergibt die Plätze, z. B. zuerst an die Personen vom letzten Jahr. Ohne Häkchen bekommt jede Anmeldung einen freien Platz, solange niemand wartet.',
     'waitlist_passed' => '{1} Eine Person wartet schon auf einen Platz. Wen Sie hier anmelden, bekommt einen freien Platz trotzdem sofort.|[2,*] :count Personen warten schon auf einen Platz. Wen Sie hier anmelden, bekommt einen freien Platz trotzdem sofort.',
     'notify_registration' => ':name – :event: :status',
-    'waitlist_title' => 'Warteliste', 'waitlist_rule' => 'Reihung: zuerst Vorrang, dann Anmeldedatum.',
+    'waitlist_entry' => 'Eintrag der Warteliste', 'waitlist_entries' => 'Einträge der Warteliste', 'waitlist_title' => 'Warteliste', 'waitlist_rule' => 'Reihung: zuerst Vorrang, dann Anmeldedatum.',
     'waitlist_priority' => 'Vorrang', 'waitlist_sibling' => 'Geschwister nimmt teil', 'waitlist_why' => 'Vorrang und Hinweise',
     'waitlist_note' => 'Grund oder Notiz (intern)', 'waitlist_note_hint' => 'Bei Vorrang der Grund, z. B. „wohnt im Ort“ oder „hilft in der Küche“. Nur für das Team: Im Portal ist der Grund nie zu sehen.',
     'reason_hint' => 'Für das Team; nie in der Mail, aber in der Datenauskunft der Person. Bitte keine Gesundheitsdaten.',

@@ -9,7 +9,8 @@ use App\Filament\Support\InArea;
 use App\Filament\Support\Switches\SwitchColumn;
 use App\Models\Organisation;
 use App\Support\Accounting\Money;
-use App\Support\Finance\Iban;
+use App\Support\Finance\BicCode;
+use App\Support\Finance\IbanNumber;
 use App\Support\Finance\Organisations;
 use App\Support\Mail\Letters;
 use App\Support\Places\PlaceFields;
@@ -110,13 +111,9 @@ class OrganisationResource extends Resource
             TextInput::make('iban')->label(__('accounting.suppliers.iban'))->maxLength(42)
                 ->helperText($organisation?->iban !== null ? __('accounting.suppliers.iban_keep', ['iban' => (string) $organisation->maskedIban()]) : __('accounting.suppliers.iban_hint'))
                 ->disabled(fn (Get $get) => (bool) $get('remove_iban'))
-                ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
-                    if (filled($value) && ! Iban::valid((string) $value)) {
-                        $fail(__('accounting.errors.iban'));
-                    }
-                }),
+                ->rule(new IbanNumber),
             Checkbox::make('remove_iban')->label(__('accounting.suppliers.iban_remove'))->live()->visible($organisation?->iban !== null),
-            TextInput::make('bic')->label(__('accounting.suppliers.bic'))->maxLength(11),
+            TextInput::make('bic')->label(__('accounting.suppliers.bic'))->maxLength(11)->rule(new BicCode($organisation?->bic)),
             TextInput::make('customer_number')->label(__('accounting.suppliers.customer_number'))->helperText(__('accounting.suppliers.customer_number_hint'))->maxLength(60)
                 ->visible(fn (Get $get) => (bool) $get('is_supplier')),
             Textarea::make('note')->label(__('accounting.suppliers.note'))->rows(2)->maxLength(2000),
@@ -151,7 +148,7 @@ class OrganisationResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->defaultSort('name')->modifyQueryUsing(fn (Builder $query) => $query->withCount(['invoices', 'customerInvoices']))->columns([
+        return $table->emptyStateHeading(__('lists.none_yet'))->defaultSort('name')->modifyQueryUsing(fn (Builder $query) => $query->withCount(['invoices', 'customerInvoices']))->columns([
             TextColumn::make('name')->label(__('organisations.name'))->searchable(['name', 'contact_person', 'email', 'vat_id'])->sortable()
                 ->description(fn (Organisation $record) => collect([$record->contact_person, $record->vat_id, $record->maskedIban(), $record->customer_number])->filter()->implode(' · ')),
             TextColumn::make('kind')->label(__('organisations.kind'))->badge()

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Events\Schemas;
 
 use App\Filament\Support\AccountingFields;
+use App\Filament\Support\FieldChecks;
 use App\Filament\Support\FormFunction;
 use App\Filament\Support\Money;
 use App\Filament\Support\MoreFunctions;
@@ -20,6 +21,7 @@ use App\Models\Participation;
 use App\Support\Auth\Permissions;
 use App\Support\Events\Cancellation;
 use App\Support\Finance\Currency;
+use App\Support\Input\PhoneNumber;
 use App\Support\People\Children;
 use App\Support\Records\Records;
 use Closure;
@@ -82,9 +84,9 @@ class EventForm
                             Text::make(__('admin.finance.sibling_no_effect'))->color('warning')->columnSpanFull()->visible(fn (): bool => ! Children::used()),
                             Select::make('sibling_mode')->label(__('admin.finance.sibling_kind'))->options(__('finance.sibling_mode'))->required()->live(),
                             Money::input('sibling_amount_cents', __('admin.finance.sibling_amount'))->helperText(__('admin.finance.sibling_amount_hint')),
-                            TextInput::make('sibling_cap_position')->label(__('admin.finance.sibling_cap'))->numeric()->minValue(2)
+                            TextInput::make('sibling_cap_position')->label(__('admin.finance.sibling_cap'))->numeric()->integer()->minValue(2)
                                 ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.sibling_cap_hint'))->visible(fn (Get $get) => $get('sibling_mode') === 'staggered'),
-                            TextInput::make('sibling_min_children')->label(__('admin.finance.sibling_min'))->numeric()->minValue(2)->dehydrateStateUsing(fn (mixed $state) => max(2, (int) self::number($state)))
+                            TextInput::make('sibling_min_children')->label(__('admin.finance.sibling_min'))->numeric()->integer()->minValue(2)->dehydrateStateUsing(fn (mixed $state) => max(2, (int) self::number($state)))
                                 ->visible(fn (Get $get) => $get('sibling_mode') === 'all'),
                         ], ['sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_cap_position' => null, 'sibling_min_children' => 2], ['sibling_mode' => 'staggered', 'sibling_min_children' => 2],
                             available: fn (): bool => Children::used(), filled: fn (callable $get): bool => ! in_array($get('sibling_mode'), [null, 'none'], true)),
@@ -153,12 +155,12 @@ class EventForm
             TextInput::make('address')->label(__('admin.event.address'))->maxLength(250),
             TextInput::make('contact_name')->label(__('admin.event.contact'))->maxLength(150),
             TextInput::make('contact_email')->label(__('lists.email'))->email()->maxLength(254),
-            TextInput::make('contact_phone')->label(__('lists.phone'))->maxLength(40),
+            TextInput::make('contact_phone')->label(__('lists.phone'))->tel()->maxLength(PhoneNumber::MAX),
             OrganiserField::make(),
             OptionalEnd::choice(DatePicker::make('answers_until'), __('admin.event.answers_until'), __('admin.event.answers_with_start'), __('admin.event.answers_other')),
             DatePicker::make('age_reference_date')->label(__('admin.event.age_reference'))->helperText(__('admin.event.age_reference_hint')),
             // Only where a form with health data is asked for (what it checks: Forms::periodOver()), or where it is filled in.
-            TextInput::make('forms_confirm_days')->label(__('admin.event.forms_confirm_days'))->numeric()->minValue(1)->maxValue(365)->helperText(__('admin.event.forms_confirm_hint'))
+            TextInput::make('forms_confirm_days')->label(__('admin.event.forms_confirm_days'))->numeric()->integer()->minValue(1)->maxValue(365)->helperText(__('admin.event.forms_confirm_hint'))
                 ->visible(fn (mixed $state) => filled($state) || self::healthDataAsked()),
             FileUpload::make('image_path')->label(__('admin.event.image'))->image()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(5120)->disk('local')->directory(Event::IMAGE_DIRECTORY)->visibility('private')->columnSpanFull(),
             Repeater::make('documents')->relationship()->label(__('admin.event.documents'))->columnSpanFull()->columns(['md' => 3])->orderColumn('sort')->defaultItems(0)->addActionLabel(__('admin.event.add_document'))
@@ -192,17 +194,17 @@ class EventForm
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('participant_roles.kind_hint'))
                     // Who registers goes with the kind, unless something else was chosen.
                     ->afterStateUpdated(fn (?string $state, ?string $old, Get $get, Set $set) => $get('registered_by') === EventRole::usuallyRegisteredBy((string) $old) ? $set('registered_by', EventRole::usuallyRegisteredBy((string) $state)) : null),
-                TextInput::make('capacity')->label(__('admin.event.capacity'))->numeric()->minValue(0)->placeholder(__('admin.event.unlimited')),
+                TextInput::make('capacity')->label(__('admin.event.capacity'))->numeric()->integer()->minValue(0)->placeholder(__('admin.event.unlimited')),
                 Money::input('price_cents', __('admin.finance.price')),
-                TextInput::make('min_age')->label(__('admin.event.min_age'))->numeric()->minValue(0)->maxValue(120),
-                TextInput::make('max_age')->label(__('admin.event.max_age'))->numeric()->minValue(0)->maxValue(120),
+                TextInput::make('min_age')->label(__('admin.event.min_age'))->numeric()->integer()->minValue(0)->maxValue(120),
+                TextInput::make('max_age')->label(__('admin.event.max_age'))->numeric()->integer()->minValue(0)->maxValue(120)->rule(FieldChecks::notBelow('min_age', __('admin.event.min_age'))),
                 // Without children and legal guardians nobody registers for somebody else.
                 Select::make('registered_by')->label(__('admin.event.registered_by'))->required()
                     ->options(fn () => Children::used() ? __('admin.event.registered_by_options') : collect(__('admin.event.registered_by_options'))->except('guardian')->all())
                     ->default(fn () => EventRole::usuallyRegisteredBy('participant')),
                 Select::make('registration_form_id')->searchable()->label(__('admin.event.registration_form'))->placeholder(__('admin.event.placeholders.form'))->options(fn () => Form::query()->where('kind', 'registration')->get()->mapWithKeys(fn (Form $f) => [$f->id => $f->label()])->all()),
                 Checkbox::make('waitlist_first')->label(__('events.waitlist_first'))->helperText(__('events.waitlist_first_hint')),
-                TextInput::make('reserve_places')->label(__('admin.event.reserve_places'))->numeric()->minValue(0)->default(0)->dehydrateStateUsing(fn (mixed $state) => (int) self::number($state))
+                TextInput::make('reserve_places')->label(__('admin.event.reserve_places'))->numeric()->integer()->minValue(0)->default(0)->dehydrateStateUsing(fn (mixed $state) => (int) self::number($state))
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.reserve_hint')),
                 // Entered with the prices (memberDiscount(), eventMembership()), stored with the role.
                 Money::asCents(Hidden::make('member_discount_cents')),
@@ -230,12 +232,14 @@ class EventForm
                     Money::input('amount_cents', __('admin.finance.amount'))->visible(fn (Get $get) => $get('kind') === 'fixed'),
                     DatePicker::make('due_date')->label(__('admin.finance.due_date'))
                         ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.due_date_hint')),
-                    TextInput::make('due_days')->label(__('admin.finance.due_days'))->numeric()->minValue(0),
+                    TextInput::make('due_days')->label(__('admin.finance.due_days'))->numeric()->integer()->minValue(0),
                     Select::make('membership_type_id')->searchable()->label(__('admin.finance.membership_type'))->options(fn () => self::yearlyTypes())
                         ->visible(fn (Get $get) => $get('kind') === 'member')->required(fn (Get $get) => $get('kind') === 'member'),
                     Checkbox::make('refundable')->label(__('admin.finance.refundable'))->inline(false)->live(),
-                    TextInput::make('refund_until_days')->label(__('admin.finance.refund_until_days'))->numeric()->minValue(0)->visible(fn (Get $get) => (bool) $get('refundable'))
-                        ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.refund_until_hint')),
+                    // 0 is a day of its own here: the day the event begins.
+                    OptionalEnd::make(TextInput::make('refund_until_days')->numeric()->integer()->minValue(0)->maxValue(3650)->suffix(__('admin.finance.days_before_start')),
+                        __('admin.finance.refund_until_days'), __('admin.finance.no_refund_until'), isSet: fn (mixed $value): bool => filled($value))
+                        ->visible(fn (Get $get): bool => (bool) $get('refundable')),
                     Checkbox::make('confirms_place')->label(__('admin.finance.confirms_place'))->inline(false),
                     Checkbox::make('discounts_apply')->label(__('admin.finance.discounts_apply'))->default(true)->inline(false)
                         ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.discounts_apply_hint')),
@@ -255,8 +259,8 @@ class EventForm
                 ->orderColumn('sort')->addActionLabel(__('admin.finance.add_price'))->defaultItems(0)->helperText(__('admin.finance.prices_hint'))
                 ->schema([
                     Select::make('role_key')->label(__('admin.event.role'))->options(fn (Get $get) => self::formRoles($get))->required(),
-                    TextInput::make('min_age')->label(__('admin.event.min_age'))->numeric()->minValue(0)->maxValue(120),
-                    TextInput::make('max_age')->label(__('admin.event.max_age'))->numeric()->minValue(0)->maxValue(120),
+                    TextInput::make('min_age')->label(__('admin.event.min_age'))->numeric()->integer()->minValue(0)->maxValue(120),
+                    TextInput::make('max_age')->label(__('admin.event.max_age'))->numeric()->integer()->minValue(0)->maxValue(120)->rule(FieldChecks::notBelow('min_age', __('admin.event.min_age'))),
                     Money::input('price_cents', __('admin.finance.price'))->required(),
                     OptionalEnd::make(DatePicker::make('from_date'), __('admin.finance.from_date'), __('admin.finance.no_from_date')),
                     OptionalEnd::make(DatePicker::make('until_date'), __('admin.finance.until_date'), __('admin.finance.no_until_date')),

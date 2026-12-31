@@ -29,7 +29,7 @@ final class BookingDate
 {
     public static function make(string $name, string $label, bool $document = false, bool $beforeStart = false, string $beforeStartText = 'accounting.periods.before_start_payout'): DatePicker
     {
-        return DatePicker::make($name)->label($label)->live()
+        return CheckOnBlur::mark(DatePicker::make($name))->label($label)->live()
             ->afterStateUpdated(function (DatePicker $component) use ($document): void {
                 if (! $document) {
                     // The error at once, not only when saving.

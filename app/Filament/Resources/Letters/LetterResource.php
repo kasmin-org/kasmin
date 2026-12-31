@@ -278,7 +278,7 @@ class LetterResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->defaultSort('id')->columns([
+        return $table->emptyStateHeading(__('lists.none_yet'))->defaultSort('id')->columns([
             TextColumn::make('created_at')->label(__('admin.mail.created_at'))->dateTime()->sortable(),
             TextColumn::make('to_name')->label(__('letters.recipient'))->searchable()
                 ->description(fn (OutgoingMail $record) => ($address = Letters::address($record)) !== null ? implode(', ', $address['lines']) : __('letters.address_missing'))

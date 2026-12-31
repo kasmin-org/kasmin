@@ -31,6 +31,7 @@ return [
         ],
     ],
     'guardianship' => [
+        'child' => 'Child', 'guardian' => 'Legal guardian',
         'title' => 'Legal guardian', 'since' => 'since',
         'self' => 'A person cannot be its own legal guardian.', 'not_yourself' => 'Only administrators can make themselves the legal guardian of a child.', 'too_old' => 'The person is too old for a legal guardian.',
         'circle' => 'This person is a child of the person.',

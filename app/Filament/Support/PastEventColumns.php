@@ -51,7 +51,7 @@ final class PastEventColumns
                 ->options(fn () => EventSeries::query()->orderBy('name')->pluck('name', 'id')->all()),
             Select::make('kind')->label(__('lists.past_events.kind'))->placeholder(__('lists.past_events.all_kinds'))->options(__('lists.past_events.kinds')),
             TextInput::make('min')->label(__('lists.past_events.min'))->numeric()->integer()->minValue(0)->maxValue(999),
-            TextInput::make('max')->label(__('lists.past_events.max'))->numeric()->integer()->minValue(0)->maxValue(999),
+            TextInput::make('max')->label(__('lists.past_events.max'))->numeric()->integer()->minValue(0)->maxValue(999)->rule(FieldChecks::notBelow('min', __('lists.past_events.min'))),
         ])->query(fn (Builder $query, array $data) => PastEvents::between($query, self::number($data['min'] ?? null), self::number($data['max'] ?? null), ...self::which($data)))
             ->indicateUsing(function (array $data): ?string {
                 [$min, $max] = [self::number($data['min'] ?? null), self::number($data['max'] ?? null)];

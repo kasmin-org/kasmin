@@ -40,7 +40,7 @@ final class BankImportAction
                     ->default(fn () => BankStatement::banks()->firstWhere('system_key', 'bank')->id ?? BankStatement::banks()->first()?->id),
                 Section::make(__('admin.finance.mapping'))->columns(3)->schema([
                     $column('date', true), $column('amount', true), $column('reference', true), $column('name', false), $column('iban', false),
-                    TextInput::make('skip_rows')->label(__('admin.finance.skip_rows'))->numeric()->minValue(0)->default($saved['skip_rows']),
+                    TextInput::make('skip_rows')->label(__('admin.finance.skip_rows'))->numeric()->integer()->minValue(0)->default($saved['skip_rows']),
                     Select::make('delimiter')->label(__('admin.finance.delimiter'))->options([';' => ';', ',' => ',', "\t" => 'Tab'])->default($saved['delimiter']),
                     Select::make('date_format')->label(__('admin.finance.date_format'))->options(BankStatement::DATE_FORMATS)->default($saved['date_format']),
                 ]),

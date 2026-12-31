@@ -41,7 +41,7 @@ class PeopleRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->defaultSort('last_name')->columns([
+        return $table->modelLabel(__('admin.person.singular'))->pluralModelLabel(__('admin.person.plural'))->defaultSort('last_name')->columns([
             TextColumn::make('last_name')->label(__('admin.person.singular'))->formatStateUsing(fn (Person $record) => $record->fullName())->searchable(['first_name', 'last_name']),
             TextColumn::make('pivot.starts_on')->label(__('roles.from'))->date()->placeholder('–'),
             TextColumn::make('pivot.source')->label(__('admin.group.source'))->formatStateUsing(fn (?string $state) => GroupMembers::sourceLabel($state))->placeholder('–'),

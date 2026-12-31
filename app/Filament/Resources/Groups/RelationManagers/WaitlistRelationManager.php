@@ -76,7 +76,7 @@ class WaitlistRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table
+        return $table->modelLabel(__('events.waitlist_entry'))->pluralModelLabel(__('events.waitlist_entries'))
             ->description(fn () => __('events.waitlist_rule').' '.__('events.places_left', ['count' => app(GroupWaitlist::class)->free($this->group()) ?? '∞']))
             ->modifyQueryUsing(function (Builder $query) {
                 $query->whereIn('status', GroupWaitlistEntry::ACTIVE);

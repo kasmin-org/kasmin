@@ -42,7 +42,7 @@ class MailsRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->columns([
+        return $table->modelLabel(__('admin.mail.mail'))->pluralModelLabel(__('admin.mail.mails'))->columns([
             TextColumn::make('to_name')->label(__('admin.mail.to'))->description(fn (OutgoingMail $r) => $r->to_address)->searchable(['to_name', 'to_address']),
             TextColumn::make('subject')->label(__('admin.mail.subject'))->limit(50),
             TextColumn::make('status')->label(__('admin.event.status'))->formatStateUsing(fn ($state) => __('admin.mail.statuses.'.$state))->badge(),

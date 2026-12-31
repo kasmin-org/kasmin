@@ -4,6 +4,7 @@ namespace App\Filament\Resources\MembershipTypes;
 
 use App\Filament\Resources\MembershipTypes\Pages\ManageMembershipTypes;
 use App\Filament\Support\AccountingFields;
+use App\Filament\Support\CheckOnBlur;
 use App\Filament\Support\FormFunction;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money;
@@ -105,7 +106,7 @@ class MembershipTypeResource extends Resource
                 new FormFunction('first_year', __('memberships.first_year'), [
                     Select::make('first_year')->label(__('memberships.first_year'))->options(__('memberships.first_year_choices'))->required()->live()
                         ->helperText(fn (Get $get) => __('memberships.first_year_hints.'.(in_array($get('first_year'), FirstYearFees::RULES, true) ? $get('first_year') : 'full'))),
-                    TextInput::make('first_year_from')->label(__('memberships.first_year_from'))->visible(fn (Get $get) => $get('first_year') === 'cutoff')->required(fn (Get $get) => $get('first_year') === 'cutoff')
+                    CheckOnBlur::apply(TextInput::make('first_year_from'))->label(__('memberships.first_year_from'))->visible(fn (Get $get) => $get('first_year') === 'cutoff')->required(fn (Get $get) => $get('first_year') === 'cutoff')
                         ->placeholder('01.07')->helperText(__('memberships.first_year_from_hint'))->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
                             if (self::dayOfYear($value) === null) {
                                 $fail(__('memberships.first_year_from_invalid'));

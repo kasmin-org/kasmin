@@ -45,14 +45,13 @@ class PersonFormTest extends TestCase
 
     public function test_fields_are_checked_when_they_are_left_and_all_messages_stand_at_their_fields(): void
     {
-        // E-mail address, mobile number and postcode are checked when the field is left, before saving.
+        // The server is asked about the e-mail address when its field is left; everything else the browser checks by the same rules (FieldChecksTest).
         Livewire::test(CreatePerson::class)
             ->set('data.email', 'kein-mail')->assertHasFormErrors(['email'])
             ->set('data.email', 'eva@x')->assertHasFormErrors(['email'])
             ->set('data.email', 'eva@example.org')->assertHasNoFormErrors(['email'])
-            ->set('data.mobile', 'abc')->assertHasFormErrors(['mobile'])
-            ->set('data.postal_code', '12/34')->assertHasFormErrors(['postal_code'])
-            ->assertHasNoFormErrors(['first_name']);
+            ->assertHasNoFormErrors(['first_name'])
+            ->set('data.mobile', 'abc')->set('data.postal_code', '12/34')->call('create')->assertHasFormErrors(['mobile', 'postal_code']);
         // Sent empty, every required field has its message at once.
         Livewire::test(CreatePerson::class)->call('create')->assertHasFormErrors(['first_name' => 'required', 'last_name' => 'required']);
     }

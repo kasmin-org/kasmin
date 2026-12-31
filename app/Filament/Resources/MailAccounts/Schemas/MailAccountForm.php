@@ -63,7 +63,7 @@ class MailAccountForm
                 Checkbox::make('dkim_enabled')->label(__('admin.mail.dkim_switch'))->helperText(__('admin.mail.dkim_switch_hint'))->live()->columnSpanFull()
                     ->afterStateUpdated(fn (mixed $state) => self::page($livewire)?->dkimSwitched($state === true)),
                 TextInput::make('dkim_selector')->label(__('admin.mail.dkim_selector'))->helperText(__('admin.mail.dkim_selector_hint'))->required()->maxLength(63)
-                    ->rule('regex:/^[A-Za-z0-9]([A-Za-z0-9_-]*[A-Za-z0-9])?$/')->visible(fn (Get $get): bool => $get('dkim_enabled') === true)
+                    ->regex('/^[A-Za-z0-9]([A-Za-z0-9_-]*[A-Za-z0-9])?$/')->validationMessages(['regex' => __('install.mail.selector_invalid')])->visible(fn (Get $get): bool => $get('dkim_enabled') === true)
                     ->live(onBlur: true)->afterStateUpdated(fn () => self::page($livewire)?->dkimChanged()),
                 TextInput::make('dkim_domain')->label(__('admin.mail.dkim_domain'))->maxLength(253)->helperText(__('admin.mail.dkim_domain_hint'))->visible(fn (Get $get): bool => $get('dkim_enabled') === true)
                     ->live(onBlur: true)->afterStateUpdated(fn () => self::page($livewire)?->dkimChanged()),
@@ -75,7 +75,7 @@ class MailAccountForm
                 TextInput::make('smtp_host')->label(__('admin.mail.host'))->required()->live(onBlur: true)->columnSpan(['md' => 4])
                     ->helperText(fn (): ?HtmlString => self::proposalButtons()),
                 // A port of the other kind of TLS gets a hint (no refusal).
-                TextInput::make('smtp_port')->label(__('admin.mail.port'))->numeric()->default(MailEncryption::DEFAULT_PORT)->required()->live(onBlur: true)
+                TextInput::make('smtp_port')->label(__('admin.mail.port'))->numeric()->integer()->minValue(1)->maxValue(65535)->default(MailEncryption::DEFAULT_PORT)->required()->live(onBlur: true)
                     ->helperText(fn (Get $get) => MailEncryption::mismatch(self::text($get('smtp_encryption')), self::text($get('smtp_port')))
                         ? new HtmlString('<span style="display:block;background:#fffbeb;color:#1c1917;border-left:4px solid #b45309;padding:.4rem .6rem;border-radius:.4rem" data-port-mismatch>'.e(__('install.mail.port_mismatch')).'</span>') : null),
                 // Changing the encryption sets the usual port, as long as the port is the usual one of the encryption before (or empty).
@@ -89,15 +89,15 @@ class MailAccountForm
             ]),
             Section::make('IMAP')->description(__('admin.mail.imap_hint'))->columns(['default' => 1, 'md' => 4])->schema([
                 TextInput::make('imap_host')->label(__('admin.mail.host'))->columnSpan(['md' => 3]),
-                TextInput::make('imap_port')->label(__('admin.mail.port'))->numeric()->default(993),
+                TextInput::make('imap_port')->label(__('admin.mail.port'))->numeric()->integer()->minValue(1)->maxValue(65535)->default(993),
                 TextInput::make('imap_username')->label(__('admin.mail.username'))->columnSpan(['md' => 2]),
                 TextInput::make('imap_password')->label(__('admin.mail.password'))->password()->revealable()->dehydrated(fn ($state) => filled($state))->columnSpan(['md' => 2]),
                 TextInput::make('imap_sent_folder')->label(__('admin.mail.sent_folder'))->hintIcon(...$hint('sent_folder'))->columnSpan(['md' => 2]),
             ]),
             Section::make(__('admin.mail.rate_limits'))->description(__('admin.mail.hints.rate_limits'))->columns(3)->schema([
-                TextInput::make('rate_per_minute')->label(__('admin.mail.per_minute'))->numeric()->minValue(1),
-                TextInput::make('rate_per_hour')->label(__('admin.mail.per_hour'))->numeric()->minValue(1),
-                TextInput::make('rate_per_day')->label(__('admin.mail.per_day'))->numeric()->minValue(1),
+                TextInput::make('rate_per_minute')->label(__('admin.mail.per_minute'))->numeric()->integer()->minValue(1),
+                TextInput::make('rate_per_hour')->label(__('admin.mail.per_hour'))->numeric()->integer()->minValue(1),
+                TextInput::make('rate_per_day')->label(__('admin.mail.per_day'))->numeric()->integer()->minValue(1),
             ]),
         ]);
     }

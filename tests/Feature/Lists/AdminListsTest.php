@@ -79,7 +79,7 @@ class AdminListsTest extends TestCase
         Livewire::test(ListPeople::class)->searchTable('Miller')->filterTable('age', ['min' => 10, 'max' => 14])->sortTable('first_name', 'desc');
         $again = Livewire::test(ListPeople::class);
         $this->assertSame('Miller', $again->get('tableSearch'));
-        $this->assertSame(10.0, $again->get('tableFilters.age.min')); // a number field keeps a number
+        $this->assertSame(10, $again->get('tableFilters.age.min')); // a number field keeps a number
         $this->assertSame('first_name:desc', $again->get('tableSort'));
         // A link with its own filters (e.g. from the dashboard) still wins.
         $this->assertSame('Other', Livewire::withQueryParams(['search' => 'Other'])->test(ListPeople::class)->get('tableSearch'));

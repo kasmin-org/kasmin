@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Filament\Support\DateField;
+use App\Filament\Support\FieldChecks;
 use App\Filament\Support\ListDefaults;
 use App\Filament\Support\PrimaryButtons;
 use App\Filament\Support\RevealablePasswords;
@@ -25,6 +26,7 @@ use App\Support\Database\MySqlConnection;
 use App\Support\Database\SQLiteConnection;
 use App\Support\Dns\DnsClient;
 use App\Support\Dns\DnsResolver;
+use App\Support\Input\RuleTexts;
 use App\Support\Input\TrimInput;
 use App\Support\Language;
 use App\Support\LocalTime;
@@ -216,6 +218,10 @@ class AppServiceProvider extends ServiceProvider
         Schema::configureUsing($formats);
         // Dates of the administration are typed or picked, in the format of the language (31.12.2026).
         DateField::configure();
+        // Every field that is typed into is checked when it is left, in the browser, by the rules the server has for it.
+        FieldChecks::configure();
+        // Days and numbers in messages as the pages write them.
+        RuleTexts::configure();
         // Times are stored in UTC; date-time fields and columns show and take them in the time zone of the settings.
         FilamentTimezone::set(fn (): string => LocalTime::timezone());
         // Text fields hand over their value without spaces at its beginning and end (Livewire skips TrimStrings).

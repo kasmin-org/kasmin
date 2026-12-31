@@ -57,13 +57,13 @@ class RolesRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->columns([
+        return $table->modelLabel(__('roles.role'))->pluralModelLabel(__('roles.roles'))->columns([
             TextColumn::make('role.key')->label(__('roles.role'))->formatStateUsing(fn (RoleAssignment $record) => $record->role?->label()),
             TextColumn::make('event.title')->label(__('admin.event.singular'))->placeholder('–'),
             TextColumn::make('starts_on')->label(__('roles.from'))->date()->placeholder('–'),
             TextColumn::make('ends_on')->label(__('roles.until'))->date()->placeholder('–'),
         ])->headerActions([
-            CreateAction::make()->label(__('roles.assign'))->visible(fn () => Permissions::administrator()),
+            CreateAction::make()->label(__('roles.assign'))->modalHeading(__('roles.assign'))->modalSubmitActionLabel(__('roles.assign'))->createAnother(false)->visible(fn () => Permissions::administrator()),
         ])->recordActions([
             EditAction::make()->visible(fn () => Permissions::administrator())->using(function (RoleAssignment $record, array $data) {
                 $this->guarded(fn () => $record->update($data));

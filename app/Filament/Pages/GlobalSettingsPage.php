@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Support\CheckOnBlur;
 use App\Filament\Support\Functions;
 use App\Filament\Support\InArea;
 use App\Filament\Support\OptionalEnd;
@@ -22,6 +23,7 @@ use App\Support\Proxy\Proxy;
 use App\Support\Proxy\ProxyMonitor;
 use App\Support\Settings;
 use App\Support\System\AutoUpdate;
+use App\Support\System\PublicAddress;
 use App\Support\System\PublicUrl;
 use App\Support\System\SystemNotifications;
 use App\Support\System\Updater;
@@ -157,7 +159,7 @@ class GlobalSettingsPage extends SettingsPage
             Section::make(__('admin.settings.families'))->visible($admin)->schema([
                 ...$this->instant([Toggle::make(Children::SETTING)->label(__('people.children_switch.use'))->helperText(__('people.children_switch.use_hint'))]),
                 $this->settingsOf(Children::SETTING, [
-                    TextInput::make('min_login_age')->label(__('admin.settings.min_login_age'))->numeric()->minValue(6)->maxValue(18)->required()->helperText(__('admin.settings.min_login_age_hint')),
+                    TextInput::make('min_login_age')->label(__('admin.settings.min_login_age'))->numeric()->integer()->minValue(6)->maxValue(18)->required()->helperText(__('admin.settings.min_login_age_hint')),
                     // Switched on after an installation without children – the children content can be added at any time.
                     Actions::make([self::contentAction('children_content'), self::contentAction('camp_content')])->key('children-content')->columnSpanFull(),
                 ]),
@@ -170,29 +172,25 @@ class GlobalSettingsPage extends SettingsPage
                 // Required – every link of a mail depends on it; without one so far, the proposal is filled in for confirmation.
                 TextInput::make('public_url')->label(__('admin.settings.public_url'))->required()->maxLength(200)->placeholder('https://club.example.org')->hintIcon(...$hint('public_url'))
                     ->helperText(fn () => PublicUrl::missing() ? __('system.public_url.proposed') : null)
-                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
-                        if (($problem = PublicUrl::problem((string) $value)) !== null) {
-                            $fail($problem);
-                        }
-                    }),
+                    ->rule(new PublicAddress),
                 Select::make('timezone')->label(__('admin.settings.timezone'))->searchable()->placeholder('UTC')->options(fn () => array_combine(timezone_identifiers_list(), timezone_identifiers_list()))->hintIcon(...$hint('timezone_shown')),
             ]),
             Section::make(__('admin.settings.messages'))->visible($admin)->columns(3)->schema([
-                TextInput::make('digest_time')->label(__('admin.settings.digest_time'))->regex($time)->placeholder('07:00'),
-                TextInput::make('approval_days')->label(__('admin.settings.approval_days'))->numeric()->minValue(1)->maxValue(60)->placeholder('7'),
-                OptionalEnd::make(TextInput::make('approval_summary_time')->regex('/^\s*([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*\s*$/')->placeholder('07:00'),
+                TextInput::make('digest_time')->label(__('admin.settings.digest_time'))->regex($time)->validationMessages(['regex' => __('check.time')])->placeholder('07:00'),
+                TextInput::make('approval_days')->label(__('admin.settings.approval_days'))->numeric()->integer()->minValue(1)->maxValue(60)->placeholder('7'),
+                OptionalEnd::make(TextInput::make('approval_summary_time')->regex('/^\s*([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*\s*$/')->placeholder('07:00')->validationMessages(['regex' => __('check.times')]),
                     __('admin.settings.approval_summary_time'), __('admin.settings.approval_summary_off'), none: '', proposal: '07:00', hint: $hint('approval_summary_time')),
             ]),
             Section::make(__('system.auto_update.title'))->visible($admin)->schema([
                 ...$this->instant([Toggle::make('auto_update')->label(__('system.auto_update.enabled'))->helperText(fn (): string => self::updateHint())]),
                 $this->settingsOf('auto_update', [
-                    TextInput::make('auto_update_days')->label(__('system.auto_update.days'))->numeric()->minValue(0)->maxValue(90)->required(),
+                    TextInput::make('auto_update_days')->label(__('system.auto_update.days'))->numeric()->integer()->minValue(0)->maxValue(90)->required(),
                     // 0.47.2: also the time of the daily check of GitHub, which goes on at the stored time while the switch is off.
-                    TextInput::make('auto_update_time')->label(__('system.auto_update.time'))->regex($time)->required()->helperText(__('system.auto_update.time_hint')),
+                    TextInput::make('auto_update_time')->label(__('system.auto_update.time'))->regex($time)->validationMessages(['regex' => __('check.time')])->required()->helperText(__('system.auto_update.time_hint')),
                 ]),
             ]),
             Section::make(__('system.backup.section'))->visible($admin)->columns(['md' => 2])->schema([
-                TextInput::make('backup_keep')->label(__('admin.settings.backup_keep'))->numeric()->minValue(1)->maxValue(90)->required()->helperText(__('admin.settings.backup_keep_hint')),
+                TextInput::make('backup_keep')->label(__('admin.settings.backup_keep'))->numeric()->integer()->minValue(1)->maxValue(90)->required()->helperText(__('admin.settings.backup_keep_hint')),
                 // Above the switch: encrypted backups are also downloaded, without any copy outside the server.
                 TextInput::make('backup_passphrase')->label(__('system.backup.passphrase'))->validationAttribute(__('system.backup.passphrase'))->password()->minLength(12)->maxLength(200)->placeholder(fn () => RemoteBackup::hasPassphrase() ? __('system.backup.kept') : null)
                     ->required(fn (): bool => RemoteBackup::enabled() && ! RemoteBackup::hasPassphrase())->helperText(__('system.backup.passphrase_hint')),
@@ -239,7 +237,7 @@ class GlobalSettingsPage extends SettingsPage
         return [
             Radio::make(Proxy::TYPE)->label(__('proxy.type'))->live()->options(fn () => (array) __('proxy.types'))->required()->in(Proxy::TYPES),
             Text::make(fn ($get) => self::proxyExplanation($get(Proxy::TYPE)))->visible(fn ($get) => in_array($get(Proxy::TYPE), Proxy::TYPES, true)),
-            TextInput::make(Proxy::ADDRESSES)->label(__('proxy.addresses'))->helperText(__('proxy.addresses_hint'))->maxLength(1000)->placeholder('127.0.0.1')
+            CheckOnBlur::apply(TextInput::make(Proxy::ADDRESSES))->label(__('proxy.addresses'))->helperText(__('proxy.addresses_hint'))->maxLength(1000)->placeholder('127.0.0.1')
                 ->visible(fn ($get) => in_array($get(Proxy::TYPE), Proxy::TYPES, true) && $get(Proxy::TYPE) !== 'cloudflare')
                 ->required(fn ($get) => $get(Proxy::TYPE) !== 'cloudflare')
                 ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {

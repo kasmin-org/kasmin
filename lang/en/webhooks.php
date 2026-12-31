@@ -5,7 +5,7 @@ return [
     'url_hint' => 'HTTPS only. Kasmin sends a POST with JSON and the headers X-Kasmin-Event, X-Kasmin-Delivery, X-Kasmin-Timestamp and X-Kasmin-Signature (sha256=HMAC of "timestamp.body" with the secret).',
     'secret_title' => 'Signing secret', 'secret_hint' => 'Store it in the receiving system – it is shown only this once:',
     'new_secret' => 'New secret', 'new_secret_hint' => 'The old secret stops working at once.',
-    'deliveries' => 'Deliveries', 'time' => 'Time', 'event' => 'Event', 'status' => 'Status', 'attempts' => 'Attempts', 'error' => 'Error', 'retry' => 'Send again',
+    'delivery' => 'Delivery', 'deliveries' => 'Deliveries', 'time' => 'Time', 'event' => 'Event', 'status' => 'Status', 'attempts' => 'Attempts', 'error' => 'Error', 'retry' => 'Send again',
     'switch' => [
         'use' => 'Use webhooks',
         'use_hint' => 'For organisations that connect Kasmin with other programs, e.g. n8n or Zapier: Kasmin calls their address when something happens. Switched on, the page “Webhooks” appears under Administration.',

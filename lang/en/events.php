@@ -34,7 +34,7 @@ return [
     'waitlist_first' => 'New registrations go to the waitlist', 'waitlist_first_hint' => 'Also while places are free: the team gives the places, e.g. first to the people of last year. Without the tick, every registration gets a free place as long as nobody waits.',
     'waitlist_passed' => '{1} One person waits for a place already. Whom you register here still gets a free place at once.|[2,*] :count people wait for a place already. Whom you register here still gets a free place at once.',
     'notify_registration' => ':name – :event: :status',
-    'waitlist_title' => 'Waitlist', 'waitlist_rule' => 'Order: priority first, then the date of registration.',
+    'waitlist_entry' => 'Waitlist entry', 'waitlist_entries' => 'Waitlist entries', 'waitlist_title' => 'Waitlist', 'waitlist_rule' => 'Order: priority first, then the date of registration.',
     'waitlist_priority' => 'Priority', 'waitlist_sibling' => 'Sibling takes part', 'waitlist_why' => 'Priority and hints',
     'waitlist_note' => 'Reason or note (internal)', 'waitlist_note_hint' => 'For priority the reason, e.g. "lives in the village" or "helps in the kitchen". Only for the team: the portal never shows it.',
     'reason_hint' => 'For the team; never in the mail, but in the copy of the data of the person. Please no health data.',

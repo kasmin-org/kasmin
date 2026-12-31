@@ -70,7 +70,7 @@ class FundResource extends Resource
         return $schema->components([
             TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(120)->unique(ignoreRecord: true),
             Textarea::make('note')->label(__('accounting.funds.note'))->rows(2),
-            TextInput::make('sort')->label(__('accounting.sort'))->numeric()->default(0),
+            TextInput::make('sort')->label(__('accounting.sort'))->numeric()->integer()->default(0),
         ]);
     }
 

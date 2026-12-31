@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Forms\Schemas;
 
 use App\Filament\Support\ChoicesEditor;
+use App\Filament\Support\FieldChecks;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Person;
@@ -62,7 +63,7 @@ class FormForm
                 // Up to which age (included); who needs "from age 16" takes a form for the members of a group by rules.
                 TextInput::make('max_age')->label(__('admin.form.max_age'))->integer()->minValue(0)->maxValue(120)->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('max_age')),
-                TextInput::make('confirm_every_days')->label(__('admin.form.confirm_every_days'))->numeric()->minValue(1)->visible(fn ($get) => $get('kind') !== 'registration')
+                TextInput::make('confirm_every_days')->label(__('admin.form.confirm_every_days'))->numeric()->integer()->minValue(1)->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('confirm_every_days')),
                 Checkbox::make('family_emergency_contacts')->label(__('admin.form.family_emergency_contacts'))->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('family_emergency_contacts')),
@@ -123,9 +124,9 @@ class FormForm
                 ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.question_hint')),
             Select::make('options.format')->label(__('admin.form.format'))->options(Formats::options())->visible($is('text'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.form.hints.format')),
             TextInput::make('options.min')->label(__('admin.form.min'))->numeric()->visible($is('number')),
-            TextInput::make('options.max')->label(__('admin.form.max'))->numeric()->visible($is('number')),
+            TextInput::make('options.max')->label(__('admin.form.max'))->numeric()->rule(FieldChecks::notBelow('options.min', __('admin.form.min')))->visible($is('number')),
             DatePicker::make('options.min')->label(__('admin.form.min'))->visible($is('date')),
-            DatePicker::make('options.max')->label(__('admin.form.max'))->visible($is('date')),
+            DatePicker::make('options.max')->label(__('admin.form.max'))->afterOrEqual('options.min')->visible($is('date')),
         ];
     }
 

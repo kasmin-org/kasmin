@@ -205,7 +205,7 @@ final class RuleEditor
             Select::make('field_value')->label(__('rules.value'))->placeholder(__('rules.choose'))->searchable()->live()->required()->columnSpan(['md' => 4])
                 ->visible(fn (Get $get): bool => $with('equals')($get) && self::customField($get('person_field'))?->takesChoices() === true)
                 ->options(fn (Get $get): array => self::choices(self::customField($get('person_field')))),
-            ...array_map(fn (string $name): TextInput => TextInput::make($name)->label(__('rules.'.$name))->maxLength(32)->live(onBlur: true)->visible($with('range'))->columnSpan(['md' => 4])
+            ...array_map(fn (string $name): TextInput => CheckOnBlur::apply(TextInput::make($name))->label(__('rules.'.$name))->maxLength(32)->visible($with('range'))->columnSpan(['md' => 4])
                 ->requiredWithout($name === 'from' ? 'to' : 'from')->validationMessages(['required_without' => __('rules.limit_missing')])
                 ->helperText(fn (Get $get): ?string => $name === 'from' && self::customField($get('person_field'))?->type === 'date' ? (string) __('rules.date_hint') : null)
                 ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
@@ -217,11 +217,7 @@ final class RuleEditor
             ...array_map(fn (string $name): TextInput => TextInput::make($name)->label(__($name === 'min' ? 'rules.from' : 'rules.to'))->integer()->minValue(0)->maxValue(100000)
                 ->live(onBlur: true)->visible($on('age', 'events', 'member_years'))->columnSpan(['md' => 2])
                 ->requiredWithout($name === 'min' ? 'max' : 'min')->validationMessages(['required_without' => __('rules.limit_missing')])
-                ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $name): void {
-                    if ($name === 'max' && is_numeric($value) && is_numeric($get('min')) && (int) $value < (int) $get('min')) {
-                        $fail(__('rules.limits_swapped'));
-                    }
-                }), ['min', 'max']),
+                ->rule(FieldChecks::notBelow('min', __('rules.from'), __('rules.limits_swapped')), $name === 'max'), ['min', 'max']),
         ];
     }
 

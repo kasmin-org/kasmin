@@ -106,15 +106,15 @@ class AutomationResource extends Resource
             ]),
             Section::make(__('automations.trigger'))->columnSpanFull()->columns(['md' => 2, 'xl' => 3])->schema([
                 Select::make('trigger')->label(__('automations.trigger'))->options(__('automations.triggers'))->required()->live(),
-                TextInput::make('trigger_config.time')->label(__('automations.time'))->regex('/^\d{2}:\d{2}$/')->placeholder('08:00')
+                TextInput::make('trigger_config.time')->label(__('automations.time'))->regex('/^([01]\d|2[0-3]):[0-5]\d$/')->validationMessages(['regex' => __('check.time')])->placeholder('08:00')
                     ->visible(fn (Get $get) => in_array($get('trigger'), ['daily', 'weekly', 'monthly', 'once'], true)),
                 Select::make('trigger_config.weekday')->label(__('automations.weekday'))->options(__('automations.weekdays'))->default(1)->visible(fn (Get $get) => $get('trigger') === 'weekly')->required(fn (Get $get) => $get('trigger') === 'weekly'),
-                TextInput::make('trigger_config.day')->label(__('automations.month_day'))->numeric()->minValue(1)->maxValue(31)->default(1)->visible(fn (Get $get) => $get('trigger') === 'monthly'),
+                TextInput::make('trigger_config.day')->label(__('automations.month_day'))->numeric()->integer()->minValue(1)->maxValue(31)->default(1)->visible(fn (Get $get) => $get('trigger') === 'monthly'),
                 DatePicker::make('trigger_config.date')->label(__('lists.date'))->visible(fn (Get $get) => $get('trigger') === 'once')->required(fn (Get $get) => $get('trigger') === 'once'),
                 Select::make('trigger_config.statuses')->label(__('admin.event.status'))->multiple()->options(__('events.status'))->visible(fn (Get $get) => $get('trigger') === 'on_status')->required(fn (Get $get) => $get('trigger') === 'on_status'),
                 Select::make('trigger_config.roles')->label(__('admin.event.role'))->multiple()->options(fn () => EventRole::catalogue())->visible(fn (Get $get) => $get('trigger') === 'on_status'),
                 Select::make('trigger_config.group')->searchable()->label(__('admin.group.singular'))->options(fn () => GroupTree::options())->visible(fn (Get $get) => in_array($get('trigger'), ['on_group_joined', 'on_group_left'], true))->required(fn (Get $get) => in_array($get('trigger'), ['on_group_joined', 'on_group_left'], true)),
-                TextInput::make('trigger_config.days')->label(__('automations.days'))->numeric()->minValue(0)
+                TextInput::make('trigger_config.days')->label(__('automations.days'))->numeric()->integer()->minValue(0)
                     ->visible(fn (Get $get) => in_array($get('trigger'), ['before_event', 'after_event'], true)),
                 Select::make('trigger_config.series')->searchable()->label(__('automations.series'))->options(fn () => EventSeries::query()->pluck('name', 'id')->all())
                     ->visible(fn (Get $get) => in_array($get('trigger'), ['before_event', 'after_event', 'on_status'], true)),
@@ -140,11 +140,11 @@ class AutomationResource extends Resource
             Section::make(__('automations.steps_title'))->columnSpanFull()->visible($is('custom'))->schema([self::steps()]),
             Section::make(__('automations.settings'))->columnSpanFull()->columns(['md' => 2, 'xl' => 3])->visible(fn (Get $get) => $get('action') !== 'custom')->schema([
                 Checkbox::make('config.send')->label(__('automations.send'))->inline(false)->visible($is('invoice_corrections', 'membership_invoices', 'membership_period_invoices', 'joining_fee_invoices')),
-                TextInput::make('config.year')->label(__('automations.year'))->numeric()->minValue(2000)->maxValue(2100)->placeholder(LocalTime::now()->format('Y'))->visible($is('membership_invoices')),
-                TextInput::make('config.offer_days')->label(__('automations.offer_days'))->numeric()->minValue(1)->visible($is('waitlist_offer', 'group_waitlist_offer')),
-                TextInput::make('config.interval_days')->label(__('automations.interval_days'))->numeric()->minValue(1)->visible($is('form_reminder')),
-                TextInput::make('config.max')->label(__('automations.max'))->numeric()->minValue(1)->visible($is('form_reminder')),
-                TextInput::make('config.window_days')->label(__('automations.window_days'))->numeric()->minValue(1)->visible($is('form_reminder')),
+                TextInput::make('config.year')->label(__('automations.year'))->numeric()->integer()->minValue(2000)->maxValue(2100)->placeholder(LocalTime::now()->format('Y'))->visible($is('membership_invoices')),
+                TextInput::make('config.offer_days')->label(__('automations.offer_days'))->numeric()->integer()->minValue(1)->visible($is('waitlist_offer', 'group_waitlist_offer')),
+                TextInput::make('config.interval_days')->label(__('automations.interval_days'))->numeric()->integer()->minValue(1)->visible($is('form_reminder')),
+                TextInput::make('config.max')->label(__('automations.max'))->numeric()->integer()->minValue(1)->visible($is('form_reminder')),
+                TextInput::make('config.window_days')->label(__('automations.window_days'))->numeric()->integer()->minValue(1)->visible($is('form_reminder')),
             ]),
         ]);
     }

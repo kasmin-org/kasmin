@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\People\Tables;
 
 use App\Filament\Resources\People\PersonResource;
+use App\Filament\Support\FieldChecks;
 use App\Filament\Support\MembershipColumns;
 use App\Filament\Support\NewsletterColumns;
 use App\Filament\Support\PastEventColumns;
@@ -86,8 +87,8 @@ class PeopleTable
                 // Age at a date, e.g. "14 to 15 at the start of the camp".
                 Filter::make('age')->visible(fn () => CoreFields::shownInAdmin('birth_date'))->schema([
                     DatePicker::make('at')->label(__('lists.age_at')),
-                    TextInput::make('min')->label(__('lists.age_from'))->numeric()->minValue(0)->maxValue(120),
-                    TextInput::make('max')->label(__('lists.age_to'))->numeric()->minValue(0)->maxValue(120),
+                    TextInput::make('min')->label(__('lists.age_from'))->numeric()->integer()->minValue(0)->maxValue(120),
+                    TextInput::make('max')->label(__('lists.age_to'))->numeric()->integer()->minValue(0)->maxValue(120)->rule(FieldChecks::notBelow('min', __('lists.age_from'))),
                 ])->query(fn (Builder $query, array $data) => Person::limitToAges($query, filled($data['min'] ?? null) ? (int) $data['min'] : null, filled($data['max'] ?? null) ? (int) $data['max'] : null,
                     self::day($data['at'] ?? null)))
                     ->indicateUsing(fn (array $data) => filled($data['min'] ?? null) || filled($data['max'] ?? null)

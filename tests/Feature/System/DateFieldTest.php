@@ -56,16 +56,15 @@ class DateFieldTest extends TestCase
         return array_values(array_filter($errors->get($field), is_string(...)));
     }
 
-    public function test_the_administration_refuses_a_text_that_is_no_date_with_one_message_when_the_field_is_left_and_when_saving(): void
+    public function test_the_administration_refuses_a_text_that_is_no_date_with_one_message(): void
     {
         $this->administrator();
         $person = Person::factory()->create(['birth_date' => '2015-05-03']);
         $page = Livewire::test(EditPerson::class, ['record' => $person->getKey()])->assertFormSet(['birth_date' => '2015-05-03'])
-            ->assertSeeHtml('kasminDate(')->assertSeeHtml('placeholder="TT.MM.JJJJ"');
+            ->assertSeeHtml('kasminDate(')->assertSeeHtml('placeholder="TT.MM.JJJJ"')
+            ->assertSeeHtml(e('["date",null,"'.self::MESSAGE.'"]')); // the browser says the same when the field is left (FieldChecks)
         foreach (['31.02.2015', '12/18/2015', 'gestern'] as $text) { // the browser sends what it cannot read as it is
-            $page->set('data.birth_date', $text)->assertSet('data.birth_date', $text);
-            $this->assertSame([self::MESSAGE], self::messages($page, 'data.birth_date'), $text);
-            $page->call('save');
+            $page->set('data.birth_date', $text)->assertSet('data.birth_date', $text)->call('save');
             $this->assertSame([self::MESSAGE], self::messages($page, 'data.birth_date'), $text);
         }
         $this->assertSame('2015-05-03', $person->refresh()->birth_date?->toDateString(), 'nothing is saved');

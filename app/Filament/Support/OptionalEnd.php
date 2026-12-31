@@ -49,7 +49,7 @@ final class OptionalEnd
     {
         $name = $value->getName();
         $box = Checkbox::make(self::flag($name))->label($label)->live()->dehydrated(false)
-            ->extraFieldWrapperAttributes(['style' => 'padding-block:.5rem']);
+            ->extraFieldWrapperAttributes(['style' => 'padding-block:.5rem'], merge: true);
         if ($hint !== null) {
             $box->hintIcon($hint[0], tooltip: $hint[1]);
         }
@@ -77,11 +77,14 @@ final class OptionalEnd
     private static function build(Field $box, Field $value, string $label, ?Component $sentence, ?string $none, mixed $proposal, ?Closure $isSet, bool $radio = false): Group
     {
         $name = $value->getName();
+        // The messages the field has already, as they were given: some need the record, which is not there yet.
+        /** @var array<string, string|Closure> $own */
+        $own = (fn (): array => $this->validationMessages)->call($value);
         $value->label($label)->hiddenLabel()
             ->visible(fn (Get $get): bool => self::ticked($get, $name))
             ->required(fn (Get $get): bool => self::ticked($get, $name))
-            ->validationMessages(['required' => (string) __($radio ? 'admin.optional.required_choice' : 'admin.optional.required', ['field' => $label])])
-            ->extraFieldWrapperAttributes(['style' => 'width:16rem;max-width:100%'.($radio ? ';align-self:flex-end' : '')]);
+            ->validationMessages([...$own, 'required' => (string) __($radio ? 'admin.optional.required_choice' : 'admin.optional.required', ['field' => $label])])
+            ->extraFieldWrapperAttributes(['style' => 'width:16rem;max-width:100%'.($radio ? ';align-self:flex-end' : '')], merge: true);
         // Stands for the value while it is hidden: the same state, saved as "no end". The typed value stays in the form.
         $without = Hidden::make($name)->key($name.'-without-end')->visible(fn (Get $get): bool => ! self::ticked($get, $name))
             ->dehydrateStateUsing(fn (): ?string => $none);

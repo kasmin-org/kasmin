@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'none_yet' => 'No entries yet',
     'title' => 'Lists', 'list' => 'List', 'no' => 'No.', 'name' => 'Name', 'phone' => 'Phone', 'email' => 'E-mail', 'date' => 'Date', 'turns' => 'Turns',
     'form' => 'Form', 'field' => 'Field', 'new_value' => 'New value', 'outward' => 'Outward', 'return' => 'Return', 'empty' => 'No entries.',
     'none' => 'There is no list of this event that you may see.',

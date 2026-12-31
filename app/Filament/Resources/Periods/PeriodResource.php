@@ -108,7 +108,7 @@ class PeriodResource extends Resource
             ->schema([
                 TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(80),
                 DatePicker::make('starts_on')->label(__('accounting.periods.from'))->required()->live(),
-                DatePicker::make('ends_on')->label(__('accounting.periods.to'))->required()->live(),
+                DatePicker::make('ends_on')->label(__('accounting.periods.to'))->required()->live()->afterOrEqual('starts_on'),
                 Text::make(fn (Period $record, $get) => filled($get('starts_on')) && filled($get('ends_on'))
                     ? trans_choice('accounting.periods.moving', $n = app(Periods::class)->movingEntries($record, Carbon::parse($get('starts_on')), Carbon::parse($get('ends_on')))->count(), ['count' => $n]) : ''),
             ])

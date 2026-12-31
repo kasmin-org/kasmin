@@ -6,6 +6,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Security
+
+- Reading a crafted Excel file could keep the server busy for a long time (openspout 4.33.3, GHSA-2fvc-2hc6-3v92, medium). Only people who may import
+  files could do that.
+
 ### Fixed
 
 - **Mails that were refused because of the sender no longer mark the recipients as undeliverable.** When a mail server refused the address of the sender,

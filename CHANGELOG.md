@@ -67,8 +67,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
   belongs there, and the message goes while you correct it. Before, many of these came only after saving.
 - **Telephone numbers** have one rule everywhere: digits, spaces and `/ ( ) - .`, a `+` only at the beginning, never letters. It now also holds for emergency contacts,
   the contact of an event and questions of the type *telephone*, in REST and MCP as well (`422`). Numbers stored before stay and are only complained about when somebody
-  changes them. The import of people no longer refuses a row because of such a number: it leaves the number out and names it.
-- E-mail addresses need a dot in their domain wherever they are typed in, and a BIC has 8 or 11 characters; stored ones stay.
+  changes them. Numbers copied from contacts or a document (with no-break spaces or long dashes) are taken and stored with ordinary signs, also IBAN and BIC.
+- **Import of people:** a row is no longer refused because of a telephone number. A number that is none is kept as it is, and the row says so; the summary counts these hints.
+- E-mail addresses need a dot in their domain wherever they are typed in, a BIC has 8 or 11 characters, and the IBAN of an account has to be right. REST and MCP answer
+  `422` for a new value that is not; stored ones stay.
 - Payment plan of an event: *Refundable until* has a tick. Without it the instalment is always refundable; before, an empty field meant that without saying so.
 - System status: for DMARC Kasmin recommends `v=DMARC1; p=none` when there is no record, and never a change of an existing one.
 - DMARC: the mark follows what the record does, and the text says so. Green: forged mails are refused or go to the spam folder. Blue: they are only
@@ -77,6 +79,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Forms: saving a form kept neither the smallest nor the largest value of a question of the type *number*,** also when only its name was changed. A form with
+  such limits at a question of the type *date* could not be saved at all. Please check the limits of your questions; what is lost has to be entered again.
 - Approvals: when the daily summary is switched off, approvers get a mail at once with what was still waiting for it, and switched on again it does not repeat what
   they were told already – on the page, over REST and MCP.
 - Reminders after the due date with *0* days were switched off without a word. The field now says what to enter, or to remove the tick.
@@ -85,7 +89,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - Messages at fields write the name as the page shows it (*Passphrase*, not *passphrase*), and days and numbers as well (*31.12.2026*, *0,01*).
 - The dialog that gives a role to a person was titled *Role Assignment*, also in German.
 - A corrected field could show its old message again when another part of the page was updated.
-- Age limits and other pairs of numbers could be saved the wrong way round (from 14 to 8), and the time of an automation could be *99:99*.
+- Age limits and other pairs of numbers could be saved the wrong way round (from 14 to 8), and the time of an automation could be *99:99*. What is stored like that is
+  only complained about when somebody changes it.
+- A number the page could not read (*10-14*) was saved as an empty one: 20 places became *unlimited*. Now nothing is saved, and the field says why, also on another tab.
+- Portal and public forms: the message *… is required* stayed at a question with choices after something was chosen.
 - Set-up script: a port that is no number was tried as port 0.
 - A passphrase or password typed in the global settings no longer stays in the field after saving.
 - The summary of approvals by e-mail and the payment reminders can be switched off again: an emptied field came back with the default.

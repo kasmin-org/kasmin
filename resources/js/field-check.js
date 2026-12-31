@@ -42,7 +42,7 @@ function checks(field) {
 
 /** The name of the field as the page shows it, without the star of a required one. */
 function nameOf(field) {
-    const label = document.querySelector(`label[for="${CSS.escape(field.id || '-')}"]`) ?? field.closest('label'), copy = (label?.querySelector('span') ?? label)?.cloneNode(true);
+    const label = document.querySelector(`label[for="${CSS.escape(field.id || '-')}"]`) ?? field.closest('label'), copy = (label?.querySelector('span:not([aria-hidden], .sr-only)') ?? label)?.cloneNode(true);
     copy?.querySelectorAll('[aria-hidden], .sr-only, input').forEach((element) => element.remove());
 
     return field.getAttribute('aria-label') ?? copy?.textContent.replace('*', '').trim() ?? '';
@@ -62,8 +62,16 @@ function find(field) {
 /** As the page brought it: only the server knows more about it, and a message it has written stays. */
 const asItCame = (field) => (field.type === 'checkbox' ? field.checked === field.defaultChecked : field.value === (field.defaultValue ?? ''));
 
+/** Fields the server refused as they stand here: what it has written about them stays until they are changed. */
+const refused = new WeakSet(document.querySelectorAll('[aria-invalid="true"]'));
+
 /** Says what is wrong with the field, or takes the message away. Returns whether it is right. */
 function check(field) {
+    if (wrong(field) && asItCame(field) && field.value !== '' && field.type !== 'checkbox' && !refused.has(field)) {
+        say(field, ''); // typed in again as it came with the page: stored, so nothing is wrong with it
+
+        return true;
+    }
     const text = find(field);
     if (text !== '' || (wrong(field) && !asItCame(field))) {
         say(field, text);
@@ -91,6 +99,16 @@ document.addEventListener('focusout', (event) => {
         check(event.target);
     }
 }));
+
+// A question with choices: what the server said about it is over once something is chosen.
+document.addEventListener('change', ({ target }) => {
+    const group = target.matches?.('input[type=radio], input[type=checkbox]') ? target.closest('fieldset') : null;
+    const message = group && [...group.querySelectorAll('[data-field-error]')].find((element) => (target.getAttribute('aria-describedby') ?? '').split(/\s+/).includes(element.id));
+    if (message && message.textContent !== '') {
+        message.textContent = '';
+        [group, ...group.querySelectorAll('[aria-invalid]')].forEach((element) => element.removeAttribute('aria-invalid'));
+    }
+});
 
 // In the capture phase: a form with errors does not start the check against spam, and nothing asks "Are you sure?" about it.
 document.addEventListener('submit', (event) => {

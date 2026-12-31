@@ -12,6 +12,7 @@ use App\Models\AccountGroup;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Chart;
 use App\Support\Auth\Permissions;
+use App\Support\Finance\Iban;
 use App\Support\Finance\IbanNumber;
 use BackedEnum;
 use Filament\Forms\Components\Checkbox;
@@ -92,8 +93,8 @@ class AccountResource extends Resource
                 ->helperText($locked ?? __('chart.edit.group_select_hint')),
             Select::make('money')->label(__('accounting.money'))->options(__('accounting.money_kinds'))->placeholder(__('accounting.money_none'))
                 ->visible(fn (Get $get) => $typeOf($get('account_group_id')) === 'asset')->live(),
-            TextInput::make('iban')->label('IBAN')->maxLength(42)->rule(new IbanNumber($record?->iban))->visible(fn (Get $get) => $typeOf($get('account_group_id')) === 'asset' && $get('money') === 'bank')
-                ->dehydrateStateUsing(fn (?string $state) => $state !== null ? strtoupper(str_replace(' ', '', $state)) : null),
+            TextInput::make('iban')->label('IBAN')->maxLength(Iban::LONGEST_TEXT)->rule(new IbanNumber($record?->iban))->visible(fn (Get $get) => $typeOf($get('account_group_id')) === 'asset' && $get('money') === 'bank')
+                ->dehydrateStateUsing(fn (?string $state) => $state !== null ? Iban::normalise($state) : null),
             Checkbox::make('active')->label(__('admin.form.active'))->default(true),
         ];
     }

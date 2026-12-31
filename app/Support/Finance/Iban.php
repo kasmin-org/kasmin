@@ -2,15 +2,20 @@
 
 namespace App\Support\Finance;
 
+use App\Support\Input\PlainText;
+
 /**
  * IBANs: the check digits (ISO 13616, modulo 97), the stored form without spaces and a masked form for places where
  * the whole number must not appear (lists, the API, the portal after saving).
  */
 final class Iban
 {
+    /** So many characters an IBAN may have where it is typed in: in groups of four, and with the signs that nobody sees of a copied one. */
+    public const int LONGEST_TEXT = 60;
+
     public static function normalise(string $iban): string
     {
-        return strtoupper((string) preg_replace('/\s+/', '', $iban));
+        return strtoupper(str_replace(' ', '', PlainText::of($iban)));
     }
 
     public static function valid(string $iban): bool

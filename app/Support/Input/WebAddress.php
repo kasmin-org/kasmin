@@ -7,7 +7,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Str;
 
 /** The rule for every web address that is typed in: with https:// (or http://) in front; one that is stored already is never complained about. */
-final readonly class WebAddress implements BrowserCheck, ValidationRule
+final readonly class WebAddress implements BrowserCheck, KeepsStored, ValidationRule
 {
     public function __construct(private ?string $stored = null) {}
 
@@ -27,5 +27,10 @@ final readonly class WebAddress implements BrowserCheck, ValidationRule
     public function browserCheck(): array
     {
         return ['url', null, (string) __('check.url')];
+    }
+
+    public function kept(): array
+    {
+        return $this->stored === null || $this->stored === '' || self::valid($this->stored) ? [] : [$this->stored];
     }
 }

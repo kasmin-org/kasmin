@@ -52,7 +52,7 @@ return [
         'prefix_hint' => 'Steht vor dem Namen jeder Tabelle (kasmin_people …), damit Kasmin die Datenbank mit anderen Anwendungen teilen kann. Empfohlen: kasmin_. Leer: kein Präfix.',
         'check' => 'Prüfen und weiter',
         'wrong' => [
-            'host' => 'Bitte nur den Namen des Servers angeben, z. B. localhost oder db.example.org – ohne https:// und ohne Leerzeichen.',
+            'host' => 'Bitte nur den Namen des Servers angeben, z. B. localhost oder db.example.org – ohne https:// und ohne Leerzeichen. Bei einem Socket den ganzen Pfad, z. B. /run/mysqld/mysqld.sock.',
             'port' => 'Der Port ist eine Zahl von 1 bis 65535, meistens 3306.',
             'prefix' => 'Der Präfix darf nur a–z, 0–9 und „_“ enthalten (höchstens :max Zeichen, nicht mit einer Ziffer am Anfang).',
             'login' => 'Benutzer oder Passwort der Datenbank stimmt nicht. Beides finden Sie im Kundenmenü Ihres Hostings bei der Datenbank.',

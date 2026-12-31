@@ -84,7 +84,7 @@ class PortalExpensesController extends Controller
     public function saveIban(Request $request): RedirectResponse
     {
         $person = $this->person($request);
-        $iban = (string) $request->validate(['iban' => ['nullable', 'string', 'max:42']])['iban'];
+        $iban = (string) $request->validate(['iban' => ['nullable', 'string', 'max:'.Iban::LONGEST_TEXT]])['iban'];
         try {
             $this->claims->setIban($person, $iban);
         } catch (AccountingException $e) {

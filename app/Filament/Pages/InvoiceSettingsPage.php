@@ -15,6 +15,7 @@ use App\Support\Accounting\Chart;
 use App\Support\Auth\Permissions;
 use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\BicCode;
+use App\Support\Finance\Iban;
 use App\Support\Finance\IbanNumber;
 use App\Support\Finance\Invoices;
 use App\Support\Input\NoZeroInList;
@@ -94,8 +95,8 @@ class InvoiceSettingsPage extends SettingsPage
                 Toggle::make('invoice_attach_paid')->label(__('admin.settings.attach_paid')),
             ]),
             Section::make(__('admin.settings.bank'))->columns(3)->schema([
-                TextInput::make('organisation_iban')->label('IBAN')->maxLength(42)->rule(new IbanNumber(Settings::get('organisation_iban'))),
-                TextInput::make('organisation_bic')->label('BIC')->maxLength(11)->rule(new BicCode(Settings::get('organisation_bic')))->hintIcon(...$hint('bic')),
+                TextInput::make('organisation_iban')->label('IBAN')->maxLength(Iban::LONGEST_TEXT)->rule(new IbanNumber(Settings::get('organisation_iban'))),
+                TextInput::make('organisation_bic')->label('BIC')->maxLength(BicCode::LONGEST_TEXT)->rule(new BicCode(Settings::get('organisation_bic')))->hintIcon(...$hint('bic')),
                 TextInput::make('organisation_bank')->label(__('admin.settings.bank_name')),
             ]),
             Section::make(__('admin.settings.invoices'))->columns(3)->schema([
@@ -180,6 +181,10 @@ class InvoiceSettingsPage extends SettingsPage
 
     protected function storing(string $key, mixed $value): mixed
     {
-        return in_array($key, ['organisation_iban', 'organisation_bic'], true) ? strtoupper(str_replace(' ', '', is_string($value) ? $value : '')) : $value;
+        return match ($key) {
+            'organisation_iban' => Iban::normalise(is_string($value) ? $value : ''),
+            'organisation_bic' => BicCode::normalise(is_string($value) ? $value : ''),
+            default => $value,
+        };
     }
 }

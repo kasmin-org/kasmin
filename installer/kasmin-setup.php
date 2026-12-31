@@ -101,8 +101,8 @@ const KASMIN_WORK_PREFIX = '.kasmin-setup-';
 // database with other applications – web hosting often offers only one. Letters a–z, digits and "_", at most 20 characters.
 const KASMIN_DEFAULT_PREFIX = 'kasmin_';
 const KASMIN_MAX_PREFIX = 20;
-// What a database server and a port look like; checked by the browser when the field is left, and here.
-const KASMIN_HOST_PATTERN = '[^\s\/@?#]+';
+// What a database server (a name, an address or the path of a socket) and a port look like; checked by the browser when the field is left, and here.
+const KASMIN_HOST_PATTERN = '\/[^\s;?#]+|[^\s\/@?#]+';
 const KASMIN_PORT_PATTERN = '[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]';
 // The oldest database servers Kasmin supports (0.46.2): the oldest versions that still receive security updates.
 const KASMIN_MIN_MARIADB = '10.11';

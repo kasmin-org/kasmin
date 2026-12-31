@@ -372,7 +372,7 @@ class Payments
             // Purpose and name without spaces, line breaks and invisible characters at their ends …
             $reference = TrimInput::text($rawReference);
             $name = TrimInput::text($rawName);
-            $iban = Str::upper(str_replace(' ', '', (string) ($row[(int) ($mapping['iban'] ?? -1)] ?? '')));
+            $iban = Iban::normalise((string) ($row[(int) ($mapping['iban'] ?? -1)] ?? ''));
             // … but the key that recognises a row imported before stays as it was (trim()): a file that was imported before the cells were
             // trimmed must not bring its payments a second time.
             $key = implode('|', [$date?->toDateString(), $amount, trim($rawReference), trim($rawName), $iban]);

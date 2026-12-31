@@ -49,7 +49,7 @@ class ExpensesController extends ApiController
             'person' => ['required', 'string', 'max:40'], 'date' => ['required', 'date', 'before_or_equal:'.LocalTime::today()->toDateString()],
             'amount' => ['required', 'numeric', Amount::rule(), 'min:0.01', 'max:100000'], 'purpose' => ['required', 'string', 'max:250'],
             'account' => ['nullable', 'integer'], 'cost_center' => ['nullable', 'integer'], 'event' => ['nullable', 'string', 'max:40'],
-            'waived' => ['sometimes', 'boolean'], 'iban' => ['nullable', 'string', 'max:42'],
+            'waived' => ['sometimes', 'boolean'], 'iban' => ['nullable', 'string', 'max:'.Iban::LONGEST_TEXT],
         ]);
         $person = $this->person((string) $data['person']);
         $event = isset($data['event']) ? $this->event((string) $data['event']) : null;

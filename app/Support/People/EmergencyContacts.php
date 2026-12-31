@@ -50,7 +50,7 @@ class EmergencyContacts
         foreach ($contacts as $contact) {
             $contact = is_array($contact) ? $contact : [];
             $name = trim((string) ($contact['name'] ?? ''));
-            $phone = trim((string) ($contact['phone'] ?? ''));
+            $phone = PhoneNumber::normalise((string) ($contact['phone'] ?? ''));
             if ($name === '' || $phone === '') {
                 continue;
             }
@@ -252,6 +252,6 @@ class EmergencyContacts
     {
         $text = fn (string $key, int $length) => mb_substr(trim((string) (is_scalar($row[$key] ?? null) ? $row[$key] : '')), 0, $length);
 
-        return ['name' => $text('name', 120), 'relation' => $text('relation', 60), 'phone' => $text('phone', 40), 'email' => EmailAddress::normalise($text('email', 254)), 'note' => $text('note', 250)];
+        return ['name' => $text('name', 120), 'relation' => $text('relation', 60), 'phone' => mb_substr(PhoneNumber::normalise(is_scalar($row['phone'] ?? null) ? (string) $row['phone'] : ''), 0, 40), 'email' => EmailAddress::normalise($text('email', 254)), 'note' => $text('note', 250)];
     }
 }

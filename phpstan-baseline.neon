@@ -241,12 +241,6 @@ parameters:
 			path: app/Filament/Pages/ImportPeoplePage.php
 
 		-
-			message: '#^Parameter \#2 \$replace of function __ expects array\<string, bool\|\(Closure\(string\)\: string\)\|float\|int\|string\|null\>, array\{batch\: int, created\: mixed, updated\: mixed, skipped\: mixed\} given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Filament/Pages/ImportPeoplePage.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 1
@@ -825,12 +819,6 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 1
-			path: app/Filament/Resources/ImportBatches/ImportBatchResource.php
-
-		-
-			message: '#^Parameter \#2 \$replace of function __ expects array\<string, bool\|\(Closure\(string\)\: string\)\|float\|int\|string\|null\>, array\{created\: mixed, updated\: mixed, skipped\: mixed\} given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Filament/Resources/ImportBatches/ImportBatchResource.php
 
@@ -6093,7 +6081,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 30
+			count: 27
 			path: app/Support/Import/PeopleImporter.php
 
 		-

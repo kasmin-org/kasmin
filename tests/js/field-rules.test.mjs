@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { message, partners, problem } from '../../resources/js/field-rules.js';
+import { message, partners, plain, problem } from '../../resources/js/field-rules.js';
 
 const fixtures = JSON.parse(readFileSync(new URL('../Fixtures/field-checks.json', import.meta.url)));
 for (const [name, { right, wrong }] of Object.entries(fixtures)) {
@@ -42,6 +42,19 @@ test('pairs', () => {
     assert.equal(fails('2027-07-04', [['after_or_equal', '@none']], about), null, 'nothing to compare with');
     assert.equal(fails('2027-01-02', [['before_or_equal', '2027-01-01']]), 'before_or_equal');
     assert.deepEqual(partners([['required'], ['after', '@starts'], ['required_with', ['@a', '@b']], ['min', '3']]), ['starts', 'a', 'b']);
+});
+test('what is stored is never complained about, also when it is typed in again', () => {
+    const other = (path) => ({ from: '14', changed: '15' })[path] ?? '';
+    assert.equal(fails('0664 (abends)', [['phone', null, '', ['0664 (abends)']]]), null);
+    assert.equal(fails('0664 (morgens)', [['phone', null, '', ['0664 (abends)']]]), 'phone');
+    assert.equal(fails('8', [['numeric'], ['not_below', '@from', '', [14, 8]]], { other }), null);
+    assert.equal(fails('9', [['numeric'], ['not_below', '@from', '', [14, 8]]], { other }), 'not_below');
+    assert.equal(fails('8', [['numeric'], ['not_below', '@changed', '', [14, 8]]], { other }), 'not_below');
+});
+test('days are a pair as well, and copied signs are read as the ordinary ones', () => {
+    assert.equal(fails('2027-01-01', [['not_below', '@from']], { other: () => '2027-01-02' }), 'not_below');
+    assert.equal(fails('2027-01-02', [['not_below', '@from']], { other: () => '2027-01-02' }), null);
+    assert.equal(plain('\u202a+43\u00a0664\u2013123\u202c '), '+43 664-123');
 });
 test('a pattern of the server', () => {
     assert.equal(fails('7:00', [['regex', ['^([01]\\d|2[0-3]):[0-5]\\d$', '']]]), 'regex');

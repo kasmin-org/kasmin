@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\NormalisesEmails;
+use App\Models\Concerns\NormalisesPhones;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Deferrals;
@@ -51,7 +52,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Event extends BaseModel
 {
-    use Auditable, HasUlids, NormalisesEmails;
+    use Auditable, HasUlids, NormalisesEmails, NormalisesPhones;
 
     /** Folder of the images of events on the private disk; the public page serves only files of it. */
     public const IMAGE_DIRECTORY = 'event-images';
@@ -263,5 +264,11 @@ class Event extends BaseModel
     public function emailAttributes(): array
     {
         return ['contact_email'];
+    }
+
+    /** @return list<string> */
+    public function phoneAttributes(): array
+    {
+        return ['contact_phone'];
     }
 }

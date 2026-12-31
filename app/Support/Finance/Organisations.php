@@ -129,7 +129,7 @@ class Organisations
             $values['vat_id'] = strtoupper(str_replace(' ', '', (string) $values['vat_id']));
         }
         if (array_key_exists('bic', $data)) {
-            $bic = strtoupper(str_replace(' ', '', trim((string) $data['bic'])));
+            $bic = BicCode::normalise((string) $data['bic']);
             $values['bic'] = $bic === '' ? null : substr($bic, 0, 11);
         }
         if (array_key_exists('iban', $data)) {

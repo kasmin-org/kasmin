@@ -7,6 +7,7 @@ return [
     'bic' => 'A BIC has 8 or 11 characters, e.g. GIBAATWWXXX.',
     'url' => 'Please enter the whole web address, beginning with https://, e.g. https://www.example.org.',
     'not_below' => 'This value must not be smaller than “:first”.',
+    'not_before' => 'This day must not be before “:first”.',
     'time' => 'Please enter a time, e.g. 07:30.',
     'times' => 'Please enter one or more times, separated by commas, e.g. 07:00, 18:30.',
     'days' => 'Please enter one or more numbers, separated by commas, e.g. 7, 21.',

@@ -587,10 +587,10 @@ class SetupScriptTest extends TestCase
     public function test_server_and_port_of_the_database_are_checked_before_it_is_asked(): void
     {
         $fits = fn (string $pattern, string $value): bool => preg_match('/^(?:'.$pattern.')$/D', $value) === 1;
-        foreach (['localhost', 'db.example.org', '127.0.0.1', '[::1]'] as $host) {
+        foreach (['localhost', 'db.example.org', '127.0.0.1', '[::1]', '::1', '/run/mysqld/mysqld.sock', '/var/lib/mysql/mysql.sock'] as $host) {
             $this->assertTrue($fits(\KASMIN_HOST_PATTERN, $host), $host);
         }
-        foreach (['https://db.example.org', 'db example', 'db.example.org/x', 'user@db'] as $host) {
+        foreach (['https://db.example.org', 'db example', 'db.example.org/x', 'user@db', '/run/my sql.sock', '/run/x.sock;dbname=y', '/'] as $host) {
             $this->assertFalse($fits(\KASMIN_HOST_PATTERN, $host), $host);
         }
         foreach (['1' => true, '3306' => true, '65535' => true, '65536' => false, '0' => false, 'abc' => false, '33o6' => false, '-1' => false] as $port => $right) {

@@ -43,9 +43,7 @@ final class ContactDetails
     {
         $type = self::TYPES[$field];
         $value = trim((string) $value);
-        if ($type === 'email') {
-            $value = EmailAddress::normalise($value);
-        }
+        $value = $type === 'email' ? EmailAddress::normalise($value) : PhoneNumber::normalise($value);
         DB::transaction(function () use ($person, $type, $value): void {
             /** @var ContactPoint|null $point */
             $point = $person->contactPoints()->where('type', $type)->lockForUpdate()->first();

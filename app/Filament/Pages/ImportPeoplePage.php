@@ -267,7 +267,7 @@ class ImportPeoplePage extends Page
             return;
         }
         $this->running = null;
-        $stats = ['batch' => $batch->id, 'created' => $batch->stats['created'] ?? 0, 'updated' => $batch->stats['updated'] ?? 0, 'skipped' => $batch->stats['skipped'] ?? 0];
+        $stats = ['batch' => $batch->id] + PeopleImporter::counts($batch);
         if ($batch->status === 'rolled_back') {
             // rolled back in the list of imports while this page went on with it
             Notification::make()->title(__('import.rolled_back'))->warning()->persistent()->send();

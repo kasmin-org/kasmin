@@ -50,10 +50,11 @@ user interface.
     has changed. A name that is taken is said when saving. `FieldChecksTest` names every field that misses this.
   - *Portal, public forms, login, installer:* the layout brings the check (`resources/js/field-check.js`). It reads `type`, `required`, `min`, `max`, `pattern` with
     `data-message`, and `data-check` (`iban`).
+  - **Two fields never share a name** with values of different kinds (a number and a date): Filament reads the one as the other and loses it.
   - **What is stored stays:** a rule that comes later never complains about a value nobody has changed, and never keeps the rest of a record from being saved
-    (`StoredValue`, the argument `$stored` of `PhoneNumber`, `EmailWithDomain` …).
+    (`StoredValue`, the argument `$stored` of `PhoneNumber`, `EmailWithDomain` …). A pair (`FieldChecks::notBelow()`) counts as unchanged while both values are.
   - **Telephone numbers** have one rule everywhere, also in REST, MCP and the import (`PhoneNumber`): digits, spaces and `/ ( ) - .`, a `+` only at the
-    beginning, never letters.
+    beginning, never letters. Copied signs that look the same are read as the ordinary ones, also in IBAN and BIC (`PlainText`).
 - **When an empty field means something special** (no end, never, at once, until the start of the event), it says so or
   is a choice of its own; it never stands for something on its own. An optional end is a check box with the value to the
   right of it (below it on a phone) and, without the tick, one sentence about what holds instead: `OptionalEnd::make()`,

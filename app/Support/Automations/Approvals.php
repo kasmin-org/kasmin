@@ -73,6 +73,37 @@ class Approvals
     }
 
     /**
+     * Sets the times of the summary (empty: none), from the settings page as over REST and MCP. Nothing gets lost and nothing comes twice: switched
+     * off, what still waits for the next summary is announced now; switched on, only requests from now on wait for it.
+     */
+    public function setSummaryTimes(string $times): void
+    {
+        $before = self::summaryTimes();
+        Settings::set('approval_summary_time', $times);
+        $after = self::summaryTimes();
+        if ($before !== [] && $after === []) {
+            $waiting = $this->pending()->filter(fn (AutomationRun $run) => $run->id > (int) Settings::get('approval_summary_since'));
+            $this->announced();
+            $this->mailSummary($waiting->values());
+        } elseif ($before === [] && $after !== []) {
+            $this->announced();
+        }
+    }
+
+    /** Every request so far is known to the approvers: the next summary names only later ones, and none is due before the next time of day. */
+    private function announced(): void
+    {
+        Settings::set('approval_summary_last', now()->toIso8601String());
+        Settings::set('approval_summary_since', (string) max((int) Settings::get('approval_summary_since'), (int) AutomationRun::query()->max('id')));
+    }
+
+    /** @return Collection<int, AutomationRun> the requests that can still be decided */
+    private function pending(): Collection
+    {
+        return AutomationRun::query()->where('status', 'pending_approval')->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))->with('automation', 'event')->orderBy('id')->get();
+    }
+
+    /**
      * Sends the summary if one of the times has passed since the last one: every approver gets one mail with all
      * requests that came in since the last summary, and those that are older, still open and half-way to their end
      * (once, instead of a reminder mail of their own). Returns the number of mails.
@@ -99,20 +130,34 @@ class Approvals
         }
         // Everything that came in since the last summary, by the number of the request (the very first one takes all that is open).
         $since = (int) Settings::get('approval_summary_since');
-        $pending = AutomationRun::query()->where('status', 'pending_approval')->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))->with('automation', 'event')->orderBy('id')->get();
+        $pending = $this->pending();
         $fresh = $pending->filter(fn (AutomationRun $run) => $run->id > $since);
         $halfway = $pending->diff($fresh)->filter(function (AutomationRun $run) {
             $half = $run->created_at !== null && $run->expires_at !== null ? $run->created_at->copy()->addSeconds((int) ($run->created_at->diffInSeconds($run->expires_at) / 2)) : null;
 
             return $run->reminded_at === null && $half !== null && $half->isPast();
         });
-        Settings::set('approval_summary_last', now()->toIso8601String());
-        Settings::set('approval_summary_since', (string) max($since, (int) AutomationRun::query()->max('id')));
-        if ($fresh->isEmpty() && $halfway->isEmpty()) {
+        $this->announced();
+        $sent = $this->mailSummary($fresh->values(), $halfway->values());
+        foreach ($halfway as $run) {
+            $run->forceFill(['reminded_at' => now()])->save();
+        }
+
+        return $sent;
+    }
+
+    /**
+     * One mail to every approver with these requests, new ones and older ones still open; returns the number of mails.
+     *
+     * @param  Collection<int, AutomationRun>  $new
+     * @param  Collection<int, AutomationRun>  $old
+     */
+    private function mailSummary(Collection $new, Collection $old = new Collection): int
+    {
+        if ($new->isEmpty() && $old->isEmpty()) {
             return 0;
         }
         $sent = 0;
-        [$new, $old] = [$fresh->values(), $halfway->values()];
         foreach ($this->approvers() as $person) {
             $locale = Language::current();
             $count = $new->count() + $old->count();
@@ -122,9 +167,6 @@ class Approvals
             $mail = app(Composer::class)->queueRaw((string) $person->loginEmail(), $person->fullName(), $subject, $html, $locale, 'notification', $person->id);
             $mail->forceFill(['attachments' => $new->merge($old)->map(fn (AutomationRun $run) => ['approval_run_id' => $run->id])->values()->all()])->save();
             $sent++;
-        }
-        foreach ($halfway as $run) {
-            $run->forceFill(['reminded_at' => now()])->save();
         }
 
         return $sent;

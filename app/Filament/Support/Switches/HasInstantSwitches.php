@@ -39,6 +39,21 @@ trait HasInstantSwitches
     #[Locked]
     public bool $menuOutdated = false;
 
+    /** @var array<string, bool> the switches that change the menu, as they were when the page was loaded with it */
+    #[Locked]
+    public array $menuShows = [];
+
+    public function mountHasInstantSwitches(): void
+    {
+        $this->menuShows = $this->menuSwitches();
+    }
+
+    /** @return array<string, bool> */
+    private function menuSwitches(): array
+    {
+        return array_map(fn (InstantSwitch $switch): bool => $switch->isOn(), array_filter($this->instantSwitches(), fn (InstantSwitch $switch): bool => $switch->reloadsPage()));
+    }
+
     /** Whether the person may use the page now (asked again for every switch). */
     abstract protected function maySwitch(): bool;
 
@@ -127,9 +142,8 @@ trait HasInstantSwitches
         $this->switched($key, $switch->isOn());
         // Loading the page again would lose what is typed in other fields: then the menu follows after they are saved.
         $reload = $switch->reloadsPage() && ! $this->hasUnsavedFields();
-        $waits = $switch->reloadsPage() && ! $reload;
-        $this->menuOutdated = $this->menuOutdated || $waits; // another switch flipped meanwhile does not forget it
-        $later = $waits ? (string) __('switches.menu_later') : null;
+        $this->menuOutdated = ! $reload && $this->menuSwitches() !== $this->menuShows; // flipped back ("Undo"), the menu is right again
+        $later = $this->menuOutdated && $switch->reloadsPage() ? (string) __('switches.menu_later') : null;
         $title = $undo ? __('switches.undone') : ($switch->isOn() ? __('switches.saved_on') : __('switches.saved_off'));
         if ($undo) {
             Notification::make()->title($title)->body($later)->success()->send();

@@ -61,7 +61,7 @@ return [
     // Was ein Update an den Daten geändert hat (UpgradeReport).
     'upgrade_report' => [
         'webhooks_on' => 'Webhooks lassen sich jetzt ein- und ausschalten. Hier werden sie verwendet (Webhooks: :count) und bleiben an: Globale Einstellungen → Technik.',
-        'backup_remote_without_passphrase' => 'Für die Kopie der Sicherungen außerhalb des Servers ist eine Adresse gespeichert, aber keine Passphrase: Es wurde nie eine Kopie gesendet. Tragen Sie die Passphrase ein unter Globale Einstellungen → Datensicherung.',
+        'backup_remote_without_passphrase' => 'Für die Kopie der Sicherungen außerhalb des Servers ist eine Adresse gespeichert, aber keine Passphrase: Es wurde nie eine Kopie gesendet, und die Kopie ist jetzt ausgeschaltet. Damit eine hinausgeht, sind zwei Schritte nötig (Globale Einstellungen → Datensicherung): „Kopie außerhalb des Servers“ einschalten und eine Passphrase eintragen.',
     ],
     'auto_update' => [
         'docker' => 'In Docker nicht verfügbar – aktualisieren Sie das Container-Image (z. B. ghcr.io/kasmin-org/kasmin:latest).',
@@ -82,6 +82,11 @@ return [
         'section' => 'Datensicherung', 'remote_settings' => 'Einstellungen öffnen',
         'remote' => 'Kopie außerhalb des Servers', 'remote_hint' => 'Jede Nacht geht eine verschlüsselte Kopie der Sicherung in einen Ordner eines Speicherdienstes, der WebDAV spricht (z. B. Nextcloud, eine Storage Box). Nur https. Die Kopie lässt sich nur mit der Passphrase lesen, deshalb geht es nicht ohne.',
         'remote_switch_off' => 'Es gehen dann keine Kopien mehr hinaus; die Sicherungen liegen nur noch auf diesem Server. Adresse, Zugangsdaten und Passphrase bleiben gespeichert, die Kopien beim Speicherdienst ebenso.',
+        'remote_ready' => 'Die Kopie ist ausgeschaltet, es geht keine hinaus. Adresse und Passphrase sind gespeichert: Damit jede Nacht eine Kopie gesendet wird, genügt es, den Schalter einzuschalten.',
+        'remote_ready_elsewhere' => 'Keine Kopie außerhalb des Servers: Adresse und Passphrase sind gespeichert, aber die Kopie ist ausgeschaltet. Einschalten unter Administration → Globale Einstellungen → Datensicherung.',
+        'remote_offer' => 'Kopie außerhalb des Servers einschalten?',
+        'remote_offer_text' => 'Die Passphrase ist gespeichert. Es geht aber noch keine Kopie hinaus, weil der Schalter aus ist. Eingeschaltet sendet Kasmin jede Nacht eine verschlüsselte Kopie an: :url',
+        'remote_offer_no' => 'Nicht einschalten',
         'remote_incomplete' => 'Noch geht keine Kopie hinaus: Tragen Sie die Adresse des Ordners und eine Passphrase ein und speichern Sie.',
         'remote_no_passphrase' => 'Eine Adresse für die Kopie ist gespeichert, aber keine Passphrase. Deshalb wurde nie eine Kopie gesendet. Schalten Sie die Kopie ein und tragen Sie eine Passphrase ein.',
         'url' => 'Adresse des Ordners (WebDAV, https)', 'user' => 'Benutzername', 'password' => 'Passwort oder App-Passwort', 'passphrase' => 'Passphrase für die Verschlüsselung', 'kept' => 'gespeichert – leer lassen, um sie zu behalten',

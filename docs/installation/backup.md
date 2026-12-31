@@ -45,6 +45,8 @@ A backup on the same server does not help if the server is lost. Every night Kas
 3. Choose a *Passphrase for the encryption* of at least 12 characters and **write it down outside Kasmin**. Without it no copy is sent, and the copies cannot be opened. The same passphrase is used for **Download encrypted** on the page *Backups*, also without a copy outside.
 4. Save. The first copy goes out with the next backup. The system status shows when the last one was sent, or the error.
 
+If an address is stored but the switch is off, no copy is sent. Kasmin says so on the page and asks, after a passphrase was saved, whether to switch the copy on.
+
 Switching it off ends the copies; address, login and passphrase stay stored, and so do the copies at the storage service.
 
 To open a copy again: *Administration → Backups → Open an encrypted backup*. Upload the file ending in `.enc` and you get the backup (`.sql.gz`) back.

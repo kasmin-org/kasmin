@@ -114,7 +114,8 @@ class InvoiceSettingsPage extends SettingsPage
                 Text::make(fn () => self::remindersBy())->color(fn (): string => self::remindersAutomation()?->active === true ? 'gray' : 'danger')->columnSpanFull(),
                 OptionalEnd::make(TextInput::make('invoice_reminder_days_before')->numeric()->integer()->minValue(1)->maxValue(365)->suffix(__('admin.settings.days_before_due')),
                     __('admin.settings.reminder_before'), __('admin.settings.no_reminder_before'), none: '0', proposal: 3, hint: $hint('reminder_before')),
-                OptionalEnd::make(TextInput::make('invoice_overdue_days')->regex('/^\s*\d+(\s*,\s*\d+)*\s*$/')->suffix(__('admin.settings.days_after_due')),
+                OptionalEnd::make(TextInput::make('invoice_overdue_days')->regex('/^\s*\d+(\s*,\s*\d+)*\s*$/')->suffix(__('admin.settings.days_after_due'))
+                    ->rule(fn () => self::noZero(...)),
                     __('admin.settings.overdue_days'), __('admin.settings.no_overdue'), none: '', proposal: '7,21',
                     isSet: fn (mixed $value): bool => array_filter(explode(',', is_scalar($value) ? (string) $value : ''), fn (string $day): bool => (int) $day > 0) !== [], hint: $hint('overdue_days')),
             ]),
@@ -129,6 +130,15 @@ class InvoiceSettingsPage extends SettingsPage
                         // With one invoice template every purpose prints with it: only invoices and letters are asked.
                         && (in_array($purpose, ['invoice', 'letter'], true) || $this->severalInvoiceTemplates())), array_keys(DocumentTemplates::PURPOSES))),
         ];
+    }
+
+    /** Day 0 would send nothing: no reminder is what the tick is for. */
+    private static function noZero(string $attribute, mixed $value, \Closure $fail): void
+    {
+        $days = array_map(trim(...), explode(',', is_scalar($value) ? (string) $value : ''));
+        if (array_filter($days, fn (string $day): bool => ctype_digit($day) && (int) $day === 0) !== []) {
+            $fail(__('admin.settings.overdue_zero'));
+        }
     }
 
     private static function remindersAutomation(): ?Automation

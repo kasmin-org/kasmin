@@ -507,6 +507,22 @@ class DirectChecksTest extends TestCase
         $this->assertNotSame([], $this->servers->called, 'another domain: everything');
     }
 
+    /** Checking one thing does not make the others new, and what is not right yet is looked at again soon. */
+    public function test_a_page_checks_anew_when_something_may_have_been_done(): void
+    {
+        $report = $this->checked($this->key());
+        $old = fn (DirectReport $report, int $minutes): DirectReport => new DirectReport($report->checks, $report->addresses, $report->names, $report->allowed, $report->domain, $report->fingerprint, $report->at - 60 * $minutes);
+        $this->assertSame([false, true], [$old($report, 9)->isOld(86400), $old($report, 11)->isOld(86400)], 'something is missing');
+        $after = $this->checked($this->key(), $old($report, 11), ['dkim']);
+        $this->assertTrue($after->isOld(86400), 'only DKIM is new');
+        $this->assertGreaterThan($after->whole, $after->at);
+        $this->assertFalse($this->checked($this->key(), $old($report, 11))->isOld(86400));
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 a:server.verein.example -all']);
+        $this->dns->set($this->key()->recordName(), 'TXT', [$this->key()->record()]);
+        $right = $this->checked($this->key());
+        $this->assertSame([false, true], [$old($right, 60)->isOld(86400), $old($right, 1500)->isOld(86400)]);
+    }
+
     public function test_what_is_kept_can_be_read_again_and_nothing_else(): void
     {
         $report = $this->checked($this->key());

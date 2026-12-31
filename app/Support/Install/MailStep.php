@@ -413,7 +413,7 @@ final class MailStep
     {
         $report = $this->report();
 
-        return $report === null || $report->at < time() - 3600 || $report->fingerprint !== $this->setup()->fingerprint();
+        return $report === null || $report->isOld(3600) || $report->fingerprint !== $this->setup()->fingerprint();
     }
 
     public function key(): InstallDkimKey

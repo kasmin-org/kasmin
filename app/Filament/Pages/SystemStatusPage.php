@@ -108,7 +108,7 @@ class SystemStatusPage extends Page
         $report = $direct ? $account->directReport() : null;
 
         return ['domain' => $domain, 'account' => $account->name ?? __('system.dns.server_settings'), 'direct' => $direct, 'report' => $report,
-            'old' => $direct && ($report === null || $account->dkim_state === 'waiting' || $account->dkim_next_key !== null || $report->at < time() - 600),
+            'old' => $direct && ($report === null || $account->dkim_state === 'waiting' || $account->dkim_next_key !== null || $report->isOld(600)),
             'results' => $direct ? [] : app(DirectChecks::class)->throughMailServer($domain, (string) $account?->smtp_host)];
     }
 

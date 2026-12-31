@@ -124,7 +124,7 @@ return [
             'domain_twice' => 'Your provider adds the domain itself. Enter only the short part as the name.',
             'spreading' => 'This usually takes only a few minutes. Then Kasmin signs by itself.',
             'two' => 'Delete all but the right one.',
-            'other' => 'Replace the value with the one shown.',
+            'other' => 'Replace the value with the one shown. If it belongs to something else, e.g. to a second Kasmin, take another selector instead.',
             'cut' => 'Copy the value again, best with the button.',
             'quotes' => 'Enter the value without quotation marks.',
             'changed' => 'Replace the whole value with the one shown.',

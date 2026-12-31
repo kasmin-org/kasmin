@@ -149,7 +149,7 @@
                         <x-mail-check.summary :report="$mail['report']" />
                         <div class="mc-foot">
                             <x-mail-check.button />
-                            <span class="mc-note">{{ __('mail_check.checked_at', ['time' => \App\Support\LocalTime::local($mail['report']->checkedAt())?->isoFormat('LLL')]) }}</span>
+                            <span class="mc-note">{{ __('mail_check.checked_at', ['time' => \App\Support\LocalTime::local($mail['report']->allCheckedAt())?->isoFormat('LLL')]) }}</span>
                             <a class="underline" href="{{ \App\Filament\Resources\MailAccounts\MailAccountResource::getUrl('index') }}">{{ __('admin.mail.sending') }}</a>
                         </div>
                     @endif

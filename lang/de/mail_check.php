@@ -124,7 +124,7 @@ return [
             'domain_twice' => 'Ihr Anbieter ergänzt die Domain selbst. Tragen Sie als Namen nur den kurzen Teil ein.',
             'spreading' => 'Das dauert meist nur ein paar Minuten. Danach signiert Kasmin von selbst.',
             'two' => 'Löschen Sie alle bis auf den richtigen.',
-            'other' => 'Ersetzen Sie den Wert durch den angezeigten.',
+            'other' => 'Ersetzen Sie den Wert durch den angezeigten. Gehört er zu etwas anderem, z. B. zu einem zweiten Kasmin, nehmen Sie stattdessen einen anderen Selektor.',
             'cut' => 'Kopieren Sie den Wert noch einmal, am besten mit dem Knopf.',
             'quotes' => 'Tragen Sie den Wert ohne Anführungszeichen ein.',
             'changed' => 'Ersetzen Sie den ganzen Wert durch den angezeigten.',

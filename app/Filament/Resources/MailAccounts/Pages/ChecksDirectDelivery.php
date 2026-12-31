@@ -53,12 +53,15 @@ trait ChecksDirectDelivery
         return null;
     }
 
-    /** Whether the page checks by itself when it is opened: never checked, a day old, or about another key. */
+    /**
+     * Whether the page checks by itself when it is opened: never checked, about another key, a day old, or ten minutes when something is not right
+     * yet.
+     */
     public function mailReportIsOld(): bool
     {
         $report = $this->mailReport();
 
-        return $report === null || $report->at < time() - 86400 || $report->fingerprint !== $this->directSetup()->fingerprint();
+        return $report === null || $report->isOld(86400) || $report->fingerprint !== $this->directSetup()->fingerprint();
     }
 
     /** Ticked, Kasmin makes the key at once, so that its record can be shown and entered – also before the account is saved, because it may be what

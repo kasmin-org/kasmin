@@ -36,6 +36,7 @@ class DirectChecks
         if ($before !== null && $before->fingerprint !== $setup->fingerprint()) {
             $only[] = 'dkim';
         }
+        $whole = $before !== null && array_diff(self::ALL, $only) !== [] ? $before->whole : null;
         [$checks, $addresses, $names, $allowed] = $before === null ? [[], [], [], []] : [$before->checks, $before->addresses, $before->names, $before->allowed];
         if (in_array('port', $only, true)) {
             $port = new PortCheck($dns, $this->connector, $this->net, array_values($names)[0] ?? ServerName::fallback($this->net), $until - 6);
@@ -55,7 +56,7 @@ class DirectChecks
             $names = $found + ($checks['name']->code === 'unknown' && $before !== null ? array_filter($before->names, fn (int $family): bool => ($before->addresses[$family] ?? '') === ($addresses[$family] ?? null), ARRAY_FILTER_USE_KEY) : []);
         }
         if ($domain === '') {
-            return new DirectReport($checks, $addresses, $names, [], '', $setup->fingerprint(), time());
+            return new DirectReport($checks, $addresses, $names, [], '', $setup->fingerprint(), time(), $whole);
         }
         if (in_array('mx', $only, true)) {
             $checks['mx'] = $this->mx($dns, $domain, $addresses);
@@ -75,7 +76,7 @@ class DirectChecks
             $checks['dmarc'] = $this->dmarc($dns, $domain, $setup->dkim->domain ?? $domain);
         }
 
-        return new DirectReport($checks, $addresses, $names, $allowed, $domain, $setup->fingerprint(), time());
+        return new DirectReport($checks, $addresses, $names, $allowed, $domain, $setup->fingerprint(), time(), $whole);
     }
 
     /**

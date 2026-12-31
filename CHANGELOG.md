@@ -77,6 +77,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Forms: saving a form kept neither the smallest nor the largest value of a question of the type *number*,** also when only its name was changed. A form with
+  such limits at a question of the type *date* could not be saved at all. Please check the limits of your questions; what is lost has to be entered again.
 - Approvals: when the daily summary is switched off, approvers get a mail at once with what was still waiting for it, and switched on again it does not repeat what
   they were told already – on the page, over REST and MCP.
 - Reminders after the due date with *0* days were switched off without a word. The field now says what to enter, or to remove the tick.

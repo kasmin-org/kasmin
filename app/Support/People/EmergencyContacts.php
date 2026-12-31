@@ -131,6 +131,12 @@ class EmergencyContacts
         ];
     }
 
+    /** @return array<string, string> what to say about a contact that is not complete, in the rows under $base */
+    public static function messages(string $base): array
+    {
+        return [$base.'.*.name.required_with' => __('forms.contact_name_missing'), $base.'.*.phone.required_with' => __('forms.contact_phone_missing')];
+    }
+
     /** @return array<string, string> readable names of the parts of the rows under $base, for error messages */
     public static function attributes(string $base): array
     {

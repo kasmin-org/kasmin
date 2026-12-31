@@ -52,7 +52,7 @@ class BackupsPage extends Page
         return [
             'backups' => array_slice(app(Backups::class)->all(), 0, 12),
             'remote' => RemoteBackup::configured() ? RemoteBackup::state() : null,
-            'passphrase' => RemoteBackup::secret('backup_passphrase') !== '',
+            'passphrase' => RemoteBackup::hasPassphrase(),
             'restore' => DatabaseRestore::available(),
             'keyDocs' => KeyBackup::docsUrl(),
             'keyBackup' => [

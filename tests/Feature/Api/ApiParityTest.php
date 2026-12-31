@@ -60,6 +60,7 @@ class ApiParityTest extends TestCase
     {
         parent::setUp();
         Settings::set('use_letters', '1'); // Off by default
+        Settings::set('use_webhooks', '1');
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->owner = Person::factory()->create(['first_name' => 'Olive', 'last_name' => 'Oak', 'birth_date' => '1980-01-01']);

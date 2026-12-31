@@ -269,6 +269,7 @@ class HealthFormCompleteTest extends TestCase
     public function test_webhook_tells_that_a_sheet_was_confirmed_without_values(): void
     {
         [, , $child] = $this->family();
+        Settings::set(Webhooks::SETTING, '1'); // Off by default
         Webhook::query()->create(['name' => 'x', 'url' => 'https://example.org/hook', 'secret' => 's', 'events' => ['form.confirmed'], 'active' => true]);
         Webhooks::flush();
         app(Forms::class)->save($this->healthForm, $child, $this->answers(), null, confirm: false);

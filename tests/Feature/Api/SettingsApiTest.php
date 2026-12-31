@@ -66,7 +66,7 @@ class SettingsApiTest extends TestCase
             $keys = [...$keys, ...array_map(strval(...), array_filter((array) $method->invoke(null), is_string(...)))];
         }
         // The switches that take effect at once, the secrets of the backups and the retention of the accounting.
-        $keys = [...$keys, 'invoice_attach_paid', 'use_children', 'use_letters', 'proxy_enabled', 'proxy_type', 'proxy_addresses', 'auto_update',
+        $keys = [...$keys, 'invoice_attach_paid', 'use_children', 'use_letters', 'use_webhooks', 'backup_remote_enabled', 'proxy_enabled', 'proxy_type', 'proxy_addresses', 'auto_update',
             'backup_passphrase', 'backup_remote_password', Newsletter::ENABLED, Newsletter::FORM, 'newsletter_ask', 'use_accounting', 'use_cost_centers',
             'use_funds', 'use_budgets', 'use_expenses', 'use_balance_sheet', 'expense_four_eyes', Retention::RECEIPT_YEARS, Retention::IBAN_DAYS];
         $readable = array_keys((array) $this->withToken($this->token(['settings:write']))->getJson('/api/v1/settings')->assertOk()->json('data'));
@@ -100,7 +100,7 @@ class SettingsApiTest extends TestCase
         $this->assertSame(['14', '30'], [Settings::get('min_login_age'), Settings::get('own_event_days')]);
         $this->assertNotSame('Changed', Settings::get('organisation_name'), 'nothing of the request is saved');
         // The updates, the language and the secrets of the backups as well; the newsletter names its endpoint.
-        foreach (['auto_update' => true, 'auto_update_days' => 3, 'auto_update_time' => '03:00', 'default_locale' => 'de', 'backup_passphrase' => 'a-long-passphrase', 'backup_remote_password' => 'x'] as $key => $value) {
+        foreach (['backup_remote_enabled' => true, 'auto_update' => true, 'auto_update_days' => 3, 'auto_update_time' => '03:00', 'default_locale' => 'de', 'backup_passphrase' => 'a-long-passphrase', 'backup_remote_password' => 'x'] as $key => $value) {
             $this->withToken($token)->patchJson('/api/v1/settings', [$key => $value])->assertStatus(422)->assertJsonPath('interface_only', [$key]);
         }
         $this->withToken($token)->patchJson('/api/v1/settings', ['newsletter_ask' => true])->assertUnprocessable()

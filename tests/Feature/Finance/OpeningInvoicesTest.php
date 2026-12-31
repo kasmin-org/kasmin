@@ -37,6 +37,7 @@ use App\Support\Lists\ListTable;
 use App\Support\People\Guardianships;
 use App\Support\People\Memberships;
 use App\Support\Settings;
+use App\Support\Webhooks\Webhooks;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -118,6 +119,7 @@ class OpeningInvoicesTest extends TestCase
 
     public function test_it_keeps_its_old_number_and_days_sends_nothing_and_leaves_the_numbering_alone(): void
     {
+        Settings::set(Webhooks::SETTING, '1'); // Off by default
         Webhook::query()->create(['name' => 'all', 'url' => 'https://hooks.example.org/kasmin', 'events' => ['*'], 'secret' => 'secret', 'active' => true]);
         $next = Invoices::nextNumber();
         $invoice = $this->takeOver();

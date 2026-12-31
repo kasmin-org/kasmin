@@ -8,6 +8,7 @@ use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Support\Events\Registrations;
 use App\Support\Install\Defaults;
+use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -17,6 +18,12 @@ use Tests\TestCase;
 class WebhooksTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Settings::set(Webhooks::SETTING, '1'); // Off by default
+    }
 
     public function test_events_are_signed_delivered_and_retried(): void
     {

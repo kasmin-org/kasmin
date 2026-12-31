@@ -134,6 +134,7 @@ class BackupsInTheBrowserTest extends TestCase
 
     public function test_an_encrypted_copy_goes_to_the_storage_and_failures_are_shown(): void
     {
+        RemoteBackup::enable(true, 'test');
         Settings::set('backup_remote_url', 'https://storage.example.org/dav/backups/');
         Settings::set('backup_remote_user', 'camp');
         RemoteBackup::storeSecret('backup_remote_password', 'app-password');

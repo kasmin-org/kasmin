@@ -9,6 +9,7 @@ use App\Filament\Support\InArea;
 use App\Filament\Support\Switches\SwitchColumn;
 use App\Models\Person;
 use App\Models\Webhook;
+use App\Support\Webhooks\Webhooks;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Checkbox;
@@ -22,7 +23,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Webhooks: URL, subscribed events, signing secret (shown once), delivery log.
+ * Webhooks: URL, subscribed events, signing secret (shown once), delivery log. Gone while "Use webhooks" is off.
  */
 class WebhookResource extends Resource
 {
@@ -46,7 +47,7 @@ class WebhookResource extends Resource
     {
         $person = auth()->user();
 
-        return $person instanceof Person && $person->isAdministrator();
+        return Webhooks::used() && $person instanceof Person && $person->isAdministrator();
     }
 
     /** Changed (also with the switch "Active" of the list, SwitchColumn) only by administrators, as the page is seen. */

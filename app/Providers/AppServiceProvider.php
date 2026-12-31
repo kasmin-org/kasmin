@@ -10,6 +10,7 @@ use App\Filament\Support\Switches\TimedNotification;
 use App\Filament\Support\Uploads;
 use App\Http\Middleware\RequiresAccounting;
 use App\Http\Middleware\RequiresLetters;
+use App\Http\Middleware\RequiresWebhooks;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Api\Fields\ApiFields;
@@ -261,7 +262,7 @@ class AppServiceProvider extends ServiceProvider
                     $operation->addResponse(ScrambleResponse::make(422)->setDescription('Invalid input, or a field that is no longer supported (named in errors, with what to do instead).'));
                 }
                 foreach ($route->route->gatherMiddleware() as $middleware) {
-                    if (is_string($middleware) && in_array(Str::before($middleware, ':'), [RequiresAccounting::class, RequiresLetters::class], true)) {
+                    if (is_string($middleware) && in_array(Str::before($middleware, ':'), [RequiresAccounting::class, RequiresLetters::class, RequiresWebhooks::class], true)) {
                         $operation->addResponse(ScrambleResponse::make(409)->setDescription('The function these endpoints belong to is switched off; the message says which, and where it is switched on.'));
 
                         return;

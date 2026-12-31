@@ -6,7 +6,7 @@
                     {{ $remote['ok'] === null ? __('system.backup.remote_never') : ($remote['ok'] ? __('system.backup.remote_ok', ['time' => \Illuminate\Support\Carbon::parse($remote['at'])->diffForHumans()]) : __('system.backup.remote_failed', ['time' => \Illuminate\Support\Carbon::parse($remote['at'])->diffForHumans(), 'error' => $remote['error']])) }}
                 </p>
             @else
-                <p class="mb-3 rounded-lg p-3" style="background:#fdf0d5;color:#7a4b00">{{ __('system.backup.remote_off') }}</p>
+                <p class="mb-3 rounded-lg p-3" style="background:#fdf0d5;color:#7a4b00">{{ \App\Support\Backup\RemoteBackup::whyNone() }} <a class="underline" href="{{ \App\Support\Backup\RemoteBackup::settingsUrl() }}">{{ __('system.backup.remote_settings') }}</a></p>
             @endif
             <form method="post" action="{{ route('admin.backups.create') }}" class="mb-3">@csrf
                 <x-filament::button type="submit" color="gray">{{ __('system.backup.now') }}</x-filament::button>

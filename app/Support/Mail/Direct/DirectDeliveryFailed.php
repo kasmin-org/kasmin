@@ -42,13 +42,14 @@ class DirectDeliveryFailed extends TransportException
     /** The same for a visitor who typed the address: only what this person can do something about. */
     public function sentenceForVisitors(): string
     {
-        return in_array($this->kind, ['no_domain', 'no_mail', 'no_server', 'recipient', 'full', 'later', 'dns'], true) ? $this->sentence() : (string) __('auth_link.unconfirmed_failed', ['address' => $this->to]);
+        return in_array($this->kind, ['no_domain', 'no_mail', 'no_server', 'not_there', 'recipient', 'full', 'later', 'dns'], true) ? $this->sentence() : (string) __('auth_link.unconfirmed_failed', ['address' => $this->to]);
     }
 
     /** It can work a little later without anybody doing something. */
     public function temporary(): bool
     {
-        return in_array($this->kind, ['later', 'no_answer', 'dns'], true);
+        // A sender whose domain was just entered into the DNS: the other server may still know that it was not there.
+        return in_array($this->kind, ['later', 'not_trusted_yet', 'no_answer', 'dns'], true) || ($this->kind === 'sender' && $this->getCode() < 500);
     }
 
     /** Sending again changes nothing: the address does not exist. */
@@ -68,8 +69,11 @@ class DirectDeliveryFailed extends TransportException
         }
 
         return match (true) {
-            $code >= 400 && $code < 500 => 'later',
+            BadAddresses::aboutSender($text) => 'sender', // also with a 4xx code: waiting does not help
+            $code >= 400 && $code < 500 => preg_match('/\b(spf|dkim|dmarc|ptr|rdns|blocked|block ?list|blacklist|listed)\b|reverse dns/', $text) === 1 ? 'not_trusted_yet' : 'later', // the first is also said with "try again later"
             BadAddresses::permanent($e) => 'recipient',
+            // Never about this server: the mail server named in the DNS does not know the domain of the recipient.
+            Str::contains($text, ['relay access denied', 'relaying denied', 'unable to relay', 'relay not permitted', 'not permitted to relay', 'relaying not allowed']) => 'not_there',
             Str::contains($text, ['5.2.2', 'mailbox full', 'over quota', 'quota exceeded']) => 'full',
             $code === 552 || Str::contains($text, ['5.3.4', 'too large', 'exceeds size']) => 'too_big',
             ! $connected || preg_match('/\b5\.7\.\d+|\b(spf|dkim|dmarc|ptr|rdns|spam|blocked|block ?list|blacklist|listed|reputation|policy)\b|reverse dns/', $text) === 1 => 'not_trusted',

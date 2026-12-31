@@ -46,7 +46,7 @@ Andere Mailserver nehmen Mails nur von Servern an, denen sie vertrauen. Darum pr
 | --- | --- | --- |
 | [Port 25](#port-25) | Kommt der Server überhaupt nach außen? | ja |
 | [Servername (PTR)](#ptr) | Hat der Server einen Namen, der zu ihm passt? | dringend empfohlen |
-| [Empfang (MX)](#mx) | Wo kommen Antworten an? | nur zur Information |
+| [Empfang (MX)](#mx) | Wo kommen Antworten an? | ein MX- oder A-Eintrag: dringend empfohlen |
 | [SPF](#spf) | Darf dieser Server für Ihre Domain senden? | SPF **oder** DKIM |
 | [DKIM](#dkim) | Ist die Mail wirklich von Ihnen? | SPF **oder** DKIM, am besten beides |
 | [DMARC](#dmarc) | Was tun Empfänger mit gefälschten Mails? | empfohlen |
@@ -103,7 +103,10 @@ server.verein.example   →  203.0.113.25              (A-Eintrag)
 
 ### <a id="mx"></a>Empfang (MX)
 
-Der MX-Eintrag sagt, wo Mails an Ihre Domain ankommen. Für das Senden ist er egal: Es ist üblich, dass die Postfächer woanders liegen. Hat die Domain gar keinen Mailserver, gehen Antworten verloren. Tragen Sie dann eine *Antwortadresse* ein, die Mails empfängt.
+Der MX-Eintrag sagt, wo Mails an Ihre Domain ankommen. Wohin er führt, ist für das Senden egal: Es ist üblich, dass die Postfächer woanders liegen.
+
+- **Ganz ohne MX- und A-Eintrag** lehnen viele Mailserver Ihre Mails ab (*Sender address rejected: Domain not found*), auch wenn SPF und DKIM stimmen. Das trifft vor allem neue Unterdomains wie `mail.verein.example`. Legen Sie einen MX-Eintrag an, oder einen A-Eintrag mit der Adresse dieses Servers, wenn die Domain keine Mails empfangen soll.
+- **Nur mit einem A-Eintrag** gehen Antworten an den Server der Domain selbst, oft den der Website, und meist verloren. Tragen Sie dann eine *Antwortadresse* ein, die Mails empfängt.
 
 ### <a id="spf"></a>SPF
 
@@ -145,9 +148,17 @@ Solange der Eintrag fehlt oder nicht stimmt, sendet Kasmin **ohne** Signatur. Si
 
 ### <a id="dmarc"></a>DMARC
 
-DMARC sagt Empfängern, was sie mit Mails tun sollen, bei denen weder SPF noch DKIM zu Ihrer Domain passt. Der Eintrag gilt für **alle Mails Ihrer Domain**, nicht nur für die von Kasmin. Darum schlägt Kasmin nur dann etwas vor, wenn es noch keinen gibt: `v=DMARC1; p=none`. Damit ändert sich für niemanden etwas, aber große Anbieter sehen, dass es den Eintrag gibt. Einen vorhandenen Eintrag zeigt Kasmin nur an und sagt, ob seine Mails dazu passen.
+DMARC sagt Empfängern, was sie mit Mails tun sollen, bei denen weder SPF noch DKIM zu Ihrer Domain passt. Der Eintrag gilt für **alle Mails Ihrer Domain**, nicht nur für die von Kasmin. Darum schlägt Kasmin nur dann etwas vor, wenn es noch keinen gibt: `v=DMARC1; p=none`. Damit ändert sich für niemanden etwas, aber große Anbieter sehen, dass es den Eintrag gibt. Einen vorhandenen Eintrag zeigt Kasmin nur an und sagt, was er bewirkt und ob die Mails von Kasmin dazu passen.
 
-<a id="dmarc-streng"></a>**Der Weg zum strengen DMARC.** Am besten geschützt sind Sie mit diesem Eintrag. Er verlangt, dass gefälschte Mails abgelehnt werden:
+| Zeichen | Bedeutung |
+| --- | --- |
+| grün | Gefälschte Mails werden abgelehnt (`p=reject`) oder kommen in den Spam-Ordner (`p=quarantine`). Fehlt `adkim=s; aspf=s`, geht es noch strenger; nötig ist das nicht. |
+| blau | Der Eintrag beobachtet nur (`p=none`) oder gilt nur für einen Teil der Mails (`pct=` unter 100). |
+| gelb | Es gibt keinen Eintrag, es gibt mehrere, oder er ist fehlerhaft: Dann gilt keiner. Gelb ist auch ein strenger Eintrag, zu dem die Mails von Kasmin noch nicht passen. |
+
+DMARC ist nicht vorgeschrieben. Darum ist die Zeile nie rot und verhindert das Senden nie. Senden Sie mit einer Unterdomain, gilt für sie der Eintrag der Hauptdomain, solange sie keinen eigenen hat. Steht dort `sp=`, zählt für Unterdomains dieser Teil statt `p=`.
+
+<a id="dmarc-strict"></a>**Der Weg zum strengen DMARC.** Am besten geschützt sind Sie mit diesem Eintrag. Er verlangt, dass gefälschte Mails abgelehnt werden:
 
 ```text
 v=DMARC1; p=reject; adkim=s; aspf=s

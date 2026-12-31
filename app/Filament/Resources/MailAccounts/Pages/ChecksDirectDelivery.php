@@ -40,11 +40,12 @@ trait ChecksDirectDelivery
         $this->makeReport(in_array($check, DirectChecks::ALL, true) ? [$check] : null);
     }
 
-    /** The last result for the sender in the form, null when there is none yet. */
+    /** The last result for the sender in the form, null when there is none yet. What was found before the mails went through a mail server is out of date. */
     public function mailReport(): ?DirectReport
     {
         $domain = (string) $this->directSetup()->domain;
-        foreach ([DirectReport::fromArray(session(self::REPORT)), $this->storedAccount()?->directReport()] as $report) {
+        $account = $this->storedAccount();
+        foreach ([DirectReport::fromArray(session(self::REPORT)), $account?->isDirect() === true ? $account->directReport() : null] as $report) {
             if ($report !== null && $report->domain === $domain) {
                 return $report;
             }
@@ -53,12 +54,15 @@ trait ChecksDirectDelivery
         return null;
     }
 
-    /** Whether the page checks by itself when it is opened: never checked, a day old, or about another key. */
+    /**
+     * Whether the page checks by itself when it is opened: never checked, about another key, a day old, or ten minutes when something is not right
+     * yet.
+     */
     public function mailReportIsOld(): bool
     {
         $report = $this->mailReport();
 
-        return $report === null || $report->at < time() - 86400 || $report->fingerprint !== $this->directSetup()->fingerprint();
+        return $report === null || $report->isOld(86400) || $report->fingerprint !== $this->directSetup()->fingerprint();
     }
 
     /** Ticked, Kasmin makes the key at once, so that its record can be shown and entered – also before the account is saved, because it may be what

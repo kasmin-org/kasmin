@@ -45,10 +45,12 @@ final readonly class CheckResult
     /**
      * @param  list<string>  $notes  added to those it has
      * @param  array<string, string>  $values  instead of those it has
+     * @param  list<string>  $without  notes it loses
      */
-    public function with(?string $status = null, ?string $code = null, array $notes = [], array $values = []): self
+    public function with(?string $status = null, ?string $code = null, array $notes = [], array $values = [], array $without = []): self
     {
-        return new self($this->check, $status ?? $this->status, $code ?? $this->code, $values + $this->values, $this->found, $this->proposal, [...$this->notes, ...$notes], $this->delayed, $this->servers);
+        return new self($this->check, $status ?? $this->status, $code ?? $this->code, $values + $this->values, $this->found, $this->proposal,
+            [...array_values(array_diff($this->notes, $without)), ...$notes], $this->delayed, $this->servers);
     }
 
     public function title(): string
@@ -79,7 +81,8 @@ final readonly class CheckResult
 
     public function docs(): string
     {
-        return Docs::url('installation/mail-server').'#'.self::ANCHORS[$this->check];
+        // Where DMARC can do more than it does now, the way there matters, not what it is.
+        return Docs::url('installation/mail-server').'#'.($this->check === 'dmarc' && $this->status !== self::OK ? 'dmarc-strict' : self::ANCHORS[$this->check]);
     }
 
     /** @return array<string, mixed> */

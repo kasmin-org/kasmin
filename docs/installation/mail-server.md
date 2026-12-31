@@ -46,7 +46,7 @@ Other mail servers accept mails only from servers they trust. So Kasmin checks s
 | --- | --- | --- |
 | [Port 25](#port-25) | Does the server get out at all? | yes |
 | [Server name (PTR)](#ptr) | Does the server have a name that fits it? | strongly recommended |
-| [Receiving (MX)](#mx) | Where do replies arrive? | only information |
+| [Receiving (MX)](#mx) | Where do replies arrive? | an MX or A record: strongly recommended |
 | [SPF](#spf) | May this server send for your domain? | SPF **or** DKIM |
 | [DKIM](#dkim) | Is the mail really from you? | SPF **or** DKIM, best both |
 | [DMARC](#dmarc) | What do recipients do with forged mails? | recommended |
@@ -103,7 +103,10 @@ server.verein.example   →  203.0.113.25              (A record)
 
 ### <a id="mx"></a>Receiving (MX)
 
-The MX record says where mails to your domain arrive. It does not matter for sending: usually the mailboxes are somewhere else. If the domain has no mail server at all, replies are lost. Then enter a *Reply-to address* that receives mails.
+The MX record says where mails to your domain arrive. Where it leads does not matter for sending: usually the mailboxes are somewhere else.
+
+- **Without any MX or A record** many mail servers refuse your mails (*Sender address rejected: Domain not found*), even when SPF and DKIM are right. This mostly concerns new subdomains like `mail.verein.example`. Create an MX record, or an A record with the address of this server if the domain is not to receive mails.
+- **With only an A record** replies go to the server of the domain itself, often that of the website, and mostly get lost. Then enter a *Reply-to address* that receives mails.
 
 ### <a id="spf"></a>SPF
 
@@ -145,7 +148,15 @@ You need the *DKIM domain* only to sign with another domain than that of the sen
 
 ### <a id="dmarc"></a>DMARC
 
-DMARC tells recipients what to do with mails where neither SPF nor DKIM fits your domain. The record applies to **all mails of your domain**, not only to those of Kasmin. So Kasmin proposes something only when there is none yet: `v=DMARC1; p=none`. This changes nothing for anybody, but large providers see that there is a record. An existing record is only shown, with whether the mails of Kasmin fit it.
+DMARC tells recipients what to do with mails where neither SPF nor DKIM fits your domain. The record applies to **all mails of your domain**, not only to those of Kasmin. So Kasmin proposes something only when there is none yet: `v=DMARC1; p=none`. This changes nothing for anybody, but large providers see that there is a record. An existing record is only shown, with what it does and whether the mails of Kasmin fit it.
+
+| Mark | Meaning |
+| --- | --- |
+| green | Forged mails are refused (`p=reject`) or go to the spam folder (`p=quarantine`). Without `adkim=s; aspf=s` it can be even stricter; that is not necessary. |
+| blue | The record only watches (`p=none`) or applies to only a part of the mails (`pct=` below 100). |
+| yellow | There is no record, there are several, or it is wrong: then none counts. A strict record which the mails of Kasmin do not fit yet is yellow too. |
+
+Nobody has to have DMARC. So the line is never red and never prevents sending. If you send with a subdomain, the record of the main domain applies to it as long as it has none of its own. If that one contains `sp=`, this part counts for subdomains instead of `p=`.
 
 <a id="dmarc-strict"></a>**The way to a strict DMARC.** You are protected best with this record. It asks recipients to refuse forged mails:
 

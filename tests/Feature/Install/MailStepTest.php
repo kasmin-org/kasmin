@@ -639,7 +639,7 @@ class MailStepTest extends TestCase
         $this->servers->refusal = '451 4.7.1 Greylisted, please try again later';
         $this->directly('send')->assertJson(['kind' => 'problem', 'text' => __('mail.direct_problem.later', ['domain' => 'example.org'], 'en')]);
         $this->servers->refusal = '550 5.7.1 Service unavailable, client host blocked using a block list';
-        $this->directly('send')->assertJson(['text' => 'The mail server of your address does not trust this server. Check the server name, SPF and DKIM, or send through a mail server.']);
+        $this->directly('send')->assertJson(['text' => 'The mail server of your address does not trust this server. Check the server name, SPF and DKIM, or send through a mail server. If you have just changed something in the DNS, other mail servers may see it only after an hour.']);
     }
 
     public function test_a_recipient_server_that_does_not_confirm_leaves_the_code_valid(): void

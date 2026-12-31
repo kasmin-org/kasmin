@@ -36,6 +36,7 @@ class DirectChecks
         if ($before !== null && $before->fingerprint !== $setup->fingerprint()) {
             $only[] = 'dkim';
         }
+        $whole = $before !== null && array_diff(self::ALL, $only) !== [] ? $before->whole : null;
         [$checks, $addresses, $names, $allowed] = $before === null ? [[], [], [], []] : [$before->checks, $before->addresses, $before->names, $before->allowed];
         if (in_array('port', $only, true)) {
             $port = new PortCheck($dns, $this->connector, $this->net, array_values($names)[0] ?? ServerName::fallback($this->net), $until - 6);
@@ -55,7 +56,7 @@ class DirectChecks
             $names = $found + ($checks['name']->code === 'unknown' && $before !== null ? array_filter($before->names, fn (int $family): bool => ($before->addresses[$family] ?? '') === ($addresses[$family] ?? null), ARRAY_FILTER_USE_KEY) : []);
         }
         if ($domain === '') {
-            return new DirectReport($checks, $addresses, $names, [], '', $setup->fingerprint(), time());
+            return new DirectReport($checks, $addresses, $names, [], '', $setup->fingerprint(), time(), $whole);
         }
         if (in_array('mx', $only, true)) {
             $checks['mx'] = $this->mx($dns, $domain, $addresses);
@@ -75,7 +76,7 @@ class DirectChecks
             $checks['dmarc'] = $this->dmarc($dns, $domain, $setup->dkim->domain ?? $domain);
         }
 
-        return new DirectReport($checks, $addresses, $names, $allowed, $domain, $setup->fingerprint(), time());
+        return new DirectReport($checks, $addresses, $names, $allowed, $domain, $setup->fingerprint(), time(), $whole);
     }
 
     /**
@@ -99,11 +100,11 @@ class DirectChecks
                 : new CheckResult('spf', CheckResult::ERROR, 'ask_provider', $values),
             count($records) > 1 => new CheckResult('spf', CheckResult::ERROR, 'two', $values, $found),
             $wrong !== [] => new CheckResult('spf', CheckResult::ERROR, 'syntax', $values, $found),
+            preg_match('/^v=spf1\s+[-~]all$/i', trim($records[0])) === 1 => new CheckResult('spf', CheckResult::ERROR, 'server_nobody', $values, $found),
             default => new CheckResult('spf', CheckResult::OK, 'server_found', $values, $found),
         };
-        $dmarc = $this->dmarc($dns, $domain, $domain);
 
-        return [$spf, $dmarc->code === 'found' ? $dmarc->with(code: 'server_found') : $dmarc];
+        return [$spf, $this->dmarc($dns, $domain, $domain)];
     }
 
     /**
@@ -144,7 +145,8 @@ class DirectChecks
     }
 
     /**
-     * Only information: for sending it does not matter where answers arrive.
+     * Where answers arrive is only information. But many mail servers refuse mails of a domain that could not receive any: with neither a mail
+     * server nor an address in the DNS.
      *
      * @param  array<int, string>  $addresses
      */
@@ -155,14 +157,17 @@ class DirectChecks
         if ($answer->status !== DnsAnswer::FOUND && ($dns->query($domain, 'A', true)->values !== [] || $dns->query($domain, 'AAAA', true)->values !== [])) {
             $hosts = [$domain]; // without an MX, mails go to the domain itself
         }
-        $values = ['domain' => $domain, 'host' => $hosts[0] ?? ''];
+        $values = ['domain' => $domain, 'host' => $hosts[0] ?? '', 'address' => $addresses[4] ?? $addresses[6] ?? ''];
         if (! $answer->definite()) {
             return new CheckResult('mx', CheckResult::INFO, 'unknown', $values);
+        }
+        if ($answer->status !== DnsAnswer::FOUND && $hosts !== []) {
+            return new CheckResult('mx', CheckResult::INFO, 'only_address', $values, delayed: ! $answer->direct);
         }
         $here = array_filter(array_slice($hosts, 0, 5), fn (string $host): bool => array_filter($addresses,
             fn (string $address, int $family): bool => in_array($address, $dns->query($host, $family === 4 ? 'A' : 'AAAA', true)->values, true), ARRAY_FILTER_USE_BOTH) !== []);
 
-        return new CheckResult('mx', CheckResult::INFO, $hosts === [] ? 'none' : ($here !== [] ? 'here' : 'elsewhere'), $here !== [] ? ['host' => array_values($here)[0]] + $values : $values, delayed: ! $answer->direct);
+        return new CheckResult('mx', $hosts === [] ? CheckResult::WARNING : CheckResult::INFO, $hosts === [] ? 'none' : ($here !== [] ? 'here' : 'elsewhere'), $here !== [] ? ['host' => array_values($here)[0]] + $values : $values, delayed: ! $answer->direct);
     }
 
     /** The TXT record of the key, compared with the key itself. */
@@ -179,7 +184,7 @@ class DirectChecks
         $proposal = ProposedRecord::whole($name, $key->record());
         $found = array_values(array_filter($answer->values, fn (string $text): bool => str_contains($text, 'p=') || str_contains(strtolower($text), 'dkim')));
         $made = fn (string $status, string $code): CheckResult => new CheckResult('dkim', $status, $code, ['name' => $name], $found === [] ? null : implode("\n", $found), $proposal,
-            [...(in_array($code, ['right', 'unknown'], true) ? [] : [$signs ? 'old_key_signs' : 'unsigned']), ...($answer->agree || $code === 'spreading' ? [] : ['servers_differ'])], ! $answer->direct, $answer->servers);
+            [...(in_array($code, ['right', 'unknown'], true) ? [] : [$signs ? 'old_key_signs' : 'unsigned']), ...($answer->agree || $code === 'spreading' ? [] : ['servers_differ'])], $answer->definite() && ! $answer->direct, $answer->servers);
         if (! $answer->definite()) {
             return $made(CheckResult::WARNING, 'unknown');
         }
@@ -214,7 +219,11 @@ class DirectChecks
         };
     }
 
-    /** Only information, and never a proposal to change a record: it is about all mails of the domain, not only those of Kasmin. */
+    /**
+     * What the record does with forged mails: "ok" when it stops them, "info" when it only watches or stops a part, "warning" when none counts. Never an
+     * error, because no mail server demands one, and never a proposal to change a record: it is about all mails of the domain, not only those of
+     * Kasmin. Whether these fit it, DirectReport adds.
+     */
     private function dmarc(DnsResolver $dns, string $domain, string $signs): CheckResult
     {
         $parent = MailSuggestions::registrableDomain($domain) ?? $domain;
@@ -226,19 +235,33 @@ class DirectChecks
                 return new CheckResult('dmarc', CheckResult::INFO, 'unknown', $values);
             }
             if ($records === []) {
+                $almost = array_values(array_filter($answer->values, fn (string $text): bool => preg_match('/^[\s"\']*v?\s*[=:]?\s*dmarc/i', $text) === 1));
+                if ($almost !== []) {
+                    return new CheckResult('dmarc', CheckResult::WARNING, 'start', $values, implode("\n", $almost), delayed: ! $answer->direct, servers: $answer->servers);
+                }
+
                 continue;
             }
             $tags = self::tags($records[0]);
             $policy = strtolower($place !== $domain ? ($tags['sp'] ?? $tags['p'] ?? '') : ($tags['p'] ?? ''));
             if (count($records) > 1 || ! in_array($policy, ['none', 'quarantine', 'reject'], true)) {
-                return new CheckResult('dmarc', CheckResult::INFO, count($records) > 1 ? 'two' : 'broken', $values, implode("\n", $records), delayed: ! $answer->direct, servers: $answer->servers);
+                return new CheckResult('dmarc', CheckResult::WARNING, count($records) > 1 ? 'two' : 'broken', $values, implode("\n", $records), delayed: ! $answer->direct, servers: $answer->servers);
             }
             $aligned = $signs === $domain || (strtolower($tags['adkim'] ?? 'r') !== 's' && MailSuggestions::registrableDomain($signs) === $parent);
+            $share = preg_match('/^\d{1,2}$/', $tags['pct'] ?? '') === 1 ? (int) $tags['pct'] : 100;
+            $code = $policy === 'none' ? 'watches' : ($share < 100 ? 'partly' : ['quarantine' => 'quarantines', 'reject' => 'rejects'][$policy]);
+            $inherited = $place !== $domain;
+            $stricter = [...($policy === 'reject' ? [] : [($inherited && isset($tags['sp']) ? 'sp' : 'p').'=reject']),
+                ...array_map(fn (string $tag): string => $tag.'=s', array_filter(['adkim', 'aspf'], fn (string $tag): bool => strtolower($tags[$tag] ?? 'r') !== 's'))];
+            $notes = [...($inherited ? [$policy === 'none' && strtolower($tags['p'] ?? '') !== 'none' ? 'dmarc_not_below' : 'dmarc_inherited'] : []),
+                ...(in_array($code, ['quarantines', 'rejects'], true) && $stricter !== [] ? ['dmarc_stricter'] : [])];
 
-            return new CheckResult('dmarc', CheckResult::INFO, 'found', $values + ['policy' => $policy, 'aligned' => $aligned ? '1' : ''], $records[0], delayed: ! $answer->direct, servers: $answer->servers);
+            return new CheckResult('dmarc', in_array($code, ['quarantines', 'rejects'], true) ? CheckResult::OK : CheckResult::INFO, $code,
+                $values + ['policy' => $policy, 'aligned' => $aligned ? '1' : '', 'place' => $place, 'pct' => (string) $share, 'stricter' => implode('; ', $stricter)],
+                $records[0], notes: $notes, delayed: ! $answer->direct, servers: $answer->servers);
         }
 
-        return new CheckResult('dmarc', CheckResult::INFO, 'missing', ['domain' => $domain, 'name' => '_dmarc.'.$domain], null, ProposedRecord::whole('_dmarc.'.$domain, 'v=DMARC1; p=none'),
+        return new CheckResult('dmarc', CheckResult::WARNING, 'missing', ['domain' => $domain, 'name' => '_dmarc.'.$domain], null, ProposedRecord::whole('_dmarc.'.$domain, 'v=DMARC1; p=none'),
             delayed: isset($answer) && $answer->status !== DnsAnswer::FAILED && ! $answer->direct);
     }
 

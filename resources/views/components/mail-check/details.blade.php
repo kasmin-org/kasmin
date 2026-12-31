@@ -13,4 +13,5 @@
     <x-mail-check.value :label="__($result->found === null ? 'mail_check.new_record' : ($proposal->changed() ? 'mail_check.should_marked' : 'mail_check.should'))" :record="$proposal" data-proposal />
 @endif
 @foreach ($result->hints() as $hint)<p class="mc-note">{{ $hint }}</p>@endforeach
-@if ($result->delayed)<p class="mc-note" data-delayed>{{ __('mail_check.delayed') }}</p>@endif
+{{-- Only where a change is to be made: what is right needs no waiting. The name of the server is not in the DNS of the domain. --}}
+@if ($result->delayed && $result->check !== 'name' && in_array($result->status, ['warning', 'error'], true))<p class="mc-note" data-delayed>{{ __('mail_check.delayed') }}</p>@endif

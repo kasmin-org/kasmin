@@ -110,7 +110,7 @@ return [
         'code_too_often' => 'The code was wrong too often and is no longer valid. Please have a new one sent.',
         'code_expired' => 'The code has expired, it was valid for :minutes minutes. Please have a new one sent.',
         'not_ready' => 'No code has gone out yet. :why',
-        'not_trusted' => 'The mail server of your address does not trust this server. Check the server name, SPF and DKIM, or send through a mail server.',
+        'not_trusted' => 'The mail server of your address does not trust this server. Check the server name, SPF and DKIM, or send through a mail server. If you have just changed something in the DNS, other mail servers may see it only after an hour.',
         'checked_again' => 'The check is done, you can send directly. Click “Send code” once more.',
         'busy' => 'Kasmin is still working on the last request. Load the page again in a few seconds.',
         'other_window' => 'Kasmin was still busy with the request before. Please click once more.',

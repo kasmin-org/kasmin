@@ -150,14 +150,20 @@ class DirectChecksTest extends TestCase
         $this->assertSame('none', $this->said($this->checked(), 'name')->code);
     }
 
-    public function test_where_replies_arrive_is_only_information(): void
+    public function test_where_replies_arrive_is_only_information_but_nowhere_is_not(): void
     {
         $mx = $this->said($this->checked(), 'mx');
         $this->assertSame(['info', 'elsewhere', 'mail.provider.example'], [$mx->status, $mx->code, $mx->values['host']]);
         $this->dns->set('verein.example', 'MX', ['10 server.verein.example']);
         $this->assertSame(['info', 'here'], [$this->said($this->checked(), 'mx')->status, $this->said($this->checked(), 'mx')->code]);
         $this->dns->set('verein.example', 'MX', ['0 ']);
-        $this->assertSame(['info', 'none'], [$this->said($this->checked(), 'mx')->status, $this->said($this->checked(), 'mx')->code]);
+        $this->assertSame(['warning', 'none'], [$this->said($this->checked(), 'mx')->status, $this->said($this->checked(), 'mx')->code]);
+        $this->dns->set('verein.example', 'MX', []);
+        $this->assertSame(['info', 'only_address'], [$this->said($this->checked(), 'mx')->status, $this->said($this->checked(), 'mx')->code], 'the server of the website seldom takes mails');
+        $this->dns->set('verein.example', 'A', []);
+        $mx = $this->said($this->checked(), 'mx');
+        $this->assertSame(['warning', 'none'], [$mx->status, $mx->code], 'many servers: "Sender address rejected: Domain not found"');
+        $this->assertStringContainsString('an A record with the address 203.0.113.25', $mx->advice());
     }
 
     // --- SPF ---
@@ -252,14 +258,33 @@ class DirectChecksTest extends TestCase
 
             return [$spf->code, $spf->proposal?->value()];
         };
-        $this->assertSame(['two', 'v=spf1 a:server.verein.example mx ip4:198.51.100.7 ~all'], $code('v=spf1 mx ~all', 'v=spf1 ip4:198.51.100.7 -all'), 'one record out of both');
-        $this->assertSame(['syntax', null], $code('v=spf1 ipv4:203.0.113.25 -all'));
+        $this->assertSame(['two_merged', 'v=spf1 a:server.verein.example mx ip4:198.51.100.7 ~all'], $code('v=spf1 mx ~all', 'v=spf1 ip4:198.51.100.7 -all'), 'one record out of both');
+        $this->assertSame(['two', null], $code('v=spf1 mxx ~all', 'v=spf1 ip4:198.51.100.7 -all'));
+        $this->assertSame(['syntax', 'v=spf1 ip4:203.0.113.25 -all'], $code('v=spf1 ipv4:203.0.113.25 -all'));
+        $this->assertSame(['syntax', 'v=spf1 ip4:203.0.113.25 mx -all'], $code('v=spf1 ip4: 203.0.113.25, mx - all'));
+        $this->assertSame(['syntax', null], $code('v=spf1 ip4:203.0.113 -all'), 'nobody knows which address was meant');
+        $this->assertSame(['start', 'v=spf1 ip4:203.0.113.25 -all'], $code('v=spf1; ip4:203.0.113.25 -all'));
+        $this->assertSame(['start', 'v=spf1 ip4:203.0.113.25 -all'], $code('spf1 ip4:203.0.113.25 -all'));
+        $this->assertSame(['start', 'v=spf1 mx a:server.verein.example -all'], $code('"v=spf1 mx -all"'));
+        $this->assertSame('missing', $code('spf2.0/pra mx -all')[0], 'another kind of record');
+        $this->assertSame(['not_allowed', 'v=spf1 a:server.verein.example -all'], $code('v=spf1 -all a:server.verein.example'), 'nothing twice');
         $this->assertSame('too_many', $code('v=spf1 '.str_repeat('mx ', 11).'-all')[0]);
         $this->assertSame('void', $code('v=spf1 a:x1.example a:x2.example a:x3.example -all')[0]);
         $this->assertSame('broken', $code('v=spf1 include:gone.example -all')[0]);
         $this->dns->set('verein.example', 'TXT', 'fail');
         $this->assertSame(['warning', 'unknown'], [$this->said($this->checked(), 'spf')->status, $this->said($this->checked(), 'spf')->code]);
         $this->assertSame('no_domain', $this->said($this->checked(sender: 'office@gone.example'), 'spf')->code);
+    }
+
+    /** A subdomain only for mails does not exist before its first record. */
+    public function test_a_subdomain_that_is_still_to_be_made_gets_a_proposal(): void
+    {
+        $spf = $this->said($this->checked(sender: 'office@news.verein.example'), 'spf');
+        $this->assertSame(['error', 'missing', 'news.verein.example'], [$spf->status, $spf->code, $spf->proposal?->name]);
+        $this->assertContains('new_subdomain', $spf->notes);
+        $this->dns->set('news.verein.example', 'TXT', [(string) $spf->proposal?->value()]);
+        $this->assertTrue($this->checked(sender: 'office@news.verein.example')->canSend());
+        $this->assertSame('no_domain', $this->said($this->checked(sender: 'office@news.gone.example'), 'spf')->code);
     }
 
     /** Several records become one that allows everybody whom one of them allows, and is not stricter than they are. */
@@ -323,6 +348,8 @@ class DirectChecksTest extends TestCase
         foreach (['localhost', '127.0.0.1', '10.0.0.5', 'smtp.office365.com', 'mail.provider.example', ''] as $host) {
             $this->assertNull($spf($host), $host);
         }
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 -all']);
+        $this->assertSame(['error', 'server_nobody'], [$checks->throughMailServer('verein.example', 'mail.provider.example')[0]->status, $checks->throughMailServer('verein.example', 'mail.provider.example')[0]->code]);
     }
 
     // --- DKIM ---
@@ -392,35 +419,75 @@ class DirectChecksTest extends TestCase
 
     // --- DMARC ---
 
-    public function test_dmarc_is_only_information(): void
+    public function test_dmarc_says_what_the_record_does(): void
     {
         $dmarc = $this->said($this->checked(), 'dmarc');
-        $this->assertSame(['info', 'missing', 'v=DMARC1; p=none', '_dmarc'], [$dmarc->status, $dmarc->code, $dmarc->proposal?->value(), $dmarc->proposal?->shortName()]);
+        $this->assertSame(['warning', 'missing', 'v=DMARC1; p=none', '_dmarc'], [$dmarc->status, $dmarc->code, $dmarc->proposal?->value(), $dmarc->proposal?->shortName()]);
+        $this->assertStringEndsWith('#dmarc-strict', $dmarc->docs());
         $code = function (string $record, ?DkimKey $key = null): array {
-            $this->dns->set('_dmarc.verein.example', 'TXT', [$record]);
+            $this->dns->set('_dmarc.verein.example', 'TXT', explode('|', $record));
             $dmarc = $this->said($this->checked($key), 'dmarc');
             $this->assertNull($dmarc->proposal, 'never a proposal to change a record');
-            $this->assertSame($record, $dmarc->found);
+            $this->assertSame(str_replace('|', "\n", $record), $dmarc->found);
+            $this->assertStringEndsWith($dmarc->status === 'ok' ? '#dmarc' : '#dmarc-strict', $dmarc->docs());
 
-            return [$dmarc->status, $dmarc->code];
+            return [$dmarc->status, $dmarc->code, $dmarc->notes];
         };
-        $this->assertSame(['info', 'watches'], $code('v=DMARC1; p=none'));
-        $this->assertSame(['warning', 'fits_not'], $code('v=DMARC1; p=reject'));
-        $this->assertSame(['info', 'broken'], $code('v=DMARC1; pct=100'));
+        // Neither SPF nor DKIM is right.
+        $this->assertSame(['info', 'watches', []], $code('v=DMARC1; p=none'));
+        $this->assertSame(['warning', 'fits_not', []], $code('v=DMARC1; p=reject'));
+        $this->assertSame(['warning', 'fits_not', []], $code('v=DMARC1; p=reject; pct=50'));
+        $this->assertSame(['warning', 'broken', []], $code('v=DMARC1; pct=100'));
+        $this->assertSame(['warning', 'start', []], $code('v=DMARC1 p=reject'), 'not "there is none": a second record would make it worse');
+        $this->assertSame(['warning', 'two', []], $code('v=DMARC1; p=none|v=DMARC1; p=reject'));
         $key = $this->key('mail.verein.example');
         $this->dns->set($key->recordName(), 'TXT', [$key->record()]);
-        $this->assertSame(['ok', 'fits'], $code('v=DMARC1; p=reject', $key), 'the domain above is near enough');
-        $this->assertSame(['warning', 'fits_not'], $code('v=DMARC1; p=reject; adkim=s', $key), 'strict: exactly the domain of the sender');
+        $this->assertSame(['ok', 'rejects', ['dmarc_fits', 'dmarc_stricter']], $code('v=DMARC1; p=reject', $key), 'the domain above is near enough');
+        $this->assertSame(['warning', 'fits_not_signed', []], $code('v=DMARC1; p=reject; adkim=s', $key), 'strict: exactly the domain of the sender');
         $this->dns->set('verein.example', 'TXT', ['v=spf1 ip4:203.0.113.25 -all']);
-        $this->assertSame(['ok', 'fits'], $code('v=DMARC1; p=reject; adkim=s; aspf=s'));
+        $this->assertSame(['ok', 'rejects', ['dmarc_fits']], $code('v=DMARC1; p=reject; adkim=s; aspf=s;'), 'it cannot be better');
+        $this->assertSame(['ok', 'quarantines', ['dmarc_fits', 'dmarc_stricter']], $code('v=DMARC1; p=quarantine; adkim=s; aspf=s'));
+        $this->assertSame(['info', 'watches', ['dmarc_fits']], $code('v=DMARC1; p=none; adkim=s; aspf=s'));
+        $this->assertSame(['info', 'partly', ['dmarc_fits']], $code('v=DMARC1; p=reject; pct=20'));
+        $this->assertSame(['ok', 'rejects', ['dmarc_fits', 'dmarc_stricter']], $code('v=DMARC1; p=reject; pct=100'));
+        $this->assertTrue($this->checked()->canSend());
+    }
+
+    public function test_dmarc_names_what_would_be_stricter(): void
+    {
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 ip4:203.0.113.25 -all']);
+        foreach (['p=reject' => 'adkim=s; aspf=s', 'p=reject; adkim=s' => 'aspf=s', 'p=quarantine' => 'p=reject; adkim=s; aspf=s', 'p=quarantine; adkim=s; aspf=s' => 'p=reject'] as $record => $stricter) {
+            $this->dns->set('_dmarc.verein.example', 'TXT', ['v=DMARC1; '.$record]);
+            $this->assertSame(['The mails of Kasmin fit it.', 'It can be even stricter with “'.$stricter.'”. That is not necessary.'], $this->said($this->checked(), 'dmarc')->hints());
+        }
     }
 
     public function test_a_domain_below_takes_the_record_of_the_domain_above(): void
     {
         $this->dns->set('news.verein.example', 'TXT', ['v=spf1 ip4:203.0.113.25 -all']);
-        $this->dns->set('_dmarc.verein.example', 'TXT', ['v=DMARC1; p=none; sp=reject']);
-        $dmarc = $this->said($this->checked(sender: 'office@news.verein.example'), 'dmarc');
-        $this->assertSame(['fits', 'reject', '_dmarc.verein.example'], [$dmarc->code, $dmarc->values['policy'], $dmarc->values['name']]);
+        $dmarc = function (string $record): CheckResult {
+            $this->dns->set('_dmarc.verein.example', 'TXT', [$record]);
+
+            return $this->said($this->checked(sender: 'office@news.verein.example'), 'dmarc');
+        };
+        $strict = $dmarc('v=DMARC1; p=reject; adkim=s; aspf=s;');
+        $this->assertSame(['ok', 'rejects', '_dmarc.verein.example', ['dmarc_fits', 'dmarc_inherited']], [$strict->status, $strict->code, $strict->values['name'], $strict->notes]);
+        $this->assertSame('The record is at verein.example and applies to news.verein.example as well.', $strict->hints()[1]);
+        $this->assertSame(['ok', 'rejects'], [$dmarc('v=DMARC1; p=none; sp=reject')->status, $dmarc('v=DMARC1; p=none; sp=reject')->code]);
+        $open = $dmarc('v=DMARC1; p=reject; sp=none');
+        $this->assertSame(['info', 'watches', ['dmarc_fits', 'dmarc_not_below']], [$open->status, $open->code, $open->notes]);
+        $this->dns->set('_dmarc.news.verein.example', 'TXT', ['v=DMARC1; p=none']);
+        $this->assertSame(['watches', ['dmarc_fits']], [$dmarc('v=DMARC1; p=reject')->code, $dmarc('v=DMARC1; p=reject')->notes], 'its own record goes first');
+    }
+
+    /** Whether the mails fit is not known where a mail server sends them. */
+    public function test_dmarc_with_a_mail_server_says_only_what_the_record_does(): void
+    {
+        foreach (['v=DMARC1; p=reject; adkim=s; aspf=s' => ['ok', 'rejects', []], 'v=DMARC1; p=none' => ['info', 'watches', []], 'v=DMARC1; p=quarantine; pct=5' => ['info', 'partly', []], 'v=DMARC1' => ['warning', 'broken', []]] as $record => $expected) {
+            $this->dns->set('_dmarc.verein.example', 'TXT', [$record]);
+            $dmarc = app(DirectChecks::class)->throughMailServer('verein.example', 'mail.verein.example')[1];
+            $this->assertSame($expected, [$dmarc->status, $dmarc->code, $dmarc->notes]);
+        }
     }
 
     // --- As a whole ---
@@ -442,6 +509,22 @@ class DirectChecksTest extends TestCase
         $this->assertNotSame([], $this->servers->called, 'another domain: everything');
     }
 
+    /** Checking one thing does not make the others new, and what is not right yet is looked at again soon. */
+    public function test_a_page_checks_anew_when_something_may_have_been_done(): void
+    {
+        $report = $this->checked($this->key());
+        $old = fn (DirectReport $report, int $minutes): DirectReport => new DirectReport($report->checks, $report->addresses, $report->names, $report->allowed, $report->domain, $report->fingerprint, $report->at - 60 * $minutes);
+        $this->assertSame([false, true], [$old($report, 9)->isOld(86400), $old($report, 11)->isOld(86400)], 'something is missing');
+        $after = $this->checked($this->key(), $old($report, 11), ['dkim']);
+        $this->assertTrue($after->isOld(86400), 'only DKIM is new');
+        $this->assertGreaterThan($after->whole, $after->at);
+        $this->assertFalse($this->checked($this->key(), $old($report, 11))->isOld(86400));
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 a:server.verein.example -all']);
+        $this->dns->set($this->key()->recordName(), 'TXT', [$this->key()->record()]);
+        $right = $this->checked($this->key());
+        $this->assertSame([false, true], [$old($right, 60)->isOld(86400), $old($right, 1500)->isOld(86400)]);
+    }
+
     public function test_what_is_kept_can_be_read_again_and_nothing_else(): void
     {
         $report = $this->checked($this->key());
@@ -456,7 +539,13 @@ class DirectChecksTest extends TestCase
         $this->dns->direct = false;
         $this->assertTrue($this->said($this->checked($this->key()), 'spf')->delayed);
         $html = (string) $this->blade('<x-mail-check.list :report="$report" mode="form" />', ['report' => $this->checked($this->key())]);
-        $this->assertStringContainsString('A change may show here only after some hours', $html);
+        $this->assertSame(3, substr_count($html, 'A change may show here only after some hours'), 'at SPF, DKIM and DMARC, which are to be changed');
+        $this->dns->set('verein.example', 'TXT', ['v=spf1 a:server.verein.example -all']);
+        $this->dns->set('_dmarc.verein.example', 'TXT', ['v=DMARC1; p=reject']);
+        $html = (string) $this->blade('<x-mail-check.list :report="$report" mode="form" :only="[\'name\', \'mx\', \'spf\', \'dmarc\']" />', ['report' => $this->checked($this->key())]);
+        $this->assertStringNotContainsString('A change may show here only', $html, 'all right: nothing to wait for');
+        $this->dns->set('verein.example', 'TXT', 'fail');
+        $this->assertFalse($this->said($this->checked($this->key()), 'spf')->delayed, 'no answer at all');
     }
 
     /** The installer has no Livewire: the same components as a plain form. */

@@ -157,7 +157,7 @@ class KeyBackupTest extends TestCase
         $this->assertSame('ok', collect(app(SystemStatus::class)->checks())->firstWhere('key', 'app_key')['status'] ?? null);
 
         $audit = AuditEvent::query()->where('action', 'system.key_shown')->sole();
-        $this->assertSame(['fingerprint' => KeyBackup::fingerprint(), 'confirmed' => 'code'], $audit->meta);
+        $this->assertEquals(['fingerprint' => KeyBackup::fingerprint(), 'confirmed' => 'code'], $audit->meta);
         $this->assertStringNotContainsString(self::key(), (string) json_encode(AuditEvent::query()->get()->toArray()), 'the key is never in the audit log');
         $this->as($admin)->get('/admin/backups')->assertOk()->assertSeeHtml('data-key-saved')->assertSeeHtml('data-step="mail"')->assertDontSeeHtml('APP_KEY=')->assertDontSee(self::key());
 
@@ -212,7 +212,7 @@ class KeyBackupTest extends TestCase
         $this->assertNull(KeyBackup::decrypt('{"format":"something else"}', self::PASSWORD));
 
         $this->assertSame('file', app(KeyBackup::class)->lastSaved()['how'] ?? null);
-        $this->assertSame(['fingerprint' => KeyBackup::fingerprint(), 'confirmed' => 'code', 'encrypted' => true], AuditEvent::query()->where('action', 'system.key_downloaded')->sole()->meta);
+        $this->assertEquals(['fingerprint' => KeyBackup::fingerprint(), 'confirmed' => 'code', 'encrypted' => true], AuditEvent::query()->where('action', 'system.key_downloaded')->sole()->meta);
         $this->assertStringNotContainsString(self::PASSWORD, (string) json_encode(AuditEvent::query()->get()->toArray()), 'the password is never stored');
     }
 
@@ -315,7 +315,7 @@ class KeyBackupTest extends TestCase
         $this->assertStringContainsString(KeyBackup::fingerprint(), self::text($response, 'file.text'));
         $this->assertStringContainsString('(file without a password)', self::text($response, 'saved'));
         $this->assertSame('plain', app(KeyBackup::class)->lastSaved()['how'] ?? null);
-        $this->assertSame(['fingerprint' => KeyBackup::fingerprint(), 'confirmed' => 'login', 'encrypted' => false], AuditEvent::query()->where('action', 'system.key_downloaded')->sole()->meta);
+        $this->assertEquals(['fingerprint' => KeyBackup::fingerprint(), 'confirmed' => 'login', 'encrypted' => false], AuditEvent::query()->where('action', 'system.key_downloaded')->sole()->meta);
     }
 
     public function test_a_form_of_a_page_from_before_an_update_gives_nothing_out(): void

@@ -57,7 +57,7 @@ class Inbox
             || preg_match('/(undeliver|delivery status notification|returned mail|unzustellbar)/i', (string) $message->subject()) === 1;
     }
 
-    /** Marks the mail the notice is about and its address; false for a delay, an unknown mail and one that is marked already. */
+    /** Marks the mail the notice is about, and its address when that does not exist; false for a delay, an unknown mail and one that is marked already. */
     private function handle(MessageInterface $notice): bool
     {
         $raw = (string) $notice;
@@ -65,8 +65,11 @@ class Inbox
         if ($mail === null || $mail->status === 'bounced' || BadAddresses::onlyDelayed((string) $notice->subject(), $raw)) {
             return false;
         }
-        $mail->forceFill(['status' => 'bounced'])->save();
-        app(BadAddresses::class)->mark($mail, BadAddresses::reason($raw));
+        $reason = BadAddresses::reason($raw);
+        $mail->forceFill(['status' => 'bounced', 'last_error' => $reason])->save();
+        if (BadAddresses::recipientUnknown($reason, $mail->to_address)) {
+            app(BadAddresses::class)->mark($mail, $reason);
+        }
         app(Notifier::class)->event('bounces', __('mail.notify_bounce', ['to' => $mail->to_address]));
 
         return true;

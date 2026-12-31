@@ -63,8 +63,10 @@ class InboxTest extends TestCase
     }
 
     /** A notice of Postfix: an explanation, the status and the headers of the mail it is about. */
-    private function notice(OutgoingMail $mail, string $action = 'failed', string $status = '5.1.1', string $subject = 'Undelivered Mail Returned to Sender'): string
+    private function notice(OutgoingMail $mail, string $action = 'failed', string $status = '5.1.1', string $subject = 'Undelivered Mail Returned to Sender', ?string $answer = null): string
     {
+        $answer ??= "550 {$status} <{$mail->to_address}>: Recipient address\n    rejected: User unknown in virtual mailbox table";
+
         return self::message(<<<MAIL
             From: MAILER-DAEMON@mx.example.org (Mail Delivery System)
             To: office@example.org
@@ -86,8 +88,7 @@ class InboxTest extends TestCase
             Final-Recipient: rfc822; {$mail->to_address}
             Action: {$action}
             Status: {$status}
-            Diagnostic-Code: smtp; 550 {$status} <{$mail->to_address}>: Recipient address
-                rejected: User unknown in virtual mailbox table
+            Diagnostic-Code: smtp; {$answer}
 
             --b1
             Content-Type: text/rfc822-headers
@@ -179,6 +180,24 @@ class InboxTest extends TestCase
             MAIL)]));
         $this->assertSame('bounced', $mail->refresh()->status);
         $this->assertSame("550 5.4.1 Recipient address rejected: Access denied.'", ContactPoint::query()->where('value', 'gone@example.org')->value('bounce_reason'));
+    }
+
+    /** The own mail server took the mail and the one of the recipient refused the sender: that says nothing about the recipients. */
+    public function test_a_notice_about_the_sender_marks_no_recipient(): void
+    {
+        $notices = $mails = [];
+        foreach (['550 5.1.8 <office@example.org>: Sender address rejected: Domain not found', '550-5.7.26 This email has been blocked because the sender is unauthenticated.',
+            "550-Requested action not taken: mailbox unavailable\n 550 invalid DNS MX or A/AAAA resource record", '550 5.7.1 Message rejected as spam', '550 Requested action not taken: mailbox unavailable'] as $i => $answer) {
+            $mails[$i] = $this->sent('p'.$i.'@example.org');
+            $notices[$i + 1] = $this->notice($mails[$i], status: '5.0.0', answer: $answer);
+        }
+        $this->assertSame(5, $this->fetch($notices));
+        foreach ($mails as $mail) {
+            $this->assertSame('bounced', $mail->refresh()->status, 'it did not arrive all the same');
+        }
+        $this->assertSame('550-Requested action not taken: mailbox unavailable 550 invalid DNS MX or A/AAAA resource record', $mails[2]->last_error, 'the mail log says why');
+        $this->assertSame(0, ContactPoint::query()->whereNotNull('bounced_at')->count());
+        $this->assertSame(5, NotificationEvent::query()->where('topic', 'bounces')->count());
     }
 
     public function test_a_delay_an_unknown_mail_and_a_broken_message_change_nothing(): void

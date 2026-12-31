@@ -52,7 +52,7 @@ return [
         'prefix_hint' => 'Comes before the name of every table (kasmin_people …), so that Kasmin can share the database with other applications. Recommended: kasmin_. Empty: no prefix.',
         'check' => 'Check and continue',
         'wrong' => [
-            'host' => 'Please enter only the name of the server, e.g. localhost or db.example.org – without https:// and without spaces.',
+            'host' => 'Please enter only the name of the server, e.g. localhost or db.example.org – without https:// and without spaces. For a socket the whole path, e.g. /run/mysqld/mysqld.sock.',
             'port' => 'The port is a number from 1 to 65535, usually 3306.',
             'prefix' => 'The prefix may only contain a–z, 0–9 and "_" (at most :max characters, not starting with a digit).',
             'login' => 'The user or the password of the database is wrong. You find both in the control panel of your hoster, next to the database.',

@@ -9,6 +9,7 @@ use App\Support\Auth\LoginLinks;
 use App\Support\Auth\PortalPerson;
 use App\Support\Auth\Sessions;
 use App\Support\Countries;
+use App\Support\Input\EmailWithDomain;
 use App\Support\Mail\Notifier;
 use App\Support\People\Addresses;
 use App\Support\People\ContactDetails;
@@ -60,7 +61,7 @@ class PortalProfileController extends Controller
     {
         $person = $this->person($request);
         abort_unless(CoreFields::shownInPortal('mobile'), 404); // Hidden in the portal, it is not changed there
-        $request->validate(['mobile' => [...(CoreFields::required('mobile') ? ['required'] : []), ...ContactDetails::mobileRules()]]);
+        $request->validate(['mobile' => [...(CoreFields::required('mobile') ? ['required'] : []), ...ContactDetails::mobileRules($person->mobile)]], attributes: ['mobile' => CoreFields::label('mobile')]);
         $person->fill(['mobile' => $request->string('mobile')->toString()])->save();
         app(Notifier::class)->event('profile_updates', __('portal.notify_profile', ['name' => $person->fullName()]), url('/admin/people/'.$person->id));
 
@@ -70,7 +71,7 @@ class PortalProfileController extends Controller
     public function changeEmail(Request $request): RedirectResponse
     {
         $person = $this->person($request);
-        $data = $request->validate(['email' => ['required', 'email', 'max:254']]);
+        $data = $request->validate(['email' => ['required', 'email', new EmailWithDomain, 'max:254']], ['email.email' => __('public.email_invalid')], ['email' => CoreFields::label('email')]);
         $this->addresses->request($person, (string) $data['email']);
 
         return back()->with('status', __('portal.email_sent'));
@@ -100,7 +101,8 @@ class PortalProfileController extends Controller
         $data = $request->validate([
             'street' => [$need, 'string', 'max:200'], 'postal_code' => [$need, 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
             'city' => [$need, 'string', 'max:120'],
-        ] + ($country ? ['country' => [CoreFields::required('country') ? 'required' : 'nullable', 'string', Countries::rule()]] : []));
+        ] + ($country ? ['country' => [CoreFields::required('country') ? 'required' : 'nullable', 'string', Countries::rule()]] : []), ['postal_code.regex' => __('check.postal_code')],
+            ['street' => __('admin.person.street'), 'postal_code' => __('admin.person.postal_code'), 'city' => __('admin.person.city'), 'country' => CoreFields::label('country')]);
         $value = fn (string $key): ?string => isset($data[$key]) && trim((string) $data[$key]) !== '' ? trim((string) $data[$key]) : null;
 
         return ['street' => $value('street'), 'postal_code' => $value('postal_code'), 'city' => $value('city')] + ($country ? ['country' => Countries::normalise($value('country'))] : []);

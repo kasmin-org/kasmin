@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Support\Api\Presenter;
 use App\Support\Countries;
 use App\Support\Import\PeopleImporter;
+use App\Support\Input\EmailWithDomain;
 use App\Support\LocalTime;
 use App\Support\Mail\Letters;
 use App\Support\Mail\Newsletter;
@@ -134,16 +135,16 @@ class PeopleController extends ApiController
         $row = $request->validate([
             'first_name' => ['required', 'string', 'max:120'], 'last_name' => ['required', 'string', 'max:120'],
             'birth_date' => ['nullable', 'date'], 'gender' => ['nullable', 'string', 'max:32'],
-            'email' => ['nullable', 'email', 'max:254'], 'mobile' => ContactDetails::mobileRules(),
+            'email' => ['nullable', 'email', new EmailWithDomain, 'max:254'], 'mobile' => ContactDetails::mobileRules(),
             'street' => ['nullable', 'string', 'max:200'], 'postal_code' => ['nullable', 'string', 'max:16'], 'city' => ['nullable', 'string', 'max:120'],
             'groups' => ['nullable', 'string', 'max:500'], 'membership_type' => ['nullable', 'string', 'max:150'],
             'membership_start' => ['nullable', 'date'], 'membership_end' => ['nullable', 'date'], 'memberships' => ['nullable', 'string', 'max:2000'],
             'fee_paid_until' => ['nullable', 'integer', 'min:1900', 'max:'.Memberships::feePaidUntilMax()],
             'notes' => ['nullable', 'string', 'max:5000'],
             'guardian1_first_name' => ['nullable', 'string', 'max:120'], 'guardian1_last_name' => ['nullable', 'string', 'max:120'],
-            'guardian1_email' => ['nullable', 'email', 'max:254'], 'guardian1_mobile' => ContactDetails::mobileRules(),
+            'guardian1_email' => ['nullable', 'email', new EmailWithDomain, 'max:254'], 'guardian1_mobile' => ContactDetails::mobileRules(),
             'guardian2_first_name' => ['nullable', 'string', 'max:120'], 'guardian2_last_name' => ['nullable', 'string', 'max:120'],
-            'guardian2_email' => ['nullable', 'email', 'max:254'], 'guardian2_mobile' => ContactDetails::mobileRules(),
+            'guardian2_email' => ['nullable', 'email', new EmailWithDomain, 'max:254'], 'guardian2_mobile' => ContactDetails::mobileRules(),
             'source_id' => ['nullable', 'string', 'max:191'], 'postal_mail' => ['sometimes', 'boolean', Letters::markRule()],
             'country' => ['nullable', 'string', Countries::rule()], 'fields' => ['nullable', 'array', 'max:100'],
         ]);
@@ -180,7 +181,7 @@ class PeopleController extends ApiController
     #[BodyParameter('city', 'City.', type: 'string')]
     #[BodyParameter('country', 'Code of the country, e.g. AT.', type: 'string')]
     #[BodyParameter('email', 'The one e-mail address, also the login; null removes it. 422 when another person has it, or when it is confirmed (then only the person changes it).', type: 'string', format: 'email')]
-    #[BodyParameter('mobile', 'The one mobile number, with the country code; null removes it.', type: 'string')]
+    #[BodyParameter('mobile', 'The one mobile number, with the country code: digits, spaces and / ( ) - . , a + only at the beginning; null removes it.', type: 'string')]
     #[BodyParameter('postal_mail', 'Letters instead of mails; only while letters by post are used.', type: 'boolean')]
     #[BodyParameter('notes', 'Notes of the administration (at most 5000 characters).', type: 'string')]
     public function update(Request $request, string $person): JsonResponse
@@ -194,7 +195,7 @@ class PeopleController extends ApiController
             'street' => ['sometimes', 'nullable', 'string', 'max:200'], 'postal_code' => ['sometimes', 'nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
             'city' => ['sometimes', 'nullable', 'string', 'max:120'], 'country' => ['sometimes', 'nullable', 'string', Countries::rule()],
             'postal_mail' => ['sometimes', 'boolean', Letters::markRule()],
-            'email' => ['sometimes', 'nullable', 'email', 'max:254'], 'mobile' => ['sometimes', ...ContactDetails::mobileRules()],
+            'email' => ['sometimes', 'nullable', 'email', new EmailWithDomain($model->email), 'max:254'], 'mobile' => ['sometimes', ...ContactDetails::mobileRules($model->mobile)],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ]);
         if (array_key_exists('email', $data)) {

@@ -2,6 +2,7 @@
 
 namespace App\Support\Api;
 
+use App\Support\Input\BrowserCheck;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
@@ -11,7 +12,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
  * money (prices, fees, discounts, invoice lines, payments, bookings, budgets, claims, assets …). Kasmin keeps
  * money in cents; cents() turns a checked amount into them.
  */
-final class Amount implements ValidationRule
+final class Amount implements BrowserCheck, ValidationRule
 {
     /**
      * An amount as sent: whole euros or euros with one or two decimal places, optionally negative; zeros at the end of the
@@ -42,6 +43,11 @@ final class Amount implements ValidationRule
     public static function cents(mixed $value): int
     {
         return (int) round(((float) $value) * 100);
+    }
+
+    public function browserCheck(): array
+    {
+        return ['amount', null, (string) __('api.amount_decimals', ['value' => ':value'])];
     }
 
     public function validate(string $attribute, mixed $value, Closure $fail): void

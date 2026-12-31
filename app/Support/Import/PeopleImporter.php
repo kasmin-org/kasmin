@@ -21,11 +21,11 @@ use App\Support\Automations\Triggers;
 use App\Support\Countries;
 use App\Support\Fields\Choices;
 use App\Support\Input\EmailAddress;
+use App\Support\Input\PhoneNumber;
 use App\Support\Input\TrimInput;
 use App\Support\LocalTime;
 use App\Support\Mail\Letters;
 use App\Support\People\Children;
-use App\Support\People\ContactDetails;
 use App\Support\People\EmergencyContacts;
 use App\Support\People\GroupMembers;
 use App\Support\People\Guardianships;
@@ -87,7 +87,7 @@ class PeopleImporter
         'birth_date' => 'date of birth, YYYY-MM-DD, DD.MM.YYYY or DD/MM/YYYY; without source_id the names with the date of birth find a person again',
         'gender' => 'female, male, diverse or unspecified (also f, w, m, d, x and the words of the admin interface)',
         'email' => 'the one e-mail address of an adult (login; one person per address); not stored for a child',
-        'mobile' => 'the one mobile number (digits, spaces and + ( ) / . -)',
+        'mobile' => 'the one mobile number (digits, spaces and / ( ) - . , a + only at the beginning)',
         'street' => 'street and house number (at most 200 characters)',
         'postal_code' => 'postal code: letters, digits, spaces and hyphens, at most 16',
         'city' => 'city (at most 120 characters)',
@@ -783,6 +783,12 @@ class PeopleImporter
 
             return;
         }
+        if (! PhoneNumber::valid($phone)) {
+            $this->rowMessages[] = self::phoneNote($phone);
+            $this->rowMessages[] = self::secondParentNote($n);
+
+            return;
+        }
         if ($child->emergencyContacts()->where('name', $name)->exists() || $child->emergencyContacts()->count() >= EmergencyContacts::MAX) {
             return;
         }
@@ -795,6 +801,12 @@ class PeopleImporter
     private static function isChildRow(array $row): bool
     {
         return filled($row['guardian1_first_name'] ?? null) || filled($row['guardian1_email'] ?? null) || filled($row['guardian2_first_name'] ?? null) || filled($row['guardian2_email'] ?? null);
+    }
+
+    /** A number that is none is left out and said in the row, before and after the import; the person is imported all the same. */
+    private static function phoneNote(string $value): string
+    {
+        return "telephone number \"{$value}\" may contain only digits, spaces and / ( ) - . , and a + only at the beginning (at most ".PhoneNumber::MAX.' characters) – the number is not stored';
     }
 
     private static function childEmailNote(): string
@@ -819,8 +831,8 @@ class PeopleImporter
                 continue;
             }
             // The same check as everywhere else; the row says what was left out.
-            if ($type === 'phone' && ! ContactDetails::validMobile($value)) {
-                $this->rowMessages[] = "mobile number {$value} has characters that are not allowed (digits, spaces and + ( ) / . - only) or is longer than ".ContactDetails::MOBILE_MAX.' – not stored';
+            if ($type === 'phone' && ! PhoneNumber::valid($value)) {
+                $this->rowMessages[] = self::phoneNote($value);
 
                 continue;
             }
@@ -838,10 +850,10 @@ class PeopleImporter
                 }
             }
             if ($point === null) {
-                $this->recordCreated($person->contactPoints()->create(['type' => $type, 'value' => mb_substr($value, 0, $type === 'phone' ? ContactDetails::MOBILE_MAX : 254)]));
+                $this->recordCreated($person->contactPoints()->create(['type' => $type, 'value' => mb_substr($value, 0, $type === 'phone' ? PhoneNumber::MAX : 254)]));
             } else {
                 $this->recordUpdated($point);
-                $point->update(['value' => mb_substr($value, 0, $type === 'phone' ? ContactDetails::MOBILE_MAX : 254)]);
+                $point->update(['value' => mb_substr($value, 0, $type === 'phone' ? PhoneNumber::MAX : 254)]);
             }
         }
     }
@@ -1149,10 +1161,6 @@ class PeopleImporter
                 $messages[] = "{$field} is not an e-mail address";
             }
         }
-        // The mobile number of the person as everywhere else (the numbers of legal guardians: the row says it in a note).
-        if (! ContactDetails::validMobile($row['mobile'] ?? null)) {
-            $messages[] = 'mobile may contain only digits, spaces and + ( ) / . - (at most '.ContactDetails::MOBILE_MAX.' characters)';
-        }
         // Only valid codes, so that every address can be shown and printed with its country.
         $country = Countries::normalise($row['country'] ?? null);
         if ($country !== null && ! Countries::valid($country)) {
@@ -1277,10 +1285,15 @@ class PeopleImporter
         if (self::isChildRow($row) && filled($row['email'] ?? null)) {
             $notes[] = self::childEmailNote();
         }
+        foreach (['mobile', 'guardian1_mobile', 'guardian2_mobile'] as $field) {
+            if (! PhoneNumber::valid($row[$field] ?? null)) {
+                $notes[] = self::phoneNote(is_scalar($row[$field]) ? (string) $row[$field] : '');
+            }
+        }
         // A further legal guardian becomes an emergency contact of the child only with a first name and a phone number.
         $given = array_values(array_filter([1, 2], fn (int $n) => ! empty($row["guardian{$n}_first_name"]) || ! empty($row["guardian{$n}_email"])));
         foreach (array_slice($given, 1) as $n) {
-            if (trim((string) ($row["guardian{$n}_first_name"] ?? $row["guardian{$n}_name"] ?? '')) === '' || trim((string) ($row["guardian{$n}_mobile"] ?? '')) === '') {
+            if (trim((string) ($row["guardian{$n}_first_name"] ?? $row["guardian{$n}_name"] ?? '')) === '' || trim((string) ($row["guardian{$n}_mobile"] ?? '')) === '' || ! PhoneNumber::valid($row["guardian{$n}_mobile"] ?? null)) {
                 $notes[] = self::secondParentNote($n);
             }
         }

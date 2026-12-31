@@ -6,18 +6,19 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
- * The e-mail address of a public form has a domain with a dot ("eva@x" is a typing error, not an
- * address Kasmin could ever reach). Laravel's rule "email" (RFC) takes "eva@x"; this rule comes after it. The public form
- * checks the same when the field is left (PATTERN, in the browser). An object, not a closure: the documentation of the API
- * reads the rules of a request.
+ * An e-mail address that is typed in has a domain with a dot ("eva@x" is a typing error, not an address Kasmin could ever reach). Laravel's
+ * rule "email" (RFC) takes "eva@x"; this rule stands beside it. The browser checks the same when the field is left (resources/js/field-rules.js).
+ * An object, not a closure: the documentation of the API reads the rules of a request.
+ *
+ * An address stored before ("board@intranet") is never complained about ($stored): everything else of the same record can still be saved.
  */
-final class EmailWithDomain implements ValidationRule
+final readonly class EmailWithDomain implements BrowserCheck, ValidationRule
 {
     /** A part before the @, and a domain with at least one dot and a top-level domain of two or more letters (also IDN). */
-    public const string PATTERN = '/^[^@\s]+@[^@\s]+\.[^@\s.]{2,}$/u';
+    public const string PATTERN = '/^[^@\s]+@[^@\s]+\.[^@\s.]{2,}$/uD';
 
-    /** The same for the check in the browser (JavaScript RegExp with the flag "u"). */
-    public const string JS_PATTERN = '^[^@\\s]+@[^@\\s]+\\.[^@\\s.]{2,}$';
+    /** @param  string|list<string>|null  $stored  what is stored already */
+    public function __construct(private string|array|null $stored = null) {}
 
     public static function valid(mixed $value): bool
     {
@@ -26,8 +27,14 @@ final class EmailWithDomain implements ValidationRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (is_string($value) && trim($value) !== '' && ! self::valid($value)) {
+        if (is_string($value) && trim($value) !== '' && ! self::valid($value)
+            && ! in_array(EmailAddress::normalise($value), array_map(EmailAddress::normalise(...), (array) $this->stored), true)) {
             $fail((string) __('public.email_invalid'));
         }
+    }
+
+    public function browserCheck(): array
+    {
+        return ['email', null, (string) __('public.email_invalid')];
     }
 }

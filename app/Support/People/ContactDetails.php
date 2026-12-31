@@ -6,6 +6,7 @@ use App\Models\ContactPoint;
 use App\Models\Person;
 use App\Support\Auth\Logins;
 use App\Support\Input\EmailAddress;
+use App\Support\Input\PhoneNumber;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Auth;
@@ -26,38 +27,15 @@ final class ContactDetails
     /** Field outside => type of the contact point. */
     public const array TYPES = ['email' => 'email', 'mobile' => 'phone'];
 
-    /** Maximal length of a mobile number, as for emergency contacts: any text, e.g. "(02133) 40421". */
-    public const int MOBILE_MAX = 40;
-
-    /** What a mobile number may contain where it is typed in (portal, REST, MCP): digits, +, brackets, slash, spaces, dots, dashes. */
-    public const string MOBILE_PATTERN = '/^[0-9+()\/ .-]+$/';
-
     /**
-     * Whether a mobile number may be stored – the same check everywhere it is typed in (administration, portal,
-     * public forms, REST, MCP, import), on the trimmed value: digits, +, brackets, slash, spaces, dots and dashes, at most
-     * MOBILE_MAX characters. Empty is valid (no number).
-     */
-    public static function validMobile(mixed $value): bool
-    {
-        if ($value === null) {
-            return true;
-        }
-        if (! is_string($value) && ! is_int($value)) {
-            return false;
-        }
-        $value = trim((string) $value); // a number from a spreadsheet counts as its digits
-
-        return $value === '' || (mb_strlen($value) <= self::MOBILE_MAX && preg_match(self::MOBILE_PATTERN, $value) === 1);
-    }
-
-    /**
-     * The rules of a mobile number in a request or a form, with the message at the field.
+     * The rules of a mobile number in a request or a form (PhoneNumber, the one rule for every telephone number), with the message at the field.
      *
+     * @param  string|null  $stored  the number the person has already: never refused, whatever it looks like
      * @return list<mixed>
      */
-    public static function mobileRules(): array
+    public static function mobileRules(?string $stored = null): array
     {
-        return ['nullable', 'string', 'max:'.self::MOBILE_MAX, new MobileNumber];
+        return ['nullable', 'string', new PhoneNumber($stored)];
     }
 
     /** Sets (or with null/'' removes) the e-mail address or the mobile number of a saved person. */

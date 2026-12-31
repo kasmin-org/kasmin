@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\AccountGroup;
 use App\Support\Accounting\Chart;
 use App\Support\Api\AccountingPresenter;
+use App\Support\Finance\IbanNumber;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -90,7 +91,7 @@ class AccountsController extends AccountingController
             'type' => [$account === null && ! $request->filled('group') ? 'required' : 'sometimes', Rule::in(Account::TYPES)],
             'group' => ['sometimes', 'nullable'],
             'money' => ['sometimes', 'nullable', Rule::in(['bank', 'cash'])],
-            'iban' => ['sometimes', 'nullable', 'string', 'max:42'],
+            'iban' => ['sometimes', 'nullable', 'string', 'max:42', new IbanNumber($account?->iban)],
             'active' => ['sometimes', 'boolean'],
             'sort' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
         ]);

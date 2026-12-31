@@ -33,7 +33,7 @@ class SaveEmergencyContacts extends ApiTool
         return [
             'person' => $schema->string()->description('person id')->required(),
             'contacts' => $schema->array()->items($schema->object([
-                'name' => $schema->string()->required(), 'relation' => $schema->string(), 'phone' => $schema->string()->required(), 'email' => $schema->string(), 'note' => $schema->string(),
+                'name' => $schema->string()->required(), 'relation' => $schema->string(), 'phone' => $schema->string()->description('digits, spaces and / ( ) - . , a + only at the beginning')->required(), 'email' => $schema->string(), 'note' => $schema->string(),
             ]))->description('the further contacts in their order')->required(),
         ];
     }

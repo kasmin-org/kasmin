@@ -67,7 +67,7 @@ class PortalFormController extends Controller
         if ($contacts && $request->has('add_contact')) {
             return to_route('portal.form.edit', [$person->public_id, $model->id])->withInput()->with('contact_rows', min(2 * EmergencyContacts::MAX, $request->integer('contacts_visible') + 1));
         }
-        $rules = $this->forms->rules($model, $person, $before) + ($contacts ? EmergencyContacts::rules('contacts', 2 * EmergencyContacts::MAX) + ['contacts.*.all' => ['nullable', 'boolean']] : []);
+        $rules = $this->forms->rules($model, $person, $before) + ($contacts ? EmergencyContacts::rules('contacts', 2 * EmergencyContacts::MAX, $person, $this->guardian($request)) + ['contacts.*.all' => ['nullable', 'boolean']] : []);
         $data = $request->validate($rules, $contacts ? EmergencyContacts::messages('contacts') : [], $this->forms->attributes($model) + ($contacts ? EmergencyContacts::attributes('contacts') : []));
         // The form and its emergency contacts are confirmed together.
         DB::transaction(function () use ($model, $person, $data, $request, $contacts) {
@@ -98,14 +98,14 @@ class PortalFormController extends Controller
         $person = $this->guardian($request);
         // A row is empty or has name and phone (the e-mail address is optional): a name without a phone number was left out
         // without a word before.
-        $rules = fn (string $base) => EmergencyContacts::rules($base);
+        $rules = fn (string $base, ?Person $owner) => EmergencyContacts::rules($base, EmergencyContacts::MAX, $owner);
         $names = fn (string $base) => EmergencyContacts::attributes($base);
         $wards = Children::used() ? $person->wards()->get()->keyBy('public_id') : collect();
-        $all = $rules('contacts') + ['children' => ['nullable', 'array', 'max:50']];
+        $all = $rules('contacts', $person) + ['children' => ['nullable', 'array', 'max:50']];
         $attributes = $names('contacts');
         $messages = EmergencyContacts::messages('contacts');
-        foreach ($wards->keys() as $child) {
-            $all += $rules('children.'.$child);
+        foreach ($wards as $child => $ward) {
+            $all += $rules('children.'.$child, $ward instanceof Person ? $ward : null);
             $attributes += $names('children.'.$child);
             $messages += EmergencyContacts::messages('children.'.$child);
         }

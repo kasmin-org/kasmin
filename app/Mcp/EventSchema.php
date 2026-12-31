@@ -31,7 +31,7 @@ class EventSchema
             'address' => $schema->string()->description('address of the place'),
             'contact_name' => $schema->string()->description('contact person'),
             'contact_email' => $schema->string()->description('e-mail address of the contact'),
-            'contact_phone' => $schema->string()->description('phone number of the contact'),
+            'contact_phone' => $schema->string()->description('phone number of the contact: digits, spaces and / ( ) - . , a + only at the beginning'),
             'description' => $schema->string()->description('description'),
             'registration_opens_at' => $schema->string()->description('date and time the registration opens'),
             'registration_closes_at' => $schema->string()->description('date and time the registration closes; without it the start of the event, also when the start moves. After the start is possible (late registrations): the answer then has a text in warnings – show it to the human'),

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Person;
 use App\Support\Auth\PortalPerson;
+use App\Support\Input\EmailWithDomain;
 use App\Support\Mail\Direct\DirectDeliveryFailed;
 use App\Support\People\Guardians;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,7 @@ class GuardianController extends Controller
     {
         $person = $this->person($request);
         $model = $person->wards()->where('public_id', $child)->firstOrFail();
-        $email = (string) $request->validate(['email' => ['required', 'email', 'max:254']])['email'];
+        $email = (string) $request->validate(['email' => ['required', 'email', new EmailWithDomain, 'max:254']], ['email.email' => __('public.email_invalid')], ['email' => __('auth_link.email')])['email'];
         try {
             $this->guardians->createLogin($model, $person, $email);
         } catch (TransportExceptionInterface $e) {

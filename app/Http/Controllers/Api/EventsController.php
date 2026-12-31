@@ -28,6 +28,8 @@ use App\Support\Events\Registrations;
 use App\Support\Events\ReservePlaces;
 use App\Support\Events\TakeOver;
 use App\Support\Finance\Corrections;
+use App\Support\Input\EmailWithDomain;
+use App\Support\Input\PhoneNumber;
 use App\Support\LocalTime;
 use App\Support\People\EventMemberships;
 use App\Support\Records\Records;
@@ -591,7 +593,8 @@ class EventsController extends ApiController
             'starts_at' => [$need, 'date'],
             'ends_at' => [$need, 'date'],
             'location' => $text(200), 'address' => $text(250),
-            'contact_name' => $text(150), 'contact_email' => ['sometimes', 'nullable', 'email', 'max:254'], 'contact_phone' => $text(40),
+            'contact_name' => $text(150), 'contact_email' => ['sometimes', 'nullable', 'email', new EmailWithDomain($event?->contact_email), 'max:254'],
+            'contact_phone' => ['sometimes', 'nullable', 'string', new PhoneNumber($event?->contact_phone)],
             'description' => $text(20000),
             'public_page' => $template ? ['sometimes', 'declined'] : ['sometimes', 'boolean'],
             'bus_seats' => ['sometimes', 'nullable', 'integer', 'between:1,1000'],

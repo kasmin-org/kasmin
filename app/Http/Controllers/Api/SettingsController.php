@@ -13,6 +13,7 @@ use App\Support\Countries;
 use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\Currency;
 use App\Support\Finance\Invoices;
+use App\Support\Input\EmailWithDomain;
 use App\Support\Mail\Letters;
 use App\Support\Mail\Newsletter;
 use App\Support\Organisation\Logo;
@@ -111,10 +112,11 @@ class SettingsController extends ApiController
         return array_map(DocumentTemplates::setting(...), array_keys(DocumentTemplates::PURPOSES));
     }
 
-    /** @return array<string, list<string>> */
+    /** @return array<string, list<mixed>> */
     private static function rules(): array
     {
         $rules = self::RULES;
+        $rules['organisation_email'][] = new EmailWithDomain(Settings::get('organisation_email'));
         foreach (array_keys(DocumentTemplates::PURPOSES) as $purpose) {
             // The template of the invoices and of the letters is always set, as on the page; the others fall back to it.
             $rules[DocumentTemplates::setting($purpose)] = [in_array($purpose, ['invoice', 'letter'], true) ? 'required' : 'nullable', 'integer'];

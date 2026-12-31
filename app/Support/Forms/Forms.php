@@ -12,6 +12,8 @@ use App\Support\Audit\Audit;
 use App\Support\Fields\Choices;
 use App\Support\Input\DateText;
 use App\Support\Input\EmailAddress;
+use App\Support\Input\EmailWithDomain;
+use App\Support\Input\PhoneNumber;
 use App\Support\Mail\Notifier;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
@@ -286,14 +288,16 @@ class Forms
      */
     public function rules(Form $form, ?Person $person = null, array $before = []): array
     {
+        // What somebody answered before is never complained about, only what is new.
+        $stored = fn (FormField $field): ?string => is_string($before[$field->key] ?? null) ? $before[$field->key] : null;
         $rules = [];
         foreach ($form->fields as $field) {
             $base = 'values.'.$field->key;
             $presence = $field->required ? 'required' : 'nullable';
             $rules[$base] = match ($field->type) {
                 'text' => [$presence, 'string', 'max:'.($field->isMultiline() ? 5000 : 500), ...$this->format($field)],
-                'phone' => [$presence, 'string', 'max:500'],
-                'email' => [$presence, 'email', 'max:254'],
+                'phone' => [$presence, 'string', new PhoneNumber($stored($field))],
+                'email' => [$presence, 'email', new EmailWithDomain($stored($field)), 'max:254'],
                 'number' => [$presence, 'numeric', ...$this->range($field, 'min', 'max')],
                 'date' => [$presence, 'date', ...$this->range($field, 'after_or_equal', 'before_or_equal')],
                 'choice', YearSinceBirth::TYPE, 'person_field' => [$presence, $this->readable($field, $person, $before[$field->key] ?? null)],

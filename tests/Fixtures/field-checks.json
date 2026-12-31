@@ -1,0 +1,26 @@
+{
+    "email": {
+        "right": ["eva@example.org", "Eva.Muster+kurs@mail.example.co.uk", "jürgen@müller.at", "o'brien@example.org", "a@b.at", "eva@verein.xn--vermgensberatung-pwb"],
+        "wrong": ["eva", "eva@", "@example.org", "eva@example", "eva@example.", "eva@example.o", "eva @example.org", "eva@exa mple.org", "eva@@example.org", "eva..muster@example.org", "eva@example.org, max@example.org", "eva@example,org", "eva@example.org;"]
+    },
+    "phone": {
+        "right": ["+43 664 1234567", "0664/123 45 67", "(02133) 40421", "+43 (0) 664/123.45-67", "144", "0043664123", "01-123.45"],
+        "wrong": ["0664 123 (abends)", "call me", "0043+664", "(+43) 664", "+43#1", "++43 664", "- / -", "+", "+43 664 x12", "11111111111111111111111111111111111111111"]
+    },
+    "iban": {
+        "right": ["AT611904300234573201", "AT61 1904 3002 3457 3201", "de89 3704 0044 0532 0130 00", "CH9300762011623852957", "NO9386011117947"],
+        "wrong": ["AT611904300234573202", "AT61 1904 3002 3457 320", "611904300234573201", "AT", "AT6119043002345732O1", "abends"]
+    },
+    "bic": {
+        "right": ["GIBAATWWXXX", "RLNWATWW", "gibaatwwxxx", "DEUTDEFF500"],
+        "wrong": ["GIBAAT", "GIBAATWWXX", "GIB4AT-WWXXX", "GIBA12WW", "AT611904300234573201"]
+    },
+    "url": {
+        "right": ["https://www.example.org", "http://example.org/seite?x=1#oben", "https://example.org:8443/dav/", "https://müller.at"],
+        "wrong": ["www.example.org", "example", "https://", "https:/example.org", "https://exam ple.org", "ftp://example.org", "mailto:eva@example.org"]
+    },
+    "amount": {
+        "right": ["12", "12.5", "12.50", "-3.10", "120.500", "0"],
+        "wrong": ["0.125", "12.345"]
+    }
+}

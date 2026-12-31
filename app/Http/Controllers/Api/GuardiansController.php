@@ -6,6 +6,8 @@ use App\Models\Person;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Forms\Forms;
+use App\Support\Input\EmailWithDomain;
+use App\Support\Input\PhoneNumber;
 use App\Support\People\EmergencyContacts;
 use App\Support\People\Guardianships;
 use Illuminate\Http\JsonResponse;
@@ -99,8 +101,8 @@ class GuardiansController extends ApiController
 
     /**
      * Replaces the further emergency contacts of a person (at most 10; they apply to the person and to its children – e.g.
-     * the other legal guardian of a child). Every contact needs a name and a phone number (422 otherwise), the e-mail
-     * address is optional; an empty list removes them.
+     * the other legal guardian of a child). Every contact needs a name and a phone number (digits, spaces and
+     * / ( ) - . , a + only at the beginning; 422 otherwise), the e-mail address is optional; an empty list removes them.
      */
     public function saveEmergencyContacts(Request $request, string $person): JsonResponse
     {
@@ -110,7 +112,7 @@ class GuardiansController extends ApiController
         $data = $request->validate([
             'contacts' => ['present', 'array', 'max:'.EmergencyContacts::MAX],
             'contacts.*.name' => ['required', 'string', 'max:120'], 'contacts.*.relation' => ['nullable', 'string', 'max:60'],
-            'contacts.*.phone' => ['required', 'string', 'max:40'], 'contacts.*.email' => ['nullable', 'email', 'max:254'], 'contacts.*.note' => ['nullable', 'string', 'max:250'],
+            'contacts.*.phone' => ['required', 'string', new PhoneNumber(EmergencyContacts::stored('phone', $model))], 'contacts.*.email' => ['nullable', 'email', new EmailWithDomain(EmergencyContacts::stored('email', $model)), 'max:254'], 'contacts.*.note' => ['nullable', 'string', 'max:250'],
         ]);
         app(EmergencyContacts::class)->replace($model, (array) $data['contacts'], 'api');
 

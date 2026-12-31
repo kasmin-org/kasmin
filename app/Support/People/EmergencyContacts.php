@@ -7,6 +7,8 @@ use App\Models\Form;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Input\EmailAddress;
+use App\Support\Input\EmailWithDomain;
+use App\Support\Input\PhoneNumber;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -115,26 +117,38 @@ class EmergencyContacts
 
     /**
      * Validation rules of rows of contacts under $base (e.g. "contacts"): a row is empty or has name and phone; the
-     * e-mail address is optional.
+     * e-mail address is optional. Numbers that are stored already are taken as they are.
      *
-     * @return array<string, list<string>>
+     * @return array<string, list<mixed>>
      */
-    public static function rules(string $base, int $max = self::MAX): array
+    public static function rules(string $base, int $max = self::MAX, ?Person ...$stored): array
     {
         return [
             $base => ['nullable', 'array', 'max:'.$max],
             $base.'.*.name' => ['nullable', 'string', 'max:120', 'required_with:'.$base.'.*.phone,'.$base.'.*.email'],
             $base.'.*.relation' => ['nullable', 'string', 'max:60'],
-            $base.'.*.phone' => ['nullable', 'string', 'max:40', 'required_with:'.$base.'.*.name'],
-            $base.'.*.email' => ['nullable', 'email', 'max:254'],
+            $base.'.*.phone' => ['nullable', 'string', new PhoneNumber(self::stored('phone', ...$stored)), 'required_with:'.$base.'.*.name'],
+            $base.'.*.email' => ['nullable', 'email', new EmailWithDomain(self::stored('email', ...$stored)), 'max:254'],
             $base.'.*.note' => ['nullable', 'string', 'max:250'],
         ];
+    }
+
+    /**
+     * The numbers ("phone") or the addresses ("email") of the contacts these people have already.
+     *
+     * @return list<string>
+     */
+    public static function stored(string $column, ?Person ...$people): array
+    {
+        $values = EmergencyContact::query()->whereIn('person_id', array_map(fn (Person $person): int => $person->id, array_filter($people)))->pluck($column)->all();
+
+        return array_values(array_filter($values, is_string(...)));
     }
 
     /** @return array<string, string> what to say about a contact that is not complete, in the rows under $base */
     public static function messages(string $base): array
     {
-        return [$base.'.*.name.required_with' => __('forms.contact_name_missing'), $base.'.*.phone.required_with' => __('forms.contact_phone_missing')];
+        return [$base.'.*.name.required_with' => __('forms.contact_name_missing'), $base.'.*.phone.required_with' => __('forms.contact_phone_missing'), $base.'.*.email.email' => __('public.email_invalid')];
     }
 
     /** @return array<string, string> readable names of the parts of the rows under $base, for error messages */

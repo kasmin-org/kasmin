@@ -81,8 +81,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - A mail of a cron job that was stopped in the middle stayed *Sending* for ever. It is shown as failed after an hour and can be sent again.
 - The own e-mail address was changed, but the page said the link was no longer valid when the notice to the old address could not be sent.
 - *E-mail sending*: a new mail account that sends directly could not be saved.
-- **"Sender address rejected" no longer marks the recipients as undeliverable.** When the mail server refused the address of the sender for good (e.g.
-  because it does not belong to the mailbox), Kasmin noted the address of every recipient as one that does not exist and left it out from then on.
+- **Mails that were refused because of the sender no longer mark the recipients as undeliverable.** When a mail server refused the address of the sender,
+  a mail without SPF or DKIM, or spam, Kasmin noted the address of the recipient as one that does not exist and left it out from then on – at once, or
+  with the notice in the mailbox. Now an address is marked only when the answer clearly says that it does not exist. The mail log shows the answer.
 - Test mail: when a mail server takes the mail but confirms it late, Kasmin waits longer and says that the mail has probably arrived, no longer that the port is wrong.
 - Restoring or opening a backup: when no file was chosen or the word to confirm was missing, the page said nothing. An address in a public form or an emergency
   contact that is not complete is explained in plain words.

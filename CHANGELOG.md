@@ -81,8 +81,6 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 - *Communication → Undeliverable addresses* offers to release all addresses at once that were marked by mistake because a mail server had refused the
   sender (0.66.3 marks no new ones).
-- **Forms: saving a form kept neither the smallest nor the largest value of a question of the type *number*,** also when only its name was changed. A form with
-  such limits at a question of the type *date* could not be saved at all. Please check the limits of your questions; what is lost has to be entered again.
 - Approvals: when the daily summary is switched off, approvers get a mail at once with what was still waiting for it, and switched on again it does not repeat what
   they were told already – on the page, over REST and MCP.
 - Reminders after the due date with *0* days were switched off without a word. The field now says what to enter, or to remove the tick.
@@ -115,6 +113,13 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 - The workflow of the demo instances no longer uploads Kasmin file by file. The demos update themselves; a new installation is started by hand
   and uses the signed set-up script on an empty web space ([The demo instances](docs/development/ci.md#the-demo-instances)).
+
+## [0.66.4] - 2027-01-01
+
+### Fixed
+
+- **Forms: saving a form kept neither the smallest nor the largest value of a question of the type *number*,** also when only its name was changed. A form with
+  such limits at a question of the type *date* could not be saved at all. Please check the limits of your questions; what is lost has to be entered again.
 
 ## [0.66.3] - 2026-12-31
 
@@ -4393,7 +4398,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.3...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.4...develop
+[0.66.4]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.4
 [0.66.3]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.3
 [0.66.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.2
 [0.66.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.1

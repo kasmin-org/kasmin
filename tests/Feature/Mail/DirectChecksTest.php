@@ -164,6 +164,14 @@ class DirectChecksTest extends TestCase
         $mx = $this->said($this->checked(), 'mx');
         $this->assertSame(['warning', 'none'], [$mx->status, $mx->code], 'many servers: "Sender address rejected: Domain not found"');
         $this->assertStringContainsString('an A record with the address 203.0.113.25', $mx->advice());
+        $says = $this->servers->says;
+        $this->servers->says = [];
+        $mx = $this->said($this->checked(), 'mx');
+        $this->assertSame('none_here_unknown', $mx->code, 'port 25 is closed');
+        $this->assertStringContainsString('an A record with the address of this server is enough', $mx->advice());
+        $this->servers->says = ['mx.google.example' => 'fine'] + $says;
+        $this->servers->own = [4 => null, 6 => '2001:db8::25'];
+        $this->assertStringContainsString('an AAAA record with the address 2001:db8::25', $this->said($this->checked(), 'mx')->advice());
     }
 
     // --- SPF ---
@@ -476,6 +484,8 @@ class DirectChecksTest extends TestCase
         $this->assertSame(['ok', 'rejects'], [$dmarc('v=DMARC1; p=none; sp=reject')->status, $dmarc('v=DMARC1; p=none; sp=reject')->code]);
         $open = $dmarc('v=DMARC1; p=reject; sp=none');
         $this->assertSame(['info', 'watches', ['dmarc_fits', 'dmarc_not_below']], [$open->status, $open->code, $open->notes]);
+        $this->assertStringContainsString('“sp=” must be followed', $dmarc('v=DMARC1; p=reject; sp=quarantaine')->advice());
+        $this->assertStringContainsString('“p=” must be followed', $dmarc('v=DMARC1; p=quarantaine')->advice());
         $this->dns->set('_dmarc.news.verein.example', 'TXT', ['v=DMARC1; p=none']);
         $this->assertSame(['watches', ['dmarc_fits']], [$dmarc('v=DMARC1; p=reject')->code, $dmarc('v=DMARC1; p=reject')->notes], 'its own record goes first');
     }
@@ -521,6 +531,9 @@ class DirectChecksTest extends TestCase
         $this->assertFalse($this->checked($this->key(), $old($report, 11))->isOld(86400));
         $this->dns->set('verein.example', 'TXT', ['v=spf1 a:server.verein.example -all']);
         $this->dns->set($this->key()->recordName(), 'TXT', [$this->key()->record()]);
+        $right = $this->checked($this->key());
+        $this->assertTrue($old($right, 11)->isOld(86400), 'DMARC is missing');
+        $this->dns->set('_dmarc.verein.example', 'TXT', ['v=DMARC1; p=none']);
         $right = $this->checked($this->key());
         $this->assertSame([false, true], [$old($right, 60)->isOld(86400), $old($right, 1500)->isOld(86400)]);
     }

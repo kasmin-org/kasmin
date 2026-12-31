@@ -28,6 +28,7 @@ return [
             'here' => 'Antworten kommen auf diesem Server an (:host).',
             'elsewhere' => 'Antworten kommen bei :host an, nicht auf diesem Server. Das ist in Ordnung.',
             'none' => 'Für :domain ist kein Mailserver eingetragen (MX). Viele Mailserver lehnen solche Absender ab, und Antworten kommen nirgends an.',
+            'none_here_unknown' => 'Für :domain ist kein Mailserver eingetragen (MX). Viele Mailserver lehnen solche Absender ab, und Antworten kommen nirgends an.',
             'only_address' => 'Für :domain ist kein Mailserver eingetragen (MX). Antworten gehen dann an den Server der Domain selbst, oft den der Website, und kommen meist nicht an.',
             'unknown' => 'Der Mailserver von :domain lässt sich gerade nicht abfragen.',
         ],
@@ -99,7 +100,8 @@ return [
             'no_address' => 'Kasmin erfährt sie, sobald Port 25 offen ist.',
         ],
         'mx' => [
-            'none' => 'Legen Sie im DNS einen MX-Eintrag für den Mailserver Ihrer Postfächer an. Soll die Domain keine Mails empfangen, genügt ein A-Eintrag mit der Adresse :address; tragen Sie dann unter „E-Mail-Versand“ in der Verwaltung eine Antwortadresse ein.',
+            'none' => 'Legen Sie im DNS einen MX-Eintrag für den Mailserver Ihrer Postfächer an. Soll die Domain keine Mails empfangen, genügt ein :record-Eintrag mit der Adresse :address; tragen Sie dann unter „E-Mail-Versand“ in der Verwaltung eine Antwortadresse ein.',
+            'none_here_unknown' => 'Legen Sie im DNS einen MX-Eintrag für den Mailserver Ihrer Postfächer an. Soll die Domain keine Mails empfangen, genügt ein A-Eintrag mit der Adresse dieses Servers; tragen Sie dann unter „E-Mail-Versand“ in der Verwaltung eine Antwortadresse ein.',
             'only_address' => 'Tragen Sie unter „E-Mail-Versand“ in der Verwaltung eine Antwortadresse ein, die Mails empfängt.',
         ],
         'spf' => [
@@ -137,7 +139,7 @@ return [
             'watches' => 'Zum Anfangen ist das richtig. Kommen alle Ihre Mails an, können Sie den Eintrag strenger machen.',
             'partly' => 'Kommen alle Ihre Mails an, nehmen Sie „pct=:pct“ heraus.',
             'start' => 'Bessern Sie ihn beim Anbieter Ihrer Domain aus.',
-            'broken' => 'Bessern Sie ihn aus: Nach „p=“ muss none, quarantine oder reject stehen.',
+            'broken' => 'Bessern Sie ihn aus: Nach „:tag=“ muss none, quarantine oder reject stehen.',
             'fits_not' => 'Empfänger lehnen Mails von Kasmin ab oder legen sie in den Spam-Ordner, bis SPF oder DKIM stimmt.',
             'fits_not_signed' => 'Kasmin signiert mit einer anderen Domain als der des Absenders. Das zählt hier nicht. Bringen Sie SPF in Ordnung, oder signieren Sie mit :domain.',
             'two' => 'Behalten Sie einen, und löschen Sie die anderen.',

@@ -70,12 +70,6 @@ class BadAddresses
         return preg_match('/\b(sender|mail from|from address|return-path|spf|dkim|dmarc|spam|blocked|block ?list(ed)?|black ?list(ed)?|reputation|policy|invalid dns mx|verif(y|ication) failed)\b|unauthenticated|not authenticated|(?<![\d.])5\.(1\.[78]|7\.\d{1,3})(?!\.?\d)/i', $answer) === 1;
     }
 
-    /** The server refuses the address of the sender: its domain has no mail server in the DNS, or the address does not exist or belong to the login. */
-    public static function aboutSender(string $message): bool
-    {
-        return preg_match('/(?<![\d.])(?:[45]\.1\.[78]|[45]\.7\.27)(?![\d.])|\bsender (?:address|domain)?\s*(?:rejected|refused|verify failed|not found|does not exist|is invalid|invalid|unknown)|\bdomain of sender\b/i', $message) === 1;
-    }
-
     /**
      * What the mail server answered, from its notice: the diagnostic line, else the answer with a 5xx code, else the status code.
      * Never the rest of the notice: it can quote the mail that was sent.

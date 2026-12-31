@@ -58,6 +58,16 @@ class DirectDeliveryFailed extends TransportException
         return in_array($this->kind, ['no_domain', 'no_mail', 'recipient'], true);
     }
 
+    /**
+     * The server refuses the address of the sender: mostly its domain has neither a mail server nor an address in the DNS. Not when SPF, DKIM or DMARC
+     * is the reason – Google says 5.7.27 then, which RFC 7505 has for a domain without a mail server.
+     */
+    private static function aboutSender(string $text): bool
+    {
+        return preg_match('/\b(spf|dkim|dmarc)\b/', $text) !== 1
+            && preg_match('/(?<![\d.])[45]\.1\.[78](?!\.?\d)|\bsender (?:address |domain )?(?:is |was |has )?(?:rejected|refused|denied|not allowed|verify failed|not found|does not exist|invalid|unknown|null mx)|\b(?:invalid|unknown) sender\b|\bdomain of sender\b|\binvalid dns mx\b/', $text) === 1;
+    }
+
     private static function kindOf(Throwable $e, bool $connected): string
     {
         $code = (int) $e->getCode();
@@ -69,7 +79,7 @@ class DirectDeliveryFailed extends TransportException
         }
 
         return match (true) {
-            BadAddresses::aboutSender($text) => 'sender', // also with a 4xx code: waiting does not help
+            self::aboutSender($text) => 'sender', // also with a 4xx code: waiting does not help
             $code >= 400 && $code < 500 => preg_match('/\b(spf|dkim|dmarc|ptr|rdns|blocked|block ?list|blacklist|listed)\b|reverse dns/', $text) === 1 ? 'not_trusted_yet' : 'later', // the first is also said with "try again later"
             BadAddresses::permanent($e) => 'recipient',
             // Never about this server: the mail server named in the DNS does not know the domain of the recipient.

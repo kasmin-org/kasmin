@@ -189,6 +189,7 @@ class PersonGuard extends SessionGuard
     {
         parent::updateSession($id);
         $this->session->put($this->sinceName(), now()->getTimestamp());
+        FreshLogin::forget($this->session); // only a login with a mail notes it, afterwards (LoginController)
     }
 
     private function beganBefore(Person $person): bool

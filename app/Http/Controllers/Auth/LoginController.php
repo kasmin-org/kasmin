@@ -11,6 +11,7 @@ use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\AdminLoginNotice;
 use App\Support\Auth\Base32H;
+use App\Support\Auth\FreshLogin;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Input\EmailAddress;
@@ -308,6 +309,9 @@ class LoginController extends Controller
         Auth::login($person, remember: ! $limited && ! $person->isAdministrative());
         $request->session()->regenerate();
         $request->session()->put('login_scope', $token->scope);
+        if ($token->purpose === 'login' && ! $limited) {
+            FreshLogin::note($request->session(), $person);
+        }
         $request->session()->forget(SignUps::SESSION_KEY); // the page of the code asks for a sign-up no longer
         $this->remember($person, ['last_login_at' => now()]);
         // A code or the link of a login mail proves the address it went to (Logins); links in other mails do not.

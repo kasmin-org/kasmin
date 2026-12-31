@@ -52,7 +52,8 @@ class BackupController extends Controller
     public function decrypt(Request $request): Response|RedirectResponse
     {
         $this->authorizeAdministrator();
-        $data = $request->validate(['file' => ['required', 'file', 'max:204800'], 'passphrase' => ['nullable', 'string', 'max:200']]);
+        $data = $request->validateWithBag('decrypt', ['file' => ['required', 'file', 'max:204800'], 'passphrase' => ['nullable', 'string', 'max:200']],
+            ['file.required' => __('system.backup.file_needed')], self::names());
         $passphrase = (string) ($data['passphrase'] ?? '') !== '' ? (string) $data['passphrase'] : RemoteBackup::secret('backup_passphrase');
         $plain = BackupCrypt::decrypt((string) file_get_contents($request->file('file')->getRealPath()), $passphrase);
         if ($plain === null) {
@@ -76,10 +77,10 @@ class BackupController extends Controller
     {
         $this->authorizeAdministrator();
         abort_unless(DatabaseRestore::available(), 404);
-        $data = $request->validate([
+        $data = $request->validateWithBag('restore', [
             'name' => ['nullable', 'string', 'max:200', 'required_without:file'], 'file' => ['nullable', 'file', 'max:204800', 'required_without:name'],
             'passphrase' => ['nullable', 'string', 'max:200'], 'confirm' => ['required', 'in:'.__('system.restore.word')],
-        ], ['confirm.in' => __('system.restore.word_needed', ['word' => __('system.restore.word')])]);
+        ], array_fill_keys(['confirm.required', 'confirm.in'], __('system.restore.word_needed', ['word' => __('system.restore.word')])) + ['name.required_without' => __('system.restore.choose'), 'file.required_without' => __('system.restore.choose')], self::names());
         $temporary = null;
         try {
             if ($request->hasFile('file')) {
@@ -129,6 +130,12 @@ class BackupController extends Controller
         $html = (string) ob_get_clean();
 
         return response($html, 200, ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex']);
+    }
+
+    /** @return array<string, string> the names of the fields in the messages, as the page shows them */
+    private static function names(): array
+    {
+        return ['name' => __('system.restore.from_list'), 'file' => __('system.backup.file'), 'passphrase' => __('system.backup.passphrase')];
     }
 
     private function path(Backups $backups, string $name): string

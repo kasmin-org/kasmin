@@ -20,9 +20,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 ### Changed
 
 - **Installation: a code instead of a test mail.** The installer first asks for the first person with administration rights and then for sending e-mails. *Send code*
-  checks the mail server and sends six digits to that person; whoever enters them has proved both, the sending and the address. So the mail that confirmed the address
-  after the installation and the yellow bar are gone. The step is required: *No mail server now* and *Continue without a check* no longer exist, because nobody can
-  log in without mails. On the command line `--no-mail` and `--skip-mail-test` stay.
+  checks the mail server and sends a code to that person (six characters like the login code, e.g. `K7M-2QX`); whoever enters it has proved both, the sending and
+  the address. So the mail that confirmed the address after the installation and the yellow bar are gone. The step is required: *No mail server now* and
+  *Continue without a check* no longer exist, because nobody can log in without mails. On the command line `--no-mail` and `--skip-mail-test` stay.
 - **Installation: sending directly.** On a server of your own the installer can send directly as well. It checks port 25, the name of the server, SPF and DKIM and says
   what to do; the DKIM key stays the same if you go on later. The installer keeps your answers for a day.
 - Installation: going back or changing the language of the page keeps what was typed, also half-finished answers.
@@ -34,6 +34,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - The mail that confirms the address of the first administrator says so: the button is *Confirm e-mail address*, no longer *Log in now*.
 - Login and confirmation mails go out after the page has answered, so the time of the answer no longer shows whether an address is known. When a
   mail server wants such a mail later (many do with senders they do not know), Kasmin tries again while the link is valid.
+- **Saving the key of the installation** (*Administration → Backups*) is easier: whoever has logged in with a link or code within the last 10 minutes needs no
+  code. Otherwise Kasmin first sends one, and only then asks for it, without loading the page again; what you have typed stays. The password of the file is
+  optional now – without one the file is not encrypted, and the page says what that means. Both password fields are checked while you type
+  ([Saving the key](docs/installation/backup.md#saving-the-key)).
+- **One field for every code** – login, sign-up, installation, saving the key: three characters, a hyphen, three characters, and nothing else fits. Capitals and
+  the hyphen come by themselves, and you can paste a whole line of the mail.
 - System status: for DMARC Kasmin recommends `v=DMARC1; p=none` when there is no record, and never a change of an existing one.
 
 ### Fixed
@@ -47,6 +53,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - The own e-mail address was changed, but the page said the link was no longer valid when the notice to the old address could not be sent.
 - *E-mail sending*: a new mail account that sends directly could not be saved.
 - Test mail: when a mail server takes the mail but confirms it late, Kasmin waits longer and says that the mail has probably arrived, no longer that the port is wrong.
+- Restoring or opening a backup: when no file was chosen or the word to confirm was missing, the page said nothing. An address in a public form or an emergency
+  contact that is not complete is explained in plain words.
 - A new installation no longer says at once, and by mail, that the cron job has been missing for 15 minutes.
 
 ### For developers

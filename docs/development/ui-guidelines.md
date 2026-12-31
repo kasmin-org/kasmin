@@ -42,6 +42,11 @@ user interface.
   (`novalidate`).
 - **Checked when the field is left** for e-mail (with a dot in the domain), mobile number, postcode and date; the server
   still checks everything again.
+- **Codes from a mail** always have six characters (`K7M-2QX`, `Base32H`) and the field `<x-code-field>`: it takes nothing but a code and finds it in a pasted
+  line. On the server `Base32H::code()` reads what was typed.
+- **A new password** has the fields `<x-password-fields>`: they say while somebody types how many characters are missing, and turn red only once something
+  is really wrong (too short when the field is left, the repetition as soon as it differs). Where the password may stay empty, a note says what that
+  means while it is. The message below a field is written by `resources/js/field-message.js`.
 - **Sensible defaults:** the country of the organisation, usual values, proposals instead of empty fields.
 - **Date fields** are typed or picked, everywhere the same field, shown as `DD/MM/YYYY` (German `TT.MM.JJJJ`) whatever the language of
   the browser ([Date fields](../administration/dashboard.md)).

@@ -130,7 +130,7 @@ class DatabaseRestoreTest extends TestCase
         Person::factory()->create(['first_name' => 'Later']);
 
         $this->actingAs($admin)->get('/admin/backups')->assertOk()->assertSee('Restore a backup')->assertSeeHtml('data-restore');
-        $this->actingAs($admin)->post(route('admin.backups.restore'), ['name' => $name, 'confirm' => 'yes'])->assertSessionHasErrors('confirm');
+        $this->actingAs($admin)->post(route('admin.backups.restore'), ['name' => $name, 'confirm' => 'yes'])->assertSessionHasErrorsIn('restore', 'confirm');
         $this->assertTrue(Person::query()->where('first_name', 'Later')->exists());
 
         $this->actingAs($admin)->post(route('admin.backups.restore'), ['name' => $name, 'confirm' => 'restore'])->assertRedirect(route('login'));

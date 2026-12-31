@@ -33,7 +33,7 @@ The three standard types are ordinary types: you can rename and delete them and 
 ### Add, change or end a membership
 
 1. Open the person (*People → People*) and the section *Memberships*. It shows all memberships, the newest first.
-2. **Add membership**: *Membership type*, *First day* (default today) and, if known, *Last day*. If the type has a joining fee, it
+2. **Add membership**: *Membership type*, *First day* (default today) and, if known, tick *Ends (last day)*. If the type has a joining fee, it
    can be set for this membership, also to 0, for example for a re-entry.
 3. **End membership**: the *Last day* still counts in full. Ending deletes nothing, the history stays.
 4. *Edit* corrects type and days, *Delete* removes a membership entered by mistake.

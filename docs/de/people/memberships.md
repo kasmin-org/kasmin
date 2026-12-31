@@ -35,7 +35,7 @@ Die drei Standardarten sind gewöhnliche Arten: Sie können sie umbenennen, lös
 
 1. Öffnen Sie die Person (*Personen → Personen*) und dann den Abschnitt *Mitgliedschaften*. Er zeigt alle Mitgliedschaften,
    die neueste zuerst.
-2. **Mitgliedschaft hinzufügen**: *Mitgliedsart*, *Erster Tag* (Vorgabe heute) und, wenn schon bekannt, *Letzter Tag*. Hat die
+2. **Mitgliedschaft hinzufügen**: *Mitgliedsart*, *Erster Tag* (Vorgabe heute) und, wenn schon bekannt, *Endet (letzter Tag)* ankreuzen. Hat die
    Art eine Beitrittsgebühr, steht sie für diese Mitgliedschaft zur Wahl und lässt sich auf 0 setzen, etwa bei einem Wiedereintritt.
 3. **Mitgliedschaft beenden**: Der *Letzte Tag* zählt noch ganz. Beenden löscht nichts, der Verlauf bleibt.
 4. *Bearbeiten* korrigiert Art und Tage, *Löschen* entfernt eine irrtümlich erfasste Mitgliedschaft.

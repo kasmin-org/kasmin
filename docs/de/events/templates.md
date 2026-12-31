@@ -65,8 +65,8 @@ Preis, ein Reserveplatz und die Antworten auf Fragen werden nicht übernommen. A
 *Anmeldung öffnet*, *Anmeldung schließt*, der Beginn und das Ende ändern den Status von selbst; Sie sehen sie im Reiter **Zeitplan**
 der Veranstaltung. Jeder Termin wirkt einmal: Was Sie danach von Hand ändern, bleibt. **Angekündigt** stellen Sie selbst ein.
 
-- **Ohne eigenes Ende schließt die Anmeldung mit dem Beginn.** *Anmeldung schließt* übernimmt den Beginn und wandert mit; ein
-  geleertes Feld heißt wieder: Beginn. Eine spätere Zeit erlaubt Nachmeldungen: Das Formular warnt gelb.
+- **Ohne eigenes Ende schließt die Anmeldung mit dem Beginn.** *Anmeldung schließt* übernimmt den Beginn und wandert mit; mit
+  **mit dem Beginn der Veranstaltung** gilt wieder der Beginn. Eine spätere Zeit erlaubt Nachmeldungen: Das Formular warnt gelb.
 - **Abgesagte, beendete und archivierte Veranstaltungen bleiben unberührt.** Setzen Sie eine von Hand zurück (oder mit **Findet doch
   statt**), wirken vergangene Termine nicht mehr; spätere wie immer.
 

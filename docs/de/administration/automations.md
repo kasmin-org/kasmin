@@ -57,7 +57,7 @@ erinnert. Eine Anfrage ohne Entscheidung bewirkt nichts. Solange eine offen ist,
 Veranstaltung keine zweite an.
 
 Freigebende bekommen **eine Mail mit allem, was wartet**, statt einer Mail je Anfrage: *Administration → Globale Einstellungen →
-Freigaben: Zusammenfassung per E-Mail um* (Voreinstellung 07:00; mehrere Zeiten mit Komma; leer = jede Anfrage sofort). Offene
+Freigaben gesammelt per E-Mail um* (Voreinstellung 07:00; mehrere Zeiten mit Komma; ohne Häkchen geht jede Anfrage sofort hinaus). Offene
 Freigaben stehen immer auch auf dem Dashboard.
 
 ### Abgewählte Einträge wieder vorschlagen

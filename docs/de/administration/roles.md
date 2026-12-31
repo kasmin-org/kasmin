@@ -47,7 +47,8 @@ Für Gesundheitsdaten ihrer Mitwirkenden bräuchte Dora zusätzlich das Recht *G
 1. *Personen → Person*, Reiter **Rollen**, **Rolle zuweisen** (nur Administrator:innen).
 2. Wählen Sie die **Rolle**. Bei einer Rolle für eigene Veranstaltungen können Sie eine **Veranstaltung** wählen; ohne Veranstaltung
    gilt sie für jede Veranstaltung, in deren Team die Person ist.
-3. Tragen Sie **Von** und **Bis** ein, wenn die Rolle nur eine Zeit lang gilt.
+3. Tragen Sie **Von** ein, wenn die Rolle erst später beginnt. Eine neue Rolle hat kein Ende; kreuzen Sie **Gilt bis** an, wenn sie nur eine
+   Zeit lang gilt.
 
 Ernennen Sie mindestens **zwei Administrator:innen**, damit der Verein nicht an einer Person hängt. Die letzte Administration lässt
 sich nicht entfernen. Eine Person mit Verwaltungsrolle meldet sich wie alle mit ihrer E-Mail-Adresse an

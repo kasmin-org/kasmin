@@ -42,6 +42,11 @@ user interface.
   (`novalidate`).
 - **Checked when the field is left** for e-mail (with a dot in the domain), mobile number, postcode and date; the server
   still checks everything again.
+- **When an empty field means something special** (no end, never, at once, until the start of the event), it says so or
+  is a choice of its own; it never stands for something on its own. An optional end is a check box with the value to the
+  right of it (below it on a phone) and, without the tick, one sentence about what holds instead: `OptionalEnd::make()`,
+  and `OptionalEnd::choice()` where another rule applies without a value. Stored values keep their meaning (`null`, `0`,
+  `''`); with the tick the value is required. Legal periods have no check box.
 - **Sensible defaults:** the country of the organisation, usual values, proposals instead of empty fields.
 - **Date fields** are typed or picked, everywhere the same field, shown as `DD/MM/YYYY` (German `TT.MM.JJJJ`) whatever the language of
   the browser ([Date fields](../administration/dashboard.md)).

@@ -44,8 +44,8 @@ on there is a sibling discount of 25.00 €. Mara Berger registers Jonas and Len
    | **Number format** | `{number}` is the sequential number, `{year}` the year. `R{number}` gives R516, `{year}-{number}` gives 2027-1. With `{year}` every year starts at 1 again |
    | **Next number** | the number of the next invoice; after importing old invoices, the next free one |
    | **Payment term (days)** | days until the due date when the instalment has no date of its own |
-   | **Reminder before due date (days)** | a friendly reminder this many days before (0 = none) |
-   | **Reminders after … days** | reminders after the due date, separated by commas, e.g. `7,21` |
+   | **Send a reminder before the due date** | a friendly reminder this many days before; without the tick none |
+   | **Send reminders after the due date** | days after the due date, separated by commas, e.g. `7,21`; without the tick none |
 
 3. At the top the switch **Attach the paid invoice to the payment confirmation**.
 4. Below you choose which template prints invoices, credit notes and reminders. What a template looks like is described in

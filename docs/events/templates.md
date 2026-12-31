@@ -61,7 +61,7 @@ answers to questions are not taken over. Nothing changes in the old event.
 *Registration opens*, *Registration closes*, the start and the end change the status by themselves; you see them in the tab **Schedule** of the event.
 Every date acts once: what you change by hand afterwards stays. You set **Announced** yourself.
 
-- **Without an end of its own, registration closes at the start.** *Registration closes* takes over the start and moves with it; an emptied field
+- **Without an end of its own, registration closes at the start.** *Registration closes* takes over the start and moves with it; **with the start of the event** chosen
   means the start again. A later time allows late registrations: the form warns in yellow.
 - **Cancelled, finished and archived events stay untouched.** If you put one back by hand (or with **Take place after all**), dates that have
   passed no longer act; later ones do as always.

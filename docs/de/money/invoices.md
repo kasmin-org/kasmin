@@ -44,8 +44,8 @@ Kind einer Familie gibt es 25,00 € Geschwisterrabatt. Mara Berger meldet Jonas
    | **Nummernformat** | `{number}` ist die laufende Nummer, `{year}` das Jahr. `R{number}` ergibt R516, `{year}-{number}` ergibt 2027-1. Mit `{year}` beginnt jedes Jahr wieder bei 1 |
    | **Nächste Nummer** | die Nummer der nächsten Rechnung; nach dem Import alter Rechnungen die nächste freie |
    | **Zahlungsziel (Tage)** | Tage bis zur Fälligkeit, wenn die Rate keinen eigenen Termin hat |
-   | **Erinnerung vor Fälligkeit (Tage)** | eine freundliche Erinnerung so viele Tage vorher (0 = keine) |
-   | **Mahnungen nach … Tagen** | Mahnungen nach der Fälligkeit, durch Beistriche getrennt, z. B. `7,21` |
+   | **Erinnerung vor Fälligkeit senden** | eine freundliche Erinnerung so viele Tage vorher; ohne Häkchen keine |
+   | **Mahnungen nach Fälligkeit senden** | Tage nach der Fälligkeit, durch Beistriche getrennt, z. B. `7,21`; ohne Häkchen keine |
 
 3. Oben der Schalter **Bezahlte Rechnung an Zahlungsbestätigung anhängen**.
 4. Darunter wählen Sie, welche Vorlage Rechnungen, Gutschriften und Erinnerungen druckt. Wie eine Vorlage aussieht, steht unter

@@ -137,7 +137,7 @@ eine Adresse wie `https://verein.example.org/f/sommerfest`. Die Seite für Besuc
 
 2. **Titel** eintragen. Die **Adresse** schlägt Kasmin vor (aus *Anmeldung für Kinder* wird `/f/anmeldung-fuer-kinder`); darunter
    steht die ganze Adresse mit **Kopieren**. Ändern Sie sie später, leitet die alte weiter – ändern Sie trotzdem die Links auf Ihrer Website.
-3. Bei einer Anmeldung: **Veranstaltung** und **Rolle**. Optional **Öffnet** und **Schließt**, **Nach dem Newsletter fragen**,
+3. Bei einer Anmeldung: **Veranstaltung** und **Rolle**. Optional **Öffnet am** und **Schließt am** (ohne sie ist das Formular offen, solange es aktiv ist), **Nach dem Newsletter fragen**,
    **Adresse abfragen** (*Nein*, *Optional*, *Pflicht*) und **Auf der Startseite zeigen**.
 4. **Mindestalter** prüfen (siehe unten), **Aktiv** setzen, speichern.
 

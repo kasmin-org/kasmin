@@ -10,7 +10,8 @@ the token as the actor.
 ## Create a token
 
 1. Go to *Administration → API tokens* (administrators only) and click **Create token**.
-2. Enter a name, choose the permissions (see below) and an expiry.
+2. Enter a name and choose the permissions (see below). **Expires on** is ticked with a date in a year; without the tick the token is
+   valid until you revoke it. **May be used by AI assistants** is locked while **AI processing allowed** is **None**.
 3. Copy the token (`kas_…`) into the other system. It is shown **once**.
 
 Revoke tokens you no longer need; the list shows when each was last used. Scopes and switches are fixed at creation: to change them,

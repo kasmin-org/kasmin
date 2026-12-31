@@ -89,7 +89,7 @@ In einem öffentlichen Formular füllt die Antwort nur ein leeres Feld; im Porta
 1. Formular der Art **Fragen einer Veranstaltung** anlegen (Schritte oben).
 2. In der Veranstaltung, Reiter *Rollen und Plätze*, bei der Rolle **Fragen bei der Anmeldung** das Formular wählen. Jede Rolle kann
    ein eigenes haben. Jede Frage wird bei jeder teilnehmenden Person gestellt; Einwilligungen mit *Pflichtfeld* müssen gegeben werden.
-3. Unter *Weitere Angaben* legt **Antworten änderbar bis** fest, wie lange die Familie ihre Antworten ändern darf (leer: bis zum Beginn).
+3. Unter *Weitere Angaben* legt **Antworten änderbar bis** fest, wie lange die Familie ihre Antworten ändern darf: bis zum Beginn der Veranstaltung oder bis zu einem anderen Tag.
 
 Die Antworten stehen in der Liste *Antworten*, in der Zeile der Anmeldung (**Antworten**) und, als Spalte gewählt, in
 eigenen Listen. Vertrauliche Fragen erscheinen nirgends in Mails. Die Familie sieht vor der Anmeldung Plätze, Preis, Raten und

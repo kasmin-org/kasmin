@@ -36,8 +36,8 @@ Registration opens on 1 March and closes on 15 May. A bus with 50 seats takes th
 
 1. *Events → Events*: choose **Create event**, then **Start empty**. (**From a template …** and **Use an existing event as the
    template …** are described in [Templates and copying](templates.md).)
-2. Tab **General**: title, **Series**, **Start**, **End**, **Location**, **Registration opens**, **Registration closes**. Without a
-   time of its own, registration closes at the start of the event. With the tick **Public page** the event gets a page that
+2. Tab **General**: title, **Series**, **Start**, **End**, **Location**, **Registration opens on** (without the tick you open it
+   yourself with the status), **Registration closes** (with the start of the event, or at another time). With the tick **Public page** the event gets a page that
    everybody with the link can open ([Public page](templates.md#embed-pages-on-a-website)).
 3. Section **More details** (collapsed): address, contact, **Organiser**, image, documents, **Answers can be changed until**,
    **Reference date for ages**. Who may enter the person is explained under [The organiser](calendar.md#enter-the-organiser).
@@ -140,7 +140,7 @@ status *Cancelled* is not in the form: only this action tells the people registe
 ## Typical mistakes
 
 - **Nobody can register.** Usually a role is missing, the status is still *Draft* or *Announced*, or registration has not opened yet.
-  *Registration closes* left empty means: at the start.
+  Without another time, *Registration closes* means: with the start.
 - **The child does not appear in the portal.** The age does not fit the role, or *Registered by* of the role is *The person* or *Team only*.
 - **The role cannot be deleted.** There are registrations in it.
 - **An event is “cancelled”, but nobody knows.** Did you untick the message? Send a mailing.

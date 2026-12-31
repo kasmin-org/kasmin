@@ -36,8 +36,8 @@ Die Anmeldung öffnet am 1. März und schließt am 15. Mai. Ein Bus mit 50 Plät
 
 1. *Veranstaltungen → Veranstaltungen*: **Veranstaltung anlegen** wählen, dann **Leer beginnen**. (**Aus Vorlage …** und
    **Bestehende Veranstaltung als Vorlage verwenden …** stehen unter [Vorlagen und Kopieren](templates.md).)
-2. Reiter **Allgemein**: Titel, **Reihe**, **Beginn**, **Ende**, **Ort**, **Anmeldung öffnet**, **Anmeldung schließt**. Ohne
-   eigene Zeit schließt die Anmeldung mit dem Beginn der Veranstaltung. Mit dem Häkchen **Öffentliche Seite** bekommt die
+2. Reiter **Allgemein**: Titel, **Reihe**, **Beginn**, **Ende**, **Ort**, **Anmeldung öffnet am** (ohne Häkchen öffnen Sie selbst über den
+   Status), **Anmeldung schließt** (mit dem Beginn der Veranstaltung oder zu einem anderen Zeitpunkt). Mit dem Häkchen **Öffentliche Seite** bekommt die
    Veranstaltung eine Seite, die alle mit dem Link öffnen ([Öffentliche Seite](templates.md#seiten-auf-der-website-einbetten)).
 3. Abschnitt **Weitere Angaben** (eingeklappt): Adresse, Kontakt, **Veranstaltet von**, Bild, Dokumente, **Antworten
    änderbar bis**, **Stichtag für das Alter**. Wer die Person eintragen darf, steht unter
@@ -145,7 +145,7 @@ Formular nicht: Nur diese Aktion informiert die Angemeldeten. Den Text bestimmt 
 ## Typische Fehler
 
 - **Niemand kann sich anmelden.** Meist fehlt eine Rolle, der Status ist noch *Entwurf* oder *Angekündigt*, oder die Anmeldung
-  hat noch nicht geöffnet. *Anmeldung schließt* ohne Eintrag heißt: mit dem Beginn.
+  hat noch nicht geöffnet. *Anmeldung schließt* ohne eigene Zeit heißt: mit dem Beginn.
 - **Das Kind erscheint im Portal nicht.** Das Alter passt nicht zu Mindest- und Höchstalter der Rolle, oder bei der Rolle steht
   *Anmeldung durch* auf *Person selbst* oder *Nur Team*.
 - **Die Rolle lässt sich nicht löschen.** Es gibt schon Anmeldungen in dieser Rolle.

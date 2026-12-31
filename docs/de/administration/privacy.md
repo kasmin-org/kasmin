@@ -106,7 +106,7 @@ braucht es `people:read` (Personen, Formulare, Datenschutz), `events:read`, `hea
 
 Das Protokoll enthält selbst personenbezogene Daten und wird deshalb knapp gehalten: Nach **30 Tagen** kürzt Kasmin die IP-Adresse auf
 ihren Netzwerkteil und den Browser auf seine Art, und Einträge nach **10 Jahren** löscht der nächtliche Lauf. Beide Fristen stellen Sie
-unter *Administration → Organisation → Aufbewahrung* ein (0 = nie).
+unter *Administration → Organisation → Aufbewahrung* ein; ohne Häkchen wird nichts gekürzt oder gelöscht.
 
 ## Aufbewahrung
 
@@ -117,7 +117,7 @@ Kasmin löscht jede Nacht von selbst:
   eine kommende Veranstaltung angemeldet. Die Seite *Löschung und Aufbewahrung* zeigt, was fällig ist, und löscht es auf Wunsch sofort
   mit **Jetzt löschen**. Es löscht Antworten, nie Personen.
 - **Belegdateien** der Buchhaltung und **IBAN-Kopien** bezahlter Auslagen: siehe [unten](#belege-und-iban-kopien).
-- Das **Mailprotokoll** nach der eingestellten Zahl von Jahren (0 = solange es die Person gibt; Mails mit Rechnungen so lange wie die
+- Das **Mailprotokoll** nach der eingestellten Zahl von Jahren (ohne Häkchen: solange es die Person gibt; Mails mit Rechnungen so lange wie die
   Rechnungen).
 
 ### Belege und IBAN-Kopien

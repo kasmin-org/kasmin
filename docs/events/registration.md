@@ -129,7 +129,7 @@ With a **public form** people register without an account: guests, friends, inte
 
 2. Enter the **Title**. Kasmin proposes the **Address** (*Anmeldung für Kinder* becomes `/f/anmeldung-fuer-kinder`); below it the
    whole address with **Copy**. If you change it later, the old one forwards – change the links on your website anyway.
-3. For a registration: **Event** and **Role**. Optional **Opens** and **Closes**, **Ask for the newsletter**, **Ask for the address**
+3. For a registration: **Event** and **Role**. Optional **Opens on** and **Closes on** (without them the form is open while it is active), **Ask for the newsletter**, **Ask for the address**
    (*No*, *Optional*, *Required*) and **Show on the start page**.
 4. Check the **Minimum age** (below), set **Active**, save.
 

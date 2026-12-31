@@ -47,7 +47,7 @@ For the health data of her performers Dora would also need the permission *Healt
 1. *People → Person*, tab **Roles**, **Assign role** (administrators only).
 2. Choose the **role**. For a role for own events you can choose an **event**; without an event it counts for every event whose team the
    person is in.
-3. Enter **From** and **Until** if the role counts only for a while.
+3. Enter **From** if the role starts later. A new role has no end; tick **Valid until** if it counts only for a while.
 
 Appoint at least **two administrators**, so that the club does not depend on one person. The last administrator cannot be removed. A
 person with an admin role logs in like everybody with their e-mail address ([Log in](login.md)); every login of theirs is reported to all

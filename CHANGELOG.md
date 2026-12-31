@@ -19,6 +19,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Changed
 
+- **What may end says whether it does.** API tokens, roles, memberships, public forms, the times of an event and its prices, the retention
+  periods of logs, the summary of approvals and the payment reminders now have a tick (or a choice) with the value beside it; without
+  it one sentence says what holds instead. Stored values and the API keep their meaning.
+- API tokens: **May be used by AI assistants** is locked and explained while AI processing is set to *None*.
+
 - **Installation: a code instead of a test mail.** The installer first asks for the first person with administration rights and then for sending e-mails. *Send code*
   checks the mail server and sends six digits to that person; whoever enters them has proved both, the sending and the address. So the mail that confirmed the address
   after the installation and the yellow bar are gone. The step is required: *No mail server now* and *Continue without a check* no longer exist, because nobody can
@@ -38,6 +43,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- The summary of approvals by e-mail and the payment reminders can be switched off again: an emptied field came back with the default.
 - A cron job that the server stopped in the middle of a task no longer leaves that task locked for up to a day: the next call notices it and frees the lock.
 - **Sending directly: login links, codes and confirmations did not arrive.** Only the mail queue delivered directly; everything sent at once
   ended in the log. Now all mails take the same way, with the name of the server, short waiting times and the DKIM signature.

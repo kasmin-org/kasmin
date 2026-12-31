@@ -82,7 +82,7 @@ answer fills only an empty field; in the portal it replaces the value if the per
 1. Create a form of the kind **Questions of an event** (steps above).
 2. In the event, tab *Roles and places*, choose the form at the role under **Questions when registering**. Every role can have its own. Every
    question is asked of every participant; consents marked *Required* must be given.
-3. Under *More details*, **Answers can be changed until** sets how long the family may change its answers (empty: until the start).
+3. Under *More details*, **Answers can be changed until** sets how long the family may change its answers: until the start of the event, or until another day.
 
 The answers are in the list *Answers*, in the row of the registration (**Answers**) and, chosen as a column, in own lists. Confidential
 questions appear in no mail. Before registering the family sees places, price, instalments and cancellation terms.

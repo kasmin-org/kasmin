@@ -103,7 +103,7 @@ system ([REST API](../api/rest.md#account)).
 
 The log itself holds personal data and is therefore kept short: After **30 days** Kasmin cuts the IP address to its network part and the
 browser to its kind, and the nightly run deletes entries after **10 years**. You set both under *Administration → Organisation →
-Retention* (0 = never).
+Retention*; without the tick nothing is shortened or deleted.
 
 ## Retention
 
@@ -113,7 +113,7 @@ Kasmin deletes by itself every night:
   (preset 7; *Administration → Organisation → Retention*) – unless the person is registered for an upcoming event. The page *Deletion
   and retention* shows what is due and deletes it at once with **Delete now** on request. It deletes answers, never people.
 - **Receipt files** of the accounting and **IBAN copies** of paid expense claims: see [below](#receipts-and-iban-copies).
-- The **mail log** after the set number of years (0 = as long as the person exists; mails with invoices as long as the invoices).
+- The **mail log** after the set number of years (without the tick: as long as the person exists; mails with invoices as long as the invoices).
 
 ### Receipts and IBAN copies
 

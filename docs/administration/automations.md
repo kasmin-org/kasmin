@@ -54,8 +54,8 @@ After the run, each run shows its result per action. A request expires after **7
 Days an approval request stays open*). Halfway, the approvers are reminded once. A request without a decision does nothing. While one is
 open, Kasmin does not create a second one for the same automation and event.
 
-Approvers get **one mail with everything that waits** instead of one mail per request: *Administration → Global settings → Approvals:
-summary by e-mail at* (preset 07:00; several times separated by commas; empty = every request at once). Open approvals are always on the
+Approvers get **one mail with everything that waits** instead of one mail per request: *Administration → Global settings → Approvals
+collected by e-mail at* (preset 07:00; several times separated by commas; without the tick every request is sent at once). Open approvals are always on the
 dashboard too.
 
 ### Propose items you left out again

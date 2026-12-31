@@ -436,6 +436,7 @@ class DirectChecksTest extends TestCase
         $this->assertSame(['warning', 'fits_not', []], $code('v=DMARC1; p=reject'));
         $this->assertSame(['warning', 'fits_not', []], $code('v=DMARC1; p=reject; pct=50'));
         $this->assertSame(['warning', 'broken', []], $code('v=DMARC1; pct=100'));
+        $this->assertSame(['warning', 'start', []], $code('v=DMARC1 p=reject'), 'not "there is none": a second record would make it worse');
         $this->assertSame(['warning', 'two', []], $code('v=DMARC1; p=none|v=DMARC1; p=reject'));
         $key = $this->key('mail.verein.example');
         $this->dns->set($key->recordName(), 'TXT', [$key->record()]);

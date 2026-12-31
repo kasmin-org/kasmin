@@ -233,6 +233,11 @@ class DirectChecks
                 return new CheckResult('dmarc', CheckResult::INFO, 'unknown', $values);
             }
             if ($records === []) {
+                $almost = array_values(array_filter($answer->values, fn (string $text): bool => preg_match('/^[\s"\']*v?\s*[=:]?\s*dmarc/i', $text) === 1));
+                if ($almost !== []) {
+                    return new CheckResult('dmarc', CheckResult::WARNING, 'start', $values, implode("\n", $almost), delayed: ! $answer->direct, servers: $answer->servers);
+                }
+
                 continue;
             }
             $tags = self::tags($records[0]);

@@ -144,7 +144,7 @@ final readonly class DirectReport
         // Whether the mails of Kasmin fit a DMARC record follows from the two others: SPF is always for the domain of the sender.
         if ($check->check === 'dmarc' && isset($check->values['policy'])) {
             if ($this->spfRight() || ($this->dkimRight() && ($check->values['aligned'] ?? '') === '1')) {
-                return $check->with(notes: ['dmarc_fits']);
+                return $check->with(notes: ['dmarc_fits', ...$check->notes], without: $check->notes);
             }
 
             return $check->values['policy'] === 'none' ? $check : $check->with(CheckResult::WARNING, $this->dkimRight() ? 'fits_not_signed' : 'fits_not', without: ['dmarc_stricter']);

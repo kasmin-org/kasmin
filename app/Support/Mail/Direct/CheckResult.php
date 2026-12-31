@@ -43,14 +43,14 @@ final readonly class CheckResult
     ) {}
 
     /**
-     * @param  list<string>  $notes  put before those it has
+     * @param  list<string>  $notes  added to those it has
      * @param  array<string, string>  $values  instead of those it has
      * @param  list<string>  $without  notes it loses
      */
     public function with(?string $status = null, ?string $code = null, array $notes = [], array $values = [], array $without = []): self
     {
         return new self($this->check, $status ?? $this->status, $code ?? $this->code, $values + $this->values, $this->found, $this->proposal,
-            [...$notes, ...array_values(array_diff($this->notes, $without))], $this->delayed, $this->servers);
+            [...array_values(array_diff($this->notes, $without)), ...$notes], $this->delayed, $this->servers);
     }
 
     public function title(): string

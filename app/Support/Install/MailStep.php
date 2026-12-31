@@ -452,7 +452,8 @@ final class MailStep
         if ($delivery === 'smtp' && $this->typed('smtp_username') !== '' && $this->values()['smtp_password'] === '' && (is_string($this->state('password')) || InstallMail::hasGivenPassword())) {
             $errors['smtp_password'] = (string) __('install.mail.password_other');
         }
-        foreach (Validator::make($this->values(), InstallMail::rules($delivery), ['smtp_host.regex' => __('install.mail.host_invalid')], $names)->errors()->toArray() as $field => $messages) {
+        foreach (Validator::make($this->values(), InstallMail::rules($delivery), ['smtp_host.regex' => __('install.mail.host_invalid'), 'mail_from_address.email' => __('public.email_invalid'),
+            'smtp_port.integer' => __('check.port'), 'smtp_port.between' => __('check.port')], $names)->errors()->toArray() as $field => $messages) {
             $errors[$field] = $messages[0] ?? '';
         }
 

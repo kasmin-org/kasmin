@@ -1,6 +1,6 @@
-// The message below a field, for the fields that are checked while somebody types (code-field.js, password-fields.js). Styles: resources/css/fields.css.
+// The message below a field, for the fields that are checked in the browser (field-check.js, code-field.js, password-fields.js). Styles: resources/css/fields.css.
 
-/** The paragraph of the message: "<id>-error", in the page already or made here, below the field. */
+/** The paragraph of the message: "<id>-error", in the page already or made here, below the field and outside of its label. */
 function paragraph(field) {
     const id = (field.id || field.name) + '-error';
     let p = document.getElementById(id);
@@ -8,7 +8,7 @@ function paragraph(field) {
         p = document.createElement('p');
         p.id = id;
         p.className = 'field-message';
-        field.insertAdjacentElement('afterend', p);
+        (field.closest('label') ?? field.closest('.date-field') ?? field).insertAdjacentElement('afterend', p);
     }
     const described = (field.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
     if (!described.includes(id)) {

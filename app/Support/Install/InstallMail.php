@@ -52,10 +52,8 @@ final readonly class InstallMail
      */
     public static function rules(string $delivery): array
     {
-        $sender = ['mail_from_address' => ['required', 'email', new PlainMailbox, 'max:254'], 'mail_from_name' => ['nullable', 'string', 'max:120']];
+        $sender = ['mail_from_address' => ['required', 'email', new EmailWithDomain, new PlainMailbox, 'max:254'], 'mail_from_name' => ['nullable', 'string', 'max:120']];
         if ($delivery === 'direct') {
-            $sender['mail_from_address'][] = new EmailWithDomain; // the records in the DNS are those of its domain
-
             return $sender + ['dkim_selector' => ['exclude_unless:dkim,1', 'required', function (string $attribute, mixed $value, Closure $fail): void {
                 if (! is_string($value) || ! DkimKey::validSelector($value)) {
                     $fail(__('install.mail.selector_invalid'));

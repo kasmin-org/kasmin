@@ -10,6 +10,7 @@ use App\Support\Countries;
 use App\Support\Dns\DnsName;
 use App\Support\Finance\Currency;
 use App\Support\Input\EmailAddress;
+use App\Support\Input\EmailWithDomain;
 use App\Support\Input\PlainMailbox;
 use App\Support\Install\Defaults;
 use App\Support\Install\DirectMail;
@@ -361,7 +362,7 @@ class InstallController extends Controller
                     }
                 }],
             ]),
-            5 => $request->validate(['admin_first_name' => ['required', 'string', 'max:100'], 'admin_last_name' => ['required', 'string', 'max:100'], 'admin_email' => ['required', 'email', new PlainMailbox, 'max:254']],
+            5 => $request->validate(['admin_first_name' => ['required', 'string', 'max:100'], 'admin_last_name' => ['required', 'string', 'max:100'], 'admin_email' => ['required', 'email', new EmailWithDomain, new PlainMailbox, 'max:254']], ['admin_email.email' => __('public.email_invalid')],
                 attributes: ['admin_first_name' => __('install.admin_first_name'), 'admin_last_name' => __('install.admin_last_name'), 'admin_email' => __('install.admin_email')]),
             default => $this->contentStep($request),
         };

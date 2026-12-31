@@ -11,7 +11,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Js;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
@@ -68,9 +67,9 @@ class PublicFormFieldMessagesTest extends TestCase
         $page = $this->followingRedirects()->send($wrong)->assertOk();
         $page->assertSee('Bitte prüfen Sie die markierten Angaben.')->assertDontSee('last name')->assertDontSee('Das Feld privacy');
         // Each message in the paragraph below its field, which the field names and which marks it as wrong.
-        $page->assertSeeHtml('<p id="last_name-error" class="mt-1 text-sm font-medium text-red-700 empty:hidden" data-field-error>Das Feld Nachname ist ein Pflichtfeld.</p>');
-        $page->assertSeeHtml('<p id="email-error" class="mt-1 text-sm font-medium text-red-700 empty:hidden" data-field-error>Bitte geben Sie eine gültige E-Mail-Adresse an, z. B. name@example.org.</p>');
-        $page->assertSeeHtml('id="privacy-error"')->assertSeeHtml('<p id="first_name-error" class="mt-1 text-sm font-medium text-red-700 empty:hidden" data-field-error></p>');
+        $page->assertSeeHtml('<p id="last_name-error" class="field-message" data-kind="error" data-field-error>Das Feld Nachname ist ein Pflichtfeld.</p>');
+        $page->assertSeeHtml('<p id="email-error" class="field-message" data-kind="error" data-field-error>Bitte geben Sie eine gültige E-Mail-Adresse an, z. B. name@example.org.</p>');
+        $page->assertSeeHtml('id="privacy-error"')->assertSeeHtml('<p id="first_name-error" class="field-message" data-kind="error" data-field-error></p>');
         $this->assertMatchesRegularExpression('/<input id="last_name" name="last_name"[^>]*aria-describedby="last_name-error"\s+aria-invalid="true"/', (string) $page->getContent());
         $this->assertDoesNotMatchRegularExpression('/<input id="first_name"[^>]*aria-invalid/', (string) $page->getContent());
         // What was typed stays, also the tick.
@@ -101,9 +100,8 @@ class PublicFormFieldMessagesTest extends TestCase
         $page->assertSee('Felder mit * müssen ausgefüllt werden.');
         // Vorname, Nachname, E-Mail-Adresse, Geburtsdatum, Straße, PLZ, Ort and the consent to the privacy policy.
         $this->assertSame(8, substr_count((string) $page->getContent(), '<span class="text-red-700" aria-hidden="true"> *</span>'));
-        // The check of the browser – in the form, with the texts of the installation and the rule of the server.
-        $page->assertSeeHtml('form.noValidate = true')->assertSeeHtml("addEventListener('blur'")
-            ->assertSee('Bitte füllen Sie dieses Feld aus.')->assertSeeHtml(Js::from(EmailWithDomain::JS_PATTERN)->toHtml())
+        // The check of the browser (resources/js/field-check.js), with the texts of the installation.
+        $page->assertSeeHtml('id="kasmin-field-texts"')->assertSee('Bitte füllen Sie dieses Feld aus.')
             ->assertSeeHtml('data-required-message="Bitte bestätigen Sie, dass Sie die Datenschutzerklärung gelesen haben."');
         // The optional address has no stars.
         PublicForm::query()->where('slug', 'wandern')->update(['ask_address' => 'optional']);
@@ -124,7 +122,7 @@ class PublicFormFieldMessagesTest extends TestCase
         $young = ['first_name' => 'Mia', 'last_name' => 'Example', 'email' => 'mia@example.org', 'birth_date' => '2014-05-05', 'street' => 'Hauptstraße 1', 'postal_code' => '1010', 'city' => 'Wien', 'privacy' => '1'];
         $this->send($young)->assertSessionHasErrors(['too_young' => 'Dieses Formular ist für Personen ab 18 Jahren. Bitte lassen Sie sich von Ihrer erziehungsberechtigten Person anmelden.']);
         $page = $this->followingRedirects()->send($young)->assertOk();
-        $page->assertSeeHtml('<p id="birth_date-error" class="mt-1 text-sm font-medium text-red-700 empty:hidden" data-field-error>Dieses Formular ist für Personen ab 18 Jahren.')
+        $page->assertSeeHtml('<p id="birth_date-error" class="field-message" data-kind="error" data-field-error>Dieses Formular ist für Personen ab 18 Jahren.')
             ->assertSee('Zur Anmeldung im Portal (für Ihre erziehungsberechtigte Person)')->assertDontSee('lass dich')->assertDontSee('deine');
         $this->assertMatchesRegularExpression('/<input type="text" inputmode="numeric" id="birth_date"[^>]*aria-describedby="birth_date-age birth_date-error"\s+aria-invalid="true"/', (string) $page->getContent());
     }
@@ -133,6 +131,6 @@ class PublicFormFieldMessagesTest extends TestCase
     {
         // Embedded (?embed=1), the errors come with the page itself – no session in a frame.
         $page = $this->post('/f/wandern?embed=1', ['first_name' => 'Eva', 'last_name' => '', 'email' => 'eva@example.org', 'birth_date' => '1990-05-05', 'street' => 'A 1', 'postal_code' => '1010', 'city' => 'Wien', 'privacy' => '1', 'locale' => 'de'])->assertOk();
-        $page->assertSeeHtml('<p id="last_name-error" class="mt-1 text-sm font-medium text-red-700 empty:hidden" data-field-error>Das Feld Nachname ist ein Pflichtfeld.</p>');
+        $page->assertSeeHtml('<p id="last_name-error" class="field-message" data-kind="error" data-field-error>Das Feld Nachname ist ein Pflichtfeld.</p>');
     }
 }

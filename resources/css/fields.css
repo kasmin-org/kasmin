@@ -1,6 +1,6 @@
 /*
- * Fields that are checked while somebody types, for the portal, the public pages, the installer (app.css) and the admin interface (theme.css):
- * the code of a mail (<x-code-field>), a new password (<x-password-fields>) and the message below them (resources/js/field-message.js).
+ * Fields that are checked in the browser, for the portal, the public pages, the installer (app.css) and the admin interface (theme.css):
+ * the message below every field that is checked when it is left (resources/js/field-check.js), the code of a mail (<x-code-field>), a new password (<x-password-fields>) and the message below them (resources/js/field-message.js).
  */
 :root {
     --field-bad: #b91c1c;
@@ -48,6 +48,10 @@ input.code-field::placeholder {
     font-size: 0.875rem;
     color: var(--field-bad);
     font-weight: 600;
+}
+
+.field-message:empty {
+    display: none;
 }
 
 .field-message[data-kind='ok'] {

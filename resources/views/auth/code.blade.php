@@ -17,7 +17,7 @@
         @csrf
         <label class="block">
             <span class="mb-1 block text-sm font-medium">{{ __('auth_link.email') }}</span>
-            <input type="email" name="email" required value="{{ old('email', $email) }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3 text-base">
+            <input type="email" name="email" data-check="dotless-email" required value="{{ old('email', $email) }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3 text-base">
         </label>
         <div>
             <label for="code" class="mb-1 block text-sm font-medium">{{ __('auth_link.code') }}</label>

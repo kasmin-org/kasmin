@@ -26,7 +26,7 @@
         @endif
         <x-proof-of-work />
         <button class="w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 font-semibold text-white">{{ __('portal.register_submit') }}</button>
-        <x-public-form-check />
+        <x-first-error />
     </form>
     @endif
     <p class="mt-4 text-sm"><a class="inline-flex min-h-11 items-center underline" href="{{ route('login') }}" @if (request()->boolean('embed')) target="_top" @endif>{{ __('portal.have_account') }}</a></p>

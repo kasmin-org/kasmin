@@ -10,6 +10,7 @@ return [
         'locked' => 'Please finish the steps before this one first.',
     ],
     'common' => [
+        'needed' => 'Please fill in this field.', 'needed_tick' => 'Please tick this box to go on.',
         'next' => 'Continue', 'back' => 'Back', 'docs' => 'Guide: installation on web hosting',
     ],
     // The sections of the documentation on kasmin.org (anchors of the English pages) the script links to.
@@ -51,6 +52,9 @@ return [
         'prefix_hint' => 'Comes before the name of every table (kasmin_people …), so that Kasmin can share the database with other applications. Recommended: kasmin_. Empty: no prefix.',
         'check' => 'Check and continue',
         'wrong' => [
+            'host' => 'Please enter only the name of the server, e.g. localhost or db.example.org – without https:// and without spaces.',
+            'port' => 'The port is a number from 1 to 65535, usually 3306.',
+            'prefix' => 'The prefix may only contain a–z, 0–9 and "_" (at most :max characters, not starting with a digit).',
             'login' => 'The user or the password of the database is wrong. You find both in the control panel of your hoster, next to the database.',
             'name' => 'There is no such database, or the user may not use it. Please check the name and the user.',
             'server' => 'The database server does not answer. Please check the server and the port – the control panel of your hoster names the server next to the database.',

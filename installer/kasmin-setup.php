@@ -101,6 +101,9 @@ const KASMIN_WORK_PREFIX = '.kasmin-setup-';
 // database with other applications – web hosting often offers only one. Letters a–z, digits and "_", at most 20 characters.
 const KASMIN_DEFAULT_PREFIX = 'kasmin_';
 const KASMIN_MAX_PREFIX = 20;
+// What a database server and a port look like; checked by the browser when the field is left, and here.
+const KASMIN_HOST_PATTERN = '[^\s\/@?#]+';
+const KASMIN_PORT_PATTERN = '[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]';
 // The oldest database servers Kasmin supports (0.46.2): the oldest versions that still receive security updates.
 const KASMIN_MIN_MARIADB = '10.11';
 const KASMIN_MIN_MYSQL = '8.4';
@@ -2557,7 +2560,7 @@ function ks_database_input(array $post): array
 {
     return [
         'driver' => ($post['db_driver'] ?? '') === 'mysql' ? 'mysql' : 'mariadb', 'host' => trim((string) ($post['db_host'] ?? '')),
-        'port' => (string) (((string) ($post['db_port'] ?? '')) !== '' ? (int) $post['db_port'] : 3306), 'name' => trim((string) ($post['db_name'] ?? '')),
+        'port' => ($port = trim((string) ($post['db_port'] ?? ''))) === '' ? '3306' : $port, 'name' => trim((string) ($post['db_name'] ?? '')),
         'user' => (string) ($post['db_user'] ?? ''), 'password' => (string) ($post['db_password'] ?? ''),
         'prefix' => trim((string) ($post['db_prefix'] ?? KASMIN_DEFAULT_PREFIX)),
         'tls' => ($post['db_tls'] ?? '') === 'tls' ? 'tls' : 'none', 'ca' => ($post['db_tls'] ?? '') === 'tls' ? trim((string) ($post['db_ca'] ?? '')) : '',
@@ -2808,7 +2811,12 @@ if ($post && $error === null && $step === 2 && ($_POST['action'] ?? '') === 'nex
             throw new RuntimeException(ks_t('steps.locked', $lang));
         }
         if (! ks_valid_prefix($db['prefix'])) {
-            throw new RuntimeException($lang === 'en' ? 'The prefix of the tables may only contain a–z, 0–9 and "_" (at most '.KASMIN_MAX_PREFIX.' characters, not starting with a digit).' : 'Der Präfix der Tabellen darf nur a–z, 0–9 und „_“ enthalten (höchstens '.KASMIN_MAX_PREFIX.' Zeichen, nicht mit einer Ziffer am Anfang).');
+            throw new RuntimeException(ks_t('step2.wrong.prefix', $lang, ['max' => KASMIN_MAX_PREFIX]));
+        }
+        foreach (['host' => KASMIN_HOST_PATTERN, 'port' => KASMIN_PORT_PATTERN] as $field => $pattern) {
+            if (preg_match('/^(?:'.$pattern.')$/D', $db[$field]) !== 1) {
+                throw new RuntimeException(ks_t('step2.wrong.'.$field, $lang));
+            }
         }
         // Before the database is asked: the values must come back from .env as they were entered.
         ks_check_env_values(['DB_HOST' => $db['host'], 'DB_PORT' => $db['port'], 'DB_DATABASE' => $db['name'], 'DB_USERNAME' => $db['user'], 'DB_PASSWORD' => $db['password']]);
@@ -3096,6 +3104,9 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
         .error, .red { background: var(--ks-error-bg); color: var(--ks-error-text); border-left: 4px solid var(--ks-error-edge); padding: .75rem; border-radius: .5rem; }
         .error { white-space: pre-line; }
         .red { padding: .5rem .75rem; margin-top: .5rem; }
+        .field-error { margin: .25rem 0 0; color: var(--ks-error-text); font-weight: 600; font-size: .95rem; }
+        .field-error::before { content: '✕ '; content: '✕ ' / ''; }
+        [aria-invalid=true] { border-color: var(--ks-error-edge); box-shadow: 0 0 0 1px var(--ks-error-edge); }
         .notice { background: var(--ks-warning-bg); color: var(--ks-warning-text); border-left: 4px solid var(--ks-warning-edge); padding: .25rem .75rem; border-radius: .5rem; margin: .75rem 0; }
         .ok { background: var(--ks-success-bg); color: var(--ks-success-text); border-left: 4px solid var(--ks-success-edge); padding: .75rem; border-radius: .5rem; }
         .explain { background: var(--ks-info-bg); color: var(--ks-info-text); border-left: 4px solid var(--ks-info-edge); border-radius: .5rem; padding: .25rem .75rem; margin: .5rem 0 1rem; font-size: .95rem; }
@@ -3190,8 +3201,8 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
             <label for="db_driver"><?= $tt('step2.driver') ?></label>
             <select id="db_driver" name="db_driver"><option value="mariadb">MariaDB</option><option value="mysql" <?= $db['driver'] === 'mysql' ? 'selected' : '' ?>>MySQL</option></select>
             <div class="grid">
-                <div><label for="db_host"><?= $tt('step2.host') ?></label><input id="db_host" name="db_host" value="<?= $h($db['host'] !== '' ? $db['host'] : 'localhost') ?>" required></div>
-                <div><label for="db_port"><?= $tt('step2.port') ?></label><input id="db_port" name="db_port" inputmode="numeric" value="<?= $h($db['port']) ?>"></div>
+                <div><label for="db_host"><?= $tt('step2.host') ?></label><input id="db_host" name="db_host" value="<?= $h($db['host'] !== '' ? $db['host'] : 'localhost') ?>" required pattern="<?= $h(KASMIN_HOST_PATTERN) ?>" data-wrong="<?= $tt('step2.wrong.host') ?>"></div>
+                <div><label for="db_port"><?= $tt('step2.port') ?></label><input id="db_port" name="db_port" inputmode="numeric" value="<?= $h($db['port']) ?>" pattern="<?= $h(KASMIN_PORT_PATTERN) ?>" data-wrong="<?= $tt('step2.wrong.port') ?>"></div>
             </div>
             <label for="db_name"><?= $tt('step2.name') ?></label><input id="db_name" name="db_name" value="<?= $h($db['name']) ?>" required>
             <label for="db_user"><?= $tt('step2.user') ?></label><input id="db_user" name="db_user" value="<?= $h($db['user']) ?>" required autocomplete="off">
@@ -3209,7 +3220,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
             </div>
             <noscript><style>#db_ca_box { display: block !important; }</style></noscript>
             <label for="db_prefix"><?= $tt('step2.prefix') ?></label>
-            <input id="db_prefix" name="db_prefix" value="<?= $h($db['prefix']) ?>" maxlength="<?= KASMIN_MAX_PREFIX ?>" pattern="[a-z_][a-z0-9_]*|" autocomplete="off">
+            <input id="db_prefix" name="db_prefix" value="<?= $h($db['prefix']) ?>" maxlength="<?= KASMIN_MAX_PREFIX ?>" pattern="[a-z_][a-z0-9_]*" data-wrong="<?= $tt('step2.wrong.prefix', ['max' => KASMIN_MAX_PREFIX]) ?>" autocomplete="off">
             <small><?= $tt('step2.prefix_hint') ?></small>
             <div class="actions"><a class="button secondary" href="?step=1"><?= $tt('common.back') ?></a><button type="submit"><?= $tt('step2.check') ?></button></div>
         </form>
@@ -3318,5 +3329,44 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
         <?php } ?>
     <?php } ?>
 </main>
+<?php /* Every field is checked when it is left: the message below it, gone as soon as the value is right. Without JavaScript the browser checks before
+         sending; this script always does. Nothing is said about a field that is unchanged and filled in. */ ?>
+<script>(function () {
+    var needed = <?= json_encode(ks_t('common.needed', $lang), JSON_HEX_TAG | JSON_HEX_AMP) ?>, tick = <?= json_encode(ks_t('common.needed_tick', $lang), JSON_HEX_TAG | JSON_HEX_AMP) ?>, pressed = false, later = null;
+    function wrong(f) {
+        if (f.type === 'checkbox') { return f.required && !f.checked ? tick : ''; }
+        var v = f.value.trim();
+        if (v === '') { return f.required ? needed : ''; }
+        return f.pattern && !new RegExp('^(?:' + f.pattern + ')$').test(v) ? f.dataset.wrong || needed : '';
+    }
+    function say(f, text) {
+        var id = f.id + '-error', p = document.getElementById(id);
+        if (!p) {
+            p = document.createElement('p'); p.id = id; p.className = 'field-error'; p.setAttribute('aria-live', 'polite');
+            (f.closest('.row') || f).insertAdjacentElement('afterend', p); f.setAttribute('aria-describedby', id);
+        }
+        p.textContent = text; p.hidden = text === '';
+        text ? f.setAttribute('aria-invalid', 'true') : f.removeAttribute('aria-invalid');
+        return text === '';
+    }
+    // A message that comes while the mouse button is held down would move what is being clicked.
+    document.addEventListener('pointerdown', function () { pressed = true; }, true);
+    ['pointerup', 'pointercancel'].forEach(function (name) { document.addEventListener(name, function () { setTimeout(function () { pressed = false; if (later) { later(); later = null; } }, 0); }, true); });
+    [].forEach.call(document.querySelectorAll('form'), function (form) {
+        var fields = [].filter.call(form.elements, function (f) { return f.id && f.type !== 'hidden' && f.type !== 'submit'; });
+        form.noValidate = true;
+        fields.forEach(function (f) {
+            f.addEventListener('blur', function () {
+                function check() { if (document.activeElement !== f && (f.value !== f.defaultValue || f.value === '' || f.type === 'checkbox')) { say(f, wrong(f)); } }
+                pressed ? later = check : check();
+            });
+            ['input', 'change'].forEach(function (name) { f.addEventListener(name, function () { if (f.getAttribute('aria-invalid') === 'true') { say(f, wrong(f)); } }); });
+        });
+        form.addEventListener('submit', function (event) {
+            var first = fields.filter(function (f) { return f.offsetParent !== null && !say(f, wrong(f)); })[0];
+            if (first) { event.preventDefault(); event.stopImmediatePropagation(); first.focus(); }
+        }, true);
+    });
+})();</script>
 </body>
 </html>

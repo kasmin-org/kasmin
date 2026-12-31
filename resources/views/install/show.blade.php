@@ -249,7 +249,7 @@
                     @if ($prefixUsed && $prefixChoosable)
                         <label class="block">
                             <span class="mb-1 block text-sm font-medium">{{ __('install.prefix.label') }}</span>
-                            <input name="db_prefix" maxlength="{{ \App\Support\Schema\Tables::MAX_PREFIX }}" pattern="[a-z_][a-z0-9_]*" autocomplete="off" value="{{ $old('db_prefix', $prefix) }}" class="{{ $input }}" data-db-prefix>
+                            <input name="db_prefix" maxlength="{{ \App\Support\Schema\Tables::MAX_PREFIX }}" pattern="[a-z_][a-z0-9_]*" data-message="{{ __('install.prefix.invalid', ['max' => \App\Support\Schema\Tables::MAX_PREFIX]) }}" autocomplete="off" value="{{ $old('db_prefix', $prefix) }}" class="{{ $input }}" data-db-prefix>
                             <span class="ki-hint mt-1 block text-sm">{{ __('install.prefix.hint') }}</span>
                         </label>
                     @elseif ($showPrefix)

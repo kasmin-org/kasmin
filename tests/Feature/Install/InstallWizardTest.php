@@ -81,7 +81,7 @@ class InstallWizardTest extends TestCase
         $this->get('/install?step=5')->assertSee('5 · First person with administration rights')->assertSeeHtml('value="Alex"')->assertSeeHtml('value="alex@"');
         $this->post('/install', ['step' => 5, 'admin_first_name' => 'Alex', 'admin_last_name' => '', 'admin_email' => 'alex@'])->assertSessionHasErrors(['admin_last_name', 'admin_email']);
         $this->post('/install', ['step' => 5, 'admin_first_name' => 'Alex', 'admin_last_name' => '', 'admin_email' => 'alex@']);
-        $this->get('/install?step=5')->assertSee('Please check the marked fields.')->assertSee('The E-mail address field must be a valid email address.')->assertSeeHtml('aria-invalid="true"  aria-describedby="admin_email-error');
+        $this->get('/install?step=5')->assertSee('Please check the marked fields.')->assertSee('Please enter a valid e-mail address, e.g. name@example.org.')->assertSeeHtml('aria-invalid="true"  aria-describedby="admin_email-error');
         $this->post('/install', ['step' => 5, 'admin_first_name' => 'Alex', 'admin_last_name' => 'Example', 'admin_email' => 'alex@example.org'])->assertRedirect('/install?step=6');
         $this->get('/install')->assertSee('6 · Sending e-mails'); // stays English, the installation is German
         $this->get('/install?step=4')->assertSeeHtml('<option value="de" selected>');

@@ -32,11 +32,20 @@
             <li @if ($i >= $visible) hidden @endif data-contact-row>
                 <fieldset class="grid gap-2 rounded-xl border border-kasmin-line p-3 sm:grid-cols-2">
                     <legend class="px-1 text-sm font-medium">{{ $i + ($fixed ? 2 : 1) }}.</legend>
-                    <input name="{{ $base }}[name]" value="{{ $row['name'] ?? '' }}" maxlength="120" placeholder="{{ __('forms.contact_name') }}" aria-label="{{ __('forms.contact_name') }}" class="rounded-lg border border-kasmin-field px-3 py-2">
-                    <x-relation-input :id="'contact_'.$i.'_relation'" :name="$base.'[relation]'" :value="$row['relation'] ?? ''" />
-                    <input name="{{ $base }}[phone]" value="{{ $row['phone'] ?? '' }}" maxlength="40" type="tel" placeholder="{{ __('forms.contact_phone') }}" aria-label="{{ __('forms.contact_phone') }}" class="rounded-lg border border-kasmin-field px-3 py-2">
+                    @php($message = fn (string $part) => $errors->first('contacts.'.$i.'.'.$part))
                     <div>
-                        <input id="contact_{{ $i }}_email" name="{{ $base }}[email]" value="{{ $row['email'] ?? '' }}" maxlength="254" type="email" placeholder="{{ __('forms.contact_email') }}" aria-label="{{ __('forms.contact_email') }}" aria-describedby="contact_{{ $i }}_email_hint" class="w-full rounded-lg border border-kasmin-field px-3 py-2">
+                        <input id="contact_{{ $i }}_name" name="{{ $base }}[name]" value="{{ $row['name'] ?? '' }}" maxlength="120" placeholder="{{ __('forms.contact_name') }}" aria-label="{{ __('forms.contact_name') }}" aria-describedby="contact_{{ $i }}_name-error" @if ($message('name') !== '') aria-invalid="true" @endif class="w-full rounded-lg border border-kasmin-field px-3 py-2">
+                        @include('public.field-error', ['id' => 'contact_'.$i.'_name', 'keys' => 'contacts.'.$i.'.name'])
+                    </div>
+                    <x-relation-input :id="'contact_'.$i.'_relation'" :name="$base.'[relation]'" :value="$row['relation'] ?? ''" class="self-start" />
+                    {{-- A contact with a name needs its number: said when the field is left. --}}
+                    <div>
+                        <input id="contact_{{ $i }}_phone" name="{{ $base }}[phone]" value="{{ $row['phone'] ?? '' }}" maxlength="40" type="tel" data-required-with="{{ $base }}[name]" data-required-message="{{ __('forms.contact_phone_missing') }}" placeholder="{{ __('forms.contact_phone') }}" aria-label="{{ __('forms.contact_phone') }}" aria-describedby="contact_{{ $i }}_phone-error" @if ($message('phone') !== '') aria-invalid="true" @endif class="w-full rounded-lg border border-kasmin-field px-3 py-2">
+                        @include('public.field-error', ['id' => 'contact_'.$i.'_phone', 'keys' => 'contacts.'.$i.'.phone'])
+                    </div>
+                    <div>
+                        <input id="contact_{{ $i }}_email" name="{{ $base }}[email]" value="{{ $row['email'] ?? '' }}" maxlength="254" type="email" placeholder="{{ __('forms.contact_email') }}" aria-label="{{ __('forms.contact_email') }}" aria-describedby="contact_{{ $i }}_email-error contact_{{ $i }}_email_hint" @if ($message('email') !== '') aria-invalid="true" @endif class="w-full rounded-lg border border-kasmin-field px-3 py-2">
+                        @include('public.field-error', ['id' => 'contact_'.$i.'_email', 'keys' => 'contacts.'.$i.'.email'])
                         <p id="contact_{{ $i }}_email_hint" class="mt-1 text-xs text-kasmin-muted">{{ __('forms.contact_email_hint') }}</p>
                     </div>
                     {{-- The note of the administration is never sent to the portal; it stays when the form is confirmed. --}}
@@ -45,9 +54,6 @@
                     @elseif ($fixed)
                         <input type="hidden" name="{{ $base }}[all]" value="{{ $row === null || ! empty($row['all']) ? 1 : 0 }}">
                     @endif
-                    @foreach (['name', 'phone', 'email'] as $part)
-                        @error('contacts.'.$i.'.'.$part)<p class="text-sm text-red-700 sm:col-span-2">{{ $message }}</p>@enderror
-                    @endforeach
                 </fieldset>
             </li>
         @endfor

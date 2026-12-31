@@ -10,7 +10,7 @@
 @php($asList = isset($years) || (! $multiple && $choices->count() > 5))
 <div data-choices class="space-y-1">
     @if ($asList)
-        <select id="{{ $id }}" name="{{ $name }}" aria-describedby="{{ $id }}-error" @if ($invalid) aria-invalid="true" @endif class="w-full rounded-lg border border-kasmin-field bg-white px-3 py-3">
+        <select id="{{ $id }}" name="{{ $name }}" @required($required) aria-describedby="{{ $id }}-error" @if ($invalid) aria-invalid="true" @endif class="w-full rounded-lg border border-kasmin-field bg-white px-3 py-3">
             <option value="">–</option>
             @isset($years)
                 @php($picked = \App\Support\Forms\YearSinceBirth::chosen($answer))

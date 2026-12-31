@@ -34,10 +34,7 @@ function wire(field) {
         text.setCustomValidity('');
         note();
     });
-    text.addEventListener('change', () => {
-        check();
-        text.reportValidity();
-    });
+    text.addEventListener('change', check); // resources/js/field-check.js says what is wrong
     button.addEventListener('click', () => {
         calendar.value = parseDate(text.value, options) ?? '';
         try {

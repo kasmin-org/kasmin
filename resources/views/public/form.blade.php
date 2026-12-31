@@ -72,7 +72,7 @@
             @endif
             @if ($askEmail)<x-proof-of-work />@endif
             <button class="w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 font-semibold text-white">{{ __('public.submit') }}</button>
-            <x-public-form-check />
+            <x-first-error />
         </form>
     @endif
 @endsection

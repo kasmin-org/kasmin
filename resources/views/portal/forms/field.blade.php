@@ -33,17 +33,17 @@
             </div>
             @break
         @case('number')
-            <input id="{{ $id }}" name="{{ $name }}" type="number" aria-describedby="{{ $id }}-error" @if ($ariaInvalid) aria-invalid="true" @endif step="any" inputmode="decimal" @if (filled($field->options['min'] ?? null)) min="{{ $field->options['min'] }}" @endif @if (filled($field->options['max'] ?? null)) max="{{ $field->options['max'] }}" @endif value="{{ is_scalar($value) ? $value : '' }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3">
+            <input id="{{ $id }}" name="{{ $name }}" type="number" @required($field->required) aria-describedby="{{ $id }}-error" @if ($ariaInvalid) aria-invalid="true" @endif step="any" inputmode="decimal" @if (filled($field->options['min'] ?? null)) min="{{ $field->options['min'] }}" @endif @if (filled($field->options['max'] ?? null)) max="{{ $field->options['max'] }}" @endif value="{{ is_scalar($value) ? $value : '' }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3">
             @break
         @case('date')
-            <x-date-input :id="$id" :name="$name" :label="$field->labelText()" :value="$value" :min="$field->options['min'] ?? null" :max="$field->options['max'] ?? null" :aria-describedby="$id.'-error'" :aria-invalid="$ariaInvalid ? 'true' : null" />
+            <x-date-input :id="$id" :name="$name" :label="$field->labelText()" :required="$field->required" :value="$value" :min="$field->options['min'] ?? null" :max="$field->options['max'] ?? null" :aria-describedby="$id.'-error'" :aria-invalid="$ariaInvalid ? 'true' : null" />
             @break
         @default
             @if ($field->isMultiline())
-                <textarea id="{{ $id }}" name="{{ $name }}" rows="3" maxlength="5000" aria-describedby="{{ $id }}-error" @if ($ariaInvalid) aria-invalid="true" @endif class="w-full rounded-lg border border-kasmin-field px-3 py-2">{{ is_string($value) ? $value : '' }}</textarea>
+                <textarea id="{{ $id }}" name="{{ $name }}" rows="3" maxlength="5000" @required($field->required) aria-describedby="{{ $id }}-error" @if ($ariaInvalid) aria-invalid="true" @endif class="w-full rounded-lg border border-kasmin-field px-3 py-2">{{ is_string($value) ? $value : '' }}</textarea>
                 @break
             @endif
-            <input id="{{ $id }}" name="{{ $name }}" aria-describedby="{{ $id }}-error" @if ($ariaInvalid) aria-invalid="true" @endif type="{{ $field->type === 'email' ? 'email' : ($field->type === 'phone' ? 'tel' : 'text') }}" value="{{ is_string($value) ? $value : '' }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3">
+            <input id="{{ $id }}" name="{{ $name }}" @required($field->required) aria-describedby="{{ $id }}-error" @if ($ariaInvalid) aria-invalid="true" @endif type="{{ $field->type === 'email' ? 'email' : ($field->type === 'phone' ? 'tel' : 'text') }}" value="{{ is_string($value) ? $value : '' }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3">
     @endswitch
     @include('public.field-error', ['id' => $id, 'keys' => ['values.'.$field->key]])
     @if ($group)</fieldset>@endif

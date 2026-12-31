@@ -583,6 +583,27 @@ class SetupScriptTest extends TestCase
         $this->assertSame([['2026-12-19'], ['2026-12-07']], [array_column(\ks_release_list(true, null, $list), 'date'), array_column(\ks_release_list(false, null, $list), 'date')]);
     }
 
+    /** The browser checks the fields with these patterns when they are left, the script when they are sent. */
+    public function test_server_and_port_of_the_database_are_checked_before_it_is_asked(): void
+    {
+        $fits = fn (string $pattern, string $value): bool => preg_match('/^(?:'.$pattern.')$/D', $value) === 1;
+        foreach (['localhost', 'db.example.org', '127.0.0.1', '[::1]'] as $host) {
+            $this->assertTrue($fits(\KASMIN_HOST_PATTERN, $host), $host);
+        }
+        foreach (['https://db.example.org', 'db example', 'db.example.org/x', 'user@db'] as $host) {
+            $this->assertFalse($fits(\KASMIN_HOST_PATTERN, $host), $host);
+        }
+        foreach (['1' => true, '3306' => true, '65535' => true, '65536' => false, '0' => false, 'abc' => false, '33o6' => false, '-1' => false] as $port => $right) {
+            $this->assertSame($right, $fits(\KASMIN_PORT_PATTERN, (string) $port), (string) $port);
+        }
+        $this->assertSame(['3306', 'abc'], [\ks_database_input(['db_port' => ''])['port'], \ks_database_input(['db_port' => ' abc '])['port']]);
+        foreach (['de', 'en'] as $lang) {
+            foreach (['step2.wrong.host', 'step2.wrong.port', 'step2.wrong.prefix', 'common.needed', 'common.needed_tick'] as $key) {
+                $this->assertNotSame($key, \ks_t($key, $lang));
+            }
+        }
+    }
+
     public function test_what_is_wrong_with_the_database_is_said_in_plain_words(): void
     {
         $said = fn (string $message, string $lang = 'en'): string => \ks_database_problem(new \PDOException($message), $lang);

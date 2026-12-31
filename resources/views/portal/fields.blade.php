@@ -37,13 +37,13 @@
                             @break
                         @case('date')
                             @if ($f->fillsItself() && filled($item['value']))<input type="hidden" name="fields_filled[]" value="{{ $f->id }}">@endif
-                            <x-date-input :id="$id" :name="'fields['.$f->id.']'" :label="$f->name" :value="$old" :aria-describedby="$id.'-error'" :aria-invalid="$invalid ? 'true' : null" />
+                            <x-date-input :id="$id" :name="'fields['.$f->id.']'" :label="$f->name" :required="$f->required" :value="$old" :aria-describedby="$id.'-error'" :aria-invalid="$invalid ? 'true' : null" />
                             @break
                         @case('number')
-                            <input id="{{ $id }}" inputmode="decimal" name="fields[{{ $f->id }}]" aria-describedby="{{ $id }}-error" @if ($invalid) aria-invalid="true" @endif value="{{ is_scalar($old) ? $old : '' }}" maxlength="30" class="w-full rounded-lg border border-kasmin-field px-3 py-3">
+                            <input id="{{ $id }}" inputmode="decimal" name="fields[{{ $f->id }}]" data-check="decimal" @required($f->required) aria-describedby="{{ $id }}-error" @if ($invalid) aria-invalid="true" @endif value="{{ is_scalar($old) ? $old : '' }}" maxlength="30" class="w-full rounded-lg border border-kasmin-field px-3 py-3">
                             @break
                         @default
-                            <input id="{{ $id }}" name="fields[{{ $f->id }}]" aria-describedby="{{ $id }}-error" @if ($invalid) aria-invalid="true" @endif value="{{ is_scalar($old) ? $old : '' }}" maxlength="255" class="w-full rounded-lg border border-kasmin-field px-3 py-3">
+                            <input id="{{ $id }}" name="fields[{{ $f->id }}]" @required($f->required) aria-describedby="{{ $id }}-error" @if ($invalid) aria-invalid="true" @endif value="{{ is_scalar($old) ? $old : '' }}" maxlength="255" class="w-full rounded-lg border border-kasmin-field px-3 py-3">
                     @endswitch
                     @include('public.field-error', ['id' => $id, 'keys' => 'fields.'.$f->id])
                     @if ($group)</fieldset>@endif

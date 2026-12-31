@@ -39,7 +39,6 @@ return [
     'email_invalid' => 'Please enter a valid e-mail address, e.g. name@example.org.',
     'privacy_required' => 'Please confirm that you have read the privacy policy.',
     'field_required' => 'Please fill in this field.',
-    'date_invalid' => 'Please enter a valid date.',
     'address_street_missing' => 'Please enter the street and number as well.', 'address_postal_code_missing' => 'Please enter the postcode as well.', 'address_city_missing' => 'Please enter the city as well.',
     'required_note' => 'Fields marked * are required.',
     'errors_summary' => 'Please check the marked fields.',

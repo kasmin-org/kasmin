@@ -69,7 +69,7 @@
         <h2 id="iban" class="mb-2 text-lg font-semibold">{{ __('accounting.expenses.portal.iban') }}</h2>
         <p class="mb-2 text-sm" data-iban>{{ $iban !== null ? __('accounting.expenses.portal.iban_current', ['iban' => $iban]) : __('accounting.expenses.portal.iban_none') }}</p>
         <form method="post" action="{{ route('portal.expenses.iban') }}" class="space-y-2">@csrf
-            <input name="iban" maxlength="42" autocomplete="off" spellcheck="false" placeholder="AT.." aria-label="IBAN" class="{{ $input }} font-mono uppercase">
+            <input name="iban" maxlength="42" autocomplete="off" spellcheck="false" placeholder="AT.." aria-label="IBAN" data-check="iban" class="{{ $input }} font-mono uppercase">
             <p class="text-xs text-kasmin-muted">{{ __('accounting.expenses.portal.iban_hint') }}</p>
             <button class="rounded-lg bg-white px-4 py-2 font-semibold ring-1 ring-kasmin-field">{{ __('accounting.expenses.portal.iban_save') }}</button>
         </form>

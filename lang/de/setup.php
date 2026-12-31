@@ -10,6 +10,7 @@ return [
         'locked' => 'Bitte schließen Sie zuerst die Schritte davor ab.',
     ],
     'common' => [
+        'needed' => 'Bitte füllen Sie dieses Feld aus.', 'needed_tick' => 'Bitte setzen Sie dieses Häkchen, um fortzufahren.',
         'next' => 'Weiter', 'back' => 'Zurück', 'docs' => 'Anleitung: Installation auf Webhosting',
     ],
     // Die Abschnitte der Dokumentation auf kasmin.org (Anker der deutschen Seiten), auf die das Skript verlinkt.
@@ -51,6 +52,9 @@ return [
         'prefix_hint' => 'Steht vor dem Namen jeder Tabelle (kasmin_people …), damit Kasmin die Datenbank mit anderen Anwendungen teilen kann. Empfohlen: kasmin_. Leer: kein Präfix.',
         'check' => 'Prüfen und weiter',
         'wrong' => [
+            'host' => 'Bitte nur den Namen des Servers angeben, z. B. localhost oder db.example.org – ohne https:// und ohne Leerzeichen.',
+            'port' => 'Der Port ist eine Zahl von 1 bis 65535, meistens 3306.',
+            'prefix' => 'Der Präfix darf nur a–z, 0–9 und „_“ enthalten (höchstens :max Zeichen, nicht mit einer Ziffer am Anfang).',
             'login' => 'Benutzer oder Passwort der Datenbank stimmt nicht. Beides finden Sie im Kundenmenü Ihres Hostings bei der Datenbank.',
             'name' => 'Diese Datenbank gibt es nicht, oder der Benutzer darf sie nicht verwenden. Bitte prüfen Sie den Namen und den Benutzer.',
             'server' => 'Der Datenbankserver antwortet nicht. Bitte prüfen Sie Server und Port – den Server nennt das Kundenmenü Ihres Hostings bei der Datenbank.',

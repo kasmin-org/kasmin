@@ -42,8 +42,8 @@
 
 <div class="space-y-3" data-only="smtp">
     <div class="ki-server">
-        <x-install.field name="smtp_host" :label="__('install.mail.host')" :value="$mail['smtp_host']" :error="$wrong['smtp_host'] ?? null" maxlength="255" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="smtp.example.org" data-mail-field />
-        <x-install.field name="smtp_port" :label="__('install.mail.port')" :value="$mail['smtp_port']" :error="$wrong['smtp_port'] ?? null" inputmode="numeric" maxlength="5" autocomplete="off" data-mail-field />
+        <x-install.field name="smtp_host" :label="__('install.mail.host')" :value="$mail['smtp_host']" :error="$wrong['smtp_host'] ?? null" maxlength="255" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="smtp.example.org" pattern="[A-Za-z0-9.\-]+|\[[0-9A-Fa-f:.]+\]" :data-message="__('install.mail.host_invalid')" data-mail-field />
+        <x-install.field name="smtp_port" :label="__('install.mail.port')" :value="$mail['smtp_port']" :error="$wrong['smtp_port'] ?? null" inputmode="numeric" maxlength="5" autocomplete="off" pattern="[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]" :data-message="__('check.port')" data-mail-field />
     </div>
     @if ($mailProposals !== [])
         {{-- Only names that resolve, each with where it comes from. --}}

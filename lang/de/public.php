@@ -39,7 +39,6 @@ return [
     'email_invalid' => 'Bitte geben Sie eine gültige E-Mail-Adresse an, z. B. name@example.org.',
     'privacy_required' => 'Bitte bestätigen Sie, dass Sie die Datenschutzerklärung gelesen haben.',
     'field_required' => 'Bitte füllen Sie dieses Feld aus.',
-    'date_invalid' => 'Bitte geben Sie ein gültiges Datum an.',
     'address_street_missing' => 'Bitte geben Sie auch Straße und Hausnummer an.', 'address_postal_code_missing' => 'Bitte geben Sie auch die PLZ an.', 'address_city_missing' => 'Bitte geben Sie auch den Ort an.',
     'required_note' => 'Felder mit * müssen ausgefüllt werden.',
     'errors_summary' => 'Bitte prüfen Sie die markierten Angaben.',

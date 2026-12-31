@@ -185,7 +185,7 @@ class HealthFormTest extends TestCase
 
         $this->actingAs($user)->get('/portal')->assertOk()->assertSee('Please add the phone number of the emergency contact Sam Example');
         $this->get('/portal/emergency-contacts')->assertOk()->assertSee('Please add a phone number: an emergency contact needs one.')
-            ->assertSeeHtml('aria-describedby="children_'.$child->public_id.'_0_phone_missing"');
+            ->assertSeeHtml('aria-describedby="children_'.$child->public_id.'_0_phone-error"');
         $this->from('/portal/emergency-contacts')->post('/portal/emergency-contacts', [
             'contacts' => [], 'children' => [$child->public_id => [['name' => 'Sam Example', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org']]],
         ])->assertRedirect('/portal/emergency-contacts')->assertSessionHasErrors('children.'.$child->public_id.'.0.phone');
@@ -195,7 +195,7 @@ class HealthFormTest extends TestCase
             'contacts' => [], 'children' => [$child->public_id => [['name' => 'Sam Example', 'relation' => 'legal guardian', 'phone' => '+43 1 777', 'email' => 'sam@example.org']]],
         ])->assertRedirect('/portal');
         $this->get('/portal')->assertOk()->assertDontSee('Please add the phone number');
-        $this->get('/portal/emergency-contacts')->assertOk()->assertDontSee('Please add a phone number');
+        $this->get('/portal/emergency-contacts')->assertOk()->assertDontSeeHtml('data-phone-missing');
     }
 
     public function test_guardian_fills_in_and_confirms_in_the_portal(): void

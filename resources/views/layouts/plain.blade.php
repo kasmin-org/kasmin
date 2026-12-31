@@ -56,5 +56,7 @@
         @yield('content')
     </div>
 </main>
+{{-- Every field of these pages is checked when it is left. --}}
+<x-field-texts :texts="\App\Support\Input\FieldTexts::forPages()" script="resources/js/field-check.js" />
 </body>
 </html>

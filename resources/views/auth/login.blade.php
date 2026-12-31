@@ -11,7 +11,7 @@
         @csrf
         <label class="block">
             <span class="mb-1 block text-sm font-medium">{{ __('auth_link.email') }}</span>
-            <input type="email" name="email" required autocomplete="email" autofocus value="{{ old('email') }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3 text-base">
+            <input type="email" name="email" data-check="dotless-email" required autocomplete="email" autofocus value="{{ old('email') }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3 text-base">
         </label>
         <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white hover:bg-kasmin-700">{{ __('auth_link.send') }}</button>
     </form>

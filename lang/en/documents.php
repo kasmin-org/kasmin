@@ -175,7 +175,7 @@ return [
     'align_default' => 'As the block',
     'aligns' => ['left' => 'Left', 'center' => 'Centre', 'right' => 'Right'],
     'logo' => 'Logo',
-    'logo_hint' => 'The logo of the settings of the organisation (look of the mails).',
+    'logo_hint' => 'The logo from Administration → Organisation → Logo and colour.',
     'fonts' => ['dejavu_sans' => 'DejaVu Sans (without serifs)', 'dejavu_serif' => 'DejaVu Serif (with serifs)', 'dejavu_mono' => 'DejaVu Sans Mono (fixed width)'],
     'page' => [
         'title' => 'Page settings',
@@ -218,7 +218,7 @@ return [
         'girocode_euro' => 'The GiroCode is printed only on invoices in euro with an open amount.',
         'two_codes' => 'The template has a GiroCode and the Swiss payment part – usually only one of them is wanted.',
         'one_bottom' => 'Only one payment part or payment slip per template: the first one is printed.',
-        'no_logo' => 'There is no logo in the settings of the organisation (look of the mails).',
+        'no_logo' => 'There is no logo yet (Administration → Organisation → Logo and colour).',
         'no_image' => 'The image is missing; upload it again.',
         'footer_covered' => 'The payment part covers the footer on the last page.',
         'payslip_currency' => 'The Austrian payment slip is only filled in for invoices in euro.',

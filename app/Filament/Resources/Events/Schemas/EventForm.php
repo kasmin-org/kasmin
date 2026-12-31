@@ -77,6 +77,8 @@ class EventForm
                     ...MoreFunctions::make('price_functions', [
                         self::priceTiers(),
                         new FormFunction('sibling_discount', __('admin.finance.sibling_mode'), [
+                            // Entered before children were switched off: it stays, and counts again once they are on (SiblingDiscounts).
+                            Text::make(__('admin.finance.sibling_no_effect'))->color('warning')->columnSpanFull()->visible(fn (): bool => ! Children::used()),
                             Select::make('sibling_mode')->label(__('admin.finance.sibling_kind'))->options(__('finance.sibling_mode'))->required()->live(),
                             Money::input('sibling_amount_cents', __('admin.finance.sibling_amount'))->helperText(__('admin.finance.sibling_amount_hint')),
                             TextInput::make('sibling_cap_position')->label(__('admin.finance.sibling_cap'))->numeric()->minValue(2)

@@ -12,7 +12,12 @@ use App\Filament\Resources\MailAccounts\MailAccountResource;
 use App\Filament\Resources\MailAccounts\Pages\EditMailAccount;
 use App\Filament\Resources\MailAccounts\Schemas\MailAccountForm;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\Retention;
+use App\Support\Backup\RemoteBackup;
+use App\Support\Mail\Letters;
+use App\Support\Mail\Newsletter;
 use App\Support\People\Children;
+use App\Support\System\AutoUpdate;
 use Filament\Forms\Components\Field;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
@@ -26,7 +31,7 @@ use Throwable;
  * The search over all settings pages. The field "Search in the settings" first filters the page
  * that is open; when nothing matches there, it looks in this index: the section headings, field labels, hints and helper
  * texts of every settings page, read from the page schemas – not by rendering the pages. The index is built once per
- * language, version and the two switches that change headings (children, accounting) and kept in the cache; the pages a
+ * language, version and state of the switches that show or hide settings (a hidden field is not offered) and kept in the cache; the pages a
  * person may not open are left out when it is handed to the browser.
  */
 final class SettingsSearch
@@ -55,10 +60,14 @@ final class SettingsSearch
         return Cache::rememberForever(self::cacheKey(), fn () => self::build());
     }
 
-    /** The key of the index in the cache: a new version (an update) or another language builds it again. */
+    /** The key of the index in the cache: a new version (an update), another language or another state of the switches builds it again. */
     public static function cacheKey(): string
     {
-        return 'settings-search:'.config('kasmin.version').':'.app()->getLocale().':'.(Children::used() ? 'c' : '-').(Accounting::used() ? 'a' : '-');
+        // Every switch below which a settings page shows or hides something, and what else decides about it.
+        $shown = [Children::used(), Accounting::used(), Accounting::costCenters(), Accounting::expenses(), Accounting::used() && Retention::ibansStored(), Newsletter::enabled(),
+            Letters::used(), app(AutoUpdate::class)->enabled(), RemoteBackup::enabled()];
+
+        return 'settings-search:'.config('kasmin.version').':'.app()->getLocale().':'.implode('', array_map(fn (bool $on): string => $on ? '1' : '0', $shown));
     }
 
     /**

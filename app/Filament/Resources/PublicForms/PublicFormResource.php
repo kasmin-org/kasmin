@@ -13,6 +13,7 @@ use App\Models\MembershipType;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Support\Events\PublicForms;
+use App\Support\Mail\Newsletter;
 use App\Support\People\Children;
 use App\Support\People\GroupTree;
 use BackedEnum;
@@ -24,6 +25,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -98,7 +100,8 @@ class PublicFormResource extends Resource
             Checkbox::make('needs_approval')->label(__('public.needs_approval'))->default(true)->visible($is('application')),
             DateTimePicker::make('opens_at')->label(__('public.opens_at'))->seconds(false),
             DateTimePicker::make('closes_at')->label(__('public.closes_at'))->seconds(false)->after('opens_at'),
-            Checkbox::make('ask_newsletter')->label(__('public.ask_newsletter'))->visible($is('event', 'application', 'signup')),
+            // Only while it has an effect (Newsletter::asks); what is stored stays and counts again once both switches are on.
+            Checkbox::make('ask_newsletter')->label(__('public.ask_newsletter'))->visible(fn (Get $get): bool => Newsletter::asksOnForms() && $is('event', 'application', 'signup')($get)),
             // The address of the person: it becomes the address of the person.
             Select::make('ask_address')->label(__('public_minors.ask_address'))->helperText(__('public_minors.ask_address_hint'))->visible($is('event', 'application'))
                 ->options(['no' => __('public_minors.address.no'), 'optional' => __('public_minors.address.optional'), 'required' => __('public_minors.address.required')])

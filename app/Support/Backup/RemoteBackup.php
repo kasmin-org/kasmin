@@ -50,14 +50,14 @@ class RemoteBackup
     }
 
     /**
-     * Why there is no copy outside the server, in words: switched off, switched on without address or passphrase, or an address that has
-     * no effect because the passphrase is missing.
+     * Why there is no copy outside the server, in words: switched off, switched on without address or passphrase, or an address that is
+     * stored while the copy is off, with the passphrase or without.
      */
     public static function whyNone(): string
     {
         return (string) __('system.backup.'.match (true) {
             self::enabled() => 'remote_incomplete_elsewhere',
-            self::url() !== '' && ! self::hasPassphrase() => 'remote_no_passphrase_elsewhere',
+            self::url() !== '' => self::hasPassphrase() ? 'remote_ready_elsewhere' : 'remote_no_passphrase_elsewhere',
             default => 'remote_off',
         });
     }

@@ -45,6 +45,8 @@ Eine Sicherung auf demselben Server hilft nicht, wenn der Server verloren geht. 
 3. Wählen Sie eine *Passphrase für die Verschlüsselung* mit mindestens 12 Zeichen und **notieren Sie sie außerhalb von Kasmin**. Ohne sie geht keine Kopie hinaus, und die Kopien lassen sich nicht öffnen. Dieselbe Passphrase gilt für **Verschlüsselt herunterladen** auf der Seite *Datensicherungen*, auch ohne Kopie außerhalb.
 4. Speichern Sie. Die erste Kopie geht mit der nächsten Sicherung hinaus. Der Systemstatus zeigt, wann die letzte gesendet wurde, oder den Fehler.
 
+Ist eine Adresse gespeichert, der Schalter aber aus, geht keine Kopie hinaus. Kasmin sagt das auf der Seite und fragt nach dem Speichern einer Passphrase, ob die Kopie eingeschaltet werden soll.
+
 Ausschalten beendet die Kopien; Adresse, Zugangsdaten und Passphrase bleiben gespeichert, ebenso die Kopien beim Speicherdienst.
 
 Eine Kopie wieder öffnen: *Administration → Datensicherungen → Verschlüsselte Sicherung öffnen*. Laden Sie die Datei mit der Endung `.enc` hoch, Sie bekommen die Sicherung (`.sql.gz`) zurück.

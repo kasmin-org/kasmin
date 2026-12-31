@@ -61,7 +61,7 @@ return [
     // What an update changed in the data (UpgradeReport).
     'upgrade_report' => [
         'webhooks_on' => 'Webhooks can now be switched on and off. They are used here (webhooks: :count) and stay on: Global settings → Technical.',
-        'backup_remote_without_passphrase' => 'For the copy of the backups outside the server an address is stored, but no passphrase: no copy was ever sent. Enter the passphrase under Global settings → Backups.',
+        'backup_remote_without_passphrase' => 'For the copy of the backups outside the server an address is stored, but no passphrase: no copy was ever sent, and the copy is switched off now. Two steps are needed before one is sent (Global settings → Backups): switch on “Copy outside the server” and enter a passphrase.',
     ],
     'auto_update' => [
         'docker' => 'Not available in Docker – update the container image (e.g. ghcr.io/kasmin-org/kasmin:latest).',
@@ -82,6 +82,11 @@ return [
         'section' => 'Backups', 'remote_settings' => 'Open the settings',
         'remote' => 'Copy outside the server', 'remote_hint' => 'Every night an encrypted copy of the backup is sent to a folder of a storage service that speaks WebDAV (e.g. Nextcloud, a storage box). Only https. The copy can only be read with the passphrase, so it does not work without one.',
         'remote_switch_off' => 'No more copies are sent then; the backups are only on this server. Address, login and passphrase stay stored, and so do the copies at the storage service.',
+        'remote_ready' => 'The copy is switched off, none is sent. Address and passphrase are stored: to send a copy every night, just switch it on.',
+        'remote_ready_elsewhere' => 'No copy outside the server: address and passphrase are stored, but the copy is switched off. Switch it on under Administration → Global settings → Backups.',
+        'remote_offer' => 'Switch on the copy outside the server?',
+        'remote_offer_text' => 'The passphrase is saved. But no copy is sent yet, because the switch is off. Switched on, Kasmin sends an encrypted copy every night to: :url',
+        'remote_offer_no' => 'Leave it off',
         'remote_incomplete' => 'No copy is sent yet: enter the address of the folder and a passphrase, and save.',
         'remote_no_passphrase' => 'An address for the copy is stored, but no passphrase. So no copy was ever sent. Switch the copy on and enter a passphrase.',
         'url' => 'Address of the folder (WebDAV, https)', 'user' => 'User name', 'password' => 'Password or app password', 'passphrase' => 'Passphrase for the encryption', 'kept' => 'saved – leave empty to keep it',

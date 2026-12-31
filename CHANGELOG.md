@@ -34,7 +34,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
   in the settings, `webhooks` in the `features` of `GET /me`.
 - **Copy of the backups outside the server:** it has a switch of its own, which is on after the update where copies are sent today. On, it needs an address and a
   passphrase, and Kasmin says so as long as one is missing. Before, an address without a passphrase was saved without a word, although nothing was ever sent; the
-  update, the backups page and the system status now name it.
+  update, the backups page and the system status now name it. When you enter the passphrase later while the copy is off, Kasmin asks whether to switch it on.
 - The invoice settings show whether the automation that sends the reminders is on.
 - A public form offers *Ask for the newsletter* only where that has an effect, and a sibling discount says so when children are switched off.
 - **What may end says whether it does.** API tokens, roles, memberships, public forms, the times of an event and its prices, the retention
@@ -69,6 +69,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- Approvals: when the daily summary is switched off, approvers get a mail at once with what was still waiting for it, and switched on again it does not repeat what
+  they were told already – on the page, over REST and MCP.
+- Reminders after the due date with *0* days were switched off without a word. The field now says what to enter, or to remove the tick.
 - Texts named wrong places: the logo in the document templates, and the switch *Use children and legal guardians* in an answer of the API. The help of the colour of
   the e-mails said the text on it is always white.
 - A passphrase or password typed in the global settings no longer stays in the field after saving.

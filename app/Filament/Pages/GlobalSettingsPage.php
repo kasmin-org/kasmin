@@ -198,8 +198,8 @@ class GlobalSettingsPage extends SettingsPage
                 TextInput::make('backup_passphrase')->label(__('system.backup.passphrase'))->validationAttribute(__('system.backup.passphrase'))->password()->minLength(12)->maxLength(200)->placeholder(fn () => RemoteBackup::hasPassphrase() ? __('system.backup.kept') : null)
                     ->required(fn (): bool => RemoteBackup::enabled() && ! RemoteBackup::hasPassphrase())->helperText(__('system.backup.passphrase_hint')),
                 ...$this->instant([Toggle::make(RemoteBackup::ENABLED)->label(__('system.backup.remote'))->helperText(__('system.backup.remote_hint'))->columnSpanFull()]),
-                Text::make(fn () => __('system.backup.'.(RemoteBackup::enabled() ? 'remote_incomplete' : 'remote_no_passphrase')))->color('danger')->columnSpanFull()
-                    ->visible(fn (): bool => RemoteBackup::enabled() ? ! RemoteBackup::configured() : RemoteBackup::url() !== '' && ! RemoteBackup::hasPassphrase()),
+                Text::make(fn () => __('system.backup.'.self::remoteHint()))->color(fn (): string => self::remoteHint() === 'remote_ready' ? 'warning' : 'danger')->columnSpanFull()
+                    ->visible(fn (): bool => self::remoteHint() !== null),
                 $this->settingsOf(RemoteBackup::ENABLED, [
                     TextInput::make('backup_remote_url')->label(__('system.backup.url'))->validationAttribute(__('system.backup.url'))->url()->startsWith('https://')->maxLength(500)->required()->placeholder('https://cloud.example.org/remote.php/dav/files/name/backups')->columnSpanFull(),
                     TextInput::make('backup_remote_user')->label(__('system.backup.user'))->maxLength(200),
@@ -338,6 +338,8 @@ class GlobalSettingsPage extends SettingsPage
             Settings::set(PublicUrl::SEEN, null);
             app(SystemNotifications::class)->resolve('public_url_missing');
         }
+        // Address and passphrase are there, but the copy is off: whoever has just entered the passphrase expects one. Asked, never switched on by itself.
+        $offer = filled($data['backup_passphrase'] ?? null) && ! RemoteBackup::enabled() && RemoteBackup::url() !== '';
         foreach (self::SECRETS as $secret) { // empty = unchanged
             $value = $data[$secret] ?? null;
             if (is_string($value) && $value !== '') {
@@ -345,5 +347,28 @@ class GlobalSettingsPage extends SettingsPage
                 $this->data[$secret] = null; // the field says "stored" from now on
             }
         }
+        if ($offer) {
+            $this->replaceMountedAction('offerRemoteBackup'); // in place of the "Save" of the section, which is an action, too
+        }
+    }
+
+    /** After the passphrase was saved with an address stored and the copy switched off: whether copies shall go there from now on. */
+    public function offerRemoteBackupAction(): Action
+    {
+        return Action::make('offerRemoteBackup')->requiresConfirmation()->modalHeading(__('system.backup.remote_offer'))
+            ->modalDescription(fn (): string => (string) __('system.backup.remote_offer_text', ['url' => RemoteBackup::url()]))
+            ->modalSubmitActionLabel(__('switches.switch_on'))->modalCancelActionLabel(__('system.backup.remote_offer_no'))
+            ->action(fn () => $this->applySwitch(RemoteBackup::ENABLED, true));
+    }
+
+    /** What the section says about a copy that is not sent although something is set up for it, or null. */
+    private static function remoteHint(): ?string
+    {
+        return match (true) {
+            RemoteBackup::configured() => null,
+            RemoteBackup::enabled() => 'remote_incomplete',
+            RemoteBackup::url() === '' => null,
+            default => RemoteBackup::hasPassphrase() ? 'remote_ready' : 'remote_no_passphrase',
+        };
     }
 }

@@ -2,7 +2,7 @@
 
 // Reverse proxies and Cloudflare: global settings, system status, warnings.
 return [
-    'section_hint' => 'Needed only when Kasmin runs on a server of its own behind a reverse proxy or Cloudflare; on ordinary web hosting it stays off. Whether requests reach Kasmin through a reverse proxy or Cloudflare. Kasmin then takes the address of the visitor from the headers of the proxy – only for requests from the proxy itself – for the limits of logins, codes and forms and for the audit log.',
+    'section_hint' => 'Needed only when Kasmin runs on a server of its own behind a reverse proxy or Cloudflare; on ordinary web hosting it stays off. Switched on, Kasmin takes the address of the visitor from the headers of the proxy – only for requests from the proxy itself – for the limits of logins, codes and forms and for the audit log.',
     'technical' => 'Technical', 'technical_hint' => 'Only few need these two. If in doubt, leave them off. Switches take effect at once.',
     'enabled' => 'Running behind a proxy?',
     'type' => 'Kind of proxy',

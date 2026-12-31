@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.66.4] - 2027-01-01
+
 ### Fixed
 
 - **Forms: saving a form kept neither the smallest nor the largest value of a question of the type *number*,** also when only its name was changed. A form with
@@ -4288,7 +4290,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.3...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.66.4...develop
+[0.66.4]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.4
 [0.66.3]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.3
 [0.66.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.2
 [0.66.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.66.1

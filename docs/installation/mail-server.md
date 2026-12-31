@@ -180,6 +180,7 @@ If you forget a service, its mails are refused without you noticing. When in dou
 - **The test fails.** *Authentication failed*: user or password wrong (often the user is the whole mail address). *Connection could not be established*: server, port or encryption wrong, or the hosting blocks the port. *Sender address rejected*: the sender must belong to the mailbox.
 - **Mails stay in the queue.** The [cron job](cron.md) is not running.
 - **Mails land in spam.** Check SPF, DKIM and DMARC in the system status. When you send through a mail server, that server signs the mails, not Kasmin; ask your provider about DKIM.
+- **Sending directly: all checks are green, and mails still land in spam.** Large providers do not know your server yet and trust it only after some time. Send few mails at first, and ask the recipients to choose "Not spam". If it has to work at once, send through a mail server.
 - **When sending directly, a mail arrives only later.** Many mail servers make unknown senders wait the first time. Kasmin tries again by itself, a login link as long as it is valid (30 minutes). For that the [cron job](cron.md) must run.
 - **The mail log says a mail has probably arrived.** The other mail server got the mail but did not confirm it in time. Kasmin tries once more after an hour, not more often, so that nobody gets the mail five times.
 - **Nobody can log in.** The test mode is on, or the mail account is wrong.

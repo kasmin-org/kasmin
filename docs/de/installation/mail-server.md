@@ -180,6 +180,7 @@ Vergessen Sie einen Dienst, werden dessen Mails abgelehnt, ohne dass Sie es merk
 - **Der Test schlägt fehl.** *Authentication failed*: Benutzer oder Passwort falsch (oft ist der Benutzer die ganze Mailadresse). *Connection could not be established*: Server, Port oder Verschlüsselung falsch, oder das Hosting sperrt den Port. *Sender address rejected*: Der Absender muss zum Postfach gehören.
 - **Die Mails bleiben liegen.** Der [Cronjob](cron.md) läuft nicht.
 - **Mails landen im Spam.** Prüfen Sie SPF, DKIM und DMARC im Systemstatus. Beim Versand über einen Mailserver signiert dieser die Mails, nicht Kasmin; fragen Sie Ihren Anbieter nach DKIM.
+- **Direktversand: Alle Prüfungen sind grün, trotzdem landen Mails im Spam.** Große Anbieter kennen Ihren Server noch nicht und trauen ihm erst nach einiger Zeit. Senden Sie anfangs wenige Mails, und bitten Sie die Empfänger, „Kein Spam“ zu wählen. Soll es sofort klappen, senden Sie über einen Mailserver.
 - **Beim Direktversand kommt eine Mail erst später an.** Viele Mailserver lassen unbekannte Absender beim ersten Mal warten. Kasmin versucht es von selbst wieder, einen Anmeldelink so lange, wie er gültig ist (30 Minuten). Dafür muss der [Cronjob](cron.md) laufen.
 - **Im Mailprotokoll steht, dass eine Mail wahrscheinlich angekommen ist.** Der andere Mailserver hat die Mail bekommen, aber nicht rechtzeitig bestätigt. Kasmin versucht es nach einer Stunde noch einmal, nicht öfter, damit niemand die Mail fünfmal bekommt.
 - **Niemand kann sich anmelden.** Der Testmodus ist an, oder das Mailkonto ist falsch.

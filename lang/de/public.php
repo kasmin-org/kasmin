@@ -12,7 +12,7 @@ return [
     'mail_confirm_validity' => 'Der Link gilt :days Tage. Falls Sie das nicht waren, ignorieren Sie diese Nachricht einfach.',
     'own' => 'Meine Anmeldungen',
     'form' => 'Öffentliches Formular', 'forms' => 'Öffentliche Formulare', 'kind' => 'Art', 'kinds' => ['event' => 'Anmeldung zu einer Veranstaltung', 'application' => 'Bewerbung (Team, Mitgliedschaft)', 'newsletter' => 'Newsletter', 'signup' => 'Registrierung im Portal'],
-    'slug' => 'Adresse', 'slug_hint' => 'Teil der Adresse: /f/…', 'title' => 'Titel', 'intro' => 'Text', 'needs_approval' => 'Freigabe nötig', 'opens_at' => 'Öffnet', 'closes_at' => 'Schließt', 'open_page' => 'Öffnen',
+    'slug' => 'Adresse', 'slug_hint' => 'Teil der Adresse: /f/…', 'title' => 'Titel', 'intro' => 'Text', 'needs_approval' => 'Freigabe nötig', 'opens_on' => 'Öffnet am', 'no_opening' => 'Das Formular ist offen, sobald es aktiv ist.', 'closes_on' => 'Schließt am', 'no_closing' => 'Das Formular bleibt offen, bis Sie es deaktivieren.', 'open_page' => 'Öffnen',
     'slug_preview' => 'Adresse des Formulars:', 'slug_empty' => 'Bitte eine Adresse aus Buchstaben oder Ziffern angeben.',
     'slug_taken' => 'Die Adresse „:slug“ hat schon ein anderes Formular.',
     'slug_moved' => 'Nach dem Speichern leitet die bisherige Adresse :old hierher weiter. Links auf Websites besser trotzdem ändern.',

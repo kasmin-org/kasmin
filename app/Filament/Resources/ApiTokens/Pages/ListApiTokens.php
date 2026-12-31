@@ -3,11 +3,13 @@
 namespace App\Filament\Resources\ApiTokens\Pages;
 
 use App\Filament\Resources\ApiTokens\ApiTokenResource;
+use App\Filament\Support\OptionalEnd;
 use App\Models\ApiToken;
 use App\Models\Person;
 use App\Support\Api\TokenScopes;
 use App\Support\Audit\Audit;
 use App\Support\LocalTime;
+use App\Support\Settings;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
@@ -40,15 +42,18 @@ class ListApiTokens extends ListRecords
                                 $fail(__('api.grid.required'));
                             }
                         }),
-                    Checkbox::make('mcp')->label(__('api.mcp'))->helperText(__('api.mcp_hint'))->live()
+                    // With "AI processing: none" no token works over MCP: the box says so and where that is changed.
+                    // The summary in plain words, right below the rights it belongs to; health data count only when ticked in the grid (the switch "Health data"
+                    // of the token, follows the scopes health:read / health:write).
+                    Text::make(fn ($get) => new HtmlString(nl2br(e(TokenScopes::summary((array) ($get('scopes') ?? []), (bool) $get('mcp'))), false)))
+                        ->extraAttributes(['data-token-summary' => '', 'aria-live' => 'polite']),
+                    Checkbox::make('mcp')->label(__('api.mcp'))->disabled(fn (): bool => ! self::aiAllowed())
+                        ->helperText(fn (): string => (string) __(self::aiAllowed() ? 'api.mcp_hint' : 'api.mcp_off'))->live()
                         ->afterStateUpdated(fn (mixed $state, Set $set) => $set('hold_mails', (bool) $state)), // an assistant: on, unless it is switched off
                     Checkbox::make('hold_mails')->label(__('api.hold_mails'))
                         ->helperText(fn (Get $get): string => (string) __(in_array('approvals:decide', (array) $get('scopes'), true) ? 'api.hold_mails_decides' : 'api.hold_mails_hint')),
-                    // The summary in plain words; health data count only when ticked in the grid (the switch "Health data"
-                    // of the token, follows the scopes health:read / health:write).
-                    Text::make(fn ($get) => TokenScopes::summary((array) ($get('scopes') ?? []), (bool) $get('mcp')))
-                        ->extraAttributes(['style' => 'white-space: pre-line', 'data-token-summary' => '', 'aria-live' => 'polite']),
-                    DatePicker::make('expires_at')->label(__('api.expires'))->minDate(LocalTime::today()->addDay())->default(LocalTime::today()->addYear()),
+                    OptionalEnd::make(DatePicker::make('expires_at')->minDate(LocalTime::today()->addDay())->default(LocalTime::today()->addYear()),
+                        __('api.expires_on'), __('api.no_end'), warn: true),
                 ])
                 ->action(function (array $data) {
                     /** @var Person $person */
@@ -60,5 +65,10 @@ class ListApiTokens extends ListRecords
                         ->body(new HtmlString(e(__('api.created_hint')).'<br><code style="user-select:all;word-break:break-all">'.e($plain).'</code>'))->send();
                 }),
         ];
+    }
+
+    private static function aiAllowed(): bool
+    {
+        return Settings::get('ai_processing') !== 'none';
     }
 }

@@ -118,7 +118,7 @@ class MembershipsTest extends TestCase
             ->assertHasTableActionErrors(['ends_on']);
         $this->assertEquals(Carbon::parse('2027-01-31'), $never->refresh()->getAttribute('ends_on'));
         // A new membership still needs a last day on or after its first day.
-        Livewire::test(MembershipsRelationManager::class, $page)->callTableAction('create', data: ['membership_type_id' => $this->board->id, 'starts_on' => '2027-05-01', 'ends_on' => '2027-04-30'])
+        Livewire::test(MembershipsRelationManager::class, $page)->callTableAction('create', data: ['membership_type_id' => $this->board->id, 'starts_on' => '2027-05-01', 'ends_on_limited' => true, 'ends_on' => '2027-04-30'])
             ->assertHasTableActionErrors(['ends_on']);
         // The service (REST uses it): exactly the day before, not earlier; it overlaps nothing.
         Memberships::change($never, '2027-02-01', '2027-01-31');

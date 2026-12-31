@@ -2,9 +2,9 @@
 
 return [
     'token' => 'API-Token', 'tokens' => 'API-Tokens', 'name' => 'Name', 'user' => 'Handelt für', 'scopes' => 'Berechtigungen (Scopes)',
-    'last_used' => 'Zuletzt verwendet', 'expires' => 'Läuft ab', 'never' => 'nie', 'revoked' => 'Widerrufen', 'revoke' => 'Widerrufen',
+    'last_used' => 'Zuletzt verwendet', 'expires' => 'Läuft ab', 'expires_on' => 'Läuft ab am', 'no_end' => 'Dieser Token gilt, bis Sie ihn widerrufen.', 'never' => 'nie', 'revoked' => 'Widerrufen', 'revoke' => 'Widerrufen',
     'create' => 'Token anlegen', 'create_hint' => 'Das Token handelt in Ihrem Namen mit den hier gewählten Berechtigungen. Geben Sie jeder Anbindung und jedem KI-Assistenten ein eigenes Token mit nur den nötigen Berechtigungen.',
-    'mcp' => 'Darf von KI-Assistenten (MCP) verwendet werden', 'mcp_hint' => 'Begrenzt durch die Einstellung „KI-Verarbeitung erlaubt“ – in der REST-API wie über MCP. Ein Token für KI-Assistenten braucht außerdem approvals:decide, um Rollen zu vergeben, Anmeldungen zu sperren, IBANs einzutragen oder Freigaben zu ändern, und legt nie Webhooks an.',
+    'mcp' => 'Darf von KI-Assistenten (MCP) verwendet werden', 'mcp_hint' => 'Begrenzt durch die Einstellung „KI-Verarbeitung erlaubt“ – in der REST-API wie über MCP. Ein Token für KI-Assistenten braucht außerdem approvals:decide, um Rollen zu vergeben, Anmeldungen zu sperren, IBANs einzutragen oder Freigaben zu ändern, und legt nie Webhooks an.', 'mcp_off' => 'Gesperrt: „KI-Verarbeitung erlaubt“ steht auf „Keine“. Ändern kann das die Administration unter Globale Einstellungen → KI-Assistenten.',
     'hold_mails' => 'Mails erst nach Freigabe senden', 'hold_mails_hint' => 'Mails und Briefe, die eine Anfrage mit diesem Token auslöst – z. B. eine Rechnung, ein Platzangebot oder die Mail einer Automation –, warten unter Kommunikation → Mails zur Freigabe, bis sie jemand gelesen hat. Aussendungen haben ihre eigene Freigabe.',
     'hold_mails_decides' => 'Achtung: Mit approvals:decide kann dieses Token Mails selbst freigeben. Soll immer ein Mensch entscheiden, wählen Sie diese Berechtigung ab.',
     'hold_mails_on' => 'Mails zurückhalten', 'hold_mails_off' => 'Mails nicht mehr zurückhalten', 'hold_mails_off_hint' => 'Mails und Briefe, die eine Anfrage mit diesem Token auslöst, gehen dann sofort hinaus. Was schon wartet, wartet weiter.',

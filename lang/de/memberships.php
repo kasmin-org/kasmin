@@ -2,7 +2,7 @@
 
 // Mitgliedschaften von Personen und die Beiträge im ersten Jahr.
 return [
-    'title' => 'Mitgliedschaften', 'singular' => 'Mitgliedschaft', 'plural' => 'Mitgliedschaften', 'add' => 'Mitgliedschaft hinzufügen', 'end' => 'Mitgliedschaft beenden', 'ends_on' => 'Letzter Tag', 'starts_on' => 'Erster Tag', 'type' => 'Mitgliedsart',
+    'title' => 'Mitgliedschaften', 'singular' => 'Mitgliedschaft', 'plural' => 'Mitgliedschaften', 'add' => 'Mitgliedschaft hinzufügen', 'end' => 'Mitgliedschaft beenden', 'ends_on' => 'Letzter Tag', 'ends' => 'Endet (letzter Tag)', 'no_end' => 'Die Mitgliedschaft läuft unbefristet.', 'starts_on' => 'Erster Tag', 'type' => 'Mitgliedsart',
     'status' => 'Stand', 'statuses' => ['running' => 'läuft', 'future' => 'beginnt später', 'ended' => 'beendet'], 'all_types' => 'Alle Arten',
     'end_hint' => 'Die Mitgliedschaft gilt bis zum Ende dieses Tages. Gruppen nach Regeln und die Mitgliedsbeiträge richten sich ab dem nächsten Tag danach.',
     'overlap' => 'Die Person hat in diesem Zeitraum schon eine Mitgliedschaft dieser Art. Bitte zuerst beenden oder andere Tage wählen.',

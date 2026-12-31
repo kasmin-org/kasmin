@@ -5,6 +5,7 @@ namespace App\Filament\Resources\PublicForms;
 use App\Filament\Resources\PublicForms\Pages\ListPublicForms;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
+use App\Filament\Support\OptionalEnd;
 use App\Filament\Support\Switches\SwitchColumn;
 use App\Models\Event;
 use App\Models\EventRole;
@@ -24,6 +25,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -96,8 +98,11 @@ class PublicFormResource extends Resource
             Select::make('membership_type_id')->searchable()->label(__('admin.finance.membership_type'))->visible($is('application'))
                 ->options(fn () => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all()),
             Checkbox::make('needs_approval')->label(__('public.needs_approval'))->default(true)->visible($is('application')),
-            DateTimePicker::make('opens_at')->label(__('public.opens_at'))->seconds(false),
-            DateTimePicker::make('closes_at')->label(__('public.closes_at'))->seconds(false)->after('opens_at'),
+            OptionalEnd::make(DateTimePicker::make('opens_at')->seconds(false), __('public.opens_on'), __('public.no_opening')),
+            // Compared with the opening only while that one is ticked.
+            OptionalEnd::make(DateTimePicker::make('closes_at')->seconds(false)
+                ->rule(fn (DateTimePicker $component, Get $get): string => OptionalEnd::ticked($get, 'opens_at') ? 'after:'.$component->resolveRelativeStatePath('opens_at') : 'nullable'),
+                __('public.closes_on'), __('public.no_closing')),
             Checkbox::make('ask_newsletter')->label(__('public.ask_newsletter'))->visible($is('event', 'application', 'signup')),
             // The address of the person: it becomes the address of the person.
             Select::make('ask_address')->label(__('public_minors.ask_address'))->helperText(__('public_minors.ask_address_hint'))->visible($is('event', 'application'))

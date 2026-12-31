@@ -2,7 +2,7 @@
 
 // Memberships of people and the fees of the first year.
 return [
-    'title' => 'Memberships', 'singular' => 'membership', 'plural' => 'memberships', 'add' => 'Add membership', 'end' => 'End membership', 'ends_on' => 'Last day', 'starts_on' => 'First day', 'type' => 'Membership type',
+    'title' => 'Memberships', 'singular' => 'membership', 'plural' => 'memberships', 'add' => 'Add membership', 'end' => 'End membership', 'ends_on' => 'Last day', 'ends' => 'Ends (last day)', 'no_end' => 'The membership runs without an end.', 'starts_on' => 'First day', 'type' => 'Membership type',
     'status' => 'Status', 'statuses' => ['running' => 'running', 'future' => 'begins later', 'ended' => 'ended'], 'all_types' => 'All types',
     'end_hint' => 'The membership counts until the end of this day. Groups by rules and the membership fees use it from the next day on.',
     'overlap' => 'The person already has a membership of this type in this period. End it first, or choose other days.',

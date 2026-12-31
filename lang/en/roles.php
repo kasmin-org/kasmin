@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'role' => 'Role', 'roles' => 'Roles', 'assign' => 'Assign role', 'from' => 'From', 'until' => 'Until', 'is_admin' => 'Access to the admin interface', 'admin_short' => 'Admin', 'permissions' => 'Permissions', 'none' => 'No access', 'everything' => 'Everything',
+    'role' => 'Role', 'roles' => 'Roles', 'assign' => 'Assign role', 'from' => 'From', 'until' => 'Until', 'ends' => 'Valid until', 'no_end' => 'The role applies until you remove it or enter an end.', 'is_admin' => 'Access to the admin interface', 'admin_short' => 'Admin', 'permissions' => 'Permissions', 'none' => 'No access', 'everything' => 'Everything',
     'levels' => ['view' => 'View', 'edit' => 'Edit'],
     'areas' => ['people' => 'People and groups', 'events' => 'Events and participants', 'forms' => 'Forms', 'finance' => 'Finance', 'mailings' => 'Mailings and mail log', 'automations' => 'Automations', 'settings' => 'Settings', 'privacy' => 'Privacy and consents', 'health' => 'Health data', 'audit' => 'Audit log'],
     'audit_hint' => 'The role sees the entries of the areas it may see: who sees the finance sees its log; *Login and security* and *Settings and system* belong to the settings. A role for its own events only sees the changes of the registrations of its events. Administrators see everything.',

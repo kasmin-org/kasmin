@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'role' => 'Rolle', 'roles' => 'Rollen', 'assign' => 'Rolle zuweisen', 'from' => 'Von', 'until' => 'Bis', 'is_admin' => 'Zugang zur Verwaltung', 'admin_short' => 'Verwaltung', 'permissions' => 'Rechte', 'none' => 'Kein Zugriff', 'everything' => 'Alles',
+    'role' => 'Rolle', 'roles' => 'Rollen', 'assign' => 'Rolle zuweisen', 'from' => 'Von', 'until' => 'Bis', 'ends' => 'Gilt bis', 'no_end' => 'Die Rolle gilt, bis Sie sie entfernen oder ein Ende eintragen.', 'is_admin' => 'Zugang zur Verwaltung', 'admin_short' => 'Verwaltung', 'permissions' => 'Rechte', 'none' => 'Kein Zugriff', 'everything' => 'Alles',
     'levels' => ['view' => 'Ansehen', 'edit' => 'Bearbeiten'],
     'areas' => ['people' => 'Personen und Gruppen', 'events' => 'Veranstaltungen und Teilnehmende', 'forms' => 'Formulare', 'finance' => 'Finanzen', 'mailings' => 'Aussendungen und Mailprotokoll', 'automations' => 'Automatisierungen', 'settings' => 'Einstellungen', 'privacy' => 'Datenschutz und Einwilligungen', 'health' => 'Gesundheitsdaten', 'audit' => 'Protokoll'],
     'audit_hint' => 'Die Rolle sieht die Einträge der Bereiche, die sie sehen darf: Wer Finanzen sieht, sieht deren Protokoll; „Anmeldung und Sicherheit“ sowie „Einstellungen und System“ gehören zu den Einstellungen. Eine Rolle nur für eigene Veranstaltungen sieht die Änderungen der Anmeldungen zu ihren Veranstaltungen. Administrator:innen sehen alles.',

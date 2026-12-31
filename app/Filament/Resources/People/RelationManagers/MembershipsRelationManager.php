@@ -4,6 +4,7 @@ namespace App\Filament\Resources\People\RelationManagers;
 
 use App\Filament\Resources\Events\EventResource;
 use App\Filament\Support\Money;
+use App\Filament\Support\OptionalEnd;
 use App\Models\Invoice;
 use App\Models\Membership;
 use App\Models\MembershipType;
@@ -77,10 +78,11 @@ class MembershipsRelationManager extends RelationManager
             DatePicker::make('starts_on')->label(__('memberships.starts_on'))->required()->default(LocalTime::today())->helperText(fn (?Membership $record) => $record === null ? __('memberships.one_at_a_time_hint') : null),
             // A membership that never came into effect ends on the day before its first day (end on non-payment); editing it keeps
             // exactly that day – nothing earlier.
-            DatePicker::make('ends_on')->label(__('memberships.ends_on'))
+            OptionalEnd::make(DatePicker::make('ends_on')
                 ->afterOrEqual(fn (?Membership $record, Get $get) => $record !== null && is_string($starts = $get('starts_on')) && $starts !== '' ? Carbon::parse($starts)->subDay()->toDateString() : 'starts_on')
                 ->validationMessages(['after_or_equal' => fn (?Membership $record) => __($record !== null ? 'memberships.end_before_start_edit' : 'memberships.end_before_start')])
                 ->helperText(fn (?Membership $record) => $record !== null ? __('memberships.end_hint').' '.__('memberships.never_valid_hint') : __('memberships.end_hint')),
+                __('memberships.ends'), __('memberships.no_end')),
             // Only where the type has a joining fee: nothing to decide otherwise.
             Money::input('joining_fee_cents', __('memberships.joining_fee'))->hiddenOn('edit')->visible($joiningFee)->helperText(__('memberships.joining_fee_membership_hint')),
             TextInput::make('joining_fee_installments')->label(__('memberships.joining_fee_installments'))->hiddenOn('edit')->visible($joiningFee)->numeric()->integer()->minValue(1)->maxValue(20)->default(1),

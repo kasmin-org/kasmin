@@ -155,9 +155,13 @@ class RegistrationClosesTest extends TestCase
         $form = Livewire::test(CreateEvent::class)->fillForm(['title' => 'Trip', 'starts_at' => '2027-06-05 09:00', 'ends_at' => '2027-06-05 18:00', 'roles' => []])
             ->assertSet('data.registration_closes_at', '2027-06-05 09:00')->assertDontSee($late);
         $form->set('data.starts_at', '2027-06-12 10:30')->assertSet('data.registration_closes_at', '2027-06-12 10:30');
-        $form->set('data.registration_closes_at', '2027-06-20 20:00')->assertSee($late);
+        // Another time than the start is a choice of its own; the field holds the start until another one is entered.
+        $form->assertSet('data.registration_closes_at_limited', '0')->set('data.registration_closes_at_limited', '1')
+            ->set('data.registration_closes_at', '2027-06-20 20:00')->assertSee($late);
         $form->set('data.starts_at', '2027-06-19 10:30')->assertSet('data.registration_closes_at', '2027-06-20 20:00')->assertSee($late);
-        $form->set('data.registration_closes_at', null)->assertSet('data.registration_closes_at', '2027-06-19 10:30')->assertDontSee($late);
+        // Back to "with the start": the warning goes, the typed time stays for when it is chosen again.
+        $form->set('data.registration_closes_at_limited', '0')->assertDontSee($late)->assertSet('data.registration_closes_at', '2027-06-20 20:00')
+            ->set('data.registration_closes_at_limited', '1')->assertSee($late);
         // Text that is no date stays where it was typed, and saving names the field.
         $form->set('data.registration_closes_at', '31.2.')->assertSet('data.registration_closes_at', '31.2.')
             ->set('data.starts_at', '2027-06-12 09:00')->assertSet('data.registration_closes_at', '31.2.')
@@ -166,7 +170,8 @@ class RegistrationClosesTest extends TestCase
         $event = Event::query()->where('title', 'Trip')->sole();
         $this->assertSame(['2027-06-12 09:00', '2027-06-13 20:00'], [self::text($event->starts_at), self::text($event->registration_closes_at)]);
 
-        Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->assertSee($late)->set('data.registration_closes_at')->assertDontSee($late)
+        Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->assertSet('data.registration_closes_at_limited', '1')->assertSee($late)
+            ->set('data.registration_closes_at_limited', '0')->assertDontSee($late)
             ->set('data.starts_at', '2027-06-13 09:30')->call('save')->assertHasNoFormErrors();
         $this->assertSame('2027-06-13 09:30', self::text($event->refresh()->registration_closes_at));
     }

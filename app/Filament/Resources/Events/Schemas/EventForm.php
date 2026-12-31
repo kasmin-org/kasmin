@@ -6,6 +6,7 @@ use App\Filament\Support\AccountingFields;
 use App\Filament\Support\FormFunction;
 use App\Filament\Support\Money;
 use App\Filament\Support\MoreFunctions;
+use App\Filament\Support\OptionalEnd;
 use App\Filament\Support\OrganiserField;
 use App\Models\Event;
 use App\Models\EventDocument;
@@ -127,10 +128,16 @@ class EventForm
                 }),
             DateTimePicker::make('ends_at')->label(__('admin.event.ends_at'))->required()->seconds(false)->afterOrEqual('starts_at'),
             TextInput::make('location')->label(__('admin.event.location'))->maxLength(200)->columnSpanFull(),
-            DateTimePicker::make('registration_opens_at')->label(__('admin.event.opens_at'))->seconds(false)->helperText(__('admin.event.opens_hint')),
-            DateTimePicker::make('registration_closes_at')->label(__('admin.event.closes_at'))->seconds(false)->after('registration_opens_at')
-                ->live(onBlur: true)->afterStateUpdated(fn (DateTimePicker $component, mixed $rawState, Get $get, Set $set) => blank($rawState) && ! self::isTemplate($component) ? $set('registration_closes_at', $get('starts_at')) : null)
+            OptionalEnd::make(DateTimePicker::make('registration_opens_at')->seconds(false)->helperText(__('admin.event.opens_hint'))
+                // With the closing at the start, the opening has to be before the start.
+                ->rule(fn (DateTimePicker $component, Get $get): string => ! OptionalEnd::ticked($get, 'registration_closes_at') && filled($get('starts_at')) ? 'before:'.$component->resolveRelativeStatePath('starts_at') : 'nullable'),
+                __('admin.event.opens_on'), __('admin.event.no_opening')),
+            // Stored as the start of the event when nothing else is chosen (Event::closeWithStart()).
+            OptionalEnd::choice(DateTimePicker::make('registration_closes_at')->seconds(false)->live(onBlur: true)
+                ->rule(fn (DateTimePicker $component, Get $get): string => OptionalEnd::ticked($get, 'registration_opens_at') ? 'after:'.$component->resolveRelativeStatePath('registration_opens_at') : 'nullable')
                 ->helperText(fn (?string $state, Get $get) => view('filament.events.closes-hint', ['late' => $state !== null && filled($get('starts_at')) && $state > $get('starts_at')])),
+                __('admin.event.closes_at'), __('admin.event.closes_with_start'), __('admin.event.closes_other'),
+                isSet: fn (mixed $value, Get $get): bool => self::differsFromStart($value, $get('starts_at'))),
             Textarea::make('description')->label(__('admin.event.description'))->rows(3)->autosize()->columnSpanFull(),
             Checkbox::make('public_page')->label(__('admin.event.public_page'))->columnSpanFull()
                 ->helperText(fn (?Event $record) => $record !== null && ! $record->is_template && $record->public_page ? new HtmlString('<span style="overflow-wrap:anywhere">'.e(route('public.event', $record->public_id)).'</span>') : __('admin.event.public_page_hint')),
@@ -146,7 +153,7 @@ class EventForm
             TextInput::make('contact_email')->label(__('lists.email'))->email()->maxLength(254),
             TextInput::make('contact_phone')->label(__('lists.phone'))->maxLength(40),
             OrganiserField::make(),
-            DatePicker::make('answers_until')->label(__('admin.event.answers_until'))->helperText(__('admin.event.answers_until_hint')),
+            OptionalEnd::choice(DatePicker::make('answers_until'), __('admin.event.answers_until'), __('admin.event.answers_with_start'), __('admin.event.answers_other')),
             DatePicker::make('age_reference_date')->label(__('admin.event.age_reference'))->helperText(__('admin.event.age_reference_hint')),
             // Only where a form with health data is asked for (what it checks: Forms::periodOver()), or where it is filled in.
             TextInput::make('forms_confirm_days')->label(__('admin.event.forms_confirm_days'))->numeric()->minValue(1)->maxValue(365)->helperText(__('admin.event.forms_confirm_hint'))
@@ -248,9 +255,9 @@ class EventForm
                     Select::make('role_key')->label(__('admin.event.role'))->options(fn (Get $get) => self::formRoles($get))->required(),
                     TextInput::make('min_age')->label(__('admin.event.min_age'))->numeric()->minValue(0)->maxValue(120),
                     TextInput::make('max_age')->label(__('admin.event.max_age'))->numeric()->minValue(0)->maxValue(120),
-                    DatePicker::make('from_date')->label(__('admin.finance.from_date')),
-                    DatePicker::make('until_date')->label(__('admin.finance.until_date')),
                     Money::input('price_cents', __('admin.finance.price'))->required(),
+                    OptionalEnd::make(DatePicker::make('from_date'), __('admin.finance.from_date'), __('admin.finance.no_from_date')),
+                    OptionalEnd::make(DatePicker::make('until_date'), __('admin.finance.until_date'), __('admin.finance.no_until_date')),
                 ]),
         ],
             available: fn (callable $get): bool => self::formRows($get('roles')) !== [],
@@ -361,6 +368,14 @@ class EventForm
     private static function saved(?Schema $item): bool
     {
         return $item !== null && filled(((array) $item->getRawState())['id'] ?? null);
+    }
+
+    /** Whether the registration closes at another time than the start of the event; a template without one has the start. */
+    private static function differsFromStart(mixed $closes, mixed $starts): bool
+    {
+        $time = fn (mixed $value): int|false => is_string($value) || $value instanceof \DateTimeInterface ? strtotime($value instanceof \DateTimeInterface ? $value->format('Y-m-d H:i:s') : $value) : false;
+
+        return filled($closes) && $time($closes) !== $time($starts);
     }
 
     private static function isTemplate(Field $field): bool

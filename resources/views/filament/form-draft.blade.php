@@ -47,8 +47,22 @@
         when() {
             return this.draft ? new Date(this.draft.at).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }) : ''
         },
+        // A draft kept before these fields had a tick of their own: the tick follows the value of the draft.
+        ticks(values) {
+            if (values === null || typeof values !== 'object') {
+                return values
+            }
+            for (const key of Object.keys(values)) {
+                this.ticks(values[key])
+                if (['registration_opens_at', 'registration_closes_at', 'answers_until', 'from_date', 'until_date'].includes(key) && ! ((key + '_limited') in values)) {
+                    const set = Boolean(values[key]) && (key !== 'registration_closes_at' || values[key] !== values.starts_at)
+                    values[key + '_limited'] = ['registration_closes_at', 'answers_until'].includes(key) ? (set ? '1' : '0') : set
+                }
+            }
+            return values
+        },
         restore() {
-            const data = { ...$wire.data, ...this.draft.data }
+            const data = { ...$wire.data, ...this.ticks(this.draft.data) }
             this.draft = null
             $wire.$set('data', data)
         },

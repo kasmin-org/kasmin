@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\People\RelationManagers;
 
+use App\Filament\Support\OptionalEnd;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\RoleAssignment;
@@ -49,7 +50,8 @@ class RolesRelationManager extends RelationManager
             Select::make('event_id')->searchable()->label(__('admin.event.singular'))->options(fn () => Event::query()->latest('starts_at')->limit(50)->pluck('title', 'id')->all())->helperText(__('roles.event_hint'))
                 ->visible(fn ($get) => Role::query()->find((int) $get('role_id'))?->ownEventsOnly() === true),
             DatePicker::make('starts_on')->label(__('roles.from'))->default(LocalTime::today()),
-            DatePicker::make('ends_on')->label(__('roles.until'))->afterOrEqual('starts_on'),
+            // A new role has no end, as before: the sentence says so, an end is a tick away.
+            OptionalEnd::make(DatePicker::make('ends_on')->afterOrEqual('starts_on'), __('roles.ends'), __('roles.no_end'), warn: true),
         ]);
     }
 

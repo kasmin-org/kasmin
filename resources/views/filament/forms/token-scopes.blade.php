@@ -12,7 +12,7 @@
     <div data-token-scopes x-data="{
         state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$getStatePath()}')") }},
         areas: @js($grid), columns: @js($columns), order: @js(\App\Models\ApiToken::SCOPES), protected: @js(\App\Support\Api\TokenScopes::PROTECTED),
-        presets: @js(\App\Support\Api\TokenScopes::PRESETS), mcpPresets: @js(\App\Support\Api\TokenScopes::MCP_PRESETS), open: {},
+        presets: @js(\App\Support\Api\TokenScopes::PRESETS), mcpPresets: @js(\App\Support\Api\TokenScopes::MCP_PRESETS), mcpAllowed: @js(\App\Support\Settings::get('ai_processing') !== 'none'), open: {},
         list() { return Array.isArray(this.state) ? this.state : []; },
         has(s) { return this.list().includes(s); },
         write(add, remove) {
@@ -37,7 +37,7 @@
             if (on) { this.write([scope, ...(area.columns.read.includes(scope) ? [] : area.columns.read)], []); return; }
             this.write([], area.columns.read.includes(scope) ? this.from(area, 'read') : [scope]);
         },
-        preset(key) { this.state = this.order.filter((s) => this.presets[key].includes(s)); $wire.set(@js($mcpPath), this.mcpPresets.includes(key)); },
+        preset(key) { this.state = this.order.filter((s) => this.presets[key].includes(s)); $wire.set(@js($mcpPath), this.mcpAllowed && this.mcpPresets.includes(key)); },
         mark(el, status) { el.checked = status === 'on'; el.indeterminate = status === 'part'; },
     }">
         <div class="mb-3">

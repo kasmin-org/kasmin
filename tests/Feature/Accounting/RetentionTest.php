@@ -269,7 +269,7 @@ class RetentionTest extends TestCase
         $this->actingAs($this->treasurer);
         $page = Livewire::test(AccountingSettingsPage::class)
             ->assertFormSet(['retention_receipts' => true, 'retention_ibans' => false])->assertSee('after 7 years')
-            ->assertSee('With the saved periods the next nightly run deletes no receipt files and no IBAN copies.');
+            ->assertSee('With the saved periods the next nightly run deletes no receipt files.')->assertSee('With the saved periods the next nightly run deletes no IBAN copies.');
 
         // A switch with a value – "change" opens the dialog. Longer or kept for good: nothing more is deleted, no question.
         $page->mountAction('switchValues', ['key' => 'retention_receipts'])->assertActionDataSet([Retention::RECEIPT_YEARS => 7])

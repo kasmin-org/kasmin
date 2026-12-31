@@ -38,6 +38,7 @@ class Settings
         'use_place_directory' => '1',      // Postal code and place offer each other in every address (Places)
         'use_children' => '1',             // Off = no legal guardians, no children in the portal, no sibling discount
         'use_letters' => '0',              // Letters by post for people without e-mail (Letters)
+        'use_webhooks' => '0',             // Webhooks and the step "webhook" of automations (Webhooks)
         'min_login_age' => '14',
         'newsletter_ask' => '1',
         'retention_health_years' => '7',

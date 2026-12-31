@@ -175,7 +175,7 @@ return [
     'align_default' => 'Wie der Block',
     'aligns' => ['left' => 'Links', 'center' => 'Mitte', 'right' => 'Rechts'],
     'logo' => 'Logo',
-    'logo_hint' => 'Das Logo aus den Einstellungen der Organisation (Aussehen der Mails).',
+    'logo_hint' => 'Das Logo aus Administration → Organisation → Logo und Farbe.',
     'fonts' => ['dejavu_sans' => 'DejaVu Sans (ohne Serifen)', 'dejavu_serif' => 'DejaVu Serif (mit Serifen)', 'dejavu_mono' => 'DejaVu Sans Mono (feste Breite)'],
     'page' => [
         'title' => 'Seiteneinstellungen',
@@ -218,7 +218,7 @@ return [
         'girocode_euro' => 'Der GiroCode wird nur auf Rechnungen in Euro mit offenem Betrag gedruckt.',
         'two_codes' => 'Die Vorlage hat einen GiroCode und den Schweizer Zahlteil – meist ist nur einer davon gewünscht.',
         'one_bottom' => 'Nur ein Zahlteil oder Zahlschein je Vorlage: Gedruckt wird der erste.',
-        'no_logo' => 'In den Einstellungen der Organisation (Aussehen der Mails) ist kein Logo hinterlegt.',
+        'no_logo' => 'Es ist kein Logo hinterlegt (Administration → Organisation → Logo und Farbe).',
         'no_image' => 'Das Bild fehlt; bitte erneut hochladen.',
         'footer_covered' => 'Der Zahlteil verdeckt auf der letzten Seite die Fußzeile.',
         'payslip_currency' => 'Der österreichische Zahlschein wird nur für Rechnungen in Euro ausgefüllt.',

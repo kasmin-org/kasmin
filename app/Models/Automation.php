@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\People\RuleInput;
+use App\Support\Webhooks\Webhooks;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -48,6 +49,11 @@ class Automation extends BaseModel
             'config' => 'array', 'trigger_config' => 'array',
             'active' => 'boolean', 'is_standard' => 'boolean', 'last_run_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(fn (Automation $automation) => Webhooks::guard($automation));
     }
 
     /** What the log keeps of the conditions (Auditable). */

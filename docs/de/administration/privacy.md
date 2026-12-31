@@ -122,7 +122,7 @@ Kasmin löscht jede Nacht von selbst:
 
 ### Belege und IBAN-Kopien
 
-Kasmin kann Belegdateien und IBAN-Kopien nach einer Frist löschen – nie Buchungen, Beträge oder Texte. Gelöscht wird jede Nacht. Die Fristen stellen Sie unter *Finanzen → Einstellungen → Buchhaltung*, Abschnitt *Aufbewahrung von Belegen und IBAN-Kopien*, ein.
+Kasmin kann Belegdateien und IBAN-Kopien nach einer Frist löschen – nie Buchungen, Beträge oder Texte. Gelöscht wird jede Nacht. Die Fristen stellen Sie unter *Finanzen → Einstellungen → Buchhaltung* ein: für Belegdateien im Abschnitt *Aufbewahrung von Belegen*, für IBAN-Kopien im Abschnitt *Auslagen*.
 
 - **Belegdateien:** Foto oder PDF einer erledigten Auslage (ausbezahlt, gespendet, abgelehnt) und einer eingegebenen Buchung. Sie bleiben die
   eingestellten Jahre (Standard 7), gezählt ab dem Ende des Kalenderjahres, in dem die Periode der Buchung endet. Auslage und Buchung bleiben,

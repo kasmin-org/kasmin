@@ -211,8 +211,9 @@ class SystemStatus
         $remote = RemoteBackup::configured() ? RemoteBackup::state() : null;
         $checks[] = [
             'key' => 'backup_remote', 'label' => __('system.backup.remote'), 'url' => self::docsUrl('installation/backup'),
+            'page' => ['url' => RemoteBackup::settingsUrl(), 'label' => __('system.backup.remote_settings')],
             'status' => $remote === null ? 'warning' : ($remote['ok'] === false || ($remote['at'] !== null && Carbon::parse($remote['at'])->lt(now()->subDays(2))) ? 'error' : ($remote['ok'] === null ? 'info' : 'ok')),
-            'detail' => $remote === null ? __('system.backup.remote_off') : ($remote['ok'] === null ? __('system.backup.remote_never') : __($remote['ok'] ? 'system.backup.remote_ok' : 'system.backup.remote_failed', ['time' => Carbon::parse((string) $remote['at'])->diffForHumans(), 'error' => (string) $remote['error']])),
+            'detail' => $remote === null ? RemoteBackup::whyNone() : ($remote['ok'] === null ? __('system.backup.remote_never') : __($remote['ok'] ? 'system.backup.remote_ok' : 'system.backup.remote_failed', ['time' => Carbon::parse((string) $remote['at'])->diffForHumans(), 'error' => (string) $remote['error']])),
         ];
         if (Sender::testAddress() !== null) {
             $checks[] = ['key' => 'test_mode', 'label' => __('admin.settings.mail_test_address'), 'status' => 'warning', 'detail' => Sender::testAddress()];

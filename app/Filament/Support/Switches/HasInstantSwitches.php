@@ -17,7 +17,7 @@ use RuntimeException;
  *
  * Flipped, it is saved at once ("Saved" with "Undo" at the top right), after a dialog for consequences or values; refused
  * (a rule of the service), it springs back and the reason stays until it is closed. The rest of the form keeps its own
- * "Save"; the warning about unsaved changes counts a saved switch as saved ($savedData).
+ * "Save"; the warning about unsaved changes counts a saved switch as saved ($savedData), and what is typed in other fields stays.
  */
 trait HasInstantSwitches
 {
@@ -34,6 +34,10 @@ trait HasInstantSwitches
     {
         return [];
     }
+
+    /** Whether a switch has changed the menu while other fields held unsaved changes: the page is loaded again once they are saved. */
+    #[Locked]
+    public bool $menuOutdated = false;
 
     /** Whether the person may use the page now (asked again for every switch). */
     abstract protected function maySwitch(): bool;
@@ -120,17 +124,41 @@ trait HasInstantSwitches
         }
         $this->data = $data;
         $this->markSaved($keys);
+        $this->switched($key, $switch->isOn());
+        // Loading the page again would lose what is typed in other fields: then the menu follows after they are saved.
+        $reload = $switch->reloadsPage() && ! $this->hasUnsavedFields();
+        $waits = $switch->reloadsPage() && ! $reload;
+        $this->menuOutdated = $this->menuOutdated || $waits; // another switch flipped meanwhile does not forget it
+        $later = $waits ? (string) __('switches.menu_later') : null;
         $title = $undo ? __('switches.undone') : ($switch->isOn() ? __('switches.saved_on') : __('switches.saved_off'));
         if ($undo) {
-            Notification::make()->title($title)->success()->send();
+            Notification::make()->title($title)->body($later)->success()->send();
         } else {
-            Undo::saved($title, Undo::remember(static::class, ['key' => $key] + $before));
+            Undo::saved($title, Undo::remember(static::class, ['key' => $key] + $before), $later);
         }
-        if ($switch->reloadsPage()) {
+        if ($reload) {
             $this->redirect($this->switchReloadUrl());
         }
 
         return true;
+    }
+
+    /** After a switch was flipped and before the page is shown again (a page forgets here what was typed into the settings of a switch that is off). */
+    protected function switched(string $key, bool $on): void {}
+
+    /** Whether a field holds something that is not saved – the same check as in the browser (floating "Save"). */
+    protected function hasUnsavedFields(): bool
+    {
+        return self::hashOf($this->data ?? []) !== self::hashOf($this->savedData);
+    }
+
+    /** Loads the page again for the menu, once nothing unsaved is left (after "Save"). */
+    protected function refreshOutdatedMenu(): void
+    {
+        if ($this->menuOutdated && ! $this->hasUnsavedFields()) {
+            $this->menuOutdated = false;
+            $this->redirect($this->switchReloadUrl());
+        }
     }
 
     /** The address the page is loaded again from after a switch that changes the menu. */
@@ -246,6 +274,12 @@ trait HasInstantSwitches
     private function rehashSavedData(): void
     {
         // As Filament's HasUnsavedDataChangesAlert (used by every page with this trait), which the browser compares with its form.
-        $this->savedDataHash = md5((string) str((string) json_encode($this->savedData, JSON_UNESCAPED_UNICODE))->replace('\\', ''));
+        $this->savedDataHash = self::hashOf($this->savedData);
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private static function hashOf(array $data): string
+    {
+        return md5((string) str((string) json_encode($data, JSON_UNESCAPED_UNICODE))->replace('\\', ''));
     }
 }

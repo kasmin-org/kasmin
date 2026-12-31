@@ -61,10 +61,14 @@ system notices open – Show*), and are sent **once** by mail. Each notice has a
   confirm the proposal.
 - **Time zone:** It decides what Kasmin shows and accepts, and when the daily runs take place. Without a choice, UTC counts. A change
   alters only the display, never a stored time. Dates without a time (birthdays, due dates) have no time zone.
-- **Time of the daily digest**, **Days an approval request stays open** ([Automations](automations.md)) and **Keep daily backups (days)**.
+
+Below follow the sections *Notifications and approvals* (time of the daily digest, [approvals](automations.md)),
+[Automatic updates](../installation/upgrading.md#automatic-updates), [Backups](../installation/backup.md), *AI assistants* and *Technical*
+([reverse proxy](../installation/technical/proxies.md) and [webhooks](../api/webhooks.md), both off at first).
 
 Switches on the settings pages act at once; at the top right *Saved* appears for a few seconds with **Undo**. A switch with consequences
-asks first. Text fields you save with **Save**; unsaved changes are shown by a button at the bottom right.
+asks first. If a switch has settings of its own, they stand directly below it and are shown only while it is on; switch it off and their
+values stay stored. Text fields you save with **Save**; unsaved changes are shown by a button at the bottom right.
 
 ### Find a setting
 

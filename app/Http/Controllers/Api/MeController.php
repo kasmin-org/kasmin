@@ -7,6 +7,7 @@ use App\Support\Api\ApiContext;
 use App\Support\Mail\Letters;
 use App\Support\People\Children;
 use App\Support\Settings;
+use App\Support\Webhooks\Webhooks;
 use Illuminate\Http\JsonResponse;
 
 class MeController extends ApiController
@@ -25,7 +26,7 @@ class MeController extends ApiController
             'features' => [
                 'accounting' => Accounting::used(), 'cost_centers' => Accounting::used() && Accounting::costCenters(), 'funds' => Accounting::used() && Accounting::funds(),
                 'budgets' => Accounting::budgets(), 'expenses' => Accounting::expenses(), 'balance_sheet' => Accounting::balanceSheet(),
-                'letters' => Letters::used(), 'children' => Children::used(),
+                'letters' => Letters::used(), 'children' => Children::used(), 'webhooks' => Webhooks::used(),
             ],
             'ai_processing' => (string) Settings::get('ai_processing'), 'hold_mails' => (bool) $token?->hold_mails,
         ]]);

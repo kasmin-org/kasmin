@@ -88,10 +88,16 @@ final class Newsletter
         }
     }
 
+    /** Whether other public forms may ask for the newsletter: it is on, and so is its setting "Ask on other public forms". */
+    public static function asksOnForms(): bool
+    {
+        return self::enabled() && Settings::bool('newsletter_ask');
+    }
+
     /** Whether a public form of another kind asks for the newsletter (setting newsletter_ask and the switch of the form). */
     public static function asks(PublicForm $form): bool
     {
-        return self::enabled() && $form->kind !== 'newsletter' && $form->ask_newsletter && Settings::bool('newsletter_ask');
+        return $form->kind !== 'newsletter' && $form->ask_newsletter && self::asksOnForms();
     }
 
     public static function subscribed(Person $person): bool

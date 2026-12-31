@@ -34,16 +34,18 @@ Der Server des Sportvereins Beispieltal mit 240 Personen fällt aus. Die nächtl
 
 1. Öffnen Sie *Administration → Datensicherungen*.
 2. Klicken Sie **Jetzt sichern**, um sofort eine Sicherung zu schreiben. Mit **Herunterladen** laden Sie eine auf Ihren Computer. Jeder Download steht im Protokoll.
-3. Wie viele tägliche Sicherungen bleiben, stellen Sie unter *Administration → Globale Einstellungen* bei *Tägliche Sicherungen behalten (Tage)* ein. Sicherungen vor einem Update bleiben immer. Der Systemstatus zeigt die letzte.
+3. Wie viele tägliche Sicherungen bleiben, stellen Sie unter *Administration → Globale Einstellungen → Datensicherung* bei *Tägliche Sicherungen behalten (Tage)* ein. Sicherungen vor einem Update bleiben immer. Der Systemstatus zeigt die letzte.
 
 ### Eine Kopie außerhalb des Servers einrichten
 
 Eine Sicherung auf demselben Server hilft nicht, wenn der Server verloren geht. Kasmin kann jede Nacht eine verschlüsselte Kopie in einen Ordner eines Speicherdienstes senden, der **WebDAV** spricht (z. B. Nextcloud oder eine Storage Box).
 
-1. Öffnen Sie *Administration → Globale Einstellungen → Sicherung außerhalb des Servers*.
+1. Öffnen Sie *Administration → Globale Einstellungen → Datensicherung* und schalten Sie **Kopie außerhalb des Servers** ein. Darunter erscheinen die Felder dafür.
 2. Tragen Sie die *Adresse des Ordners (WebDAV, https)* ein, z. B. `https://cloud.example.org/remote.php/dav/files/verein/backups`, dazu *Benutzername* und *Passwort oder App-Passwort*.
-3. Wählen Sie eine *Passphrase für die Verschlüsselung* mit mindestens 12 Zeichen und **notieren Sie sie außerhalb von Kasmin**. Ohne sie lassen sich die Kopien nicht öffnen.
+3. Wählen Sie eine *Passphrase für die Verschlüsselung* mit mindestens 12 Zeichen und **notieren Sie sie außerhalb von Kasmin**. Ohne sie geht keine Kopie hinaus, und die Kopien lassen sich nicht öffnen. Dieselbe Passphrase gilt für **Verschlüsselt herunterladen** auf der Seite *Datensicherungen*, auch ohne Kopie außerhalb.
 4. Speichern Sie. Die erste Kopie geht mit der nächsten Sicherung hinaus. Der Systemstatus zeigt, wann die letzte gesendet wurde, oder den Fehler.
+
+Ausschalten beendet die Kopien; Adresse, Zugangsdaten und Passphrase bleiben gespeichert, ebenso die Kopien beim Speicherdienst.
 
 Eine Kopie wieder öffnen: *Administration → Datensicherungen → Verschlüsselte Sicherung öffnen*. Laden Sie die Datei mit der Endung `.enc` hoch, Sie bekommen die Sicherung (`.sql.gz`) zurück.
 

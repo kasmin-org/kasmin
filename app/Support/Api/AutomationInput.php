@@ -12,6 +12,7 @@ use App\Support\Automations\Actions\Custom;
 use App\Support\Automations\Engine;
 use App\Support\People\RuleInput;
 use App\Support\Records\Records;
+use App\Support\Webhooks\Webhooks;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
@@ -92,8 +93,27 @@ class AutomationInput
             $config = (array) ($given ? $data['config'] : $automation->config); // the stored settings have the internal keys already
             $data['config'] = $automation->action === 'custom' ? self::customConfig($config, $trigger, $given) : self::standardConfig($automation->action, $config);
         }
+        self::webhookStep($automation, $data);
 
         return $data;
+    }
+
+    /**
+     * While webhooks are off no automation gets a step that calls one, and none that has one is switched on.
+     *
+     * @param  array<array-key, mixed>  $data
+     *
+     * @throws ValidationException
+     */
+    private static function webhookStep(Automation $automation, array $data): void
+    {
+        if (Webhooks::used()) {
+            return;
+        }
+        $after = (clone $automation)->fill(array_intersect_key($data, ['active' => true, 'config' => true]));
+        if (Webhooks::calledBy($after) && ($after->active || ! Webhooks::calledBy($automation))) {
+            throw ValidationException::withMessages([array_key_exists('config', $data) ? 'config.steps' : 'active' => [(string) __('webhooks.switch.automation')]]);
+        }
     }
 
     /**

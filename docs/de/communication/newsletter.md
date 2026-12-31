@@ -26,8 +26,8 @@ Der Kleingartenverein Sonnenwiese hat 62 Mitglieder; 40 haben sich im Portal fü
 1. Legen Sie ein öffentliches [Formular](../events/registration.md#öffentliche-formulare-einrichten) der Art **Newsletter** an und aktivieren Sie es. Es ist die Anmeldeseite, zum Beispiel für die Website. Wie jedes öffentliche Formular
    verlangt es ein Mindestalter (Standard 18, siehe [Mindestalter öffentlicher Formulare](../events/registration.md#mindestalter-öffentlicher-formulare)).
 2. *Kommunikation → Newsletter* (nur mit dem Recht, Einstellungen zu bearbeiten): Schalten Sie **Newsletter verwenden** ein und wählen Sie das **Anmeldeformular**.
-3. Auf Wunsch schalten Sie **Auf anderen öffentlichen Formularen nach dem Newsletter fragen** ein: Öffentliche Formulare, bei denen *Nach dem Newsletter fragen* an ist,
-   zeigen dann die Frage *Ich möchte den Newsletter per E-Mail erhalten.*
+3. Auf Wunsch schalten Sie darunter **Auf anderen öffentlichen Formularen nach dem Newsletter fragen** ein: Öffentliche Formulare haben dann das Kästchen *Nach dem Newsletter fragen*; ist es an,
+   zeigen sie die Frage *Ich möchte den Newsletter per E-Mail erhalten.*
 4. Die Seite zeigt, wie viele Personen eingetragen sind. Solange der Newsletter an ist, lässt sich sein Formular nicht deaktivieren oder löschen.
 
 Ausgeschaltet kann sich niemand eintragen, Newsletter-Aussendungen lassen sich nicht vorbereiten, und wartende Newsletter-Mails gehen nicht hinaus. Wer

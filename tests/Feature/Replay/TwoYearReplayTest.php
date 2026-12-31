@@ -34,6 +34,7 @@ use App\Support\Mail\Letters;
 use App\Support\Mail\Newsletter;
 use App\Support\People\Children;
 use App\Support\Settings;
+use App\Support\Webhooks\Webhooks;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
@@ -821,7 +822,7 @@ class TwoYearReplayTest extends TestCase
     private function everyAdminPageOpens(): void
     {
         // Every function is on, so that every page really opens; that a page of a switched-off one answers 403 is tested elsewhere.
-        foreach (['use_accounting', 'use_cost_centers', 'use_funds', Accounting::BUDGETS, Accounting::EXPENSES, Accounting::BALANCE_SHEET, Letters::SETTING, Children::SETTING, Newsletter::ENABLED] as $function) {
+        foreach (['use_accounting', 'use_cost_centers', 'use_funds', Accounting::BUDGETS, Accounting::EXPENSES, Accounting::BALANCE_SHEET, Letters::SETTING, Children::SETTING, Newsletter::ENABLED, Webhooks::SETTING] as $function) {
             Settings::set($function, '1');
         }
         $this->actingAs($this->admin);

@@ -9,6 +9,7 @@ return [
     'undo' => 'Rückgängig',
     'undone' => 'Rückgängig gemacht',
     'changed_since' => 'Das wurde inzwischen noch einmal geändert und bleibt, wie es jetzt ist.',
+    'menu_later' => 'Das Menü passt sich an, sobald Sie Ihre übrigen Änderungen auf dieser Seite gespeichert haben.',
     'refused' => 'Nicht geändert',
     'confirm_on' => 'Einschalten?',
     'confirm_off' => 'Ausschalten?',
@@ -56,7 +57,7 @@ return [
     'off_api' => [
         'cost_centers' => 'Kostenstellen sind ausgeschaltet („Kostenstellen verwenden“ in den Einstellungen der Buchhaltung).',
         'funds' => 'Fonds sind ausgeschaltet („Fonds verwenden“ in den Einstellungen der Buchhaltung).',
-        'children' => 'Kinder und Erziehungsberechtigte sind ausgeschaltet („Kinder und Erziehungsberechtigte verwenden“ in den Einstellungen des Vereins, use_children in PATCH /settings).',
+        'children' => 'Kinder und Erziehungsberechtigte sind ausgeschaltet („Kinder und Erziehungsberechtigte verwenden“ in den Globalen Einstellungen, use_children in PATCH /settings).',
     ],
     'elsewhere' => ['title' => 'Weitere Funktionen', 'hint' => 'Was Sie auf anderen Seiten ein- und ausschalten. Ein Klick führt zum Schalter.'],
     'state' => ['on' => 'an', 'off' => 'aus'],

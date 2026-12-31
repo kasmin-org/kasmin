@@ -100,10 +100,10 @@ class LogoTest extends TestCase
     {
         $this->actingAs($this->admin);
         Livewire::test(OrganisationSettingsPage::class)->set('data.logo', UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>'))
-            ->call('save', 'section-0')->assertHasFormErrors(['logo']);
+            ->call('save', 'section-1')->assertHasFormErrors(['logo']);
         $this->assertNull(Logo::url());
         Livewire::test(OrganisationSettingsPage::class)->set('data.logo', UploadedFile::fake()->createWithContent('logo.png', self::png()))
-            ->set('data.organisation_country', 'AT')->call('save', 'section-0')->assertHasNoFormErrors();
+            ->call('save', 'section-1')->assertHasNoFormErrors()->set('data.organisation_country', 'AT')->call('save', 'section-0')->assertHasNoFormErrors();
         $this->assertNotNull(Logo::url());
         $this->assertStringStartsWith(Logo::DIRECTORY.'/', (string) Settings::get(Logo::SETTING));
 

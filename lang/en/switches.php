@@ -9,6 +9,7 @@ return [
     'undo' => 'Undo',
     'undone' => 'Undone',
     'changed_since' => 'It was changed again meanwhile and stays as it is now.',
+    'menu_later' => 'The menu follows once you have saved your other changes on this page.',
     'refused' => 'Not changed',
     'confirm_on' => 'Switch on?',
     'confirm_off' => 'Switch off?',
@@ -56,7 +57,7 @@ return [
     'off_api' => [
         'cost_centers' => 'Cost centres are switched off (“Use cost centres” in the settings of the accounting).',
         'funds' => 'Funds are switched off (“Use funds” in the settings of the accounting).',
-        'children' => 'Children and legal guardians are switched off (“Use children and legal guardians” in the settings of the organisation, use_children in PATCH /settings).',
+        'children' => 'Children and legal guardians are switched off (“Use children and legal guardians” in the global settings, use_children in PATCH /settings).',
     ],
     'elsewhere' => ['title' => 'Further functions', 'hint' => 'What you switch on and off on other pages. A click leads to the switch.'],
     'state' => ['on' => 'on', 'off' => 'off'],

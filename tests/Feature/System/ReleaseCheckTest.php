@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Mockery;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 /**
@@ -239,6 +240,7 @@ class ReleaseCheckTest extends TestCase
         // The settings say that the time is also the one of the daily check.
         Settings::set('auto_update_time', '05:00');
         $this->actingAs($this->admin());
+        $this->partialMock(Updater::class, fn (MockInterface $mock) => $mock->shouldReceive('available')->andReturn(true)); // The tests may run in a container
         Livewire::test(GlobalSettingsPage::class)->assertSchemaStateSet(['auto_update_time' => '05:00'])
             ->assertSee('A few minutes before, Kasmin asks GitHub once a day for new versions – also when automatic updates are switched off.');
     }

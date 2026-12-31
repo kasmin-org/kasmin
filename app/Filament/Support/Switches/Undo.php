@@ -62,9 +62,9 @@ final class Undo
     }
 
     /** "Saved" at the top right for about five seconds, with the button "Undo" (announced by screen readers). Returns the id of the message. */
-    public static function saved(string $title, string $token): string
+    public static function saved(string $title, string $token, ?string $body = null): string
     {
-        $message = Notification::make()->title($title)->success()
+        $message = Notification::make()->title($title)->body($body)->success()
             ->actions([NotificationAction::make('undo')->label(__('switches.undo'))->button()->size('sm')
                 ->dispatch('kasmin-undo', ['token' => $token])->close()])
             ->send();

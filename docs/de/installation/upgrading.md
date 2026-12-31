@@ -12,7 +12,7 @@ Probieren Sie es trotzdem, wird nichts beschädigt: Die Update-Seite der alten V
 
 So wechseln Sie:
 
-1. Schalten Sie in der alten Installation *Administration → Globale Einstellungen → Neue Versionen automatisch installieren* aus. Sonst meldet sie jede Nacht, dass das Update nicht geklappt hat.
+1. Schalten Sie in der alten Installation *Administration → Globale Einstellungen → Automatische Updates → Neue Versionen automatisch installieren* aus. Sonst meldet sie jede Nacht, dass das Update nicht geklappt hat.
 2. Exportieren Sie, was Sie behalten wollen: Filtern Sie die Liste unter *Personen* und klicken Sie **Export**. Machen Sie eine letzte Sicherung und heben Sie sie samt Schlüssel auf.
 3. Installieren Sie die neue Version neben der alten: in einen eigenen Ordner und in eine leere Datenbank, oder in dieselbe Datenbank mit einem anderen *Präfix der Tabellen*. In Docker nehmen Sie neue Volumes. Siehe [Webspace Schritt für Schritt](web-hosting.md).
 4. Importieren Sie die Personen ([Importieren](../people/import.md)). Formulare, Vorlagen und Einstellungen richten Sie neu ein. Rechnungen, Buchungen, Anmeldungen und das Protokoll bleiben in der alten Installation.
@@ -43,7 +43,7 @@ Während die Dateien ausgetauscht werden, sehen Besucherinnen und Besucher kurz 
 
 ### Automatische Updates
 
-*Administration → Globale Einstellungen*: Der Schalter *Neue Versionen automatisch installieren* ist standardmäßig an. Im Abschnitt *Automatische Updates* stellen Sie ein, nach wie vielen Tagen (*Tage nach der Veröffentlichung*, Voreinstellung 10) und um welche *Uhrzeit* (05:00) installiert wird. Das braucht den [Cronjob](cron.md).
+*Administration → Globale Einstellungen → Automatische Updates*: Der Schalter *Neue Versionen automatisch installieren* ist standardmäßig an. Darunter stellen Sie ein, nach wie vielen Tagen (*Tage nach der Veröffentlichung*, Voreinstellung 10) und um welche *Uhrzeit* (05:00) installiert wird. Das braucht den [Cronjob](cron.md).
 
 - Zwei Tage vorher bekommen alle Administratorinnen und Administratoren einen Hinweis mit dem Datum.
 - Erscheint inzwischen eine neuere Version, sagt Kasmin das Update ab, und die Wartezeit beginnt für die neuere von vorn.
@@ -53,7 +53,7 @@ In Docker ist der Schalter gesperrt: Aktualisieren Sie dort das Image.
 
 ### Nach neuen Versionen fragen
 
-Kasmin erfährt von neuen Versionen aus der Liste der Releases auf GitHub. GitHub erlaubt ohne Anmeldung nur 60 Abfragen pro Stunde und Adresse, und bei Webspace teilen sich viele Kunden eine Adresse. Darum fragt der Cronjob nur einmal täglich, wenige Minuten vor der Uhrzeit des automatischen Updates, auch wenn dieses ausgeschaltet ist. *Auf Aktualisierung prüfen* fragt einmal mehr, höchstens einmal pro Minute. Ist das Limit erreicht, zeigt der Systemstatus eine Warnung mit der nächsten Prüfung.
+Kasmin erfährt von neuen Versionen aus der Liste der Releases auf GitHub. GitHub erlaubt ohne Anmeldung nur 60 Abfragen pro Stunde und Adresse, und bei Webspace teilen sich viele Kunden eine Adresse. Darum fragt der Cronjob nur einmal täglich, wenige Minuten vor der Uhrzeit des automatischen Updates, auch wenn dieses ausgeschaltet ist (dann gilt die zuletzt gespeicherte Uhrzeit). *Auf Aktualisierung prüfen* fragt einmal mehr, höchstens einmal pro Minute. Ist das Limit erreicht, zeigt der Systemstatus eine Warnung mit der nächsten Prüfung.
 
 ### OPcache nach einem Update
 

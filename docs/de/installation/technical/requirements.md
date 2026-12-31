@@ -118,7 +118,7 @@ anspricht, zählt mit seiner eigenen Adresse. Fertige Konfigurationen: [Proxy-Ko
 3. **Adressen des Proxys** (nur bei einem eigenen Proxy): IP-Adressen oder Bereiche (CIDR) durch Beistriche getrennt, z. B. `127.0.0.1`,
    `10.0.0.5, 10.0.0.6` oder `172.16.0.0/12`. Höchstens 50 Einträge; ein Bereich weiter als `/8` (IPv4) oder `/16` (IPv6) wird abgelehnt.
 
-Änderungen stehen im Audit-Protokoll. Die Einstellung gibt es nicht über REST-API und MCP.
+Im selben Abschnitt steht der Schalter für [Webhooks](../../../api/webhooks.md); er hat damit nichts zu tun. Änderungen stehen im Audit-Protokoll. Die Einstellung gibt es nicht über REST-API und MCP.
 
 ### Welche Kopfzeilen jede Art sendet
 

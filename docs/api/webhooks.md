@@ -3,8 +3,17 @@
 ## What is it for?
 
 A webhook lets Kasmin call a web address of yours when something happens – for example to post a message to a chat program on a new
-registration, or to tell another program that an invoice was paid. You set it up under *Administration → Webhooks* (administrators).
-The address must be HTTPS.
+registration, or to tell another program (n8n, Zapier …) that an invoice was paid.
+
+## Switch them on
+
+Few organisations need webhooks, so they are off in a new installation. An administrator switches on *Administration → Global settings →
+Technical → Use webhooks*; then *Administration → Webhooks* appears, where you set them up. The address must be HTTPS. An installation that
+had webhooks, or an automation that calls one, when it was updated keeps them on.
+
+While they are off, there is no page and no step *Call webhook* in automations, the endpoints answer `409`, the MCP tools are not listed, and
+nothing is sent. What you have set up stays stored. What happens meanwhile is not sent later; deliveries that waited already go out once
+webhooks are on again. Webhooks cannot be switched off while an active automation calls one; the message names it.
 
 ## Events
 
@@ -29,7 +38,7 @@ lets you send one again.
 
 ## Through the API
 
-`GET|POST /webhooks`, `PATCH|DELETE /webhooks/{id}` and `POST /webhooks/{id}/secret` need `settings:write` ([REST API](rest.md#webhooks-settingswrite)).
+`PATCH /settings` with `use_webhooks` switches them on and off. `GET|POST /webhooks`, `PATCH|DELETE /webhooks/{id}` and `POST /webhooks/{id}/secret` need `settings:write` ([REST API](rest.md#webhooks-settingswrite)).
 A token for AI assistants cannot create a webhook or change its address or secret.
 
 ## Related topics

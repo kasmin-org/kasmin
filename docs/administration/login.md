@@ -48,7 +48,7 @@ typing error. An import sends no mails: Whoever is in Kasmin with an imported ad
 
 ### Change the minimum age
 
-*Administration → Organisation → Children and legal guardians → Own login from age* (6 to 18, preset 14). It is the same for all
+*Administration → Global settings → Children and legal guardians → Own login from age* (administrators only; 6 to 18, preset 14). It is the same for all
 children; there is no exception for a single child. Once the child is old enough, the legal guardian gives it an address of its own in the
 portal ([Children](../portal/children.md)).
 

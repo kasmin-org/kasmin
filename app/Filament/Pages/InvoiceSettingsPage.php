@@ -2,10 +2,12 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\Automations\AutomationResource;
 use App\Filament\Resources\DocumentTemplates\DocumentTemplateResource;
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
 use App\Filament\Support\Switches\InstantSwitch;
+use App\Models\Automation;
 use App\Models\DocumentTemplate;
 use App\Models\Person;
 use App\Support\Accounting\Chart;
@@ -21,12 +23,14 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\HtmlString;
 
 /**
  * Settings of the invoices: at the top the switches that take effect at once (numbers per year – a switch with
  * the number format as its value – and the paid invoice attached to the confirmation); below them bank account for invoices
- * and the EPC QR code, numbering, due dates, reminders and fees, and which template prints what.
+ * and the EPC QR code, numbering, due dates, reminders (with the state of the automation that sends them), and which template prints what.
  */
 class InvoiceSettingsPage extends SettingsPage
 {
@@ -105,6 +109,8 @@ class InvoiceSettingsPage extends SettingsPage
                     })->hintIcon(...$hint('number_format')),
                 TextInput::make('invoice_next_number')->label(__('admin.settings.next_number'))->numeric()->minValue(1)->required()->hintIcon(...$hint('next_number')),
                 TextInput::make('invoice_due_days')->label(__('admin.settings.due_days'))->numeric()->minValue(0)->required(),
+                // Without the automation the two fields below do nothing: its state stands above them.
+                Text::make(fn () => self::remindersBy())->color(fn (): string => self::remindersAutomation()?->active === true ? 'gray' : 'danger')->columnSpanFull(),
                 TextInput::make('invoice_reminder_days_before')->label(__('admin.settings.reminder_before'))->numeric()->minValue(0)->hintIcon(...$hint('reminder_before')),
                 TextInput::make('invoice_overdue_days')->label(__('admin.settings.overdue_days'))->regex('/^\s*\d+(\s*,\s*\d+)*\s*$/')->hintIcon(...$hint('overdue_days')),
             ]),
@@ -119,6 +125,25 @@ class InvoiceSettingsPage extends SettingsPage
                         // With one invoice template every purpose prints with it: only invoices and letters are asked.
                         && (in_array($purpose, ['invoice', 'letter'], true) || $this->severalInvoiceTemplates())), array_keys(DocumentTemplates::PURPOSES))),
         ];
+    }
+
+    private static function remindersAutomation(): ?Automation
+    {
+        return Automation::query()->where('action', 'payment_reminders')->orderByDesc('active')->orderBy('id')->first();
+    }
+
+    /** What sends the reminders – the automation with its state and the way to it. */
+    private static function remindersBy(): HtmlString
+    {
+        $automation = self::remindersAutomation();
+        $state = $automation?->active === true ? $automation->mode : 'off';
+        $text = e(__('admin.settings.reminders_by.'.$state, ['name' => $automation?->label() ?? __('automations.actions.payment_reminders')]));
+        if (! AutomationResource::canAccess()) {
+            return new HtmlString($text);
+        }
+        $url = $automation !== null && AutomationResource::canEdit($automation) ? AutomationResource::getUrl('edit', ['record' => $automation]) : AutomationResource::getUrl();
+
+        return new HtmlString($text.' <a href="'.e($url).'" class="underline">'.e(__('admin.settings.reminders_by.link')).'</a>');
     }
 
     /** Whether there is more than one invoice template; only then can membership fees, events, reminders and credit notes print with another one. */

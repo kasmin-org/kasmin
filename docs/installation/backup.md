@@ -34,16 +34,18 @@ The server of Sportverein Beispieltal with 240 people fails. The nightly backups
 
 1. Open *Administration → Backups*.
 2. Click **Back up now** to write a backup at once. **Download** puts one on your computer. Every download is in the log.
-3. How many daily backups stay is set under *Administration → Global settings* at *Keep daily backups (days)*. Backups before an update always stay. The system status shows the last one.
+3. How many daily backups stay is set under *Administration → Global settings → Backups* at *Keep daily backups (days)*. Backups before an update always stay. The system status shows the last one.
 
 ### Set up a copy outside the server
 
 A backup on the same server does not help if the server is lost. Every night Kasmin can send an encrypted copy to a folder of a storage service that speaks **WebDAV** (e.g. Nextcloud or a storage box).
 
-1. Open *Administration → Global settings → Backup outside the server*.
+1. Open *Administration → Global settings → Backups* and switch on **Copy outside the server**. The fields for it appear below.
 2. Enter the *Address of the folder (WebDAV, https)*, e.g. `https://cloud.example.org/remote.php/dav/files/verein/backups`, plus *User name* and *Password or app password*.
-3. Choose a *Passphrase for the encryption* of at least 12 characters and **write it down outside Kasmin**. Without it the copies cannot be opened.
+3. Choose a *Passphrase for the encryption* of at least 12 characters and **write it down outside Kasmin**. Without it no copy is sent, and the copies cannot be opened. The same passphrase is used for **Download encrypted** on the page *Backups*, also without a copy outside.
 4. Save. The first copy goes out with the next backup. The system status shows when the last one was sent, or the error.
+
+Switching it off ends the copies; address, login and passphrase stay stored, and so do the copies at the storage service.
 
 To open a copy again: *Administration → Backups → Open an encrypted backup*. Upload the file ending in `.enc` and you get the backup (`.sql.gz`) back.
 

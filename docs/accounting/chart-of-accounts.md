@@ -174,8 +174,8 @@ report, columns); budgets already entered stay stored and are there again when y
 <a id="accounting-settings"></a>
 
 *Finance → Settings → Accounting* (roles with *Finance – Edit*). Every switch takes effect at once; at the top right *Saved* appears for a
-moment with *Undo*, and the menu rebuilds itself when pages are added or removed. The switches below *Use accounting* exist only while it
-is on.
+moment with *Undo*, and the menu rebuilds itself when pages are added or removed. What depends on a switch that is off is not shown; its
+value stays stored.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -183,11 +183,11 @@ is on.
 | Use cost centres | off | see [Cost centres](#cost-centres) |
 | Use funds | off | see [Funds](#funds); only with cost centres |
 | Use budgets | off | see [Budget](#budget) |
-| Use expense claims | off | see below |
 | Fixed assets and deferrals (for the balance sheet) | off | see below |
+| Use expense claims | off | see below |
 | Approval by a second person | off | the four-eyes principle of expense claims, only with *Use expense claims* ([Expense claims](../money/expenses.md)) |
+| Delete IBAN copies of paid expense claims | on, at the latest 60 days | only with *Use expense claims* or while there are still IBAN copies, see below |
 | Delete receipt files after a period | on, 7 years | see below |
-| Delete IBAN copies of paid expense claims | on, at the latest 60 days | see below |
 
 ### Use expense claims
 

@@ -49,7 +49,7 @@ Sie einen Tippfehler noch ausbessern. Ein Import schickt keine Mails: Wer mit ei
 
 ### Das Mindestalter ändern
 
-*Administration → Organisation → Kinder und Erziehungsberechtigte → Eigener Zugang ab Alter* (6 bis 18, Voreinstellung 14). Es gilt
+*Administration → Globale Einstellungen → Kinder und Erziehungsberechtigte → Eigener Zugang ab Alter* (nur Administrator:innen; 6 bis 18, Voreinstellung 14). Es gilt
 für alle Kinder gleich; eine Ausnahme für ein einzelnes Kind gibt es nicht. Ist das Kind alt genug, gibt die erziehungsberechtigte
 Person ihm im Portal eine eigene Adresse ([Kinder](../portal/children.md)).
 

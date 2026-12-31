@@ -63,7 +63,7 @@ zuerst eine kleine Zahlung hoch.
 2. Reiter **Preise und Raten**: **Rate hinzufügen**. Jede Rate hat einen Namen (in der Veranstaltung eindeutig) und eine **Art**:
    *Fester Betrag (z. B. Anzahlung)*, *Restbetrag (Preis minus feste Raten)* oder *Mitgliedsbeitrag* (der Jahresbeitrag einer
    Mitgliedsart, in einem Jahr nie zweimal). Dazu **Fällig am** oder **Fällig nach … Tagen**, **Rückerstattbar** mit **Erstattbar
-   bis … Tage vor Beginn**, **Zahlung bestätigt den Platz** und **Ermäßigungen anwenden**.
+   bis** (so viele Tage vor Beginn; ohne Häkchen immer), **Zahlung bestätigt den Platz** und **Ermäßigungen anwenden**.
 3. **Weitere Funktionen hinzufügen** bietet an:
    - **Preise nach Alter oder Anmeldedatum:** ein anderer Preis für Jüngere oder Frühbucher; die erste passende Zeile zählt.
    - **Geschwisterrabatt:** *Gestaffelt* (das 2. Kind bekommt den Betrag einmal, das 3. zweimal, bis zu **Nicht mehr steigend ab

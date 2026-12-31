@@ -72,7 +72,8 @@ are [emergency contacts](families.md#emergency-contacts).
   cannot replace it; administrators can only while the login of the person is locked. This protects against somebody else taking over an account.
 - <a id="e-mail-addresses-in-small-letters"></a>**Small letters:** Kasmin stores every e-mail address without spaces at the edges and in small letters.
   `Lena.Berger@Example.org` and `lena.berger@example.org` are the same address.
-- **Mobile number:** digits, spaces and `+ ( ) / . -`, up to 40 characters. Kasmin does not check a numbering plan.
+- **Mobile number:** digits, spaces and `/ ( ) - .`, a `+` only at the beginning, up to 40 characters. The same holds for every telephone number in
+  Kasmin. Older numbers with words stay; Kasmin only asks for another form when you change them.
 - **Country:** a valid two-letter country code (`AT`, `DE`, `CH`). In the form you search by code or name; the usual countries are at the top
   (German: Austria, Germany, Switzerland; English: United States, United Kingdom, Ireland).
 - **All or nothing:** if one detail is rejected, the rest is not saved either.

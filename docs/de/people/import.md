@@ -49,7 +49,7 @@ Ein Zurückrollen nach einem langen Import überschreibt auch Änderungen, die j
 | `source_id` | ID im Quellsystem, nötig für wiederholte Importe |
 | `first_name`, `last_name` | Pflicht |
 | `birth_date`, `gender` | Datum als `2015-03-04` oder `04.03.2015`; Geschlecht `female`, `male`, `diverse`, `unspecified` (auch `w`, `m`, `d`, `weiblich`, `männlich`, `divers`) |
-| `email`, `mobile` | die eine Adresse und Nummer der Person. Eine **bestätigte** Adresse ersetzt der Import nicht ([Personen](people.md#kontaktdaten-und-land)) |
+| `email`, `mobile` | die eine Adresse und Nummer der Person. Eine **bestätigte** Adresse ersetzt der Import nicht ([Personen](people.md#kontaktdaten-und-land)). Eine Nummer mit Buchstaben (*0664 123, abends*) bleibt weg und steht als Hinweis in der Zeile; die Person wird importiert |
 | `street`, `postal_code`, `city`, `country` | `country` als Code wie `AT` oder `de` |
 | `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_mobile` (oder `guardian1_name`) | die erziehungsberechtigte Person; die Zeile wird zum Kind |
 | `guardian2_…` | eine zweite Person: wird **Notfallkontakt des Kindes** (Vorname und Telefon sind nötig) |

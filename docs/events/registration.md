@@ -97,7 +97,7 @@ Kasmin never gives out **reserve places** by itself; the waitlist just starts ea
 **By the family:** in the portal every registration has **Cancel registration**; before that the page shows what a cancellation
 costs ([Portal → Cancelling](../portal/registrations.md#cancel-a-registration)). You set the terms:
 
-- at every instalment in the tab *Prices and instalments*: **Refundable** and **Refundable until … days before the start**,
+- at every instalment in the tab *Prices and instalments*: **Refundable** and **Refundable until** (days before the start),
 - under **Add more functions → Cancellation**: **Cancellation fee** and **Cancellation terms** (a text).
 
 What a cancellation still costs afterwards is under [Invoices → What a cancellation of the registration still costs](../money/invoices.md#what-a-cancellation-of-the-registration-still-costs).

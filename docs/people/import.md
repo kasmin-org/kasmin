@@ -47,7 +47,7 @@ Rolling back after a long import also overwrites changes somebody made in betwee
 | `source_id` | ID in the source system, needed for repeated imports |
 | `first_name`, `last_name` | required |
 | `birth_date`, `gender` | date as `2015-03-04` or `04.03.2015`; gender `female`, `male`, `diverse`, `unspecified` (also `f`, `w`, `m`, `d`) |
-| `email`, `mobile` | the one address and number of the person. The import does not replace a **confirmed** address ([People](people.md#contact-data-and-country)) |
+| `email`, `mobile` | the one address and number of the person. The import does not replace a **confirmed** address ([People](people.md#contact-data-and-country)). A number with letters (*0664 123, evenings*) is left out and named in the row; the person is imported |
 | `street`, `postal_code`, `city`, `country` | `country` as a code like `AT` or `de` |
 | `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_mobile` (or `guardian1_name`) | the legal guardian; the row becomes a child |
 | `guardian2_…` | a second person: becomes an **emergency contact of the child** (first name and phone are needed) |

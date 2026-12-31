@@ -139,6 +139,8 @@ Kosten ohne Veranstaltung zählen für keine. Ohne Buchhaltung zeigt der Abschni
 ### Mit Listen und Formularen arbeiten
 
 - **Listen merken sich** Suche, Filter und Sortierung für die Sitzung. Aktive Filter stehen als Chips über der Liste.
+- **Felder werden geprüft, sobald Sie sie verlassen:** Was nicht stimmen kann, wird rot, mit einem Satz, was dort hingehört. Die Meldung verschwindet,
+  während Sie korrigieren. Ältere Werte, die Sie nicht ändern, lässt Kasmin in Ruhe.
 - **Datumsfelder** nehmen getippte Daten in vielen Schreibweisen: `18.12.2026`, `18.12.26`, `18122026` oder `2026-12-18`. Der Tag steht immer zuerst.
 - **Entwürfe:** Beim Anlegen oder Bearbeiten einer Veranstaltung und einer Aussendung speichert der Browser alle paar Sekunden einen
   Entwurf. Nach einem Absturz bietet die Leiste *Ungespeicherter Entwurf vom …* **Wiederherstellen** oder **Verwerfen** an. Der Entwurf liegt nur in

@@ -131,6 +131,8 @@ Costs without an event count for none. Without accounting the section shows only
 ### Work with lists and forms
 
 - **Lists remember** search, filters and sorting for the session. Active filters are shown as chips above the list.
+- **Fields are checked as soon as you leave them:** what cannot be right is red, with a sentence that says what belongs there. The message goes while you
+  correct it. Values from before that you do not change are left alone.
 - **Date fields** accept typed dates in many forms: `18.12.2026`, `18.12.26`, `18122026` or `2026-12-18`. The day always comes first.
 - **Drafts:** When you create or edit an event or a mailing, the browser saves a draft every few seconds. After a crash the bar *Unsaved draft of …* offers **Restore** or **Discard**. The draft lives only in this browser; discard it on a shared computer.
 - **On a phone** lists show only name, status and the most important number.

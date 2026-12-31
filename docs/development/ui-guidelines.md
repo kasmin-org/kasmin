@@ -38,10 +38,22 @@ user interface.
 - **Required fields** carry the red asterisk, in the administration as in public forms.
 - **Errors are at the field:** the message right below the field, the field outlined in red (`aria-invalid`,
   `aria-describedby`), focus on the first field with an error, all errors at once. Field names in messages are the names
-  shown, never the technical ones. The administration uses Kasmin's validation, not the bubbles of the browser
+  shown and written as shown ("Passphrase", not "passphrase"), never the technical ones. The administration uses Kasmin's validation, not the bubbles of the browser
   (`novalidate`).
-- **Checked when the field is left** for e-mail (with a dot in the domain), mobile number, postcode and date; the server
-  still checks everything again.
+- **Every field whose value has a form is checked when it is left:** e-mail (with a dot in the domain), telephone, postcode, date and time, number and amount,
+  IBAN and BIC, web address, password, code, length, required, and two fields that belong together (from – to, end after start; the other one is
+  checked again as well). In plain words, with an example; never red at the first character; an empty required field is said when it is left; the
+  message goes as soon as the value is right. The server checks everything again.
+  - *Administration:* nothing to add. The rules of a field (`email()`, `tel()`, `url()`, `numeric()`, `minValue()`, `afterOrEqual()` …) are checked in the browser
+    as well, without a request (`FieldChecks`). A rule of its own is a class with `BrowserCheck`, not a closure; `regex()` always comes with a message
+    (`validationMessages()`). What only the server knows, such as an address somebody else has, takes `CheckOnBlur::apply()`: one request, only when the value
+    has changed. A name that is taken is said when saving. `FieldChecksTest` names every field that misses this.
+  - *Portal, public forms, login, installer:* the layout brings the check (`resources/js/field-check.js`). It reads `type`, `required`, `min`, `max`, `pattern` with
+    `data-message`, and `data-check` (`iban`).
+  - **What is stored stays:** a rule that comes later never complains about a value nobody has changed, and never keeps the rest of a record from being saved
+    (`StoredValue`, the argument `$stored` of `PhoneNumber`, `EmailWithDomain` …).
+  - **Telephone numbers** have one rule everywhere, also in REST, MCP and the import (`PhoneNumber`): digits, spaces and `/ ( ) - .`, a `+` only at the
+    beginning, never letters.
 - **When an empty field means something special** (no end, never, at once, until the start of the event), it says so or
   is a choice of its own; it never stands for something on its own. An optional end is a check box with the value to the
   right of it (below it on a phone) and, without the tick, one sentence about what holds instead: `OptionalEnd::make()`,
@@ -51,7 +63,7 @@ user interface.
   line. On the server `Base32H::code()` reads what was typed.
 - **A new password** has the fields `<x-password-fields>`: they say while somebody types how many characters are missing, and turn red only once something
   is really wrong (too short when the field is left, the repetition as soon as it differs). Where the password may stay empty, a note says what that
-  means while it is. The message below a field is written by `resources/js/field-message.js`.
+  means while it is.
 - **Sensible defaults:** the country of the organisation, usual values, proposals instead of empty fields.
 - **Date fields** are typed or picked, everywhere the same field, shown as `DD/MM/YYYY` (German `TT.MM.JJJJ`) whatever the language of
   the browser ([Date fields](../administration/dashboard.md)).
@@ -197,7 +209,8 @@ Before a commit that changes the user interface, check these points (pull reques
 
 1. Terms follow the glossary; links are named like their target.
 2. Buttons say what happens; titles name the record.
-3. Required fields with an asterisk; errors at the field with field names; checked when leaving the field where useful.
+3. Required fields with an asterisk; errors at the field, in plain words, with the name as shown; every field with a recognisable form (e-mail, telephone, date,
+   number, IBAN, web address, length, from – to …) is checked when it is left and never red at the first character; stored values are left alone.
 4. Sensible defaults; dates as the language writes them.
 5. Rare things collapsed; long forms with tabs or sections and a draft.
 6. Saving: switches at once with *Undo*, forms with *Save*, floating button, warning when leaving.

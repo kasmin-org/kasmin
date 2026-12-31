@@ -61,8 +61,8 @@ accounts in Switzerland and Liechtenstein and has not been tried with any bank y
 1. *Events → Events*, edit the event, tab **Roles and places**: the **Price** of each role.
 2. Tab **Prices and instalments**: **Add instalment**. Every instalment has a name (unique in the event) and a **Kind**: *Fixed
    amount (e.g. deposit)*, *Remaining amount (price minus fixed instalments)* or *Membership fee* (the yearly fee of a membership
-   type, never twice in one year). Then **Due on** or **Due after … days**, **Refundable** with **Refundable until … days before
-   the start**, **Payment confirms the place** and **Apply discounts**.
+   type, never twice in one year). Then **Due on** or **Due after … days**, **Refundable** with **Refundable until**
+   (so many days before the start; without the tick always), **Payment confirms the place** and **Apply discounts**.
 3. **Add more functions** offers:
    - **Prices by age or registration date:** another price for younger people or early birds; the first line that fits counts.
    - **Sibling discount:** *Staggered* (the 2nd child gets the amount once, the 3rd twice, up to **No longer rising from child

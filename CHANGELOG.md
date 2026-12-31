@@ -62,6 +62,14 @@ All notable changes to Kasmin are documented in this file. The format is based o
   ([Saving the key](docs/installation/backup.md#saving-the-key)).
 - **One field for every code** – login, sign-up, installation, saving the key: three characters, a hyphen, three characters, and nothing else fits. Capitals and
   the hyphen come by themselves, and you can paste a whole line of the mail.
+- **Every field is checked as soon as you leave it,** in the administration, the portal, public forms, the login and the installation: an e-mail address without a
+  dot in its domain, letters in a telephone number, an IBAN with a wrong digit, an end before the start, an empty required field. The field says in plain words what
+  belongs there, and the message goes while you correct it. Before, many of these came only after saving.
+- **Telephone numbers** have one rule everywhere: digits, spaces and `/ ( ) - .`, a `+` only at the beginning, never letters. It now also holds for emergency contacts,
+  the contact of an event and questions of the type *telephone*, in REST and MCP as well (`422`). Numbers stored before stay and are only complained about when somebody
+  changes them. The import of people no longer refuses a row because of such a number: it leaves the number out and names it.
+- E-mail addresses need a dot in their domain wherever they are typed in, and a BIC has 8 or 11 characters; stored ones stay.
+- Payment plan of an event: *Refundable until* has a tick. Without it the instalment is always refundable; before, an empty field meant that without saying so.
 - System status: for DMARC Kasmin recommends `v=DMARC1; p=none` when there is no record, and never a change of an existing one.
 - DMARC: the mark follows what the record does, and the text says so. Green: forged mails are refused or go to the spam folder. Blue: they are only
   watched, or the record applies to only a part of them. Yellow: there is no record that counts, or the mails of Kasmin do not fit it yet. It never
@@ -71,6 +79,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 - Texts named wrong places: the logo in the document templates, and the switch *Use children and legal guardians* in an answer of the API. The help of the colour of
   the e-mails said the text on it is always white.
+- Messages at fields write the name as the page shows it (*Passphrase*, not *passphrase*), and days and numbers as well (*31.12.2026*, *0,01*).
+- The dialog that gives a role to a person was titled *Role Assignment*, also in German.
+- A corrected field could show its old message again when another part of the page was updated.
+- Age limits and other pairs of numbers could be saved the wrong way round (from 14 to 8), and the time of an automation could be *99:99*.
+- Set-up script: a port that is no number was tried as port 0.
 - A passphrase or password typed in the global settings no longer stays in the field after saving.
 - The summary of approvals by e-mail and the payment reminders can be switched off again: an emptied field came back with the default.
 - A cron job that the server stopped in the middle of a task no longer leaves that task locked for up to a day: the next call notices it and frees the lock.
